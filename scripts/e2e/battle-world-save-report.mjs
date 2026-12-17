@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { beePostWin } from './battle-world-bee-scenario.mjs'
+import { checkBattleCapture } from './battle-capture.mjs'
+import { beeCases, beePostWin, beeWorldInput } from './battle-world-bee-scenario.mjs'
+import { assertPageInputTimes, assertWorldBattleInputs } from './battle-world-inputs.mjs'
 import {
   assertPostWinPredecessor,
   assertRestoredWorld,
@@ -19,6 +21,7 @@ import {
   readPermanentStats,
   rewardScrollBoundary,
 } from './battle-world-save-rewards.mjs'
+import { assertWorldTimeline } from './battle-world-timeline.mjs'
 import { sha256 as hash } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
@@ -27,6 +30,13 @@ const event = (raw, kind) => raw.events.filter((row) => row.kind === kind)
 const repeatFacts = (entries) =>
   entries.map(([role, { type, target, targetSide }]) => [role, type, target, targetSide])
 function loadRevealBoundary(paints, grid, context) {
+  assert(
+    paints.every(
+      ({ atMs }, index) =>
+        Number.isFinite(atMs) && atMs >= 0 && (!index || atMs >= paints[index - 1].atMs),
+    ),
+    'load paint time order',
+  )
   const final = paints.at(-1)
   assert(paints[0]?.peak > 0 && final?.peak > 0, `${context}: missing menu or ready world draw`)
   assert.deepEqual(final.grid, grid)
@@ -157,7 +167,7 @@ async function checkInvalidLoads(
 }
 
 async function checkTitleLoads(
-  { engine, postWin, load, loadScreen, contexts },
+  { engine, postWin, load, loadScreen },
   { label, postBattleSave: evidence },
   scope,
   saved,
@@ -172,29 +182,47 @@ async function checkTitleLoads(
   )
   for (const [index, fresh] of evidence.fresh.entries()) {
     const context = `${label}/restart-slot-${index + 1}`
-    const original = contexts.find(({ label }) => label === context)
-    assert.deepEqual(original?.initialDatabases, [])
     const freshKeys = scope.filter(({ context: label }) => label === context)
-    assert(
-      freshKeys.some(
-        ({ reason, key }) => reason === 'load selected slot from title' && key === 'Enter',
-      ),
-    )
     assert.deepEqual(
       fresh.transferred,
       saved.map(({ slot, record: { sha256, byteLength } }) => ({ slot, sha256, byteLength })),
     )
     const freshTrace = await load(fresh.trace)
-    assert.equal(freshTrace.overflow, false)
-    assert.deepEqual(freshTrace.errors, [])
+    assertWorldTimeline(freshTrace, ['events'])
+    assertPageInputTimes(freshKeys, freshTrace.timeOrigin)
+    const titleInputs = freshKeys.filter((a) => a.phase === 'post-battle-restart')
+    const last = titleInputs.at(-1)
+    assert(
+      last?.reason === 'load selected slot from title' &&
+        last.key === 'Enter' &&
+        last.kind === 'press',
+      'title restore confirmation',
+    )
+    assert(
+      freshTrace.timeOrigin + fresh.event.atMs >= last.atMs - 2,
+      'title restore precedes confirmation',
+    )
     assert.equal(freshTrace.events.length, 1)
     assert.deepEqual(freshTrace.events[0], fresh.event)
     assert.deepEqual([fresh.event.kind, fresh.event.slot], ['restore-committed', fresh.slot])
     assertSavedWorld(fresh.world, savedPoses[index], postWin)
     assertRestoredWorld(saved[index].world, fresh.world, 3)
-    assert(fresh.restoredAt.ready && fresh.resumedAt.ready && fresh.resumedAt.hidden)
-    assert(fresh.resumedAt.clock > fresh.restoredAt.clock)
-    assert(fresh.resumedAt.ticks < fresh.restoredAt.ticks)
+    for (const state of [fresh.restoredAt, fresh.resumedAt]) {
+      assert(state.ready && state.hidden, 'restore must keep the defeated bee hidden')
+      assert.deepEqual(state.grid, savedPoses[index].grid, 'restore pose')
+      assert(Number.isSafeInteger(state.clock) && state.clock >= 0, 'restore clock')
+      assert(
+        Number.isSafeInteger(state.ticks) &&
+          state.ticks > 0 &&
+          state.ticks <= saved[index].world.lifecycle.ticks,
+        'restore timer',
+      )
+    }
+    assert(
+      fresh.resumedAt.clock > fresh.restoredAt.clock &&
+        fresh.resumedAt.ticks < fresh.restoredAt.ticks,
+      'resume countdown',
+    )
     if (isGame) assert.deepEqual(repeatFacts(fresh.restoredAt.repeat), gameRepeat[index])
     loadReveal.push(
       loadRevealBoundary(
@@ -207,6 +235,7 @@ async function checkTitleLoads(
       const respawn = fresh.respawn
       assert(respawn, 'missing the restored native enemy lifecycle')
       const raw = await load(respawn.raw)
+      assert.equal(raw.timeOrigin, freshTrace.timeOrigin, 'respawn page identity')
       const checked = inspectBeeRespawn(raw, saved[index].world.lifecycle.ticks, engine)
       assert.deepEqual(checked, respawn.summary)
       await loadScreen(respawn.screen, `${label}-learned-magic.png`)
@@ -230,6 +259,79 @@ async function checkTitleLoads(
   return loadReveal
 }
 
+function checkBeeApproach({ engine, actions, postWin }, row, trace) {
+  const game = engine === 'game'
+  const keys = actions.slice(row.actionRange.start, row.actionRange.end)
+  const confirm = game ? 'Space' : 'Enter'
+  const expected = [
+    ['world-approach', 'down', 'ArrowRight'],
+    ['world-approach', 'up', 'ArrowRight'],
+    ['battle', 'press', confirm],
+    ...Array(postWin ? 3 : 1).fill(['settlement', 'press', confirm]),
+    ['world-control', 'press', 'Escape'],
+    ['world-control', 'press', 'Escape'],
+  ]
+  assertWorldBattleInputs(keys, {
+    engine,
+    context: row.label,
+    origin: trace.timeOrigin,
+    storyLength: expected.length,
+  })
+  assert.deepEqual(
+    keys.slice(-expected.length).map(({ phase, kind, key }) => [phase, kind, key]),
+    expected,
+    'battle key sequence',
+  )
+  const contacts = game
+    ? trace.handoff.filter((item) => item.stage === 'contact')
+    : event(trace, 'contact')
+  assert.equal(contacts.length, 1, 'one bee contact')
+  const [hit] = contacts
+  if (game)
+    assert.deepEqual(
+      [hit.scene, hit.entityId, hit.entry, hit.grid],
+      [7, beeWorldInput.enemy, 41142, beeWorldInput.stop],
+      'Game bee contact',
+    )
+  else
+    assert.deepEqual(
+      [hit.scene, hit.entity, hit.team, [hit.player.col, hit.player.row]],
+      [beeWorldInput.scene, beeWorldInput.enemy, 'team-4', beeWorldInput.stop],
+      'Reforge bee contact',
+    )
+}
+
+function checkBoundaryKeys(scope, engine, label, profile) {
+  const contexts = saveContexts(label, profile)
+  let index = 0
+  for (const key of scope) {
+    if (key.context !== contexts[index]) index++
+    assert(
+      index < contexts.length && contexts[index] === key.context && key.scope === 'boundary',
+      'unexpected save input context',
+    )
+    // A load may reset Game's frame counter. Require a change, not an increase.
+    if (engine === 'game' && key.kind === 'press' && key.reason !== 'skip title prelude') {
+      const { dispatchedFrame, observedFrame } = key.gameLogic ?? {}
+      assert(
+        Number.isSafeInteger(dispatchedFrame) &&
+          dispatchedFrame >= 0 &&
+          Number.isSafeInteger(observedFrame) &&
+          observedFrame > 0 &&
+          observedFrame !== dispatchedFrame,
+        'missing Game logic frame',
+      )
+    } else assert.equal(key.gameLogic, undefined, 'unexpected Game logic frame')
+  }
+  assert(index === contexts.length - 1, 'incomplete save input contexts')
+}
+
+function saveContexts(label, profile) {
+  return profile === 'capture'
+    ? [label]
+    : [label, `${label}/restart-slot-1`, `${label}/restart-slot-2`]
+}
+
 async function inspectRun(row, recording) {
   const { engine, profile, load, actions, postWin } = recording
   assert.equal(row.seed, postWin ? beePostWin.seed : 99)
@@ -237,32 +339,20 @@ async function inspectRun(row, recording) {
   assert.equal(story.overflow, false)
   assert.deepEqual(story.errors, [])
   const rawBattle = engine === 'game' ? story.native : story
-  const contact =
-    engine === 'game'
-      ? rawBattle.handoff.filter((item) => item.stage === 'contact')
-      : event(rawBattle, 'contact')
-  assert.equal(contact.length, 1)
-  assert.deepEqual(row.grants, [1, 1])
+  assert.equal(story.seed, row.seed, 'recording seed')
+  checkBeeApproach(recording, row, rawBattle)
   const rewardScroll = rewardScrollBoundary(engine, story)
   const progression = postWin ? inspectWinProgression(story, engine) : undefined
   const evidence = row.postBattleSave
   const initial = await load(evidence.initial)
   assertSavedWorld(initial, savedPoses[0], postWin)
   const traces = await load(evidence.raw)
-  assert.equal(traces.overflow, false)
-  assert.deepEqual(traces.errors, [])
+  assertWorldTimeline(traces, ['events'])
+  assert.equal(traces.timeOrigin, rawBattle.timeOrigin, 'save and fight from different pages')
   const scope = actions.slice(evidence.actionRange.start, evidence.actionRange.end)
-  assert(evidence.actionRange.start >= row.actionRange.end)
-  assert.equal(evidence.actionRange.end - evidence.actionRange.start, scope.length)
-  assert(
-    scope.length > 0 &&
-      scope.every(
-        ({ scope, context }) =>
-          scope === 'boundary' &&
-          (context === row.label || context.startsWith(`${row.label}/restart-slot-`)),
-      ),
-  )
+  checkBoundaryKeys(scope, engine, row.label, profile)
   const fromOrigin = scope.filter(({ context }) => context === row.label)
+  assertPageInputTimes(fromOrigin, traces.timeOrigin)
   assert.deepEqual(
     fromOrigin
       .filter(({ reason }) =>
@@ -289,6 +379,10 @@ async function inspectRun(row, recording) {
   const slots = manualSaveSlots[engine]
   const { saved, gameRepeat } = await readSavedSlots(recording, evidence, initial)
   const writes = event(traces, 'write-committed')
+  const saves = fromOrigin.filter((row) => row.reason === 'commit manual save in selected slot')
+  for (const [i, write] of writes.entries()) {
+    assert(traces.timeOrigin + write.atMs >= saves[i]?.atMs - 2, 'write commit precedes save key')
+  }
   assert.deepEqual(
     writes.map(({ slot }) => slot),
     slots.slice(0, 2),
@@ -336,13 +430,33 @@ async function inspectRun(row, recording) {
 export async function readWorldSaveRuns(absolute, report, engine, profile, postWin) {
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const expectedRuns = profile === 'verify' ? 2 : 1
+  const scenario = postWin ? beePostWin : beeCases.find(({ seed }) => seed === 99)
+  const plan = postWin
+    ? { ...beeWorldInput, party: [beePostWin.before], postWin: true }
+    : beeWorldInput
+  assert.deepEqual(report.input, plan, 'battle input plan')
+  assert.equal(report.fragment, 'q2-world-bee', 'battle scenario')
   assert.deepEqual(
-    report.cases.map(({ label }) => label),
-    Array.from(
-      { length: expectedRuns },
-      (_, index) => `seed-${postWin ? beePostWin.seed : 99}-run-${index + 1}`,
-    ),
+    report.predecessor,
+    { kind: 'canonical-world-save-fixture', ...report.save },
+    'save predecessor',
+  )
+  assert.equal(report.save.path, `${engine}-input.json`, 'checkpoint path')
+  const labels = Array.from(
+    { length: profile === 'verify' ? 2 : 1 },
+    (_, i) => `seed-${scenario.seed}-run-${i + 1}`,
+  )
+  assert.deepEqual(
+    report.cases.map((row) => row.label),
+    labels,
+    'battle scenario runs',
+  )
+  const contexts = labels.flatMap((label) => saveContexts(label, profile))
+  if (engine === 'game') contexts.unshift('canonical-scene-baseline')
+  assert.deepEqual(
+    report.contexts,
+    contexts.map((label) => ({ label, initialDatabases: [] })),
+    'save contexts and initial databases',
   )
   const load = async (reference) => {
     const { value, binding } = await readEvidenceArtifact(dirname(absolute), reference)
@@ -359,13 +473,27 @@ export async function readWorldSaveRuns(absolute, report, engine, profile, postW
   const initial = await load(report.save)
   const predecessor = saveWorldFacts(initial, engine, postWin)
   assert.deepEqual(
-    [predecessor.grid, predecessor.money, predecessor.inventory, predecessor.party[0].exp],
-    [[93, 45], 0, [], postWin ? beePostWin.before.exp : 0],
+    [
+      predecessor.scene,
+      predecessor.grid,
+      predecessor.facing,
+      predecessor.money,
+      predecessor.inventory,
+      predecessor.lifecycle.hidden,
+    ],
+    [beeWorldInput.scene, beeWorldInput.start, 'right', 0, [], false],
     'the real checkpoint must precede the victory rewards',
   )
   if (postWin) {
     assertPostWinPredecessor(predecessor)
     assert.deepEqual(readPermanentStats(initial, engine), baseBefore)
+  } else {
+    const { id, hp, mp, maxHP, maxMP, weapon, level } = beeWorldInput.party[0]
+    assert.deepEqual(
+      predecessor.party,
+      [{ id, hp, mp, maxHP, maxMP, level, weapon: String(weapon), exp: 0 }],
+      'starting party at bee checkpoint',
+    )
   }
   const recording = {
     engine,
@@ -373,17 +501,68 @@ export async function readWorldSaveRuns(absolute, report, engine, profile, postW
     load,
     loadScreen,
     actions: report.actions,
-    contexts: report.contexts,
     postWin,
   }
   const runs = []
   let actionIndex = 0
-  for (const row of report.cases) {
-    assert.equal(row.actionRange.start, actionIndex, 'unbound battle input range')
-    assert.equal(row.postBattleSave.actionRange.start, row.actionRange.end)
+  for (const [index, row] of report.cases.entries()) {
+    assert.deepEqual(
+      [row.seed, row.rolls, row.grants, row.repetition],
+      [scenario.seed, scenario.rolls, scenario.grants, index + 1],
+      'battle scenario seed and repetition',
+    )
+    if (engine === 'game')
+      assert.equal(row.slotReadback, report.save.sha256, 'Game checkpoint slot')
+    const save = row.postBattleSave
+    const { end } = row.actionRange
+    assert(
+      Number.isSafeInteger(end) && row.actionRange.start === actionIndex && end > actionIndex,
+      'unbound battle input range',
+    )
+    assert(
+      Number.isSafeInteger(save.actionRange.end) &&
+        save.actionRange.start === end &&
+        save.actionRange.end > end &&
+        save.actionRange.end <= report.actions.length,
+      'unbound save input range',
+    )
+    assert.equal(row.raw.path, `${row.label}-trace.json`, 'battle recording path')
+    assert.equal(
+      save.initial.path,
+      `${row.label}-post-battle-before-save.json`,
+      'save initial path',
+    )
+    assert.equal(save.raw.path, `${row.label}-post-battle-save-trace.json`, 'save trace path')
+    for (const [slot, value] of save.saves.entries())
+      assert.equal(value.record.path, `${row.label}-slot-${slot + 1}.json`, 'slot file path')
+    if (profile === 'verify') {
+      assert.equal(
+        save.invalid.malformed.input.path,
+        `${row.label}-corrupt-slot.json`,
+        'corrupt input path',
+      )
+      for (const [slot, value] of save.fresh.entries())
+        assert.equal(
+          value.trace.path,
+          `${row.label}-restored-slot-${slot + 1}.json`,
+          'restore trace path',
+        )
+      if (postWin)
+        assert.equal(save.fresh[0].respawn.raw.path, `${row.label}-respawn.json`, 'respawn path')
+    }
     runs.push(await inspectRun(row, recording))
     actionIndex = row.postBattleSave.actionRange.end
   }
   assert.equal(actionIndex, report.actions.length, 'unused native inputs')
+  if (profile === 'capture') {
+    const { seed } = scenario
+    const { scene, start, stop } = beeWorldInput
+    await checkBattleCapture(
+      dirname(absolute),
+      report,
+      { event: 'before-world-movement', seed, scene, grid: start },
+      { event: 'after-post-battle-save-and-load', seed, scene, grid: stop },
+    )
+  }
   return runs
 }

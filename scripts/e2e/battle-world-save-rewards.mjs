@@ -144,8 +144,26 @@ export function inspectWinProgression(story, engine) {
     'native level-up screen must show the equipped stats before and after growth',
   )
   assert.equal(game ? magic.data.magicName : magic.magicName, skill.label)
-  if (game) assert.equal(String(magic.data.magicId), skill.id)
-  else assert.deepEqual(growth.report.learned, [skill.id])
+  if (game) {
+    assert.deepEqual(
+      [magic.data.roleId, magic.data.name, String(magic.data.magicId)],
+      [before.role, '阿奴', skill.id],
+      'Game must show the awarded spell for the victorious role',
+    )
+  } else {
+    const awards = event(story, 'victory-skills')
+    assert.deepEqual(
+      awards.map(({ learned }) => learned),
+      [[{ characterId: before.id, skillId: skill.id }]],
+      'Reforge must award the spell exactly once to the victorious character',
+    )
+    assert(awards[0].order < frames[0].order, 'spell award must precede settlement screens')
+    assert.deepEqual(
+      [growth.report.characterId, growth.name, magic.name],
+      [before.id, '阿奴', '阿奴'],
+      'the level and spell screens must identify the same character',
+    )
+  }
   const bounds = [7, 5, 1, 1, 1, 1]
   const rng = game ? story.native.rng : event(story, 'draw')
   assert.equal(rng.length, 14)
