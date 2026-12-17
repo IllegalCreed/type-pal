@@ -6,7 +6,11 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
-import { GAME_BATTLE_TARGETS, instrumentGameBattle } from './battle-game-instrumentation.mjs'
+import {
+  GAME_BATTLE_TARGETS,
+  gameBattlePlugin,
+  instrumentGameBattle,
+} from './battle-game-instrumentation.mjs'
 
 const source = (file) => readFile(new URL(`../..${file}`, import.meta.url), 'utf8')
 const compile = (code, globals = {}) => {
@@ -71,6 +75,16 @@ test('Q2 observation guards the actual native battle boundaries and rejects drif
       }
     }
   }
+})
+
+test('the Game observation plugin is bound to the serving checkout', async () => {
+  const file = '/packages/game/src/core/rng.ts'
+  const native = await source(file)
+  const path = fileURLToPath(new URL(`../..${file}`, import.meta.url))
+  const plugin = gameBattlePlugin()
+  assert.equal(plugin.transform(native, `/other${path}`), null, 'same suffix from another checkout')
+  assert.equal(plugin.apply, 'serve')
+  assert.match(plugin.transform(native, `${path}?t=1`).code, /__battleGameRandom/)
 })
 
 test('observed native mulberry32 preserves each value, draw count and final state', async () => {

@@ -103,6 +103,32 @@ test('current real battle producers instrument once; drift fails closed and norm
   })
 })
 
+test('attack growth and critical rolls bind the multiplier and operator independently of function formatting', async () => {
+  const file = 'packages/reforge/src/battle/battle-core.ts'
+  const native = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
+  const amount = '(p.hiddenCounts.maxHP ?? 0) + 2 + Math.floor(rng() * 2)'
+  assert(native.includes(amount))
+  assert.throws(
+    () => instrumentBattleRandomDraws(native.replace(amount, amount.replace('* 2', '* 10')), file),
+    /battle RNG boundaries changed/,
+  )
+  const critical = 'const crit = Math.floor(rng() * 6)'
+  assert(native.includes(critical))
+  assert.throws(
+    () =>
+      instrumentBattleRandomDraws(native.replace(critical, critical.replace('* 6', '+ 6')), file),
+    /battle RNG boundaries changed/,
+  )
+  const spaced = native.replace(
+    'function recordPlayerAttackGrowth(',
+    'function recordPlayerAttackGrowth (',
+  )
+  assert.notEqual(native, spaced)
+  const observed = instrumentBattleRandomDraws(spaced, file)
+  assert.equal(observed.anchors['attack-growth'], 1)
+  assert.match(observed.code, /markRandom\('attack-growth'\), rng\(\)\) \* 2/)
+})
+
 test('the scene observer preserves the native fade and fallback branches', async () => {
   const file = 'packages/reforge/src/battle/battle-session.ts'
   const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')

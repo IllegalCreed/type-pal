@@ -136,7 +136,13 @@ export function instrumentBattleRandomDraws(source, file) {
             legacyChance = true
         }
       } else if (file.endsWith('/battle-core.ts') && ['rng()', '_rng()'].includes(expression)) {
-        const multiplier = ts.isBinaryExpression(node.parent) && node.parent.right.getText(ast)
+        const parent = node.parent
+        const multiplier =
+          ts.isBinaryExpression(parent) &&
+          parent.left === node &&
+          parent.operatorToken.kind === ts.SyntaxKind.AsteriskToken
+            ? parent.right.getText(ast)
+            : undefined
         if (owner === 'stepBattle') {
           let entry = node.parent
           while (entry && !ts.isPropertyAssignment(entry)) entry = entry.parent
@@ -224,8 +230,8 @@ export function instrumentBattleRandomDraws(source, file) {
             })
         }
         if (
-          owner === 'recordPlayerAttackGrowth' ||
-          (owner === 'performPlayerAction' && multiplier === '2')
+          (owner === 'recordPlayerAttackGrowth' || owner === 'performPlayerAction') &&
+          multiplier === '2'
         )
           mark(node, 'attack-growth')
       }
@@ -312,7 +318,11 @@ export function instrumentBattleRandomDraws(source, file) {
       'throw-weapon-strength': 1,
       'cast-growth': 1,
       // Old runtime captured for comparison had separate group and single attack growth callers.
-      'attack-growth': source.includes('function recordPlayerAttackGrowth(') ? 1 : 2,
+      'attack-growth': ast.statements.some(
+        (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'recordPlayerAttackGrowth',
+      )
+        ? 1
+        : 2,
     }
   assert.deepEqual(anchors, expected, `battle RNG boundaries changed: ${file}`)
   let code = source

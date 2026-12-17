@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { instrumentBattleRandomDraws } from './battle-random-instrumentation.mjs'
 
@@ -629,12 +630,21 @@ export function instrumentGameBattle(source, file) {
 }
 
 export function gameBattlePlugin() {
+  // Target IDs are repository-relative, with a leading slash. The Vite module
+  // may also carry a cache query. A matching suffix alone can be another checkout.
+  const targets = new Map(
+    GAME_BATTLE_TARGETS.map((file) => [
+      fileURLToPath(new URL(`../..${file}`, import.meta.url)).replaceAll('\\', '/'),
+      file,
+    ]),
+  )
   return {
+    apply: 'serve',
     name: 'isolated-q2-game-battle-observation',
     enforce: 'pre',
     transform(source, id) {
       const normalized = id.replaceAll('\\', '/').split('?')[0]
-      const target = GAME_BATTLE_TARGETS.find((suffix) => normalized.endsWith(suffix))
+      const target = targets.get(normalized)
       if (!target) return null
       return { code: instrumentGameBattle(source, target).code, map: null }
     },
