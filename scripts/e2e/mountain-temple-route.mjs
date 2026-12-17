@@ -2,8 +2,11 @@ export const TEMPLE_SCENES = ['s006', 's007', 's011']
 export const TEMPLE_MAPS = [4, 5, 19]
 export const TEMPLE_START = { scene: 's006', position: [175, 63], facing: 'left' }
 export const TEMPLE_END = { scene: 's011', position: [46, 3], facing: 'up' }
-// Allow the observer and first paint to settle, then launch on the same chase beat.
+// A continuous visit inherits the previous slice’s chase clock.
 export const HILLSIDE_LEAD_BEATS = 4
+// A fresh load also paints the opening fade. Finish that setup before the
+// first input, but start walking before the first insect call on beat eight.
+export const RESTORED_HILLSIDE_LEAD_BEATS = 7
 
 const keys = { L: 'ArrowLeft', U: 'ArrowUp', D: 'ArrowDown', R: 'ArrowRight' }
 

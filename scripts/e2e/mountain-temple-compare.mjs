@@ -22,6 +22,7 @@ import {
   TEMPLE_ROUTE,
   TEMPLE_SCENES,
 } from './mountain-temple-route.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const cuts = [
@@ -874,6 +875,11 @@ async function readSide(path, engine, commands, originalActors, nightTint) {
     [engine, '015', 'story', 'passed', 'passed'],
   )
   assert.deepEqual(report.errors, [])
+  assert.equal(report.checks.terminalSave, 'passed')
+  assert.equal(report.checks.terminalRestore, 'passed')
+  assert.equal(report.contexts.length, 2)
+  for (const context of report.contexts)
+    assert.deepEqual(context.initialDatabases, [], 'inherited browser database')
   assertInputLedger(report.actions, { requireReceipts: true })
   const def = report.dependencies.definition
   assert.equal(def.entry, 'scripts/e2e/mountain-temple.mjs')
@@ -950,6 +956,17 @@ function inspectTempleJourney({
   sourceChanges,
 }) {
   verifyTerminal(engine, predecessor, terminal)
+  const [x, y] = TEMPLE_END.position
+  assert.deepEqual(
+    report.endWorld,
+    {
+      ...TEMPLE_END,
+      position: engine === 'game' ? [terminal.gs.party.x, terminal.gs.party.y] : [x, y, 0],
+      controlReturned: true,
+    },
+    'terminal summary differs from the temple save',
+  )
+  assert.equal(presentation.engine, engine)
   const expected = fresh ? [...TEMPLE_ROUTE, TEMPLE_FRESH] : TEMPLE_ROUTE
   assert.equal(report.route.legs.length, expected.length)
   const route = expected.map((leg, i) =>
@@ -959,6 +976,7 @@ function inspectTempleJourney({
   const cutEntries = verifyCuts(engine, story, storyRoute, commands)
   const views = inspectTemplePresentation(presentation, {
     cuts: cutEntries,
+    trace: story,
     originalActors,
     nightTint,
     route: storyRoute,
@@ -1058,8 +1076,6 @@ function observedTempleSide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['015', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(report.endWorld.controlReturned, true)
-  assert.equal(presentation.engine, report.engine)
   assertInputLedger(report.actions, { requireReceipts: true })
   return inspectTempleJourney({
     report,
@@ -1102,6 +1118,11 @@ async function compareTempleJourneys(sides, originalActors, { storyMoves = false
   const findings = [game, reforge].flatMap(({ engine, findings }) =>
     findings.map((row) => ({ engine, ...row })),
   )
+  const world = await compareStoryWorldResources(
+    root,
+    sides.map(({ recording, trace }) => ({ engine: recording.engine, trace })),
+  )
+  findings.push(...world.findings)
   const match = (issue, a, b) => {
     if (!equal(a, b)) findings.push({ issue, game: a, reforge: b })
   }
@@ -1230,7 +1251,7 @@ async function compareTempleJourneys(sides, originalActors, { storyMoves = false
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     boundary: TEMPLE_END,
     recordings: [game, reforge],
-    comparison: { findings, reviewedDifferences, stationaryChase },
+    comparison: { findings, reviewedDifferences, stationaryChase, worldResources: world.proofs },
     sourceChanges,
   }
 }
