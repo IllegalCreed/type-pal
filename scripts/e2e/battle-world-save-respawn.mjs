@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { beePostWin, beeWorldInput } from './battle-world-bee-scenario.mjs'
+import { assertWorldTimeline } from './battle-world-timeline.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { withRecordedKey } from './input-ledger.mjs'
 
+// PAL_Update checks 320 on both axes (play.c). A sprite can be below
+// the 200-pixel canvas and still inside the delayed reappearance area.
 const inRectangle = ([x, y]) => x >= 0 && y >= 0 && x <= 320 && y <= 320
 const inCanvas = ([x, y]) => x >= 0 && y >= 0 && x < 320 && y < 200
 const inside = [97, 34]
@@ -75,11 +78,14 @@ export async function installRespawnWitness(page) {
   await page.evaluate(`(${installObserver})(${createEvidenceRecorder})`)
 }
 
-export function inspectBeeRespawn(raw, savedTicks) {
-  assert.equal(raw.overflow, false)
-  assert.deepEqual(raw.errors, [])
+export function inspectBeeRespawn(raw, savedTicks, engine) {
+  assertWorldTimeline(raw, ['ticks', 'paints', 'contacts', 'menus', 'spells'])
   const { ticks, contacts, paints, menus, spells } = raw
   assert(Number.isSafeInteger(savedTicks) && savedTicks > 0 && savedTicks <= 800)
+  assert(
+    ticks.every(({ clock }) => Number.isSafeInteger(clock) && clock >= 0),
+    'invalid lifecycle clock',
+  )
   assert.deepEqual(ticks[0]?.before, [true, savedTicks], 'read restores the exact saved timer')
   for (const [index, sample] of ticks.entries()) {
     if (index === 0) continue
@@ -120,11 +126,26 @@ export function inspectBeeRespawn(raw, savedTicks) {
   assert.deepEqual(revived.grid, outside)
   assert(!inRectangle(revived.foot), 'respawn did not cross the original rectangle')
 
+  for (const tick of ticks.slice(revived.seq))
+    assert.deepEqual(tick.after, [false, 0], 'revived bee must stay visible until contact')
+
   assert.equal(contacts.length, 1, 'one new contact with the respawned enemy')
   const [contact] = contacts
   assert.equal(contact.entity, beeWorldInput.enemy)
-  if (contact.entry !== undefined) assert.equal(contact.entry, 41142)
-  assert.equal(contact.team ?? menus[0]?.team, 'team-4')
+  assert.deepEqual(contact.grid, [97, 42], 'second contact on the return route')
+  // Game records the trigger IP, then the actual team on the command menu.
+  // Reforge records the team directly at the encounter.
+  if (engine === 'game') {
+    assert.equal(contact.entry, 41142, 'contact trigger')
+    assert.deepEqual(
+      menus.map((row) => row.team),
+      ['team-4', 'team-4'],
+      'command menu team',
+    )
+  } else {
+    assert.equal(engine, 'reforge')
+    assert.equal(contact.team, 'team-4', 'contact team')
+  }
   assert(revived.order < contact.order)
   assert(
     paints.every(({ order }) => order > revived.order),
@@ -132,13 +153,14 @@ export function inspectBeeRespawn(raw, savedTicks) {
   )
   const visible = paints.find(({ order, foot }) => order < contact.order && inCanvas(foot))
   assert(
-    visible?.size.every((n) => n > 0),
+    visible?.size.length === 2 && visible.size.every((n) => Number.isSafeInteger(n) && n > 0),
     'no returned sprite blit before contact',
   )
   assert.deepEqual(
     menus.map(({ index }) => index),
     [0, 1],
   )
+  assert(contact.order < menus[0].order, 'second menu precedes renewed contact')
   const [spell] = spells
   assert(
     spell && spell.order > menus.at(-1).order,
@@ -152,7 +174,16 @@ export function inspectBeeRespawn(raw, savedTicks) {
   return { savedTicks, expired, inView: held.at(-1), revived, visible, contact, spell }
 }
 
-export async function verifyBeeRespawn({ page, controls, until, health, out, label, savedTicks }) {
+export async function verifyBeeRespawn({
+  engine,
+  page,
+  controls,
+  until,
+  health,
+  out,
+  label,
+  savedTicks,
+}) {
   const read = () => page.evaluate(() => window.__q2BeePostWin.state())
   const at = (grid, target) => grid.every((value, index) => value === target[index])
   let lastStage = 'waiting for timer'
@@ -203,7 +234,7 @@ export async function verifyBeeRespawn({ page, controls, until, health, out, lab
     await until(read, ({ spell }) => spell?.id === beePostWin.skill.id, 'restored spell is drawn')
 
     const raw = await page.evaluate(() => window.__q2BeePostWin.read())
-    const summary = inspectBeeRespawn(raw, savedTicks)
+    const summary = inspectBeeRespawn(raw, savedTicks, engine)
     const path = `${label}-learned-magic.png`
     const png = await page.locator('#screen').screenshot({ path: resolve(out, path) })
     const screen = {

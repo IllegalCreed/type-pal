@@ -525,6 +525,7 @@ async function verifyFreshRestore({
     assert(resumed.clock > observed.clock)
     const respawn = measureRespawn
       ? await verifyBeeRespawn({
+          engine,
           page,
           controls,
           until,

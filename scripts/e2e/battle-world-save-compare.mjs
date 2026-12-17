@@ -433,7 +433,7 @@ async function inspectRun(row, engine, profile, load, loadScreen, actions, conte
         const respawn = fresh.respawn
         assert(respawn, 'missing the restored native enemy lifecycle')
         const raw = await load(respawn.raw)
-        const checked = inspectBeeRespawn(raw, saved[index].world.lifecycle.ticks)
+        const checked = inspectBeeRespawn(raw, saved[index].world.lifecycle.ticks, engine)
         assert.deepEqual(checked, respawn.summary)
         await loadScreen(respawn.screen, `${row.label}-learned-magic.png`)
         const walk = freshKeys.filter(({ phase }) => phase === 'post-battle-respawn')
