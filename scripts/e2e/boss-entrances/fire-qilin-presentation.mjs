@@ -37,12 +37,7 @@ export function readFireQilinSources(data, commands, spec, party) {
   const pages = sourceDialogueGroups(commands, [
     { scene: spec.scene, first: spec.disk.entry, last: spec.disk.battle - 1 },
     { scene: spec.scene, first: spec.disk.battle + 1, last: spec.disk.last },
-  ]).flatMap((page) =>
-    Array.from({ length: Math.ceil(page.rows.length / 4) }, (_, index) => ({
-      ...page,
-      rows: page.rows.slice(index * 4, index * 4 + 4),
-    })),
-  )
+  ])
   const notes = pages.filter(({ slot }) => slot === 'narration').flatMap(({ rows }) => rows)
   assert.deepEqual(
     notes.map(({ ip }) => ip),
@@ -145,55 +140,7 @@ export function inspectFireQilin({
   )
   const dialogue = compareRenderedDialogue(drawn, pages, source.locale)
   issues.push(...dialogue.findings)
-  const firstAfter = pages.findIndex(({ rows }) => rows[0].ip > spec.disk.battle)
-  const confirms = {}
-  for (const [phase, count] of [
-    ['before-dialogue', firstAfter],
-    ['after-dialogue', pages.length - firstAfter - notes.length],
-  ]) {
-    const presses = actions.filter((action) => action.phase === phase)
-    check(
-      `one physical confirm per manual page in ${phase}`,
-      presses.map(({ kind, key }) => [kind, key]),
-      Array.from({ length: count }, () => ['press', game ? 'Space' : 'Enter']),
-    )
-    confirms[phase] = presses
-  }
-  const completeAt = (id) =>
-    dialogue.checked?.find(({ rows }) => rows[0].id === id)?.firstComplete?.atMs
-  const cleanText = (lines) => lines.join('').replace(/\s/gu, '')
-  for (const [bottomId, topId] of [
-    ['dlg.10765', 'dlg.10761'],
-    ['dlg.10785', 'dlg.10782'],
-  ]) {
-    const frame = drawn.find(({ atMs }) => atMs === completeAt(bottomId))
-    const top = pages.find(({ rows }) => rows[0].id === topId)
-    const kept = frame?.slots.find(({ slot }) => slot === 'top')
-    check(
-      `the top page remains fully drawn during ${bottomId}`,
-      kept ? cleanText(kept.lines) : null,
-      cleanText(top.rows.map(({ text }) => text)),
-    )
-  }
-  const rewards = notes.map(({ id, text }) => {
-    const index = drawn.findIndex(({ atMs }) => atMs === completeAt(id))
-    const start = drawn[index]
-    const end =
-      index < 0
-        ? undefined
-        : drawn
-            .slice(index + 1)
-            .find(
-              ({ slots }) =>
-                !slots.some(
-                  (slot) =>
-                    slot.slot === 'narration' &&
-                    slot.lines.join('').replace(/\s/gu, '') === text.replace(/\s/gu, ''),
-                ),
-            )
-    const ms = elapsed(`timed narration ${id}`, end?.atMs, start?.atMs, 1400, 60)
-    return { id, start: start?.atMs, end: end?.atMs, ms }
-  })
+  const { confirms, rewards, completeAt } = checkDialogueProgress()
 
   const firstBand = events.find(({ kind, band }) => kind === 'entry-band' && band === 6)
   const entranceClear = inspectClearedDialogueFrames(
@@ -260,186 +207,12 @@ export function inspectFireQilin({
     soloPose(3),
   ])
 
-  const gestures = [1, 2].map((frame) =>
-    solo.find((draw) => isDeepStrictEqual(cast(draw)[1], old(frame))),
-  )
-  const gestureConfirm = confirms['after-dialogue'].find(
-    ({ atMs }) => atMs - timeOrigin >= completeAt('dlg.10736'),
-  )
-  const clearedAfterConfirm = drawn.find(
-    ({ atMs, slots }) => atMs >= gestureConfirm?.atMs - timeOrigin && slots.length === 0,
-  )
-  const nextLine = drawn.find(
-    ({ atMs, slots }) => atMs > (gestures[1]?.atMs ?? Infinity) && slots.length > 0,
-  )
-  const gesturesMs = [
-    elapsed(
-      'first old man gesture follows its confirmed page',
-      gestures[0]?.atMs,
-      clearedAfterConfirm?.atMs,
-      delays[1],
-      55,
-    ),
-    elapsed(
-      'old man keeps the first gesture for four beats',
-      gestures[1]?.atMs,
-      gestures[0]?.atMs,
-      delays[2],
-      55,
-    ),
-  ]
-  const nextTextDelay = Math.round(nextLine?.atMs - gestures[1]?.atMs)
-  if (!(nextTextDelay >= delays[3] - 35 && nextTextDelay <= delays[3] + 135))
-    issues.push({
-      rule: 'second old man gesture is painted alone before the next page',
-      actual: nextTextDelay,
-      expected: delays[3],
-    })
-  const gestureClear = inspectClearedDialogueFrames(draws, gestures.filter(Boolean), scene)
-  if (gestureClear.issue)
-    issues.push({ rule: 'post-dialogue gestures start on a cleared screen', ...gestureClear.issue })
+  const { gestures, gesturesMs, nextTextDelay } = checkGestures()
 
-  const dissolves = []
-  for (const sample of events.filter(
-    ({ kind, order, scene: id, ditherStep }) =>
-      kind === 'scene-composite' &&
-      id === scene &&
-      won.order < order &&
-      order < control.order &&
-      Number.isInteger(ditherStep),
-  )) {
-    if (sample.ditherStep === 0) dissolves.push([])
-    dissolves.at(-1)?.push(sample)
-  }
-  const transitionRequests = events.filter(
-    ({ kind, order, ip, op }) =>
-      kind === 'script-op' &&
-      won.order < order &&
-      order < control.order &&
-      (game ? [29986, 30151].includes(ip) : op === 'ditherScreen'),
-  )
-  check('both authored transition requests are observed', transitionRequests.length, 2)
-  const clearBeforeBackup = transitionRequests.map((request) => {
-    // A clear recorded after the request can be too late for the outgoing framebuffer copy.
-    const frame = drawn.findLast(({ atMs }) => atMs < request.atMs)
-    return { request, frame }
-  })
-  for (const [index, { request, frame }] of clearBeforeBackup.entries()) {
-    check(
-      `a painted clear frame precedes the outgoing snapshot for transition ${index + 1}`,
-      frame?.slots.length === 0 && request.atMs - frame.atMs >= 40,
-      true,
-    )
-  }
-  check('exactly two actual transitions between world shots', dissolves.length, transitions.length)
-  const firstDitherDelay = elapsed(
-    'solo party and Qilin hold before transformation',
-    dissolves[0]?.[0]?.atMs,
-    solo[0]?.atMs,
-    delays[0],
-    60,
-  )
-  const transitionDraws = dissolves.map((frames, index) => {
-    const open = frames[0]
-    const last = frames.at(-1)
-    const states = [open, last].map((sample) => solo.findLast(({ order }) => order < sample.order))
-    const expected = index === 0 ? [null, old(0), anu('left')] : [null, null, anu('left')]
-    check(`target cast at both boundaries of transition ${index + 1}`, states.map(cast), [
-      expected,
-      expected,
-    ])
-    check(
-      `transition covers its full ordered range ${index + 1}`,
-      [
-        open.ditherStep,
-        last.ditherStep,
-        frames.every(({ ditherStep }, i) => i === 0 || ditherStep > frames[i - 1].ditherStep),
-      ],
-      [0, 72, true],
-    )
-    const ms = elapsed(
-      `original duration of transition ${index + 1}`,
-      last.atMs,
-      open.atMs,
-      transitions[index],
-      45,
-    )
-    const clear = inspectClearedDialogueFrames(draws, frames, scene)
-    if (clear.issue)
-      issues.push({ rule: `cleared dialogue through transition ${index + 1}`, ...clear.issue })
-    return {
-      open,
-      last,
-      ms,
-      positions: states.map(visit),
-      cast: states.map(cast),
-      steps: frames.length,
-    }
-  })
+  const { clearBeforeBackup, firstDitherDelay, transitionDraws } = checkTransformations()
 
-  const exitInput = actions.find(({ phase, kind }) => phase === 'exit' && kind === 'down')
-  const exitAt = exitInput?.atMs - timeOrigin
-  const stand = [
-    camera,
-    [
-      [0, 'anu', 5, feet, 3],
-      [1, 'li-xiaoyao', 2, worldPosition(spec.world.departure), 6],
-    ],
-  ]
-  check(
-    'first actual regroup places both party members in their original pose',
-    visit(regrouped),
-    stand,
-  )
-  check(
-    'actor representations are exchanged before the restored party is painted',
-    cast(regrouped),
-    [null, null, null],
-  )
-  check(
-    'every pre-input frame after regroup has the same characters, feet and camera',
-    stable(
-      after.filter(({ order, atMs }) => order >= regrouped?.order && atMs <= exitAt),
-      visit,
-    ),
-    [stand],
-  )
-  const exit = worldPosition(spec.world.departure)
-  const departureFrames = after.filter(
-    ({ order, leader }) => order >= departure.order && isDeepStrictEqual(leader, exit),
-  )
-  const departureDraw = departureFrames[0]
-  const walking = party(departureDraw)
-  check(
-    'one physical departure step is painted at the original camera and both feet',
-    [departureDraw?.camera, walking?.map((member) => member.slice(0, 4))],
-    [
-      cameraAt(exit),
-      [
-        [0, 'anu', 5, exit],
-        [1, 'li-xiaoyao', 2, exit],
-      ],
-    ],
-  )
-  // Both characters use the same stride phase of the existing walk cycle. The phase at
-  // the first physical step varies with the world clock even for repeated Game runs.
-  const stride = walking?.[0]?.[4]
-  check(
-    'both departure poses use the same walking phase with the original directions',
-    [1, 2].includes(stride) && walking?.[1]?.[4] === stride + 6,
-    true,
-  )
-  // Read the painter order before the party projection sorts by slot. Game keeps
-  // the original stable order; Reforge paints the leader above an equal-depth follower.
-  for (const { order, party: painted } of departureFrames) {
-    if (painted?.length !== 2 || !painted.every(({ world }) => isDeepStrictEqual(world, exit)))
-      continue
-    check(
-      `equal-depth departure party paint order at draw ${order}`,
-      painted.map(({ slot }) => slot),
-      game ? [0, 1] : [1, 0],
-    )
-  }
+  const departureDraw = checkDeparture()
+
   return {
     issues,
     dialogue,
@@ -460,5 +233,257 @@ export function inspectFireQilin({
     clearBeforeBackup,
     regrouped,
     departureDraw,
+  }
+
+  function checkDialogueProgress() {
+    const firstAfter = pages.findIndex(({ rows }) => rows[0].ip > spec.disk.battle)
+    const confirms = {}
+    for (const [phase, count] of [
+      ['before-dialogue', firstAfter],
+      ['after-dialogue', pages.length - firstAfter - notes.length],
+    ]) {
+      const presses = actions.filter((action) => action.phase === phase)
+      check(
+        `one physical confirm per manual page in ${phase}`,
+        presses.map(({ kind, key }) => [kind, key]),
+        Array.from({ length: count }, () => ['press', game ? 'Space' : 'Enter']),
+      )
+      confirms[phase] = presses
+    }
+    const completeAt = (id) =>
+      dialogue.checked?.find(({ rows }) => rows[0].id === id)?.firstComplete?.atMs
+    const cleanText = (text) => text.replace(/\s/gu, '')
+    for (const [bottomId, topId] of [
+      ['dlg.10765', 'dlg.10761'],
+      ['dlg.10785', 'dlg.10782'],
+    ]) {
+      const frame = drawn.find(({ atMs }) => atMs === completeAt(bottomId))
+      const top = pages.find(({ rows }) => rows[0].id === topId)
+      const kept = frame?.slots.find(({ slot }) => slot === 'top')
+      check(
+        `the top page remains fully drawn during ${bottomId}`,
+        kept ? cleanText(kept.lines.join('')) : null,
+        cleanText(top.rows.map(({ text }) => text).join('')),
+      )
+    }
+    const rewards = notes.map(({ id, text }) => {
+      const index = drawn.findIndex(({ atMs }) => atMs === completeAt(id))
+      const start = drawn[index]
+      const end =
+        index < 0
+          ? undefined
+          : drawn
+              .slice(index + 1)
+              .find(
+                ({ slots }) =>
+                  !slots.some(
+                    (slot) =>
+                      slot.slot === 'narration' &&
+                      cleanText(slot.lines.join('')) === cleanText(text),
+                  ),
+              )
+      const ms = elapsed(`timed narration ${id}`, end?.atMs, start?.atMs, 1400, 60)
+      return { id, start: start?.atMs, end: end?.atMs, ms }
+    })
+    return { confirms, rewards, completeAt }
+  }
+
+  function checkGestures() {
+    const gestures = [1, 2].map((frame) =>
+      solo.find((draw) => isDeepStrictEqual(cast(draw)[1], old(frame))),
+    )
+    const gestureConfirm = confirms['after-dialogue'].find(
+      ({ atMs }) => atMs - timeOrigin >= completeAt('dlg.10736'),
+    )
+    const clearedAfterConfirm = drawn.find(
+      ({ atMs, slots }) => atMs >= gestureConfirm?.atMs - timeOrigin && slots.length === 0,
+    )
+    const nextLine = drawn.find(
+      ({ atMs, slots }) => atMs > (gestures[1]?.atMs ?? Infinity) && slots.length > 0,
+    )
+    const gesturesMs = [
+      elapsed(
+        'first old man gesture follows its confirmed page',
+        gestures[0]?.atMs,
+        clearedAfterConfirm?.atMs,
+        delays[1],
+        55,
+      ),
+      elapsed(
+        'old man keeps the first gesture for four beats',
+        gestures[1]?.atMs,
+        gestures[0]?.atMs,
+        delays[2],
+        55,
+      ),
+    ]
+    const nextTextDelay = Math.round(nextLine?.atMs - gestures[1]?.atMs)
+    if (!(nextTextDelay >= delays[3] - 35 && nextTextDelay <= delays[3] + 135))
+      issues.push({
+        rule: 'second old man gesture is painted alone before the next page',
+        actual: nextTextDelay,
+        expected: delays[3],
+      })
+    const gestureClear = inspectClearedDialogueFrames(draws, gestures.filter(Boolean), scene)
+    if (gestureClear.issue)
+      issues.push({
+        rule: 'post-dialogue gestures start on a cleared screen',
+        ...gestureClear.issue,
+      })
+    return { gestures, gesturesMs, nextTextDelay }
+  }
+
+  function checkTransformations() {
+    const dissolves = []
+    for (const sample of events.filter(
+      ({ kind, order, scene: id, ditherStep }) =>
+        kind === 'scene-composite' &&
+        id === scene &&
+        won.order < order &&
+        order < control.order &&
+        Number.isInteger(ditherStep),
+    )) {
+      if (sample.ditherStep === 0) dissolves.push([])
+      dissolves.at(-1)?.push(sample)
+    }
+    const transitionRequests = events.filter(
+      ({ kind, order, ip, op }) =>
+        kind === 'script-op' &&
+        won.order < order &&
+        order < control.order &&
+        (game ? [29986, 30151].includes(ip) : op === 'ditherScreen'),
+    )
+    check('both authored transition requests are observed', transitionRequests.length, 2)
+    const clearBeforeBackup = transitionRequests.map((request) => {
+      // A clear recorded after the request can be too late for the outgoing framebuffer copy.
+      const frame = drawn.findLast(({ atMs }) => atMs < request.atMs)
+      return { request, frame }
+    })
+    for (const [index, { request, frame }] of clearBeforeBackup.entries()) {
+      check(
+        `a painted clear frame precedes the outgoing snapshot for transition ${index + 1}`,
+        frame?.slots.length === 0 && request.atMs - frame.atMs >= 40,
+        true,
+      )
+    }
+    check(
+      'exactly two actual transitions between world shots',
+      dissolves.length,
+      transitions.length,
+    )
+    const firstDitherDelay = elapsed(
+      'solo party and Qilin hold before transformation',
+      dissolves[0]?.[0]?.atMs,
+      solo[0]?.atMs,
+      delays[0],
+      60,
+    )
+    const transitionDraws = dissolves.map((frames, index) => {
+      const open = frames[0]
+      const last = frames.at(-1)
+      const states = [open, last].map((sample) =>
+        solo.findLast(({ order }) => order < sample.order),
+      )
+      const expected = index === 0 ? [null, old(0), anu('left')] : [null, null, anu('left')]
+      check(`target cast at both boundaries of transition ${index + 1}`, states.map(cast), [
+        expected,
+        expected,
+      ])
+      check(
+        `transition covers its full ordered range ${index + 1}`,
+        [
+          open.ditherStep,
+          last.ditherStep,
+          frames.every(({ ditherStep }, i) => i === 0 || ditherStep > frames[i - 1].ditherStep),
+        ],
+        [0, 72, true],
+      )
+      const ms = elapsed(
+        `original duration of transition ${index + 1}`,
+        last.atMs,
+        open.atMs,
+        transitions[index],
+        45,
+      )
+      const clear = inspectClearedDialogueFrames(draws, frames, scene)
+      if (clear.issue)
+        issues.push({ rule: `cleared dialogue through transition ${index + 1}`, ...clear.issue })
+      return {
+        open,
+        last,
+        ms,
+        positions: states.map(visit),
+        cast: states.map(cast),
+        steps: frames.length,
+      }
+    })
+    return { clearBeforeBackup, firstDitherDelay, transitionDraws }
+  }
+
+  function checkDeparture() {
+    const exitInput = actions.find(({ phase, kind }) => phase === 'exit' && kind === 'down')
+    const exitAt = exitInput?.atMs - timeOrigin
+    const stand = [
+      camera,
+      [
+        [0, 'anu', 5, feet, 3],
+        [1, 'li-xiaoyao', 2, worldPosition(spec.world.departure), 6],
+      ],
+    ]
+    check(
+      'first actual regroup places both party members in their original pose',
+      visit(regrouped),
+      stand,
+    )
+    check(
+      'actor representations are exchanged before the restored party is painted',
+      cast(regrouped),
+      [null, null, null],
+    )
+    check(
+      'every pre-input frame after regroup has the same characters, feet and camera',
+      stable(
+        after.filter(({ order, atMs }) => order >= regrouped?.order && atMs <= exitAt),
+        visit,
+      ),
+      [stand],
+    )
+    const exit = worldPosition(spec.world.departure)
+    const departureFrames = after.filter(
+      ({ order, leader }) => order >= departure.order && isDeepStrictEqual(leader, exit),
+    )
+    const departureDraw = departureFrames[0]
+    const walking = party(departureDraw)
+    check(
+      'one physical departure step is painted at the original camera and both feet',
+      [departureDraw?.camera, walking?.map((member) => member.slice(0, 4))],
+      [
+        cameraAt(exit),
+        [
+          [0, 'anu', 5, exit],
+          [1, 'li-xiaoyao', 2, exit],
+        ],
+      ],
+    )
+    // Both characters use the same stride phase of the existing walk cycle. The phase at
+    // the first physical step varies with the world clock even for repeated Game runs.
+    const stride = walking?.[0]?.[4]
+    check(
+      'both departure poses use the same walking phase with the original directions',
+      [1, 2].includes(stride) && walking?.[1]?.[4] === stride + 6,
+      true,
+    )
+    // Read the painter order before the party projection sorts by slot. Game keeps
+    // the original stable order; Reforge paints the leader above an equal-depth follower.
+    for (const { order, party: painted } of departureFrames) {
+      if (painted?.length !== 2 || !painted.every(({ world }) => isDeepStrictEqual(world, exit)))
+        continue
+      check(
+        `equal-depth departure party paint order at draw ${order}`,
+        painted.map(({ slot }) => slot),
+        game ? [0, 1] : [1, 0],
+      )
+    }
+    return departureDraw
   }
 }
