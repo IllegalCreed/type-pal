@@ -319,75 +319,91 @@ ${palacePresentationObserver(engine)}`,
           )
           await waitForOpeningFrame(page, until)
           await page.screenshot({ path: resolve(out, '011-morning.png') })
-          await capture.finish(page, { event: 'morning-control-returned', scene, grid: end })
-          await page.evaluate(() => window.__palacePresentation.seal())
-          const rendered = await presentation()
-          report.presentation = await writeEvidenceArtifact(out, '011-presentation.json', rendered)
-          assert.equal(rendered.overflow, false)
-          assert.deepEqual(rendered.errors, [])
-          assert(
-            rendered.frames.length > 0 &&
-              rendered.worlds.length > 0 &&
-              rendered.dialogues.length > 1,
-          )
-          if (capture.enabled) assert(rendered.media.length > 0)
-          if (live) {
+          // Freeze the morning proof at the recorder stop. While FFmpeg is
+          // running the browser still animates the scene and appends poses.
+          const recordMorning = async () => {
+            await page.evaluate(() => window.__palacePresentation.seal())
+            const rendered = await presentation()
+            report.presentation = await writeEvidenceArtifact(
+              out,
+              '011-presentation.json',
+              rendered,
+            )
+            assert.equal(rendered.overflow, false)
+            assert.deepEqual(rendered.errors, [])
+            assert(
+              rendered.frames.length > 0 &&
+                rendered.worlds.length > 0 &&
+                rendered.dialogues.length > 1,
+            )
+            if (capture.enabled) assert(rendered.media.length > 0)
+            if (live) {
+              const trace = await archive()
+              report.storyBounds = palaceDoorBounds(engine, trace, rendered)
+              await recordLiveStory({
+                report,
+                out,
+                point: { scene, position: end, facing: 'up' },
+                archive: () => trace,
+                persist,
+              })
+              return
+            }
+            phase = 'save'
+            let bytes
+            if (game) {
+              await press('F5', 'save the first post-overnight free-control state')
+              await until(
+                () => page.evaluate(() => window.__waterMoonGameSaveStatus()),
+                (s) => s.completions === 2,
+                'native morning save',
+              )
+              bytes = Buffer.from(
+                await page.evaluate(async () => {
+                  const { Save } = await import('/src/core/save/api.ts')
+                  const { serializeSave } = await import('/src/tools/save-io.ts')
+                  return serializeSave(await Save.loadSlot(1))
+                }),
+              )
+            } else
+              bytes = Buffer.from(
+                JSON.stringify(await page.evaluate(() => window.__tpE2e.dumpSave())),
+              )
+            const saved = JSON.parse(bytes)
             const trace = await archive()
             report.storyBounds = palaceDoorBounds(engine, trace, rendered)
-            await recordLiveStory({
-              report,
-              out,
-              point: { scene, position: end, facing: 'up' },
-              archive: () => trace,
-              persist,
-            })
-            return
+            let captureProof
+            if (game) {
+              assertIslandGameTrace(trace, '011')
+              const save = trace.saveCaptures.at(-1)
+              const completion = trace.saveCompletions.at(-1)
+              assert.equal(completion.captureSeq, save.seq)
+              assert(save.order < completion.order)
+              assertBoatGameSaveCapture(saved, save.payload)
+              captureProof = { inputOrder: save.order, acknowledgementOrder: completion.order }
+            } else {
+              assert.equal(trace.overflow, false)
+              assert.deepEqual(trace.errors, [])
+            }
+            report.contextTraces = [await persist(out, '011-trace.json', trace)]
+            await writeFile(resolve(out, '011.end.save.json'), bytes, { flag: 'wx' })
+            report.checkpoint = {
+              path: '011.end.save.json',
+              sha256: sha256(bytes),
+              byteLength: bytes.length,
+              ...(captureProof && { captureProof }),
+            }
+            report.checks.terminalSave = 'passed'
+            return bytes
           }
-          phase = 'save'
-          let bytes
-          if (game) {
-            await press('F5', 'save the first post-overnight free-control state')
-            await until(
-              () => page.evaluate(() => window.__waterMoonGameSaveStatus()),
-              (s) => s.completions === 2,
-              'native morning save',
-            )
-            bytes = Buffer.from(
-              await page.evaluate(async () => {
-                const { Save } = await import('/src/core/save/api.ts')
-                const { serializeSave } = await import('/src/tools/save-io.ts')
-                return serializeSave(await Save.loadSlot(1))
-              }),
-            )
-          } else
-            bytes = Buffer.from(
-              JSON.stringify(await page.evaluate(() => window.__tpE2e.dumpSave())),
-            )
-          const saved = JSON.parse(bytes)
-          const trace = await archive()
-          report.storyBounds = palaceDoorBounds(engine, trace, rendered)
-          let captureProof
-          if (game) {
-            assertIslandGameTrace(trace, '011')
-            const save = trace.saveCaptures.at(-1)
-            const completion = trace.saveCompletions.at(-1)
-            assert.equal(completion.captureSeq, save.seq)
-            assert(save.order < completion.order)
-            assertBoatGameSaveCapture(saved, save.payload)
-            captureProof = { inputOrder: save.order, acknowledgementOrder: completion.order }
-          } else {
-            assert.equal(trace.overflow, false)
-            assert.deepEqual(trace.errors, [])
-          }
-          report.contextTraces = [await persist(out, '011-trace.json', trace)]
-          await writeFile(resolve(out, '011.end.save.json'), bytes, { flag: 'wx' })
-          report.checkpoint = {
-            path: '011.end.save.json',
-            sha256: sha256(bytes),
-            byteLength: bytes.length,
-            ...(captureProof && { captureProof }),
-          }
-          report.checks.terminalSave = 'passed'
+          const bytes = capture.enabled
+            ? await capture.finish(
+                page,
+                { event: 'morning-control-returned', scene, grid: end },
+                recordMorning,
+              )
+            : await recordMorning()
+          if (live) return
           await page.close()
           phase = 'fresh-morning-control'
           const fresh = await restore(bytes, end, 'fresh post-overnight checkpoint')

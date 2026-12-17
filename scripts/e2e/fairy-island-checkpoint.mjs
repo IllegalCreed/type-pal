@@ -31,6 +31,13 @@ async function readIslandCheckpoint(from, engine, fragment) {
   assert.equal(previous.profile, 'verify')
   assert.equal(previous.kind, 'verify')
   assert.equal(previous.case, 'story')
+  assert.deepEqual(previous.errors, [])
+  assert.equal(previous.route.status, 'passed')
+  assert.deepEqual(
+    previous.dependencies.hashes,
+    previous.hashes,
+    'predecessor source bindings differ',
+  )
   assert.equal(previous.checkpoint.path, `${fragment}.end.save.json`)
   assert.equal(save.binding.status, 'verified', 'checkpoint needs a byte length and digest')
   assert.equal(previous.checks.terminalSave, 'passed')
@@ -81,17 +88,19 @@ export async function readIslandGameCheckpoint(from, fragment) {
     assertFairyMazeGameTrace(story)
     assertFairyMazeGameFreshTrace(fresh)
   } else {
-    assert(fragment === '009' || fragment === '010')
+    assert(['009', '010', '011'].includes(fragment))
     assertIslandGameTrace(story, fragment)
     assertIslandGameTrace(fresh, fragment)
     assert(
       !fresh.inputs.some(({ key }) => key === 'F5'),
       `${fragment} fresh context issued a save key`,
     )
-    assert(
-      !fresh.events.some(({ kind, before }) => kind === 'actor' && before),
-      `${fragment} fresh context changed an actor`,
-    )
+    // The 011 wake-up check deliberately walks south after the fresh restore.
+    if (fragment !== '011')
+      assert(
+        !fresh.events.some(({ kind, before }) => kind === 'actor' && before),
+        `${fragment} fresh context changed an actor`,
+      )
     if (fragment === '010') {
       assert(
         !fresh.events.some(
@@ -122,7 +131,7 @@ export async function readIslandGameCheckpoint(from, fragment) {
 export async function readIslandReforgeCheckpoint(from, fragment, sceneSource, map) {
   const checkpoint = await readIslandCheckpoint(from, 'reforge', fragment)
   const { previous, predecessor, inputBytes, payload } = checkpoint
-  assert.equal(previous.sourceHashesStable, true)
+  if (fragment !== '011') assert.equal(previous.sourceHashesStable, true)
   for (const path of [sceneSource, map]) {
     assert.equal(
       sha256(await readFile(resolve(repoRoot, path))),

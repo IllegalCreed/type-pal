@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
@@ -8,11 +8,12 @@ import { committedRouteReceipt, installCommittedRoutePlayback } from './committe
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import {
-  readCheckpointInput,
-  readEvidenceArtifact,
-  writeEvidenceArtifact,
-} from './evidence-artifact.mjs'
+  readIslandGameCheckpoint,
+  readIslandReforgeCheckpoint,
+} from './fairy-island-checkpoint.mjs'
+import { openIslandGameSlot } from './fairy-island-game-slot.mjs'
 import {
   executeFixedRoute,
   executeFixedRouteHandoff,
@@ -22,11 +23,7 @@ import {
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import {
   PALACE_RENDER_SOURCES,
@@ -34,8 +31,8 @@ import {
 } from './palace-overnight-presentation.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { RETURN_ROUTE, RETURN_SCENES, returnLegCompletion } from './return-to-inn-route.mjs'
-
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
 
 export async function runReturnToInn(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -61,41 +58,16 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
     assert.equal(archive.gameRestores[0].source, 'commit:loadGameFromSlot')
     return assertBoatGameRestore(expected, archive.gameRestores[0].payload)
   }
-  const { predecessor, input } = live
+  const { predecessor, inputBytes } = live
     ? {}
-    : await (async () => {
-        const reportPath = resolve(options.from)
-        const reportBytes = await readFile(reportPath)
-        const previous = JSON.parse(reportBytes)
-        for (const key of ['profile', 'kind']) assert.equal(previous[key], 'verify')
-        assert.equal(previous.case, 'story')
-        assert.equal(previous.checks.terminalSave, 'passed')
-        assert.equal(previous.checks.terminalRestore, 'passed')
-        assert.equal(previous.persistence.freshContext, true)
-        const predecessor = {
-          report: reportPath,
-          reportSha256: sha256(reportBytes),
-          sha256: previous.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, terminal],
-        } = await readCheckpointInput(predecessor, engine, '011')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        assert.equal(terminal.binding.status, 'verified')
-        const input = await readFile(terminal.path)
-        assert.equal(sha256(input), terminal.sha256)
-
-        const readPriorTrace = game ? readEvidenceArtifact : readLongEvidenceArtifact
-        const { value: archivedFresh, binding } = await readPriorTrace(
-          dirname(reportPath),
-          previous.contextTraces[1],
+    : game
+      ? await readIslandGameCheckpoint(options.from, '011')
+      : await readIslandReforgeCheckpoint(
+          options.from,
+          '011',
+          'projects/pal/content/scenes/s020.json',
+          'projects/pal/content/maps/map-009.json',
         )
-        assert.equal(binding.status, 'verified')
-
-        verifyRestore(archivedFresh, payload)
-        return { predecessor, input }
-      })()
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
   const grid = (state) => continuousGrid(state.position, engine)
@@ -108,11 +80,16 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
 
   async function waitForRouteOrEncounter() {
     let timer
-    const encounter = new Promise((resolve) => {
+    const encounter = new Promise((resolve, reject) => {
       const observe = () => {
-        const battle = window.__islandBattle?.read()
-        if (battle) resolve({ battle })
-        else timer = setTimeout(observe, 12)
+        try {
+          const battle = window.__islandBattle?.read()
+          if (battle) resolve({ battle })
+          else timer = setTimeout(observe, 12)
+        } catch (error) {
+          // A later timer runs outside the promise executor.
+          reject(error)
+        }
       }
       observe()
     })
@@ -219,9 +196,11 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
         const evidence = (afterOrder) =>
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
-        const archive = () => readLongEvidenceArchive(page)
-        const presentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const { archive, presentation, retainRejected } = storyPageEvidence({
+          page: () => page,
+          report,
+          out,
+        })
         const press = (key, reason, currentScene) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -234,53 +213,7 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
         const restore = async (bytes, completion, label) => {
           page = await newPage(label)
           if (game) {
-            await page.goto(baseURL)
-            await until(
-              async () => {
-                const reject = page.getByRole('button', { name: '拒绝', exact: true })
-                if (await reject.isVisible()) await reject.click()
-                const enter = page.locator('#boot-loading-enter-btn')
-                if (await enter.isVisible()) await enter.click()
-                const prompt = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-                if (await prompt.isVisible()) await prompt.click()
-                const movie = await page.evaluate(() => document.querySelector('video')?.currentSrc)
-                if (movie) {
-                  await press('Enter', 'close title prelude')
-                  await until(
-                    () => page.evaluate(() => document.querySelector('video')?.currentSrc),
-                    (next) => next !== movie,
-                    'title prelude closed',
-                  )
-                  return false
-                }
-                return (await snapshot())?.menu?.kind === 'opening'
-              },
-              Boolean,
-              'native title menu',
-              60_000,
-            )
-            const staged = await page.evaluate(async (text) => {
-              const { Save } = await import('/src/core/save/api.ts')
-              const { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
-              if ((await Save.listSlots()).length)
-                throw new Error('new Game context inherited a slot')
-              await Save.saveSlot(1, parseImportedSave(text))
-              return serializeSave(await Save.loadSlot(1))
-            }, bytes.toString('utf8'))
-            assert.equal(sha256(staged), sha256(bytes))
-            await press('ArrowDown', 'select continue')
-            await until(
-              snapshot,
-              (s) => s.menu?.kind === 'opening' && s.menu.cursor === 1,
-              'continue selected',
-            )
-            await press('Enter', 'open save selection')
-            await until(
-              snapshot,
-              (s) => s.menu?.kind === 'save-slot' && s.menu.cursor === 0,
-              'formal slot selected',
-            )
-            await press('Enter', 'load formal Game slot')
+            await openIslandGameSlot({ page, baseURL, until, press, snapshot, bytes })
           } else {
             await page.route('**/__012-checkpoint.json', (route) =>
               route.fulfill({ contentType: 'application/json', body: bytes }),
@@ -505,7 +438,7 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
                   'live palace departure',
                 ),
               }
-            : await restore(input, point, '011 terminal restored')
+            : await restore(inputBytes, point, '011 terminal restored')
           assert.equal(start.restored.facing, 'up')
           if (!live) report.checks.predecessorRestore = start.proof
           console.log(`[012/${engine}] ${live ? 'continued from live 011' : 'restored formal 011'}`)
@@ -657,23 +590,7 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '012-rejected-trace.json',
-                trace,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '012-rejected-presentation.json',
-                rendered,
-              )
-          }
+          if (page && !page.isClosed()) await retainRejected(snapshot)
           throw error
         }
       },
