@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { restoreGameCheckpoint } from '../battle-game-checkpoint.mjs'
 import { nextGameBattleKey } from '../battle-game-input.mjs'
 import { recordGameAdvance, waitForBattlePaint } from '../battle-key-dispatch.mjs'
 import { withBattleCleanup } from '../battle-page.mjs'
@@ -54,7 +55,6 @@ const {
   read,
   makeGameFixture,
   makeReforgeFixture,
-  restoreGame,
 } = prepareCheckpoint(scenario, source, game)
 const observe = bossObserver({
   engine,
@@ -522,7 +522,14 @@ await runBrowserJourney({
       )
     async function play() {
       if (game) {
-        result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
+        result.slotReadback = await restoreGameCheckpoint({
+          page,
+          baseURL,
+          until,
+          press,
+          payload: fixture.payload,
+          readMenu: async () => (await read(page))?.state?.menu,
+        })
         assert.equal(result.slotReadback, report.save.sha256)
         if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
       } else {

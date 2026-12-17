@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { equipmentCatalogue, normalizedRole } from './battle-equipment-catalogue.mjs'
+import { dismissGameBoot } from './battle-game-checkpoint.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { installWorldEquipmentObserver } from './battle-world-equipment-observer.mjs'
 import {
@@ -64,15 +65,6 @@ async function installRoutes(page) {
   }
 }
 
-async function dismissBoot(page) {
-  const reject = page.getByRole('button', { name: '拒绝', exact: true })
-  if (await reject.isVisible()) await reject.click()
-  const enter = page.locator('#boot-loading-enter-btn')
-  if (await enter.isVisible()) await enter.click()
-  const start = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-  if (await start.isVisible()) await start.click()
-}
-
 async function makeGameFixture(newPage, baseURL, until) {
   const setup = await newPage('fixture')
   try {
@@ -80,7 +72,7 @@ async function makeGameFixture(newPage, baseURL, until) {
     await setup.goto(`${baseURL}/?skip-intro=1&dev-scene=${room.index}`)
     await until(
       async () => {
-        await dismissBoot(setup)
+        await dismissGameBoot(setup)
         return read(setup)
       },
       ready,
@@ -106,7 +98,7 @@ async function openFixture(page, baseURL, boot, press, until) {
   await page.goto(baseURL)
   await until(
     async () => {
-      await dismissBoot(page)
+      await dismissGameBoot(page)
       const video = await page.evaluate(() => document.querySelector('video')?.currentSrc)
       if (video) {
         await press('Enter', 'title-prelude', 'restore')

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
+import { dismissGameBoot } from '../battle-game-checkpoint.mjs'
 import { toGamePixel } from '../battle-scripted-defeat-scenario.mjs'
 import { sha256 } from '../browser-journey.mjs'
 import { readBossPage } from './page-state.mjs'
@@ -66,16 +67,6 @@ export function prepareCheckpoint(scenario, source, game) {
     read,
     makeGameFixture,
     makeReforgeFixture,
-    restoreGame,
-  }
-
-  async function dismissGameBoot(page) {
-    const reject = page.getByRole('button', { name: '拒绝', exact: true })
-    if (await reject.isVisible()) await reject.click()
-    const loading = page.locator('#boot-loading-enter-btn')
-    if (await loading.isVisible()) await loading.click()
-    const start = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-    if (await start.isVisible()) await start.click()
   }
 
   async function makeGameFixture(page, baseURL, until) {
@@ -379,49 +370,5 @@ export function prepareCheckpoint(scenario, source, game) {
         sceneRuntime,
       ),
     }
-  }
-
-  async function restoreGame(page, baseURL, until, press, payload) {
-    await page.goto(baseURL)
-    await until(
-      async () => {
-        await dismissGameBoot(page)
-        const video = await page.evaluate(() => document.querySelector('video')?.currentSrc)
-        if (video) {
-          await press('Enter', 'restore')
-          await until(
-            () => page.evaluate(() => document.querySelector('video')?.currentSrc),
-            (current) => current !== video,
-            'close title film',
-          )
-        }
-        return read(page)
-      },
-      (view) => view?.state?.menu?.kind === 'opening',
-      'Game title menu',
-      60_000,
-    )
-    const readback = await page.evaluate(async (saved) => {
-      const { Save } = await import('/src/core/save/api.ts')
-      const { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
-      if ((await Save.listSlots()).length !== 0) throw new Error('fixture slot is occupied')
-      await Save.saveSlot(1, parseImportedSave(saved))
-      return serializeSave(await Save.loadSlot(1))
-    }, JSON.stringify(payload))
-    assert.deepEqual(JSON.parse(readback), payload, 'Game canonical save readback')
-    await press('ArrowDown', 'restore')
-    await until(
-      () => read(page),
-      (view) => view?.state?.menu?.cursor === 1,
-      'select 旧的回忆',
-    )
-    await press('Enter', 'restore')
-    await until(
-      () => read(page),
-      (view) => view?.state?.menu?.kind === 'save-slot',
-      'select slot 1',
-    )
-    await press('Enter', 'restore')
-    return sha256(`${readback}\n`)
   }
 }

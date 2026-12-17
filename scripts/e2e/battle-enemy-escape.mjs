@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { escapeSources, reforgeFixture, spec } from './battle-enemy-escape-fixture.mjs'
 import { enemyEscapeObserver } from './battle-enemy-escape-observer.mjs'
+import { dismissGameBoot, restoreGameCheckpoint } from './battle-game-checkpoint.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
@@ -20,15 +21,6 @@ const ready = (state) => state?.scene === spec.scene && state.ready
 const pageKey = (box) => JSON.stringify([box?.at, box?.text, box?.style])
 const confirmable = (box) =>
   box && ['waiting-input', 'waiting-page-key', 'waiting-end-key'].includes(box.phase)
-
-async function dismissGameBoot(page) {
-  const reject = page.getByRole('button', { name: '拒绝', exact: true })
-  if (await reject.isVisible()) await reject.click()
-  const enter = page.locator('#boot-loading-enter-btn')
-  if (await enter.isVisible()) await enter.click()
-  const start = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-  if (await start.isVisible()) await start.click()
-}
 
 async function gameFixture(page, baseURL, until) {
   await page.goto(`${baseURL}/?skip-intro=1&dev-scene=36`)
@@ -71,50 +63,6 @@ async function gameFixture(page, baseURL, until) {
   return { payload, canonicalSha256: sha256(canonical) }
 }
 
-async function restoreGame(page, baseURL, until, press, payload) {
-  await page.goto(baseURL)
-  await until(
-    async () => {
-      await dismissGameBoot(page)
-      const video = await page.evaluate(() => document.querySelector('video')?.currentSrc)
-      if (video) {
-        await press('Enter', 'restore')
-        await until(
-          () => page.evaluate(() => document.querySelector('video')?.currentSrc),
-          (current) => current !== video,
-          'close title film',
-        )
-      }
-      return read(page)
-    },
-    (state) => state?.menu?.kind === 'opening',
-    'Game title menu',
-    60_000,
-  )
-  const readback = await page.evaluate(async (saved) => {
-    const { Save } = await import('/src/core/save/api.ts')
-    const { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
-    if ((await Save.listSlots()).length !== 0) throw new Error('Game fixture slot is occupied')
-    await Save.saveSlot(1, parseImportedSave(saved))
-    return serializeSave(await Save.loadSlot(1))
-  }, JSON.stringify(payload))
-  assert.deepEqual(JSON.parse(readback), payload)
-  await press('ArrowDown', 'restore')
-  await until(
-    () => read(page),
-    (state) => state?.menu?.cursor === 1,
-    'select Game 旧的回忆',
-  )
-  await press('Enter', 'restore')
-  await until(
-    () => read(page),
-    (state) => state?.menu?.kind === 'save-slot',
-    'Game slot list',
-  )
-  await press('Enter', 'restore')
-  return sha256(`${readback}\n`)
-}
-
 async function restoreReforge(page, baseURL, payload) {
   await page.route('**/__q2-enemy-escape-save.json', (request) =>
     request.fulfill({
@@ -138,7 +86,14 @@ async function playEncounter({
 }) {
   const { context } = result
   if (engine === 'game') {
-    result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
+    result.slotReadback = await restoreGameCheckpoint({
+      page,
+      baseURL,
+      until,
+      press,
+      payload: fixture.payload,
+      readMenu: async () => (await read(page))?.menu,
+    })
     assert.equal(result.slotReadback, report.save.sha256)
   } else await restoreReforge(page, baseURL, fixture.payload)
   const initial = await until(
