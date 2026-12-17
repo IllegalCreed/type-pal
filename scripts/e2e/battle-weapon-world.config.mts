@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import type { Plugin } from 'vite'
 import game from '../../packages/game/vite.config'
 import reforge from '../../packages/reforge/vite.config'
+import { battleSourceFile } from './battle-source-file.mts'
 
 function replace(code: string, anchor: string, replacement: string): string {
   assert.equal(code.split(anchor).length, 2, `world equipment witness moved: ${anchor}`)
@@ -225,17 +225,13 @@ function reforgePaint(code: string, body: ts.Block): string {
 const engine = process.env.Q2_WHIP_WORLD_ENGINE
 assert(engine === 'game' || engine === 'reforge', 'choose the world equipment observer engine')
 const base = engine === 'game' ? game : reforge
-const sourceRoot = fileURLToPath(
-  new URL(`../../packages/${engine}/src/`, import.meta.url),
-).replaceAll('\\', '/')
 const observe: Plugin = {
   name: 'q2-world-equip-observe',
   apply: 'serve',
   enforce: 'pre',
   transform(code, id) {
-    const path = id.split('?')[0]?.replaceAll('\\', '/')
-    if (!path?.startsWith(sourceRoot)) return null
-    const file = path.slice(sourceRoot.length)
+    const file = battleSourceFile(id, engine)
+    if (!file) return null
     assert(!code.includes('__worldEquipment'), `world equipment instrumented twice: ${file}`)
     if (engine === 'game') {
       if (file === 'shell/bootstrap.ts') return gameRead(code)
