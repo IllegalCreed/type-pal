@@ -6,6 +6,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
 import {
   battleStatusCases,
@@ -49,20 +50,25 @@ function comparePair(first, second) {
     // The original bees have a separate post-battle script at SSS 41027.
     // Require its exact result while keeping the full settlement visible in the receipt.
     const { inventory, ...after } = l.terminal.after
-    const rewardNotice = (trace) =>
-      trace.presentations.some(({ payload }) =>
-        payload?.dialogue?.some(({ lines }) => lines?.includes('获得一个蜂巢')),
-      )
+    const rewardNotice = first.trace.presentations.some(
+      (frame) =>
+        frame.payload?.phase === 'won' &&
+        drewBattleNarration(frame, first.trace.engine, '获得一个蜂巢'),
+    )
+    // Standalone Reforge trials do not execute the scene's onDefeated script.
+    const trialNotice = second.trace.presentations.some(
+      ({ payload }) =>
+        Array.isArray(payload?.dialogue) &&
+        payload.dialogue.some(
+          (draw) => Array.isArray(draw?.lines) && draw.lines.includes('获得一个蜂巢'),
+        ),
+    )
     check(
       'bee reward follow-up',
       [inventory, r.terminal.after.inventory],
       [[{ itemId: '115', count: 1 }], []],
     )
-    check(
-      'bee reward notice',
-      [rewardNotice(first.trace), rewardNotice(second.trace)],
-      [true, false],
-    )
+    check('bee reward notice', [rewardNotice, trialNotice], [true, false])
     check(
       'terminal outside bee reward',
       { ...l.terminal, after: { ...after, inventory: [] } },

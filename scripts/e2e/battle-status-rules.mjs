@@ -1,5 +1,11 @@
 import { isDeepStrictEqual as same } from 'node:util'
-import { firstNumberDraws } from './battle-presentation.mjs'
+import { battlePlaybackIssue } from './battle-audio-cues.mjs'
+import {
+  drewBattleNarration,
+  firstNumberDraws,
+  playerPose,
+  validBattleFrames,
+} from './battle-rendered-frames.mjs'
 import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
 
 const hero = 'li-xiaoyao'
@@ -438,13 +444,14 @@ function checkTranceRevival(trace, frames, check) {
       true,
     ],
   )
-  const fallen = frames.find(
-    ({ payload }) => payload.turn === 1 && payload.players[0]?.frameIndex === 2,
-  )?.payload.players[0]
+  const fallen = frames
+    .filter(({ payload }) => payload.turn === 1)
+    .map((frame) => playerPose(frame, 0))
+    .find((draw) => draw?.frameIndex === 2)
   const healed = firstNumberDraws(frames).find(
     ({ number }) => number.side === 'player' && number.slot === 0 && number.value === 24,
   )
-  const standing = healed?.frame.payload.players[0]
+  const standing = healed && playerPose(healed.frame, 0)
   check(
     '阵亡与复活首帧仍用梦蛇，黄字随复活出现',
     [
@@ -516,9 +523,27 @@ function checkRevivalPortraits(trace, frames, trance, expires, check) {
   const source = trace.engine === 'game' ? 'game:blitPortrait' : 'reforge:drawPlayerInfoBox'
   const portraits = frames.flatMap(({ payload }) =>
     payload.portrait
-      ? [{ turn: payload.turn, selecting: payload.selecting, ...payload.portrait }]
+      ? [{ ...payload.portrait, turn: payload.turn, selecting: payload.selecting }]
       : [],
   )
+  const byte = (value) => Number.isInteger(value) && value >= 0 && value <= 255
+  const pixel = (value) =>
+    Array.isArray(value?.rgba) &&
+    value.rgba.length === 4 &&
+    value.rgba.every(byte) &&
+    (trace.engine !== 'game' || byte(value.index))
+  const valid = (view) =>
+    view?.source === source &&
+    view.slot === 0 &&
+    view.width === 36 &&
+    view.height === 35 &&
+    Array.isArray(view.samples) &&
+    view.samples.length === 6 &&
+    view.samples.every((p) => pixel(p?.before) && pixel(p.after))
+  if (!portraits.every(valid)) {
+    check('实际选招头像的绘制来源和前后六点采样', false, true)
+    return
+  }
   const fallen = portraits.find(({ turn }) => turn === deathTurn)
   check(
     '首个倒地选招的实绘头像保持原始明暗档和透明像素',
@@ -1116,16 +1141,14 @@ function checkSpecialMagic(trace, id, frames, check) {
       path,
     )
   }
-  const notice = frames.findIndex(({ payload }) =>
-    payload.dialogue?.some(({ lines }) => lines.includes('获得十里香')),
-  )
+  const notice = frames.findIndex((frame) => drewBattleNarration(frame, trace.engine, '获得十里香'))
   const drawn = frames[notice]
   const end = frames.slice(notice + 1).find(({ payload }) => !payload.dialogue?.length)
   check(
     '回原位后实绘一次居中获得卷轴，停留约 1.4 秒',
     [
       drawn?.payload.turn,
-      position(drawn?.payload.players[0]),
+      position(drawn && playerPose(drawn, 0)),
       drawn?.payload.dialogue[0]?.slot,
       drawn && end && Math.abs(end.clockMs - drawn.clockMs - 1400) < 70,
       frames.some(({ payload }) => payload.turn === 2 && payload.dialogue?.length),
@@ -1186,6 +1209,13 @@ export function checkStatusRules(trace, scenario, configured, inputs, menu) {
         1,
       )
   const frames = trace.presentations.filter(({ kind }) => kind === 'battle-frame')
+  const issue = validBattleFrames(frames, trace.engine, configured.party.length)
+    ? battlePlaybackIssue(trace)
+    : 'native battle frames'
+  if (issue) {
+    findings.push({ rule: issue })
+    return { facts, findings }
+  }
   check(
     '实际画帧、动作和启播均有原件',
     [

@@ -57,6 +57,22 @@ function validDialogueDraws(draws) {
   )
 }
 
+export function drewBattleNarration(frame, engine, text) {
+  const source = engine === 'game' ? 'game:drawDialogBox' : 'reforge:DialogBox.renderSlot'
+  return (
+    frame.kind === 'battle-frame' &&
+    validDialogueDraws(frame.payload?.dialogue) &&
+    frame.payload.dialogue.some(
+      (draw) =>
+        draw.active &&
+        draw.slot === 'narration' &&
+        draw.source === source &&
+        draw.lines.length === 1 &&
+        draw.lines[0] === text,
+    )
+  )
+}
+
 function validFrame(entry, source, playerCount) {
   const p = entry.payload
   return (
@@ -96,6 +112,9 @@ function validFrame(entry, source, playerCount) {
           (draw) =>
             Number.isFinite(draw?.x) && Number.isFinite(draw.y) && validFrameIndex(draw.frameIndex),
         ))) &&
+    (p.physicalOverlays === undefined ||
+      (Array.isArray(p.physicalOverlays) && p.physicalOverlays.every(indexedFighter))) &&
+    (p.summon === undefined || indexedFighter(p.summon)) &&
     uniqueSlots(p.panels, playerCount) &&
     (p.dialogue === undefined || validDialogueDraws(p.dialogue)) &&
     (p.settlement === null || typeof p.settlement === 'string') &&

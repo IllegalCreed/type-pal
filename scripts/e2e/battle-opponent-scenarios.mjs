@@ -173,7 +173,7 @@ export async function battleOpponentScenarios(root, selector = 'all') {
   ] = await Promise.all(
     paths.map(async (path) => (path ? JSON.parse(await readFile(resolve(root, path))) : null)),
   )
-  const prepare = await prepareBattleStatusInputs()
+  const prepare = await prepareBattleStatusInputs(root)
   const script = events.segments.find(({ name }) => name === 'all').commands
   return Promise.all(
     selected.map(async (formationSpec, index) => {
@@ -193,12 +193,18 @@ export async function battleOpponentScenarios(root, selector = 'all') {
         assert(!script.some((entry) => entry.opcode === 0x07 && entry.operands[0] === team))
       }
       if (source && rawBattleStart !== undefined) {
-        const fieldInstruction = team === 222 ? 35311 : rawBattleStart - 2
+        const fieldInstruction = team === 222 ? 35311 : 26200
+        assert(
+          !script
+            .slice(fieldInstruction + 1, rawBattleStart)
+            .some((entry) => entry.opcode === 0x4a),
+          `${id} changed battle field before launch`,
+        )
         const { opcode: setField, operands: fieldOperands } = script[fieldInstruction]
         const { opcode: startBattle, operands: battleOperands } = rawEncounter
         assert.deepEqual(
-          [setField, fieldOperands, startBattle, battleOperands[0]],
-          [0x4a, [field, 0, 0], 0x07, team],
+          [setField, fieldOperands, startBattle, battleOperands],
+          [0x4a, [field, 0, 0], 0x07, [team, 41075, 0]],
         )
       }
       const battleField = originalFields.find(({ id }) => id === field)
@@ -291,11 +297,18 @@ export async function battleOpponentScenarios(root, selector = 'all') {
       const sprites = await Promise.all(
         opponents.map(async ({ sprite, spriteChunk }) => {
           const asset = assetIndex.assets[sprite]
+          assert.equal(asset?.kind, 'battle-sprite', sprite)
+          assert.equal(
+            asset.path,
+            `assets/migrated/battle-sprites/enemy/${String(spriteChunk).padStart(3, '0')}.rle`,
+            sprite,
+          )
           const source = `data/extracted/data/battle-sprite/enemy/${spriteChunk}.rle`
           const target = `projects/pal/${asset.path}`
           const [original, authored] = await Promise.all(
             [source, target].map((path) => readFile(resolve(root, path))),
           )
+          assert.equal(asset.bytes, authored.length, sprite)
           assert(original.equals(authored), `${sprite} differs from original bytes`)
           assert.equal(createHash('sha256').update(original).digest('hex'), asset.sha256, sprite)
           return { sprite, source, target, sha256: asset.sha256 }

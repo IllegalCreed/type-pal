@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
+import { battlePlaybackIssue } from './battle-audio-cues.mjs'
 import { battleOpponentScenarios, battleOpponentSources } from './battle-opponent-scenarios.mjs'
+import { animationMatches, validBattleFrames } from './battle-rendered-frames.mjs'
 import { projectBattleBusinessTrace, validateRecording } from './battle-trace-contract.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -59,8 +61,7 @@ function actionDraw(trace, action, frames, slot) {
   const motion = frames.filter(
     (frame) =>
       inside(frame) &&
-      frame.payload.animation?.actorId === action.actorId &&
-      frame.payload.animation.kind === action.kind &&
+      animationMatches(frame, action) &&
       frame.payload.enemies.some((draw) => draw.slot === slot && Number.isInteger(draw.frameIndex)),
   )
   const cues = trace.audioEvents
@@ -71,8 +72,6 @@ function actionDraw(trace, action, frames, slot) {
         (event) => event.kind === 'sfx-start' && event.cueId === request.cueId,
       )
       if (!started) return []
-      assert.equal(started.assetId, request.assetId)
-      assert(started.order > request.order, 'sound started before its native request')
       return [{ assetId: started.assetId, seq: started.seq, requestSeq: request.seq }]
     })
   return {
@@ -131,6 +130,13 @@ export function inspectOpponentRun(trace, scenario) {
   }
 
   const frames = trace.presentations.filter(({ kind }) => kind === 'battle-frame')
+  const issue = validBattleFrames(frames, trace.engine, scenario.configured.party.length)
+    ? battlePlaybackIssue(trace)
+    : 'native battle frames'
+  if (issue) {
+    findings.push({ rule: issue })
+    return { findings, roster: [], business, scriptedPasses }
+  }
   const first = frames.find(
     (frame) => frame.order < trace.actions[0]?.order && frame.payload.enemies.length,
   )

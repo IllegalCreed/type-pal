@@ -88,6 +88,35 @@ function indexBattleSounds(trace, fail) {
   return { decoded, allRequests, allStarts, startsByCue }
 }
 
+/** These trials have no per-action WAV length oracle. Still bind every audible start to
+ * its native request and decoded PAL buffer. A request alone is not proof of playback.
+ */
+export function battlePlaybackIssue(trace) {
+  let failure
+  const index = indexBattleSounds(trace, (_domain, rule) => {
+    failure = rule
+  })
+  if (!index) return failure
+  const { allStarts, allRequests, decoded } = index
+  if (!allStarts.length) return 'audio-start-missing'
+  for (const start of allStarts) {
+    const request = allRequests[start.cueId]
+    const buffer = decoded[start.bufferId]
+    const { assetId } = start
+    if (
+      !/^sound\.pal\.\d{3}$/u.test(assetId) ||
+      request.assetId !== assetId ||
+      buffer.assetId !== assetId ||
+      buffer.path !== soundPath(trace.engine, assetId) ||
+      buffer.channels !== 1 ||
+      !(buffer.peak > 0)
+    )
+      return 'audio-decoded-source'
+    if (start.contextState !== 'running') return 'audio-start-context'
+  }
+  return null
+}
+
 export function compareAudioCues(
   trace,
   expected,

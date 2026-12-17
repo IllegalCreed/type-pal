@@ -183,12 +183,14 @@ const controls = [
 const groups = { priority, bounds, pairs, controls }
 export function poisonCases(selection = 'all') {
   const cases = Object.values(groups).flat()
-  if (selection === 'all') return cases
-  if (Object.hasOwn(groups, selection)) return groups[selection]
-  const labels = selection.split(',')
-  const selected = cases.filter(({ label }) => labels.includes(label))
-  assert.equal(selected.length, labels.length, 'unknown or duplicate poison scenario')
-  return selected
+  let selected = cases
+  if (Object.hasOwn(groups, selection)) selected = groups[selection]
+  else if (selection !== 'all') {
+    const labels = selection.split(',')
+    selected = cases.filter(({ label }) => labels.includes(label))
+    assert.equal(selected.length, labels.length, 'unknown or duplicate poison scenario')
+  }
+  return selected.map((scenario) => structuredClone(scenario))
 }
 
 /** Use the exact teams checked against both catalogues before launching or rejudging. */
@@ -224,7 +226,7 @@ export function makeSpec({ label, team, seed, hp, attack, commands }, premises) 
       party.map(({ role, hp, speed, attack }) => [
         role,
         {
-          level: 6,
+          // Primary XP below changes the combat level without reseeding hidden growth.
           hp,
           maxHP: 180,
           mp: 100,

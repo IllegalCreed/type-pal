@@ -363,9 +363,11 @@ export function battleStatusCases(selector = 'all') {
     ),
     `unknown battle status group: ${selector}`,
   )
-  return cases.filter(({ id, family }) =>
-    names.some((name) => name === 'all' || name === id || name === family),
-  )
+  return cases
+    .filter(({ id, family }) =>
+      names.some((name) => name === 'all' || name === id || name === family),
+    )
+    .map((scenario) => structuredClone(scenario))
 }
 
 const raw = 'data/extracted/data/'
@@ -394,7 +396,7 @@ export const battleStatusSources = [
   'reference/sdlpal/uibattle.c',
 ]
 
-export async function prepareBattleStatusInputs() {
+export async function prepareBattleStatusInputs(root = repoRoot) {
   const [
     rawTeams,
     objects,
@@ -409,7 +411,7 @@ export async function prepareBattleStatusInputs() {
     { skills },
     rawMagic,
   ] = await Promise.all(
-    dataFiles.map(async (path) => JSON.parse(await readFile(resolve(repoRoot, path), 'utf8'))),
+    dataFiles.map(async (path) => JSON.parse(await readFile(resolve(root, path), 'utf8'))),
   )
   const all = events.segments.find(({ name }) => name === 'all').commands
   const raw = (index, opcode, operands) => {
@@ -461,6 +463,7 @@ export async function prepareBattleStatusInputs() {
   assert.deepEqual([wind?.magicNumber, wind?.scriptOnUse], [73, 43105])
   raw(43105, 0x6b, [65533, 0, 0])
   const summon = rawMagic[73]
+  assert.equal(summon?.id, 73, 'wind god magic record')
   assert.deepEqual(
     [summon.type, summon.special, summon.xOffset, summon.yOffset, summon.costMP, summon.sound],
     ['summon', 4, 65520, 16, 64, 349],
@@ -479,7 +482,15 @@ export async function prepareBattleStatusInputs() {
     const formation = rawTeams.find((entry) => entry.id === team)
     const authored = palTeams.find((entry) => entry.id === `team-${team}`)
     assert(formation && authored, 'both PAL formations must exist')
-    const enemies = formation.enemyObjectIndexes.flatMap((index, slot) => {
+    const slots = formation.enemyObjectIndexes
+    const end = slots.indexOf(65535)
+    const extent = end < 0 ? slots.length : end
+    assert(
+      slots.slice(extent).every((index) => index === 65535),
+      'enemy after formation end',
+    )
+    assert.equal(authored.slots.length, extent, 'PAL formation extent')
+    const enemies = slots.flatMap((index, slot) => {
       const templateId = `enemy-${index}`
       if (index === 65535 || index === 0) {
         assert(!authored.slots[slot], 'PAL gap differs')
@@ -522,10 +533,11 @@ export async function prepareBattleStatusInputs() {
       enemyTeamId: team,
       partyMembers: party.map(({ id: actorId }) => roles[actorId]),
       playerOverrides: Object.fromEntries(
-        party.map(({ id: actorId, hp, maxHP, attack, defense, speed, level, skills, weapon }) => [
+        party.map(({ id: actorId, hp, maxHP, attack, defense, speed, skills, weapon }) => [
           roles[actorId],
           {
-            level,
+            // A Game player level override would reset all hidden XP levels.
+            // Set only primary XP below, so both trials keep the actor template pools.
             hp,
             maxHP,
             mp: 100,
@@ -555,7 +567,7 @@ export async function prepareBattleStatusInputs() {
               weapon === undefined
                 ? {}
                 : { head: null, cloak: null, body: null, weapon, feet: null, accessory: null },
-            skills: { kind: 'replace', ids },
+            skills: { kind: 'replace', ids: [...ids] },
             hp: { kind: 'value', value: hp },
             mp: { kind: 'full' },
           }),
