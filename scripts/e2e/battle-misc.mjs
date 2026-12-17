@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
-import {
-  battleFoundationInputSources,
-  battleFoundationScenario,
-  battleLaunchSpec,
-} from './battle-foundation-scenarios.mjs'
+import { battleFoundationScenario, battleLaunchSpec } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
+import { battleMiscSources } from './battle-misc-sources.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
@@ -78,14 +75,7 @@ await runBrowserJourney({
   environment: { E2E: '1', Q2_COUNTER: 'none', Q2_MISC_ENGINE: engine },
   arguments: ['--headless', ...(mode === '--capture' ? [mode] : [])],
   viewport: { width: 960, height: 720 },
-  sources: [
-    ...(await battleFoundationInputSources(repoRoot)),
-    'scripts/e2e/battle-game.config.mts',
-    'scripts/e2e/battle-reforge.config.mts',
-    'scripts/e2e/battle-reforge-adapter.mjs',
-    'packages/game/src/present/menu/draw-player-status.ts',
-    'packages/reforge/src/menu/menu-box.ts',
-  ],
+  sources: await battleMiscSources(repoRoot, spec.party.slice(0, statusNames.length)),
   initScripts: isGame ? [installGameBattleAdapter, installStatusObserver] : [installStatusObserver],
   async journey({ newPage, baseURL, out, report, until, capture }) {
     Object.assign(report, { engine, lane: 'Q2', fixture: spec, runs: [] })
@@ -165,7 +155,7 @@ await runBrowserJourney({
             const id = isGame ? member.gameRole : member.actorId
             const current = await wait(
               (state) => state.statusOpen && state.paints.length === slot + 1,
-              `actual status pixels for ${member.id}`,
+              `status draw calls for ${member.id}`,
             )
             const row = current.paints[slot]
             assert.deepEqual(

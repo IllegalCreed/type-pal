@@ -176,12 +176,18 @@ export function auditEquipmentRun({ engine, scenario, row, trace, actions, input
   for (const step of row.steps) {
     const { id, item, kind, role, slot, before, after } = step
     const [begin, end] = step.inputs
-    assert(Number.isSafeInteger(begin) && Number.isSafeInteger(end) && end > begin)
+    assert(
+      Number.isSafeInteger(begin) &&
+        Number.isSafeInteger(end) &&
+        begin >= 0 &&
+        end > begin &&
+        end <= actions.length,
+      'physical equipment input range outside recording',
+    )
     if (endOfPrevious !== undefined)
       assert.equal(begin, endOfPrevious, 'gap between physical equipment steps')
     endOfPrevious = end
     const keys = actions.slice(begin, end)
-    assert.equal(keys.length, end - begin)
     assert(
       keys.every(
         (key) => key.phase === 'world-equip' && key.step === id && key.context === row.runId,

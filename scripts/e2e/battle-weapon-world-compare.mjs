@@ -130,6 +130,15 @@ async function readSide(path, engine, profile, inputs, catalogue, sources, scena
       )
       assert.equal(traceBinding.status, 'verified')
       assert.deepEqual(row.resourceErrors, [])
+      const audit = auditEquipmentRun({
+        engine,
+        scenario,
+        row,
+        trace,
+        actions: report.actions,
+        inputs,
+        catalogue,
+      })
       for (const {
         inputs: [start, end],
       } of row.steps)
@@ -140,15 +149,7 @@ async function readSide(path, engine, profile, inputs, catalogue, sources, scena
       return {
         runId: row.runId,
         trace: row.trace,
-        ...auditEquipmentRun({
-          engine,
-          scenario,
-          row,
-          trace,
-          actions: report.actions,
-          inputs,
-          catalogue,
-        }),
+        ...audit,
         appearance: row.steps.flatMap(({ id, first, preview, swapped }) =>
           Object.entries({ first, preview, swapped })
             .filter(([, draw]) => draw)
@@ -196,9 +197,13 @@ function actualCoverage(runs, scenario, findings) {
   })
 }
 
-const [gamePath, reforgePath, output, profile = 'verify'] = process.argv.slice(2)
+const [gamePath, reforgePath, output, profile = 'verify', ...extra] = process.argv.slice(2)
 assert(
-  gamePath && reforgePath && output && ['verify', 'probe', 'capture', 'counter'].includes(profile),
+  gamePath &&
+    reforgePath &&
+    output &&
+    !extra.length &&
+    ['verify', 'probe', 'capture', 'counter'].includes(profile),
   'usage: node scripts/e2e/battle-weapon-world-compare.mjs GAME_REPORT REFORGE_REPORT NEW_JSON [verify|probe|capture|counter]',
 )
 const judgeRevision = git('rev-parse', 'HEAD').trim()

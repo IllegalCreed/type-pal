@@ -10,9 +10,9 @@ import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
-const [engine, selector = 'all', mode] = process.argv.slice(2)
+const [engine, selector = 'all', mode, ...extra] = process.argv.slice(2)
 assert(
-  ['game', 'reforge'].includes(engine),
+  ['game', 'reforge'].includes(engine) && extra.length === 0,
   'usage: node scripts/e2e/battle-poison-items.mjs game|reforge [all|GROUP|CASE[,CASE]] [--capture]',
 )
 assert(mode === undefined || mode === '--capture', 'unknown poison runner option')

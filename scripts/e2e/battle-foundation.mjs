@@ -23,7 +23,9 @@ const args = process.argv.slice(2)
 const option = (name, fallback) => {
   const values = args.filter((arg) => arg.startsWith(`--${name}=`))
   assert(values.length <= 1, `duplicate ${name}`)
-  return values[0]?.slice(name.length + 3) ?? fallback
+  const value = values[0]?.slice(name.length + 3)
+  assert(value !== '', `empty ${name}`)
+  return value ?? fallback
 }
 for (const arg of args)
   assert(
@@ -32,16 +34,18 @@ for (const arg of args)
       /^--(engine|scenario|group|repeat|counter)=/.test(arg),
     `unknown argument ${arg}`,
   )
+assert.equal(new Set(args).size, args.length, 'duplicate battle option')
 const audioReview = args.includes('--audio-review')
 const visualReview = args.includes('--visual-review')
 assert(!(audioReview && visualReview), 'choose one video capture mode')
 const engine = option('engine', 'game')
 const scenarioId = option('scenario')
 const group = option('group', 'all')
-const repeat = Number(option('repeat', audioReview ? '1' : '2'))
+const count = option('repeat', audioReview ? '1' : '2')
 const counter = option('counter', 'none')
 assert(['game', 'reforge'].includes(engine), 'choose game or reforge')
-assert([1, 2].includes(repeat), 'repeat must be one or two fresh contexts')
+assert(count === '1' || count === '2', 'repeat must be one or two fresh contexts')
+const repeat = Number(count)
 assert(['none', 'double-herb'].includes(counter), 'unknown counter')
 assert(!scenarioId || group === 'all', 'choose a scenario or a group')
 assert(
