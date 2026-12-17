@@ -189,13 +189,39 @@ function checkTitleInputs(keys, engine, slotIndex) {
   return last
 }
 
+async function checkRespawnPath(
+  { engine, load, loadScreen },
+  { respawn, label, origin, savedTicks, freshKeys },
+) {
+  assert(respawn, 'missing the restored native enemy lifecycle')
+  const raw = await load(respawn.raw)
+  assert.equal(raw.timeOrigin, origin, 'respawn page identity')
+  const checked = inspectBeeRespawn(raw, savedTicks, engine)
+  assert.deepEqual(checked, respawn.summary)
+  await loadScreen(respawn.screen, `${label}-learned-magic.png`)
+  const walk = freshKeys.filter(({ phase }) => phase === 'post-battle-respawn')
+  assert.deepEqual(
+    walk.map(({ kind, key }) => [kind, key]),
+    ['ArrowUp', 'ArrowUp', 'ArrowDown'].flatMap((key) => [
+      ['down', key],
+      ['up', key],
+    ]),
+  )
+  assert(walk[0].atMs > raw.timeOrigin + checked.expired.atMs)
+  assert.deepEqual(
+    freshKeys.filter(({ phase }) => phase === 'post-battle-learned-spell').map(({ key }) => key),
+    ['ArrowLeft', 'Enter'],
+  )
+}
+
 async function checkTitleLoads(
-  { engine, postWin, load, loadScreen },
+  recording,
   { label, postBattleSave: evidence },
   scope,
   saved,
   gameRepeat,
 ) {
+  const { engine, postWin, load } = recording
   const slots = manualSaveSlots[engine]
   const isGame = engine === 'game'
   const loadReveal = []
@@ -248,28 +274,13 @@ async function checkTitleLoads(
       ),
     )
     if (postWin && index === 0) {
-      const respawn = fresh.respawn
-      assert(respawn, 'missing the restored native enemy lifecycle')
-      const raw = await load(respawn.raw)
-      assert.equal(raw.timeOrigin, freshTrace.timeOrigin, 'respawn page identity')
-      const checked = inspectBeeRespawn(raw, saved[index].world.lifecycle.ticks, engine)
-      assert.deepEqual(checked, respawn.summary)
-      await loadScreen(respawn.screen, `${label}-learned-magic.png`)
-      const walk = freshKeys.filter(({ phase }) => phase === 'post-battle-respawn')
-      assert.deepEqual(
-        walk.map(({ kind, key }) => [kind, key]),
-        ['ArrowUp', 'ArrowUp', 'ArrowDown'].flatMap((key) => [
-          ['down', key],
-          ['up', key],
-        ]),
-      )
-      assert(walk[0].atMs > raw.timeOrigin + checked.expired.atMs)
-      assert.deepEqual(
-        freshKeys
-          .filter(({ phase }) => phase === 'post-battle-learned-spell')
-          .map(({ key }) => key),
-        ['ArrowLeft', 'Enter'],
-      )
+      await checkRespawnPath(recording, {
+        respawn: fresh.respawn,
+        label,
+        origin: freshTrace.timeOrigin,
+        savedTicks: saved[index].world.lifecycle.ticks,
+        freshKeys,
+      })
     }
   }
   return loadReveal
@@ -443,6 +454,57 @@ async function inspectRun(row, recording) {
   }
 }
 
+function checkRunPaths(row, profile, postWin) {
+  const save = row.postBattleSave
+  assert.equal(row.raw.path, `${row.label}-trace.json`, 'battle recording path')
+  assert.equal(save.initial.path, `${row.label}-post-battle-before-save.json`, 'save initial path')
+  assert.equal(save.raw.path, `${row.label}-post-battle-save-trace.json`, 'save trace path')
+  for (const [slot, value] of save.saves.entries())
+    assert.equal(value.record.path, `${row.label}-slot-${slot + 1}.json`, 'slot file path')
+  if (profile === 'verify') {
+    assert.equal(
+      save.invalid.malformed.input.path,
+      `${row.label}-corrupt-slot.json`,
+      'corrupt input path',
+    )
+    for (const [slot, value] of save.fresh.entries())
+      assert.equal(
+        value.trace.path,
+        `${row.label}-restored-slot-${slot + 1}.json`,
+        'restore trace path',
+      )
+    if (postWin)
+      assert.equal(save.fresh[0].respawn.raw.path, `${row.label}-respawn.json`, 'respawn path')
+  }
+}
+
+function checkPredecessor(initial, engine, postWin) {
+  const predecessor = saveWorldFacts(initial, engine, postWin)
+  assert.deepEqual(
+    [
+      predecessor.scene,
+      predecessor.grid,
+      predecessor.facing,
+      predecessor.money,
+      predecessor.inventory,
+      predecessor.lifecycle.hidden,
+    ],
+    [beeWorldInput.scene, beeWorldInput.start, 'right', 0, [], false],
+    'the real checkpoint must precede the victory rewards',
+  )
+  if (postWin) {
+    assertPostWinPredecessor(predecessor)
+    assert.deepEqual(readPermanentStats(initial, engine), baseBefore)
+  } else {
+    const { id, hp, mp, maxHP, maxMP, weapon, level } = beeWorldInput.party[0]
+    assert.deepEqual(
+      predecessor.party,
+      [{ id, hp, mp, maxHP, maxMP, level, weapon: String(weapon), exp: 0 }],
+      'starting party at bee checkpoint',
+    )
+  }
+}
+
 export async function readWorldSaveRuns(absolute, report, engine, profile, postWin) {
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
@@ -487,30 +549,7 @@ export async function readWorldSaveRuns(absolute, report, engine, profile, postW
     assert.equal(reference.sha256, hash(png))
   }
   const initial = await load(report.save)
-  const predecessor = saveWorldFacts(initial, engine, postWin)
-  assert.deepEqual(
-    [
-      predecessor.scene,
-      predecessor.grid,
-      predecessor.facing,
-      predecessor.money,
-      predecessor.inventory,
-      predecessor.lifecycle.hidden,
-    ],
-    [beeWorldInput.scene, beeWorldInput.start, 'right', 0, [], false],
-    'the real checkpoint must precede the victory rewards',
-  )
-  if (postWin) {
-    assertPostWinPredecessor(predecessor)
-    assert.deepEqual(readPermanentStats(initial, engine), baseBefore)
-  } else {
-    const { id, hp, mp, maxHP, maxMP, weapon, level } = beeWorldInput.party[0]
-    assert.deepEqual(
-      predecessor.party,
-      [{ id, hp, mp, maxHP, maxMP, level, weapon: String(weapon), exp: 0 }],
-      'starting party at bee checkpoint',
-    )
-  }
+  checkPredecessor(initial, engine, postWin)
   const recording = {
     engine,
     profile,
@@ -542,30 +581,7 @@ export async function readWorldSaveRuns(absolute, report, engine, profile, postW
         save.actionRange.end <= report.actions.length,
       'unbound save input range',
     )
-    assert.equal(row.raw.path, `${row.label}-trace.json`, 'battle recording path')
-    assert.equal(
-      save.initial.path,
-      `${row.label}-post-battle-before-save.json`,
-      'save initial path',
-    )
-    assert.equal(save.raw.path, `${row.label}-post-battle-save-trace.json`, 'save trace path')
-    for (const [slot, value] of save.saves.entries())
-      assert.equal(value.record.path, `${row.label}-slot-${slot + 1}.json`, 'slot file path')
-    if (profile === 'verify') {
-      assert.equal(
-        save.invalid.malformed.input.path,
-        `${row.label}-corrupt-slot.json`,
-        'corrupt input path',
-      )
-      for (const [slot, value] of save.fresh.entries())
-        assert.equal(
-          value.trace.path,
-          `${row.label}-restored-slot-${slot + 1}.json`,
-          'restore trace path',
-        )
-      if (postWin)
-        assert.equal(save.fresh[0].respawn.raw.path, `${row.label}-respawn.json`, 'respawn path')
-    }
+    checkRunPaths(row, profile, postWin)
     runs.push(await inspectRun(row, recording))
     actionIndex = row.postBattleSave.actionRange.end
   }

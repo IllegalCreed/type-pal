@@ -165,7 +165,7 @@ async function readSlot(page, engine, slot) {
   return record
 }
 
-function driver({ page, engine, label, report, until, health }) {
+function createSaveControls({ page, engine, label, report, until, health }) {
   const record = (input) => {
     input.context = label
     report.actions.push(input)
@@ -210,43 +210,26 @@ function driver({ page, engine, label, report, until, health }) {
         state?.menu?.kind === kind && (cursor === undefined || state.menu.cursor === cursor),
       `${label}: ${kind} cursor ${cursor ?? 'ready'}`,
     )
-  const cursorTo = async (cursor, get, accept, reason) => {
-    let current = await get()
-    while (current !== cursor) {
-      const next = current + Math.sign(cursor - current)
-      await press(next > current ? 'ArrowDown' : 'ArrowUp', reason)
-      const state = await accept(next)
-      current = state
+  async function moveCursor(kind, target, reason) {
+    let { cursor } = (await inside(kind)).menu
+    while (cursor !== target) {
+      const next = cursor + Math.sign(target - cursor)
+      await press(next > cursor ? 'ArrowDown' : 'ArrowUp', reason)
+      await inside(kind, next)
+      cursor = next
     }
   }
   async function openSlots(mode) {
     const hub = await observe()
     if (!hub?.menu) await press('Escape', 'open actual world menu')
-    await inside('in-game')
-    await cursorTo(
-      3,
-      async () => (await observe()).menu.cursor,
-      async (value) => (await inside('in-game', value)).menu.cursor,
-      'select System',
-    )
+    await moveCursor('in-game', 3, 'select System')
     await press('Enter', 'open System')
-    await inside('system')
-    await cursorTo(
-      mode === 'save' ? 0 : 1,
-      async () => (await observe()).menu.cursor,
-      async (value) => (await inside('system', value)).menu.cursor,
-      `select ${mode}`,
-    )
+    await moveCursor('system', mode === 'save' ? 0 : 1, `select ${mode}`)
     await press('Enter', `open ${mode} slots`)
     await waitState((state) => state?.menu?.kind === 'save-slot' && state.menu.mode === mode, mode)
   }
   const moveSlot = (index) =>
-    cursorTo(
-      index + (engine === 'game' ? 0 : 2),
-      async () => (await inside('save-slot')).menu.cursor,
-      async (value) => (await inside('save-slot', value)).menu.cursor,
-      'select manual slot',
-    )
+    moveCursor('save-slot', index + (engine === 'game' ? 0 : 2), 'select manual slot')
   async function closeMenus() {
     for (const kind of ['save-slot', 'system', 'in-game']) {
       if ((await observe())?.menu?.kind !== kind) continue
@@ -322,10 +305,6 @@ function driver({ page, engine, label, report, until, health }) {
   }
 }
 
-async function recordedSnapshot(out, name, value) {
-  return writeEvidenceArtifact(out, name, value)
-}
-
 async function checkInvalidLoads({
   page,
   engine,
@@ -361,7 +340,7 @@ async function checkInvalidLoads({
   const slot = slots[1]
   const injected = await page.evaluate(seedCorruptBattleSlot, { engine, slot, record: records[1] })
   const malformed = await readSlot(page, engine, slot)
-  const input = await recordedSnapshot(out, `${label}-corrupt-slot.json`, malformed)
+  const input = await writeEvidenceArtifact(out, `${label}-corrupt-slot.json`, malformed)
   await controls.openSlots('load')
   await controls.moveSlot(1)
   const before = await readWorld(page, engine, postWin)
@@ -485,7 +464,7 @@ async function verifyFreshRestore({
 }) {
   const context = `${label}/restart-slot-${index + 1}`
   const page = await newPage(context)
-  const controls = driver({ page, engine, label: context, report, until, health })
+  const controls = createSaveControls({ page, engine, label: context, report, until, health })
   controls.setChapter('post-battle-restart')
   return withBattleCleanup(context, restoreFromTitle, () => page.close())
 
@@ -546,7 +525,7 @@ async function verifyFreshRestore({
       resumedAt: resumed,
       loadPaint,
       event: commit.events.find((row) => row.kind === 'restore-committed' && row.slot === slot),
-      trace: await recordedSnapshot(
+      trace: await writeEvidenceArtifact(
         out,
         `${label}-restored-slot-${index + 1}.json`,
         await controls.readEvidence(),
@@ -574,7 +553,7 @@ export async function verifyPostBattleSave({
   const label = result.label
   const trace = { actionRange: { start: report.actions.length }, saves: [] }
   result.postBattleSave = trace
-  const controls = driver({ page, engine, label, report, until, health })
+  const controls = createSaveControls({ page, engine, label, report, until, health })
   const slots = manualSaveSlots[engine]
   const records = []
   await install(page, false)
@@ -583,7 +562,11 @@ export async function verifyPostBattleSave({
   async function saveAndRestore() {
     const initial = await controls.stateAt(savedPoses[0])
     const starting = await readWorld(page, engine, postWin)
-    trace.initial = await recordedSnapshot(out, `${label}-post-battle-before-save.json`, starting)
+    trace.initial = await writeEvidenceArtifact(
+      out,
+      `${label}-post-battle-before-save.json`,
+      starting,
+    )
     assertSavedWorld(starting, savedPoses[0], postWin)
     assert(initial.hidden)
     for (const [index, pose] of savedPoses.entries()) {
@@ -607,7 +590,7 @@ export async function verifyPostBattleSave({
       trace.saves.push({
         slot,
         world,
-        record: await recordedSnapshot(out, `${label}-slot-${index + 1}.json`, record),
+        record: await writeEvidenceArtifact(out, `${label}-slot-${index + 1}.json`, record),
       })
       await controls.closeMenus()
     }
@@ -675,7 +658,7 @@ export async function verifyPostBattleSave({
   async function exportTrace() {
     trace.actionRange.end = report.actions.length
     const recorded = await controls.readEvidence()
-    trace.raw = await recordedSnapshot(out, `${label}-post-battle-save-trace.json`, recorded)
+    trace.raw = await writeEvidenceArtifact(out, `${label}-post-battle-save-trace.json`, recorded)
     assert.deepEqual(recorded.errors, [])
     assert.equal(recorded.overflow, false)
   }
