@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
+import { recordBattlePage } from './battle-page.mjs'
 import {
   actors,
   equipmentCatalogue,
@@ -356,7 +357,7 @@ await runBrowserJourney({
         if (capture.enabled) await pause(scenario.id.startsWith('catalogue-') ? 250 : 600)
         return paint
       }
-      try {
+      const play = async () => {
         result.initial = await openFixture(page, baseURL, checkpoint, press, until)
         assert.deepEqual(
           result.initial.party.map(({ id, equipment }) => [id, equipment]),
@@ -465,16 +466,27 @@ await runBrowserJourney({
             state: result.final,
           })
         }
-      } catch (error) {
-        result.failure = String(error)
-        result.lastState = await read(page).catch(() => null)
-        await page.screenshot({ path: resolve(out, `${runId}-failure.png`) }).catch(() => {})
-        throw error
-      } finally {
-        const raw = await evidence(page, true).catch(() => null)
-        result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, raw)
-        await page.close()
       }
+      const trace = await recordBattlePage(
+        { page, out, runId, result, readTrace: () => evidence(page, true) },
+        async () => {
+          try {
+            await play()
+          } catch (error) {
+            result.failure = String(error)
+            result.lastState = await read(page).catch(() => null)
+            try {
+              await page.screenshot({ path: resolve(out, `${runId}-failure.png`) })
+            } catch (screenshotError) {
+              result.screenshotFailure = String(screenshotError)
+            }
+            throw error
+          }
+        },
+      )
+      assert.deepEqual(result.resourceErrors, [])
+      assert.deepEqual(trace.errors, [])
+      assert.equal(trace.overflow, false)
     }
   },
 })

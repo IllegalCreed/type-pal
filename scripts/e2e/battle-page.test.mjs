@@ -72,6 +72,29 @@ test('successful input without an installed observer cannot pass a battle record
   assert(closed)
 })
 
+test('a world equipment recording cannot substitute a battle trace when export fails', async (t) => {
+  const out = await mkdtemp(join(tmpdir(), 'world-equipment-'))
+  t.after(() => rm(out, { recursive: true, force: true }))
+  const result = {}
+  const events = []
+  const page = {
+    evaluate: async () => ({ actions: [] }),
+    close: async () => events.push('close'),
+  }
+  const readTrace = async () => {
+    events.push('read')
+    throw new Error('world equip final export unavailable')
+  }
+  await assert.rejects(
+    recordBattlePage({ page, out, runId: 'world-equip-1', result, readTrace }, async () => {
+      events.push('equipped')
+    }),
+    /world equip final export unavailable/,
+  )
+  assert.deepEqual(events, ['equipped', 'read', 'close'])
+  assert.equal(result.trace, undefined)
+})
+
 test('an interrupted case retains its partial trace and records a failed screenshot separately', async (t) => {
   const out = await mkdtemp(join(tmpdir(), 'battle-case-'))
   t.after(() => rm(out, { recursive: true, force: true }))

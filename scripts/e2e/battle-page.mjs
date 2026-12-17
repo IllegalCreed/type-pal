@@ -1,11 +1,18 @@
 import { resolve } from 'node:path'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 
-/** The journey owns the browser context. Each battle owns its page and one immutable trace. */
-export async function recordBattlePage({ page, out, runId, result, artifact }, play) {
+function readBattleTrace(page) {
+  return page.evaluate(() => globalThis.__battleEvidence?.read())
+}
+
+/** The journey owns the browser context. Each case owns its page and one immutable trace. */
+export async function recordBattlePage(
+  { page, out, runId, result, artifact, readTrace = readBattleTrace },
+  play,
+) {
   const failures = []
   async function collect() {
-    const trace = await page.evaluate(() => globalThis.__battleEvidence?.read())
+    const trace = await readTrace(page)
     if (!trace) throw new Error(`${runId}: missing battle trace`)
     const payload = artifact ? await artifact(trace) : trace
     result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, payload)
