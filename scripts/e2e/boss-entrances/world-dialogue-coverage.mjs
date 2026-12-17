@@ -32,29 +32,22 @@ function castAt(frame, actors) {
   )
 }
 
-function readCues(proof, draws, world, actors, frames) {
+function readCues(proof, draws, actors, frames) {
   return (proof.checked ?? []).map((row) => {
     const time = cueFrames(draws, row)
     const views = []
     if (time && actors.length) {
       const { from, until } = time
-      const painted = frames.length
-        ? frames.filter(
-            ({ renderId }) => renderId >= from.renderId && renderId < (until?.renderId ?? Infinity),
-          )
-        : [
-            world.findLast(({ atMs }) => atMs <= from.atMs),
-            ...world.filter(({ atMs }) => atMs > from.atMs && atMs < (until?.atMs ?? Infinity)),
-          ]
-      for (const frame of painted) {
-        if (!frame) continue
+      for (const frame of frames) {
+        if (!(frame.renderId >= from.renderId && frame.renderId < (until?.renderId ?? Infinity)))
+          continue
         const cast = castAt(frame, actors)
         const view = { leader: frame.leader, camera: frame.camera, cast }
         if (!isDeepStrictEqual(view, views.at(-1)?.view))
           views.push({
             order: frame.order,
             atMs: frame.atMs,
-            ...(frame.renderId !== undefined && { renderId: frame.renderId }),
+            renderId: frame.renderId,
             view,
           })
       }
@@ -118,7 +111,7 @@ function inspectWorldFrames(frames, bindings, draws, end) {
   return { issues, spans: renderedSpans, checkedFrames: dialogue.length }
 }
 
-/** Source cue groups are the denominator. Independent world draws bind the visible poses. */
+/** Source cue groups are the denominator. Only submitted dialogue frames witness poses. */
 export function inspectWorldDialogueCoverage({
   phase,
   scene,
@@ -133,11 +126,6 @@ export function inspectWorldDialogueCoverage({
 }) {
   const inWindow = (row) => row.scene === scene && row.atMs >= start && row.atMs < end
   const dialogue = draws.filter(inWindow)
-  const carriesView = (event) => event.kind === 'world-drawn' && event.scene === scene
-  const entering =
-    background && events.findLast((event) => carriesView(event) && event.atMs < start)
-  const world = events.filter((event) => carriesView(event) && inWindow(event))
-  if (entering) world.unshift(entering)
   const proof = compareRenderedDialogue(dialogue, expected, locale)
   const issues = [...proof.findings]
   const frames = background
@@ -151,13 +139,7 @@ export function inspectWorldDialogueCoverage({
       ? [{ ...drawing, renderId, atMs }]
       : []
   })
-  const cues = readCues(
-    proof,
-    dialogue,
-    world.filter(({ visible }) => visible),
-    actors,
-    visibleFrames,
-  )
+  const cues = readCues(proof, dialogue, actors, visibleFrames)
   for (const cue of cues)
     if (actors.length && cue.firstComplete && !cue.views.length)
       issues.push({ issue: 'missing-key-actor-draw', cue: cue.cue })

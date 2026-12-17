@@ -110,6 +110,17 @@ test('missing native frames and unbound dialogue output reject the coverage rece
     assert(issues.some(({ issue }) => issue === required))
 })
 
+test('a world draw without a submitted frame cannot witness the welcome pose', () => {
+  const input = visit()
+  input.events = input.events.filter(({ kind }) => kind === 'world-drawn')
+  const { issues, cues } = inspectWorldDialogueCoverage(input)
+  assert.deepEqual(cues[0].views, [])
+  assert.deepEqual(
+    issues.map(({ issue }) => issue),
+    ['missing-key-actor-draw', 'missing-continuous-world-frames'],
+  )
+})
+
 test('a dialogue render cannot reuse an older view after a new world submission', () => {
   const input = visit()
   const newer = structuredClone(input.events[0])

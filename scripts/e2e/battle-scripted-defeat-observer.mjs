@@ -253,7 +253,7 @@ function install(
       battle: phase
         ? {
             phase,
-            menu: phase === 'menu' && seen.has('command-menu-drawn'),
+            menu: phase === 'menu' && has('command-menu-drawn'),
             slots: battle.enemySlotDefs().map(({ id }) => ({ id })),
           }
         : null,
