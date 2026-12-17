@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises'
 export const slots = ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory']
 export const actors = ['li-xiaoyao', 'zhao-linger', 'lin-yueru', 'wu-hou', 'anu', 'gai-luojiao']
 
+export const normalizedRole = (id) => (typeof id === 'number' ? id : actors.indexOf(id))
+
 export const catalogueSources = {
   scripts: 'data/extracted/events/all.json',
   gameItems: 'data/extracted/data/items.json',

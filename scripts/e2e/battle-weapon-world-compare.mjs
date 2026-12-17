@@ -4,11 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as same } from 'node:util'
 import { equipmentCatalogue } from './battle-equipment-catalogue.mjs'
-import {
-  auditEquipmentRun,
-  authoredBeadSemantics,
-  equipmentAppearanceFindings,
-} from './battle-world-equipment-rules.mjs'
+import { authoredBeadSemantics } from './battle-world-equipment-effects.mjs'
+import { auditEquipmentRun, equipmentAppearanceFindings } from './battle-world-equipment-rules.mjs'
 import {
   equipmentScenario,
   loadEquipmentInputs,
@@ -205,7 +202,11 @@ assert(
   'usage: node scripts/e2e/battle-weapon-world-compare.mjs GAME_REPORT REFORGE_REPORT NEW_JSON [verify|probe|capture|counter]',
 )
 const judgeRevision = git('rev-parse', 'HEAD').trim()
-for (const judge of ['battle-weapon-world-compare.mjs', 'battle-world-equipment-rules.mjs']) {
+for (const judge of [
+  'battle-weapon-world-compare.mjs',
+  'battle-world-equipment-effects.mjs',
+  'battle-world-equipment-rules.mjs',
+]) {
   const file = `scripts/e2e/${judge}`
   assert.equal(
     await readFile(resolve(repoRoot, file), 'utf8'),
