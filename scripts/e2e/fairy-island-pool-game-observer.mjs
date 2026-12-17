@@ -150,7 +150,9 @@ export function installFairyPoolGameObserver(_causal, createRecorder) {
       }
       previous = { party, objects, ...control, dialog, herbCount, sounds }
 
-      if (source === 'render:world' && render) {
+      if (source === 'render:world') {
+        if (!render?.actors || !render.view?.camera)
+          throw new Error('missing completed world draw pass')
         const actors = Object.fromEntries(
           drawActors.map((id) => {
             const draw = render.actors[id]
@@ -284,7 +286,8 @@ export function assertFairyPoolGameTrace(trace) {
     'gameRestores',
     'resources',
   ]) {
-    ;(trace[name] ?? []).forEach((event, index) => {
+    assert(Array.isArray(trace[name]), `009 Game trace omitted ${name}`)
+    trace[name].forEach((event, index) => {
       assert.equal(event.seq, index, `009 Game lost ${name} record`)
       ordered.push(event)
     })

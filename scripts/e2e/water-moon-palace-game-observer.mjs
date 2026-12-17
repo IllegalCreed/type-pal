@@ -192,7 +192,9 @@ export function installWaterMoonPalaceGameObserver(_causal, createRecorder) {
       }
       previous = { party, objects, ...control, dialog, inventory }
 
-      if (source === 'render:world' && render) {
+      if (source === 'render:world') {
+        if (!render?.actors || !render.view?.camera)
+          throw new Error('missing completed world draw pass')
         const actors = Object.fromEntries(
           ['party', ...scene.actors.map((id) => `e${id}`)].map((id) => {
             const draw = render.actors[id]

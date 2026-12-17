@@ -98,6 +98,10 @@ function ended(trace, run) {
     trace.causes.filter((event) => event.runId === run.runId && event.phase === 'run-ended'),
     `${run.author.entity} run end`,
   )
+  assert(
+    run.order < end.order && end.scene === scene && end.sceneVisit === run.sceneVisit,
+    `${run.author.entity} ended outside its scene visit or before it started`,
+  )
   assert.equal(end.resolved, true)
   assert.equal(end.aborted, false)
   return end
@@ -218,7 +222,17 @@ function verifyLightning(trace, runs, lightning, end) {
   const draws = actorDraws(trace, 'e218', { after: lightning.order, through: end.order })
   const animationStarts = runs
     .flatMap((run) => commandsFor(trace, run))
-    .filter((event) => leaf(event)?.kind === 'setEntityFrame' && leaf(event).frame === 0)
+    .filter((event) => {
+      const command = leaf(event)
+      return (
+        command?.kind === 'setEntityFrame' &&
+        command.frame === 0 &&
+        command.target?.scene === scene &&
+        command.target.entity === 'e218' &&
+        event.scene === scene &&
+        event.sceneVisit === lightning.sceneVisit
+      )
+    })
   return sounds.map((sound, index) => {
     const position = strikeSites[index]
     assert.deepEqual(
@@ -256,6 +270,8 @@ function verifyLightning(trace, runs, lightning, end) {
 
 function verifyClothesMotion(trace, clothes, end) {
   const bath = actorDraws(trace, 'e217', { after: clothes.order, through: end.order })
+  // The second position is a later phase, not an independent pose catalogue.
+  let previous = clothes.order
   for (const [position, frames] of [
     [
       [136, 56, 0],
@@ -266,7 +282,6 @@ function verifyClothesMotion(trace, clothes, end) {
       [10, 9, 10, 11, 12, 13, 14, 15, 16],
     ],
   ]) {
-    let previous = -1
     for (const frame of frames) {
       const draw = bath.find(
         (event) =>
@@ -476,6 +491,13 @@ export function verifyFairyIslandPoolTrace(trace) {
   const clothes = exactlyOne(named('e212', 'trigger'), 'pool clothing interaction')
   const lightning = exactlyOne(named('e213', 'trigger'), 'pool lightning encounter')
   const departure = exactlyOne(named('e221', 'auto'), 'Ling’er departure')
+  assert(Number.isInteger(herb.sceneVisit), 'missing s016 scene visit')
+  for (const run of runs) {
+    assert(
+      run.scene === scene && run.sceneVisit === herb.sceneVisit,
+      `${run.author.entity} began outside this visit to s016`,
+    )
+  }
   const [herbEnd, clothesEnd, lightningEnd, departureEnd] = [
     herb,
     clothes,
@@ -510,7 +532,11 @@ export function verifyFairyIslandPoolTrace(trace) {
   )
   assert.equal(leaf(grant).itemId, '99')
   assert.equal(herbEnd.poses.e233.state.state, 0)
-  assert.equal(herbEnd.world.inventory.find(({ itemId }) => itemId === '99')?.count, 1)
+  const herbStack = exactlyOne(
+    herbEnd.world.inventory.filter(({ itemId }) => itemId === '99'),
+    'herb stack after pickup',
+  )
+  assert.equal(herbStack.count, 1)
   assert.equal(clothesEnd.poses.e213.state.state, 1)
   assert.deepEqual(clothesEnd.poses.party.state.position, [97, 55, 0])
 

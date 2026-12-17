@@ -92,6 +92,9 @@ test('both island Game recorders record native costume commits before any comple
     assert.equal(host[read]().events.at(-1).actors.party.assetId, 193)
     assert.equal(moves.at(-1).state.sprite, 2)
     assert.equal(log.events.filter(({ kind }) => kind === 'actor').length, 7)
+    assert.deepEqual(host[read]().errors, [])
+    host.__errandGame(gs, 'render:world')
+    assert.match(host[read]().errors[0] ?? '', /missing completed world draw pass/)
     delete host.__e2eGameLeaderSprite
     host.__errandGame(gs, 'render:world', wrongDraw)
     assert.match(host[read]().errors.at(-1), /missing native Game party sprite selection/)

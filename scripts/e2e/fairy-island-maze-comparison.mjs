@@ -11,6 +11,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertFairyMazeGameTrace } from './fairy-island-maze-game-observer.mjs'
 import { verifyMazeCausality } from './fairy-island-maze-reforge-trace.mjs'
 import { FAIRY_MAZE_LOOT, FAIRY_MAZE_STATUES, fairyMazePlan } from './fairy-island-maze-route.mjs'
+import { islandInventory, verifyPeachGroveStop } from './fairy-island-world.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
@@ -456,13 +457,6 @@ function compareStatues(game, reforge, objects) {
   }
 }
 
-function terminalInventory(payload, engine) {
-  const items = engine === 'game' ? payload.gs.inventory : payload.world.inventory
-  const inventory = new Map(items.map(({ itemId, count }) => [String(itemId), count]))
-  assert.equal(inventory.size, items.length, '008 duplicate inventory entry')
-  return inventory
-}
-
 function footpointAt({ report, trace }, boundary) {
   const engine = report.engine
   const pose =
@@ -484,8 +478,8 @@ function verifyTerminal(recording, boundary) {
   const { report, terminal, predecessor } = recording
   const engine = report.engine
   const game = engine === 'game'
-  const before = terminalInventory(predecessor, engine)
-  const after = terminalInventory(terminal, engine)
+  const before = islandInventory(predecessor, engine)
+  const after = islandInventory(terminal, engine)
   assert.equal(before.get('279'), 1)
   const expected = new Map(before)
   expected.delete('279')
@@ -500,21 +494,7 @@ function verifyTerminal(recording, boundary) {
   for (const id of FAIRY_MAZE_STATUES) assert.equal(state(terminal, id), 0)
   assert.equal(state(terminal, 236), state(predecessor, 236))
   assert.equal(state(terminal, 262), 1)
-  const reforgePosition = terminal.position?.pos ?? terminal.position
-  const pos = game
-    ? continuousGrid([terminal.gs.party.x, terminal.gs.party.y], engine)
-    : [reforgePosition.col, reforgePosition.row]
-  assert.equal(game ? terminal.gs.wNumScene : terminal.position.sceneId, game ? 17 : 's016')
-  assert.deepEqual(pos, [61, 42])
-  assert.equal(game ? terminal.gs.party.facing : terminal.position.facing, 'up')
-  if (!game) assert.equal(reforgePosition.height, 0, '008 peach grove height')
-  assert.equal(report.endWorld.controlReturned, true)
-  assert.equal(report.endWorld.scene, 's016')
-  assert.equal(report.endWorld.facing, 'up')
-  assert.deepEqual(
-    report.endWorld.position,
-    game ? [terminal.gs.party.x, terminal.gs.party.y] : [...pos, 0],
-  )
+  const pos = verifyPeachGroveStop(recording, [61, 42])
   assert.deepEqual(footpointAt(recording, boundary), { position: pos, facing: 'up' })
   return {
     readyOrder: boundary.order,
