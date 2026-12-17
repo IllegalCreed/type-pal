@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -13,7 +14,7 @@ import { recordedMediaSample } from './capture-media-fixture.mjs'
 
 // The page and media programs are controlled here. The real controller owns
 // listeners, writes the files, decides on publication and revokes failures.
-async function publication(t, { health, duringEncoding, chunk, diagnostic } = {}) {
+async function publication(t, { health, duringEncoding, chunk, diagnostic, middleFrame } = {}) {
   const out = await mkdtemp(join(tmpdir(), 'capture-publication-test-'))
   t.after(() => rm(out, { recursive: true }))
   const { info, pcm, stats } = recordedMediaSample()
@@ -47,7 +48,10 @@ async function publication(t, { health, duringEncoding, chunk, diagnostic } = {}
       return Buffer.alloc(0)
     }
     if (args.includes('f32le')) return pcm
-    if (args.includes('rawvideo')) return Buffer.alloc(32 * 20 * 3, 32)
+    if (args.includes('rawvideo')) {
+      if (middleFrame && args.includes(join(out, 'story-frame-2.png'))) return middleFrame
+      return Buffer.alloc(32 * 20 * 3, 32)
+    }
     assert(args.at(-1).endsWith('.png'))
     writeFileSync(args.at(-1), 'frame fixture')
     return Buffer.alloc(0)
@@ -89,7 +93,7 @@ async function publication(t, { health, duringEncoding, chunk, diagnostic } = {}
 }
 
 test('ordinary capture publishes one untrimmed recording and releases only its observers', async (t) => {
-  const subject = await publication(t)
+  const subject = await publication(t, { middleFrame: Buffer.alloc(32 * 20 * 3) })
   await subject.finish()
   subject.assertComplete()
   await subject.cleanup(false)
@@ -98,6 +102,11 @@ test('ordinary capture publishes one untrimmed recording and releases only its o
   assert.deepEqual(subject.report.media, receipt)
   assert.deepEqual(receipt.semanticEnd, { event: 'end' })
   assert.equal(receipt.timeline, undefined)
+  assert.equal(receipt.native.sha256, createHash('sha256').update('webm').digest('hex'))
+  assert.deepEqual(
+    receipt.frames.map((frame) => frame.nonBlack),
+    [true, false, true],
+  )
 })
 
 for (const stage of ['encoding', 'receipt write']) {
@@ -165,6 +174,13 @@ test('a short final WebM chunk is rejected before encoding', async (t) => {
   await assert.rejects(subject.finish, /capture chunk length/)
   assert.equal(subject.encoded(), false)
   assert.throws(subject.assertComplete, /semantic end/)
+  await subject.cleanup(true)
+  assert.equal((await subject.read()).status, 'failed')
+})
+
+test('a missing decoded sample is not a black frame even if both other samples are lit', async (t) => {
+  const subject = await publication(t, { middleFrame: Buffer.alloc(0) })
+  await assert.rejects(subject.finish, /RGB sample 2/)
   await subject.cleanup(true)
   assert.equal((await subject.read()).status, 'failed')
 })

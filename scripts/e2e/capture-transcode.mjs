@@ -112,6 +112,8 @@ export async function sampleFragmentFrames(out, target, duration) {
       ],
       { timeout: 30_000 },
     )
+    // A fade can legitimately be black. A missing or partial RGB image cannot.
+    assert.equal(pixels.length, 32 * 20 * 3, `incomplete RGB sample ${index + 1}`)
     frames.push({
       path,
       sha256: createHash('sha256')
