@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
 
 /** The caller already matched the recording's hashes against the current dependency graph.
  * Also require each repository source to belong to the named commit. A diff alone misses
@@ -22,4 +23,15 @@ export function assertBattleRevision(root, revision, sources) {
     (path) => changed.has(path) || (!tracked.has(path) && !path.startsWith('data/extracted/')),
   )
   assert.deepEqual(mismatched, [], 'battle sources differ from the recording revision')
+}
+
+// A judge can change independently of the recording. Include the rules it imports.
+export async function identifyBattleJudge(root, entry) {
+  const judgeRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim()
+  const { files } = await localDependencyGraph(root, [entry])
+  assertBattleRevision(root, judgeRevision, files)
+  return { judgeRevision, judgeHashes: await hashRepositoryFiles(root, files) }
 }

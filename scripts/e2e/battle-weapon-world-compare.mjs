@@ -5,58 +5,24 @@ import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as same } from 'node:util'
 import { equipmentCatalogue } from './battle-equipment-catalogue.mjs'
 import { authoredBeadSemantics } from './battle-world-equipment-effects.mjs'
-import { auditEquipmentRun, equipmentAppearanceFindings } from './battle-world-equipment-rules.mjs'
+import { readEquipmentReport } from './battle-world-equipment-report.mjs'
+import { equipmentAppearanceFindings } from './battle-world-equipment-rules.mjs'
 import {
   equipmentScenario,
   loadEquipmentInputs,
   makeEquipmentFixture,
-  room,
   worldEquipmentSources,
 } from './battle-world-equipment-scenarios.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
 const producer = 'scripts/e2e/battle-weapon-world.mjs'
 const config = 'scripts/e2e/battle-weapon-world.config.mts'
 const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
 
-function validateGameCheckpoint(checkpoint, scenario) {
-  const { gs } = checkpoint
-  assert.deepEqual(
-    [gs.wNumScene, gs.partyMembers, gs.party, gs.wNumMusic],
-    [room.gameScene, scenario.party, { ...room.screen, facing: room.facing }, room.music],
-  )
-  assert.deepEqual(
-    scenario.party.map((role) => gs.PlayerRolesRuntime.rgwEquipment.map((row) => row[role])),
-    scenario.starting.map((gear) => gear.map(Number)),
-  )
-  assert.deepEqual(
-    gs.inventory,
-    scenario.stock.map((itemId) => ({ itemId: Number(itemId), count: 1, inUse: 0 })),
-  )
-}
-
-async function readSide(path, engine, profile, inputs, catalogue, sources, scenario, fixtureData) {
-  const absolute = resolve(path)
-  const directory = dirname(absolute)
-  const { value: report, sha256 } = await readEvidenceArtifact(directory, {
-    path: basename(absolute),
-  })
-  assert.equal(report.scenario, scenario.id)
-  assert.deepEqual(
-    [report.engine, report.profile, report.counter, report.repeats, report.status],
-    [
-      engine,
-      profile === 'capture' ? 'capture' : 'verify',
-      scenario.wrongSlot ? 'body-slot' : 'none',
-      profile === 'verify' ? 2 : 1,
-      'passed',
-    ],
-  )
+async function checkEquipmentSources(report, engine, inputs, sources) {
   assert.match(report.revision, /^[0-9a-f]{40}$/u)
-  assert.deepEqual(report.errors, [])
   const { definition } = report.dependencies
   assert.deepEqual(
     [definition.entry, definition.packageName, definition.traceConfig],
@@ -95,86 +61,7 @@ async function readSide(path, engine, profile, inputs, catalogue, sources, scena
     )
     itemDraft = { path, sha256, ids: changedItems.map(({ id }) => id) }
   }
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const ids = Array.from({ length: report.repeats }, (_, i) => `world-equip-${i + 1}`)
-  assert.deepEqual(
-    report.contexts,
-    (engine === 'game' ? ['fixture', ...ids] : ids).map((label) => ({
-      label,
-      initialDatabases: [],
-    })),
-  )
-  assert.deepEqual(
-    report.cases.map(({ runId }) => runId),
-    ids,
-  )
-  const { event, save } = fixtureData
-  const { value: fixture, binding } = await readEvidenceArtifact(directory, report.fixture)
-  assert.equal(binding.status, 'verified')
-  assert.deepEqual([fixture.event, fixture.scenario], [event, scenario])
-  if (engine === 'game') validateGameCheckpoint(fixture.checkpoint, scenario)
-  else assert.deepEqual(fixture.checkpoint, save)
-  if (profile === 'capture') {
-    assert.equal(report.media.status, 'passed')
-    assert.deepEqual(report.predecessor, { kind: 'world-equip-fixture', ...report.fixture })
-    assert.equal(report.media.semanticStart.event, 'before-world-equipment')
-    assert.equal(report.media.semanticEnd.event, 'world-equipment-finished')
-  }
-  const seenInput = new Set()
-  const runs = await Promise.all(
-    report.cases.map(async (row) => {
-      const { value: trace, binding: traceBinding } = await readEvidenceArtifact(
-        directory,
-        row.trace,
-      )
-      assert.equal(traceBinding.status, 'verified')
-      assert.deepEqual(row.resourceErrors, [])
-      const audit = auditEquipmentRun({
-        engine,
-        scenario,
-        row,
-        trace,
-        actions: report.actions,
-        inputs,
-        catalogue,
-      })
-      for (const {
-        inputs: [start, end],
-      } of row.steps)
-        for (let index = start; index < end; index++) {
-          assert(!seenInput.has(index), 'physical input assigned twice')
-          seenInput.add(index)
-        }
-      return {
-        runId: row.runId,
-        trace: row.trace,
-        ...audit,
-        appearance: row.steps.flatMap(({ id, first, preview, swapped }) =>
-          Object.entries({ first, preview, swapped })
-            .filter(([, draw]) => draw)
-            .map(([stage, draw]) => ({
-              step: id,
-              stage,
-              selected: draw.selected,
-              order: draw.order,
-              atMs: draw.atMs,
-              sample: draw.frame.appearance ?? null,
-            })),
-        ),
-      }
-    }),
-  )
-  const equipmentInputs = report.actions.filter(({ phase }) => phase === 'world-equip')
-  assert.equal(seenInput.size, equipmentInputs.length, 'unbound physical equip input')
-  assert(
-    report.actions.every(
-      ({ phase, context }) =>
-        ids.includes(context) &&
-        (phase === 'world-equip' || (engine === 'game' && phase === 'restore')),
-    ),
-  )
-  return { engine, revision: report.revision, report: absolute, sha256, runs, scenario, itemDraft }
+  return itemDraft
 }
 
 function actualCoverage(runs, scenario, findings) {
@@ -221,13 +108,28 @@ for (const judge of [
 const inputs = await loadEquipmentInputs()
 const sources = await worldEquipmentSources(inputs)
 const catalogue = equipmentCatalogue(inputs)
-const gameReport = JSON.parse(await readFile(resolve(gamePath), 'utf8'))
-const scenario = equipmentScenario(gameReport.scenario, catalogue, profile === 'counter')
+const artifacts = await Promise.all(
+  [gamePath, reforgePath].map((path) =>
+    readEvidenceArtifact(dirname(resolve(path)), { path: basename(resolve(path)) }),
+  ),
+)
+const scenario = equipmentScenario(artifacts[0].value.scenario, catalogue, profile === 'counter')
 const fixture = await makeEquipmentFixture(inputs, scenario)
-const [game, reforge] = await Promise.all([
-  readSide(gamePath, 'game', profile, inputs, catalogue, sources, scenario, fixture),
-  readSide(reforgePath, 'reforge', profile, inputs, catalogue, sources, scenario, fixture),
-])
+const [game, reforge] = await Promise.all(
+  artifacts.map(async (artifact, index) => {
+    const engine = index === 0 ? 'game' : 'reforge'
+    const itemDraft = await checkEquipmentSources(artifact.value, engine, inputs, sources)
+    const side = await readEquipmentReport(artifact, {
+      engine,
+      profile,
+      inputs,
+      catalogue,
+      scenario,
+      fixture,
+    })
+    return { ...side, itemDraft }
+  }),
+)
 assert.equal(game.revision, reforge.revision)
 assert.deepEqual(game.scenario, reforge.scenario)
 const findings = [game, reforge].flatMap(({ engine, runs }) =>

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
 import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
+import { identifyBattleJudge } from './battle-recording-revision.mjs'
 import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
 import { battleStatusCases } from './battle-status-scenarios.mjs'
@@ -13,7 +14,6 @@ import {
   assertTrialOrder,
   assertTrialProfile,
   checkTrialSources,
-  identifyBattleJudge,
   readTrialTrace,
 } from './battle-trial-reports.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'

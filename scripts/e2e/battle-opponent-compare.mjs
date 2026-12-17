@@ -4,18 +4,18 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
 import { battlePlaybackIssue } from './battle-audio-cues.mjs'
+import { checkBattleCapture } from './battle-capture.mjs'
 import { battleOpponentScenarios, battleOpponentSources } from './battle-opponent-scenarios.mjs'
+import { identifyBattleJudge } from './battle-recording-revision.mjs'
 import { animationMatches, validBattleFrames } from './battle-rendered-frames.mjs'
 import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
 import {
   assertTrialOrder,
   assertTrialProfile,
   checkTrialSources,
-  identifyBattleJudge,
   readTrialTrace,
 } from './battle-trial-reports.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { hashRepositoryFiles } from './evidence-dependencies.mjs'
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const judge = 'scripts/e2e/battle-opponent-compare.mjs'
@@ -279,46 +279,16 @@ function checkProfile(report, engine, selector) {
 }
 
 async function checkOpponentCapture(directory, report) {
-  const { media } = report
   assert.equal(report.cases.length, 1)
   const [{ runId, configured, initial, terminal, id }] = report.cases
   assert.equal(report.fragment, `q2-opponents-${id}`)
   assert.deepEqual(report.predecessor, { kind: 'battle-fixture', setup: configured })
-  assert.equal(media?.status, 'passed', 'missing successful capture')
-  assert.equal(media.kind, 'local-fragment-capture')
-  assert.equal(media.engine, report.engine)
-  assert.equal(media.revision, report.revision)
-  assert.equal(media.fragment, report.fragment, 'capture fragment')
-  assert.deepEqual(media.input, report.predecessor)
-  assert.deepEqual(media.sources, report.hashes, 'capture sources')
-  assert.deepEqual(
-    media.semanticStart,
-    { event: 'battle-fixture-ready', runId, state: initial.snapshot },
-    'capture start',
-  )
-  assert.deepEqual(
-    media.semanticEnd,
-    { event: 'battle-result', runId, state: terminal },
-    'capture end',
-  )
-  assert.equal(media.frames.length, 3)
-  const copies = [
-    ['story.webm', media.native],
-    ['story.mp4', media.video],
-  ]
-  for (const [index, frame] of media.frames.entries()) {
-    assert.equal(frame.nonBlack, true, 'empty capture frame')
-    copies.push([`story-frame-${index + 1}.png`, frame])
-  }
-  // The report can be archived elsewhere. Only open its local, fixed filenames.
-  const hashes = await hashRepositoryFiles(
+  await checkBattleCapture(
     directory,
-    copies.map(([name]) => name),
+    report,
+    { event: 'battle-fixture-ready', runId, state: initial.snapshot },
+    { event: 'battle-result', runId, state: terminal },
   )
-  for (const [name, file] of copies) {
-    assert.equal(basename(file.path), name)
-    assert.equal(hashes[name], file.sha256, `capture bytes changed: ${name}`)
-  }
 }
 
 async function readTrialCases(absolute, report, scenarios, engine) {
