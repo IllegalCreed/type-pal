@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
 import { checkBattleCapture } from './battle-capture.mjs'
 import { reforgeFixture, spec } from './battle-enemy-escape-fixture.mjs'
+import { assertWorldBattleInputs } from './battle-world-inputs.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 
@@ -34,45 +35,6 @@ async function checkCheckpoint(directory, report) {
       'escape trigger state',
     )
   }
-}
-
-function checkInputs(actions, engine, context, origin) {
-  assert(actions.length >= 5 && actions.every((a) => a.context === context), 'escape input context')
-  let previous = origin - 2
-  for (const { atMs, execution } of actions) {
-    assert(Number.isSafeInteger(atMs) && atMs >= previous, 'escape input order')
-    const completed = execution.completedAtMs
-    assert(Number.isSafeInteger(completed) && completed >= atMs, 'escape input completion')
-    let latest = atMs
-    for (const edge of execution.dispatches ?? []) {
-      assert(Number.isSafeInteger(edge.atMs) && latest <= edge.atMs, 'escape key edge order')
-      latest = edge.execution.completedAtMs
-      assert(
-        Number.isSafeInteger(latest) && latest >= edge.atMs && latest <= completed,
-        'escape key edge completion',
-      )
-    }
-    previous = completed
-  }
-  const restore = actions.slice(0, -5)
-  assert(
-    actions.slice(-5).every((a) => a.scope === 'story'),
-    'escape story scope',
-  )
-  if (engine === 'reforge') {
-    assert.equal(restore.length, 0, 'unexpected input before URL checkpoint')
-    return
-  }
-  assert(
-    restore.every((a) => a.kind === 'press' && a.scope === 'boundary' && a.phase === 'restore'),
-    'escape restore inputs',
-  )
-  const keys = restore.map((a) => a.key)
-  assert(
-    keys.slice(0, -3).every((k) => k === 'Enter'),
-    'escape title prelude',
-  )
-  assert.deepEqual(keys.slice(-3), ['ArrowDown', 'Enter', 'Enter'], 'load escape slot one')
 }
 
 export async function readEscapeRecording({ path, value: report }, engine) {
@@ -125,7 +87,12 @@ export async function readEscapeRecording({ path, value: report }, engine) {
         'expected independent escape page',
       )
     const actions = report.actions.slice(start, end)
-    checkInputs(actions, engine, row.context, trace.timeOrigin)
+    assertWorldBattleInputs(actions, {
+      engine,
+      context: row.context,
+      origin: trace.timeOrigin,
+      storyLength: 5,
+    })
     runs.push({ row, trace, actions })
     next = end
   }
