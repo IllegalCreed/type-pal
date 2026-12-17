@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattleCase } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import {
@@ -11,7 +12,6 @@ import {
 } from './battle-status-scenarios.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', mode] = process.argv.slice(2)
 assert(
@@ -27,27 +27,6 @@ assert(mode !== '--capture' || selected.length === 1, 'review capture is one fix
 const repeats = mode ? 1 : 2
 const prepare = await prepareBattleStatusInputs()
 const nextKey = engine === 'game' ? nextGameBattleKey : nextReforgeBattleKey
-const paint = (page) =>
-  page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
-
-async function acknowledgeGameKey(page, input) {
-  // Two browser frames can fit inside one Game input tick. Wait on the native
-  // counter after dispatch so a repeated confirm cannot advance the next player.
-  const dispatchedFrame = await page.evaluate(() => globalThis.__tpgs.frameNum)
-  const observed = await page.waitForFunction(
-    (frame) => (globalThis.__tpgs.frameNum > frame ? globalThis.__tpgs.frameNum : false),
-    dispatchedFrame,
-    { timeout: 3000 },
-  )
-  try {
-    input.gameLogic = { dispatchedFrame, observedFrame: await observed.jsonValue() }
-  } finally {
-    await observed.dispose()
-  }
-}
-
 await runBrowserJourney({
   name: `q2-status-${engine}-${mode?.slice(2) ?? 'verify'}`,
   packageName: `@type-pal/${engine}`,
@@ -69,14 +48,6 @@ await runBrowserJourney({
         report.cases.push(result)
         const page = await newPage(runId)
         const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-        const press = async (key, commandIndex) => {
-          const input = await pressRecordedKey({
-            keyboard: page.keyboard,
-            action: { key, phase: 'battle', scope: 'story', context: runId, commandIndex },
-            record: (attempt) => report.actions.push(attempt),
-          })
-          if (engine === 'game') await acknowledgeGameKey(page, input)
-        }
         const trace = await recordBattleCase({ page, out, runId, result }, failures, async () => {
           await page.addInitScript(
             battleObserverScript({
@@ -188,8 +159,12 @@ await runBrowserJourney({
               const index = (readout) =>
                 engine === 'game' ? readout.selectedAction : readout.selection?.menuIndex
               const before = index(state)
-              await press('ArrowLeft', commandIndex)
-              if (engine !== 'game') await paint(page)
+              await pressBattleKey(page, engine, report.actions, {
+                key: 'ArrowLeft',
+                context: runId,
+                commandIndex,
+              })
+              if (engine !== 'game') await waitForBattlePaint(page)
               const after = await read()
               result.silenceMenuProbe = {
                 turn: state.turn,
@@ -210,10 +185,14 @@ await runBrowserJourney({
             if (!confirming) settlementConfirmedAt = 0
             if (key && (!confirming || Date.now() - settlementConfirmedAt >= 300)) {
               if (confirming) settlementConfirmedAt = Date.now()
-              await press(key, commandIndex)
+              await pressBattleKey(page, engine, report.actions, {
+                key,
+                context: runId,
+                commandIndex,
+              })
               if (engine === 'game') continue
             }
-            await paint(page)
+            await waitForBattlePaint(page)
           }
         })
         if (trace.errors.length || trace.overflow || !trace.terminal)

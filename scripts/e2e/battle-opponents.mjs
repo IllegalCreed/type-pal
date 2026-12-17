@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { battleOpponentScenarios, battleOpponentSources } from './battle-opponent-scenarios.mjs'
 import { recordBattleCase } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', mode] = process.argv.slice(2)
 assert(
@@ -20,20 +20,6 @@ const captures = mode === '--capture'
 assert(!captures || scenarios.length === 1, 'capture one original formation per recording')
 const repeats = mode ? 1 : 2
 const nextKey = engine === 'game' ? nextGameBattleKey : nextReforgeBattleKey
-
-async function acknowledgeGameKey(page, input) {
-  const dispatchedFrame = await page.evaluate(() => globalThis.__tpgs.frameNum)
-  const observed = await page.waitForFunction(
-    (frame) => (globalThis.__tpgs.frameNum > frame ? globalThis.__tpgs.frameNum : false),
-    dispatchedFrame,
-    { timeout: 3000 },
-  )
-  try {
-    input.gameLogic = { dispatchedFrame, observedFrame: await observed.jsonValue() }
-  } finally {
-    await observed.dispose()
-  }
-}
 
 await runBrowserJourney({
   name: `q2-opponents-${engine}-${mode?.slice(2) ?? 'verify'}`,
@@ -55,14 +41,6 @@ await runBrowserJourney({
         report.cases.push(result)
         const page = await newPage(runId)
         const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-        const press = async (key, commandIndex) => {
-          const input = await pressRecordedKey({
-            keyboard: page.keyboard,
-            action: { key, phase: 'battle', scope: 'story', context: runId, commandIndex },
-            record: (attempt) => report.actions.push(attempt),
-          })
-          if (engine === 'game') await acknowledgeGameKey(page, input)
-        }
         const trace = await recordBattleCase({ page, out, runId, result }, failures, async () => {
           await page.addInitScript(
             battleObserverScript({
@@ -138,12 +116,14 @@ await runBrowserJourney({
             if (!confirming) settlementConfirmedAt = 0
             if (key && (!confirming || Date.now() - settlementConfirmedAt >= 300)) {
               if (confirming) settlementConfirmedAt = Date.now()
-              await press(key, submitted)
+              await pressBattleKey(page, engine, report.actions, {
+                key,
+                context: runId,
+                commandIndex: submitted,
+              })
               if (engine === 'game') continue
             }
-            await page.evaluate(
-              () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-            )
+            await waitForBattlePaint(page)
           }
         })
         if (trace.errors.length || trace.overflow || !trace.terminal)

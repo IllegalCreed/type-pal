@@ -6,10 +6,10 @@ import {
   battleLaunchSpec,
 } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, mode, ...extra] = process.argv.slice(2)
 assert(['game', 'reforge'].includes(engine) && extra.length === 0, 'choose game or reforge')
@@ -97,30 +97,9 @@ await runBrowserJourney({
       const read = () => page.evaluate(readState)
       const wait = (predicate, label, timeout = 7000) =>
         until(read, predicate, `${runId}: ${label}`, timeout)
-      const paint = () =>
-        page.evaluate(
-          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-        )
       const press = async (key, step) => {
-        const input = await pressRecordedKey({
-          keyboard: page.keyboard,
-          action: { key, phase: 'battle', scope: 'story', context: runId, step },
-          record: (action) => report.actions.push(action),
-        })
-        if (isGame) {
-          const frame = await page.evaluate(() => globalThis.__tpgs.frameNum)
-          const observed = await page.waitForFunction(
-            (current) => globalThis.__tpgs.frameNum > current && globalThis.__tpgs.frameNum,
-            frame,
-            { timeout: 3000 },
-          )
-          try {
-            input.gameLogic = { dispatchedFrame: frame, observedFrame: await observed.jsonValue() }
-          } finally {
-            await observed.dispose()
-          }
-        }
-        await paint()
+        await pressBattleKey(page, engine, report.actions, { key, context: runId, step })
+        await waitForBattlePaint(page)
       }
       const openMisc = async () => {
         await press('ArrowDown', 'select misc icon')
@@ -237,7 +216,7 @@ await runBrowserJourney({
           }
           assert.equal(result.terminal, 'victory')
           if (capture.enabled) {
-            await paint()
+            await waitForBattlePaint(page)
             await capture.finish(page, { event: 'battle-result', runId, state: result.terminal })
           }
         },
