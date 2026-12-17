@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { poisonCases, poisonCombinations } from './battle-poison-scenarios.mjs'
+import { localDependencyGraph } from './evidence-dependencies.mjs'
 
 const paths = {
   events: 'data/extracted/events/all.json',
@@ -18,16 +20,22 @@ const paths = {
   authorItems: 'projects/pal/content/items.json',
   authorPoisons: 'projects/pal/content/poisons.json',
 }
-export const poisonSources = [
+export const poisonComparison = 'scripts/e2e/battle-poison-compare.mjs'
+const poisonSources = [
   ...Object.values(paths),
-  'scripts/e2e/battle-poison-outcomes.mjs',
-  'scripts/e2e/battle-recording.mjs',
-  'scripts/e2e/battle-rendered-frames.mjs',
   'reference/sdlpal/fight.c',
   'reference/sdlpal/global.c',
   'reference/sdlpal/global.h',
   'reference/sdlpal/script.c',
 ]
+// The offline judge is never imported by a browser recording. Pin its helpers too.
+export async function poisonTrialSources(root) {
+  const { files } = await localDependencyGraph(root, [poisonComparison])
+  return [
+    ...new Set([...poisonSources, ...files, ...(await battleFoundationInputSources(root))]),
+  ].sort()
+}
+
 const wordSigned = (word) => (word >= 0x8000 ? word - 0x10000 : word)
 
 function verifyTeams(data) {

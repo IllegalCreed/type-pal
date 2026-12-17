@@ -3,62 +3,73 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
 import { expectedPoisonActions } from './battle-poison-outcomes.mjs'
 import { makeSpec, poisonCases } from './battle-poison-scenarios.mjs'
-import { poisonSources, verifyPoisonSources } from './battle-poison-sources.mjs'
+import {
+  poisonComparison as comparisonSource,
+  poisonTrialSources,
+  verifyPoisonSources,
+} from './battle-poison-sources.mjs'
 import { validateRecording } from './battle-recording.mjs'
-import { firstNumberDraws } from './battle-rendered-frames.mjs'
-
+import { assertBattleRevision } from './battle-recording-revision.mjs'
+import { animationMatches, firstNumberDraws, validBattleFrames } from './battle-rendered-frames.mjs'
+import { moveIdentity } from './battle-trace-values.mjs'
+import { assertBattleInputs, assertBattleObservations } from './battle-trial-receipts.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import {
   assertDependencyClosure,
   dependencyImpact,
   recordingDependencies,
 } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const entry = 'scripts/e2e/battle-poison-items.mjs'
-const comparisonSource = 'scripts/e2e/battle-poison-compare.mjs'
-const semantic = ({ turn, actorId, actorSide, kind, itemId, skillId, targetId, targetSide }) => ({
-  turn,
-  actorId,
-  ...(actorSide ? { actorSide } : {}),
-  kind,
-  ...(itemId ? { itemId } : {}),
-  ...(skillId ? { skillId } : {}),
-  targetId,
-  ...(targetSide ? { targetSide } : {}),
-})
 const unitPoison = (unit) => unit.poisons ?? []
 const itemCount = (state, itemId) =>
   state.inventory.find((row) => row.itemId === itemId)?.count ?? 0
 const shown = ({ side, slot, value, tone }) => ({ side, slot, value, tone })
 
-function compareCase(trace, scenario, premises) {
-  validateRecording(trace, {
-    id: `poison-${scenario.label}`,
-    random: { algorithm: 'mulberry32', seed: scenario.seed },
-  })
-  const rounds = trace.rounds ?? []
-  const findings = []
-  const check = (name, actual, expected) => {
-    if (!same(actual, expected)) findings.push({ name, expected, actual })
+function checkDelayedTicks(label, rounds, check) {
+  // The poison script advances on entry. The next calls happen at end of round.
+  function ticks(units, slot, id, damage) {
+    const observations = rounds.slice(0, damage.length).map(({ turn, before, after }) => {
+      const source = before[units][slot]
+      const target = after[units][slot]
+      return [turn, source?.id, target?.id, source && target ? source.hp - target.hp : null]
+    })
+    check(
+      'three-corpse round damage',
+      observations,
+      damage.map((value, i) => [i + 1, id, id, value]),
+    )
   }
-  const { label, commands, team, seed, hp } = scenario
-  const expected = expectedPoisonActions(label)
+  if (label === 'three-corpse-ally-rounds') ticks('players', 1, 'zhao-linger', [0, 1])
+  if (label === 'three-corpse-enemy-round') ticks('enemies', 0, 'foe-0', [111])
+}
+
+function checkOpening(state, scenario, premises, check) {
+  const { team, hp } = scenario
   const source = premises.teams.find(({ id }) => id === team)
-  check('declared seed', trace.random, { seed, algorithm: 'mulberry32' })
+  check(
+    'initial party',
+    state.players.map(({ id }) => id),
+    ['li-xiaoyao', 'zhao-linger', 'anu'],
+  )
   check(
     'initial player HP',
-    trace.start.state.players.map(({ hp }) => hp),
+    state.players.map(({ hp }) => hp),
     hp,
   )
-  check('initial player poison', trace.start.state.players.map(unitPoison), [[], [], []])
-  const foes = trace.start.state.enemies.filter(Boolean)
+  check('initial player poison', state.players.map(unitPoison), [[], [], []])
+  const foes = state.enemies.filter(Boolean)
+  check(
+    'initial enemy slots',
+    foes.map(({ id, slot }) => [id, slot]),
+    source.objects.map((_, slot) => [`foe-${slot}`, slot]),
+  )
   check(
     'initial enemy HP',
     foes.map(({ hp }) => hp),
@@ -70,10 +81,44 @@ function compareCase(trace, scenario, premises) {
     source.objects.map((id) => `enemy-${id}`),
   )
   check(
-    'native committed commands',
-    trace.commands.map(semantic),
-    commands.slice(0, trace.commands.length),
+    'initial enemy poison',
+    foes.map(unitPoison),
+    source.objects.map(() => []),
   )
+}
+
+function compareCase(trace, scenario, premises) {
+  validateRecording(trace, {
+    id: `poison-${scenario.label}`,
+    random: { algorithm: 'mulberry32', seed: scenario.seed },
+  })
+  const rounds = trace.rounds ?? []
+  const findings = []
+  const check = (name, actual, expected) => {
+    if (!same(actual, expected)) findings.push({ name, expected, actual })
+  }
+  const { label, commands, focus } = scenario
+  const expected = expectedPoisonActions(label)
+  checkOpening(trace.start.state, scenario, premises, check)
+  // Lethal poison may skip later turns, but selection for a turn finishes before
+  // its first action. A surviving action alone does not prove its command was submitted.
+  const lastTurn = trace.actions.at(-1)?.turn ?? 0
+  const submitted = commands.filter(({ turn }) => turn <= lastTurn)
+  check('native committed commands', trace.commands.map(moveIdentity), submitted)
+  check(
+    'focused command indices',
+    expected.map(({ index }) => index),
+    focus,
+  )
+  for (const action of trace.actions) {
+    const lastCommit = trace.commands.findLast(({ turn }) => turn === action.turn)
+    if (!lastCommit || lastCommit.order >= action.order)
+      check(
+        `order ${action.order} after selection`,
+        lastCommit?.order ?? null,
+        `earlier turn ${action.turn} commit`,
+      )
+  }
   check(
     'victory settlement',
     [trace.terminal.result, trace.terminal.settlementCount],
@@ -89,28 +134,26 @@ function compareCase(trace, scenario, premises) {
       )
     }
   const frames = trace.presentations.filter(({ kind }) => kind === 'battle-frame')
-  const firstDraws = firstNumberDraws(frames)
   const receipts = []
+  if (!validBattleFrames(frames, trace.engine, scenario.hp.length)) {
+    check('native rendered frame stream', false, true)
+    return { label, status: 'rejected', findings, receipts }
+  }
+  const firstDraws = firstNumberDraws(frames)
   const animated = trace.actions.map((action, index) => {
     const priorOrder = trace.actions[index - 1]?.order ?? trace.start.order
     const lastCommit = trace.commands.findLast(({ turn }) => turn === action.turn)?.order
     const lower = Math.max(priorOrder, lastCommit ?? priorOrder)
     const upper = trace.actions[index + 1]?.order ?? trace.terminal.order
     return frames.find(
-      ({ order, payload }) =>
-        order > lower &&
-        order <= upper &&
-        payload.turn === action.turn &&
-        payload.animation?.actorId === action.actorId &&
-        payload.animation.kind === action.kind &&
-        payload.animation.targetId === action.targetId,
+      (frame) => frame.order > lower && frame.order <= upper && animationMatches(frame, action),
     )
   })
   for (const witness of expected) {
     const { index, side, slot, hp: expectedHp, poisons: expectedPoisons, roll, damage } = witness
     const command = commands[index]
     const location = `command ${index} ${command.itemId ?? command.skillId}`
-    const actionIndex = trace.actions.findIndex((action) => same(semantic(action), command))
+    const actionIndex = trace.actions.findIndex((action) => same(moveIdentity(action), command))
     if (actionIndex === -1) {
       check(location, 'missing native action', command)
       continue
@@ -119,6 +162,8 @@ function compareCase(trace, scenario, premises) {
     const units = side === 'player' ? 'players' : 'enemies'
     const before = actual.before[units][slot],
       after = actual.after[units][slot]
+    check(`${location} target`, [before?.id, after?.id], [command.targetId, command.targetId])
+    if (!before || !after) continue
     const observedHp = [before.hp, after.hp]
     const observedPoison = [unitPoison(before), unitPoison(after)]
     check(`${location} HP`, observedHp, expectedHp)
@@ -145,6 +190,10 @@ function compareCase(trace, scenario, premises) {
     const expectedDraws =
       command.itemId === '137' && command.kind === 'throw' ? ['spell-damage-variance'] : roll
     check(`${location} RNG purpose/order`, draws.map(purpose), expectedDraws)
+    for (const { target, index } of draws) {
+      if (target)
+        check(`${location} RNG target ${index}`, target, { turn: command.turn, side, slot })
+    }
     if (label === 'garlic-resistance')
       check(
         `${location} resistance roll`,
@@ -201,18 +250,7 @@ function compareCase(trace, scenario, premises) {
       numbers: feedback.map(({ frame, number }) => ({ order: frame.order, ...shown(number) })),
     })
   }
-  if (label === 'three-corpse-ally-rounds')
-    check(
-      'first two player round ticks',
-      rounds.slice(0, 2).map(({ before, after }) => before.players[1].hp - after.players[1].hp),
-      [0, 1],
-    )
-  if (label === 'three-corpse-enemy-round')
-    check(
-      'first enemy round tick',
-      rounds.slice(0, 1).map(({ before, after }) => before.enemies[0].hp - after.enemies[0].hp),
-      [111],
-    )
+  checkDelayedTicks(label, rounds, check)
   return { label, status: findings.length ? 'rejected' : 'passed', findings, receipts }
 }
 
@@ -232,6 +270,11 @@ function verifyProducerHashes(report, current) {
   assert.equal(dependencyImpact(current, comparisonSource), 'declared-oracle')
   const expected = { ...current.hashes, [comparisonSource]: originalJudge }
   assert.deepEqual(report.hashes, expected, 'a producer or unrelated declared source changed')
+  assertBattleRevision(
+    repoRoot,
+    report.revision,
+    Object.keys(expected).filter((path) => path !== comparisonSource),
+  )
   return { recorded: originalJudge, current: current.hashes[comparisonSource] }
 }
 
@@ -262,6 +305,33 @@ function compareFocusedActions(game, reforge) {
   return results
 }
 
+async function readPoisonTrials(report, directory, scenarios, premises) {
+  assert.deepEqual(
+    report.cases.map(({ label }) => label),
+    scenarios.map(({ label }) => label),
+  )
+  const results = []
+  const runs = []
+  for (const [index, scenario] of scenarios.entries()) {
+    const { label, commands, focus } = scenario
+    const result = report.cases[index]
+    assert.deepEqual(result.configured, makeSpec(scenario, premises))
+    assert.deepEqual(result.planned, commands)
+    assert.deepEqual(result.focus, focus)
+    const { binding, value: trace } = await readEvidenceArtifact(directory, result.trace)
+    assert.equal(binding.status, 'verified')
+    assert.equal(trace.engine, report.engine)
+    assert.equal(trace.runId, label)
+    const verdict = compareCase(trace, scenario, premises)
+    assert.equal(result.initial?.engine, report.engine, `wrong initial page: ${label}`)
+    assertBattleObservations(trace, result.initial, result.terminal)
+    runs.push({ runId: label, commands: commands.slice(0, trace.commands.length) })
+    results.push({ ...verdict, trace: result.trace })
+  }
+  assertBattleInputs(report, runs)
+  return results
+}
+
 /** A changed comparison may rejudge original bytes only when the native source closure still matches. */
 export async function comparePoisonReports(gamePath, reforgePath, selector = 'all') {
   const scenarios = poisonCases(selector)
@@ -274,11 +344,7 @@ export async function comparePoisonReports(gamePath, reforgePath, selector = 'al
     'commit the comparator before rejudging',
   )
   let producerRevision
-  const commonSources = [
-    ...(await battleFoundationInputSources(repoRoot)),
-    ...poisonSources,
-    comparisonSource,
-  ]
+  const commonSources = await poisonTrialSources(repoRoot)
   const engines = []
   for (const [engine, path] of [
     ['game', gamePath],
@@ -315,42 +381,7 @@ export async function comparePoisonReports(gamePath, reforgePath, selector = 'al
     const current = await recordingDependencies(repoRoot, report.dependencies.definition)
     const judge = verifyProducerHashes(report, current)
     assert.equal(judge.current, judgeSha)
-    assertInputLedger(report.actions, { requireReceipts: true })
-    assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-    assert.deepEqual(
-      report.contexts,
-      scenarios.map(({ label }) => ({ label, initialDatabases: [] })),
-    )
-    assert.deepEqual(
-      report.cases.map(({ label }) => label),
-      scenarios.map(({ label }) => label),
-    )
-    const results = []
-    for (const [index, scenario] of scenarios.entries()) {
-      const { label, commands, focus } = scenario
-      const result = report.cases[index]
-      const configured = makeSpec(scenario, premises)
-      assert.deepEqual(result.configured, configured)
-      assert.deepEqual(result.planned, commands)
-      assert.deepEqual(result.focus, focus)
-      const artifact = await readEvidenceArtifact(dirname(absolute), result.trace)
-      assert.equal(artifact.binding.status, 'verified')
-      const trace = artifact.value
-      assert.equal(trace.engine, engine)
-      assert.equal(trace.runId, label)
-      assert.equal(trace.scenarioId, configured.id)
-      assert.deepEqual(trace.errors, [])
-      assert.equal(trace.overflow, false)
-      const keys = report.actions.filter(({ context }) => context === label)
-      for (const commandIndex of focus)
-        assert(
-          keys.some(
-            (input) =>
-              input.commandIndex === commandIndex && input.execution.status === 'completed',
-          ),
-        )
-      results.push({ ...compareCase(trace, scenario, premises), trace: result.trace })
-    }
+    const results = await readPoisonTrials(report, dirname(absolute), scenarios, premises)
     engines.push({
       engine,
       report: absolute,
@@ -381,10 +412,10 @@ export async function comparePoisonReports(gamePath, reforgePath, selector = 'al
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [, , game, reforge, output, selector] = process.argv
   assert(
-    output,
+    game && reforge && output && process.argv.length <= 6,
     'usage: node scripts/e2e/battle-poison-compare.mjs game/report.json reforge/report.json output-directory [all|GROUP|CASE[,CASE]]',
   )
   const report = await comparePoisonReports(game, reforge, selector)

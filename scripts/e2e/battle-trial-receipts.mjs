@@ -78,11 +78,10 @@ function checkRunKeys(engine, runId, commands, actions) {
 export function assertBattleInputs(report, runs) {
   const runIds = runs.map(({ runId }) => runId)
   assert.deepEqual(
-    report.contexts.map(({ label }) => label),
-    runIds,
+    report.contexts,
+    runIds.map((label) => ({ label, initialDatabases: [] })),
     'missing distinct fresh contexts',
   )
-  for (const context of report.contexts) assert.deepEqual(context.initialDatabases, [])
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(
     report.inputExecution,

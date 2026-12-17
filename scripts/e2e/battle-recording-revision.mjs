@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+
+/** The caller already matched the recording's hashes against the current dependency graph.
+ * Also require each repository source to belong to the named commit. A diff alone misses
+ * newly imported untracked files. Extracted PAL assets have independent byte receipts.
+ */
+export function assertBattleRevision(root, revision, sources) {
+  assert.match(revision, /^[0-9a-f]{40}$/u, 'invalid battle recording revision')
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    })
+  assert.equal(git('cat-file', '-t', revision).trim(), 'commit')
+  const tracked = new Set(git('ls-tree', '--name-only', '-rz', revision).split('\0'))
+  const changed = new Set(
+    git('diff', '--no-renames', '--name-only', '-z', revision, '--').split('\0'),
+  )
+  const mismatched = sources.filter(
+    (path) => changed.has(path) || (!tracked.has(path) && !path.startsWith('data/extracted/')),
+  )
+  assert.deepEqual(mismatched, [], 'battle sources differ from the recording revision')
+}

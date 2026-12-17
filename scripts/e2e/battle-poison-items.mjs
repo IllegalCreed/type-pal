@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
 import { recordBattlePlan } from './battle-command-runner.mjs'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { makeSpec, poisonCases } from './battle-poison-scenarios.mjs'
-import { poisonSources, verifyPoisonSources } from './battle-poison-sources.mjs'
+import { poisonTrialSources, verifyPoisonSources } from './battle-poison-sources.mjs'
 import { moveIdentity } from './battle-trace-values.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
@@ -17,7 +16,6 @@ assert(mode === undefined || mode === '--capture', 'unknown poison runner option
 const selected = poisonCases(selector)
 assert(!mode || selected.length === 1, 'audio review captures one real case')
 const premises = await verifyPoisonSources(repoRoot)
-const sources = [...poisonSources, 'scripts/e2e/battle-poison-compare.mjs']
 
 await runBrowserJourney({
   name: `q2-poison-boundaries-${engine}-${selector.replaceAll(',', '-')}`,
@@ -27,7 +25,7 @@ await runBrowserJourney({
   arguments: ['--headless', ...(mode ? [mode] : [])],
   viewport: { width: 960, height: 720 },
   journeyTimeoutMs: 420_000,
-  sources: [...(await battleFoundationInputSources(repoRoot)), ...sources],
+  sources: await poisonTrialSources(repoRoot),
   initScripts: engine === 'game' ? [installGameBattleAdapter] : [],
   async journey(browser) {
     const { report } = browser
