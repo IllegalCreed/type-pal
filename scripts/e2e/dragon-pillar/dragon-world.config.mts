@@ -267,47 +267,24 @@ ${apply}
         '      globalThis.__interlude?.rfDialogue(activeScene.scene.id, globalThis.__tpObserve?.readRuntime()?.dialogueSlots)',
       )
       const composite = '    screenShake.apply(ctx, WORLD_SCALE)'
-      if (code.includes(composite)) {
-        code = replaceAt(
-          code,
-          '    shakeScreen: (timeFrames, level) => screenShake.start(timeFrames, level),',
-          `    shakeScreen: (timeFrames, level) => {
+      code = replaceAt(
+        code,
+        '    shakeScreen: (timeFrames, level) => screenShake.start(timeFrames, level),',
+        `    shakeScreen: (timeFrames, level) => {
       screenShake.start(timeFrames, level)
       globalThis.__collapse?.reforgeShake(activeScene.scene.id, frames.now, timeFrames, level)
     },`,
-        )
-        code = replaceAt(
-          code,
-          composite,
-          `    globalThis.__collapse?.reforgeBeginComposite()
+      )
+      code = replaceAt(
+        code,
+        composite,
+        `    globalThis.__collapse?.reforgeBeginComposite()
 ${composite}
     globalThis.__collapse?.reforgeComposited(activeScene.scene.id, frames.now, camera, fadeDriver.value,
       cinematicLayerDrawn, frameAnimationPresentation.visibleFrame, frameAnimationPresentation.mode)
     globalThis.__partyPalette?.rfWorld(activeScene.scene.id, ctx, activeScene.palette.colors, world.ambience,
       world.party, runtimeScript.vars, fadeDriver.value, cinematicLayerDrawn)`,
-        )
-      } else {
-        code = appendAt(
-          code,
-          '    ctx.drawImage(frameAnimationLayerCanvas, 0, 0, canvas.width, canvas.height)',
-          '    globalThis.__collapse?.reforgeAnimationDraw(frameAnimationPresentation.visibleFrame, frameAnimationPresentation.mode, 0)',
-        )
-        code = appendAt(
-          code,
-          '      worldPresentation.shake(frames.now, timeFrames, level)',
-          '      globalThis.__collapse?.reforgeShake(activeScene.scene.id, frames.now, timeFrames, level)',
-        )
-        code = replaceAt(
-          code,
-          '      worldPresentation.renderWorld({\n        scene: activeScene,',
-          '      const collapseRenderedCamera = worldPresentation.renderWorld({\n        scene: activeScene,',
-        )
-        code = appendAt(
-          code,
-          '      cinematicLayerDrawn = drawCinematicLayer()',
-          '      globalThis.__collapse?.reforgeWorld(activeScene.scene.id, frames.now, camera, collapseRenderedCamera, fadeDriver.value, cinematicLayerDrawn)',
-        )
-      }
+      )
       return { code, map: null }
     }
     return null

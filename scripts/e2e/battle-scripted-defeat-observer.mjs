@@ -114,8 +114,17 @@ function install(
     }
     return hashes
   }
-  const canvasDigests = (ctx, scale) =>
-    laneDigests(ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height), scale)
+  // The game has already read the battle entrance frame. Sample an independent
+  // copy so observation cannot change Chrome's readback policy on the game canvas.
+  const canvasDigests = (ctx, scale) => {
+    const { width, height } = ctx.canvas
+    const scratch = document.createElement('canvas')
+    scratch.width = width
+    scratch.height = height
+    const copy = scratch.getContext('2d', { willReadFrequently: true })
+    copy.drawImage(ctx.canvas, 0, 0)
+    return laneDigests(copy.getImageData(0, 0, width, height), scale)
+  }
   const indexDigests = (indices) => {
     const hashes = Array(6).fill(2166136261)
     for (const [pixel, color] of indices.entries()) {

@@ -88,10 +88,10 @@ export function installCollapseObserver() {
       screenShiftY = shiftY
     },
     reforgeComposited(sceneId, now, camera, fade, cinematic, frame, mode) {
-      this.reforgeWorld(sceneId, now, camera, camera, fade, cinematic, screenShiftY)
+      this.reforgeWorld(sceneId, now, camera, fade, cinematic)
       if (cinematic) this.reforgeAnimationDraw(frame, mode, screenShiftY)
     },
-    reforgeWorld(sceneId, now, base, rendered, fade, cinema, shiftY = base.y - rendered.y) {
+    reforgeWorld(sceneId, now, camera, fade, cinema) {
       if (!selected.has(sceneId)) return
       scene = sceneId
       if (sceneId !== lastWorldScene) {
@@ -102,8 +102,8 @@ export function installCollapseObserver() {
         emit('world-shake-draw', {
           scene: sceneId,
           now,
-          shiftY,
-          camera: base,
+          shiftY: screenShiftY,
+          camera,
           fade,
           cinema,
         })

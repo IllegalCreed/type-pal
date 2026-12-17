@@ -1,19 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { tsImport } from 'tsx/esm/api'
-import { nextGameBattleKey } from '../../../scripts/e2e/battle-game-input.mjs'
-import { nextReforgeBattleKey } from '../../../scripts/e2e/battle-reforge-input.mjs'
-import { scriptedDefeatObserver } from '../../../scripts/e2e/battle-scripted-defeat-observer.mjs'
-import { toGamePixel } from '../../../scripts/e2e/battle-scripted-defeat-scenario.mjs'
-import { runBrowserJourney, sha256 } from '../../../scripts/e2e/browser-journey.mjs'
-import { installCommittedRoutePlayback } from '../../../scripts/e2e/committed-route.mjs'
-import { writeEvidenceArtifact } from '../../../scripts/e2e/evidence-artifact.mjs'
-import {
-  canonicalInput,
-  pressRecordedKey,
-  withRecordedKey,
-} from '../../../scripts/e2e/input-ledger.mjs'
+import { nextGameBattleKey } from '../battle-game-input.mjs'
+import { nextReforgeBattleKey } from '../battle-reforge-input.mjs'
+import { scriptedDefeatObserver } from '../battle-scripted-defeat-observer.mjs'
+import { runBrowserJourney, sha256 } from '../browser-journey.mjs'
+import { installCommittedRoutePlayback } from '../committed-route.mjs'
+import { writeEvidenceArtifact } from '../evidence-artifact.mjs'
+import { canonicalInput, pressRecordedKey } from '../input-ledger.mjs'
+import { appearance, battleStart, prepareGameSave, prepareReforgeSave } from './battle-fixture.mjs'
 import { admitPillarCapture, fragment } from './contract.mjs'
 import { assertCutscenes, installCollapseObserver } from './observe-collapse.mjs'
 import { installInterludeWitness } from './observe-interlude.mjs'
@@ -24,123 +19,48 @@ import { installPartyPaletteWitness } from './party-palette.mjs'
 const [engine, ...options] = process.argv.slice(2)
 assert(['game', 'reforge'].includes(engine))
 assert(
-  options.every((option) =>
-    ['--last', '--capture', '--sample-only', '--legacy-fixture'].includes(option),
-  ),
+  options.includes('--last') &&
+    options.every((option) => option === '--last' || option === '--capture'),
+  'usage: capture.mjs game|reforge --last [--capture]',
 )
-const lastPillar = options.includes('--last')
-const flee = options.includes('--flee')
 const recording = options.includes('--capture')
-const sampleOnly = options.includes('--sample-only')
-const legacyFixture = options.includes('--legacy-fixture')
-assert(lastPillar && !flee && !(sampleOnly && recording))
-assert(!legacyFixture && !sampleOnly, 'interlude trace needs the native fixture and the full scene')
 const game = engine === 'game'
-const raw = JSON.parse(await readFile(new URL('./dragon-world-source.json', import.meta.url)))
-const { scene, field, entry: owner } = raw
-const gameScene = Number(scene.slice(1)) + 1
-const actorId = Number(owner.slice(1))
-const start = [60, 30]
-const direction = 'up'
-const preFight = start
-const returned = start
-const departure = [61, 30]
+const {
+  scene,
+  field,
+  owner,
+  gameScene,
+  actorId,
+  start,
+  direction,
+  roles,
+  nativeRoles,
+  stats,
+  enemy,
+} = battleStart
 const seed = 4
 const id = fragment
 const admission = await admitPillarCapture()
-const roles = raw.roles
-const outfits = ['sprite-534', 'sprite-532', 'sprite-533']
+assert.deepEqual(roles, admission.party)
 const waiting = new Set(['waiting-input', 'waiting-page-key', 'waiting-end-key'])
-const appearance = (world) =>
-  world.party.map(({ template, appearance }) => [template, appearance?.spriteId ?? null])
-const expectedAppearance = roles.map((role, index) => [role, outfits[index]])
-const nativeRoles = raw.roleIds
-const diskRoles = JSON.parse(
-  await readFile(new URL('../../../data/extracted/data/player-roles.json', import.meta.url)),
-).roles
-const hiddenLevels = nativeRoles.map((id) => diskRoles[id].level)
-assert.deepEqual(hiddenLevels, [5, 1, 3])
-
-const growthPools = {
-  maxHP: 'rgHealthExp',
-  maxMP: 'rgMagicExp',
-  attack: 'rgAttackExp',
-  magicAttack: 'rgMagicPowerExp',
-  defense: 'rgDefenseExp',
-  speed: 'rgDexterityExp',
-  luck: 'rgFleeExp',
-}
-const stats = [
-  {
-    level: 35,
-    hp: 1600,
-    maxHP: 1600,
-    mp: 100,
-    maxMP: 100,
-    attack: 8000,
-    defense: 320,
-    speed: 900,
-    magicAttack: 20,
-    luck: 32,
-  },
-  {
-    level: 35,
-    hp: 1600,
-    maxHP: 1600,
-    mp: 100,
-    maxMP: 100,
-    attack: 520,
-    defense: 320,
-    speed: 850,
-    magicAttack: 20,
-    luck: 32,
-  },
-  {
-    level: 35,
-    hp: 1600,
-    maxHP: 1600,
-    mp: 100,
-    maxMP: 100,
-    attack: 420,
-    defense: 320,
-    speed: 800,
-    magicAttack: 20,
-    luck: 32,
-  },
-].map((member) => ({ ...member, luck: flee ? 1000 : member.luck }))
-const gameFields = {
-  rgwLevel: 'level',
-  rgwHP: 'hp',
-  rgwMaxHP: 'maxHP',
-  rgwMP: 'mp',
-  rgwMaxMP: 'maxMP',
-  rgwAttackStrength: 'attack',
-  rgwDefense: 'defense',
-  rgwDexterity: 'speed',
-  rgwMagicStrength: 'magicAttack',
-  rgwFleeRate: 'luck',
-}
-const position = ([col, row]) => ({ col, row, height: 0 })
 const ready = (state) => state?.scene === scene && state.ready
 // Read the post-draw geometry from the encounter recorder before it
 // compresses repeated poses. The recorder already names all three roles.
 const observer = scriptedDefeatObserver({ engine, scene, gameScene, owner, seed, foreground: true })
 const nextBattleKey = game ? nextGameBattleKey : nextReforgeBattleKey
-const planned = flee
-  ? []
-  : [
-      ...Array.from({ length: 2 }, (_, i) =>
-        roles.map((actorId) => ({
-          turn: i + 1,
-          actorId,
-          kind: 'defend',
-          targetId: null,
-        })),
-      ).flat(),
-      { turn: 3, actorId: roles[0], kind: 'attack', targetId: `enemy-${raw.enemy}` },
-      { turn: 3, actorId: roles[1], kind: 'defend', targetId: null },
-      { turn: 3, actorId: roles[2], kind: 'defend', targetId: null },
-    ]
+const planned = [
+  ...Array.from({ length: 2 }, (_, i) =>
+    roles.map((actorId) => ({
+      turn: i + 1,
+      actorId,
+      kind: 'defend',
+      targetId: null,
+    })),
+  ).flat(),
+  { turn: 3, actorId: roles[0], kind: 'attack', targetId: `enemy-${enemy}` },
+  { turn: 3, actorId: roles[1], kind: 'defend', targetId: null },
+  { turn: 3, actorId: roles[2], kind: 'defend', targetId: null },
+]
 
 async function dismissGameBoot(page) {
   const reject = page.getByRole('button', { name: '拒绝', exact: true })
@@ -201,7 +121,7 @@ async function restoreGame(page, baseURL, until, press, payload) {
 
 async function read(page) {
   return page.evaluate(
-    ({ engine, roles, nativeRoles, actorId, growthPools }) => {
+    ({ engine, roles, nativeRoles, actorId }) => {
       const observed = globalThis.__defeat?.read()
       if (!observed?.state) return observed
       const game = engine === 'game'
@@ -276,33 +196,9 @@ async function read(page) {
                   : state.players.map((p) => p.hp),
               }
             : null,
-        progress:
-          observed.ended && observed.state.scene === 's144'
-            ? roles.map((role, i) => {
-                const roleId = nativeRoles[i]
-                const member = game ? gs.PlayerRolesRuntime : world.party.find((e) => e.id === role)
-                const pools = Object.fromEntries(
-                  Object.entries(growthPools).map(([name, key]) => {
-                    const value = game ? gs.Exp[key][roleId] : member.hiddenExp?.[name]
-                    return [name, game ? { level: value.wLevel, exp: value.wExp } : value]
-                  }),
-                )
-                return {
-                  role,
-                  pools,
-                  learned: (game
-                    ? member.rgwMagic
-                        .map((row) => row[roleId])
-                        .filter(Boolean)
-                        .map(String)
-                    : (world.learnedSkills[role] ?? [])
-                  ).sort((a, b) => Number(a) - Number(b)),
-                }
-              })
-            : null,
       }
     },
-    { engine, roles, nativeRoles, actorId, growthPools },
+    { engine, roles, nativeRoles, actorId },
   )
 }
 
@@ -321,106 +217,7 @@ async function makeGameFixture(page, baseURL, until) {
     const { serializeSave } = await import('/src/tools/save-io.ts')
     return serializeSave(globalThis.__tpgs)
   })
-  const payload = JSON.parse(canonical)
-  const gs = payload.gs
-  assert.equal(gs.wNumScene, gameScene)
-  for (const table of [gs.npcs, gs.allEventObjects]) {
-    for (const row of raw.actors) {
-      const actor = table.find((item) => item.id === row.id)
-      assert.deepEqual(
-        [actor.x, actor.y, actor.sState, actor.triggerMode],
-        [row.x, row.y, row.state, row.triggerMode],
-      )
-      if (lastPillar && row.id !== actorId) actor.sState = 0
-    }
-  }
-  const [x, y] = toGamePixel(start)
-  gs.party = { x, y, facing: direction }
-  gs.camera = { x: x - 160, y: y - 112 }
-  gs.trail = Array.from({ length: 5 }, (_, i) => ({ x: x - 16 * i, y: y + 8 * i, dir: direction }))
-  gs.partyMembers = nativeRoles
-  for (const [slot, roleId] of nativeRoles.entries()) {
-    for (const [field, name] of Object.entries(gameFields))
-      gs.PlayerRolesRuntime[field][roleId] = stats[slot][name]
-    for (const item of gs.PlayerRolesRuntime.rgwEquipment) item[roleId] = 0
-    for (const magic of gs.PlayerRolesRuntime.rgwMagic) magic[roleId] = 0
-    gs.Exp.rgPrimaryExp[roleId].wExp = 0
-    gs.Exp.rgPrimaryExp[roleId].wLevel = stats[slot].level
-    for (const pool of Object.values(growthPools))
-      assert.deepEqual(gs.Exp[pool][roleId], { wExp: 0, wLevel: hiddenLevels[slot], wCount: 0 })
-  }
-  gs.inventory = []
-  gs.dwCash = 0
-  const settings = {
-    field: gs.wNumBattleField,
-    sceneMusic: gs.wNumMusic,
-    battleMusic: gs.wNumBattleMusic,
-  }
-  gs.wNumBattleField = field
-  gs.wNumMusic = 0
-  gs.wNumBattleMusic = raw.battleMusic
-  gs.wScreenWave = 2
-  gs.sWaveProgression = 0
-  return { payload, settings, baseline: sha256(canonical) }
-}
-
-async function makeReforgeFixture(native) {
-  const { buildWorld, validateActors } = await tsImport(
-    '../../../packages/content/src/index.ts',
-    import.meta.url,
-  )
-  const { buildCurrentSavePayload } = await tsImport(
-    '../../../packages/reforge/src/save/ops.ts',
-    import.meta.url,
-  )
-  let payload
-  const entry = { sceneId: scene, pos: position(start), facing: direction }
-  if (native) {
-    assert.equal(native.position.sceneId, scene)
-    assert.deepEqual(appearance(native.world), expectedAppearance)
-    payload = structuredClone(native)
-    payload.position = { ...native.position, ...entry }
-  } else {
-    const file = JSON.parse(
-      await readFile(new URL('../../../projects/pal/content/actors.json', import.meta.url)),
-    )
-    const actors = Object.fromEntries(
-      validateActors(file.filter((actor) => roles.includes(actor.id))).map((actor) => [
-        actor.id,
-        actor,
-      ]),
-    )
-    payload = buildCurrentSavePayload(
-      buildWorld({ party: roles, money: 0, inventory: [] }, actors),
-      entry,
-      'pal',
-    )
-  }
-  const { world } = payload
-  world.inventory = []
-  world.money = 0
-  for (const [i, role] of roles.entries()) {
-    assert.equal(world.party[i].template, role)
-    Object.assign(world.party[i], stats[i], {
-      equipment: {},
-      hiddenExp: Object.fromEntries(
-        Object.keys(growthPools).map((stat) => [stat, { exp: 0, level: hiddenLevels[i] }]),
-      ),
-    })
-    world.learnedSkills[role] = []
-  }
-  world.script.entityState[scene] = {
-    ...world.script.entityState[scene],
-    ...Object.fromEntries(
-      raw.actors.filter((row) => row.id !== actorId).map((row) => [`e${row.id}`, 0]),
-    ),
-  }
-  if (native) {
-    assert.deepEqual(appearance(world), appearance(native.world))
-    assert.deepEqual(world.script.vars, native.world.script.vars)
-    assert.deepEqual(payload.sceneRuntime, native.sceneRuntime)
-  }
-  return { payload }
+  return { ...prepareGameSave(canonical), baseline: sha256(canonical) }
 }
 
 async function observeParty(page, until, out, stage) {
@@ -483,6 +280,89 @@ async function writeInterlude(out, state) {
   return writeEvidenceArtifact(out, 'interlude.json', { events: state.events, images })
 }
 
+async function finishCliff(page, { result, wait, until, out, capture }) {
+  result.endpoint = await wait(
+    ({ state, landed }) => state.scene === 's150' && landed,
+    'native s150 arrival after both cutscenes',
+    12_000,
+  )
+  result.visibleEndpoint = await until(
+    () =>
+      page.evaluate((game) => {
+        const scene = game
+          ? `s${String(window.__tpgs.wNumScene - 1).padStart(3, '0')}`
+          : window.__tpObserve.readRuntime().sceneId
+        if (scene !== 's150') return null
+        if (game) {
+          const gs = window.__tpgs
+          if (gs.paletteFadeState || gs.fadeState || gs.needToFadeIn || gs.blackScreenHold)
+            return null
+        } else if (window.__tpObserve.readRuntime().fadeBlack > 0.001) {
+          return null
+        }
+        const { events } = window.__collapse.snapshot()
+        if (!events.some((event) => event.kind === 'first-world-flush' && event.scene === scene))
+          return null
+        const canvas = document.getElementById('screen')
+        const ctx = canvas.getContext('2d')
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        let nonBlack = 0
+        for (let i = 0; i < rgba.length; i += 64) {
+          if (rgba[i] > 20 || rgba[i + 1] > 20 || rgba[i + 2] > 20) nonBlack++
+        }
+        return nonBlack >= 20 ? { at: performance.now(), scene, nonBlack } : null
+      }, game),
+    Boolean,
+    'real non-black s150 display',
+    12_000,
+  )
+  result.sageCue = await until(
+    () => page.evaluate(() => window.__interlude.firstSageLine()),
+    Boolean,
+    'native first clause from the Sword Saint rendered in s150',
+    18_000,
+  )
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  const collapse = await page.evaluate(() => globalThis.__collapse.snapshot())
+  assertCutscenes(collapse, engine)
+  assert(
+    result.partyPalette.collapse,
+    'the collapse scene must carry tracked costume and pixel evidence',
+  )
+  if (recording) {
+    await page.evaluate(
+      (firstLineAt) =>
+        new Promise((done) => {
+          const hold = (now) => {
+            if (now - firstLineAt >= 365) done()
+            else requestAnimationFrame(hold)
+          }
+          requestAnimationFrame(hold)
+        }),
+      result.sageCue.at,
+    )
+  }
+  await page.evaluate(() => {
+    const { events, images } = window.__interlude.snapshot()
+    globalThis.__sageCaptureSnapshot = {
+      interlude: { events: [...events], images: { ...images } },
+      foreground: [...globalThis.__sageForeground.snapshot()],
+    }
+  })
+  await capture.finish(page, {
+    event: 'cliff-sage-first-line',
+    scene: 's150',
+    world: result.endpoint.state,
+    dialogue: result.sageCue,
+  })
+  const { interlude, foreground } = await page.evaluate(() => globalThis.__sageCaptureSnapshot)
+  result.interlude = await writeInterlude(out, interlude)
+  if (!game)
+    result.foregroundSage = await writeEvidenceArtifact(out, 'foreground-sage.json', foreground)
+}
+
 const sourceFiles = [
   'data/extracted/data/scene/144.json',
   'data/extracted/data/scene/152.json',
@@ -537,11 +417,10 @@ const sourceFiles = [
   'projects/pal/assets/migrated/sprites/358.rle',
   'projects/pal/assets/migrated/sprites/444.rle',
 ]
-const expectedLoot = []
 const lineKey = (box) => (box ? JSON.stringify([box.at, box.id, box.page, box.text]) : null)
 
 await runBrowserJourney({
-  name: `${id}-${legacyFixture ? 'old-fixture' : 'native-fixture'}-${engine}-${recording ? 'capture' : 'verify'}`,
+  name: `${id}-native-fixture-${engine}-${recording ? 'capture' : 'verify'}`,
   packageName: `@type-pal/${engine}`,
   traceConfig: 'scripts/e2e/dragon-pillar/dragon-world-foreground.config.mts',
   environment: { E2E: '1', VITE_PROJECT_ID: 'pal', Q2_DEFEAT_ENGINE: engine },
@@ -569,42 +448,32 @@ await runBrowserJourney({
         field,
         start,
         direction,
-        preFight,
-        returned,
-        departure,
+        preFight: start,
         seed,
         stats,
         planned,
-        lastPillar,
-        flee,
+        lastPillar: true,
+        flee: false,
       },
       cases: [result],
     })
+    const setup = await newPage('canonical-boot')
     let fixture
-    if (game) {
-      const setup = await newPage('canonical-boot')
+    try {
       await setup.addInitScript(observer)
-      try {
+      if (game) {
         fixture = await makeGameFixture(setup, baseURL, until)
-      } finally {
-        await setup.close()
-      }
-    } else if (legacyFixture) {
-      fixture = await makeReforgeFixture()
-    } else {
-      const setup = await newPage('canonical-boot')
-      await setup.addInitScript(observer)
-      try {
+      } else {
         const native = await nativeReforgeEntry(setup, baseURL, until, report, out)
         result.nativeEntry = {
           save: await writeEvidenceArtifact(out, 'native-s144-save.json', native.payload),
           presentation: native.art,
           narration: native.note,
         }
-        fixture = await makeReforgeFixture(native.payload)
-      } finally {
-        await setup.close()
+        fixture = prepareReforgeSave(native.payload)
       }
+    } finally {
+      await setup.close()
     }
     report.save = {
       ...(await writeEvidenceArtifact(out, 'input.json', fixture.payload)),
@@ -680,120 +549,25 @@ await runBrowserJourney({
       await press(key, 'story-interact')
       let lastScreen = -1
       let lastLine = null
-      let fleeSent = false
       const deadline = Date.now() + 170_000
       for (;;) {
         health()
         const view = await read(page)
         const { state, live, ended } = view
         if (ended && state.scene !== scene) {
-          if (!lastPillar || !['s149', 's150'].includes(state.scene))
+          if (!['s149', 's150'].includes(state.scene))
             throw new Error(`Unexpected dragon battle transfer to ${state.scene}`)
           result.transferred ??= view
           if (state.scene === 's149' && view.landed) result.arrival ??= view
           if (state.scene === 's150' && view.landed) {
-            result.endpoint = await wait(
-              ({ state, landed }) => state.scene === 's150' && landed,
-              'native s150 arrival after both cutscenes',
-              12_000,
-            )
-            result.visibleEndpoint = await until(
-              () =>
-                page.evaluate((game) => {
-                  const scene = game
-                    ? `s${String(window.__tpgs.wNumScene - 1).padStart(3, '0')}`
-                    : window.__tpObserve.readRuntime().sceneId
-                  if (scene !== 's150') return null
-                  if (game) {
-                    const gs = window.__tpgs
-                    if (
-                      gs.paletteFadeState ||
-                      gs.fadeState ||
-                      gs.needToFadeIn ||
-                      gs.blackScreenHold
-                    )
-                      return null
-                  } else if (window.__tpObserve.readRuntime().fadeBlack > 0.001) {
-                    return null
-                  }
-                  const { events } = window.__collapse.snapshot()
-                  if (
-                    !events.some(
-                      (event) => event.kind === 'first-world-flush' && event.scene === scene,
-                    )
-                  )
-                    return null
-                  const canvas = document.getElementById('screen')
-                  const ctx = canvas.getContext('2d')
-                  const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-                  let nonBlack = 0
-                  for (let i = 0; i < rgba.length; i += 64) {
-                    if (rgba[i] > 20 || rgba[i + 1] > 20 || rgba[i + 2] > 20) nonBlack++
-                  }
-                  return nonBlack >= 20 ? { at: performance.now(), scene, nonBlack } : null
-                }, game),
-              Boolean,
-              'real non-black s150 display',
-              12_000,
-            )
-            result.sageCue = await until(
-              () => page.evaluate(() => window.__interlude.firstSageLine()),
-              Boolean,
-              'native first clause from the Sword Saint rendered in s150',
-              18_000,
-            )
-            await page.evaluate(
-              () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-            )
-            const collapse = await page.evaluate(() => globalThis.__collapse.snapshot())
-            assertCutscenes(collapse, engine)
-            assert(
-              result.partyPalette.collapse,
-              'the collapse scene must carry tracked costume and pixel evidence',
-            )
-            if (recording) {
-              await page.evaluate(
-                (firstLineAt) =>
-                  new Promise((done) => {
-                    const hold = (now) => {
-                      if (now - firstLineAt >= 365) done()
-                      else requestAnimationFrame(hold)
-                    }
-                    requestAnimationFrame(hold)
-                  }),
-                result.sageCue.at,
-              )
-            }
-            await page.evaluate(() => {
-              const { events, images } = window.__interlude.snapshot()
-              globalThis.__sageCaptureSnapshot = {
-                interlude: { events: [...events], images: { ...images } },
-                foreground: [...globalThis.__sageForeground.snapshot()],
-              }
-            })
-            await capture.finish(page, {
-              event: 'cliff-sage-first-line',
-              scene: 's150',
-              world: result.endpoint.state,
-              dialogue: result.sageCue,
-            })
-            const { interlude, foreground } = await page.evaluate(
-              () => globalThis.__sageCaptureSnapshot,
-            )
-            result.interlude = await writeInterlude(out, interlude)
-            if (!game)
-              result.foregroundSage = await writeEvidenceArtifact(
-                out,
-                'foreground-sage.json',
-                foreground,
-              )
+            await finishCliff(page, { result, wait, until, out, capture })
             return
           }
         }
-        if (!result.transferred && ended && ready(state)) {
-          assert(!lastPillar, 'final victory left the party in the pillar scene')
-          break
-        }
+        assert(
+          result.transferred || !ended || !ready(state),
+          'final victory left the party in the pillar scene',
+        )
         if (Date.now() >= deadline) {
           result.last = view
           throw new Error('Dragon collapse did not finish both cutscenes and land in s150')
@@ -804,7 +578,6 @@ await runBrowserJourney({
           lastLine = line
           if (ended && box.text === '七根龙柱全部毁去' && !result.partyPalette.collapse) {
             result.partyPalette.collapse = await observeParty(page, until, out, 'collapse-cue')
-            if (sampleOnly) return
           }
           if (capture.enabled)
             await capture.readable(box.text, line, async () =>
@@ -815,13 +588,6 @@ await runBrowserJourney({
           lastScreen = live.settlement
           await press(key, 'settlement')
         } else if (live?.selectingPlayerId) {
-          const menu = game
-            ? live.uiState === 'selectMove' && live.menuState === 'main'
-            : live.selection?.phase === 'menu'
-          if (flee && !fleeSent && !live.busy && menu && live.phase === 'selectAction') {
-            fleeSent = true
-            await press('KeyQ', 'battle-flee')
-          }
           const input = planned.find(
             (cmd) => cmd.turn === live.turn && cmd.actorId === live.selectingPlayerId,
           )
@@ -832,30 +598,6 @@ await runBrowserJourney({
           () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
         )
       }
-      result.returned = await read(page)
-      assert.deepEqual(result.returned.state.position, [...returned, 0])
-      assert.deepEqual(result.returned.state.inventory, expectedLoot)
-      assert.equal(result.returned.storyActors[0][1], flee ? (game ? 2 : null) : 0)
-      assert(result.returned.storyActors.slice(1).every(([, state]) => state === (game ? 2 : null)))
-      await withRecordedKey({
-        keyboard: page.keyboard,
-        key: 'ArrowRight',
-        metadata: { phase: 'world-control', context: id },
-        onInput: record,
-        body: () =>
-          wait(
-            ({ state }) => ready(state) && state.position.join() === [...departure, 0].join(),
-            'native movement after the pillar disappears',
-          ),
-      })
-      result.departure = await read(page)
-      assert.deepEqual(result.departure.state.inventory, expectedLoot)
-      await capture.finish(page, {
-        event: 'story-control-restored',
-        scene,
-        grid: departure,
-        world: result.departure.state,
-      })
     }
     // Keep the page alive for the journey owner's failure screenshot and context cleanup.
     const failures = []

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { assertInputLedger } from '../../../scripts/e2e/input-ledger.mjs'
+import { assertInputLedger } from '../input-ledger.mjs'
 import { assertCutscenes } from './observe-collapse.mjs'
 
 const median = (values) => {
