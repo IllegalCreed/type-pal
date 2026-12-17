@@ -208,10 +208,11 @@ function defineSetup({
         partyMembers: party.map((player) => player.gameRole),
         playerOverrides: Object.fromEntries(
           members.map(
-            ({ id, hp, maxHP, level, attack, defense, speed, magic = 50, mp = 100, skills }) => [
+            // applyFixture also resets all seven hidden pools for a player level override.
+            // Keep the original template levels and set combat level via primary XP below.
+            ({ id, hp, maxHP, attack, defense, speed, magic = 50, mp = 100, skills }) => [
               roles[id],
               {
-                level,
                 hp,
                 maxHP,
                 mp,
@@ -459,6 +460,22 @@ const draws = (...purposes) => purposes.map((purpose) => ({ purpose }))
 const finishEnemy = ({ enemies }) => Object.assign(enemies[0], { hp: 0, alive: false })
 const keepState = () => {}
 
+// PAL_BattleWon / CHECK_HIDDEN_EXP uses the actor's initial pool levels (global.c).
+// Only Xiaoyao crosses thresholds in these trials. Counts are in native pool order.
+// Weasel: floor(110 × 3/6) × 2 = 110 health XP crosses 15 and 40. Seed 64 gives
+// +1 and +2 before half recovery, so 262 + floor((403 - 262) / 2) = 332 HP.
+const hiddenGrowth = new Map([
+  ['dual-sickle-weasel', { maxHP: 3, draws: { maxHP: 2, attack: 1, defense: 2 } }],
+  ['enemy-magic-all', { maxHP: 0, draws: { defense: 5 } }],
+  ['enemy-magic-whole', { maxHP: 0, draws: { defense: 3 } }],
+  ['enemy-magic-field', { maxHP: 0, draws: { defense: 5 } }],
+  ['enemy-magic-poison', { maxHP: 0, draws: { defense: 5 } }],
+  ['enemy-sleep', { maxHP: 0, draws: { defense: 3 } }],
+  ['sleep-cleanse', { maxHP: 2, draws: { maxHP: 2, attack: 1, defense: 2 } }],
+  ['automatic-block', { maxHP: 2, draws: { maxHP: 1 } }],
+  ['thunder-dying', { maxHP: 0, draws: { defense: 2 } }],
+])
+
 /** Build expected snapshots from authored test assertions only, without a runtime or recorder. */
 function mechanismScenario(id, title, enemy, seed, members, inventory) {
   const enemies = (enemy.units ?? [enemy]).map(({ id, object, hp }, slot) => ({
@@ -493,6 +510,13 @@ function mechanismScenario(id, title, enemy, seed, members, inventory) {
   }
   const complete = (commands, ruleDraws, recoveredHP) => {
     state.money = enemy.cash
+    const growth = hiddenGrowth.get(id)
+    if (growth) {
+      const xiaoyao = state.players.find((player) => player.id === hero)
+      xiaoyao.maxHP += growth.maxHP
+      for (const [stat, count] of Object.entries(growth.draws))
+        for (let i = 0; i < count; i++) ruleDraws.push({ purpose: `hidden-growth-${stat}` })
+    }
     for (const [slot, player] of state.players.entries()) {
       if (player.hp > 0) player.exp = enemy.exp
       player.hp = recoveredHP[slot]
@@ -567,7 +591,7 @@ function defineDualSickleWeasel() {
         'attack-growth',
       ),
     ],
-    [331],
+    [332],
   )
 }
 
@@ -759,7 +783,7 @@ function defineEnemySleep(cleansed = false) {
       queueDraw(3, 'player', 1, 500),
       ...draws('strike-bonus', 'strike-critical', 'strike-variance', 'attack-growth'),
     ],
-    [149, 149],
+    [cleansed ? 150 : 149, 149],
   )
   if (!cleansed) return scenario
   return {
@@ -911,7 +935,7 @@ function defineAutomaticBlock() {
         'attack-growth',
       ),
     ],
-    [150],
+    [151],
   )
   scenario.expected.automaticBlock = { actionIndex: 0, guardFrame: 3, idleFrame: 0 }
   return scenario
@@ -2472,7 +2496,17 @@ function attachSpellPaintOracle(scenario) {
   return { ...scenario, observeMagicOverlays: true }
 }
 
-export const BATTLE_FOUNDATION_SCENARIOS = Object.freeze(
+// Several fixed scenarios share pose tables. Protect the catalogue itself, and
+// clone each selection independently so callers can change a trial in isolation.
+function freezeTemplate(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) freezeTemplate(nested)
+    Object.freeze(value)
+  }
+  return value
+}
+
+export const BATTLE_FOUNDATION_SCENARIOS = freezeTemplate(
   [
     defineScenario('solo-lantern', '单人单灯笼', ['li-xiaoyao'], 1),
     defineScenario(
@@ -2519,6 +2553,9 @@ export const BATTLE_FOUNDATION_SCENARIOS = Object.freeze(
 )
 
 export function battleFoundationScenarioGroup(id) {
+  return selectGroup(id).map(copy)
+}
+function selectGroup(id) {
   if (id === 'all') return BATTLE_FOUNDATION_SCENARIOS
   if (id === 'enemy-cast')
     return BATTLE_FOUNDATION_SCENARIOS.filter(({ expected }) => expected.enemyCasts)
@@ -2625,7 +2662,14 @@ async function verifyAudioSources(root, index) {
       assert(raw.equals(authored), `${assetId}: raw and authored WAV differ`)
       assert.equal(authored.byteLength, record.bytes, assetId)
       assert.equal(createHash('sha256').update(authored).digest('hex'), record.sha256, assetId)
+      // The data chunk may be followed by metadata. Its declared PCM frames
+      // must still fit, even when both copies and their hashes agree.
+      assert(raw.length >= 44 + frames * 2, assetId)
       assert.equal(raw.toString('ascii', 0, 4), 'RIFF', assetId)
+      assert.equal(raw.readUInt32LE(4) + 8, raw.length, assetId)
+      assert.equal(raw.readUInt32LE(16), 16, assetId)
+      assert.equal(raw.readUInt32LE(28), 44100, assetId)
+      assert.equal(raw.readUInt16LE(32), 2, assetId)
       assert.equal(raw.toString('ascii', 8, 16), 'WAVEfmt ', assetId)
       assert.equal(raw.readUInt16LE(20), 1, assetId)
       assert.equal(raw.readUInt16LE(22), 1, assetId)
@@ -2637,7 +2681,97 @@ async function verifyAudioSources(root, index) {
   )
 }
 
-/** Verify the few independent data premises before either engine is launched. */
+function verifyInitialLevels(rawRoles, actors, experience) {
+  assert.deepEqual(experience.slice(0, 7), [0, 15, 40, 90, 165, 265, 390], 'experience table')
+  const initialLevels = { 'li-xiaoyao': 1, 'zhao-linger': 5, 'wu-hou': 48, anu: 28 }
+  for (const [actor, role] of Object.entries(roles)) {
+    const raw = rawRoles.roles.find(({ id }) => id === role)
+    const current = actors.find(({ id }) => id === actor)?.battler
+    assert.equal(raw?.level, initialLevels[actor], `${actor} raw initial level`)
+    assert.equal(current?.baseStats.level, initialLevels[actor], `${actor} initial level`)
+    assert.deepEqual(current.leveling.expTable, experience, `${actor} experience table`)
+  }
+}
+
+// The original has five physical slots. A hole changes targeting even if the
+// sequence left after filtering looks identical to the author project.
+function verifyRosters(rawTeams, teams, rawEnemyObjects) {
+  const rosters = [
+    ...Object.values(mechanismEnemies).map(({ team, object, raw }) => [team, [[object, raw]]]),
+    [
+      3,
+      [
+        [399, 2],
+        [399, 2],
+        [399, 2],
+      ],
+    ],
+    [
+      62,
+      [
+        [407, 10],
+        [399, 2],
+      ],
+    ],
+    [
+      80,
+      [
+        [452, 55],
+        [504, 105],
+      ],
+    ],
+    [
+      106,
+      [
+        [443, 46],
+        [443, 46],
+      ],
+    ],
+    [
+      116,
+      [
+        [406, 9],
+        [406, 9],
+        [406, 9],
+      ],
+    ],
+  ]
+  for (const [team, slots] of rosters) {
+    const source = rawTeams.find(({ id }) => id === team)
+    const current = teams.find(({ id }) => id === `team-${team}`)
+    const padding = Array(5 - slots.length).fill(65535)
+    const label = `team ${team}`
+    assert.deepEqual(
+      source?.enemyObjectIndexes,
+      [...slots.map(([object]) => object), ...padding],
+      label,
+    )
+    assert.deepEqual(source?.enemies, [...slots.map(([, id]) => id), ...padding], label)
+    assert.deepEqual(
+      current?.slots,
+      slots.map(([object]) => `enemy-${object}`),
+      label,
+    )
+    for (const [object, raw] of slots) {
+      const record = rawEnemyObjects.find(({ objectIndex }) => objectIndex === object)
+      assert.equal(record?.enemyId, raw, `${label} object ${object}`)
+    }
+  }
+}
+
+async function verifyHeroFace(root, actors, index) {
+  const face = 'face.pal.li-xiaoyao'
+  assert.equal(actors.find(({ id }) => id === hero)?.face, face, face)
+  const asset = index.assets[face]
+  assert.equal(asset?.kind, 'face', face)
+  assert.equal(asset.path, 'assets/migrated/faces/li-xiaoyao.png', face)
+  assert.equal(asset.origin?.ref, 'images/ui/frame-48.png', face)
+  const bytes = await readFile(resolve(root, 'projects/pal', asset.path))
+  assert.equal(bytes.length, asset.bytes, face)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256, face)
+}
+
+/** Verify the data premises before either engine is launched. */
 export async function verifyBattleFoundationSources(root) {
   const json = async (path) => JSON.parse(await readFile(resolve(root, path), 'utf8'))
   const [
@@ -2661,6 +2795,7 @@ export async function verifyBattleFoundationSources(root) {
     rawFields,
     fields,
     rawLevelUp,
+    experience,
     fireSprites,
     battleSprites,
   ] = await Promise.all([
@@ -2684,9 +2819,13 @@ export async function verifyBattleFoundationSources(root) {
     json('data/extracted/data/battle-fields.json'),
     json('projects/pal/content/battle-fields.json'),
     json('data/extracted/data/level-up-magic.json'),
+    json('data/extracted/data/level-up-exp.json'),
     json('data/extracted/data/fire-sprites.json'),
     json('projects/pal/content/battle-sprites.json'),
   ])
+  verifyInitialLevels(rawRoles, actors, experience)
+  verifyRosters(rawTeams, teams, rawEnemyObjects)
+  await verifyHeroFace(root, actors, assetIndex)
   const rawHero = rawRoles.roles.find(({ id }) => id === roles[hero])
   const battler = actors.find(({ id }) => id === hero).battler
   assert.equal(rawHero.coverSound, 15)
@@ -2702,23 +2841,6 @@ export async function verifyBattleFoundationSources(root) {
   assert.deepEqual([enemy.stats.health, enemy.stats.exp, enemy.stats.cash], [30, 1, 3])
   assert.equal(enemy.ai.hooks, undefined)
   assert.equal(rawEnemy.attackEquivItemRate, 0)
-  for (const [id, count] of [
-    [1, 1],
-    [3, 3],
-  ]) {
-    const raw = rawTeams.find((entry) => entry.id === id)
-    const current = teams.find((entry) => entry.id === `team-${id}`)
-    assert.deepEqual(raw.enemyObjectIndexes.slice(0, count), Array(count).fill(399))
-    assert.deepEqual(raw.enemies.slice(0, count), Array(count).fill(2))
-    assert.deepEqual(
-      current.slots.filter((slot) => slot !== null),
-      Array(count).fill('enemy-399'),
-    )
-  }
-  const herb = items.find((entry) => entry.id === '99')
-  assert.equal(herb.use.consuming, true)
-  assert.equal(herb.use.target, 'oneAlly')
-  assert.deepEqual(herb.use.effects, [{ kind: 'healHp', amount: 50 }])
   const cure = rawSpells.find((spell) => spell.id === 296)
   const commands = events.segments.find(({ name }) => name === 'all').commands
   const cureCode = commands[cure.scriptOnSuccess]
@@ -2732,12 +2854,8 @@ export async function verifyBattleFoundationSources(root) {
     [currentCure.target, currentCure.cost.mp, currentCure.effects],
     ['oneAlly', 6, [{ kind: 'healHp', amount: 75 }]],
   )
-  for (const { team, object, raw, hp, exp, cash } of Object.values(mechanismEnemies)) {
-    const rawTeam = rawTeams.find(({ id }) => id === team)
-    assert.deepEqual(rawTeam.enemies, [raw, 65535, 65535, 65535, 65535])
-    assert.deepEqual(rawTeam.enemyObjectIndexes, [object, 65535, 65535, 65535, 65535])
+  for (const { object, raw, hp, exp, cash } of Object.values(mechanismEnemies)) {
     const templateId = `enemy-${object}`
-    assert.deepEqual(teams.find(({ id }) => id === `team-${team}`).slots, [templateId])
     const rawStats = rawEnemies.find(({ id }) => id === raw)
     const current = enemies.find(({ id }) => id === templateId)
     const { stats, ai } = current
@@ -2772,19 +2890,6 @@ export async function verifyBattleFoundationSources(root) {
             rate: rawStats.attackEquivItemRate,
           }
         : undefined,
-    )
-  }
-  for (const [team, objects] of [
-    [116, [406, 406, 406]],
-    [62, [407, 399]],
-  ]) {
-    assert.deepEqual(
-      rawTeams.find(({ id }) => id === team).enemyObjectIndexes.filter((id) => id !== 65535),
-      objects,
-    )
-    assert.deepEqual(
-      teams.find(({ id }) => id === `team-${team}`).slots,
-      objects.map((object) => `enemy-${object}`),
     )
   }
   const field = { wind: -3, thunder: -2, water: 0, fire: 1, earth: 0 }
@@ -2986,13 +3091,15 @@ export async function verifyBattleFoundationSources(root) {
     assert.deepEqual([raw.type, raw.sound, raw.shake], [type ?? 'normal', sounds[1], 0])
     assert.deepEqual([raw.xOffset, raw.yOffset, raw.special].map(signedWord), offset)
     const asset = assetIndex.assets[sprite.asset]
-    assert.equal(asset.path, projectEnemySpritePath(abc))
+    assert.equal(asset?.kind, 'battle-sprite', sprite.asset)
+    assert.equal(asset.path, projectEnemySpritePath(abc), sprite.asset)
     const [original, authored] = await Promise.all([
       readFile(resolve(root, originalEnemySpritePath(abc))),
       readFile(resolve(root, 'projects/pal', asset.path)),
     ])
     assert(original.equals(authored), `enemy cast sprite bytes: ${sprite.asset}`)
-    assert.equal(createHash('sha256').update(original).digest('hex'), asset.sha256)
+    assert.equal(original.length, asset.bytes, sprite.asset)
+    assert.equal(createHash('sha256').update(original).digest('hex'), asset.sha256, sprite.asset)
   }
   for (const [id, source] of Object.entries(spellPaintSources)) {
     const spell = rawSpells.find((entry) => entry.id === Number(id))
@@ -3016,6 +3123,8 @@ export async function verifyBattleFoundationSources(root) {
   }
   const sword = rawItems.find(({ id }) => id === 166)
   assert(sword.flags.throwable && sword.flags.consuming && !sword.flags.applyToAll)
+  assert.equal(items.find(({ id }) => id === '166').throw.target, 'oneEnemy', 'sword target')
+  assert.equal(commands[sword.scriptOnThrow + 1].op, 'end', 'sword end')
   assert.deepEqual(opcode(sword.scriptOnThrow), [0x66, [344, 0, 0]])
   assert.deepEqual(items.find(({ id }) => id === '166').throw.effects, [
     {
@@ -3039,19 +3148,18 @@ export async function verifyBattleFoundationSources(root) {
   )
   for (const id of consumableThrowsWithoutEffects) {
     const { flags } = rawItem(id)
+    assert.equal(flags.consuming, true, `consuming throw ${id}`)
     assert.deepEqual(authorItem(id).throw, {
       target: flags.applyToAll ? 'allEnemies' : 'oneEnemy',
       effects: [],
     })
   }
-  const arhatTeam = rawTeams.find(({ id }) => id === 106)
   const rawArhat = rawEnemies.find(({ id }) => id === 46)
   const arhat = enemies.find(({ id }) => id === 'enemy-443')
-  assert.deepEqual(arhatTeam.enemyObjectIndexes, [443, 443, 65535, 65535, 65535])
-  assert.deepEqual(teams.find(({ id }) => id === 'team-106').slots, ['enemy-443', 'enemy-443'])
   assert.deepEqual([rawArhat.health, rawArhat.exp, rawArhat.cash], [420, 20, 46])
   assert.deepEqual([arhat.stats.health, arhat.stats.exp, arhat.stats.cash], [420, 20, 46])
   for (const [id, ip, cmd, target, effect] of [
+    [99, 39195, [0x1b, [0, 50, 0]], 'oneAlly', { kind: 'healHp', amount: 50 }],
     [95, 43024, [0x22, [0, 1, 0]], 'oneAlly', { kind: 'revive', hpPercent: 10 }],
     [104, 39205, [0x1c, [0, 36, 0]], 'oneAlly', { kind: 'healMp', amount: 36 }],
     [145, 39524, [0x1c, [1, 250, 0]], 'allAllies', { kind: 'healMp', amount: 250 }],
@@ -3060,43 +3168,27 @@ export async function verifyBattleFoundationSources(root) {
     assert.equal(scriptOnUse, ip)
     assert(flags.usable && flags.consuming)
     assert.equal(flags.applyToAll, target === 'allAllies')
-    assert.deepEqual(opcode(ip), cmd)
+    assert.deepEqual(opcode(ip), cmd, id === 99 ? 'herb 99' : `item ${id}`)
     assert.equal(commands[ip + 1].op, 'end')
     assert.deepEqual(authorItem(id).use, { target, consuming: true, effects: [effect] })
   }
 
-  for (const [team, definitions] of [
-    [
-      80,
-      [
-        [452, 55, 300, 10, 10],
-        [504, 105, 330, 9, 0],
-      ],
-    ],
-    [115, [[406, 9, 310, 0, 0]]],
+  for (const [object, rawId, hp, poisonRes, sorceryRes] of [
+    [452, 55, 300, 10, 10],
+    [504, 105, 330, 9, 0],
+    [406, 9, 310, 0, 0],
   ]) {
-    const rawTeam = rawTeams.find(({ id }) => id === team)
-    assert.deepEqual(
-      rawTeam.enemyObjectIndexes.filter((id) => id !== 65535),
-      definitions.map(([id]) => id),
+    const raw = rawEnemies.find(({ id }) => id === rawId)
+    const current = enemies.find(({ id }) => id === `enemy-${object}`)
+    assert.deepEqual([raw.health, raw.poisonResistance], [hp, poisonRes])
+    assert.equal(
+      rawEnemyObjects.find(({ objectIndex }) => objectIndex === object).resistanceToSorcery,
+      sorceryRes,
     )
     assert.deepEqual(
-      rawTeam.enemies.filter((id) => id !== 65535),
-      definitions.map(([, id]) => id),
+      [current.stats.health, current.stats.poisonResistance, current.ai.resistanceToSorcery],
+      [hp, poisonRes, sorceryRes],
     )
-    for (const [object, rawId, hp, poisonRes, sorceryRes] of definitions) {
-      const raw = rawEnemies.find(({ id }) => id === rawId)
-      const current = enemies.find(({ id }) => id === `enemy-${object}`)
-      assert.deepEqual([raw.health, raw.poisonResistance], [hp, poisonRes])
-      assert.equal(
-        rawEnemyObjects.find(({ objectIndex }) => objectIndex === object).resistanceToSorcery,
-        sorceryRes,
-      )
-      assert.deepEqual(
-        [current.stats.health, current.stats.poisonResistance, current.ai.resistanceToSorcery],
-        [hp, poisonRes, sorceryRes],
-      )
-    }
   }
 
   const fixedMagic = (baseDamage, element) => ({
@@ -3200,7 +3292,7 @@ export async function verifyBattleFoundationSources(root) {
   }
   assert.deepEqual(opcode(43085), [0x68, [43089, 0, 0]])
   assert.deepEqual(opcode(43089), [0x06, [70, 43072, 0]])
-  assert.equal(commands[43090].to, 'L_39391')
+  assert.deepEqual(commands[43090], { op: 'goto', to: 'L_39391', frameDelay: 0 }, 'sleep jump')
   assert.deepEqual(opcode(39391), [0x2d, [2, 3, 0]])
   assert.deepEqual(opcode(39392), [0x1b, [0, 65535, 0]])
   assert.deepEqual(skills.skills.find(({ id }) => id === '303').execution.enemy.effects, [

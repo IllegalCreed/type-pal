@@ -31,13 +31,14 @@ export function instrumentBattleRandomDraws(source, file) {
     anchors = {}
   let legacyChance = false
   let legacyEquivalent = false
-  const mark = (node, purpose, { queue, target, when = '', wrapRng = false } = {}) => {
+  const mark = (node, purpose, { queue, target, when = '', wrapRng = false, pool } = {}) => {
+    const tag = pool ? `'${purpose}-' + ${pool}` : `'${purpose}'`
     anchors[purpose] = (anchors[purpose] ?? 0) + 1
     const metadata = target ? `, undefined, ${target}` : queue ? `, ${queue}` : ''
     edits.push(
       {
         at: node.getStart(ast),
-        text: `${wrapRng ? '() => ' : ''}(${when}globalThis.__battleEvidence?.markRandom('${purpose}'${metadata}), `,
+        text: `${wrapRng ? '() => ' : ''}(${when}globalThis.__battleEvidence?.markRandom(${tag}${metadata}), `,
       },
       { at: node.end, text: wrapRng ? '())' : ')' },
     )
@@ -46,7 +47,26 @@ export function instrumentBattleRandomDraws(source, file) {
     if (ts.isFunctionDeclaration(node)) owner = node.name?.text
     if (ts.isCallExpression(node)) {
       const expression = node.getText(ast)
-      if (file.endsWith('/battle-system.ts')) {
+      if (
+        file.endsWith('/battle-progression.ts') &&
+        owner === 'applyHiddenExpGrowth' &&
+        expression === 'rng.rangeInclusive(1, 2)'
+      ) {
+        const loop = ts.findAncestor(node, ts.isForOfStatement)
+        assert.equal(loop?.initializer.getText(ast), 'const p', 'Game hidden growth pool')
+        // Use the actor stat name shared with Reforge. The original label differs for three pools.
+        mark(node, 'hidden-growth', {
+          pool: "({ magic: 'magicAttack', dexterity: 'speed', fleeRate: 'luck' }[p.label] ?? p.label)",
+        })
+      } else if (
+        file.endsWith('/rewards.ts') &&
+        owner === 'applyHiddenExp' &&
+        expression === 'rollGrowth(rng, 1, 2)'
+      ) {
+        const loop = ts.findAncestor(node, ts.isForOfStatement)
+        assert.equal(loop?.initializer.getText(ast), 'const k', 'Reforge hidden growth pool')
+        mark(node, 'hidden-growth', { pool: 'k' })
+      } else if (file.endsWith('/battle-system.ts')) {
         if (owner === 'tickSelectAction' && expression === 'jitter(baseDex)') {
           const extra = ts.isConditionalExpression(node.parent)
           mark(node, 'queue-dexterity', {
@@ -236,6 +256,8 @@ export function instrumentBattleRandomDraws(source, file) {
   visit(ast)
 
   let expected
+  if (file.endsWith('/battle-progression.ts') || file.endsWith('/rewards.ts'))
+    expected = { 'hidden-growth': 1 }
   if (file.endsWith('/battle-system.ts'))
     expected = {
       'queue-dexterity': 3,

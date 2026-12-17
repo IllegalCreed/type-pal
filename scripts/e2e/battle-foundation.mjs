@@ -60,7 +60,7 @@ assert(
 const scenarios =
   scenarioId && scenarioId !== 'all'
     ? [battleFoundationScenario(scenarioId)]
-    : battleFoundationScenarioGroup(group).map((entry) => battleFoundationScenario(entry.id))
+    : battleFoundationScenarioGroup(group)
 const premises = await verifyBattleFoundationSources(repoRoot)
 
 await runBrowserJourney({

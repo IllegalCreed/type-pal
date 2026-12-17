@@ -103,7 +103,8 @@ const producers = new Map([
     },
   ],
 ])
-export const REFORGE_BATTLE_TARGETS = [...producers.keys()]
+const rewards = 'packages/content/src/rewards.ts'
+export const REFORGE_BATTLE_TARGETS = [...producers.keys(), rewards]
 
 const call = (method, args) => `globalThis.__battleHarness.${method}(${args});\n`
 const evidenceCall = (method, args = '') => `globalThis.__battleEvidence?.${method}(${args});\n`
@@ -520,11 +521,12 @@ function observeBattleScene(node, ast, add) {
 export function instrumentReforgeBattle(code, file, counter = 'none') {
   assert(['none', 'double-herb'].includes(counter), `unknown battle counter: ${counter}`)
   const producer = producers.get(file)
-  if (!producer) return { code, anchors: {} }
+  if (!producer && file !== rewards) return { code, anchors: {} }
   assert(
     !/globalThis\.__battle(?:Harness|Evidence)\b/.test(code),
     'Reforge source was instrumented twice',
   )
+  if (file === rewards) return instrumentBattleRandomDraws(code, file)
   const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
   assert.equal(ast.parseDiagnostics.length, 0, `unparseable source: ${file}`)
   const edits = []

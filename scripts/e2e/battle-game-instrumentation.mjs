@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { instrumentBattleRandomDraws } from './battle-random-instrumentation.mjs'
 
 const gameRandomTargets = [
+  '/packages/game/src/core/battle/battle-progression.ts',
   '/packages/game/src/core/battle/actions/attack.ts',
   '/packages/game/src/core/battle/enemy-ai.ts',
   '/packages/game/src/core/battle/magic-damage.ts',
