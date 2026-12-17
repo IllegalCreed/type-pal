@@ -166,6 +166,29 @@ async function checkInvalidLoads(
   }
 }
 
+function checkTitleInputs(keys, engine, slotIndex) {
+  const game = engine === 'game'
+  // Game can have opening videos. Reforge lists auto and quick before manual slots.
+  const title = keys.filter(({ phase }) => phase === 'post-battle-restart')
+  const prelude = game ? title.filter(({ reason }) => reason === 'skip title prelude') : []
+  const expected = [
+    ...prelude.map(() => 'Enter'),
+    game ? 'ArrowDown' : 'ArrowUp',
+    'Enter',
+    ...Array(slotIndex + (game ? 0 : 2)).fill('ArrowDown'),
+    'Enter',
+  ]
+  assert.deepEqual(keys.slice(0, title.length), title, 'title inputs must precede world controls')
+  assert.deepEqual(
+    title.map(({ kind, key }) => [kind, key]),
+    expected.map((key) => ['press', key]),
+    'title input sequence must select the requested manual slot',
+  )
+  const last = title.at(-1)
+  assert.equal(last.reason, 'load selected slot from title', 'title restore confirmation')
+  return last
+}
+
 async function checkTitleLoads(
   { engine, postWin, load, loadScreen },
   { label, postBattleSave: evidence },
@@ -190,14 +213,7 @@ async function checkTitleLoads(
     const freshTrace = await load(fresh.trace)
     assertWorldTimeline(freshTrace, ['events'])
     assertPageInputTimes(freshKeys, freshTrace.timeOrigin)
-    const titleInputs = freshKeys.filter((a) => a.phase === 'post-battle-restart')
-    const last = titleInputs.at(-1)
-    assert(
-      last?.reason === 'load selected slot from title' &&
-        last.key === 'Enter' &&
-        last.kind === 'press',
-      'title restore confirmation',
-    )
+    const last = checkTitleInputs(freshKeys, engine, index)
     assert(
       freshTrace.timeOrigin + fresh.event.atMs >= last.atMs - 2,
       'title restore precedes confirmation',

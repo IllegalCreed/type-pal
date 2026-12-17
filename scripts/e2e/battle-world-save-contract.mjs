@@ -13,11 +13,26 @@ export const savedPoses = [
 export const manualSaveSlots = { game: [1, 2, 3], reforge: ['m01', 'm02', 'm03'] }
 export const badSaveToast = '存档损坏，无法读取'
 
-const skillIds = (skills) =>
-  skills
-    .filter((id) => id && id !== 0xffff)
+// Only Game uses numeric empty slots. Reforge stores a list of project skill IDs.
+function gameSkillIds(rows, role) {
+  const ids = rows.map((row) => row[role])
+  assert(
+    ids.every((id) => Number.isInteger(id) && id >= 0 && id <= 0xffff),
+    'Game skill slots must contain words',
+  )
+  return ids
+    .filter((id) => id !== 0 && id !== 0xffff)
     .map(String)
     .sort()
+}
+
+function reforgeSkillIds(ids) {
+  assert(
+    Array.isArray(ids) && ids.every((id) => typeof id === 'string' && id.length > 0),
+    'Reforge must store skill IDs',
+  )
+  return [...ids].sort()
+}
 
 export function saveWorldFacts(loaded, engine, postWin = false) {
   if (engine === 'game') {
@@ -40,7 +55,7 @@ export function saveWorldFacts(loaded, engine, postWin = false) {
           exp: Exp.rgPrimaryExp[id].wExp,
           weapon: String(PlayerRolesRuntime.rgwEquipment[3][id]),
           ...(postWin && {
-            learned: skillIds(PlayerRolesRuntime.rgwMagic.map((row) => row[id])),
+            learned: gameSkillIds(PlayerRolesRuntime.rgwMagic, id),
           }),
         }
       }),
@@ -55,6 +70,12 @@ export function saveWorldFacts(loaded, engine, postWin = false) {
     world,
   } = loaded
   const npc = world.entityLifecycles?.[sceneId]?.[beeWorldInput.enemy]
+  // In this PAL checkpoint the roster contains one specific instance of Anu.
+  assert.deepEqual(
+    world.party.map(({ id }) => id),
+    [beePartyMember.id],
+    'Reforge checkpoint character identity',
+  )
   return {
     scene: sceneId,
     grid: [pos.col, pos.row],
@@ -68,7 +89,7 @@ export function saveWorldFacts(loaded, engine, postWin = false) {
       level,
       exp,
       weapon: equipment.weapon,
-      ...(postWin && { learned: skillIds(world.learnedSkills[id] ?? []) }),
+      ...(postWin && { learned: reforgeSkillIds(world.learnedSkills[id]) }),
     })),
     inventory: world.inventory.map(({ itemId, count }) => ({ itemId, count })),
     money: world.money,
@@ -76,7 +97,7 @@ export function saveWorldFacts(loaded, engine, postWin = false) {
   }
 }
 
-const initialSpells = skillIds([353, 352, 329, 318, 394, 308, 299, 302, 305, 304])
+const initialSpells = ['299', '302', '304', '305', '308', '318', '329', '352', '353', '394']
 export function assertPostWinPredecessor({ party }) {
   const { id, hp, maxHP, mp, maxMP, level, exp, weapon } = beePostWin.before
   assert.deepEqual(
@@ -105,7 +126,7 @@ export function assertSavedWorld(world, pose, postWin = false) {
           weapon: '187',
           ...(postWin && {
             ...beePostWin.after,
-            learned: skillIds([...initialSpells, beePostWin.skill.id]),
+            learned: [...initialSpells, beePostWin.skill.id].sort(),
           }),
         },
       ],
