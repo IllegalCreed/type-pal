@@ -271,18 +271,24 @@ function checkResources(resources) {
     resources,
   )
   for (const [i, entry] of resources.entries()) {
-    const count = entry?.width * entry?.height
+    const path = `resources[${i}]`
     requireValue(
       isRecord(entry) &&
         entry.kind === 'sprite-frame' &&
         isSafeCount(entry.width, 1) &&
-        isSafeCount(entry.height, 1) &&
-        isSafeCount(count, 1) &&
-        frameBytes(entry.pixels, count) &&
-        frameBytes(entry.opaque, count),
+        isSafeCount(entry.height, 1),
       'integrity',
       'resource-frame',
-      `resources[${i}]`,
+      path,
+      'positive integer frame dimensions',
+      entry,
+    )
+    const count = entry.width * entry.height
+    requireValue(
+      isSafeCount(count, 1) && frameBytes(entry.pixels, count) && frameBytes(entry.opaque, count),
+      'integrity',
+      'resource-frame',
+      path,
       'complete decoded frame bytes',
       entry,
     )
@@ -302,8 +308,20 @@ function checkEventOrder(trace) {
     ['audioEvents', audioEvents],
     ['resources', resources],
   ]
-  for (const [name, entries] of eventLists)
-    for (const [i, entry] of entries.entries())
+  // The recorder assigns each event exactly one position across all lists.
+  // Size the timeline from bounded lists, never from an untrusted order value.
+  const all = new Array(eventLists.reduce((total, [, entries]) => total + entries.length, 0))
+  for (const [name, entries] of eventLists) {
+    for (const [i, entry] of entries.entries()) {
+      requireValue(
+        isSafeCount(entry.order) && entry.order < all.length && !Object.hasOwn(all, entry.order),
+        'integrity',
+        'evidence-order',
+        `${name}[${i}].order`,
+        'unique position within the recorded timeline',
+        entry.order,
+      )
+      all[entry.order] = entry
       requireValue(
         entry.seq === i && (i === 0 || entry.order > entries[i - 1].order),
         'integrity',
@@ -312,6 +330,8 @@ function checkEventOrder(trace) {
         'contiguous sequence and increasing evidence order',
         entry,
       )
+    }
+  }
   requireValue(
     isText(trace.terminal.result) && isSafeCount(trace.terminal.settlementCount),
     'integrity',
@@ -320,13 +340,10 @@ function checkEventOrder(trace) {
     'result and settlement count',
     trace.terminal,
   )
-  const all = eventLists.flatMap(([, events]) => events).sort((a, b) => a.order - b.order)
   const resourceSet = new Set(resources)
   for (const [i, entry] of all.entries())
     requireValue(
-      isRecord(entry) &&
-        entry.order === i &&
-        Number.isFinite(entry.atMs) &&
+      Number.isFinite(entry.atMs) &&
         entry.atMs >= 0 &&
         entry.engine === trace.engine &&
         entry.scenarioId === trace.scenarioId &&

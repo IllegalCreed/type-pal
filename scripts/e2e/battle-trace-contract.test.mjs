@@ -186,6 +186,17 @@ test('the exported recording must retain its event types, sequence and numeric s
   }
 })
 
+test('malformed JSON is rejected before frame arithmetic and event ordering', () => {
+  const { trace } = recordMedicineBattle('game', { resource: true })
+  const wrongSize = structuredClone(trace)
+  wrongSize.resources[0].width = { toString: null }
+  assertRejection(validateBattleTrace(wrongSize, medicineOracle()), 'integrity', 'resource-frame')
+
+  const wrongOrder = structuredClone(trace)
+  wrongOrder.randomDraws[0].order = { toString: null }
+  assertRejection(validateBattleTrace(wrongOrder, medicineOracle()), 'integrity', 'evidence-order')
+})
+
 test('matching values with reversed submission causality fail closed', () => {
   const { trace } = recordMedicineBattle()
   const firstCommand = trace.commands[0],

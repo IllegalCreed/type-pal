@@ -119,12 +119,11 @@ await runBrowserJourney({
               }
             }
             if (state.terminal) {
-              if (engine === 'game')
-                assert.equal(
-                  checkedGameCommands,
-                  scenario.commands.length,
-                  `${runId} ended before all Game commands`,
-                )
+              assert.equal(
+                engine === 'game' ? checkedGameCommands : state.commands,
+                scenario.commands.length,
+                `${runId} ended before all ${engine} commands`,
+              )
               result.terminal = state.terminal
               if (capture.enabled)
                 await capture.finish(page, { event: 'battle-result', runId, state: state.terminal })
