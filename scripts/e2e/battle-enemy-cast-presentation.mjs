@@ -1,21 +1,13 @@
-const PAL_TICK_MS = 40
+import { BATTLE_FRAME_MS, enemyPose, playerPose } from './battle-rendered-frames.mjs'
+
 // The browser records changed draws rather than a sample of every display refresh.
 const DRAW_EDGE_MS = 30
 const sample = ({ seq, order, atMs, clockMs }) => ({ frame: seq, order, atMs, clockMs })
-const enemy = (frame, slot) => frame?.payload.enemies.find((draw) => draw.slot === slot)
-const player = (frame, slot) => frame?.payload.players.find((draw) => draw.slot === slot)
+const enemy = (frame, slot) => frame && enemyPose(frame, slot)
+const player = (frame, slot) => frame && playerPose(frame, slot)
 const samePose = (draw, x, y, index) => draw?.x === x && draw.y === y && draw.frameIndex === index
 
-/** The CLASSIC two-step cast, MAGIC release and five-tick reaction from actual draws. */
-export function compareEnemyCast(frames, animations, expected, audio, numberDraws, probe, fail) {
-  const {
-    actionIndex,
-    slot,
-    poses: [idle, magic, attack, wait],
-    fire,
-  } = probe
-  const [chunk, count, speed, delay, repeats] = fire
-  const action = expected.actions[actionIndex]
+function castWindow(frames, animations, { actionIndex, slot }, actorId) {
   const start = animations[actionIndex]
   const next = animations.slice(actionIndex + 1).find(Boolean)
   const window = start
@@ -46,7 +38,7 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
     )
   const observed = {
     actionIndex,
-    caster: action.actorId,
+    caster: actorId,
     home,
     entry,
     firstStep: start && sample(start),
@@ -56,11 +48,14 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
     reaction: reaction && sample(reaction),
     restored: restored && sample(restored),
   }
-  if (!home || !start || !second || !first || !reaction) {
-    fail('business', 'enemy-cast-render-edges', observed)
-    return observed
-  }
+  const approach = first ? window.filter(({ seq }) => seq < first.seq) : []
+  return { start, window, approach, released, first, last, reaction, second, restored, observed }
+}
 
+function checkWindup({ approach, start, first, observed }, { slot, poses, fire }, fail) {
+  const { home, entry } = observed
+  const [idle, magic, attack, wait] = poses
+  const delay = fire[3]
   // SDLPal fight.c:4681–4717. The first two delays move the caster without changing its pose.
   const intro = [
     { index: entry, dx: 12, dy: 6, ticks: 1 },
@@ -77,11 +72,10 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
   const expectedIntro = intro.flatMap((beat, index) => {
     const prior = intro[index - 1]
     const time = elapsed
-    elapsed += beat.ticks * PAL_TICK_MS
+    elapsed += beat.ticks * BATTLE_FRAME_MS
     if (prior && prior.index === beat.index && prior.dx === beat.dx) return []
     return [{ x: home.x + beat.dx, y: home.y + beat.dy, index: beat.index, time }]
   })
-  const approach = window.filter(({ seq }) => seq < first.seq)
   const introDraws = approach.flatMap((frame, index) => {
     const caster = enemy(frame, slot)
     const previous = enemy(approach[index - 1], slot)
@@ -116,6 +110,11 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
       introDraws,
     })
 
+  return { introMs, castPose: intro.at(-1).index }
+}
+
+function checkFire({ first, reaction, released, observed }, fire, fail) {
+  const [chunk, count, speed, delay, repeats] = fire
   // These original spells have zero shake. Repeats return to fireDelay without replaying the cue.
   const fireIndices = Array.from({ length: count + (count - delay) * repeats }, (_, i) =>
     i < count ? i : ((i - delay) % (count - delay)) + delay,
@@ -145,7 +144,19 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
       drawn: fireDraws.map((frame) => frame.payload.magicOverlays[0].frameIndex),
     })
 
-  let lastPose = intro.at(-1).index
+  return fireMs
+}
+
+function checkCaster(
+  { released, window, reaction, restored, observed },
+  { slot, poses, fire },
+  castPose,
+  fail,
+) {
+  const { home } = observed
+  const [idle, magic, attack] = poses
+  const delay = fire[3]
+  let lastPose = castPose
   let effectFrame = -1
   let priorFire
   let wrongCaster
@@ -173,13 +184,17 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
       (!restored || frame.seq < restored.seq) &&
       !samePose(enemy(frame, slot), home.x + 16, home.y + 8, lastPose),
   )
-  if (!restored || earlyReturn || Math.abs(recoveryMs - 5 * PAL_TICK_MS) > DRAW_EDGE_MS)
+  if (!restored || earlyReturn || Math.abs(recoveryMs - 5 * BATTLE_FRAME_MS) > DRAW_EDGE_MS)
     fail('business', 'enemy-cast-five-tick-recovery', {
       ...observed,
       recoveryMs,
       earlyReturn: earlyReturn && sample(earlyReturn),
     })
 
+  return recoveryMs
+}
+
+function checkDamage({ start, reaction, restored, observed }, action, numberDraws, fail) {
   const targets = action.before.players.filter(
     (before) =>
       action.targetId === before.id ||
@@ -205,7 +220,7 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
         !actual ||
         actual.frame.seq < reaction.seq ||
         // Game can draw the zero-duration death cue and the damage blit on adjacent refreshes.
-        actual.frame.clockMs - reaction.clockMs > PAL_TICK_MS ||
+        actual.frame.clockMs - reaction.clockMs > BATTLE_FRAME_MS ||
         actual.number.value !== value ||
         actual.number.right !== foot?.x + 6 ||
         actual.number.y + actual.number.age !== Math.max(foot?.y - 75, 10)
@@ -217,6 +232,10 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
       expectedNumbers,
       damageDraws: damageDraws.map(({ frame, number }) => ({ ...sample(frame), number })),
     })
+  return targets
+}
+
+function checkReactions({ last, reaction, window, restored, observed }, targets, fail) {
   for (const { slot: targetSlot } of targets) {
     const foot = player(last, targetSlot)
     const hurt = player(reaction, targetSlot)
@@ -245,7 +264,10 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
         recoiled,
       })
   }
-  for (const targetSlot of action.spellGuards ?? []) {
+}
+
+function checkAutoDefend({ approach, released, observed }, guards, fail) {
+  for (const targetSlot of guards) {
     const early = approach.find((frame) => player(frame, targetSlot)?.frameIndex === 3)
     const absent = released.find((frame) => player(frame, targetSlot)?.frameIndex !== 3)
     if (early || absent)
@@ -256,13 +278,16 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
         absent: absent && sample(absent),
       })
   }
+}
 
+function checkCues({ first, second, observed }, audio, fail) {
   for (const cue of audio?.cues ?? []) {
     const { kind, request, start: sound } = cue
-    if (cue.actionIndex !== actionIndex || !['cast-windup', 'spell-effect'].includes(kind)) continue
+    if (cue.actionIndex !== observed.actionIndex || !['cast-windup', 'spell-effect'].includes(kind))
+      continue
     const release = kind === 'spell-effect'
     const edge = release ? first : second
-    const expectedCueMs = edge.atMs + (release ? 0 : PAL_TICK_MS)
+    const expectedCueMs = edge.atMs + (release ? 0 : BATTLE_FRAME_MS)
     const through = Math.min(first.atMs + DRAW_EDGE_MS, expectedCueMs + DRAW_EDGE_MS)
     if (
       request.atMs < expectedCueMs - DRAW_EDGE_MS ||
@@ -272,5 +297,23 @@ export function compareEnemyCast(frames, animations, expected, audio, numberDraw
     )
       fail('business', 'enemy-cast-sound-edge', { ...observed, kind, request, sound, through })
   }
+}
+
+/** The CLASSIC two-step cast, MAGIC release and five-tick reaction from actual draws. */
+export function compareEnemyCast(frames, animations, expected, audio, numberDraws, probe, fail) {
+  const action = expected.actions[probe.actionIndex]
+  const draws = castWindow(frames, animations, probe, action.actorId)
+  const { observed } = draws
+  if (!observed.home || !draws.start || !draws.second || !draws.first || !draws.reaction) {
+    fail('business', 'enemy-cast-render-edges', observed)
+    return observed
+  }
+  const { introMs, castPose } = checkWindup(draws, probe, fail)
+  const fireMs = checkFire(draws, probe.fire, fail)
+  const recoveryMs = checkCaster(draws, probe, castPose, fail)
+  const targets = checkDamage(draws, action, numberDraws, fail)
+  checkReactions(draws, targets, fail)
+  checkAutoDefend(draws, action.spellGuards ?? [], fail)
+  checkCues(draws, audio, fail)
   return { ...observed, introMs, fireMs, recoveryMs }
 }
