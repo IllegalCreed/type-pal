@@ -224,7 +224,7 @@ export function inspectSerialBattles({
     commands: source.commands,
     scene: spec.scene,
     from: finishes.at(-1),
-    through: coverage.at(-1).cues[0]?.firstComplete?.atMs,
+    cues: coverage.at(-1).cues,
     control,
     visibleSprite,
     issues,

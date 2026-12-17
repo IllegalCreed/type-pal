@@ -141,7 +141,7 @@ export function inspectPalaceReturn({
   commands,
   scene,
   from,
-  through,
+  cues,
   control,
   visibleSprite,
   issues,
@@ -165,6 +165,18 @@ export function inspectPalaceReturn({
       party: [['li-xiaoyao', commands[look].operands[1], [x, y], direction * 3 + gesture]],
     }
   })
+  // A correct sequence can still switch costumes too early. Bind each
+  // full page to its submitted render, even when the NPC cast stays still.
+  const through = cues[0]?.firstComplete?.atMs
+  const dialoguePoses = new Map()
+  for (const [index, pose] of [
+    [1, expected[0]],
+    [2, expected[2]],
+  ]) {
+    const cue = cues[index]
+    const renderId = cue?.views[0]?.renderId
+    if (renderId !== undefined) dialoguePoses.set(renderId, { cue: cue.cue, pose })
+  }
   const changes = []
   let firstFrames = 0
   let wrong = false
@@ -206,9 +218,18 @@ export function inspectPalaceReturn({
         wrong = true
       }
     }
+    const page = dialoguePoses.get(render.renderId)
+    if (page && !isDeepStrictEqual(actual, page.pose))
+      issues.push({
+        issue: 'palace-wrong-dialogue-pose',
+        cue: page.cue,
+        order: render.order,
+        actual,
+        expected: page.pose,
+      })
     if (!changes.length || !isDeepStrictEqual(actual, changes.at(-1))) changes.push(actual)
   }
-  assert(firstFrames, 'actual first palace return composed before speech')
+  assert(firstFrames, 'palace return submitted by the first complete page')
   if (!isDeepStrictEqual(changes, expected))
     issues.push({ issue: 'palace-wrong-return-sequence', actual: changes, expected })
   return firstFrames
