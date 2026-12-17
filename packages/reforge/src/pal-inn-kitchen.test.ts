@@ -67,7 +67,7 @@ async function run(source: RuntimeScriptFlow, stage?: string) {
   }
 }
 
-test('hall arrival selects first-day greeting, without overwriting the later sword lesson', () => {
+test('hall arrival selects the first-day greeting for the next interaction', () => {
   const arrival = flow('s003', 'e56', 'auto', 'legacy-006')
   if (arrival.kind !== 'stages') throw new Error('arrival route missing')
   expect(
@@ -86,7 +86,18 @@ test('hall arrival selects first-day greeting, without overwriting the later swo
     next: { kind: 'complete' },
   })
   expect(arrival.stages.at(-1)?.next).toEqual({ kind: 'complete' })
-  expect(JSON.stringify(flow('s003', 'e56', 'trigger', 'legacy-001'))).toContain('dlg.824')
+})
+
+test('after the sword lesson the hostess faces the party for 200 ms before speaking', async () => {
+  const { commands, rows } = await run(flow('s003', 'e56', 'trigger', 'legacy-001'))
+  const greeting = commands.findIndex((command) => command.kind === 'dialog')
+  expect(rows.slice(0, 3)).toEqual(['dlg.824', 'dlg.825', 'dlg.826'])
+  const target = { scene: 's003', entity: 'e56' }
+  expect(commands.slice(greeting - 3, greeting)).toEqual([
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+    { kind: 'wait', ms: 200 },
+  ])
 })
 
 test('first-day greeting dispatches independent kitchen movement and first beggar talk, then advances', async () => {

@@ -1573,6 +1573,10 @@
                       "frame": 0
                     },
                     {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
