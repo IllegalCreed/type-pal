@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 
+export const gameScene = ({ scene }) => Number(scene.slice(1)) + 1
+export const grid = ([col, row, height]) => ({ col, row, height })
+
 export function gridFromDisk([x, y, half]) {
   return [x + y + half, y - x, 0]
 }
