@@ -94,7 +94,7 @@ export async function readBossRecording(path, report, engine, spec, source) {
   assert.deepEqual(report.cleanupErrors ?? [], [])
   assert(['verify', 'capture'].includes(report.profile))
   assert.equal(report.name, `q2-${spec.id}-${engine}-${report.profile}`)
-  assert.match(report.revision, /^[0-9a-f]{40}$/u, 'invalid boss recording revision')
+  assert.match(report.revision, /^(?!0{40}$)[0-9a-f]{40}$/u, 'invalid boss recording revision')
   assert.deepEqual(report.hashes, report.dependencies.hashes, 'recording hashes')
   assert.deepEqual(report.contexts, [
     ...(game ? [{ label: 'canonical-boot', initialDatabases: [] }] : []),

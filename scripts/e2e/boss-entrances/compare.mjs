@@ -39,11 +39,13 @@ import {
   returnTrack,
   scenarios,
 } from './scenarios.mjs'
+import { worldPosition } from './scene-geometry.mjs'
 import { inspectSerialBattles } from './serial-battles.mjs'
 import { inspectStoneElderAutoPresentation } from './stone-elder-auto-presentation.mjs'
 import { inspectStoneElderPresentation } from './stone-elder-presentation.mjs'
 import { inspectTowerFoxPresentation } from './tower-fox-presentation.mjs'
 import { inspectTowerMingPresentation } from './tower-ming-presentation.mjs'
+import { verifyBossTrace } from './trace.mjs'
 import { inspectWoodTaoist } from './wood-taoist-presentation.mjs'
 import { compareWorldDialogueCast } from './world-dialogue-coverage.mjs'
 import { inspectOutsidePresentation } from './yueru-outside-presentation.mjs'
@@ -1417,9 +1419,38 @@ async function inspect(path, engine) {
       )
     }
   }
+  const start = entrance?.start ?? revisit?.checkpoint ?? spec.start
+  const initialFacing = facing(entrance?.key ?? source.toad?.steps.into[0].key ?? approachKey)
+  const {
+    scene,
+    position,
+    facing: direction,
+    cash: initialCash,
+    inventory,
+    party: initialParty,
+  } = run.initial.state
+  assert.deepEqual(
+    [
+      scene,
+      position,
+      direction,
+      initialCash,
+      inventory,
+      initialParty.map(({ id, level, hp, mp }) => [id, level, hp, mp]),
+    ],
+    [
+      checkpointScene,
+      start,
+      initialFacing,
+      0,
+      itemEntrance ? [{ itemId: itemEntrance.id, count: 1 }] : (spec.inventory ?? []),
+      party.map(({ role, level, hp, mp }) => [role, level, hp, mp]),
+    ],
+    'initial world does not match the boss checkpoint',
+  )
+  assert.equal(game ? saved.gs.dwCash : saved.world.money, 0, 'save money')
+  const readback = game ? saved : await read(run.slotReadback)
   if (finale) {
-    assert.deepEqual(run.initial.state.inventory, spec.inventory)
-    const readback = game ? saved : await read(run.slotReadback)
     for (const [id, state] of Object.entries(source.preludeStates)) {
       const actual = game
         ? readback.gs.allEventObjects.find(({ id: number }) => `e${number}` === id)?.sState
@@ -1429,6 +1460,8 @@ async function inspect(path, engine) {
   }
   if (game) {
     assert.equal(gameScene({ scene: checkpointScene }), saved.gs.wNumScene)
+    const [x, y] = worldPosition(start)
+    assert.deepEqual(saved.gs.party, { x, y, facing: initialFacing }, 'save position')
     assert.deepEqual(
       saved.gs.partyMembers,
       party.map(({ roleId }) => roleId),
@@ -1442,12 +1475,12 @@ async function inspect(path, engine) {
       assert.equal(saved.gs.allEventObjects.find(({ id }) => id === 1846)?.sState, 0)
     }
   } else {
-    const readback = await read(run.slotReadback)
-    assert.deepEqual(readback.position, {
-      sceneId: checkpointScene,
-      pos: grid(entrance?.start ?? revisit?.checkpoint ?? spec.start),
-      facing: facing(entrance?.key ?? source.toad?.steps.into[0].key ?? approachKey),
-    })
+    assert.deepEqual(
+      saved.position,
+      { sceneId: checkpointScene, pos: grid(start), facing: initialFacing },
+      'save position',
+    )
+    assert.deepEqual(readback.position, saved.position, 'loaded boss checkpoint')
     assert.equal(readback.version, saved.version)
     assert.equal(readback.contentVersion, saved.contentVersion)
     assert.deepEqual(readback.world.party, saved.world.party)
@@ -1464,14 +1497,12 @@ async function inspect(path, engine) {
     const [visit] = spec.sceneRoute.visits
     if (game) assert.equal(saved.gs.sceneOnEnterIp[gameScene(visit)], visit.start)
     else {
-      const readback = await read(run.slotReadback)
       assert.deepEqual(readback.world.script.behaviors.scenes[visit.scene]?.onEnter, {
         selection: { kind: 'use', value: visit.variant },
       })
     }
   }
   if (itemEntrance) {
-    assert.deepEqual(run.initial.state.inventory, [{ itemId: itemEntrance.id, count: 1 }])
     if (game) {
       for (const [id, state] of Object.entries(itemEntrance.states)) {
         const npc = saved.gs.allEventObjects.find(({ id: number }) => `e${number}` === id)
@@ -1480,50 +1511,12 @@ async function inspect(path, engine) {
           assert.deepEqual([npc.facing, npc.scriptedFrame], ['down', itemEntrance.frames[id]])
       }
     } else {
-      const readback = await read(run.slotReadback)
       assert.deepEqual(readback.world.script.entityState[checkpointScene], itemEntrance.states)
       for (const [id, frame] of Object.entries(itemEntrance.frames))
         assert.equal(readback.sceneRuntime[checkpointScene].entities[id].fixedFrame, frame)
     }
   }
-  assert.equal(raw.engine, engine)
-  assert.equal(raw.overflow, false)
-  assert.deepEqual(raw.errors, [])
-  assert.equal(raw.seed, spec.seed)
-  const events = raw.events
-  assert(events.length > 0)
-  const resources = raw.resources ?? []
-  if (observesForeground(spec)) {
-    assert(resources.length > 0, 'actual decoded sprites')
-    const orders = new Set(resources.map(({ order }) => order))
-    for (const { kind, seq, width, height, pixels, opaque } of resources) {
-      assert.equal(kind, 'sprite-frame')
-      assert.equal(resources[seq]?.pixels, pixels)
-      assert(
-        width > 0 &&
-          height > 0 &&
-          pixels.length === width * height &&
-          opaque.length === pixels.length,
-      )
-    }
-    for (const { actors } of events.filter(({ kind }) => kind === 'world-drawn'))
-      assert(
-        Object.values(actors).every(({ resource }) => orders.has(resource)),
-        'missing draw receipt',
-      )
-  }
-  assert(
-    events.every(({ seq }, i) => seq === i),
-    'truncated event stream',
-  )
-  const nativeOrder = [...events, ...resources].sort((left, right) => left.order - right.order)
-  assert(
-    nativeOrder.every(
-      ({ order, atMs }, i) =>
-        order === i && Number.isFinite(atMs) && (i === 0 || atMs >= nativeOrder[i - 1].atMs),
-    ),
-    'unbound or out-of-order native evidence',
-  )
+  const events = verifyBossTrace(raw, engine, spec)
   const find = (type) => events.filter(({ kind }) => kind === type)
   const once = (type) => {
     const hits = find(type)
@@ -1762,7 +1755,11 @@ async function inspect(path, engine) {
           )
         }),
     )
-    assert(battleKeys.length > 0)
+    assert.deepEqual(
+      battleKeys.slice(0, battleParty.length).map(({ key }) => key),
+      battleParty.map(() => 'KeyD'),
+      'battle-select must defend with each first turn player',
+    )
   }
 
   if (spec.recovery) {
