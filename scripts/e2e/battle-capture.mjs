@@ -8,10 +8,10 @@ export async function checkBattleCapture(directory, report, start, end) {
   const { media } = report
   assert.equal(media?.status, 'passed', 'missing successful capture')
   assert.equal(media.kind, 'local-fragment-capture')
-  assert.equal(media.engine, report.engine)
-  assert.equal(media.revision, report.revision)
+  assert.equal(media.engine, report.engine, 'capture engine')
+  assert.equal(media.revision, report.revision, 'capture revision')
   assert.equal(media.fragment, report.fragment, 'capture fragment')
-  assert.deepEqual(media.input, report.predecessor)
+  assert.deepEqual(media.input, report.predecessor, 'capture input')
   assert.deepEqual(media.sources, report.hashes, 'capture sources')
   assert.deepEqual(media.semanticStart, start, 'capture start')
   assert.deepEqual(media.semanticEnd, end, 'capture end')

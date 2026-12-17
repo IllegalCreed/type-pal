@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as same } from 'node:util'
 import { equipmentCatalogue } from './battle-equipment-catalogue.mjs'
+import { battleRevisionDifferences, identifyBattleJudge } from './battle-recording-revision.mjs'
 import { authoredBeadSemantics } from './battle-world-equipment-effects.mjs'
 import { readEquipmentReport } from './battle-world-equipment-report.mjs'
 import { equipmentAppearanceFindings } from './battle-world-equipment-rules.mjs'
@@ -19,10 +19,9 @@ import { assertDependencyClosure, recordingDependencies } from './evidence-depen
 
 const producer = 'scripts/e2e/battle-weapon-world.mjs'
 const config = 'scripts/e2e/battle-weapon-world.config.mts'
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
+const judge = 'scripts/e2e/battle-weapon-world-compare.mjs'
 
 async function checkEquipmentSources(report, engine, inputs, sources) {
-  assert.match(report.revision, /^[0-9a-f]{40}$/u)
   const { definition } = report.dependencies
   assert.deepEqual(
     [definition.entry, definition.packageName, definition.traceConfig],
@@ -33,35 +32,40 @@ async function checkEquipmentSources(report, engine, inputs, sources) {
   const closure = await recordingDependencies(repoRoot, definition)
   assertDependencyClosure(report.dependencies, closure)
   assert.deepEqual(report.hashes, closure.hashes, 'recording source bytes changed')
-  const changedSources = git('diff', '--name-only', '-z', report.revision, '--')
-    .split('\0')
-    .filter((file) => Object.hasOwn(closure.hashes, file))
-  let itemDraft
-  if (changedSources.length) {
-    const path = 'projects/pal/content/items.json'
-    assert.deepEqual(changedSources, [path], 'producer revision differs from loaded source')
-    const { sha256, value: loaded } = await readEvidenceArtifact(repoRoot, {
-      path,
-      sha256: closure.hashes[path],
-    })
-    assert.deepEqual(loaded, inputs.palItems)
-    const committed = JSON.parse(git('show', `${report.revision}:${path}`))
-    assert.deepEqual(
-      loaded.map(({ id }) => id),
-      committed.map(({ id }) => id),
-      'item IDs/order changed',
-    )
-    const changedItems = loaded.filter((item, index) => !same(item, committed[index]))
-    assert(changedItems.length > 0, 'unexplained item file difference')
-    assert(
-      changedItems.every(
-        ({ id, equip }) => !equip && !committed.find((item) => item.id === id)?.equip,
-      ),
-      'draft changed equipment definitions',
-    )
-    itemDraft = { path, sha256, ids: changedItems.map(({ id }) => id) }
+  const changedSources = battleRevisionDifferences(
+    repoRoot,
+    report.revision,
+    Object.keys(closure.hashes),
+  )
+  if (!changedSources.length) return
+  // A non-equipment item draft may coexist with the recording. Preserve the
+  // previous exception only after verifying the rest of the producer closure.
+  const path = 'projects/pal/content/items.json'
+  assert.deepEqual(changedSources, [path], 'producer revision differs from loaded source')
+  const { sha256, value: loaded } = await readEvidenceArtifact(repoRoot, {
+    path,
+    sha256: closure.hashes[path],
+  })
+  assert.deepEqual(loaded, inputs.palItems)
+  const committed = JSON.parse(
+    execFileSync('git', ['show', `${report.revision}:${path}`], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    }),
+  )
+  assert.deepEqual(
+    loaded.map(({ id }) => id),
+    committed.map(({ id }) => id),
+    'item IDs/order changed',
+  )
+  const ids = []
+  for (const [i, item] of loaded.entries()) {
+    if (same(item, committed[i])) continue
+    assert(!item.equip && !committed[i].equip, 'draft changed equipment definitions')
+    ids.push(item.id)
   }
-  return itemDraft
+  assert(ids.length, 'unexplained item file difference')
+  return { path, sha256, ids }
 }
 
 function actualCoverage(runs, scenario, findings) {
@@ -93,18 +97,7 @@ assert(
     ['verify', 'probe', 'capture', 'counter'].includes(profile),
   'usage: node scripts/e2e/battle-weapon-world-compare.mjs GAME_REPORT REFORGE_REPORT NEW_JSON [verify|probe|capture|counter]',
 )
-const judgeRevision = git('rev-parse', 'HEAD').trim()
-for (const judge of [
-  'battle-weapon-world-compare.mjs',
-  'battle-world-equipment-effects.mjs',
-  'battle-world-equipment-rules.mjs',
-]) {
-  const file = `scripts/e2e/${judge}`
-  assert.equal(
-    await readFile(resolve(repoRoot, file), 'utf8'),
-    git('show', `${judgeRevision}:${file}`),
-  )
-}
+const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
 const inputs = await loadEquipmentInputs()
 const sources = await worldEquipmentSources(inputs)
 const catalogue = equipmentCatalogue(inputs)
@@ -171,6 +164,7 @@ const receipt = await writeEvidenceArtifact(dirname(resolve(output)), basename(o
   scenario: game.scenario.id,
   profile,
   judgeRevision,
+  judgeHashes,
   producerRevision: game.revision,
   engines: [game, reforge],
   paired,
