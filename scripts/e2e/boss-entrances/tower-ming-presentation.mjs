@@ -334,10 +334,10 @@ export function inspectTowerMingPresentation({ events, draws, boundaries, source
     ),
   ]
   for (const { findings } of dialogue) issues.push(...findings)
-  const challenge = dialogue[0].checked.at(-1)
+  const challenge = dialogue[0].checked?.at(-1)
   check(
-    'the boss reaches his mark by the first complete dialogue page',
-    Boolean(king.at(-1)?.atMs <= challenge.firstComplete?.atMs),
+    'the boss reaches his mark by the first complete draw of his final challenge',
+    Boolean(king.at(-1)?.atMs <= challenge?.firstComplete?.atMs),
     true,
   )
   return { issues, visits, dialogue, recovery, appearances, tracks, king, shakes, lin, descent }

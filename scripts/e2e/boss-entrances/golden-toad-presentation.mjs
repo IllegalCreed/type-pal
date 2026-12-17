@@ -146,13 +146,12 @@ export function inspectGoldenToadPresentation({
   const check = (rule, actual, expected) => {
     if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
   }
-  const roleFrames = { 'li-xiaoyao': 2, 'lin-yueru': 7 }
   const feet = (draw) =>
     draw?.party
       .toSorted((a, b) => a.slot - b.slot)
       .map(({ id, spriteId, frame, world }) => [
         id,
-        game ? spriteId : roleFrames[spriteId],
+        game ? spriteId : source.spriteChunks.get(spriteId),
         frame,
         world,
       ])
