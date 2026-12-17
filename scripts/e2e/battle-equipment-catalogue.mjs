@@ -25,20 +25,21 @@ export async function readEquipmentTables(source) {
 
 export function equipmentCatalogue({ gameItems, scripts, palItems }) {
   const raw = gameItems.filter(({ flags }) => flags.equipable)
-  const authored = palItems.filter(({ equip }) => equip)
+  const definitions = palItems.filter(({ equip }) => equip)
+  const authored = new Map(definitions.map(({ id, equip }) => [id, equip]))
   assert.equal(raw.length, 106)
-  assert.deepEqual(raw.map(({ id }) => String(id)).sort(), authored.map(({ id }) => id).sort())
+  assert.equal(authored.size, definitions.length, 'duplicate authored equipment')
+  assert.deepEqual(raw.map(({ id }) => String(id)).sort(), [...authored.keys()].sort())
   const commands = scripts.segments.find(({ name }) => name === 'all').commands
   return new Map(
-    raw.map(({ id, flags, scriptOnEquip, _name }) => {
-      const { equip } = authored.find(({ id: key }) => key === String(id))
+    raw.map(({ id, flags, scriptOnEquip }) => {
+      const equip = authored.get(String(id))
+      const slot = slots.indexOf(equip.slot)
+      assert(slot >= 0, `unrecognized equipment slot for ${id}`)
       const roles = actors.flatMap((_, index) => (flags.equipableBy[index] ? [index] : []))
       assert.deepEqual(roles.map((index) => actors[index]).sort(), [...equip.equipableBy].sort())
       const first = commands[scriptOnEquip]
-      assert.deepEqual(
-        [first.opcode, ...first.operands],
-        [0x18, slots.indexOf(equip.slot) + 11, id, 0],
-      )
+      assert.deepEqual([first.opcode, ...first.operands], [0x18, slot + 11, id, 0])
       const effects = []
       for (let ip = scriptOnEquip + 1; commands[ip].op !== 'end'; ip++) {
         assert(ip - scriptOnEquip <= 8, `unrecognized equipment program ${id}`)
@@ -49,7 +50,6 @@ export function equipmentCatalogue({ gameItems, scripts, palItems }) {
         String(id),
         {
           id: String(id),
-          name: _name,
           slot: equip.slot,
           roles,
           scriptOnEquip,

@@ -29,7 +29,13 @@ const enemies = ['first', 'second', 'third'].map((id, slot) => ({
   templateId: 'enemy-399',
 }))
 const seed = 1729
-const source = { ...catalogueSources, palSkills: 'projects/pal/content/skills.json' }
+const source = {
+  ...catalogueSources,
+  gameObjects: 'data/extracted/data/object-magics.json',
+  gameMagic: 'data/extracted/data/magic.json',
+  palSkills: 'projects/pal/content/skills.json',
+  palSprites: 'projects/pal/content/battle-sprites.json',
+}
 const inputs = await readEquipmentTables(source)
 const catalogue = equipmentCatalogue(inputs)
 const { skills } = inputs.palSkills
@@ -38,11 +44,48 @@ const cases = [...catalogue.values()].flatMap(({ id, slot, roles, authored, effe
   if (!grant || (selector !== 'all' && selector !== id)) return []
   const skill = skills.find(({ id }) => id === String(grant[2]))
   assert(slot === 'accessory' && roles.includes(1))
-  assert(authored.some(({ kind, skillId }) => kind === 'grantSkill' && skillId === skill?.id))
-  assert(skill.target === 'oneEnemy' || skill.target === 'allEnemies')
+  assert(
+    skill && authored.some(({ kind, skillId }) => kind === 'grantSkill' && skillId === skill.id),
+  )
   return [{ item: id, skill }]
 })
 assert.equal(cases.length, selector === 'all' ? 7 : 1)
+
+function projectAsset(id, kind) {
+  const asset = inputs.assetIndex.assets[id]
+  assert.equal(asset?.kind, kind, `unexpected equipment spell asset ${id}`)
+  return `projects/pal/${asset.path}`
+}
+
+function spellSources({ skill }) {
+  const object = inputs.gameObjects[Number(skill.id)]
+  assert.equal(String(object.id), skill.id)
+  const magic = inputs.gameMagic[object.magicNumber]
+  assert.equal(magic.id, object.magicNumber)
+  assert.equal(skill.target, object.flags.applyToAll ? 'allEnemies' : 'oneEnemy')
+  assert.equal(skill.cost.mp, magic.costMP)
+
+  // Summons address another spell before the FIRE chunk (PAL_BattleShowPlayerSummonMagicAnim).
+  // The summoned fighter itself comes from a separate player sprite.
+  const files = []
+  const summon = skill.effects.find((effect) => effect.kind === 'summon')
+  assert.equal(Boolean(summon), magic.type === 'summon')
+  if (summon) {
+    const fighter = inputs.palSprites.find(({ id }) => id === summon.battleSprite)
+    assert.equal(fighter?.profile.kind, 'summon')
+    files.push(
+      `data/extracted/data/battle-sprite/player/${magic.special + 10}.rle`,
+      projectAsset(fighter.asset, 'battle-sprite'),
+    )
+  }
+  const chunk = summon ? inputs.gameMagic[magic.effect].effect : magic.effect
+  assert.equal(skill.animation.effectSprite, chunk)
+  files.push(
+    `data/extracted/data/magic/fire-${String(chunk).padStart(2, '0')}.rle`,
+    projectAsset(`effect-sprite.pal.magic.${String(chunk).padStart(3, '0')}`, 'effect-sprite'),
+  )
+  return files
+}
 
 function launchSpec(item) {
   const id = `equipped-spell-${item}`
@@ -124,9 +167,11 @@ await runBrowserJourney({
   initScripts: game ? [installGameBattleAdapter] : [],
   sources: [
     ...Object.values(source),
+    ...cases.flatMap(spellSources),
+    'data/extracted/data/fire-sprites.json',
+    'data/extracted/data/battle-sprites.json',
     'data/extracted/data/player-roles.json',
     'data/extracted/data/enemy-teams.json',
-    'data/extracted/data/magic.json',
     'projects/pal/content/actors.json',
     'projects/pal/content/enemy-teams.json',
     'projects/pal/content/battle-fields.json',
