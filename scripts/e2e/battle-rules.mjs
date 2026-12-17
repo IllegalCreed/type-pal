@@ -157,27 +157,14 @@ function enemyDamageNumbers(engine, native, kind) {
     : null
 }
 
-function compareRepeatedStrikes(
-  engine,
-  action,
-  actionIndex,
-  values,
-  start,
-  next,
-  numberDraws,
-  fail,
-) {
+function compareRepeatedStrikes(engine, action, actionIndex, values, { start, blue }, fail) {
   const before = action.before.enemies.find((unit) => unit?.id === action.targetId)
   const after = action.after.enemies[before.slot]
   const attackerSlot = action.before.players.find(({ id }) => id === action.actorId)?.slot
   const base = start?.payload.enemies.find(({ slot }) => slot === before.slot)
   const expected = values.map((value) => ({ slot: before.slot, value }))
   const native = enemyDamageNumbers(engine, action.native, action.kind)
-  const draws = numberDraws.flatMap(({ frame, number }) =>
-    start &&
-    frame.seq >= start.seq &&
-    (!next || frame.seq < next.seq) &&
-    number.tone === 'blue' &&
+  const draws = blue.flatMap(({ frame, number }) =>
     number.side === 'enemy'
       ? [
           {
@@ -221,13 +208,7 @@ function compareRepeatedStrikes(
   return observed
 }
 
-/** Finite rule oracle for the declared PAL fixtures and their physical display boundaries. */
-export function validateBattleRules(trace, scenario) {
-  const planned = expectedDraws(scenario)
-  const findings = []
-  const strikes = []
-  const damageActions = []
-  const fail = (rule, facts) => findings.push({ domain: 'business', rule, ...facts })
+function checkDrawPlan(trace, planned, fail) {
   for (let i = 0; i < Math.max(planned.length, trace.randomDraws.length); i++) {
     const draw = trace.randomDraws[i]
     const actual = draw && {
@@ -256,6 +237,186 @@ export function validateBattleRules(trace, scenario) {
       order: firstGrowth.order,
       lastAction: trace.actions.at(-1)?.order,
     })
+}
+
+// Repeated hits, throws and ordinary attacks use the same first-draw interval.
+// A poison tick can arrive after a round boundary, so keep the unfiltered view for it.
+function actionFrames(frames, numberDraws, animationStarts, index, rounds) {
+  const start = animationStarts[index]
+  const next = animationStarts.slice(index + 1).find(Boolean)
+  const blue = start
+    ? numberDraws.filter(
+        ({ frame, number }) =>
+          frame.seq >= start.seq && (!next || frame.seq < next.seq) && number.tone === 'blue',
+      )
+    : []
+  return { start, next, blue, frames, numberDraws, rounds }
+}
+
+function compareEnemyDamage(engine, action, index, wanted, blue, fail) {
+  const targets = action.before.enemies.filter(
+    (unit) => unit?.alive && (action.targetSide === 'enemy' || unit.id === action.targetId),
+  )
+  const expected = targets.map(({ slot }, i) => ({ slot, value: wanted.enemyDamage[i] }))
+  const drawn = blue
+    .filter(({ number }) => number.side === 'enemy')
+    .map(({ number }) => ({ slot: number.slot, value: number.value }))
+  const native = enemyDamageNumbers(engine, action.native, action.kind)
+  const observed = { actionIndex: index, actorId: action.actorId, expected, native, drawn }
+  if (!same(expected, native)) fail('native-enemy-damage', observed)
+  if (!same(expected, drawn)) fail('rendered-enemy-damage', observed)
+  if (wanted.suppressPlayerDamageNumbers) {
+    // CLASSIC fight.c:3980 snapshots the party after paying the co-op HP cost.
+    const shownCost = blue.filter(({ number }) => number.side === 'player')
+    if (shownCost.length) fail('rendered-cooperative-hp-cost', { actionIndex: index, shownCost })
+  }
+  return observed
+}
+
+function observePoisonRound(
+  observed,
+  action,
+  { start, next, frames, numberDraws, rounds },
+  slot,
+  matches,
+  fail,
+) {
+  const { actionIndex: index, expectedRaw } = observed
+  const round = rounds?.find(({ turn }) => turn === action.turn)
+  const extra =
+    start &&
+    round &&
+    numberDraws.find(
+      ({ frame, number }) =>
+        frame.seq >= start.seq &&
+        frame.order < round.order &&
+        matches(number) &&
+        number.value !== expectedRaw,
+    )
+  if (extra)
+    fail('extra-blue-number-before-poison-round', {
+      actionIndex: index,
+      actorId: action.actorId,
+      targetId: action.targetId,
+      frame: extra.frame.seq,
+      clockMs: extra.frame.clockMs,
+      number: extra.number,
+    })
+  if (round) {
+    const tickDamage = round.before.players[slot].hp - round.after.players[slot].hp
+    const tickFrame = numberDraws.find(
+      ({ frame, number }) =>
+        frame.order > round.order &&
+        (!next || frame.seq < next.seq) &&
+        matches(number) &&
+        number.value === tickDamage,
+    )?.frame
+    const nextSelection = frames.find(
+      ({ order, payload }) =>
+        order > round.order && payload.turn === round.turn + 1 && payload.selecting,
+    )
+    observed.poisonRound = {
+      turn: round.turn,
+      hpLost: tickDamage,
+      draw: tickFrame
+        ? {
+            frame: tickFrame.seq,
+            clockMs: tickFrame.clockMs,
+            afterRoundMs: tickFrame.atMs - round.atMs,
+            untilSelectionMs: nextSelection ? nextSelection.clockMs - tickFrame.clockMs : null,
+          }
+        : null,
+    }
+  }
+}
+
+function compareSingleStrike(engine, action, index, wanted, expectedRaw, view, audioCues, fail) {
+  const isEnemy = action.actorSide === 'enemy'
+  const { blue } = view
+  const before = (isEnemy ? action.before.players : action.before.enemies).find(
+    (unit) => unit?.id === action.targetId,
+  )
+  const after = (isEnemy ? action.after.players : action.after.enemies).find(
+    (unit) => unit?.id === action.targetId,
+  )
+  const expectsBlock = wanted.blocked === true
+  const expectedHpLost = wanted.effectiveHpLoss ?? Math.min(before.hp, expectedRaw)
+  const targetSide = isEnemy ? 'player' : 'enemy'
+  const raw = observedRawStrike(engine, action.native, targetSide, before.slot)
+  const matches = ({ tone, side, slot }) =>
+    tone === 'blue' && side === targetSide && slot === before.slot
+  const drawing = blue.find(({ number }) => matches(number))
+  const { frame: drawFrame, number: visible } = drawing ?? {}
+  const observed = {
+    actionIndex: index,
+    actorId: action.actorId,
+    targetId: action.targetId,
+    expectedRaw,
+    raw: raw.value,
+    rawSource: raw.source,
+    drawn: visible?.value ?? null,
+    firstDraw: visible
+      ? { frame: drawFrame.seq, clockMs: drawFrame.clockMs, right: visible.right, y: visible.y }
+      : null,
+    hpLost: before.hp - after.hp,
+    ...(wanted.effectiveHpLoss !== undefined ? { expectedHpLost } : {}),
+  }
+  if (wanted.effectiveHpLoss !== undefined)
+    observePoisonRound(observed, action, view, before.slot, matches, fail)
+  if (expectsBlock) {
+    const cue = audioCues?.find(
+      ({ actionIndex, kind }) => actionIndex === index && kind === 'enemy-impact',
+    )
+    const blockSound = Number(cue?.assetId.slice(-3))
+    observed.blocked =
+      engine === 'game'
+        ? Array.isArray(action.native?.animationEffects) &&
+          action.native.animationEffects.some((effect) => effect?.sound === blockSound)
+        : action.native?.lastAction?.blocked === true
+    if (!observed.blocked || !raw.empty) fail('physical-block-outcome', observed)
+  } else if (raw.value !== expectedRaw) fail('physical-raw-damage', observed)
+  if (observed.drawn !== (expectsBlock ? null : expectedRaw))
+    fail('physical-damage-number', observed)
+  if (observed.hpLost !== expectedHpLost) fail('physical-effective-hp', observed)
+  return observed
+}
+
+function checkActionGrowth(draws, action, prior, index, wanted, fail) {
+  const growthDraw = draws
+    .filter((draw) => draw.order < action.order)
+    .findLast(
+      ({ purpose, order }) =>
+        purpose === (action.kind === 'cast' ? 'cast-growth' : 'attack-growth') &&
+        (index === 0 || order > prior.order),
+    )
+  // Reforge applies rule state before rendering. Game records completion after the animation.
+  const weight = growthDraw ? 2 + Math.floor(growthDraw.value * 2) : null
+  const expectedGrowth =
+    wanted.growth ??
+    (action.kind === 'attack'
+      ? { attack: 1, maxHP: weight }
+      : action.kind === 'cast'
+        ? { maxMP: weight, magicAttack: 1 }
+        : action.kind === 'defend'
+          ? { defense: 2 }
+          : {})
+  const actual = growthDelta(action.native)
+  if (!same(expectedGrowth, actual))
+    fail('hidden-growth-weight', {
+      actionIndex: index,
+      actorId: action.actorId,
+      expected: expectedGrowth,
+      actual,
+    })
+}
+
+/** Finite rule oracle for the declared PAL fixtures and their physical display boundaries. */
+export function validateBattleRules(trace, scenario) {
+  const findings = []
+  const strikes = []
+  const damageActions = []
+  const fail = (rule, facts) => findings.push({ domain: 'business', rule, ...facts })
+  checkDrawPlan(trace, expectedDraws(scenario), fail)
   const frames = trace.presentations.filter(({ kind }) => kind === 'battle-frame')
   if (!validBattleFrames(frames, trace.engine, trace.actions[0]?.before.players.length)) {
     findings.push({ domain: 'integrity', rule: 'damage-frame-evidence' })
@@ -275,191 +436,35 @@ export function validateBattleRules(trace, scenario) {
   let strikeIndex = 0
   for (const [index, action] of trace.actions.entries()) {
     const isEnemy = action.actorSide === 'enemy'
-    const before = (isEnemy ? action.before.players : action.before.enemies).find(
-      (unit) => unit?.id === action.targetId,
-    )
-    const after = (isEnemy ? action.after.players : action.after.enemies).find(
-      (unit) => unit?.id === action.targetId,
-    )
     const wanted = scenario.expected.actions[index]
     if (!wanted) {
       fail('unplanned-action-for-rules', { actionIndex: index, actorId: action.actorId })
       break
     }
-    if (wanted.enemyDamage) {
-      const targets = action.before.enemies.filter(
-        (unit) => unit?.alive && (action.targetSide === 'enemy' || unit.id === action.targetId),
-      )
-      const expected = targets.map(({ slot }, i) => ({ slot, value: wanted.enemyDamage[i] }))
-      const start = animationStarts[index]
-      const next = animationStarts.slice(index + 1).find(Boolean)
-      const drawn = numberDraws.flatMap(({ frame, number }) =>
-        start &&
-        frame.seq >= start.seq &&
-        (!next || frame.seq < next.seq) &&
-        number.tone === 'blue' &&
-        number.side === 'enemy'
-          ? [{ slot: number.slot, value: number.value }]
-          : [],
-      )
-      const native = enemyDamageNumbers(trace.engine, action.native, action.kind)
-      const observed = { actionIndex: index, actorId: action.actorId, expected, native, drawn }
-      damageActions.push(observed)
-      if (!same(expected, native)) fail('native-enemy-damage', observed)
-      if (!same(expected, drawn)) fail('rendered-enemy-damage', observed)
-      if (wanted.suppressPlayerDamageNumbers) {
-        // CLASSIC fight.c:3980 snapshots the party after paying the co-op HP cost.
-        const shownCost = numberDraws.filter(
-          ({ frame, number }) =>
-            start &&
-            frame.seq >= start.seq &&
-            (!next || frame.seq < next.seq) &&
-            number.tone === 'blue' &&
-            number.side === 'player',
-        )
-        if (shownCost.length)
-          fail('rendered-cooperative-hp-cost', { actionIndex: index, shownCost })
-      }
-    }
-    if (wanted.rawStrikes) {
+    const view = actionFrames(frames, numberDraws, animationStarts, index, trace.rounds)
+    if (wanted.enemyDamage)
+      damageActions.push(compareEnemyDamage(trace.engine, action, index, wanted, view.blue, fail))
+    if (wanted.rawStrikes)
       strikes.push(
-        compareRepeatedStrikes(
+        compareRepeatedStrikes(trace.engine, action, index, wanted.rawStrikes, view, fail),
+      )
+    else if (action.kind === 'attack') {
+      const expectedRaw = wanted.rawDamage ?? (isEnemy ? 1 : damages?.[strikeIndex++])
+      strikes.push(
+        compareSingleStrike(
           trace.engine,
           action,
           index,
-          wanted.rawStrikes,
-          animationStarts[index],
-          animationStarts.slice(index + 1).find(Boolean),
-          numberDraws,
+          wanted,
+          expectedRaw,
+          view,
+          scenario.expected.audioCues,
           fail,
         ),
       )
-    } else if (action.kind === 'attack') {
-      const expectedRaw = wanted.rawDamage ?? (isEnemy ? 1 : damages?.[strikeIndex++])
-      const expectsBlock = wanted.blocked === true
-      const expectedHpLost = wanted.effectiveHpLoss ?? Math.min(before.hp, expectedRaw)
-      const targetSide = isEnemy ? 'player' : 'enemy'
-      const raw = observedRawStrike(trace.engine, action.native, targetSide, before.slot)
-      const start = animationStarts[index]
-      const next = animationStarts.slice(index + 1).find(Boolean)
-      const matches = ({ tone, side, slot }) =>
-        tone === 'blue' && side === targetSide && slot === before.slot
-      const drawing =
-        start &&
-        numberDraws.find(
-          ({ frame, number }) =>
-            frame.seq >= start.seq && (!next || frame.seq < next.seq) && matches(number),
-        )
-      const { frame: drawFrame, number: visible } = drawing ?? {}
-      const observed = {
-        actionIndex: index,
-        actorId: action.actorId,
-        targetId: action.targetId,
-        expectedRaw,
-        raw: raw.value,
-        rawSource: raw.source,
-        drawn: visible?.value ?? null,
-        firstDraw: visible
-          ? { frame: drawFrame.seq, clockMs: drawFrame.clockMs, right: visible.right, y: visible.y }
-          : null,
-        hpLost: before.hp - after.hp,
-        ...(wanted.effectiveHpLoss !== undefined ? { expectedHpLost } : {}),
-      }
-      if (wanted.effectiveHpLoss !== undefined) {
-        const round = trace.rounds?.find(({ turn }) => turn === action.turn)
-        const extra =
-          start &&
-          round &&
-          numberDraws.find(
-            ({ frame, number }) =>
-              frame.seq >= start.seq &&
-              frame.order < round.order &&
-              matches(number) &&
-              number.value !== expectedRaw,
-          )
-        if (extra)
-          fail('extra-blue-number-before-poison-round', {
-            actionIndex: index,
-            actorId: action.actorId,
-            targetId: action.targetId,
-            frame: extra.frame.seq,
-            clockMs: extra.frame.clockMs,
-            number: extra.number,
-          })
-        if (round) {
-          const tickDamage =
-            round.before.players[before.slot].hp - round.after.players[before.slot].hp
-          const tickFrame = numberDraws.find(
-            ({ frame, number }) =>
-              frame.order > round.order &&
-              (!next || frame.seq < next.seq) &&
-              matches(number) &&
-              number.value === tickDamage,
-          )?.frame
-          const nextSelection = frames.find(
-            ({ order, payload }) =>
-              order > round.order && payload.turn === round.turn + 1 && payload.selecting,
-          )
-          observed.poisonRound = {
-            turn: round.turn,
-            hpLost: tickDamage,
-            draw: tickFrame
-              ? {
-                  frame: tickFrame.seq,
-                  clockMs: tickFrame.clockMs,
-                  afterRoundMs: tickFrame.atMs - round.atMs,
-                  untilSelectionMs: nextSelection
-                    ? nextSelection.clockMs - tickFrame.clockMs
-                    : null,
-                }
-              : null,
-          }
-        }
-      }
-      strikes.push(observed)
-      if (expectsBlock) {
-        const cue = scenario.expected.audioCues?.find(
-          ({ actionIndex, kind }) => actionIndex === index && kind === 'enemy-impact',
-        )
-        const blockSound = Number(cue?.assetId.slice(-3))
-        observed.blocked =
-          trace.engine === 'game'
-            ? Array.isArray(action.native?.animationEffects) &&
-              action.native.animationEffects.some((effect) => effect?.sound === blockSound)
-            : action.native?.lastAction?.blocked === true
-        if (!observed.blocked || !raw.empty) fail('physical-block-outcome', observed)
-      } else if (raw.value !== expectedRaw) fail('physical-raw-damage', observed)
-      if (observed.drawn !== (expectsBlock ? null : expectedRaw))
-        fail('physical-damage-number', observed)
-      if (observed.hpLost !== expectedHpLost) fail('physical-effective-hp', observed)
     }
-    if (isEnemy) continue
-    const growthDraw = trace.randomDraws
-      .filter((draw) => draw.order < action.order)
-      .findLast(
-        ({ purpose, order }) =>
-          purpose === (action.kind === 'cast' ? 'cast-growth' : 'attack-growth') &&
-          (index === 0 || order > trace.actions[index - 1].order),
-      )
-    // Reforge applies rule state before rendering. Game records completion after the animation.
-    const weight = growthDraw ? 2 + Math.floor(growthDraw.value * 2) : null
-    const expectedGrowth =
-      wanted.growth ??
-      (action.kind === 'attack'
-        ? { attack: 1, maxHP: weight }
-        : action.kind === 'cast'
-          ? { maxMP: weight, magicAttack: 1 }
-          : action.kind === 'defend'
-            ? { defense: 2 }
-            : {})
-    const actual = growthDelta(action.native)
-    if (!same(expectedGrowth, actual))
-      fail('hidden-growth-weight', {
-        actionIndex: index,
-        actorId: action.actorId,
-        expected: expectedGrowth,
-        actual,
-      })
+    if (!isEnemy)
+      checkActionGrowth(trace.randomDraws, action, trace.actions[index - 1], index, wanted, fail)
   }
   return {
     engine: trace.engine,
