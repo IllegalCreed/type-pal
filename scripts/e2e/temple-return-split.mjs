@@ -5,6 +5,7 @@ import { sha256 } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { bindEntranceBeeVideo } from './temple-return-battle-compare.mjs'
 import { compareTempleReturn } from './temple-return-compare.mjs'
 import {
@@ -119,11 +120,7 @@ for (const [i, side] of comparison.recordings.entries()) {
     },
   ]
   const native = await decodeSceneHandoff(recording)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const nativeBindings = bindWindows(side, windows, native, samples, presentation, startClock)
   assert(
     nativeBindings.every(({ status }) => status === 'passed'),
@@ -132,11 +129,7 @@ for (const [i, side] of comparison.recordings.entries()) {
   decoded.set(side.engine, {
     windows,
     presentation,
-    samples: native.map(({ seconds: at, luma }, captureFrame) => ({
-      atMs: startClock + at * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    samples: decodedPaints(native, startClock),
   })
   Object.assign(side, {
     recording,

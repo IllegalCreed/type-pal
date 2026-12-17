@@ -11,6 +11,7 @@ import {
 } from './palace-farewell-route.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 function assertSubmittedFrames({ frames, media }) {
@@ -133,11 +134,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     assert.equal(luma.length, 2560)
     return { id, atMs: row.atMs, luma }
   })
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const nativeBindings = checkDecodedFrames(decoded, { windows, witnesses, samples, startClock })
   assert(
     nativeBindings.every(({ status }) => status === 'passed'),
@@ -147,11 +144,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     witnesses,
     windows,
     startClock,
-    samples: decoded.map(({ seconds, luma }, captureFrame) => ({
-      atMs: startClock + seconds * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    samples: decodedPaints(decoded, startClock),
   })
 
   Object.assign(side, {

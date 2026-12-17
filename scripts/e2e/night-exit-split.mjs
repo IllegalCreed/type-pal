@@ -6,7 +6,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { compareNightExit } from './night-exit-compare.mjs'
 import { NIGHT_CASES, NIGHT_START } from './night-exit-route.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { bindStoryVideo } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const [mode, ...paths] = process.argv.slice(2)
@@ -18,7 +18,7 @@ const journey = NIGHT_CASES[mode]
 const [game, reforge, output, receipt] = paths.map((path) => resolve(path))
 const comparison = await compareNightExit(game, reforge, mode)
 assert.equal(comparison.status, 'passed', JSON.stringify(comparison.comparison.findings))
-const decodedByEngine = new Map()
+const panelChecks = new Map()
 for (const [i, side] of comparison.recordings.entries()) {
   const reportPath = [game, reforge][i]
   const directory = dirname(reportPath)
@@ -56,44 +56,24 @@ for (const [i, side] of comparison.recordings.entries()) {
     },
     ...side.cuts,
   ]
-  const native = await decodeSceneHandoff(recording)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
-  const nativeBindings = windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(native, samples, window, startClock),
-  }))
-  assert(
-    nativeBindings.every(({ status }) => status === 'passed'),
-    JSON.stringify(nativeBindings),
-  )
-  decodedByEngine.set(side.engine, {
+  const { nativeBindings, lastSeconds, checkPanel } = await bindStoryVideo(
+    recording,
+    presentation,
     windows,
-    samples: native.map(({ seconds, luma }, captureFrame) => ({
-      atMs: startClock + seconds * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
-  })
+    startClock,
+  )
+  panelChecks.set(side.engine, checkPanel)
   Object.assign(side, {
     recording,
     recordingSha256,
     anchor,
-    lastSeconds: native.at(-1).seconds,
+    lastSeconds,
     startClock,
     spans,
     cadence,
     nativeBindings,
   })
 }
-await publishWorldDialogueSplit(comparison, output, receipt, async (side, video, trim, panel) => {
-  const { windows, samples } = decodedByEngine.get(side.engine)
-  const frames = await decodeSceneHandoff(video, panel)
-  return windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(frames, samples, window, side.startClock, trim),
-  }))
-})
+await publishWorldDialogueSplit(comparison, output, receipt, (side, video, trim, panel) =>
+  panelChecks.get(side.engine)(video, trim, panel),
+)

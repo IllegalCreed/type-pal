@@ -12,7 +12,7 @@ import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   readTemplePredecessor,
   restoreTempleSave,
@@ -33,8 +33,8 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
-
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
 
 async function waitForHillsideLead(page, game) {
   const target = await page.evaluate(
@@ -120,9 +120,11 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
         let phase = '014-restore'
         let scene = TEMPLE_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
-        const readPresentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const {
+          archive,
+          presentation: readPresentation,
+          retainRejected,
+        } = storyPageEvidence({ page: () => page, report, out })
         const press = (key, reason) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -266,23 +268,7 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '015-rejected-trace.json',
-                trace,
-              )
-            const presentation = await readPresentation().catch(() => null)
-            if (presentation?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '015-rejected-presentation.json',
-                presentation,
-              )
-          }
+          if (page && !page.isClosed()) await retainRejected(snapshot)
           throw error
         }
       },
