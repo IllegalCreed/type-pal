@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict'
+import { recordBattlePlan, requireFullPlan } from './battle-command-runner.mjs'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
-import { nextGameBattleKey } from './battle-game-input.mjs'
-import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
-import { recordBattleCase } from './battle-page.mjs'
-import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import {
   battleStatusCases,
   battleStatusSources,
   prepareBattleStatusInputs,
 } from './battle-status-scenarios.mjs'
-import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', mode, ...extra] = process.argv.slice(2)
@@ -26,7 +22,60 @@ const selected = battleStatusCases(selector)
 assert(mode !== '--capture' || selected.length === 1, 'review capture is one fixed battle')
 const repeats = mode ? 1 : 2
 const prepare = await prepareBattleStatusInputs()
-const nextKey = engine === 'game' ? nextGameBattleKey : nextReforgeBattleKey
+
+function inspectStatusMenu(scenario, result) {
+  const probe = scenario.silenceMenuProbe
+  const indexOf = (view) => (engine === 'game' ? view.selectedAction : view.selection?.menuIndex)
+  return async (state, step, read) => {
+    // The stolen item is reported by an automatic scroll. Wait for its native end.
+    if (scenario.id === 'steal-item' && state.canConfirmDialogue) {
+      await step(null)
+      return true
+    }
+    if (
+      !probe ||
+      result.silenceMenuProbe ||
+      state.busy ||
+      state.phase !== 'selectAction' ||
+      state.turn !== probe.turn ||
+      state.selectingPlayerId !== probe.actorId ||
+      (state.menuState !== 'main' && state.selection?.phase !== 'menu')
+    )
+      return false
+    await step('ArrowLeft')
+    const after = await read()
+    result.silenceMenuProbe = {
+      turn: state.turn,
+      actorId: state.selectingPlayerId,
+      before: indexOf(state),
+      after: indexOf(after),
+      phase: engine === 'game' ? after.menuState : after.selection?.phase,
+    }
+    return true
+  }
+}
+
+function statusProbes({ id, family }) {
+  const probes = {
+    observeMagicOverlays: true,
+    observePhysicalOverlays: true,
+    observePlayerAppearance: id.startsWith('trance-'),
+  }
+  if (family === 'revival')
+    probes.portraitProbe = {
+      slot: 0,
+      points: [
+        { x: 12, y: 14 },
+        { x: 20, y: 14 },
+        { x: 24, y: 14 },
+        { x: 16, y: 8 },
+        { x: 0, y: 0 },
+        { x: 33, y: 18 },
+      ],
+    }
+  return probes
+}
+
 await runBrowserJourney({
   name: `q2-status-${engine}-${mode?.slice(2) ?? 'verify'}`,
   packageName: `@type-pal/${engine}`,
@@ -37,7 +86,8 @@ await runBrowserJourney({
   journeyTimeoutMs: Math.max(240_000, selected.length * repeats * 45_000),
   sources: [...(await battleFoundationInputSources(repoRoot)), ...battleStatusSources],
   initScripts: engine === 'game' ? [installGameBattleAdapter] : [],
-  async journey({ newPage, baseURL, out, report, until, health, capture }) {
+  async journey(browser) {
+    const { report } = browser
     const failures = []
     Object.assign(report, { engine, lane: 'Q2', selector, repeats, cases: [], counter: 'none' })
     for (const scenario of selected) {
@@ -46,161 +96,18 @@ await runBrowserJourney({
         const runId = `${scenario.id}-${index}`
         const result = { id: scenario.id, runId, configured: spec }
         report.cases.push(result)
-        const page = await newPage(runId)
-        const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-        const trace = await recordBattleCase({ page, out, runId, result }, failures, async () => {
-          await page.addInitScript(
-            battleObserverScript({
-              engine,
-              scenarioId: spec.id,
-              runId,
-              observeMagicOverlays: true,
-              observePhysicalOverlays: true,
-              observePlayerAppearance: scenario.id.startsWith('trance-'),
-              ...(scenario.family === 'revival'
-                ? {
-                    portraitProbe: {
-                      slot: 0,
-                      points: [
-                        { x: 12, y: 14 },
-                        { x: 20, y: 14 },
-                        { x: 24, y: 14 },
-                        { x: 16, y: 8 },
-                        { x: 0, y: 0 },
-                        { x: 33, y: 18 },
-                      ],
-                    },
-                  }
-                : {}),
-              random: { algorithm: 'mulberry32', seed: spec.seed },
-            }),
-          )
-          await page.goto(baseURL + (engine === 'game' ? '/?skip-intro=1' : '/q2-battle.html'))
-          await until(read, (state) => state?.ready, `${runId} normal battle entry`, 60_000)
-          if (engine === 'game') {
-            const reject = page.getByRole('button', { name: '拒绝', exact: true })
-            if (await reject.isVisible()) {
-              await reject.click()
-              report.events.push({ kind: 'bootstrap-consent', runId, choice: 'denied' })
-            }
-            if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-          }
-          await page.evaluate((input) => globalThis.__battleHarness.launch(input), spec)
-          result.initial = await until(
-            read,
-            (state) => state?.snapshot,
-            `${runId} battle start`,
-            60_000,
-          )
-          if (capture.enabled) {
-            report.fragment = `q2-${scenario.id}`
-            report.predecessor = { kind: 'battle-fixture', setup: spec }
-            await capture.arm(page, {
-              event: 'battle-fixture-ready',
-              runId,
-              state: result.initial.snapshot,
-            })
-          }
-          const started = Date.now()
-          let settlementConfirmedAt = 0
-          let menuProbed = false
-          let checkedGameCommands = 0
-          for (;;) {
-            health()
-            const state = await read()
-            if (engine === 'game') {
-              for (const actual of state.commands.slice(checkedGameCommands)) {
-                assert.deepEqual(
-                  actual,
-                  scenario.commands[checkedGameCommands],
-                  `${runId} native Game command ${checkedGameCommands} differs from the input plan`,
-                )
-                checkedGameCommands++
-              }
-            }
-            if (state.terminal) {
-              assert.equal(
-                engine === 'game' ? checkedGameCommands : state.commands,
-                scenario.commands.length,
-                `${runId} ended before all ${engine} commands`,
-              )
-              result.terminal = state.terminal
-              if (capture.enabled)
-                await capture.finish(page, { event: 'battle-result', runId, state: state.terminal })
-              break
-            }
-            assert(!state.failure && !state.errors?.length, JSON.stringify(state))
-            const commandIndex = Array.isArray(state.commands)
-              ? state.commands.length
-              : state.commands
-            const command = scenario.commands[commandIndex]
-            if (!state.busy && state.phase === 'selectAction' && state.selectingPlayerId)
-              assert(
-                command &&
-                  state.turn === command.turn &&
-                  state.selectingPlayerId === command.actorId,
-                `unexpected real menu in ${runId}: ${state.turn}/${state.selectingPlayerId} at ${commandIndex}`,
-              )
-            assert(
-              Date.now() - started < 75_000,
-              `battle did not finish: ${runId} ${JSON.stringify(state)}`,
-            )
-            const menuProbe = scenario.silenceMenuProbe
-            if (
-              !menuProbed &&
-              menuProbe &&
-              !state.busy &&
-              state.phase === 'selectAction' &&
-              state.turn === menuProbe.turn &&
-              state.selectingPlayerId === menuProbe.actorId &&
-              (state.menuState === 'main' || state.selection?.phase === 'menu')
-            ) {
-              const index = (readout) =>
-                engine === 'game' ? readout.selectedAction : readout.selection?.menuIndex
-              const before = index(state)
-              await pressBattleKey(page, engine, report.actions, {
-                key: 'ArrowLeft',
-                context: runId,
-                commandIndex,
-              })
-              if (engine !== 'game') await waitForBattlePaint(page)
-              const after = await read()
-              result.silenceMenuProbe = {
-                turn: state.turn,
-                actorId: state.selectingPlayerId,
-                before,
-                after: index(after),
-                phase: engine === 'game' ? after.menuState : after.selection?.phase,
-              }
-              menuProbed = true
-              continue
-            }
-            // Watch the complete native result scroll after stealing. Neither player dismisses it.
-            const key =
-              scenario.id === 'steal-item' && state.canConfirmDialogue
-                ? null
-                : nextKey(state, command)
-            const confirming = engine === 'reforge' && state.canConfirmSettlement
-            if (!confirming) settlementConfirmedAt = 0
-            if (key && (!confirming || Date.now() - settlementConfirmedAt >= 300)) {
-              if (confirming) settlementConfirmedAt = Date.now()
-              await pressBattleKey(page, engine, report.actions, {
-                key,
-                context: runId,
-                commandIndex,
-              })
-              if (engine === 'game') continue
-            }
-            await waitForBattlePaint(page)
-          }
+        await recordBattlePlan(browser, failures, {
+          result,
+          runId,
+          commands: scenario.commands,
+          timeoutMs: 75_000,
+          fragment: `q2-${scenario.id}`,
+          probes: statusProbes(scenario),
+          inspectMenu: inspectStatusMenu(scenario, result),
+          verifyEnd(_terminal, submitted) {
+            requireFullPlan(runId, submitted, scenario.commands)
+          },
         })
-        if (trace.errors.length || trace.overflow || !trace.terminal)
-          failures.push(
-            `${runId}: incomplete or invalid native trace ${JSON.stringify(trace.errors)}`,
-          )
-        console.log(
-          `[${engine}] ${runId}: ${trace.actions.length} actions, ${trace.terminal?.result ?? 'incomplete'}`,
-        )
       }
     }
     assert.deepEqual(failures, [])

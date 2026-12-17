@@ -17,7 +17,7 @@ import { validateBattlePresentation } from './battle-presentation.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { validateBattleRules } from './battle-rules.mjs'
 import { validateBattleTrace } from './battle-trace-contract.mjs'
-import { battleObserverScript } from './battle-trace-observer.mjs'
+import { launchBattleTrial } from './battle-trial-entry.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
 const args = process.argv.slice(2)
@@ -83,7 +83,8 @@ await runBrowserJourney({
     'scripts/e2e/battle-reforge-adapter.mjs',
     'scripts/e2e/battle-reforge-instrumentation.mjs',
   ],
-  async journey({ newPage, baseURL, out, report, until, health, capture }) {
+  async journey(browser) {
+    const { newPage, out, report, health, capture } = browser
     Object.assign(report, { engine, lane: 'Q2', counter, group, premises, results: [] })
     for (const scenario of scenarios) {
       let previous
@@ -93,41 +94,17 @@ await runBrowserJourney({
         report.results.push(result)
         const page = await newPage(runId, { visualReviewVideo: index === 0 && visualReview })
         const trace = await recordBattlePage({ page, out, runId, result }, async () => {
-          await page.addInitScript(
-            battleObserverScript({
-              engine,
-              scenarioId: scenario.id,
-              runId,
-              random: scenario.random,
+          const { read, initial } = await launchBattleTrial(
+            page,
+            browser,
+            runId,
+            result.configured,
+            {
               ...(scenario.portraitProbe ? { portraitProbe: scenario.portraitProbe } : {}),
               ...(scenario.observeMagicOverlays ? { observeMagicOverlays: true } : {}),
-            }),
-          )
-          await page.goto(`${baseURL}${engine === 'game' ? '/?skip-intro=1' : '/q2-battle.html'}`)
-          await until(
-            () => page.evaluate(() => globalThis.__battleHarness?.read()),
-            (state) => state?.ready,
-            `${runId}: public entry ready`,
-            60_000,
-          )
-          if (engine === 'game') {
-            const reject = page.getByRole('button', { name: '拒绝', exact: true })
-            if (await reject.isVisible()) {
-              await reject.click()
-              report.events.push({ kind: 'bootstrap-consent', runId, choice: 'denied' })
-            }
-            if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-          }
-          await page.evaluate((spec) => globalThis.__battleHarness.launch(spec), result.configured)
-          result.initial = await until(
-            () => page.evaluate(() => globalThis.__battleHarness.read()),
-            (state) => {
-              assert(!state?.failure && !state?.errors?.length, JSON.stringify(state))
-              return Boolean(state?.snapshot)
             },
-            `${runId}: actual battle start`,
-            60_000,
           )
+          result.initial = initial
           result.canvas = await page.locator('canvas').first().boundingBox()
           if (capture.enabled) {
             report.fragment = `q2-${scenario.id}`
@@ -141,9 +118,8 @@ await runBrowserJourney({
           const started = Date.now()
           for (;;) {
             health()
-            const state = await page.evaluate(() => globalThis.__battleHarness.read())
+            const state = await read()
             result.last = state
-            assert(!state.failure && !state.errors?.length, JSON.stringify(state))
             if (state.terminal) break
             assert(Date.now() - started < 90_000, `battle did not finish: ${JSON.stringify(state)}`)
             const consumed = Array.isArray(state.commands) ? state.commands.length : state.commands

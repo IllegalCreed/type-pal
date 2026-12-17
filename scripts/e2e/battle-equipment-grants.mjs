@@ -9,7 +9,7 @@ import { nextGameBattleKey } from './battle-game-input.mjs'
 import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
-import { battleObserverScript } from './battle-trace-observer.mjs'
+import { launchBattleTrial } from './battle-trial-entry.mjs'
 import { runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', captureFlag] = process.argv.slice(2)
@@ -176,7 +176,8 @@ await runBrowserJourney({
     'projects/pal/content/enemy-teams.json',
     'projects/pal/content/battle-fields.json',
   ],
-  async journey({ newPage, baseURL, out, report, until, capture, health }) {
+  async journey(browser) {
+    const { newPage, out, report, health, capture } = browser
     Object.assign(report, { engine, lane: 'Q2', cases: [] })
     for (const { item, skill } of cases) {
       const configured = launchSpec(item)
@@ -184,26 +185,11 @@ await runBrowserJourney({
       const page = await newPage(runId)
       const run = { item, skill: skill.id, configured }
       report.cases.push(run)
-      const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
       await recordBattlePage({ page, out, runId, result: run }, async (saveTrace) => {
-        await page.addInitScript(
-          battleObserverScript({
-            engine,
-            scenarioId: runId,
-            runId,
-            observeMagicOverlays: true,
-            random: { algorithm: 'mulberry32', seed },
-          }),
-        )
-        await page.goto(baseURL + (game ? '/?skip-intro=1' : '/q2-battle.html'))
-        await until(read, (view) => view?.ready, 'native battle entry', 60_000)
-        if (game) {
-          const reject = page.getByRole('button', { name: '拒绝', exact: true })
-          if (await reject.isVisible()) await reject.click()
-          if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-        }
-        await page.evaluate((spec) => globalThis.__battleHarness.launch(spec), configured)
-        run.opening = await until(read, (view) => view?.snapshot, 'equipped battle start', 60_000)
+        const { read, initial } = await launchBattleTrial(page, browser, runId, configured, {
+          observeMagicOverlays: true,
+        })
+        run.opening = initial
         assert.equal(String(run.opening.nativePlayers[0].equipment[5]), item)
         if (capture.enabled) {
           report.fragment = `q2-${runId}`
@@ -221,7 +207,6 @@ await runBrowserJourney({
         for (;;) {
           health()
           const view = await read()
-          assert(!view.failure && !view.errors?.length, JSON.stringify(view.errors))
           if (view.terminal) {
             run.terminal = view.terminal
             break

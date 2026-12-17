@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual as same } from 'node:util'
+import { recordBattlePlan } from './battle-command-runner.mjs'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
-import { nextGameBattleKey } from './battle-game-input.mjs'
-import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
-import { recordBattleCase } from './battle-page.mjs'
 import { makeSpec, poisonCases } from './battle-poison-scenarios.mjs'
 import { poisonSources, verifyPoisonSources } from './battle-poison-sources.mjs'
-import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
-import { battleObserverScript } from './battle-trace-observer.mjs'
+import { moveIdentity } from './battle-trace-values.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', mode, ...extra] = process.argv.slice(2)
@@ -19,17 +17,6 @@ assert(mode === undefined || mode === '--capture', 'unknown poison runner option
 const selected = poisonCases(selector)
 assert(!mode || selected.length === 1, 'audio review captures one real case')
 const premises = await verifyPoisonSources(repoRoot)
-const nextKey = engine === 'game' ? nextGameBattleKey : nextReforgeBattleKey
-const semantic = ({ turn, actorId, actorSide, kind, itemId, skillId, targetId, targetSide }) => ({
-  turn,
-  actorId,
-  ...(actorSide ? { actorSide } : {}),
-  kind,
-  ...(itemId ? { itemId } : {}),
-  ...(skillId ? { skillId } : {}),
-  targetId,
-  ...(targetSide ? { targetSide } : {}),
-})
 const sources = [...poisonSources, 'scripts/e2e/battle-poison-compare.mjs']
 
 await runBrowserJourney({
@@ -42,130 +29,42 @@ await runBrowserJourney({
   journeyTimeoutMs: 420_000,
   sources: [...(await battleFoundationInputSources(repoRoot)), ...sources],
   initScripts: engine === 'game' ? [installGameBattleAdapter] : [],
-  async journey({ newPage, baseURL, out, report, until, health, capture }) {
+  async journey(browser) {
+    const { report } = browser
     Object.assign(report, { engine, lane: 'Q2', counter: 'none', selector, premises })
     report.cases = []
     const failures = []
     for (const scenario of selected) {
-      const { label, seed, commands, focus } = scenario
+      const { label, commands, focus } = scenario
       const spec = makeSpec(scenario)
       const result = { label, configured: spec, planned: commands, focus }
       report.cases.push(result)
-      const page = await newPage(label)
-      const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-      const trace = await recordBattleCase(
-        { page, out, runId: label, result },
-        failures,
-        async () => {
-          await page.addInitScript(
-            battleObserverScript({
-              engine,
-              scenarioId: spec.id,
-              runId: label,
-              random: { seed, algorithm: 'mulberry32' },
-              observeMagicOverlays: true,
-            }),
+      const trace = await recordBattlePlan(browser, failures, {
+        result,
+        runId: label,
+        commands,
+        timeoutMs: 35_000,
+        fragment: `q2-poison-${label}`,
+        probes: { observeMagicOverlays: true },
+        verifyEnd(_terminal, submitted) {
+          // Poison may end combat before the planned cleanup attacks. Every focused move must execute.
+          assert(
+            submitted <= commands.length && focus.every((index) => index < submitted),
+            `${label}: incomplete focused commands`,
           )
-          await page.goto(baseURL + (engine === 'game' ? '/?skip-intro=1' : '/q2-battle.html'))
-          await until(read, (current) => current?.ready, 'native battle readiness', 60_000)
-          if (engine === 'game') {
-            const reject = page.getByRole('button', { name: '拒绝', exact: true })
-            if (await reject.isVisible()) {
-              await reject.click()
-              report.events.push({ kind: 'bootstrap-consent', runId: label, choice: 'denied' })
-            }
-            if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-          }
-          await page.evaluate((input) => globalThis.__battleHarness.launch(input), spec)
-          const initial = await until(
-            read,
-            (current) => current?.snapshot,
-            'native fixture state',
-            60_000,
-          )
-          if (capture.enabled) {
-            report.fragment = `q2-poison-${label}`
-            report.predecessor = { kind: 'battle-fixture', setup: spec }
-            await capture.arm(page, {
-              event: 'battle-fixture-ready',
-              runId: label,
-              state: initial.snapshot,
-            })
-          }
-          let acknowledged = false
-          let active = 0
-          const started = Date.now()
-          for (;;) {
-            health()
-            const current = await read()
-            const commandIndex = Array.isArray(current.commands)
-              ? current.commands.length
-              : current.commands
-            if (current.terminal) {
-              if (capture.enabled)
-                await capture.finish(page, {
-                  event: 'battle-result',
-                  runId: label,
-                  state: current.terminal,
-                })
-              break
-            }
-            assert(!current.failure && !current.errors?.length, JSON.stringify(current))
-            if (!current.busy && current.phase === 'selectAction' && !commands[commandIndex])
-              throw new Error(
-                'Unplanned round: ' +
-                  JSON.stringify({
-                    turn: current.turn,
-                    commandIndex,
-                    phase: current.phase,
-                    selector: current.selectingPlayerId,
-                    snapshot: current.snapshot,
-                  }),
-              )
-            assert(Date.now() - started < 35_000, JSON.stringify({ commandIndex, current }))
-            // In Reforge a confirm remains readable until the settlement card advances.
-            // Keep the established driver for menus and cap repeats to the visible card transition.
-            const settlement = engine === 'reforge' && current.canConfirmSettlement
-            const clock = Date.now()
-            if (!settlement) acknowledged = false
-            const key = nextKey(current, commands[commandIndex])
-            if (key && (!settlement || !acknowledged || clock >= active)) {
-              if (settlement) {
-                acknowledged = true
-                active = clock + 300
-              }
-              await pressBattleKey(page, engine, report.actions, {
-                key,
-                context: label,
-                commandIndex,
-              })
-            }
-            await waitForBattlePaint(page)
-          }
         },
-      )
-      const actualCommands = trace.commands.map(semantic)
-      const actualActions = trace.actions.map(semantic)
-      if (trace.errors.length || trace.overflow)
-        failures.push(`${label}: trace errors ${JSON.stringify(trace.errors)}`)
-      if (!trace.terminal) failures.push(`${label}: incomplete terminal`)
-      if (
-        !actualCommands.every(
-          (command, index) =>
-            JSON.stringify(command) === JSON.stringify(semantic(commands[index] ?? {})),
-        )
-      )
+      })
+      const actualCommands = trace.commands.map(moveIdentity)
+      if (!same(actualCommands, commands.slice(0, actualCommands.length)))
         failures.push(
           `${label}: native command sequence diverged ${JSON.stringify(actualCommands)}`,
         )
+      const actualActions = trace.actions.map(moveIdentity)
       for (const index of focus) {
-        const desired = semantic(commands[index])
-        if (!actualActions.some((command) => JSON.stringify(command) === JSON.stringify(desired)))
+        const desired = commands[index]
+        if (!actualActions.some((action) => same(action, desired)))
           failures.push(`${label}: did not execute focused input ${JSON.stringify(desired)}`)
       }
-      console.log(
-        `[${engine}] ${label}: ${trace.actions.length} actions, ${trace.terminal?.result ?? 'no settlement'}`,
-      )
     }
     assert.deepEqual(failures, [])
   },
