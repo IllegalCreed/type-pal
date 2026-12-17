@@ -1,282 +1,25 @@
 import { isDeepStrictEqual as same } from 'node:util'
+import { validateRecording } from './battle-recording.mjs'
+import {
+  BattleTraceViolation,
+  canonicalSnapshot,
+  isRecord,
+  isSafeCount,
+  isText,
+  moveIdentity,
+  requireMove,
+  requireRound,
+  requireSnapshot,
+  requireValue,
+} from './battle-trace-values.mjs'
 
-const own = (value, key) => Object.hasOwn(value, key)
-const record = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  [Object.prototype, null].includes(Object.getPrototypeOf(value))
-const integer = (value, minimum = 0) => Number.isSafeInteger(value) && value >= minimum
-const text = (value) => typeof value === 'string' && value.trim().length > 0
-const casualtyEffectState = (value) => record(value) && integer(value.hp) && integer(value.attack)
+export { validateRecording }
+
+const casualtyEffectState = (value) =>
+  isRecord(value) && isSafeCount(value.hp) && isSafeCount(value.attack)
 const CASUALTY_EFFECT_SOURCE = {
   game: 'game:tickActionFollowup:friend-death-effects',
   reforge: 'reforge:completeCasualtyEffects:apply',
-}
-
-function jsonFact(value, depth = 0, ancestors = new Set()) {
-  if (value === null || ['string', 'boolean'].includes(typeof value)) return true
-  if (typeof value === 'number') return Number.isFinite(value)
-  if (depth > 24 || (!record(value) && !Array.isArray(value)) || ancestors.has(value)) return false
-  ancestors.add(value)
-  const valid = Array.isArray(value)
-    ? Object.keys(value).length === value.length &&
-      value.every((entry) => jsonFact(entry, depth + 1, ancestors))
-    : Object.values(value).every((entry) => jsonFact(entry, depth + 1, ancestors))
-  ancestors.delete(value)
-  return valid
-}
-
-class BattleTraceViolation extends Error {
-  constructor(domain, rule, path, expected, actual) {
-    super(`${rule}: ${path}`)
-    this.finding = { domain, rule, path, expected, actual }
-  }
-}
-
-function requireValue(condition, domain, rule, path, expected, actual) {
-  if (!condition) throw new BattleTraceViolation(domain, rule, path, expected, actual)
-}
-
-function statuses(value, path, domain) {
-  requireValue(record(value), domain, 'statuses-present', path, 'active status record', value)
-  for (const [name, turns] of Object.entries(value))
-    requireValue(
-      text(name) && integer(turns, 1),
-      domain,
-      'active-status',
-      path,
-      'positive turns',
-      value,
-    )
-}
-
-/** Slots are addresses inside this battle, while ids distinguish declared instances. */
-function snapshot(value, path, domain = 'integrity') {
-  requireValue(record(value), domain, 'snapshot-present', path, 'snapshot', value)
-  requireValue(
-    Array.isArray(value.players) && value.players.length >= 1 && value.players.length <= 3,
-    domain,
-    'players-present',
-    `${path}.players`,
-    'one to three participating players',
-    value.players,
-  )
-  requireValue(
-    Array.isArray(value.enemies) && value.enemies.length === 5,
-    domain,
-    'enemy-slots-present',
-    `${path}.enemies`,
-    'five slots including null vacancies',
-    value.enemies,
-  )
-  const ids = new Set()
-  for (const [side, entries] of [
-    ['players', value.players],
-    ['enemies', value.enemies],
-  ])
-    for (let slot = 0; slot < entries.length; slot++) {
-      requireValue(
-        own(entries, slot),
-        domain,
-        'dense-slots',
-        `${path}.${side}`,
-        'explicit slots',
-        entries,
-      )
-      const unit = entries[slot]
-      if (side === 'enemies' && unit === null) continue
-      const location = `${path}.${side}[${slot}]`
-      requireValue(record(unit), domain, 'unit-present', location, 'unit record', unit)
-      requireValue(
-        text(unit.id) && !ids.has(unit.id) && unit.slot === slot,
-        domain,
-        'unit-identity',
-        location,
-        'unique declared id and original slot',
-        unit,
-      )
-      ids.add(unit.id)
-      requireValue(
-        integer(unit.maxHP, 1) && integer(unit.hp) && unit.hp <= unit.maxHP,
-        domain,
-        'unit-health',
-        location,
-        '0 <= hp <= positive maxHP',
-        unit,
-      )
-      statuses(unit.statuses, `${location}.statuses`, domain)
-      if (own(unit, 'poisons'))
-        requireValue(
-          Array.isArray(unit.poisons) &&
-            unit.poisons.length <= 16 &&
-            unit.poisons.every((id, i) => integer(id, 1) && (i === 0 || id > unit.poisons[i - 1])),
-          domain,
-          'active-poisons',
-          `${location}.poisons`,
-          'sorted unique positive poison IDs',
-          unit.poisons,
-        )
-      if (side === 'players')
-        requireValue(
-          integer(unit.maxMP) &&
-            integer(unit.mp) &&
-            unit.mp <= unit.maxMP &&
-            integer(unit.level, 1) &&
-            integer(unit.exp),
-          domain,
-          'player-numbers',
-          location,
-          'MP, maxMP, positive level and experience',
-          unit,
-        )
-      else
-        requireValue(
-          text(unit.templateId) && unit.alive === unit.hp > 0,
-          domain,
-          'enemy-state',
-          location,
-          'template identity and alive flag matching health',
-          unit,
-        )
-    }
-  requireValue(
-    Array.isArray(value.inventory) && integer(value.money),
-    domain,
-    'inventory-money-present',
-    path,
-    'inventory and nonnegative money',
-    value,
-  )
-  const items = new Set()
-  for (const item of value.inventory) {
-    requireValue(
-      record(item) && text(item.itemId) && integer(item.count) && !items.has(item.itemId),
-      domain,
-      'inventory-entry',
-      `${path}.inventory`,
-      'unique itemId and nonnegative count',
-      item,
-    )
-    items.add(item.itemId)
-  }
-}
-
-function canonicalSnapshot(value) {
-  return {
-    players: value.players.map(
-      ({ id, slot, hp, maxHP, mp, maxMP, level, exp, statuses, poisons }) => ({
-        id,
-        slot,
-        hp,
-        maxHP,
-        mp,
-        maxMP,
-        level,
-        exp,
-        statuses,
-        ...(poisons?.length ? { poisons } : {}),
-      }),
-    ),
-    enemies: value.enemies.map((unit) =>
-      unit === null
-        ? null
-        : {
-            id: unit.id,
-            slot: unit.slot,
-            templateId: unit.templateId,
-            hp: unit.hp,
-            maxHP: unit.maxHP,
-            alive: unit.alive,
-            statuses: unit.statuses,
-            ...(unit.poisons?.length ? { poisons: unit.poisons } : {}),
-          },
-    ),
-    inventory: value.inventory
-      .map(({ itemId, count }) => ({ itemId, count }))
-      .sort((a, b) => a.itemId.localeCompare(b.itemId)),
-    money: value.money,
-  }
-}
-
-function semantic(event) {
-  return {
-    turn: event.turn,
-    actorId: event.actorId,
-    ...(own(event, 'actorSide') ? { actorSide: event.actorSide } : {}),
-    kind: event.kind,
-    targetId: event.targetId,
-    ...(own(event, 'targetSide') ? { targetSide: event.targetSide } : {}),
-    ...(own(event, 'itemId') ? { itemId: event.itemId } : {}),
-    ...(own(event, 'skillId') ? { skillId: event.skillId } : {}),
-  }
-}
-
-function action(value, path, domain, allowPass = false) {
-  const kind = value?.kind
-  const noTarget = kind === 'defend' || kind === 'pass'
-  const group = record(value) && own(value, 'targetSide')
-  requireValue(
-    record(value) &&
-      integer(value.turn, 1) &&
-      text(value.actorId) &&
-      (['attack', 'item', 'defend', 'cast', 'coop', 'throw'].includes(kind) ||
-        (allowPass && ['pass', 'attack-mate'].includes(kind))) &&
-      (group
-        ? !noTarget && ['player', 'enemy'].includes(value.targetSide) && value.targetId === null
-        : noTarget
-          ? value.targetId === null
-          : text(value.targetId)) &&
-      (!own(value, 'actorSide') || value.actorSide === 'enemy') &&
-      (!['item', 'throw'].includes(kind) || text(value.itemId)) &&
-      (!['cast', 'coop'].includes(kind) || text(value.skillId)),
-    domain,
-    'action-shape',
-    path,
-    'positive turn, actor, legal action and target, with itemId or skillId where required',
-    value,
-  )
-}
-
-function round(value, path, domain) {
-  requireValue(
-    record(value) && integer(value.turn, 1),
-    domain,
-    'round-shape',
-    path,
-    'positive completed turn with before and after states',
-    value,
-  )
-  snapshot(value.before, `${path}.before`, domain)
-  snapshot(value.after, `${path}.after`, domain)
-}
-
-function validAudioEvent(entry) {
-  if (!record(entry) || !text(entry.assetId)) return false
-  switch (entry.kind) {
-    case 'sfx-request':
-      return integer(entry.cueId)
-    case 'sfx-decoded':
-      return (
-        integer(entry.bufferId) &&
-        text(entry.path) &&
-        integer(entry.channels, 1) &&
-        integer(entry.sampleRate, 1) &&
-        integer(entry.frames, 1) &&
-        Number.isFinite(entry.peak) &&
-        entry.peak >= 0
-      )
-    case 'sfx-start':
-      return (
-        integer(entry.cueId) &&
-        integer(entry.bufferId) &&
-        text(entry.contextState) &&
-        Number.isFinite(entry.audioTimeSeconds) &&
-        entry.audioTimeSeconds >= 0
-      )
-    default:
-      return false
-  }
 }
 
 const roundState = ({ turn, before, after }) => ({
@@ -293,9 +36,9 @@ function equalBusiness(actual, expected, rule, path) {
 export function projectBattleBusinessTrace(trace) {
   return {
     start: canonicalSnapshot(trace.start.state),
-    commands: trace.commands.map(semantic),
+    commands: trace.commands.map(moveIdentity),
     actions: trace.actions.map((event) => ({
-      ...semantic(event),
+      ...moveIdentity(event),
       before: canonicalSnapshot(event.before),
       after: canonicalSnapshot(event.after),
     })),
@@ -316,79 +59,12 @@ export const BATTLE_FOUNDATION_LIMITS = Object.freeze([
   'world-encounter-and-save-lifecycle',
 ])
 
-function validateScenario(scenario) {
-  requireValue(
-    record(scenario) && text(scenario.id) && record(scenario.expected),
-    'oracle',
-    'scenario-present',
-    'scenario',
-    'scenario id and independent expected values',
-    scenario,
-  )
-  const expected = scenario.expected
-  requireValue(
-    record(scenario.random) &&
-      text(scenario.random.algorithm) &&
-      integer(scenario.random.seed) &&
-      scenario.random.seed <= 0xffffffff,
-    'oracle',
-    'expected-random',
-    'scenario.random',
-    'algorithm and uint32 seed',
-    scenario.random,
-  )
-  snapshot(expected.start, 'expected.start', 'oracle')
-  requireValue(
-    Array.isArray(expected.commands) &&
-      Array.isArray(expected.actions) &&
-      expected.actions.length > 0,
-    'oracle',
-    'expected-sequence',
-    'expected',
-    'command and nonempty action lists',
-    expected,
-  )
-  for (const [i, entry] of expected.commands.entries())
-    action(entry, `expected.commands[${i}]`, 'oracle')
-  const rounds = expected.rounds
-  if (rounds !== undefined)
-    requireValue(
-      Array.isArray(rounds),
-      'oracle',
-      'expected-rounds',
-      'expected.rounds',
-      'list',
-      rounds,
-    )
-  const effects = expected.casualtyEffects === undefined ? [] : expected.casualtyEffects
-  requireValue(
-    Array.isArray(effects) &&
-      effects.every(
-        (effect, index) =>
-          integer(effect?.afterActionIndex) &&
-          (index === 0 || effects[index - 1].afterActionIndex < effect.afterActionIndex) &&
-          expected.actions[effect.afterActionIndex + 1] &&
-          Array.isArray(expected.casualtyDialogue) &&
-          expected.casualtyDialogue.some(
-            (dialogue) =>
-              dialogue?.actionIndex === effect.afterActionIndex &&
-              dialogue.nextActionIndex === effect.afterActionIndex + 1,
-          ) &&
-          text(effect.targetId) &&
-          casualtyEffectState(effect.before) &&
-          casualtyEffectState(effect.after),
-      ),
-    'oracle',
-    'expected-casualty-effects',
-    'expected.casualtyEffects',
-    'ordered script effects for a declared action, dialogue and next native action',
-    effects,
-  )
+function checkExpectedTransitions(expected, rounds, effects) {
   let roundIndex = 0
   for (const [i, entry] of expected.actions.entries()) {
-    action(entry, `expected.actions[${i}]`, 'oracle', true)
-    snapshot(entry.before, `expected.actions[${i}].before`, 'oracle')
-    snapshot(entry.after, `expected.actions[${i}].after`, 'oracle')
+    requireMove(entry, `expected.actions[${i}]`, 'oracle', 'execution')
+    requireSnapshot(entry.before, `expected.actions[${i}].before`, 'oracle')
+    requireSnapshot(entry.after, `expected.actions[${i}].after`, 'oracle')
     const previous = expected.actions[i - 1]
     let preceding = previous?.after ?? expected.start
     const effect = effects.find(({ afterActionIndex }) => afterActionIndex === i - 1)
@@ -412,7 +88,7 @@ function validateScenario(scenario) {
     if (rounds !== undefined && previous && entry.turn !== previous.turn) {
       const completed = rounds[roundIndex]
       const path = `expected.rounds[${roundIndex++}]`
-      round(completed, path, 'oracle')
+      requireRound(completed, path, 'oracle')
       requireValue(
         completed.turn === previous.turn &&
           entry.turn === completed.turn + 1 &&
@@ -443,9 +119,80 @@ function validateScenario(scenario) {
       roundIndex,
       rounds.length,
     )
+}
+
+function validateScenario(scenario) {
   requireValue(
-    record(expected.terminal) &&
-      text(expected.terminal.result) &&
+    isRecord(scenario) && isText(scenario.id) && isRecord(scenario.expected),
+    'oracle',
+    'scenario-present',
+    'scenario',
+    'scenario id and independent expected values',
+    scenario,
+  )
+  const expected = scenario.expected
+  requireValue(
+    isRecord(scenario.random) &&
+      isText(scenario.random.algorithm) &&
+      isSafeCount(scenario.random.seed) &&
+      scenario.random.seed <= 0xffffffff,
+    'oracle',
+    'expected-random',
+    'scenario.random',
+    'algorithm and uint32 seed',
+    scenario.random,
+  )
+  requireSnapshot(expected.start, 'expected.start', 'oracle')
+  requireValue(
+    Array.isArray(expected.commands) &&
+      Array.isArray(expected.actions) &&
+      expected.actions.length > 0,
+    'oracle',
+    'expected-sequence',
+    'expected',
+    'command and nonempty action lists',
+    expected,
+  )
+  for (const [i, entry] of expected.commands.entries())
+    requireMove(entry, `expected.commands[${i}]`, 'oracle', 'command')
+  const rounds = expected.rounds
+  if (rounds !== undefined)
+    requireValue(
+      Array.isArray(rounds),
+      'oracle',
+      'expected-rounds',
+      'expected.rounds',
+      'list',
+      rounds,
+    )
+  const effects = expected.casualtyEffects === undefined ? [] : expected.casualtyEffects
+  requireValue(
+    Array.isArray(effects) &&
+      effects.every(
+        (effect, index) =>
+          isSafeCount(effect?.afterActionIndex) &&
+          (index === 0 || effects[index - 1].afterActionIndex < effect.afterActionIndex) &&
+          expected.actions[effect.afterActionIndex + 1] &&
+          Array.isArray(expected.casualtyDialogue) &&
+          expected.casualtyDialogue.some(
+            (dialogue) =>
+              dialogue?.actionIndex === effect.afterActionIndex &&
+              dialogue.nextActionIndex === effect.afterActionIndex + 1,
+          ) &&
+          isText(effect.targetId) &&
+          casualtyEffectState(effect.before) &&
+          casualtyEffectState(effect.after),
+      ),
+    'oracle',
+    'expected-casualty-effects',
+    'expected.casualtyEffects',
+    'ordered script effects for a declared action, dialogue and next native action',
+    effects,
+  )
+  checkExpectedTransitions(expected, rounds, effects)
+  requireValue(
+    isRecord(expected.terminal) &&
+      isText(expected.terminal.result) &&
       expected.terminal.settlementCount === 1,
     'oracle',
     'expected-terminal',
@@ -453,7 +200,7 @@ function validateScenario(scenario) {
     'terminal result and exactly one settlement',
     expected.terminal,
   )
-  snapshot(expected.terminal.after, 'expected.terminal.after', 'oracle')
+  requireSnapshot(expected.terminal.after, 'expected.terminal.after', 'oracle')
   return { expected, cancellations: cancellationPlan(expected) }
 }
 
@@ -473,15 +220,15 @@ const CANCEL_SOURCE = {
 function cancellationPlan({ commands, actions }) {
   const plan = []
   for (const [index, command] of commands.entries()) {
-    if (!own(command, 'cancelTargetId')) continue
-    const before = actions.find((entry) => same(semantic(entry), semantic(command)))?.before
+    if (!Object.hasOwn(command, 'cancelTargetId')) continue
+    const before = actions.find((entry) => same(moveIdentity(entry), moveIdentity(command)))?.before
     const side = ['players', 'enemies'].find(
       (name) =>
         before?.[name].some((unit) => unit?.id === command.targetId) &&
         before[name].some((unit) => unit?.id === command.cancelTargetId),
     )
     requireValue(
-      command.kind === 'cast' && text(command.cancelTargetId) && side,
+      command.kind === 'cast' && isText(command.cancelTargetId) && side,
       'oracle',
       'expected-cancel-target',
       `expected.commands[${index}].cancelTargetId`,
@@ -493,340 +240,7 @@ function cancellationPlan({ commands, actions }) {
   return plan
 }
 
-function isScriptedEnemyPass(engine, entry) {
-  const enemy = entry.before.enemies.find((unit) => unit?.id === entry.actorId)
-  const { native } = entry
-  if (
-    entry.actorSide !== 'enemy' ||
-    entry.kind !== 'pass' ||
-    native?.inaction !== 'scripted-pass' ||
-    !enemy?.alive ||
-    enemy.statuses.sleep > 0 ||
-    enemy.statuses.paralyzed > 0 ||
-    enemy.statuses.confused > 0 ||
-    !entry.before.players.some(({ hp }) => hp > 0) ||
-    !same(canonicalSnapshot(entry.before), canonicalSnapshot(entry.after))
-  )
-    return false
-  if (engine === 'game')
-    return (
-      !enemy.statuses.silence &&
-      native.scriptedPass?.magic === 0xffff &&
-      native.command?.type === 'pass' &&
-      entry.before.players.some(({ slot, hp }) => slot === native.command.target && hp > 0)
-    )
-  return (
-    native.scriptedPass?.fallback?.action?.kind === 'pass' &&
-    native.scriptedPass.fallback.chancePercent === 100 &&
-    native.lastAction?.kind === 'pass' &&
-    native.lastAction.side === 'enemy' &&
-    native.lastAction.idx === enemy.slot
-  )
-}
-
-/** Validate trace provenance and shape before a scenario-specific business oracle. */
-export function validateRecording(trace, scenario) {
-  requireValue(
-    record(trace) &&
-      trace.schemaVersion === 1 &&
-      trace.kind === 'battle-foundation-trace' &&
-      ['game', 'reforge'].includes(trace.engine) &&
-      text(trace.runId) &&
-      trace.scenarioId === scenario.id,
-    'integrity',
-    'trace-identity',
-    'trace',
-    'versioned battle run matching scenario',
-    trace,
-  )
-  requireValue(
-    record(trace.random) &&
-      text(trace.random.algorithm) &&
-      integer(trace.random.seed) &&
-      trace.random.seed <= 0xffffffff,
-    'integrity',
-    'random-configuration',
-    'random',
-    'algorithm and uint32 seed',
-    trace.random,
-  )
-  requireValue(
-    same(trace.random, scenario.random),
-    'business',
-    'random-input',
-    'random',
-    scenario.random,
-    trace.random,
-  )
-  requireValue(
-    Array.isArray(trace.errors) && trace.errors.length === 0 && trace.overflow === false,
-    'integrity',
-    'collector-integrity',
-    'trace',
-    'no collector error or overflow',
-    { errors: trace.errors, overflow: trace.overflow },
-  )
-  requireValue(
-    record(trace.start) && record(trace.terminal),
-    'integrity',
-    'start-terminal-present',
-    'trace',
-    'start and terminal receipts',
-    { start: trace.start, terminal: trace.terminal },
-  )
-  requireValue(
-    trace.start.kind === 'battle-start',
-    'integrity',
-    'start-kind',
-    'start.kind',
-    'battle-start',
-    trace.start.kind,
-  )
-  snapshot(trace.start.state, 'start.state')
-  snapshot(trace.terminal.after, 'terminal.after')
-  const traceLists = ['commands', 'actions', 'randomDraws', 'presentations']
-  if (own(trace, 'rounds')) traceLists.push('rounds')
-  if (own(trace, 'audioEvents')) traceLists.push('audioEvents')
-  for (const key of traceLists)
-    requireValue(
-      Array.isArray(trace[key]) && trace[key].length <= 16000,
-      'integrity',
-      'trace-list',
-      key,
-      'bounded evidence list',
-      trace[key],
-    )
-  requireValue(
-    trace.randomDraws.length > 0,
-    'integrity',
-    'random-evidence-present',
-    'randomDraws',
-    'actual random calls',
-    trace.randomDraws,
-  )
-  for (const [i, entry] of trace.commands.entries()) action(entry, `commands[${i}]`, 'integrity')
-  for (const [i, entry] of trace.actions.entries()) {
-    action(entry, `actions[${i}]`, 'integrity', true)
-    snapshot(entry.before, `actions[${i}].before`)
-    snapshot(entry.after, `actions[${i}].after`)
-    if (entry.native?.inaction === 'scripted-pass')
-      requireValue(
-        isScriptedEnemyPass(trace.engine, entry),
-        'integrity',
-        'scripted-enemy-pass-producer',
-        `actions[${i}]`,
-        'unchanged battle state and a live enemy using a native skip instruction',
-        entry,
-      )
-  }
-  const rounds = trace.rounds ?? []
-  for (const [i, entry] of rounds.entries()) {
-    const path = `rounds[${i}]`
-    round(entry, path, 'integrity')
-    if (own(entry, 'clockMs'))
-      requireValue(
-        Number.isFinite(entry.clockMs) && entry.clockMs >= 0,
-        'integrity',
-        'round-clock',
-        `${path}.clockMs`,
-        'nonnegative native render-clock time',
-        entry.clockMs,
-      )
-    requireValue(
-      record(entry.native) &&
-        Array.isArray(entry.native.poisonsBefore) &&
-        Array.isArray(entry.native.poisonsAfter),
-      'integrity',
-      'round-native-poisons',
-      `${path}.native`,
-      'native before and after poison slots',
-      entry.native,
-    )
-  }
-  for (const [i, entry] of trace.randomDraws.entries())
-    requireValue(
-      record(entry) &&
-        entry.kind === 'random-draw' &&
-        entry.index === i &&
-        Number.isFinite(entry.value) &&
-        entry.value >= 0 &&
-        entry.value < 1 &&
-        (['spell-damage-variance', 'status-resistance', 'poison-resistance'].includes(entry.purpose)
-          ? record(entry.target) &&
-            !own(entry, 'queue') &&
-            integer(entry.target.turn, 1) &&
-            entry.target.side === 'enemy' &&
-            integer(entry.target.slot) &&
-            entry.target.slot < 5
-          : !own(entry, 'target')),
-      'integrity',
-      'random-draw',
-      `randomDraws[${i}]`,
-      'random draw with contiguous index and value in [0,1)',
-      entry,
-    )
-  for (const [i, entry] of trace.presentations.entries())
-    requireValue(
-      record(entry) && text(entry.kind),
-      'integrity',
-      'presentation-shape',
-      `presentations[${i}]`,
-      'classified fact receipt',
-      entry,
-    )
-  const audioEvents = trace.audioEvents ?? []
-  for (const [i, entry] of audioEvents.entries())
-    requireValue(
-      validAudioEvent(entry),
-      'integrity',
-      'audio-event',
-      `audioEvents[${i}]`,
-      'native sound request, decoded buffer, or AudioBufferSourceNode start',
-      entry,
-    )
-  const resources = trace.resources
-  requireValue(
-    Array.isArray(resources) && resources.length <= 4096,
-    'integrity',
-    'resource-list',
-    'resources',
-    'bounded shared-recorder resource list',
-    resources,
-  )
-  for (const [i, entry] of resources.entries()) {
-    const count = entry?.width * entry?.height
-    requireValue(
-      record(entry) &&
-        entry.kind === 'sprite-frame' &&
-        integer(entry.width, 1) &&
-        integer(entry.height, 1) &&
-        integer(count, 1) &&
-        Array.isArray(entry.pixels) &&
-        Array.isArray(entry.opaque) &&
-        entry.pixels.length === count &&
-        entry.opaque.length === count &&
-        [...entry.pixels, ...entry.opaque].every((byte) => integer(byte) && byte <= 255),
-      'integrity',
-      'resource-frame',
-      `resources[${i}]`,
-      'complete decoded frame bytes',
-      entry,
-    )
-  }
-  for (const [name, entries] of [
-    ['start', [trace.start]],
-    ['terminal', [trace.terminal]],
-    ['commands', trace.commands],
-    ['actions', trace.actions],
-    ['rounds', rounds],
-    ['randomDraws', trace.randomDraws],
-    ['presentations', trace.presentations],
-    ['audioEvents', audioEvents],
-    ['resources', resources],
-  ])
-    for (const [i, entry] of entries.entries())
-      requireValue(
-        entry.seq === i && (i === 0 || entry.order > entries[i - 1].order),
-        'integrity',
-        'list-sequence',
-        `${name}[${i}]`,
-        'contiguous sequence and increasing evidence order',
-        entry,
-      )
-  requireValue(
-    text(trace.terminal.result) && integer(trace.terminal.settlementCount),
-    'integrity',
-    'terminal-shape',
-    'terminal',
-    'result and settlement count',
-    trace.terminal,
-  )
-  const all = [
-    trace.start,
-    ...trace.commands,
-    ...trace.actions,
-    ...rounds,
-    ...trace.randomDraws,
-    ...trace.presentations,
-    ...audioEvents,
-    ...resources,
-    trace.terminal,
-  ].sort((a, b) => a.order - b.order)
-  const resourceSet = new Set(resources)
-  for (const [i, entry] of all.entries())
-    requireValue(
-      record(entry) &&
-        entry.order === i &&
-        Number.isFinite(entry.atMs) &&
-        entry.atMs >= 0 &&
-        entry.engine === trace.engine &&
-        entry.scenarioId === trace.scenarioId &&
-        entry.runId === trace.runId &&
-        (resourceSet.has(entry) || text(entry.source)) &&
-        (i === 0 || entry.atMs >= all[i - 1].atMs),
-      'integrity',
-      'evidence-order',
-      `events[${i}]`,
-      'complete monotonically timed global order and source',
-      entry,
-    )
-  for (const [i, entry] of all.entries())
-    requireValue(
-      jsonFact(entry),
-      'integrity',
-      'serializable-fact',
-      `events[${i}]`,
-      'detached finite JSON facts',
-      entry,
-    )
-  requireValue(
-    trace.terminal.order === all.length - 1 &&
-      [...trace.commands, ...trace.actions, ...rounds, ...trace.presentations].every(
-        (entry) => entry.order > trace.start.order,
-      ) &&
-      audioEvents.every((entry) => entry.kind === 'sfx-decoded' || entry.order > trace.start.order),
-    'integrity',
-    'sealed-boundary',
-    'trace',
-    'actions after start, terminal last',
-    trace.terminal,
-  )
-}
-
-function assertBusinessConformance(trace, expected, planned) {
-  const actual = projectBattleBusinessTrace(trace)
-  equalBusiness(actual.start, canonicalSnapshot(expected.start), 'initial-state', 'start')
-  equalBusiness(actual.commands.length, expected.commands.length, 'command-count', 'commands')
-  for (const [i, entry] of actual.commands.entries())
-    equalBusiness(entry, semantic(expected.commands[i]), 'command-semantic', `commands[${i}]`)
-  equalBusiness(actual.actions.length, expected.actions.length, 'action-count', 'actions')
-  for (const [i, entry] of actual.actions.entries()) {
-    equalBusiness(
-      semantic(entry),
-      semantic(expected.actions[i]),
-      'action-semantic',
-      `actions[${i}]`,
-    )
-    equalBusiness(
-      entry.before,
-      canonicalSnapshot(expected.actions[i].before),
-      'action-before',
-      `actions[${i}].before`,
-    )
-    equalBusiness(
-      entry.after,
-      canonicalSnapshot(expected.actions[i].after),
-      'action-after',
-      `actions[${i}].after`,
-    )
-    if (expected.actions[i].guard)
-      equalBusiness(
-        trace.actions[i].guard,
-        expected.actions[i].guard,
-        'guard-state',
-        `actions[${i}]`,
-      )
-  }
+function checkCasualtyEffects(trace, expected) {
   const effects = trace.presentations.filter(({ kind }) => kind === 'battle-casualty-effect')
   const expectedEffects = expected.casualtyEffects ?? []
   equalBusiness(effects.length, expectedEffects.length, 'casualty-effect-count', 'presentations')
@@ -838,7 +252,7 @@ function assertBusinessConformance(trace, expected, planned) {
     const payload = effect.payload
     requireValue(
       effect.source === CASUALTY_EFFECT_SOURCE[trace.engine] &&
-        record(payload) &&
+        isRecord(payload) &&
         casualtyEffectState(payload.before) &&
         casualtyEffectState(payload.after),
       'integrity',
@@ -862,147 +276,155 @@ function assertBusinessConformance(trace, expected, planned) {
       path,
     )
   }
-  if (expected.rounds !== undefined) {
-    const rounds = trace.rounds ?? []
-    equalBusiness(rounds.length, expected.rounds.length, 'round-count', 'rounds')
-    for (const [i, entry] of rounds.entries()) {
-      const path = `rounds[${i}]`
-      const wanted = roundState(expected.rounds[i])
-      const observed = roundState(entry)
-      equalBusiness(observed.turn, wanted.turn, 'round-turn', `${path}.turn`)
-      equalBusiness(observed.before, wanted.before, 'round-before', `${path}.before`)
-      equalBusiness(observed.after, wanted.after, 'round-after', `${path}.after`)
-      const prior = trace.actions.findLast(({ turn }) => turn === entry.turn)
-      const next = trace.actions.find(({ turn }) => turn === entry.turn + 1)
-      requireValue(
-        prior?.order < entry.order &&
-          entry.order < next?.order &&
-          trace.commands.every(({ turn, order }) => turn !== entry.turn + 1 || order > entry.order),
-        'integrity',
-        'round-order',
-        path,
-        'round end between the previous turn action and next turn input or action',
-        entry.order,
-      )
-    }
+}
+
+function checkRoundBoundaries(trace, expected) {
+  if (expected.rounds === undefined) return
+  const rounds = trace.rounds ?? []
+  equalBusiness(rounds.length, expected.rounds.length, 'round-count', 'rounds')
+  for (const [i, entry] of rounds.entries()) {
+    const path = `rounds[${i}]`
+    const wanted = roundState(expected.rounds[i])
+    const observed = roundState(entry)
+    equalBusiness(observed.turn, wanted.turn, 'round-turn', `${path}.turn`)
+    equalBusiness(observed.before, wanted.before, 'round-before', `${path}.before`)
+    equalBusiness(observed.after, wanted.after, 'round-after', `${path}.after`)
+    const prior = trace.actions.findLast(({ turn }) => turn === entry.turn)
+    const next = trace.actions.find(({ turn }) => turn === entry.turn + 1)
+    requireValue(
+      prior?.order < entry.order &&
+        entry.order < next?.order &&
+        trace.commands.every(({ turn, order }) => turn !== entry.turn + 1 || order > entry.order),
+      'integrity',
+      'round-order',
+      path,
+      'round end between the previous turn action and next turn input or action',
+      entry.order,
+    )
   }
-  equalBusiness(
-    actual.terminal,
-    {
-      result: expected.terminal.result,
-      settlementCount: expected.terminal.settlementCount,
-      after: canonicalSnapshot(expected.terminal.after),
-    },
-    'terminal-state',
-    'terminal',
+}
+
+function checkEnemyAction(entry, i) {
+  const enemy = entry.before.enemies.find((enemy) => enemy?.id === entry.actorId)
+  requireValue(
+    enemy?.alive &&
+      (entry.kind !== 'pass' ||
+        (entry.native?.inaction === 'incapacitated' &&
+          (enemy.statuses.sleep > 0 || enemy.statuses.paralyzed > 0)) ||
+        // validateRecording already proved the native skip and its unchanged snapshots.
+        entry.native?.inaction === 'scripted-pass'),
+    'integrity',
+    'enemy-action-producer',
+    `actions[${i}]`,
+    'one living enemy acting autonomously',
+    entry,
   )
+}
+
+function checkSkippedAction(trace, entry, i) {
+  const actor = entry.before.players.find(({ id }) => id === entry.actorId)
+  const incapacitated =
+    entry.native?.inaction === 'incapacitated' &&
+    (actor?.statuses.sleep > 0 || actor?.statuses.paralyzed > 0)
+  const sharedAction =
+    entry.native?.inaction === 'cooperative-action' &&
+    trace.actions
+      .slice(0, i)
+      .some(
+        ({ turn, kind, actorId }) =>
+          turn === entry.turn && kind === 'coop' && actorId !== entry.actorId,
+      )
+  requireValue(
+    actor?.hp > 0 &&
+      (incapacitated || sharedAction) &&
+      !trace.commands.some(({ actorId, turn }) => actorId === entry.actorId && turn === entry.turn),
+    'integrity',
+    sharedAction ? 'cooperative-action-producer' : 'incapacitated-action-producer',
+    `actions[${i}]`,
+    'native inaction of a living incapacitated player or a participant in a completed co-op',
+    entry,
+  )
+}
+
+function checkCleansedAttack(trace, entry, i, expectedAction) {
+  const actor = ({ players }) => players.find(({ id }) => id === entry.actorId)
+  const priorRound = (trace.rounds ?? []).find(({ turn }) => turn === entry.turn - 1)
+  const cleanse = trace.actions
+    .slice(0, i)
+    .find(
+      (action) =>
+        action.turn === entry.turn &&
+        action.kind === 'item' &&
+        action.itemId === '65' &&
+        action.actorId !== entry.actorId &&
+        action.targetId === entry.actorId &&
+        actor(action.before)?.statuses.sleep > 0 &&
+        !(actor(action.after)?.statuses.sleep > 0),
+    )
+  const actorSlot = actor(expectedAction.before)?.slot
+  const nativeAttack =
+    trace.engine === 'game'
+      ? entry.native?.actor?.isEnemy === false &&
+        entry.native.actor.idx === actorSlot &&
+        entry.native.actor.dex === 0 &&
+        entry.native.command?.type === 'attack'
+      : entry.native?.lastAction?.side === 'player' &&
+        entry.native.lastAction.idx === actorSlot &&
+        entry.native.lastAction.kind === 'attack'
+  requireValue(
+    entry.kind === 'attack' &&
+      actorSlot !== undefined &&
+      nativeAttack &&
+      priorRound &&
+      actor(priorRound.after)?.statuses.sleep > 0 &&
+      cleanse &&
+      priorRound.order < cleanse.order &&
+      !trace.commands.some(({ actorId, turn }) => actorId === entry.actorId && turn === entry.turn),
+    'integrity',
+    'cleansed-attack-producer',
+    `actions[${i}]`,
+    'native attack queued while asleep, resolved after another actor used Lingxin Talisman',
+    entry,
+  )
+}
+
+function matchesCooperativeFallback(engine, command, entry) {
+  return (
+    command.kind === 'coop' &&
+    entry.kind === 'attack' &&
+    command.turn === entry.turn &&
+    command.actorId === entry.actorId &&
+    command.targetId === entry.targetId &&
+    (engine === 'game'
+      ? entry.native?.coopFallback === true &&
+        String(entry.native.command?.actionId) === command.skillId
+      : entry.native?.lastAction?.kind === 'attack') &&
+    entry.before.players.some(({ id, statuses }) => id !== entry.actorId && statuses.sleep > 0)
+  )
+}
+
+function checkSubmissions(trace, expectedActions) {
   const submitted = new Set()
   for (const [i, entry] of trace.actions.entries()) {
     if (entry.actorSide === 'enemy') {
-      const enemy = entry.before.enemies.find((enemy) => enemy?.id === entry.actorId)
-      requireValue(
-        enemy?.alive &&
-          (entry.kind !== 'pass' ||
-            (entry.native?.inaction === 'incapacitated' &&
-              (enemy.statuses.sleep > 0 || enemy.statuses.paralyzed > 0)) ||
-            isScriptedEnemyPass(trace.engine, entry)),
-        'integrity',
-        'enemy-action-producer',
-        `actions[${i}]`,
-        'one living enemy acting autonomously',
-        entry,
-      )
+      checkEnemyAction(entry, i)
       continue
     }
     if (entry.kind === 'pass') {
-      const actor = entry.before.players.find(({ id }) => id === entry.actorId)
-      const incapacitated =
-        entry.native?.inaction === 'incapacitated' &&
-        (actor?.statuses.sleep > 0 || actor?.statuses.paralyzed > 0)
-      const sharedAction =
-        entry.native?.inaction === 'cooperative-action' &&
-        trace.actions
-          .slice(0, i)
-          .some(
-            ({ turn, kind, actorId }) =>
-              turn === entry.turn && kind === 'coop' && actorId !== entry.actorId,
-          )
-      requireValue(
-        actor?.hp > 0 &&
-          (incapacitated || sharedAction) &&
-          !trace.commands.some(
-            ({ actorId, turn }) => actorId === entry.actorId && turn === entry.turn,
-          ),
-        'integrity',
-        sharedAction ? 'cooperative-action-producer' : 'incapacitated-action-producer',
-        `actions[${i}]`,
-        'native inaction of a living incapacitated player or a participant in a completed co-op',
-        entry,
-      )
+      checkSkippedAction(trace, entry, i)
       continue
     }
-    if (expected.actions[i]?.autoAttackAfterCleanse === true) {
-      const actor = ({ players }) => players.find(({ id }) => id === entry.actorId)
-      const priorRound = (trace.rounds ?? []).find(({ turn }) => turn === entry.turn - 1)
-      const cleanse = trace.actions
-        .slice(0, i)
-        .find(
-          (action) =>
-            action.turn === entry.turn &&
-            action.kind === 'item' &&
-            action.itemId === '65' &&
-            action.actorId !== entry.actorId &&
-            action.targetId === entry.actorId &&
-            actor(action.before)?.statuses.sleep > 0 &&
-            !(actor(action.after)?.statuses.sleep > 0),
-        )
-      const actorSlot = actor(expected.actions[i].before)?.slot
-      const nativeAttack =
-        trace.engine === 'game'
-          ? entry.native?.actor?.isEnemy === false &&
-            entry.native.actor.idx === actorSlot &&
-            entry.native.actor.dex === 0 &&
-            entry.native.command?.type === 'attack'
-          : entry.native?.lastAction?.side === 'player' &&
-            entry.native.lastAction.idx === actorSlot &&
-            entry.native.lastAction.kind === 'attack'
-      requireValue(
-        entry.kind === 'attack' &&
-          actorSlot !== undefined &&
-          nativeAttack &&
-          priorRound &&
-          actor(priorRound.after)?.statuses.sleep > 0 &&
-          cleanse &&
-          priorRound.order < cleanse.order &&
-          !trace.commands.some(
-            ({ actorId, turn }) => actorId === entry.actorId && turn === entry.turn,
-          ),
-        'integrity',
-        'cleansed-attack-producer',
-        `actions[${i}]`,
-        'native attack queued while asleep, resolved after another actor used Lingxin Talisman',
-        entry,
-      )
+    if (expectedActions[i].autoAttackAfterCleanse === true) {
+      checkCleansedAttack(trace, entry, i, expectedActions[i])
       continue
     }
     const index = trace.commands.findIndex(
       (command, commandIndex) =>
         !submitted.has(commandIndex) &&
         command.order < entry.order &&
-        (same(semantic(command), semantic(entry)) ||
-          (expected.actions[i]?.cooperativeFallback === true &&
-            command.kind === 'coop' &&
-            entry.kind === 'attack' &&
-            command.turn === entry.turn &&
-            command.actorId === entry.actorId &&
-            command.targetId === entry.targetId &&
-            (trace.engine === 'game'
-              ? entry.native?.coopFallback === true &&
-                String(entry.native.command?.actionId) === command.skillId
-              : entry.native?.lastAction?.kind === 'attack') &&
-            entry.before.players.some(
-              ({ id, statuses }) => id !== entry.actorId && statuses.sleep > 0,
-            ))),
+        (same(moveIdentity(command), moveIdentity(entry)) ||
+          (expectedActions[i].cooperativeFallback === true &&
+            matchesCooperativeFallback(trace.engine, command, entry))),
     )
     requireValue(
       index >= 0,
@@ -1014,7 +436,9 @@ function assertBusinessConformance(trace, expected, planned) {
     )
     submitted.add(index)
   }
+}
 
+function checkCancellations(trace, planned) {
   const cancelled = trace.presentations.filter(({ kind }) => kind === 'target-cancel')
   equalBusiness(cancelled.length, planned.length, 'target-cancel-count', 'presentations')
   for (const [i, { command, index, side, before }] of planned.entries()) {
@@ -1043,7 +467,7 @@ function assertBusinessConformance(trace, expected, planned) {
       source,
       event.source,
     )
-    snapshot(state, path)
+    requireSnapshot(state, path)
     equalBusiness(canonicalSnapshot(state), canonicalSnapshot(before), 'target-cancel-state', path)
     requireValue(
       event.order < trace.commands[index].order &&
@@ -1055,6 +479,56 @@ function assertBusinessConformance(trace, expected, planned) {
       event.order,
     )
   }
+}
+
+function assertBusinessConformance(trace, expected, planned) {
+  const actual = projectBattleBusinessTrace(trace)
+  equalBusiness(actual.start, canonicalSnapshot(expected.start), 'initial-state', 'start')
+  equalBusiness(actual.commands.length, expected.commands.length, 'command-count', 'commands')
+  for (const [i, entry] of actual.commands.entries())
+    equalBusiness(entry, moveIdentity(expected.commands[i]), 'command-semantic', `commands[${i}]`)
+  equalBusiness(actual.actions.length, expected.actions.length, 'action-count', 'actions')
+  for (const [i, entry] of actual.actions.entries()) {
+    equalBusiness(
+      moveIdentity(entry),
+      moveIdentity(expected.actions[i]),
+      'action-semantic',
+      `actions[${i}]`,
+    )
+    equalBusiness(
+      entry.before,
+      canonicalSnapshot(expected.actions[i].before),
+      'action-before',
+      `actions[${i}].before`,
+    )
+    equalBusiness(
+      entry.after,
+      canonicalSnapshot(expected.actions[i].after),
+      'action-after',
+      `actions[${i}].after`,
+    )
+    if (expected.actions[i].guard)
+      equalBusiness(
+        trace.actions[i].guard,
+        expected.actions[i].guard,
+        'guard-state',
+        `actions[${i}]`,
+      )
+  }
+  checkCasualtyEffects(trace, expected)
+  checkRoundBoundaries(trace, expected)
+  equalBusiness(
+    actual.terminal,
+    {
+      result: expected.terminal.result,
+      settlementCount: expected.terminal.settlementCount,
+      after: canonicalSnapshot(expected.terminal.after),
+    },
+    'terminal-state',
+    'terminal',
+  )
+  checkSubmissions(trace, expected.actions)
+  checkCancellations(trace, planned)
 }
 
 /** Validate actual facts and a complete independent oracle; missing fields never become zeros. */

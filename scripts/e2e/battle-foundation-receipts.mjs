@@ -13,6 +13,8 @@ export const battleJudges = Object.freeze([
   'scripts/e2e/battle-enemy-cast-presentation.mjs',
   'scripts/e2e/battle-random-instrumentation.mjs',
   'scripts/e2e/battle-rules.mjs',
+  'scripts/e2e/battle-recording.mjs',
+  'scripts/e2e/battle-trace-values.mjs',
   'scripts/e2e/battle-trace-contract.mjs',
   'scripts/e2e/battle-trace-observer.mjs',
 ])
