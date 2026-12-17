@@ -37,9 +37,15 @@ test('an otherwise complete envoy walk fails if a submitted frame misses its loc
   }))
   const clocks = [0, 83.3, 100.1, 133.3, 166.6, 200, 300.1, 400]
   const trace = {
-    worldRenders: clocks.map((now) => ({ scene: 's007', atMs: now + 1, causalFrame: { now } })),
+    worldRenders: clocks.map((now, index) => ({
+      scene: 's007',
+      atMs: now + 1,
+      causalFrame: { now },
+      order: index * 4 + 2,
+      tick: Math.floor(now / 100),
+    })),
   }
-  const check = (sequence) =>
+  const check = (sequence, steps) =>
     verifyEnvoyWaitFrames(
       {
         worlds,
@@ -48,8 +54,10 @@ test('an otherwise complete envoy walk fails if a submitted frame misses its loc
       trace,
       { clock: { now: 0 }, atMs: 0 },
       500,
+      steps,
     )
-  const good = check([0, 0, 1, 1, 1, 2, 3, 4])
+  const onTime = [0, 0, 1, 1, 1, 2, 3, 4]
+  const good = check(onTime)
   assert.equal(good.issue, null)
   assert.deepEqual(
     good.draws.map((d) => d.clock),
@@ -57,8 +65,27 @@ test('an otherwise complete envoy walk fails if a submitted frame misses its loc
   )
   // Both sequences eventually reach the exact same footpoints and sprite frames.
   const late = check([0, 0, 0, 0, 1, 2, 3, 4])
+  assert(late.issue, 'the first late pair must be flagged')
   assert.equal(late.issue.beat, 1)
   assert.equal(late.issue.clock, 133.3)
+
+  // The Reforge caller also has the native movement events. A correct-looking
+  // pair submitted before its own movement or on a different tick cannot qualify.
+  const steps = [
+    { order: 9, tick: 1 },
+    { order: 21, tick: 2 },
+    { order: 25, tick: 3 },
+    { order: 29, tick: 4 },
+  ]
+  assert.deepEqual(check(onTime, steps), good)
+  for (const first of [
+    { order: 11, tick: 1 },
+    { order: 9, tick: 0 },
+  ]) {
+    const { issue } = check(onTime, [first, ...steps.slice(1)])
+    assert(issue, 'a matching draw must belong to the movement it claims')
+    assert.deepEqual([issue.beat, issue.frame], [1, 2])
+  }
 })
 
 test('the source landing must paint both envoys before hiding them', () => {
@@ -78,18 +105,20 @@ test('the source landing must paint both envoys before hiding them', () => {
       { scene: 's007', camera: [1296, 840], cast: cast.slice(0, 2) },
       { scene: 's007', camera: [1296, 840], cast },
     ],
-    pixels: [Buffer.from([20]).toString('base64'), Buffer.from([0]).toString('base64')],
+    pixels: [20, 0].map((luma) => Buffer.alloc(64 * 40, luma).toString('base64')),
     dialogues: [[]],
     frames: [
-      { id: 1, atMs: 102, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
-      { id: 2, atMs: 107, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
-      { id: 3, atMs: 120, world: 0, painted: false, pixels: 1, dialogue: 0, effects: {} },
+      { id: 0, atMs: 102, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
+      { id: 1, atMs: 107, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
+      { id: 2, atMs: 120, world: 0, painted: false, pixels: 1, dialogue: 0, effects: {} },
     ],
   }
-  assert.deepEqual(verifyEnvoyExitLanding(presentation, player, hides).findings, [])
+  const landing = verifyEnvoyExitLanding(presentation, player, hides)
+  assert.deepEqual(landing.findings, [])
+  assert.deepEqual([landing.frame, landing.blackout], [0, 2])
   presentation.frames[0].world = 0
   const bad = verifyEnvoyExitLanding(presentation, player, hides)
-  assert.equal(bad.frame, 1)
+  assert.equal(bad.frame, 0)
   assert.deepEqual(
     bad.findings.map(({ issue, id }) => [issue, id]),
     [['envoy-missing-or-wrong-on-first-source-landing', 'e172']],

@@ -4,7 +4,7 @@ import { verifyTimedCast } from './temple-return-cast-compare.mjs'
 import { collectCuts, compareInnDoorCast } from './temple-return-presentation.mjs'
 import { sealInnDoor } from './temple-return-route.mjs'
 
-test('017 pairs native door poses across patrol branches, including the return before the turn', async () => {
+test('the inn checkpoint pairs native door poses across patrol branches, including the return before the turn', async () => {
   // Minimal observed paints from the 017 interruption and its local 016 replay.
   const pose = (position, facing, frame, rect) => ({
     id: 'e93',
@@ -58,15 +58,34 @@ test('017 pairs native door poses across patrol branches, including the return b
       const early = compareInnDoorCast(side(a[0]), side(b[0]))
       if (a.length > 1 || b.length > 1)
         assert(early.findings.some(({ issue }) => issue === 'inn-door-cast'))
-      const paired = compareInnDoorCast(await stop(true, a), await stop(false, b))
+      const game = await stop(true, a)
+      const reforge = await stop(false, b)
+      const paired = compareInnDoorCast(game, reforge)
       assert.deepEqual(paired.findings, [])
+      assert.deepEqual(
+        paired.reviewedDifferences,
+        a.at(-1).frame === b.at(-1).frame
+          ? []
+          : [
+              {
+                id: 's004/e93',
+                aspect: 'original-patrol-branch-at-inn-door',
+                game: game.doorPatrol.paints[0],
+                reforge: reforge.doorPatrol.paints[0],
+              },
+            ],
+      )
     }
   const missing = side(gesture)
   missing.doorPatrol.paints.length = 0
-  assert(compareInnDoorCast(side(gesture), missing).findings.length)
+  assert.deepEqual(compareInnDoorCast(side(gesture), missing).findings, [
+    { issue: 'inn-door-patrol-missing-paired-draw', id: 's004/e93' },
+  ])
   const wrongOrder = side(home)
   wrongOrder.doorPatrol.paints[0].cast.drawOrder++
-  assert(compareInnDoorCast(side(home), wrongOrder).findings.length)
+  assert.deepEqual(compareInnDoorCast(side(home), wrongOrder).findings, [
+    { issue: 'inn-door-native-patrol-draw-order', id: 's004/e93', game: 24, reforge: 25 },
+  ])
 })
 
 test('a faint stale scene after black is still the first visible frame', () => {

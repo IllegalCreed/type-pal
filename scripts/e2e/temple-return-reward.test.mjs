@@ -47,6 +47,9 @@ function reward(engine, count) {
     end = start + count * 1400
   if (!game) for (let i = start; i < end; i += 1400) battle.rewardWindows.push([i, i + 1400])
   for (let time = start; time < end; time += 40) add(time, full, true, { battle: game })
+  // Keep the zero-grant control in battle, inside the time window. Drawing
+  // the scroll on an already revealed world would fail for a second reason.
+  if (!count) add(start, sample(128, 128), false, { battle: game })
   const fade = rows.length
   if (count) {
     const held = game ? { caller: 41128, held: true, paletteFade: 'out' } : { victoryReturn: true }
@@ -66,7 +69,7 @@ function reward(engine, count) {
   return { rows, inspect, fade, full, sample }
 }
 
-test('017 keeps one frozen fade separate from each full reward and rejects a stale, changed or uncleared picture', () => {
+test('each full honeycomb notice precedes one frozen fade and a clean world reveal', () => {
   for (const engine of ['game', 'reforge']) {
     for (const count of [1, 2, 3]) {
       const { inspect } = reward(engine, count)
@@ -75,23 +78,27 @@ test('017 keeps one frozen fade separate from each full reward and rejects a sta
       assert.deepEqual(notice.fade.levels, [59, 45, 31, 15, 0])
     }
     const { rows, fade, full, inspect, sample } = reward(engine, 1)
-    const badFrame = (index, pixels) => {
+    const badFrame = (index, pixels, reason) => {
       const prior = rows[index].pixels
       rows[index].pixels = pixels
-      assert.throws(inspect)
-      rows[index].pixels = prior
+      try {
+        assert.throws(inspect, reason)
+      } finally {
+        rows[index].pixels = prior
+      }
     }
-    badFrame(fade, full)
-    badFrame(fade + 1, sample(205, 90))
-    badFrame(fade + 1, sample(144, 128))
-    badFrame(fade + 3, rows[fade + 1].pixels)
-    badFrame(fade - 2, rows[fade].pixels)
+    const invalidLevel = (index) => new RegExp(`held frame ${index} has no unique palette level`)
+    badFrame(fade, full, invalidLevel(fade))
+    badFrame(fade + 1, sample(205, 90), invalidLevel(fade + 1))
+    badFrame(fade + 1, sample(144, 128), invalidLevel(fade + 1))
+    badFrame(fade + 3, rows[fade + 1].pixels, invalidLevel(fade + 3))
+    badFrame(fade - 2, rows[fade].pixels, /missing-honeycomb-scroll-pixels/)
     rows.at(-1).slots = rows[0].slots
     assert.throws(inspect, /reward must clear/)
   }
 })
 
-test('017 cannot attribute an unearned reward to a battle fade', () => {
+test('a battle without a grant cannot show a honeycomb scroll', () => {
   const { rows, inspect, full } = reward('game', 0)
   assert.deepEqual(inspect(), [])
   rows[0].pixels = full

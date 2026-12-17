@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { isDeepStrictEqual as equal, promisify } from 'node:util'
+import { isDeepStrictEqual as equal } from 'node:util'
 import { gunzipSync } from 'node:zlib'
-import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
+import { parsePalSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { hashRepositoryFiles } from './evidence-dependencies.mjs'
+import { ffmpegOutput } from './ffmpeg-output.mjs'
 import { hiveText, inspectHiveNotices } from './temple-return-reward.mjs'
 
 const encounterScene = 's006'
@@ -17,13 +17,8 @@ const fieldPath = 'data/extracted/images/battle/bg/012.png'
 const glyphPath = 'data/extracted/data/font/glyphs.json'
 const boxPaths = [44, 45, 46].map((i) => `data/extracted/images/ui/frame-${i}.png`)
 
-async function decodePng(path, format) {
-  const result = await promisify(execFile)(
-    'ffmpeg',
-    ['-nostdin', '-v', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', format, 'pipe:1'],
-    { encoding: 'buffer' },
-  )
-  return result.stdout
+function decodePng(path, format) {
+  return ffmpegOutput(['-i', path, '-f', 'rawvideo', '-pix_fmt', format, 'pipe:1'])
 }
 
 // PAL_CreateSingleLineBoxWithShadow and TEXT_DisplayText use six middle tiles and
@@ -100,8 +95,8 @@ export async function readHillsideVisualOracle(root) {
     return palette[field[offset]]
   })
   const positions = JSON.parse(layoutBytes).layouts[2]
-  const enemy = parseSpriteChunk(gunzipSync(enemyBytes)),
-    player = parseSpriteChunk(gunzipSync(playerBytes))
+  const enemy = parsePalSpriteChunk(gunzipSync(enemyBytes)),
+    player = parsePalSpriteChunk(gunzipSync(playerBytes))
   const actors = [
     ...positions.map((p) => ({ ...p, frames: enemy })),
     { x: 240, y: 170, frames: player },
