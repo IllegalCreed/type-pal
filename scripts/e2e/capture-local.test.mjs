@@ -20,7 +20,10 @@ test('capture is explicit, single-engine and excludes specialist inputs', () => 
   for (const parse of [innArguments, kitchenArguments, mealArguments]) {
     assert.equal(parse(['--from', '/tmp/real-report.json']).capture, undefined)
     assert.equal(parse(['--from', '/tmp/real-report.json', '--capture']).capture, true)
-    assert.throws(() => parse(['--from', '/tmp/real-report.json', '--capture', '--capture']))
+    assert.throws(
+      () => parse(['--from', '/tmp/real-report.json', '--capture', '--capture']),
+      /single-engine/,
+    )
     assert.throws(
       () => parse(['--capture', '--game-report', '/tmp/a', '--reforge-report', '/tmp/b'], true),
       /single-engine/,
@@ -42,7 +45,7 @@ test('capture is explicit, single-engine and excludes specialist inputs', () => 
   }
 })
 
-test('capture receipts cannot feed any verify checkpoint chain', () => {
+test('inn, kitchen and meal refuse capture receipts as verify checkpoints', () => {
   for (const validate of [validatePredecessor, validateKitchenPredecessor, validateMealPredecessor])
     assert.throws(
       () => validate({ profile: 'capture', status: 'passed' }, {}, 'reforge', '{}'),
@@ -54,7 +57,7 @@ test('readable timing is bounded and proportional to actual displayed text', () 
   assert.equal(readableMs('你好'), 1000)
   assert.equal(readableMs('字'.repeat(20)), 1900)
   assert.equal(readableMs('字'.repeat(200)), 5000)
-  assert.equal(readableMs('  \n你好'), 1000)
+  assert.equal(readableMs(`${'字'.repeat(19)} \n🐉`), 1900)
 })
 
 test('disabled profile is inert: no browser install, capture, read, health or IO', async () => {

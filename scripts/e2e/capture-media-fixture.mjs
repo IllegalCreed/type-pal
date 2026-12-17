@@ -1,5 +1,5 @@
 export function recordedMediaSample() {
-  // capture-local decodes the first channel as 8 kHz mono f32, for this two-second clip.
+  // capture-transcode decodes the first channel as 8 kHz mono f32, for this two-second clip.
   const pcm = Buffer.alloc(2 * 8000 * 4)
   for (let i = 0; i < pcm.length / 4; i++) pcm.writeFloatLE(Math.sin(i) * 0.1, i * 4)
   return {

@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { open, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { installLocalCapture } from './capture-browser.mjs'
 import {
@@ -11,10 +9,10 @@ import {
   isAudioFailureMessage,
   isAudioResource,
 } from './capture-local.mjs'
+import { probeTitleFrames, writeNativeRecording } from './capture-webm.mjs'
 
 const panelWidth = 640
 const panelHeight = 400
-const chunkBytes = 1024 * 1024
 
 /** Diagnostic only. Native submissions and effects keep their own timestamps and limits. */
 export function installFrameTiming() {
@@ -95,27 +93,6 @@ function captureCheckpoint() {
   }
 }
 
-async function exportVideo(page, path, size, healthy) {
-  const hash = createHash('sha256')
-  const handle = await open(path, 'wx')
-  try {
-    for (let offset = 0; offset < size; offset += chunkBytes) {
-      healthy()
-      const encoded = await page.evaluate(
-        ({ offset, length }) => window.__localCapture.chunk(offset, length),
-        { offset, length: chunkBytes },
-      )
-      const bytes = Buffer.from(encoded, 'base64')
-      assert.equal(bytes.length, Math.min(chunkBytes, size - offset))
-      await handle.writeFile(bytes)
-      hash.update(bytes)
-    }
-  } finally {
-    await handle.close()
-  }
-  return hash.digest('hex')
-}
-
 export function createContinuousRecording({ page, out, engine, health }) {
   const marks = []
   const audioFailures = []
@@ -157,23 +134,7 @@ export function createContinuousRecording({ page, out, engine, health }) {
         await page.evaluate(() => window.__localCapture.warmup()),
         'base64',
       )
-      const result = spawnSync(
-        'ffprobe',
-        [
-          '-v',
-          'error',
-          '-select_streams',
-          'v:0',
-          '-show_frames',
-          '-show_entries',
-          'frame=best_effort_timestamp_time',
-          '-of',
-          'json',
-          'pipe:0',
-        ],
-        { input: warmup, encoding: 'utf8', timeout: 10_000, maxBuffer: chunkBytes },
-      )
-      const proof = decodedWarmupProof(result, warmup)
+      const proof = decodedWarmupProof(probeTitleFrames(warmup), warmup)
       await page.evaluate((proof) => window.__localCapture.ready(proof), proof)
       healthy()
     },
@@ -205,7 +166,7 @@ export function createContinuousRecording({ page, out, engine, health }) {
         const startSeconds = (stats.intro.inputAt - stats.startedAt) / 1000
         assert(startSeconds >= assertIntroCapture(stats.intro))
         const path = resolve(out, 'continuous-story.webm')
-        const sha256 = await exportVideo(page, path, stats.bytes, healthy)
+        const sha256 = await writeNativeRecording(page, path, stats.bytes, healthy)
         healthy()
         const recording = { engine, path, sha256, startSeconds, stats, marks }
         await writeFile(

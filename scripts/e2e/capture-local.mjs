@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { open, readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { installLocalCapture } from './capture-browser.mjs'
+import { inspectFragment, sampleFragmentFrames, transcodeFragment } from './capture-transcode.mjs'
+import { probeTitleFrames, writeNativeRecording } from './capture-webm.mjs'
 
 export const CAPTURE_SOURCES = ['scripts/e2e/capture-browser.mjs', 'scripts/e2e/capture-local.mjs']
 export const readableMs = (text) =>
@@ -184,22 +185,14 @@ export function assertCaptureMedia(info, pcm, stats) {
   return { duration, rms, peak, video: video[0], audio: audio[0] }
 }
 
-// Finished files have a terminal container. The live prefix exception in
-// decodedWarmupProof does not apply here, even when FFmpeg exits successfully.
-function mediaOutput(command, args, options) {
-  const { status, signal, error, stdout, stderr } = spawnSync(command, args, options)
-  if (error) throw error
-  const diagnostic = stderr.toString().trim()
-  assert(status === 0 && !diagnostic, `${command} (${signal ?? status}) ${diagnostic}`)
-  return stdout
-}
-
 export function createLocalCapture({ enabled, report, out, health }) {
   let activePage
   let start
   let completed = false
   const audioFailures = []
   const observations = new Map()
+  const writeReceipt = () =>
+    writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
   const healthy = () => {
     health()
     assert.deepEqual(audioFailures, [], 'captured audio pipeline failed')
@@ -252,23 +245,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
           'base64',
         )
         healthy()
-        const result = spawnSync(
-          'ffprobe',
-          [
-            '-v',
-            'error',
-            '-select_streams',
-            'v:0',
-            '-show_frames',
-            '-show_entries',
-            'frame=best_effort_timestamp_time',
-            '-of',
-            'json',
-            'pipe:0',
-          ],
-          { input: bytes, encoding: 'utf8', timeout: 10_000, maxBuffer: 1024 * 1024 },
-        )
-        const proof = decodedWarmupProof(result, bytes)
+        const proof = decodedWarmupProof(probeTitleFrames(bytes), bytes)
         healthy()
         await page.evaluate((proof) => window.__localCapture.ready(proof), proof)
       }
@@ -300,78 +277,12 @@ export function createLocalCapture({ enabled, report, out, health }) {
         const cutSeconds = stats.intro ? assertIntroCapture(stats.intro) : null
         const native = resolve(out, 'story.webm')
         const target = resolve(out, 'story.mp4')
-        assert(Number.isSafeInteger(stats.bytes) && stats.bytes > 0, 'invalid capture byte length')
-        const handle = await open(native, 'wx')
-        try {
-          for (let offset = 0; offset < stats.bytes; offset += 1024 * 1024) {
-            const bytes = await page.evaluate(
-              ({ offset, length }) => window.__localCapture.chunk(offset, length),
-              { offset, length: 1024 * 1024 },
-            )
-            const chunk = Buffer.from(bytes, 'base64')
-            assert.equal(
-              chunk.length,
-              Math.min(1024 * 1024, stats.bytes - offset),
-              'capture chunk length',
-            )
-            await handle.writeFile(chunk)
-          }
-        } finally {
-          await handle.close()
-        }
-        mediaOutput(
-          'ffmpeg',
-          [
-            '-v',
-            'error',
-            '-nostdin',
-            ...(cutSeconds === null ? [] : ['-copyts']),
-            '-i',
-            native,
-            ...(cutSeconds === null ? [] : introTrimArguments(cutSeconds)),
-            '-c:v',
-            'libx264',
-            ...(fastTranscode ? ['-preset', 'veryfast'] : []),
-            '-crf',
-            '18',
-            '-pix_fmt',
-            'yuv420p',
-            '-c:a',
-            'aac',
-            '-b:a',
-            '192k',
-            '-movflags',
-            '+faststart',
-            target,
-          ],
-          { timeout: 120_000 },
-        )
-        const info = JSON.parse(
-          mediaOutput(
-            'ffprobe',
-            ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', target],
-            { encoding: 'utf8', timeout: 30_000 },
-          ),
-        )
-        const pcm = mediaOutput(
-          'ffmpeg',
-          [
-            '-v',
-            'error',
-            '-nostdin',
-            '-i',
-            target,
-            '-vn',
-            '-af',
-            'pan=mono|c0=c0',
-            '-ar',
-            '8000',
-            '-f',
-            'f32le',
-            '-',
-          ],
-          { maxBuffer: 32 * 1024 * 1024, timeout: 30_000 },
-        )
+        const nativeHash = await writeNativeRecording(page, native, stats.bytes)
+        transcodeFragment(native, target, {
+          trim: cutSeconds === null ? [] : introTrimArguments(cutSeconds),
+          fastTranscode,
+        })
+        const { info, pcm } = inspectFragment(target)
         const measured = assertCaptureMedia(
           info,
           pcm,
@@ -382,53 +293,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
                 durationMs: stats.durationMs - cutSeconds * 1000,
               },
         )
-        const frames = []
-        for (const [index, fraction] of [0.05, 0.5, 0.95].entries()) {
-          const path = resolve(out, `story-frame-${index + 1}.png`)
-          mediaOutput(
-            'ffmpeg',
-            [
-              '-v',
-              'error',
-              '-nostdin',
-              '-ss',
-              String(measured.duration * fraction),
-              '-i',
-              target,
-              '-frames:v',
-              '1',
-              path,
-            ],
-            { timeout: 30_000 },
-          )
-          const pixels = mediaOutput(
-            'ffmpeg',
-            [
-              '-v',
-              'error',
-              '-nostdin',
-              '-i',
-              path,
-              '-vf',
-              'scale=32:20',
-              '-f',
-              'rawvideo',
-              '-pix_fmt',
-              'rgb24',
-              '-',
-            ],
-            { timeout: 30_000 },
-          )
-          frames.push({
-            path,
-            sha256: hash(await readFile(path)),
-            nonBlack: [...pixels].some((channel) => channel > 8),
-          })
-        }
-        assert(
-          frames.some((frame) => frame.nonBlack),
-          'all sampled frames are empty/black',
-        )
+        const frames = await sampleFragmentFrames(out, target, measured.duration)
         const receipt = {
           status: 'running',
           kind: 'local-fragment-capture',
@@ -454,7 +319,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
                 },
               }),
           frames,
-          native: { path: native, sha256: hash(await readFile(native)) },
+          native: { path: native, sha256: nativeHash },
           video: { path: target, sha256: hash(await readFile(target)) },
         }
         report.media = receipt
@@ -462,14 +327,14 @@ export function createLocalCapture({ enabled, report, out, health }) {
         // media file cannot overrule the journey's health when publishing its receipt.
         healthy()
         report.media = { ...receipt, status: 'passed' }
-        await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
+        await writeReceipt()
         healthy()
         completed = true
         return stoppedEvidence
       } catch (error) {
         report.media = { ...report.media, status: 'failed', failure: String(error) }
         try {
-          await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
+          await writeReceipt()
         } catch (receiptError) {
           // The journey report can still carry both failures if capture.json is unavailable.
           report.media.receiptError = String(receiptError)
@@ -488,7 +353,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
       if (!report.media.browser && !activePage.isClosed()) {
         report.media.browser = await activePage.evaluate(() => window.__localCapture.finish(true))
       }
-      await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
+      await writeReceipt()
     },
     assertComplete() {
       if (enabled) assert(completed, 'capture did not reach its semantic end')
