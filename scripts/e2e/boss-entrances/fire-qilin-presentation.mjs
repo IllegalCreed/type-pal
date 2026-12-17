@@ -5,16 +5,13 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
-
-const gridFromDisk = ([x, y, half]) => [x + y + half, y - x, 0]
-const pixel = ([col, row]) => [16 * (col - row), 8 * (col + row)]
-const cameraAt = ([x, y]) => [x - 160, y - 112]
+import { cameraAt, gridFromDisk, worldPosition } from './scene-geometry.mjs'
 
 export function readFireQilinSources(data, commands, spec, party) {
   const rawOwner = data.gameScene.eventObjects.find(({ id }) => `e${id}` === spec.owner)
   const scriptedOwner = data.rfScene.entities.find(({ id }) => id === spec.owner)
   assert.deepEqual(scriptedOwner.pages[0].triggerActivation, { on: 'interact', range: 2 })
-  const [x, y] = pixel(spec.contact)
+  const [x, y] = worldPosition(spec.contact)
   assert.deepEqual([rawOwner.x - x, rawOwner.y - y], [16, -8])
   assert.deepEqual(spec.start, [spec.contact[0], spec.contact[1] + 1, 0])
 
@@ -107,10 +104,10 @@ export function inspectFireQilin({
   const world = events.filter(
     (event) => event.kind === 'world-drawn' && event.scene === scene && event.visible,
   )
-  const contact = pixel(spec.contact)
+  const contact = worldPosition(spec.contact)
   const enteringParty = [
     [0, 'anu', 5, contact, 6],
-    [1, 'li-xiaoyao', 2, pixel([140, 44]), 6],
+    [1, 'li-xiaoyao', 2, worldPosition([140, 44]), 6],
   ]
   const before = world.filter(({ order }) => trigger.order < order && order < launch.order)
   const latestDraw = world.findLast(({ order }) => order < trigger.order)
@@ -210,7 +207,7 @@ export function inspectFireQilin({
       ...entranceClear.issue,
     })
 
-  const feet = pixel(spec.world.returned)
+  const feet = worldPosition(spec.world.returned)
   const camera = cameraAt(feet)
   const old = (frame) => pose(1, 'down', frame)
   const anu = (facing) => pose(2, facing, facing === 'left' ? 3 : 0)
@@ -386,7 +383,7 @@ export function inspectFireQilin({
     camera,
     [
       [0, 'anu', 5, feet, 3],
-      [1, 'li-xiaoyao', 2, pixel(spec.world.departure), 6],
+      [1, 'li-xiaoyao', 2, worldPosition(spec.world.departure), 6],
     ],
   ]
   check(
@@ -407,7 +404,7 @@ export function inspectFireQilin({
     ),
     [stand],
   )
-  const exit = pixel(spec.world.departure)
+  const exit = worldPosition(spec.world.departure)
   const departureFrames = after.filter(
     ({ order, leader }) => order >= departure.order && isDeepStrictEqual(leader, exit),
   )

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { sourceDialogueGroups } from '../rendered-dialogue-comparison.mjs'
-
-const diskPoint = ([x, y, h]) => [x + y + h, y - x, 0]
+import { assertTouchEntry, gridFromDisk } from './scene-geometry.mjs'
 
 export function readPhoenixSources(data, commands, spec) {
   const { scene, world } = spec
@@ -11,17 +10,14 @@ export function readPhoenixSources(data, commands, spec) {
   assert.equal(branch.triggerLabel, 'L_25527')
   const upperWalk = commands[25532]
   assert.equal(upperWalk.opcode, 0x7a)
-  assert.deepEqual(diskPoint(upperWalk.operands), spec.start)
+  assert.deepEqual(gridFromDisk(upperWalk.operands), spec.start)
   const authoredWalk = data.rfScene.entities
     .find(({ id }) => id === 'e3092')
     .behaviors.trigger.default.flow.stages[0].body.findLast(({ kind }) => kind === 'moveParty')
   assert.deepEqual([authoredWalk.to.col, authoredWalk.to.row, authoredWalk.to.height], spec.start)
   assert.equal(commands[25965].sceneId, 193)
   assert.equal(commands[25615].sceneId, 186)
-  const distance = ([col, row]) =>
-    Math.abs(16 * (col - row) - caller.x) + 2 * Math.abs(8 * (col + row) - caller.y)
-  const range = (caller.triggerMode - 4) * 32 + 16
-  assert(distance(spec.start) >= range && distance(spec.contact) < range)
+  assertTouchEntry(caller, spec.start, spec.contact)
   assert.deepEqual(spec.contact, [spec.start[0] - 1, spec.start[1], spec.start[2]])
   assert.deepEqual([commands[26194].opcode, commands[26194].operands[0]], [0x47, 71])
   assert.deepEqual(

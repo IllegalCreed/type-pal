@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-
-const pixel = ([col, row]) => [16 * (col - row), 8 * (col + row)]
+import { cameraAt, worldPosition } from './scene-geometry.mjs'
 
 function partyPose(frame, game) {
   return frame?.party
@@ -33,8 +32,8 @@ export function inspectTowerFoxPresentation({
   const contact = world.findLast(
     ({ order, visible }) => approach.order < order && order < entrySource?.order && visible,
   )
-  const leader = pixel(spec.contact)
-  const camera = [leader[0] - 160, leader[1] - 112]
+  const leader = worldPosition(spec.contact)
+  const camera = cameraAt(leader)
   // Script 22377 sets slots 0 and 1 to Xiaoyao and Yueru. Matching the return
   // alone would also accept the same wrong formation in both drawings.
   const roles = ['li-xiaoyao', 'lin-yueru']
@@ -57,7 +56,7 @@ export function inspectTowerFoxPresentation({
       ({ order, leader, visible, actors }) =>
         order < approach.order &&
         visible &&
-        isDeepStrictEqual(leader, pixel(spec.start)) &&
+        isDeepStrictEqual(leader, worldPosition(spec.start)) &&
         actors[spec.owner]?.asset === actor.asset &&
         isDeepStrictEqual(actors[spec.owner].position, actor.position),
     )

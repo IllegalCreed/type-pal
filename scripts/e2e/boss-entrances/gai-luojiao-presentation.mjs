@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import { compareRenderedDialogue, sourceDialogueGroups } from '../rendered-dialogue-comparison.mjs'
+import { assertTouchEntry, cameraAt, worldPosition } from './scene-geometry.mjs'
 
 export function readGaiLuojiaoSources(data, commands, spec, enemy) {
   const { scene, world } = spec
@@ -20,10 +21,7 @@ export function readGaiLuojiaoSources(data, commands, spec, enemy) {
     return [32 * col + 16 * half, 16 * row + 8 * half]
   })
   const owner = original.find(({ id }) => `e${id}` === spec.owner)
-  const distance = ([col, row]) =>
-    Math.abs(16 * (col - row) - owner.x) + 2 * Math.abs(8 * (col + row) - owner.y)
-  const range = (owner.triggerMode - 4) * 32 + 16
-  assert(distance(spec.start) >= range && distance(spec.contact) < range)
+  assertTouchEntry(owner, spec.start, spec.contact)
   assert.deepEqual(spec.contact, [spec.start[0] + 1, spec.start[1], spec.start[2]])
   const windows = [
     ['contact', 31159, 31160],
@@ -90,11 +88,11 @@ export function inspectGaiLuojiaoPresentation({ events, draws, boundaries, sourc
   const before = world.findLast(({ order }) => order < launch.order)
   const aftermath = world.filter(({ order }) => order > won.order)
   const first = aftermath[0]
-  const [x, y] = [16 * (spec.contact[0] - spec.contact[1]), 8 * (spec.contact[0] + spec.contact[1])]
+  const [x, y] = worldPosition(spec.contact)
   check(
     'the battle returns to its photographed feet and camera',
     [first?.leader, first?.camera, first?.party.map(({ id }) => id)],
-    [[x, y], [x - 160, y - 112], ['li-xiaoyao']],
+    [[x, y], cameraAt([x, y]), ['li-xiaoyao']],
   )
   check(
     'the reserve actor waits offstage before the battle',

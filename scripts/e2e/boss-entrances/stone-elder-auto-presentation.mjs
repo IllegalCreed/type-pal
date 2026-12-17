@@ -5,10 +5,9 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { cameraAt, worldPosition } from './scene-geometry.mjs'
 
 const directions = ['down', 'left', 'up', 'right']
-const worldPosition = ([col, row]) => [16 * (col - row), 8 * (col + row)]
-const cameraAt = ([x, y]) => [x - 160, y - 112]
 
 const actorPose = (actor) =>
   actor && {

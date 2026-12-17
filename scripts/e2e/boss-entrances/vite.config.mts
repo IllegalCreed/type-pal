@@ -75,7 +75,7 @@ function gamePresentation(source: string, file: string) {
   return null
 }
 
-function reforgeDrop(source: string, file: string) {
+function reforgePresentation(source: string, file: string) {
   if (observesFilms && file === 'frame-animation-player.ts') {
     return after(
       source,
@@ -161,7 +161,7 @@ const observeBoss: Plugin = {
     const local = battleSourceFile(id, engine)
     if (!local) return null
     const additional =
-      engine === 'game' ? gamePresentation(source, local) : reforgeDrop(source, local)
+      engine === 'game' ? gamePresentation(source, local) : reforgePresentation(source, local)
     if (additional !== null) return { code: additional, map: null }
     const gameSprites = '/packages/game/src/present/battle/draw-battle-sprites.ts'
     const reforgeSprites = 'packages/reforge/src/battle/present-battle.ts'
