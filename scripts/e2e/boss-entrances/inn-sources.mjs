@@ -14,9 +14,16 @@ export function readInnPredecessor(scene, commands, spec) {
   const states = { e62: { state: commands[711].operands[1] } }
   for (const id of ['e56', 'e59', 'e60', 'e61']) {
     const address = Number(id.slice(1)) + 1
-    const field = (opcode) =>
-      original.find(({ opcode: actual, operands }) => actual === opcode && operands[0] === address)
-        ?.operands
+    const field = (opcode) => {
+      const command = original.find(
+        ({ opcode: actual, operands }) => actual === opcode && operands[0] === address,
+      )
+      assert(
+        command,
+        `missing predecessor opcode 0x${opcode.toString(16)} for ${id} in ${start}..${end}`,
+      )
+      return command.operands
+    }
     const authored = sceneActions(id)
     const state = field(0x49)[1]
     assert.equal(authored.find(({ kind }) => kind === 'setEntityState')?.state, state)
@@ -25,7 +32,7 @@ export function readInnPredecessor(scene, commands, spec) {
       continue
     }
     const [, x, y] = field(0x13)
-    const facing = directions[field(0x16)[1]]
+    const [, direction, frame] = field(0x16)
     const triggerIp = field(0x25)[1]
     const triggerMode = field(0x40)[1]
     const autoIp = field(0x24)[1]
@@ -40,8 +47,8 @@ export function readInnPredecessor(scene, commands, spec) {
       state,
       x,
       y,
-      facing,
-      frame: field(0x16)[2],
+      facing: directions[direction],
+      frame,
       triggerIp,
       triggerMode,
       autoIp,
