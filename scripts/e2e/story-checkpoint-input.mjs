@@ -18,6 +18,18 @@ export function assertStoryRecordingContexts(report) {
     assert.deepEqual(context.initialDatabases, [], 'inherited browser database')
 }
 
+// The standalone second voyage ends at the ground-level palace gate. It
+// records a grid checkpoint, whereas the earlier drivers record native units.
+function reportedTerminal(previous, engine) {
+  if (previous.fragment !== '019') return previous.endWorld
+  const gate = previous.checkpointWorld
+  const [col, row] = gate.position
+  return {
+    ...gate,
+    position: engine === 'game' ? [16 * (col - row), 8 * (col + row)] : [col, row, 0],
+  }
+}
+
 // Standalone drivers cross a save boundary. Continuous drivers already own
 // a live page and must never install the predecessor in that page.
 export async function readStoryCheckpoint(from, engine, fragment) {
@@ -47,10 +59,11 @@ export async function readStoryCheckpoint(from, engine, fragment) {
   assert.equal(previous.checks.terminalRestore, 'passed')
   assert.equal(previous.persistence.freshContext, true, 'expected a fresh restore context')
   assert.equal(previous.contextTraces.length, 2)
-  assert.equal(previous.endWorld.controlReturned, true)
+  const terminal = reportedTerminal(previous, engine)
+  assert.equal(terminal.controlReturned, true)
   const inputBytes = await readFile(save.path)
   assert.equal(sha256(inputBytes), save.sha256)
-  return { previous, predecessor, inputBytes, payload, artifacts }
+  return { previous, predecessor, inputBytes, payload, artifacts, terminal }
 }
 
 export async function readStoryTraces({ previous, predecessor }, read) {
@@ -67,11 +80,11 @@ export async function readStoryTraces({ previous, predecessor }, read) {
   )
 }
 
-export function assertGameStorySave({ previous, payload }, story, fresh) {
+export function assertGameStorySave({ previous, payload, terminal }, story, fresh) {
   const { wNumScene, party } = payload.gs
-  assert.equal(previous.endWorld.scene, `s${String(wNumScene - 1).padStart(3, '0')}`)
-  assert.deepEqual(previous.endWorld.position, [party.x, party.y])
-  assert.equal(previous.endWorld.facing, party.facing)
+  assert.equal(terminal.scene, `s${String(wNumScene - 1).padStart(3, '0')}`)
+  assert.deepEqual(terminal.position, [party.x, party.y])
+  assert.equal(terminal.facing, party.facing)
   const capture = story.saveCaptures.at(-1)
   const ack = story.saveCompletions.at(-1)
   const saves = story.inputs.filter(({ type, key }) => type === 'keydown' && key === 'F5')
@@ -93,7 +106,12 @@ export function assertGameStorySave({ previous, payload }, story, fresh) {
   assertBoatGameRestore(payload, fresh.gameRestores[0].payload)
 }
 
-export async function assertReforgeStorySave({ previous, payload }, fresh, sceneSource, map) {
+export async function assertReforgeStorySave(
+  { previous, payload, terminal },
+  fresh,
+  sceneSource,
+  map,
+) {
   const fragment = previous.fragment
   for (const path of [sceneSource, map]) {
     assert.equal(
@@ -103,15 +121,15 @@ export async function assertReforgeStorySave({ previous, payload }, fresh, scene
     )
   }
   const { sceneId, pos, facing } = payload.position
-  assert.equal(previous.endWorld.scene, sceneId)
-  assert.deepEqual(previous.endWorld.position, [pos.col, pos.row, pos.height])
-  assert.equal(previous.endWorld.facing, facing)
+  assert.equal(terminal.scene, sceneId)
+  assert.deepEqual(terminal.position, [pos.col, pos.row, pos.height])
+  assert.equal(terminal.facing, facing)
   assertReforgeRestoreInput(fresh, payload)
 }
 
 export async function readLongStoryCheckpoint(from, engine, fragment, scene) {
   const checkpoint = await readStoryCheckpoint(from, engine, fragment)
-  assert.equal(checkpoint.previous.endWorld.scene, scene)
+  assert.equal(checkpoint.terminal.scene, scene)
   const [story, fresh] = await readStoryTraces(checkpoint, readLongEvidenceArtifact)
   assertErrandCollector(story, fragment)
   assertErrandCollector(fresh, fragment)

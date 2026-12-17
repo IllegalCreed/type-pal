@@ -1,20 +1,16 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -36,7 +32,9 @@ import {
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 
+import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
 
 export async function runPalaceFarewell(args = process.argv.slice(2), live) {
   const { values } = parseArgs({
@@ -51,43 +49,14 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
   assert(engine === 'game' || engine === 'reforge', 'choose --engine game or reforge')
   assert(live || values.from, '020 requires the same-engine 019 formal report')
   const game = engine === 'game'
-  const { predecessor, original } = live
-    ? {}
-    : await (async () => {
-        const priorPath = resolve(values.from)
-        const priorBytes = await readFile(priorPath)
-        const prior = JSON.parse(priorBytes)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.case,
-            prior.route.status,
-            prior.checks.terminalRestore,
-          ],
-          ['passed', 'verify', 'story', 'passed', 'passed'],
-        )
-        assert.deepEqual(prior.checkpointWorld, { ...PALACE_FAREWELL_START, controlReturned: true })
-        assert.equal(prior.persistence.freshContext, true)
-        const predecessor = {
-          report: priorPath,
-          reportSha256: sha256(priorBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '019')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: priorFresh } = await readLongEvidenceArtifact(
-          dirname(priorPath),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original }
-      })()
+  const checkpoint = live
+    ? null
+    : await readLongStoryCheckpoint(values.from, engine, '019', PALACE_FAREWELL_START.scene)
+  if (checkpoint)
+    assert.deepEqual(checkpoint.artifacts[0].value.checkpointWorld, {
+      ...PALACE_FAREWELL_START,
+      controlReturned: true,
+    })
   const ready = (state) =>
     kitchenReady(state, engine) && (game || !state.runtime.dialogueSlots?.length)
   const at = (state, target) =>
@@ -187,7 +156,7 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
           fragment: '020',
           kind: report.profile,
           case: 'story',
-          predecessor,
+          predecessor: checkpoint?.predecessor,
           route: { status: 'running', inputs: [], legs: [] },
           checks: {},
           pages: [],
@@ -199,11 +168,13 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
         let lastPageKey
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
         const clock = () => page.evaluate(() => performance.now())
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, presentation, retainRejected } = storyPageEvidence({
+          page: () => page,
+          report,
+          out,
+        })
         const evidence = (afterOrder) =>
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
-        const presentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
         const press = (key, reason) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -309,7 +280,7 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
             await page.evaluate(() => window.__palacePresentation.arm())
           } else {
             report.checks.predecessorRestore = await restore(
-              original,
+              checkpoint.original,
               PALACE_FAREWELL_START,
               '019-predecessor',
             )
@@ -405,22 +376,7 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            const trace = await archive().catch(() => null)
-            if (trace && !report.contextTraces)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '020-rejected-trace.json',
-                trace,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '020-rejected-presentation.json',
-                rendered,
-              )
-          }
+          await retainRejected()
           throw error
         }
       },
