@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { withBattleCleanup } from './battle-page.mjs'
 import { beePostWin, beeWorldInput } from './battle-world-bee-scenario.mjs'
 import {
   assertRestoredWorld,
@@ -386,7 +387,7 @@ async function install(page, active) {
 async function observeLoadPaint(page, engine, load) {
   await page.evaluate(beginLoadPaintWitness, engine)
   let paints
-  const value = await load().finally(async () => {
+  const value = await withBattleCleanup('read load transition', load, async () => {
     paints = await page.evaluate(() => window.__q2EndLoadPaintWitness())
   })
   assert(paints.length < 720, 'load paint witness overflow')
@@ -486,7 +487,9 @@ async function verifyFreshRestore({
   const page = await newPage(context)
   const controls = driver({ page, engine, label: context, report, until, health })
   controls.setChapter('post-battle-restart')
-  try {
+  return withBattleCleanup(context, restoreFromTitle, () => page.close())
+
+  async function restoreFromTitle() {
     if (postWin) await prepareFresh?.(page)
     const readbacks = await page.evaluate(accessBattleSaveSlots, {
       engine,
@@ -550,8 +553,6 @@ async function verifyFreshRestore({
       ),
       ...(respawn && { respawn }),
     }
-  } finally {
-    await page.close()
   }
 }
 
@@ -577,7 +578,9 @@ export async function verifyPostBattleSave({
   const slots = manualSaveSlots[engine]
   const records = []
   await install(page, false)
-  try {
+  return withBattleCleanup(label, saveAndRestore, exportTrace)
+
+  async function saveAndRestore() {
     const initial = await controls.stateAt(savedPoses[0])
     const starting = await readWorld(page, engine, postWin)
     trace.initial = await recordedSnapshot(out, `${label}-post-battle-before-save.json`, starting)
@@ -667,7 +670,9 @@ export async function verifyPostBattleSave({
           }),
         )
     }
-  } finally {
+  }
+
+  async function exportTrace() {
     trace.actionRange.end = report.actions.length
     const recorded = await controls.readEvidence()
     trace.raw = await recordedSnapshot(out, `${label}-post-battle-save-trace.json`, recorded)

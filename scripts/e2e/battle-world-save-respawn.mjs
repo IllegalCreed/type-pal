@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
+import { withBattleCleanup } from './battle-page.mjs'
 import { beePostWin, beeWorldInput } from './battle-world-bee-scenario.mjs'
 import { assertWorldTimeline } from './battle-world-timeline.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -187,8 +188,7 @@ export async function verifyBeeRespawn({
   const read = () => page.evaluate(() => window.__q2BeePostWin.state())
   const at = (grid, target) => grid.every((value, index) => value === target[index])
   let lastStage = 'waiting for timer'
-  let receipt
-  try {
+  async function resume() {
     const expired = await until(
       read,
       ({ tick }) => tick?.after[0] && tick.after[1] === 0,
@@ -233,8 +233,6 @@ export async function verifyBeeRespawn({
     await controls.press('Enter', 'open the native battle magic grid')
     await until(read, ({ spell }) => spell?.id === beePostWin.skill.id, 'restored spell is drawn')
 
-    const raw = await page.evaluate(() => window.__q2BeePostWin.read())
-    const summary = inspectBeeRespawn(raw, savedTicks, engine)
     const path = `${label}-learned-magic.png`
     const png = await page.locator('#screen').screenshot({ path: resolve(out, path) })
     const screen = {
@@ -242,11 +240,13 @@ export async function verifyBeeRespawn({
       sha256: createHash('sha256').update(png).digest('hex'),
       byteLength: png.byteLength,
     }
-    receipt = { summary, screen }
-  } finally {
-    const raw = await page.evaluate(() => window.__q2BeePostWin.read())
-    const binding = await writeEvidenceArtifact(out, `${label}-respawn.json`, { ...raw, lastStage })
-    if (receipt) receipt.raw = binding
+    return screen
   }
-  return receipt
+  // Export partial attempts too. On success, judge exactly the snapshot that was written.
+  let raw, binding
+  const screen = await withBattleCleanup(label, resume, async () => {
+    raw = await page.evaluate(() => window.__q2BeePostWin.read())
+    binding = await writeEvidenceArtifact(out, `${label}-respawn.json`, { ...raw, lastStage })
+  })
+  return { summary: inspectBeeRespawn(raw, savedTicks, engine), screen, raw: binding }
 }

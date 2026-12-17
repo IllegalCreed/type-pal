@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { recordGameAdvance } from './battle-key-dispatch.mjs'
-import { recordBattlePage } from './battle-page.mjs'
+import { recordBattlePage, withBattleCleanup } from './battle-page.mjs'
 import { scriptedDefeatObserver } from './battle-scripted-defeat-observer.mjs'
 import {
   defeatScenario,
@@ -152,12 +152,14 @@ await runBrowserJourney({
     let fixture
     if (engine === 'game') {
       const setup = await newPage('canonical-boot')
-      try {
-        await setup.addInitScript(observer)
-        fixture = await gameFixture(setup, baseURL, until)
-      } finally {
-        await setup.close()
-      }
+      fixture = await withBattleCleanup(
+        'canonical-boot',
+        async () => {
+          await setup.addInitScript(observer)
+          return gameFixture(setup, baseURL, until)
+        },
+        () => setup.close(),
+      )
     } else {
       fixture = { payload: await makeReforgeDefeatSave() }
     }

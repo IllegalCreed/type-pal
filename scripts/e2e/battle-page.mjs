@@ -50,6 +50,25 @@ function battlePageFailure(runId, failures) {
   return new AggregateError(failures, `${runId}: ${details.join('\n')}`, { cause: failures[0] })
 }
 
+// A page action and its last read or close can fail independently. Keep
+// both causes in the journey stack while running the cleanup exactly once.
+export async function withBattleCleanup(label, action, cleanup) {
+  const failures = []
+  let result
+  try {
+    result = await action()
+  } catch (error) {
+    failures.push(error)
+  }
+  try {
+    await cleanup()
+  } catch (error) {
+    failures.push(error)
+  }
+  if (failures.length) throw battlePageFailure(label, failures)
+  return result
+}
+
 // Matrix runners keep incomplete traces for diagnosis and report bad cases together.
 // A failed export or close interrupts the matrix even if the route already failed.
 export async function recordBattleCase(options, failures, play) {
