@@ -3,12 +3,12 @@ import { readFile } from 'node:fs/promises'
 import { tsImport } from 'tsx/esm/api'
 import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
 import { recordBeePage } from './battle-world-bee-page.mjs'
+import { installObserver } from './battle-world-bee-reforge-observer.mjs'
 import {
-  beeEscapeParty,
   beePartyMember,
   beePostWin,
+  beeSources,
   beeWorldArguments,
-  beeWorldInput,
   honeycombItem,
   honeycombText,
 } from './battle-world-bee-scenario.mjs'
@@ -20,19 +20,21 @@ import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 
 const {
-  cases,
+  runs,
+  suffix,
+  fragment,
+  input,
   capture: captureRequested,
-  escape: escapeCase,
-  escapeExits,
+  escaped: escapeCase,
   postBattleSave,
   postWin,
   probe,
 } = beeWorldArguments()
-const roster = escapeCase ? beeEscapeParty : [postWin ? beePostWin.before : beePartyMember]
+const roster = input.party
 const postBattle = postBattleSave
   ? (await import('./battle-world-save.mjs')).verifyPostBattleSave
   : null
-const { scene, start, stop, hold, returnInput } = beeWorldInput
+const { scene, start, stop, hold, returnInput } = input
 const approachPlan = fixedRoutePlan('reforge', {
   id: 'bee-approach',
   scene,
@@ -70,7 +72,7 @@ async function createFixture() {
     )
   }
   const { id, weapon, hp, mp } = beePartyMember
-  const [actor] = validateActors(actors.filter((entry) => entry.id === id))
+  const actor = byId[id]
   const equipmentIds = new Set([String(weapon), ...Object.values(actor.battler.initialEquipment)])
   const valid = validateItems(items.filter((entry) => equipmentIds.has(entry.id)))
   const before = buildWorld(
@@ -99,7 +101,7 @@ async function createFixture() {
     member.hp = beePostWin.before.hp
     member.mp = beePostWin.before.mp
   }
-  // This snapshot has only the equipped weapon, as does the Game fixture.
+  // Match Game's empty inventory without removing the other equipped items.
   world.inventory = []
   return buildCurrentSavePayload(
     world,
@@ -108,219 +110,10 @@ async function createFixture() {
   )
 }
 
-function installObserver(makeRng, createRecorder, seed, itemId, escapeCase, postWin) {
-  const rng = makeRng(seed)
-  const events = [],
-    handoff = [],
-    inputs = [],
-    errors = []
-  let overflow = false,
-    activeSlot = null,
-    surface = null,
-    draws = 0,
-    lastSettlement,
-    contacted = false,
-    entryBand = -1,
-    entryComplete = false,
-    commandDrawn = false,
-    sourceDrawn = false,
-    returnedWorld = false,
-    lastVisibleText = null,
-    lastEscapePaint,
-    lastEscapeMenu
-  const numbers = new WeakSet(),
-    notices = new Set()
-  const { append } = createRecorder({
-    context: () => ({ atMs: performance.now() }),
-    errors,
-    onOverflow: () => {
-      overflow = true
-    },
-  })
-  const event = (kind, values) => {
-    if (kind === 'contact') contacted = true
-    return append(events, { kind, ...values }, 512)
-  }
-  const present = (stage, values) => append(handoff, { stage, ...values }, 512)
-
-  function pixels({ width, height, data }) {
-    let hash = 0x811c9dc5
-    let rgb = 0
-    let nonBlack = 0
-    let opaque = 0
-    for (let i = 0; i < data.length; i += 4) {
-      const red = data[i]
-      const green = data[i + 1]
-      const blue = data[i + 2]
-      const alpha = data[i + 3]
-      rgb += red + green + blue
-      if (red || green || blue) nonBlack++
-      if (alpha === 255) opaque++
-      hash = Math.imul((hash ^ red ^ (green << 8) ^ (blue << 16) ^ (alpha << 24)) >>> 0, 16777619)
-    }
-    return {
-      width,
-      height,
-      nonBlack,
-      opaque,
-      rgbMean: rgb / (width * height * 3),
-      hash: hash >>> 0,
-    }
-  }
-  const canvasPixels = (ctx) => pixels(ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height))
-  const eventKeys = new Set(['ArrowRight', 'Enter', 'Escape', 'KeyQ'])
-  if (escapeCase) for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowDown']) eventKeys.add(key)
-  for (const type of ['keydown', 'keyup']) {
-    globalThis.addEventListener(
-      type,
-      (input) => {
-        if (!contacted && input.code !== 'ArrowRight') return
-        if (!input.isTrusted || input.repeat || !eventKeys.has(input.code)) return
-        append(
-          inputs,
-          {
-            kind: type === 'keydown' ? 'down' : 'up',
-            code: input.code,
-            eventTimeStamp: input.timeStamp,
-          },
-          24,
-        )
-      },
-      true,
-    )
-  }
-  const getCount = (world) => world.inventory.find(({ itemId: id }) => id === itemId)?.count ?? 0
-  globalThis.__beeWorld = Object.freeze({
-    postWin,
-    event,
-    escape: escapeCase,
-    escapeMenu(turn, slot, phase) {
-      if (
-        lastEscapeMenu?.turn === turn &&
-        lastEscapeMenu.slot === slot &&
-        lastEscapeMenu.phase === phase
-      )
-        return
-      lastEscapeMenu = { turn, slot, phase }
-      event('escape-menu', lastEscapeMenu)
-    },
-    escapePaint(players, text) {
-      const visible = { players, text }
-      const key = JSON.stringify(visible)
-      if (key === lastEscapePaint) return
-      lastEscapePaint = key
-      event('escape-paint', visible)
-    },
-    read: () => ({
-      seed,
-      events,
-      handoff,
-      inputs,
-      timeOrigin: performance.timeOrigin,
-      errors,
-      overflow,
-    }),
-    activeSlot: () => activeSlot !== null,
-    route(source, sceneId, position, facing, ready) {
-      globalThis.__routeObserve?.(source, {
-        scene: sceneId,
-        sceneVisit: 0,
-        actors: { party: { position: [position.col, position.row, position.height], facing } },
-        routeReady: ready,
-        routeDialogue: false,
-      })
-    },
-    take(source) {
-      const sample = rng.next()
-      event('draw', { source, sample, draw: ++draws, slot: activeSlot })
-      return sample
-    },
-    slot(stage, slot, definition, world) {
-      activeSlot = stage === 'before' ? slot : null
-      event('slot', {
-        stage,
-        slot,
-        definition,
-        draws,
-        loot: getCount(world),
-        party: world.party.map(({ hp, mp }) => [hp, mp]),
-      })
-    },
-    surface(value) {
-      surface = value
-    },
-    entry(frame, completedRounds, complete) {
-      if (completedRounds !== entryBand) {
-        entryBand = completedRounds
-        present(completedRounds === 0 ? 'battle-entry' : 'battle-intro', {
-          completedRounds,
-          pixels: pixels(frame),
-        })
-      }
-      if (complete && !entryComplete) {
-        entryComplete = true
-        present('battle-entry-complete', { completedRounds, pixels: pixels(frame) })
-      }
-    },
-    commandReady(ctx) {
-      if (commandDrawn) return
-      commandDrawn = true
-      present('battle-command-ready', { pixels: canvasPixels(ctx) })
-    },
-    fade(layer, alpha, ctx, frame) {
-      if (frame && !sourceDrawn) {
-        sourceDrawn = true
-        present('battle-source', { pixels: pixels(frame), text: lastVisibleText })
-      }
-      const stage = layer === 'world' ? 'world-fade-in' : alpha === 1 ? 'black' : 'fade-out'
-      present(stage, { layer, alpha, pixels: canvasPixels(ctx) })
-    },
-    returned(ctx, scene, position, menu) {
-      if ((!sourceDrawn && !(escapeCase && commandDrawn)) || returnedWorld) return
-      returnedWorld = true
-      present('world-ready', { scene, position: { ...position }, menu, pixels: canvasPixels(ctx) })
-    },
-    music(stage, asset, audioContextState) {
-      if (contacted) event('music', { stage, asset, audioContextState })
-    },
-    ambient(asset, audioContextState, buffer) {
-      event('ambient', {
-        track: Number(asset.split('.').at(-1)),
-        audioContextState,
-        seconds: buffer.duration,
-      })
-    },
-    notice(id, text) {
-      if (surface === 'battle') lastVisibleText = text
-      if (activeSlot === null || notices.has(id)) return
-      notices.add(id)
-      const world = globalThis.__rfWorld
-      event('notice', {
-        id,
-        text,
-        slot: activeSlot,
-        surface,
-        loot: getCount(world),
-        party: world.party.map(({ hp, mp }) => [hp, mp]),
-      })
-    },
-    number(number, age) {
-      if (numbers.has(number)) return
-      numbers.add(number)
-      const { num, tone, x, y } = number
-      event('number', { value: num, tone, x, y, age })
-    },
-    settlement(screen) {
-      if (screen === lastSettlement) return
-      lastSettlement = screen
-      event('settlement', { screen })
-    },
-  })
-}
-
 const read = (page) =>
   page.evaluate((observeEscape) => {
     const run = window.__tpObserve?.readRuntime()
+    const trace = window.__beeWorld?.read()
     const world = window.__rfWorld
     const entity = window.__rfScene?.entities.find(({ id }) => id === 'e154')
     return {
@@ -344,8 +137,8 @@ const read = (page) =>
       })),
       inventory: world?.inventory,
       money: world?.money,
-      events: window.__beeWorld?.read().events ?? [],
-      handoff: window.__beeWorld?.read().handoff ?? [],
+      events: trace?.events ?? [],
+      handoff: trace?.handoff ?? [],
     }
   }, Boolean(escapeCase))
 const ready = ({ run, encounterBusy }) =>
@@ -363,25 +156,11 @@ const facts = ({ events, handoff, ...state }) => state
 
 const fixture = await createFixture()
 await runBrowserJourney({
-  name: `q2-world-bee-reforge${escapeCase ? `-escape-${escapeCase}` : ''}${postWin ? '-post-win-save' : postBattleSave ? '-save' : ''}${captureRequested ? `-${cases[0].seed}-capture` : probe ? '-probe' : ''}${escapeExits ? '-exits' : ''}`,
+  name: `q2-world-bee-reforge${suffix}`,
   packageName: '@type-pal/reforge',
   environment: { E2E: '1', VITE_PROJECT_ID: 'pal' },
   sources: [
-    'projects/pal/content/scenes/s006.json',
-    'projects/pal/content/maps/map-004.json',
-    'projects/pal/content/enemies.json',
-    'projects/pal/content/shared-scripts.json',
-    'projects/pal/content/enemy-teams.json',
-    'projects/pal/content/battle-fields.json',
-    'projects/pal/content/actors.json',
-    'projects/pal/content/items.json',
-    'projects/pal/content/locale.json',
-    'projects/pal/manifest.json',
-    'projects/pal/assets/index.json',
-    'projects/pal/assets/migrated/sounds/066.wav',
-    'projects/pal/assets/migrated/sounds/073.wav',
-    'projects/pal/assets/migrated/music/003.mid',
-    'projects/pal/assets/migrated/music/037.mid',
+    ...beeSources.reforge,
     ...(escapeCase
       ? [
           'projects/pal/assets/migrated/sounds/045.wav',
@@ -401,214 +180,200 @@ await runBrowserJourney({
   async journey({ newPage, baseURL, out, report, until, capture, health }) {
     Object.assign(report, {
       engine: 'reforge',
-      fragment: escapeExits
-        ? 'q2-world-escape-exits'
-        : escapeCase
-          ? 'q2-world-player-escape'
-          : 'q2-world-bee',
-      input: escapeCase
-        ? { ...beeWorldInput, party: roster, battleInput: ['KeyQ'] }
-        : postWin
-          ? { ...beeWorldInput, party: roster, postWin: true }
-          : beeWorldInput,
+      fragment,
+      input,
       cases: [],
     })
     report.save = await writeEvidenceArtifact(out, 'reforge-input.json', fixture)
     report.predecessor = { kind: 'canonical-world-save-fixture', ...report.save }
-    for (const spec of cases) {
-      for (const repetition of capture.enabled || probe || escapeExits ? [1] : [1, 2]) {
-        const { seed, exitKey, exitSteps } = spec
-        const label = `seed-${seed}-run-${repetition}${exitKey ? `-${exitKey}-${exitSteps}` : ''}`
-        const result = { ...spec, label, repetition, actionRange: { start: report.actions.length } }
-        report.cases.push(result)
-        const page = await newPage(label)
-        const preparePage = (target) =>
-          target.addInitScript(
-            `(${installObserver})(${createSeedableRng}, ${createEvidenceRecorder}, ${seed}, ${JSON.stringify(honeycombItem)}, ${Boolean(escapeCase)}, ${postWin})`,
+    for (const spec of runs) {
+      const { seed, label } = spec
+      const result = { ...spec, actionRange: { start: report.actions.length } }
+      report.cases.push(result)
+      const page = await newPage(label)
+      const preparePage = (target) =>
+        target.addInitScript(
+          `(${installObserver})(${createSeedableRng}, ${createEvidenceRecorder}, ${seed}, ${JSON.stringify(honeycombItem)}, ${Boolean(escapeCase)}, ${postWin})`,
+        )
+      const record = (action) => report.actions.push(canonicalInput(action))
+      const press = (key, phase) =>
+        pressRecordedKey({
+          keyboard: page.keyboard,
+          action: { key, phase, context: label },
+          record,
+        })
+      const wait = (accept, label, timeout) => until(() => read(page), accept, label, timeout)
+      const move = (route, phase) =>
+        replayCommittedRoute({
+          page,
+          route,
+          health,
+          onInput: (event) => record({ ...event, context: label, phase }),
+        })
+      const markReady = (state) =>
+        page.evaluate(
+          ({ sceneId, position, facing }) =>
+            globalThis.__beeWorld.route('read:world.ready', sceneId, position, facing, true),
+          state.run,
+        )
+      await recordBeePage(
+        {
+          page,
+          out,
+          capture,
+          report,
+          result,
+          readTrace: (target) => target.evaluate(() => globalThis.__beeWorld?.read()),
+        },
+        async ({ evidence, seal }) => {
+          await preparePage(page)
+          await page.route('**/__bee-checkpoint.json', (route) =>
+            route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) }),
           )
-        const record = (action) => report.actions.push(canonicalInput(action))
-        const press = (key, phase) =>
-          pressRecordedKey({
-            keyboard: page.keyboard,
-            action: { key, phase, context: label },
-            record,
-          })
-        const wait = (accept, label, timeout) => until(() => read(page), accept, label, timeout)
-        const move = (route, phase) =>
-          replayCommittedRoute({
-            page,
-            route,
-            health,
-            onInput: (event) => record({ ...event, context: label, phase }),
-          })
-        const markReady = (state) =>
-          page.evaluate(
-            ({ sceneId, position, facing }) =>
-              globalThis.__beeWorld.route('read:world.ready', sceneId, position, facing, true),
-            state.run,
+          await page.goto(`${baseURL}/?e2e-load=%2F__bee-checkpoint.json`)
+          const initial = await wait(
+            (state) => state.boot?.checkpointLoad === 'loaded' && ready(state),
+            'normal scene from current save codec',
+            60_000,
           )
-        await recordBeePage(
-          {
-            page,
-            out,
-            capture,
-            report,
-            result,
-            readTrace: (target) => target.evaluate(() => globalThis.__beeWorld?.read()),
-          },
-          async ({ evidence, seal }) => {
-            await preparePage(page)
-            await page.route('**/__bee-checkpoint.json', (route) =>
-              route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) }),
+          assert(at(initial, start))
+          assert.deepEqual(
+            initial.party.map(({ template, hp, mp, weapon }) => ({ template, hp, mp, weapon })),
+            roster.map(({ id: template, hp, mp, weapon }) => ({
+              template,
+              hp,
+              mp,
+              weapon: String(weapon),
+            })),
+          )
+          assert.equal(loot(initial.inventory), 0)
+          result.initial = facts(initial)
+          await capture.arm(page, { event: 'before-world-movement', seed, scene, grid: start })
+          await markReady(initial)
+          await move(approachPlan, 'world-approach')
+          const encounter = await wait(
+            (state) =>
+              state.phase === 'menu' &&
+              state.handoff.some(({ stage }) => stage === 'battle-command-ready'),
+            'native bee battle menu',
+          )
+          result.encounter = facts(encounter)
+          if (escapeCase) {
+            const { verifyWorldEscape } = await import('./battle-world-escape.mjs')
+            await verifyWorldEscape({
+              engine: 'reforge',
+              result,
+              page,
+              read: () => read(page),
+              until,
+              press,
+              capture,
+              probe,
+              walk: move,
+              evidence,
+            })
+            return
+          }
+          await press('Enter', 'battle')
+          const victory = await wait(
+            (state) => observed(state, 'settlement').length === 1,
+            'actual battle settlement render',
+          )
+          result.victory = facts(victory)
+          if (capture.enabled)
+            await capture.readable(
+              '获得经验值 4，打败敌人得 4 文钱',
+              true,
+              async () => (await read(page)).phase === 'over',
             )
-            await page.goto(`${baseURL}/?e2e-load=%2F__bee-checkpoint.json`)
-            const initial = await wait(
-              (state) => state.boot?.checkpointLoad === 'loaded' && ready(state),
-              'normal scene from current save codec',
-              60_000,
-            )
-            assert(at(initial, start))
-            assert.deepEqual(
-              initial.party.map(({ template, hp, mp, weapon }) => ({ template, hp, mp, weapon })),
-              roster.map(({ id: template, hp, mp, weapon }) => ({
-                template,
-                hp,
-                mp,
-                weapon: String(weapon),
-              })),
-            )
-            assert.equal(loot(initial.inventory), 0)
-            result.initial = facts(initial)
-            await capture.arm(page, { event: 'before-world-movement', seed, scene, grid: start })
-            await markReady(initial)
-            await move(approachPlan, 'world-approach')
-            const encounter = await wait(
-              (state) =>
-                state.phase === 'menu' &&
-                state.handoff.some(({ stage }) => stage === 'battle-command-ready'),
-              'native bee battle menu',
-            )
-            result.encounter = facts(encounter)
-            if (escapeCase) {
-              const { verifyWorldEscape } = await import('./battle-world-escape.mjs')
-              await verifyWorldEscape({
-                engine: 'reforge',
-                result,
-                page,
-                read: () => read(page),
-                until,
-                press,
-                capture,
-                probe,
-                walk: move,
-                evidence,
-              })
-              return
-            }
-            await press('Enter', 'battle')
-            const victory = await wait(
-              (state) => observed(state, 'settlement').length === 1,
-              'actual battle settlement render',
-            )
-            result.victory = facts(victory)
-            if (capture.enabled)
-              await capture.readable(
-                '获得经验值 4，打败敌人得 4 文钱',
-                true,
-                async () => (await read(page)).phase === 'over',
+          await wait(
+            (state) => performanceAge(state, 'settlement') >= 40,
+            'native settlement confirm window',
+          )
+          await press('Enter', 'settlement')
+          if (postWin) {
+            for (const [kind, text] of [
+              ['level-up', '阿奴修行提升'],
+              ['learn-magic', `阿奴练成${beePostWin.skill.label}`],
+            ]) {
+              const shown = (state) => observed(state, 'settlement').at(-1)?.screen.kind === kind
+              await wait(
+                (state) => shown(state) && performanceAge(state, 'settlement') >= 40,
+                `native Reforge ${kind} page`,
               )
-            await wait(
-              (state) => performanceAge(state, 'settlement') >= 40,
-              'native settlement confirm window',
-            )
-            await press('Enter', 'settlement')
-            if (postWin) {
-              for (const [kind, text] of [
-                ['level-up', '阿奴修行提升'],
-                ['learn-magic', `阿奴练成${beePostWin.skill.label}`],
-              ]) {
-                const shown = (state) => observed(state, 'settlement').at(-1)?.screen.kind === kind
-                await wait(
-                  (state) => shown(state) && performanceAge(state, 'settlement') >= 40,
-                  `native Reforge ${kind} page`,
-                )
-                if (capture.enabled)
-                  await capture.readable(text, true, async () => shown(await read(page)))
-                await press('Enter', 'settlement')
-              }
+              if (capture.enabled)
+                await capture.readable(text, true, async () => shown(await read(page)))
+              await press('Enter', 'settlement')
             }
-            const returned = await wait(
-              (state) =>
-                ready(state) &&
-                state.entity?.hidden &&
-                observed(state, 'hidden').length === 1 &&
-                state.handoff.some(({ stage }) => stage === 'world-ready'),
-              'return to world after loot scripts',
+          }
+          const returned = await wait(
+            (state) =>
+              ready(state) &&
+              state.entity?.hidden &&
+              observed(state, 'hidden').length === 1 &&
+              state.handoff.some(({ stage }) => stage === 'world-ready'),
+            'return to world after loot scripts',
+            12_000,
+          )
+          assert(at(returned, stop))
+          result.returned = facts(returned)
+          await press(returnInput[0], 'world-control')
+          result.control = facts(
+            await wait((state) => state.run?.menuActive, 'world menu accepts input after victory'),
+          )
+          await press(returnInput[1], 'world-control')
+          const end = await wait(
+            (state) => ready(state) && !state.run.menuActive && at(state, stop),
+            'world menu closes and control returns',
+          )
+          result.end = facts(end)
+          if (!postWin)
+            await wait(
+              (state) => {
+                const resumed = state.handoff.find(
+                  ({ stage, alpha }) => stage === 'world-fade-in' && alpha === 0,
+                )
+                return (
+                  resumed && observed(state, 'ambient').some(({ atMs }) => atMs >= resumed.atMs)
+                )
+              },
+              'actual ten-mile ambience resumes after the map is fully bright',
               12_000,
             )
-            assert(at(returned, stop))
-            result.returned = facts(returned)
-            await press(returnInput[0], 'world-control')
-            result.control = facts(
-              await wait(
-                (state) => state.run?.menuActive,
-                'world menu accepts input after victory',
-              ),
-            )
-            await press(returnInput[1], 'world-control')
-            const end = await wait(
-              (state) => ready(state) && !state.run.menuActive && at(state, stop),
-              'world menu closes and control returns',
-            )
-            result.end = facts(end)
-            if (!postWin)
-              await wait(
-                (state) => {
-                  const resumed = state.handoff.find(
-                    ({ stage, alpha }) => stage === 'world-fade-in' && alpha === 0,
-                  )
-                  return (
-                    resumed && observed(state, 'ambient').some(({ atMs }) => atMs >= resumed.atMs)
-                  )
-                },
-                'actual ten-mile ambience resumes after the map is fully bright',
-                12_000,
-              )
-            assert.deepEqual(
-              observed(end, 'notice').map(({ text }) => text),
-              Array.from(
-                { length: spec.grants.reduce((sum, count) => sum + count, 0) },
-                () => honeycombText,
-              ),
-            )
-            if (postBattle) {
-              await seal()
-              await postBattle({
-                engine: 'reforge',
-                page,
-                newPage,
-                baseURL,
-                out,
-                report,
-                until,
-                health,
-                capture,
-                result,
-                postWin,
-                prepareFresh: preparePage,
-              })
-            }
-            if (capture.enabled)
-              await capture.readable('探索画面', true, async () => ready(await read(page)))
-            await capture.finish(page, {
-              event: postBattle ? 'after-post-battle-save-and-load' : 'after-world-menu-round-trip',
-              seed,
-              scene,
-              grid: stop,
+          assert.deepEqual(
+            observed(end, 'notice').map(({ text }) => text),
+            Array.from(
+              { length: spec.grants.reduce((sum, count) => sum + count, 0) },
+              () => honeycombText,
+            ),
+          )
+          if (postBattle) {
+            await seal()
+            await postBattle({
+              engine: 'reforge',
+              page,
+              newPage,
+              baseURL,
+              out,
+              report,
+              until,
+              health,
+              capture,
+              result,
+              postWin,
+              prepareFresh: preparePage,
             })
-          },
-        )
-      }
+          }
+          if (capture.enabled)
+            await capture.readable('探索画面', true, async () => ready(await read(page)))
+          await capture.finish(page, {
+            event: postBattle ? 'after-post-battle-save-and-load' : 'after-world-menu-round-trip',
+            seed,
+            scene,
+            grid: stop,
+          })
+        },
+      )
     }
   },
 })
