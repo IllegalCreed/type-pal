@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 
 const sha256 = async (path) =>
   createHash('sha256')
     .update(await readFile(path))
     .digest('hex')
 
-export async function publishBattleSplit(comparisonPath, sides, target, preRollSeconds) {
+async function encode(comparisonPath, sides, target, preRollSeconds) {
   const anchor = ({ loadRevealSeconds, contactSeconds, inputSeconds }) =>
     loadRevealSeconds ?? contactSeconds ?? inputSeconds
   const preroll = Math.min(preRollSeconds, ...sides.map(anchor))
@@ -106,10 +106,30 @@ export async function publishBattleSplit(comparisonPath, sides, target, preRollS
     media,
     command,
   }
-  await writeFile(
-    `${target.replace(/\.mp4$/u, '')}-media.json`,
-    `${JSON.stringify(receipt, null, 2)}\n`,
-    { flag: 'wx' },
-  )
   return receipt
+}
+
+// Publish complete, verified siblings. link fails on an existing file or symlink,
+// and a later video collision removes only the receipt created by this invocation.
+export async function publishBattleSplit(comparisonPath, sides, target, preRollSeconds) {
+  const output = resolve(target)
+  const receiptPath = `${output.replace(/\.mp4$/u, '')}-media.json`
+  const work = await mkdtemp(join(dirname(output), '.battle-review-'))
+  try {
+    const video = join(work, 'split.mp4')
+    const metadata = join(work, 'receipt.json')
+    const receipt = await encode(comparisonPath, sides, video, preRollSeconds)
+    receipt.target = output
+    await writeFile(metadata, `${JSON.stringify(receipt, null, 2)}\n`, { flag: 'wx' })
+    await link(metadata, receiptPath)
+    try {
+      await link(video, output)
+    } catch (error) {
+      await rm(receiptPath)
+      throw error
+    }
+    return receipt
+  } finally {
+    await rm(work, { recursive: true })
+  }
 }

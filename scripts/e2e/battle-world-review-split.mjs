@@ -5,61 +5,19 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
 import { publishBattleDialogue } from './battle-world-review-dialogue.mjs'
 import { publishBattleSplit } from './battle-world-review-media.mjs'
+import { savedPoses } from './battle-world-save-contract.mjs'
+import { loadRevealBoundary } from './battle-world-save-report.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { recordingDependencies } from './evidence-dependencies.mjs'
 
-const args = process.argv.slice(2)
-const reviewLoadReveal = args.at(-1) === '--load-reveal'
-if (reviewLoadReveal) args.pop()
-const [comparisonPath, target, gameReport, reforgeReport] = args
-assert(
-  comparisonPath && target,
-  'usage: battle-world-review-split.mjs COMPARE OUTPUT [GAME_REPORT REFORGE_REPORT] [--load-reveal]',
-)
-assert(Boolean(gameReport) === Boolean(reforgeReport), 'supply both relocated reports')
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = async (path) =>
   createHash('sha256')
     .update(await readFile(path))
     .digest('hex')
-let comparison = await json(comparisonPath)
-assert.equal(comparison.status, 'passed')
-if (comparison.kind === 'world-boss-entrance') {
-  const verifier = fileURLToPath(new URL('./boss-entrances/compare.mjs', import.meta.url))
-  const original = [comparison.game, comparison.reforge]
-  const paths = [gameReport, reforgeReport].map((relocated, i) =>
-    resolve(relocated ?? original[i].report),
-  )
-  const replay = spawnSync(process.execPath, [verifier, comparison.scenario, ...paths], {
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  })
-  if (replay.error) throw replay.error
-  assert(replay.stdout, replay.stderr || 'the offline comparison produced no receipt')
-  const recomputed = JSON.parse(replay.stdout)
-  assert(
-    replay.status === 0 && recomputed.status === 'passed',
-    JSON.stringify(
-      recomputed.failures.map(({ engine, phase, issue, path, cue, rows, error }) => ({
-        engine,
-        phase,
-        issue,
-        path,
-        cue: cue ?? rows?.[0]?.id,
-        error,
-      })),
-    ),
-  )
-  assert.deepEqual(
-    [recomputed.game, recomputed.reforge].map(({ reportSha256 }) => reportSha256),
-    original.map(({ reportSha256 }) => reportSha256),
-    'recomputed evidence must be the same reports named by the original comparison',
-  )
-  comparison = { ...recomputed, recheckedBy: await sha256(verifier) }
-}
-const verified = comparison.engines ?? [comparison.game, comparison.reforge]
-
 function nativeVideoEnd(path) {
   const args = [
     '-v',
@@ -76,8 +34,10 @@ function nativeVideoEnd(path) {
     execFileSync('ffprobe', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }),
   )
   assert(packets.length > 0, 'native recording has no video frames')
-  const end = Math.max(
-    ...packets.map(({ pts_time, duration_time }) => Number(pts_time) + Number(duration_time ?? 0)),
+  const end = packets.reduce(
+    (latest, { pts_time, duration_time }) =>
+      Math.max(latest, Number(pts_time) + Number(duration_time ?? 0)),
+    0,
   )
   assert(Number.isFinite(end) && end > 0, 'invalid native video time')
   return end
@@ -97,7 +57,8 @@ function equipmentTimes(report, trace, videoEnd) {
   return { inputSeconds, lastPresentedSeconds }
 }
 
-async function side(engine, relocatedReport) {
+async function readSide({ comparison, reviewLoadReveal }, engine, relocatedReport) {
+  const verified = comparison.engines ?? [comparison.game, comparison.reforge]
   const compare = verified.find((entry) => entry.engine === engine)
   assert(compare, `missing verified ${engine} capture`)
   const bossEntrance = comparison.kind === 'world-boss-entrance'
@@ -105,6 +66,14 @@ async function side(engine, relocatedReport) {
   const reportSha256 = bossEntrance ? compare.reportSha256 : compare.sha256
   assert.equal(await sha256(reportPath), reportSha256)
   const report = await json(reportPath)
+  assert.deepEqual(
+    [report.engine, report.status, report.errors],
+    [engine, 'passed', []],
+    'capture identity',
+  )
+  assert.equal(report.revision, compare.revision, 'capture revision')
+  if (!bossEntrance) assert.equal(report.revision, comparison.producerRevision, 'producer revision')
+  assert.equal(report.cases.length, 1, 'one case per capture')
   if (bossEntrance && report.input.sceneRoute?.visits?.length)
     assert(compare.foregroundCoverage?.length, 'the foreground route needs a coverage receipt')
   let comparisonSourceChange
@@ -147,6 +116,7 @@ async function side(engine, relocatedReport) {
     engine,
     recording,
     recordingSha256: report.media.native.sha256,
+    revision: report.revision,
     report: reportPath,
     reportSha256,
     videoEnd,
@@ -159,9 +129,12 @@ async function side(engine, relocatedReport) {
     assert(!reviewLoadReveal, 'equipment footage starts with the first physical menu input')
     assert.deepEqual(rawReference, compare.runs[0].trace)
   }
-  const rawPath = resolve(dirname(reportPath), rawReference.path)
-  assert.equal(await sha256(rawPath), rawReference.sha256)
-  const raw = await json(rawPath)
+  const {
+    path: rawPath,
+    value: raw,
+    binding,
+  } = await readEvidenceArtifact(dirname(reportPath), rawReference)
+  assert.equal(binding.status, 'verified', 'capture requires an intact trace')
   if (equipment) return { ...identity, ...equipmentTimes(report, raw, videoEnd) }
   if (bossEntrance) {
     assert(!reviewLoadReveal && !comparison.failures.length)
@@ -221,6 +194,13 @@ async function side(engine, relocatedReport) {
       ...(compare.baiyue && { endingPixels: compare.baiyue.rainPixels }),
     }
   }
+  const [verifiedRun] = compare.runs
+  assert.deepEqual(
+    rawReference,
+    run.postBattleSave ? verifiedRun.nativeBattle : verifiedRun.raw,
+    'combat trace',
+  )
+  if (run.postBattleSave) assert.deepEqual(run.postBattleSave.raw, verifiedRun.raw, 'save trace')
   const handoff = raw.native?.handoff ?? raw.handoff
   const contact =
     engine === 'game'
@@ -238,10 +218,16 @@ async function side(engine, relocatedReport) {
       videoEnd - returnSeconds >= 0.5,
       `${engine} recording must show the returned field for at least 500 ms`,
     )
-  const reveal = reviewLoadReveal ? compare.runs[0]?.loadReveal?.[0] : undefined
+  assert(
+    returnSeconds > contactSeconds && returnSeconds < videoEnd,
+    'world return outside recording',
+  )
   let loadRevealSeconds
   if (reviewLoadReveal) {
-    assert(reveal, `missing ${engine} verified load reveal`)
+    const reveal = verifiedRun.loadReveal?.[0]
+    assert(run.postBattleSave && reveal, `missing ${engine} verified load reveal`)
+    const boundary = loadRevealBoundary(run.postBattleSave.loadPaint, savedPoses[0].grid, engine)
+    assert.deepEqual(reveal, boundary, 'load reveal must match the recorded paint sequence')
     loadRevealSeconds = (reveal.blackAtMs - started) / 1000
     assert(loadRevealSeconds >= 0 && loadRevealSeconds < videoEnd)
     assert(
@@ -257,16 +243,69 @@ async function side(engine, relocatedReport) {
   }
 }
 
-const sides = await Promise.all([side('game', gameReport), side('reforge', reforgeReport)])
-if (sides.every(({ coverage }) => coverage)) {
-  await publishBattleDialogue(comparison, sides, target)
-  console.log(`${target} ${await sha256(target)}`)
-} else {
-  const receipt = await publishBattleSplit(
-    comparisonPath,
-    sides,
-    target,
-    reviewLoadReveal ? 0.9 : 1.35,
+async function main(args) {
+  const reviewLoadReveal = args.at(-1) === '--load-reveal'
+  if (reviewLoadReveal) args.pop()
+  const [comparisonPath, target, gameReport, reforgeReport] = args
+  assert(
+    comparisonPath && target && (args.length === 2 || args.length === 4),
+    'usage: battle-world-review-split.mjs COMPARE OUTPUT [GAME_REPORT REFORGE_REPORT] [--load-reveal]',
   )
-  console.log(`${target} ${receipt.sha256} ${receipt.media.format.duration}s`)
+  assert(Boolean(gameReport) === Boolean(reforgeReport), 'supply both relocated reports')
+  let comparison = await json(comparisonPath)
+  assert.equal(comparison.status, 'passed')
+  if (comparison.kind === 'world-boss-entrance') {
+    const verifier = fileURLToPath(new URL('./boss-entrances/compare.mjs', import.meta.url))
+    const original = [comparison.game, comparison.reforge]
+    const paths = [gameReport, reforgeReport].map((relocated, i) =>
+      resolve(relocated ?? original[i].report),
+    )
+    const replay = spawnSync(process.execPath, [verifier, comparison.scenario, ...paths], {
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    if (replay.error) throw replay.error
+    assert(replay.stdout, replay.stderr || 'the offline comparison produced no receipt')
+    const recomputed = JSON.parse(replay.stdout)
+    assert(
+      replay.status === 0 && recomputed.status === 'passed',
+      JSON.stringify(
+        recomputed.failures.map(({ engine, phase, issue, path, cue, rows, error }) => ({
+          engine,
+          phase,
+          issue,
+          path,
+          cue: cue ?? rows?.[0]?.id,
+          error,
+        })),
+      ),
+    )
+    assert.deepEqual(
+      [recomputed.game, recomputed.reforge].map(({ reportSha256 }) => reportSha256),
+      original.map(({ reportSha256 }) => reportSha256),
+      'recomputed evidence must be the same reports named by the original comparison',
+    )
+    comparison = { ...recomputed, recheckedBy: await sha256(verifier) }
+  }
+  const review = { comparison, reviewLoadReveal }
+  const sides = await Promise.all([
+    readSide(review, 'game', gameReport),
+    readSide(review, 'reforge', reforgeReport),
+  ])
+  assert.equal(sides[0].revision, sides[1].revision, 'mixed capture revisions')
+
+  if (sides.every(({ coverage }) => coverage)) {
+    await publishBattleDialogue(comparison, sides, target)
+    console.log(`${target} ${await sha256(target)}`)
+  } else {
+    const receipt = await publishBattleSplit(
+      comparisonPath,
+      sides,
+      target,
+      reviewLoadReveal ? 0.9 : 1.35,
+    )
+    console.log(`${target} ${receipt.sha256} ${receipt.media.format.duration}s`)
+  }
 }
+
+if (isDirectCommand(import.meta.url)) await main(process.argv.slice(2))

@@ -30,7 +30,7 @@ import { assertInputLedger } from './input-ledger.mjs'
 const event = (raw, kind) => raw.events.filter((row) => row.kind === kind)
 const repeatFacts = (entries) =>
   entries.map(([role, { type, target, targetSide }]) => [role, type, target, targetSide])
-function loadRevealBoundary(paints, grid, context) {
+export function loadRevealBoundary(paints, grid, context) {
   assert(
     paints.every(
       ({ atMs }, index) =>
