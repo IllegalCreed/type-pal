@@ -194,8 +194,8 @@ export function inspectRainRouteFrames({ events, hooks, launch, source, issues }
         const previous = visible[i - 1]
         const interval = i === 149 ? 200 : 100
         return (
-          pose[1][0] !== 672 ||
-          pose[1][1] !== previous.pose[1][1] + 2 ||
+          pose[1]?.[0] !== 672 ||
+          pose[1][1] !== previous.pose[1]?.[1] + 2 ||
           pose[3] !== (previous.pose[3] + 1) % 10 ||
           !isDeepStrictEqual(camera, [512, Math.min(1484, pose[1][1] - 192)]) ||
           (i > 1 && Math.abs(atMs - previous.atMs - interval) > 55)

@@ -450,8 +450,9 @@ function installBossForeground({
         }
       }
       if (draws?.party?.drawStatus !== 'drawn') return
-      const edgeActors =
-        itemEntrance && sceneId === scene && reforgeEdgeActors(draws, camera, pixels)
+      const inspectEdge =
+        (itemEntrance && sceneId === scene) || (courtyard && sceneId === handoffScene)
+      const edgeActors = inspectEdge && reforgeEdgeActors(draws, camera, pixels)
       pending = {
         scene: sceneId,
         camera: [camera.x, camera.y],
