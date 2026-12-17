@@ -354,7 +354,11 @@ async function readPoisonTrials(report, directory, scenarios, premises) {
     const result = report.cases[index]
     assert.deepEqual(result.configured, makeSpec(scenario, premises))
     assert.deepEqual(result.planned, commands)
-    assert.deepEqual(result.focus, focus)
+    assert.deepEqual(
+      result.focus,
+      scenario.focus,
+      `${label}: focus differs from the poison scenario`,
+    )
     const { binding, value: trace } = await readEvidenceArtifact(directory, result.trace)
     assert.equal(binding.status, 'verified')
     assert.equal(trace.engine, report.engine)
