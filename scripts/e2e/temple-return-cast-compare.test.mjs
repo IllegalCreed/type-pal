@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { verifyEnvoyExitLanding, verifyEnvoyWaitFrames } from './temple-return-cast-compare.mjs'
+import {
+  verifyEnvoyExitLanding,
+  verifyEnvoyWaitFrames,
+  verifyTimedCast,
+} from './temple-return-cast-compare.mjs'
 import { collectCuts, compareInnDoorCast } from './temple-return-presentation.mjs'
 import { sealInnDoor } from './temple-return-route.mjs'
 
@@ -200,4 +204,41 @@ test('a faint stale scene after black is still the first visible frame', () => {
   frames[2].world.scene = 's007'
   check()
   assert.deepEqual(issues, [['wrong-visible-scene-handoff', 2]])
+})
+
+test('a held patrol draw must end within its recorded visit', () => {
+  const camera = { x: 944, y: 840 }
+  const rect = [1096, 946, 16, 13]
+  const pose = { position: [1104, 952], facing: 'down', frame: 1, frameResourceId: 20 }
+  const paint = {
+    engine: 'game',
+    worlds: [{ scene: 's004', camera: [944, 840], cast: [{ id: 'e93', ...pose, rect }] }],
+    frames: [0, 1].map((id) => ({
+      id,
+      world: 0,
+      painted: true,
+      atMs: 101 + id * 100,
+      effects: {},
+    })),
+  }
+  const worldRenders = [1, 2].map((renderId) => ({
+    renderId,
+    scene: 's004',
+    sceneVisit: 7,
+    view: { camera },
+    atMs: renderId * 100,
+  }))
+  const draw = {
+    kind: 'actor-render',
+    id: 'e93',
+    scene: 's004',
+    sceneVisit: 7,
+    renderId: 1,
+    throughRenderId: 2,
+    state: { ...pose, drawStatus: 'drawn', drawOrder: 24, geometry: { worldRect: rect } },
+  }
+  const check = (event) => verifyTimedCast(paint, { worldRenders, events: [event] })
+  assert.deepEqual(check(draw), { checked: 2, paints: 2, maxSkewMs: 1, findings: [] })
+  assert.throws(() => check({ ...draw, throughRenderId: 3 }), /native render span/)
+  assert.throws(() => check({ ...draw, sceneVisit: 6 }), /scene visit/)
 })

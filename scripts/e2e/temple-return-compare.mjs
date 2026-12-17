@@ -6,7 +6,7 @@ import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
-import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import {
   assertDependencyClosure,
   hashRepositoryFiles,
@@ -20,6 +20,7 @@ import { inspectRouteLeaderPaints } from './ordinary-player-stride.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
+import { assertStoryRecordingContexts, readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import {
   hillsideVisualPaths,
   readHillsideVisualOracle,
@@ -44,10 +45,12 @@ import {
 import {
   returnPageContents,
   TEMPLE_RETURN_CHECKPOINT,
+  TEMPLE_RETURN_END,
   TEMPLE_RETURN_FRESH,
   TEMPLE_RETURN_ROUTE,
   TEMPLE_RETURN_SCENES,
   TEMPLE_RETURN_STANDING_START,
+  TEMPLE_RETURN_START,
 } from './temple-return-route.mjs'
 
 const read = async (file) => JSON.parse(await readFile(resolve(repoRoot, file), 'utf8'))
@@ -203,8 +206,8 @@ function verifyEnvoyInputs(report) {
   assert.deepEqual(
     report.actions
       .filter((a) => a.kind === 'press' && ['dawn', 'envoys'].includes(a.phase))
-      .map((a) => a.key),
-    Array(7).fill('Enter'),
+      .map((a) => [a.phase, a.key]),
+    [['dawn', 'Enter'], ...Array.from({ length: 6 }, () => ['envoys', 'Enter'])],
   )
 }
 
@@ -223,6 +226,7 @@ function verifyInnDoorWorld(report, saved, predecessor) {
     ],
     [game ? 5 : 's004', [95, 16], 'up'],
   )
+  if (!game) assert.equal(position.height, 0, 'inn door save height differs')
   const inventory = game ? saved.gs.inventory : saved.world.inventory
   const incoming = game ? predecessor.gs.inventory : predecessor.world.inventory
   const other = (rows) => rows.filter((r) => Number(r.itemId) !== 115)
@@ -256,13 +260,12 @@ function inspectReturnLeader(report, trace, presentation) {
     standingInputs,
   })
   const anchored = []
-  if (standingInputs) {
-    for (const [phase, standing] of Object.entries(TEMPLE_RETURN_STANDING_START)) {
-      const leg = legs.find((item) => item.phase === phase)
-      const finding = standingInputFinding(leg, trace.inputs, standingInputs[phase], standing)
-      if (finding) findings.push(finding)
-      else anchored.push(phase)
-    }
+  assert(standingInputs, 'missing standing input receipts')
+  for (const [phase, standing] of Object.entries(TEMPLE_RETURN_STANDING_START)) {
+    const leg = legs.find((item) => item.phase === phase)
+    const finding = standingInputFinding(leg, trace.inputs, standingInputs[phase], standing)
+    if (finding) findings.push(finding)
+    else anchored.push(phase)
   }
   return { route, findings, anchored }
 }
@@ -292,7 +295,7 @@ async function readSide(
     ],
     [engine, '017', 'story', 'passed', 'passed', 'passed', 'passed'],
   )
-  assert(['verify', 'capture'].includes(report.profile) && report.profile === report.kind)
+  assertStoryRecordingContexts(report)
   assert.deepEqual(report.errors, [])
   assertInputLedger(report.actions, { requireReceipts: true })
   const def = report.dependencies.definition
@@ -306,24 +309,19 @@ async function readSide(
   const sourceChanges = Object.entries(report.hashes)
     .filter(([file, hash]) => current.hashes[file] !== hash)
     .map(([file, recorded]) => ({ engine, file, recorded, current: current.hashes[file] }))
-  const prior = await readCheckpointInput(report.predecessor, engine, '016')
-  assert.equal(prior.artifacts[0].sha256, report.predecessor.reportSha256)
-  const original = prior.artifacts[0].value
-  assert.deepEqual(
-    [
-      original.profile,
-      original.status,
-      original.case,
-      original.route.status,
-      original.persistence.freshContext,
-    ],
-    ['verify', 'passed', 'story', 'passed', true],
+  const prior = await readLongStoryCheckpoint(
+    report.predecessor.report,
+    engine,
+    '016',
+    TEMPLE_RETURN_START.scene,
   )
+  assert.deepEqual(prior.predecessor, report.predecessor)
+  const original = prior.artifacts[0].value
   const priorTrace = await readLongEvidenceArtifact(
     dirname(prior.artifacts[0].path),
     original.contextTraces[1],
   )
-  verifyTempleRestore(engine, priorTrace.value, prior.payload)
+  assert.equal(priorTrace.binding.status, 'verified')
   assert.equal(report.contextTraces.length, 2)
   const [presentation, terminal, story, fresh] = await Promise.all([
     readEvidenceArtifact(dir, report.presentation),
@@ -362,13 +360,22 @@ async function readSide(
       arrival.rows.map((r) => r.id),
     )
   verifyEnvoyInputs(report)
+  // The checkpoint is at the door. The first greeting inside belongs
+  // to the next scene and intentionally no longer has player control.
   assert.deepEqual(
-    [
-      report.endWorld.scene,
-      continuousGrid(report.endWorld.position, engine),
-      report.endWorld.controlReturned,
-    ],
-    ['s003', [137, 71], false],
+    report.checkpointWorld,
+    { ...TEMPLE_RETURN_CHECKPOINT, controlReturned: true },
+    'wrong inn door checkpoint',
+  )
+  assert.deepEqual(
+    report.endWorld,
+    {
+      scene: TEMPLE_RETURN_END.scene,
+      position: game ? [1056, 1664] : [...TEMPLE_RETURN_END.position, 0],
+      facing: 'up',
+      controlReturned: false,
+    },
+    'wrong inn arrival summary',
   )
   const saved = terminal.value
   if (game) {
@@ -389,7 +396,15 @@ async function readSide(
   const route = legs.slice(0, -1)
   const cuts = verifyCalls(story.value, route, engine, commands)
   const [arrivalCut] = verifyCalls(fresh.value, legs.slice(-1), engine, commands, { fresh: true })
-  const spriteProof = await checkSpriteResources(story.value, engine, repoRoot)
+  const [spriteProof, restoredSprites] = await Promise.all([
+    checkSpriteResources(story.value, engine, repoRoot),
+    checkSpriteResources(fresh.value, engine, repoRoot),
+  ])
+  assert.equal(
+    restoredSprites.status,
+    'proved',
+    `restored sprite resource mismatch: ${JSON.stringify(restoredSprites.witness)}`,
+  )
   assert.equal(spriteProof.status, 'proved', JSON.stringify(spriteProof.witness))
   const encounter = verifyReturnEncounter(report, story.value, commands, saved, opposition)
   const chaseLineage = await readChaseLineage(

@@ -29,6 +29,7 @@ import {
 import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 import { storyPageEvidence } from './story-page-evidence.mjs'
+import { readGameTemplePage, reforgeTemplePage } from './temple-dialogue.mjs'
 
 export async function runJiuJianxianTeaching(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -62,18 +63,6 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
     start: stopGrid,
     holds: [['ArrowDown', 1]],
     completion: { scene, position: [46, 5], mode: 'ready' },
-  }
-
-  function readGamePage() {
-    const gs = window.__tpgs
-    const box = gs.dialogBox
-    if (!box || !['waiting-page-key', 'waiting-end-key'].includes(box.phase)) return null
-    const lines = [...box.shownLines, box.currentLineText].filter(Boolean)
-    return {
-      key: JSON.stringify([gs.eventCursor?.ip, box.style, box.titleText, lines]),
-      text: lines.join('\n'),
-      caller: gs.eventCursor?.ip,
-    }
   }
 
   function checkProgress(save, taught) {
@@ -183,16 +172,8 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
                 ? Boolean(game ? s.dialog : s.runtime.dialogue)
                 : ready(s)),
           })
-        const readPage = async (state) => {
-          if (game) return page.evaluate(readGamePage)
-          const active = state.runtime?.dialogue
-          if (active?.phase !== 'waiting-input') return null
-          return {
-            key: JSON.stringify(active),
-            text: state.runtime.dialogueSlots.find(({ active: selected }) => selected)?.visibleText,
-            textIds: active.pageTextIds,
-          }
-        }
+        const readPage = (state) =>
+          game ? page.evaluate(readGameTemplePage) : reforgeTemplePage(state)
         const npc = () =>
           page.evaluate((originalGame) => {
             if (originalGame) {

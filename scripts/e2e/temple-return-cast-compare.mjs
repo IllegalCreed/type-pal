@@ -17,7 +17,10 @@ const point = (engine, pos) =>
 export function verifyTimedCast(presentation, story) {
   const { engine, worlds, frames } = presentation
   const passes = story.worldRenders.map((r) => ({ ...r, drawList: [] }))
-  const byId = new Map(passes.map((r) => [r.renderId, r]))
+  // Index the finite list of recorded paints. A corrupted end id must
+  // never control the size or duration of a replay.
+  const indices = new Map(passes.map((pass, index) => [pass.renderId, index]))
+  assert.equal(indices.size, passes.length, 'duplicate native render')
   for (const row of story.events) {
     if (row.kind !== 'actor-render' || row.state.drawStatus !== 'drawn') continue
     const s = row.state
@@ -30,9 +33,22 @@ export function verifyTimedCast(presentation, story) {
       s.frameResourceId,
       s.geometry.worldRect,
     ]
-    for (let i = row.renderId; i <= (row.throughRenderId ?? row.renderId); i++) {
-      const pass = byId.get(i)
-      if (!pass || pass.scene !== row.scene) continue
+    const start = indices.get(row.renderId)
+    const lastId = row.throughRenderId ?? row.renderId
+    const end = indices.get(lastId)
+    assert(
+      start !== undefined &&
+        end !== undefined &&
+        start <= end &&
+        end - start === lastId - row.renderId,
+      'invalid native render span',
+    )
+    for (let i = start; i <= end; i++) {
+      const pass = passes[i]
+      assert(
+        pass.scene === row.scene && pass.sceneVisit === row.sceneVisit,
+        'draw crosses a scene visit',
+      )
       const camera = pass.view.camera
       if (x + w > camera.x && y + h > camera.y && x < camera.x + 320 && y < camera.y + 200)
         pass.drawList.push({ order: s.drawOrder, pose })

@@ -171,6 +171,7 @@ export function verifyReturnEncounter(report, trace, commands, terminal, expecte
     [battle.status, battle.entityId, battle.teamId, continuousGrid(battle.position, report.engine)],
     ['passed', 'e165', 'team-6', arrival],
   )
+  if (!game) assert.equal(battle.position[2], 0, 'battle entrance height differs')
   const { before, after, screens } = battle
   assert.deepEqual(before.party, game ? [0] : ['li-xiaoyao'])
   assert.deepEqual(after.party, before.party)
