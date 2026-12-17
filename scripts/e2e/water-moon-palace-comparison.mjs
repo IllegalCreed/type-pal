@@ -7,6 +7,7 @@ import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { islandInventory, verifyIslandStop } from './fairy-island-world.mjs'
 import { assertConsecutiveRouteSteps } from './fixed-route-plan.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
@@ -667,6 +668,18 @@ export function compareWaterMoonPalaceMedicineFacing(
   )
 }
 
+function verifyPalaceStop(recording) {
+  const { report, predecessor, terminal } = recording
+  verifyIslandStop(recording, { scene: 's020', position: [96, 24], facing: 'left' })
+  const expected = islandInventory(predecessor, report.engine)
+  // The four chest searches grant three charms and one saber. Ling'er gives the pellet.
+  for (const [id, count] of Object.entries({ 61: 3, 179: 1, 273: 1 })) {
+    assert.equal(expected.get(id) ?? 0, 0, `unexpected item ${id} at palace entry`)
+    expected.set(id, count)
+  }
+  assert.deepEqual(islandInventory(terminal, report.engine), expected, '010 terminal inventory')
+}
+
 export async function compareWaterMoonPalaceStory(
   gameRecording,
   reforgeRecording,
@@ -679,6 +692,8 @@ export async function compareWaterMoonPalaceStory(
     ...reforgeRecording,
     story: verifyWaterMoonPalaceReforgeTrace(reforgeRecording.trace),
   }
+  verifyPalaceStop(game)
+  verifyPalaceStop(reforge)
   const left = measureWaterMoonPalaceRoute(game)
   const right = measureWaterMoonPalaceRoute(reforge)
   assert.deepEqual(right, left, '010 routes differ after normalization')

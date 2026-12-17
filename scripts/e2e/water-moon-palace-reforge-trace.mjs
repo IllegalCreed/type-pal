@@ -5,6 +5,7 @@ import { ERRAND_TRACE_TARGETS, instrumentErrandTrace } from './errand-trace-plug
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { createSnapshotGraph } from './snapshot-graph.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const scenes = ['s016', 's019', 's020']
 const actors = [
@@ -123,10 +124,9 @@ export function waterMoonPalaceTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      const file = ERRAND_TRACE_TARGETS.find(
-        (candidate) => candidate.startsWith('packages/reforge/') && id.endsWith(`/${candidate}`),
-      )
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!file?.startsWith('packages/reforge/') || !ERRAND_TRACE_TARGETS.includes(file))
+        return null
       let { code } = instrumentErrandTrace(source, file)
       if (file.endsWith('/main.ts')) {
         code = replaceAnchor(
@@ -181,6 +181,8 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
   const calls = (scene, entity) =>
     starts.filter(({ author }) => author.scene === scene && author.entity === entity)
   const visit = (start) => {
+    const { entity, scene } = start.author
+    assert.equal(start.scene, scene, `${entity} trigger started in a different scene`)
     const run = causes.filter(({ runId }) => runId === start.runId)
     const end = one(
       run.filter(({ phase }) => phase === 'run-ended'),
@@ -188,6 +190,14 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
     )
     assert.equal(end.resolved, true)
     assert.equal(end.aborted, false)
+    // Only the two portals can complete on the far side of a scene load.
+    assert(start.order < end.order, `${entity} ended before its trigger`)
+    if (entity !== 'e211' && entity !== 'e268') {
+      assert(
+        end.scene === scene && end.sceneVisit === start.sceneVisit,
+        `${entity} ended outside its scene visit`,
+      )
+    }
     return { start, end, run }
   }
   const single = (scene, entity) => visit(one(calls(scene, entity), `${scene}/${entity} trigger`))
@@ -272,7 +282,10 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
   const issuedRewards = (story) =>
     commands(story, 'giveItem', 'leaf-completed').map((event) => {
       const { itemId, count = 1 } = leaf(event)
-      const stored = event.world.inventory.find((item) => item.itemId === itemId)?.count ?? 0
+      const { count: stored } = one(
+        event.world.inventory.filter((item) => item.itemId === itemId),
+        `reward stack ${itemId}`,
+      )
       assert.equal(stored, count, `incorrect post-commit reward ${itemId}`)
       return { order: event.order, itemId, count }
     })
@@ -287,6 +300,7 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
   ].map(([story, to]) => {
     const command = one(commands(story, 'loadScene'), `${to} portal command`)
     assert.equal(leaf(command).scene, to)
+    assert.equal(story.end.scene, to, 'palace portal did not complete in its target scene')
     return { start: story.start.order, order: command.order, from: story.start.author.scene, to }
   })
   const guidePages = heldPages(guide, guideRows)
@@ -333,7 +347,11 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
     )
     const openDraws = worldDraws('e363', start.order, story.end.order)
     assert(
-      openDraws.length && openDraws.every(({ state }) => state.frame === 1),
+      openDraws.length &&
+        openDraws.every(
+          ({ state, scene, sceneVisit }) =>
+            scene === start.scene && sceneVisit === start.sceneVisit && state.frame === 1,
+        ),
       'chest must draw open throughout the interaction',
     )
     const [opened] = openDraws
@@ -388,6 +406,8 @@ export function verifyWaterMoonPalaceReforgeTrace(trace) {
       (row) =>
         row.kind === 'actor' &&
         row.id === 'e348' &&
+        row.scene === pellet.start.scene &&
+        row.sceneVisit === pellet.start.sceneVisit &&
         inside(row, pellet) &&
         row.before?.state !== 2 &&
         row.state.state === 2,

@@ -38,10 +38,10 @@ export function assertWaterMoonPalaceGameStory(trace) {
         row.before === null &&
         row.cursor?.owner === owner,
     )
+  const sameVisit = (row, start) => row.scene === start.scene && row.sceneVisit === start.sceneVisit
   const release = (start) => {
     const end = events.find(
-      (row) =>
-        row.order > start.order && row.sceneVisit === start.sceneVisit && row.kind === 'ready',
+      (row) => row.order > start.order && sameVisit(row, start) && row.kind === 'ready',
     )
     assert(end, `e${start.cursor.owner} did not return control in the same scene visit`)
     return end
@@ -57,6 +57,7 @@ export function assertWaterMoonPalaceGameStory(trace) {
         (row) =>
           row.order > start.order &&
           row.order < end.order &&
+          sameVisit(row, start) &&
           row.kind === 'dialogue' &&
           row.cursor?.owner === start.cursor.owner &&
           row.dialog &&
@@ -131,15 +132,22 @@ export function assertWaterMoonPalaceGameStory(trace) {
     return keydown
   }
   const starts = begin('s020', 363)
-  assert.equal(starts.length, 4, 'expected four separate Game chest interactions')
+  // e363 resumes at the next native entry after each search, even on the empty attempts.
+  assert.deepEqual(
+    starts.map(({ cursor }) => cursor.ip),
+    [5139, 5144, 5147, 5151],
+    'unexpected e363 chest entries',
+  )
   let previousSearch = interior
   const chest = starts.map((start, index) => {
+    assert(sameVisit(start, interior), 'chest interaction from a different scene visit')
     const visit = { start, end: release(start) }
     const input = searchInput(start, previousSearch)
     const narration = events.find(
       (row) =>
         row.order > start.order &&
         row.order < visit.end.order &&
+        sameVisit(row, start) &&
         row.kind === 'dialogue-draw' &&
         row.slots.some(
           (slot) =>
@@ -156,6 +164,7 @@ export function assertWaterMoonPalaceGameStory(trace) {
         event.order > start.order && event.order < visit.end.order && sprite.frame === 1,
     )
     assert(opened, `Game chest attempt ${index + 1} did not draw the open lid`)
+    assert(sameVisit(opened, start), 'chest lid belongs to a different scene visit')
     pixels(opened, 'e363')
     previousSearch = visit.end
     return { ...visit, input, narration, opened }
@@ -185,6 +194,11 @@ export function assertWaterMoonPalaceGameStory(trace) {
       command.order < recovery.order &&
       recovery.order < water.end.order,
   )
+  assert(
+    sameVisit(command, water.start) && sameVisit(recovery, water.start),
+    'water recovery outside the spring visit',
+  )
+  assert.equal(command.ip, 4226, 'wrong water recovery instruction')
   assert.equal(command.actor, 362)
   assert.equal(command.channel, 'trigger')
   assert.equal(command.currentEventObjectId, 362)
@@ -203,6 +217,7 @@ export function assertWaterMoonPalaceGameStory(trace) {
     (row) =>
       row.order > recovery.order &&
       row.order < water.end.order &&
+      sameVisit(row, water.start) &&
       row.kind === 'dialogue-draw' &&
       row.slots.some(
         (slot) =>
@@ -226,12 +241,15 @@ export function assertWaterMoonPalaceGameStory(trace) {
       row.order < pellet.end.order &&
       row.kind === 'actor' &&
       row.id === 'e348' &&
+      sameVisit(row, pellet.start) &&
       row.state.state === 2,
   )
   assert(openedExit, 'the original next-story gate was not armed')
   const lastPelletPage = events.findLast(
     (row) =>
       row.kind === 'dialogue-draw' &&
+      sameVisit(row, pellet.start) &&
+      row.order > pellet.start.order &&
       row.slots.some(
         (slot) => slot.cursor?.owner === 342 && slot.text.includes(pelletPageEndings.at(-1)),
       ),

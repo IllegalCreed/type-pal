@@ -18,7 +18,7 @@ import {
 import { compareFairyPoolOpening } from './fairy-island-pool-opening.mjs'
 import { verifyFairyIslandPoolTrace } from './fairy-island-pool-reforge-trace.mjs'
 import { fairyPoolRoutes } from './fairy-island-pool-route.mjs'
-import { islandInventory, verifyPeachGroveStop } from './fairy-island-world.mjs'
+import { islandInventory, verifyIslandStop } from './fairy-island-world.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
@@ -131,7 +131,7 @@ function measuredRoute(recording) {
 
 function verifyPoolStop(recording) {
   const { report, predecessor, terminal } = recording
-  verifyPeachGroveStop(recording, [114, 48])
+  verifyIslandStop(recording, { scene: 's016', position: [114, 48], facing: 'up' })
   const expected = islandInventory(predecessor, report.engine)
   assert.equal(expected.get('99') ?? 0, 0, 'unexpected herb at the 008 handoff')
   expected.set('99', 1)

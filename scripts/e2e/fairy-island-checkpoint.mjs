@@ -9,10 +9,11 @@ import {
   assertFairyMazeGameFreshTrace,
   assertFairyMazeGameTrace,
 } from './fairy-island-maze-game-observer.mjs'
+import { assertIslandGameTrace } from './island-game-observer.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 
-// The standalone 008/009 drivers cross a save boundary. The continuous drivers
+// The standalone maze, pool and palace drivers cross a save boundary. The continuous drivers
 // already own a live page and must never install the predecessor in that page.
 async function readIslandCheckpoint(from, engine, fragment) {
   const report = resolve(from)
@@ -67,7 +68,7 @@ export async function readIslandGameCheckpoint(from, fragment) {
   assert.deepEqual(previous.endWorld.position, [party.x, party.y])
   assert.equal(previous.endWorld.facing, party.facing)
   // The 007 island entrance records both engines with the long recorder.
-  // The maze's Game observer publishes its own plain JSON dialect.
+  // The maze and pool Game observers publish plain JSON with different draw records.
   const entrance = fragment === '007'
   const [story, fresh] = await readTraces(
     checkpoint,
@@ -76,9 +77,18 @@ export async function readIslandGameCheckpoint(from, fragment) {
   if (entrance) {
     assertErrandCollector(story, fragment)
     assertErrandCollector(fresh, fragment)
-  } else {
+  } else if (fragment === '008') {
     assertFairyMazeGameTrace(story)
     assertFairyMazeGameFreshTrace(fresh)
+  } else {
+    assert.equal(fragment, '009')
+    assertIslandGameTrace(story, fragment)
+    assertIslandGameTrace(fresh, fragment)
+    assert(!fresh.inputs.some(({ key }) => key === 'F5'), '009 fresh context issued a save key')
+    assert(
+      !fresh.events.some(({ kind, before }) => kind === 'actor' && before),
+      '009 fresh context changed an actor',
+    )
   }
   const capture = story.saveCaptures.at(-1)
   const ack = story.saveCompletions.at(-1)

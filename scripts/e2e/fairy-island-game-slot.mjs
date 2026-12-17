@@ -48,6 +48,8 @@ export function verifyStagedGameSlot(trace, payload) {
   const [commit] = trace.gameRestores
   const [capture] = trace.saveCaptures
   const [ack] = trace.saveCompletions
+  assert.equal(capture.source, 'before:Save.saveSlot:deepClone')
+  assert.equal(ack.source, 'commit:Save.saveSlot')
   assert.equal(capture.slot, 1)
   assert.equal(ack.captureSeq, capture.seq)
   assert(

@@ -11,7 +11,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertFairyMazeGameTrace } from './fairy-island-maze-game-observer.mjs'
 import { verifyMazeCausality } from './fairy-island-maze-reforge-trace.mjs'
 import { FAIRY_MAZE_LOOT, FAIRY_MAZE_STATUES, fairyMazePlan } from './fairy-island-maze-route.mjs'
-import { islandInventory, verifyPeachGroveStop } from './fairy-island-world.mjs'
+import { islandInventory, verifyIslandStop } from './fairy-island-world.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
@@ -494,7 +494,8 @@ function verifyTerminal(recording, boundary) {
   for (const id of FAIRY_MAZE_STATUES) assert.equal(state(terminal, id), 0)
   assert.equal(state(terminal, 236), state(predecessor, 236))
   assert.equal(state(terminal, 262), 1)
-  const pos = verifyPeachGroveStop(recording, [61, 42])
+  const pos = [61, 42]
+  verifyIslandStop(recording, { scene: 's016', position: pos, facing: 'up' })
   assert.deepEqual(footpointAt(recording, boundary), { position: pos, facing: 'up' })
   return {
     readyOrder: boundary.order,

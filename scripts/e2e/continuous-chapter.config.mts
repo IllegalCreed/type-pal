@@ -19,6 +19,7 @@ import { islandReforgeAdmission, islandReforgeBattlePlugin } from './island-refo
 import { teachingFilmPlugin } from './jiu-jianxian-film.mjs'
 import { teachingFilmBinding } from './jiu-jianxian-teaching-reforge.config.mts'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 import { travelMenuObservation } from './suzhou-arrival.config.mts'
 import { observeRecoveryHost } from './water-moon-palace-reforge-trace.mjs'
 
@@ -45,7 +46,7 @@ const palaceRecovery: Plugin = {
   enforce: 'pre',
   transform(code, id) {
     const path = 'packages/reforge/src/main.ts'
-    return id.endsWith(`/${path}`) ? observeRecoveryHost(code, path) : null
+    return storyTraceSource(id) === path ? observeRecoveryHost(code, path) : null
   },
 }
 

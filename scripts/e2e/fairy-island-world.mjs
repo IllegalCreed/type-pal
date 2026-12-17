@@ -8,25 +8,28 @@ export function islandInventory(payload, engine) {
   return inventory
 }
 
-// Both fragments end facing north on the ground in s016. Game stores world
-// pixels. Reforge's continuous snapshot omits the save file's nested pos key.
-export function verifyPeachGroveStop({ report, terminal }, expected) {
+// Game stores world pixels. Reforge's continuous snapshot omits the save file's
+// nested pos key. The reported stop must agree with the durable or live state.
+export function verifyIslandStop({ report, terminal }, { scene, position, facing }) {
   const { engine, endWorld } = report
   const game = engine === 'game'
-  const reforgePosition = terminal.position?.pos ?? terminal.position
-  const pos = game
-    ? continuousGrid([terminal.gs.party.x, terminal.gs.party.y], engine)
-    : [reforgePosition.col, reforgePosition.row]
-  assert.equal(game ? terminal.gs.wNumScene : terminal.position.sceneId, game ? 17 : 's016')
-  assert.deepEqual(pos, expected, 'island terminal position')
-  assert.equal(game ? terminal.gs.party.facing : terminal.position.facing, 'up')
-  if (!game) assert.equal(reforgePosition.height, 0, 'island terminal height')
-  assert.equal(endWorld.controlReturned, true)
-  assert.equal(endWorld.scene, 's016', 'reported terminal scene')
-  assert.equal(endWorld.facing, 'up')
-  assert.deepEqual(
-    endWorld.position,
-    game ? [terminal.gs.party.x, terminal.gs.party.y] : [...pos, 0],
+  const native = terminal.position?.pos ?? terminal.position
+  const point = game
+    ? [terminal.gs.party.x, terminal.gs.party.y]
+    : [native.col, native.row, native.height]
+  if (game) assert.equal(terminal.gs.wNumScene, Number(scene.slice(1)) + 1, 'Game terminal scene')
+  else {
+    assert.equal(terminal.position.sceneId, scene, 'Reforge terminal scene')
+    assert.equal(native.height, 0, 'island terminal height')
+  }
+  assert.deepEqual(continuousGrid(point, engine), position, 'island terminal position')
+  assert.equal(
+    game ? terminal.gs.party.facing : terminal.position.facing,
+    facing,
+    'island terminal facing',
   )
-  return pos
+  assert.equal(endWorld.controlReturned, true, 'terminal control not restored')
+  assert.equal(endWorld.scene, scene, 'reported terminal scene')
+  assert.equal(endWorld.facing, facing, 'reported terminal facing')
+  assert.deepEqual(endWorld.position, point, 'reported terminal position')
 }
