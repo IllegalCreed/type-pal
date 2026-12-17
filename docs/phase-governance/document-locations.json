@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "d7ae0a7eeedb672375fc0c39be29e1fde6c25f723100be9b13da36f68dbe285e",
+      "afterSha256": "2ead49acec7134c95079a8decf43ed5f1c6c9823bf85021906283da0b42fe412",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-17",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 203,
-        "acceptanceScope": "只核长期质量治理的活动卡链接、Owner 和 build 阶段。"
+        "reviewedLines": 201,
+        "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "4b60ea43315dd320f95e9468c4a6a76792582f9b54b2f780098f07a4fddb8ab5",
+      "afterSha256": "3aa7021469c4ea34ae4d3abf819f90f3204af25cfa648e4445ee27c3c4cf57c9",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2604,7 +2604,7 @@
         "date": "2026-12-17",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 712,
-        "acceptanceScope": "核本次新增治理卡的 build 状态和生成索引。"
+        "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
     {
@@ -7506,14 +7506,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-BATTLE-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "22dcd537d1013c40cb2d1dee12fc66e88a66c0bcc71f029928a3352bd8928aad",
+      "afterSha256": "a8e1bf38ac00412038835bbf7bc7461d12c622e1aede9e1d0cb23f2d85cf20e6",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-17",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 111,
-        "acceptanceScope": "核战斗输入、结算与演出工具、历史验收边界、文件判断、定向试验与反控。集中质量门和最终归档另核。"
+        "reviewedLines": 135,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
     }
   ],
@@ -9585,6 +9585,12 @@
       "sha256": "61b13e05127751caf092c989e29763b227fa6d641c82062846315f9c50c09ec3",
       "bytes": 2101159,
       "purpose": "移动和演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-BATTLE-1.tar.gz",
+      "sha256": "2d4428adf9b8d119934980095e29a5e98542fa8e1da47ab8fcd1e93743ae8e0e",
+      "bytes": 2729451,
+      "purpose": "战斗输入、结算与演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
     }
   ],
   "artifactAliases": [],
