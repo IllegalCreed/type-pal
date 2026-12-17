@@ -42,8 +42,10 @@ export const defeatSources = {
     'data/extracted/data/sprite/7.rle',
     'data/extracted/music/036.mid',
     'data/extracted/music/038.mid',
+    'data/extracted/sounds/23.wav',
     'data/extracted/sounds/158.wav',
     'data/extracted/sounds/201.wav',
+    'data/extracted/sounds/477.wav',
   ],
   reforge: [
     'projects/pal/manifest.json',
@@ -63,8 +65,10 @@ export const defeatSources = {
     'projects/pal/assets/migrated/sprites/007.rle',
     'projects/pal/assets/migrated/music/036.mid',
     'projects/pal/assets/migrated/music/038.mid',
+    'projects/pal/assets/migrated/sounds/023.wav',
     'projects/pal/assets/migrated/sounds/158.wav',
     'projects/pal/assets/migrated/sounds/201.wav',
+    'projects/pal/assets/migrated/sounds/477.wav',
   ],
 }
 

@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
+import { isDirectCommand } from '../direct-command.mjs'
+import { assertBattleRevision, identifyBattleJudge } from './battle-recording-revision.mjs'
 import { party, readDefeatRecording, startParty } from './battle-scripted-defeat-report.mjs'
-import { defeatScenario } from './battle-scripted-defeat-scenario.mjs'
+import { defeatScenario, defeatSources } from './battle-scripted-defeat-scenario.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { recordingDependencies } from './evidence-dependencies.mjs'
 
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
 const spec = defeatScenario
 const judgePath = 'scripts/e2e/battle-scripted-defeat-compare.mjs'
+// The challenge precedes 13782. Each speaker line is separate from the dialogue text.
+const challenge = '李大哥！你快拦下她'
+const speakers = ['林月如', '李逍遥', '林月如', '李逍遥', '林月如', '李逍遥', '林月如']
 const postDefeatRows = [
   [4587],
   [4589, 4590, 4591],
@@ -51,7 +53,14 @@ async function verifySources() {
       sources.map(async (path) => JSON.parse(await readFile(resolve(repoRoot, path), 'utf8'))),
     )
   const raw = all.segments.find(({ name }) => name === 'all').commands
-  assert.deepEqual(raw[13782].operands, [spec.team, 13783, 0])
+  assert.deepEqual(
+    [13730, 13731].map((ip) => [raw[ip].opcode, raw[ip].operands]),
+    [
+      [0x49, [1759, 1, 0]],
+      [0x49, [1760, 1, 0]],
+    ],
+  )
+  assert.deepEqual([raw[13782].opcode, raw[13782].operands], [7, [spec.team, 13783, 0]])
   assert.deepEqual(raw[13783], { op: 'raw', opcode: 120, operands: [0, 0, 0], label: 'L_13783' })
   assert.deepEqual(raw[13785].operands, [3, 1, 0])
   assert.deepEqual([raw[13786].opcode, raw[13786].operands], [0x46, [24, 32, 1]])
@@ -103,6 +112,12 @@ async function verifySources() {
   assert.deepEqual(
     postDefeatRows.flat().map((id) => locale[`dlg.${id}`]),
     postDefeatRows.flat().map((id) => messages.get(id)),
+  )
+  assert.equal(messages.get(4585), challenge)
+  assert.equal(locale['dlg.4585'], challenge)
+  assert.deepEqual(
+    [4584, 4586, 4588, 4592, 4596, 4599, 4603].map((id) => messages.get(id)),
+    speakers.map((name) => `${name}∶`),
   )
   return postDefeatRows.map((rows) =>
     withoutWhitespace(rows.map((id) => messages.get(id)).join('')),
@@ -257,6 +272,13 @@ export function judgeScriptedDefeat(trace, engine, inputs, expectedPages) {
   )
   const drops = rows('action').filter((event) => event.party?.some(({ hp }) => hp === 0))
   const [fatal] = drops
+  // The two runtimes publish the action at different points in its animation,
+  // but neither can publish it outside the interval from choice to terminal hold.
+  check(
+    'fatal action inside the command and terminal window',
+    before(command, fatal) && before(fatal, lastVisual),
+    true,
+  )
   const death = fatal && [
     fatal.turn,
     game ? fatal.actor?.isEnemy : fatal.action.side === 'enemy',
@@ -312,14 +334,45 @@ export function judgeScriptedDefeat(trace, engine, inputs, expectedPages) {
     [game ? [3, 1, 0] : [spec.returning, spec.player]],
   )
   const paint = rows('paint')
+  const launches = script.filter((e) => (game ? e.opcode === 7 : e.op === 'startBattle'))
+  const [entryRequest] = launches
+  check(
+    'one scripted battle request between contact and preparation',
+    [
+      launches.length,
+      game ? entryRequest?.ip : entryRequest?.path,
+      before(trigger, entryRequest),
+      before(entryRequest, prepared),
+    ],
+    [1, game ? 13782 : ['initial', 2], true, true],
+  )
+  const waiting = ({ box }) =>
+    box && (game ? box.phase.startsWith('waiting-') : box.phase === 'waiting-input')
+  const opening = paint.filter((e) => before(trigger, e) && before(e, entryRequest) && waiting(e))
+  check(
+    'one opening challenge before entering battle',
+    opening.map((e) => e.box.text),
+    [challenge],
+  )
+  const initialPress = dispatched(input('pre-defeat-dialogue')[0])
+  check(
+    'opening confirmation follows the visible page and precedes battle',
+    Number.isFinite(initialPress) &&
+      initialPress >= opening[0]?.atMs - 5 &&
+      initialPress <= entryRequest?.atMs + 5,
+    true,
+  )
   const frames = paint.filter((s) => before(end, s))
   check(
     'post-defeat dialogue and control are drawn on the same original world',
     frames.every(({ surface }) => surface === 'world'),
     true,
   )
-  const afterPages = frames.filter(
-    ({ box }) => box && (game ? box.phase.startsWith('waiting-') : box.phase === 'waiting-input'),
+  const afterPages = frames.filter(waiting)
+  check(
+    'speaker for the challenge and each returned page',
+    [...opening, ...afterPages].map((e) => e.box.speaker),
+    speakers.map((name) => (game ? `${name}∶` : `spk.${name}`)),
   )
   const pages = afterPages.map(({ box }) => withoutWhitespace(box.text ?? ''))
   check('all six actually rendered dialogue pages in order', pages, expectedPages)
@@ -440,7 +493,13 @@ export function judgeScriptedDefeat(trace, engine, inputs, expectedPages) {
     [
       sounds.map(({ asset, cue }) => [asset, cue]),
       requests.map(({ asset, cue }) => [asset, cue]),
-      sounds.every(({ context, frames }) => context === 'running' && frames > 0),
+      sounds.every(
+        ({ context, frames }, i) =>
+          context === 'running' &&
+          Number.isSafeInteger(frames) &&
+          frames > 0 &&
+          before(requests[i], sounds[i]),
+      ),
     ],
     [
       [
@@ -485,9 +544,6 @@ export function judgeScriptedDefeat(trace, engine, inputs, expectedPages) {
       before(afterPages.at(-1), control),
     ],
     [true, true, true, true, true],
-  )
-  const entryRequest = script.find((event) =>
-    game ? event.ip === 13782 : event.op === 'startBattle',
   )
   const entrySource = rows('entry-source')[0]
   const entryComplete = rows('entry-complete')[0]
@@ -611,30 +667,22 @@ async function loadReport(path, engine, expectedPages, profile, candidate) {
       engine,
     ],
   )
+  for (const name of defeatSources[engine])
+    assert(definition.declared.includes(name), `missing source binding ${name}`)
   assert.deepEqual(report.hashes, report.dependencies.hashes)
   assert.deepEqual(await recordingDependencies(repoRoot, definition), report.dependencies)
-  const drift = git('diff', '--name-only', '-z', candidate, '--').toString().split('\0')
-  assert.deepEqual(
-    drift.filter((path) => Object.hasOwn(report.hashes, path)),
-    [],
-  )
+  assertBattleRevision(repoRoot, candidate, Object.keys(report.hashes))
   const recordings = await readDefeatRecording(absolute, report, engine, profile)
   const runs = recordings.map(({ trace, actions, artifact }) => ({
     ...judgeScriptedDefeat(trace, engine, actions, expectedPages),
     artifact,
   }))
-  return { report: absolute, sha256: sha256(bytes), engine, runs, dependencies: report.hashes }
+  return { report: absolute, sha256: sha256(bytes), engine, runs }
 }
 
 export async function compareScriptedDefeat(gamePath, reforgePath, profile = 'verify') {
   assert(['verify', 'capture'].includes(profile))
-  const candidate = git('rev-parse', 'HEAD').toString().trim()
-  const judgeSha256 = sha256(await readFile(resolve(repoRoot, judgePath)))
-  assert.equal(
-    judgeSha256,
-    sha256(git('show', `${candidate}:${judgePath}`)),
-    'freeze comparator before comparison',
-  )
+  const { judgeRevision: candidate, judgeHashes } = await identifyBattleJudge(repoRoot, judgePath)
   const pages = await verifySources()
   const [game, reforge] = await Promise.all([
     loadReport(gamePath, 'game', pages, profile, candidate),
@@ -644,10 +692,13 @@ export async function compareScriptedDefeat(gamePath, reforgePath, profile = 've
     run: index + 1,
     passed: same(left.facts, reforge.runs[index].facts),
   }))
-  const repeated = [game, reforge].map(({ engine, runs }) => ({
-    engine,
-    passed: runs.slice(1).every((run) => same(run.facts, runs[0].facts)),
-  }))
+  const repeated =
+    profile === 'verify'
+      ? [game, reforge].map(({ engine, runs }) => ({
+          engine,
+          passed: runs.slice(1).every((run) => same(run.facts, runs[0].facts)),
+        }))
+      : []
   const findings = [game, reforge].flatMap(({ engine, runs }) =>
     runs.flatMap(({ findings }, index) =>
       findings.map((value) => ({ engine, run: index + 1, ...value })),
@@ -656,9 +707,10 @@ export async function compareScriptedDefeat(gamePath, reforgePath, profile = 've
   return {
     producerRevision: candidate,
     judgeRevision: candidate,
-    judgeSha256,
+    judgeSha256: judgeHashes[judgePath],
+    judgeHashes,
     profile,
-    engines: [game, reforge].map(({ dependencies: _dependencies, ...rest }) => rest),
+    engines: [game, reforge],
     paired,
     repeated,
     findings,
@@ -669,10 +721,14 @@ export async function compareScriptedDefeat(gamePath, reforgePath, profile = 've
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [game, reforge, outputPath, profile] = process.argv.slice(2)
+if (isDirectCommand(import.meta.url)) {
+  const [game, reforge, outputPath, profile, ...extra] = process.argv.slice(2)
   assert(
-    game && reforge && outputPath,
+    game &&
+      reforge &&
+      outputPath &&
+      !extra.length &&
+      [undefined, 'verify', 'capture'].includes(profile),
     'usage: node scripts/e2e/battle-scripted-defeat-compare.mjs game-report reforge-report output [verify|capture]',
   )
   const output = resolve(outputPath)
