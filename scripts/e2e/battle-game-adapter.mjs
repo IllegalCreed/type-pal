@@ -127,9 +127,40 @@ export function installGameBattleAdapter() {
       money: gs.dwCash,
     }
   }
+  const tranceSpells = new Set()
+  const actionNames = new Map([
+    ['magic', 'cast'],
+    ['coop-magic', 'coop'],
+    ['throw-item', 'throw'],
+  ])
+  const actionTarget = (players, { kind, actorId, isEnemy }, nativeAction, magicType) => {
+    if (kind === 'defend' || kind === 'pass') return { targetId: null }
+    const { target } = nativeAction
+    require(Number.isInteger(target) && target >= -1, 'Game action needs an actual target')
+    // Trance goes through the all-allies picker, but the script receives the caster.
+    // The raw -1 stays in native.command for comparison with the actual selection.
+    const trance =
+      kind === 'cast' &&
+      !isEnemy &&
+      (magicType === 'trance' ||
+        (magicType === undefined && tranceSpells.has(nativeAction.actionId)))
+    if (trance) return { targetId: actorId }
+    const side =
+      kind === 'attack-mate'
+        ? isEnemy
+          ? 'enemy'
+          : 'player'
+        : (nativeAction.targetSide ?? (kind === 'item' || isEnemy ? 'player' : 'enemy'))
+    // Enemy AI still samples one player before resolving a group spell.
+    if (target === -1 || (isEnemy && magicType !== undefined && magicType !== 'normal'))
+      return { targetId: null, targetSide: side }
+    return {
+      targetId: side === 'player' ? playerIdentity(players[target].roleId) : enemyIdentity(target),
+    }
+  }
+
   const describe = (nativeState, actor, nativeAction, magicType) => {
-    const renamed = { magic: 'cast', 'coop-magic': 'coop', 'throw-item': 'throw' }
-    const kind = renamed[nativeAction.type] ?? nativeAction.type
+    const kind = actionNames.get(nativeAction.type) ?? nativeAction.type
     const supported = [
       'attack',
       'attack-mate',
@@ -142,38 +173,15 @@ export function installGameBattleAdapter() {
     ].includes(kind)
     require(supported, `unsupported Game action ${kind}`)
     const isEnemy = actor.isEnemy
-    const side =
-      kind === 'attack-mate'
-        ? isEnemy
-          ? 'enemy'
-          : 'player'
-        : (nativeAction.targetSide ?? (kind === 'item' || isEnemy ? 'player' : 'enemy'))
-    const targeted = kind !== 'defend' && kind !== 'pass'
-    require(!targeted ||
-      (Number.isInteger(nativeAction.target) &&
-        nativeAction.target >= -1), 'Game action needs an actual target')
     const actorId = isEnemy
       ? enemyIdentity(actor.idx)
       : playerIdentity(nativeState.players[actor.idx].roleId)
-    // The enemy AI still samples a player role before resolving a party-wide spell.
-    // PAL's trance flag takes the all-allies menu shortcut, but the script
-    // receives the caster. Keep the raw -1 in native.command.
-    const trance =
-      kind === 'cast' &&
-      !isEnemy &&
-      (magicType === 'trance' ||
-        (magicType === undefined && tranceSpells.has(nativeAction.actionId)))
-    const all =
-      !trance &&
-      targeted &&
-      (nativeAction.target === -1 || (isEnemy && magicType !== undefined && magicType !== 'normal'))
-    let targetId = null
-    if (trance) targetId = actorId
-    else if (targeted && !all)
-      targetId =
-        side === 'player'
-          ? playerIdentity(nativeState.players[nativeAction.target].roleId)
-          : enemyIdentity(nativeAction.target)
+    const target = actionTarget(
+      nativeState.players,
+      { kind, actorId, isEnemy },
+      nativeAction,
+      magicType,
+    )
     const usesItem = kind === 'item' || kind === 'throw'
     const usesSkill = kind === 'cast' || kind === 'coop'
     require(!usesItem || nativeAction.actionId > 0, `Game ${kind} lacks its native item ID`)
@@ -184,11 +192,22 @@ export function installGameBattleAdapter() {
       actorId,
       ...(isEnemy ? { actorSide: 'enemy' } : {}),
       kind,
-      targetId,
-      ...(all ? { targetSide: side } : {}),
+      ...target,
       ...(usesItem ? { itemId: String(nativeAction.actionId) } : {}),
       ...(usesSkill ? { skillId: String(nativeAction.actionId) } : {}),
     }
+  }
+  const passReason = (state, actor, target) => {
+    const unit = (actor.isEnemy ? state.enemies : state.players)[actor.idx]
+    const hp = actor.isEnemy ? unit.e.health : liveRoles.roles[unit.roleId]?.hp
+    require(hp > 0, 'Q2 Game pass lacks a native reason')
+    if (unit.status.sleep > 0 || unit.status.paralyzed > 0) return { inaction: 'incapacitated' }
+    if (!actor.isEnemy && state.fThisTurnCoop) return { inaction: 'cooperative-action' }
+    if (unit.status.confused > 0) return { inaction: 'confusion' }
+    require(actor.isEnemy &&
+      target >= 0 &&
+      unit.e.magic === 0xffff, 'Q2 Game pass lacks a native reason')
+    return { inaction: 'scripted-pass', scriptedPass: { magic: unit.e.magic } }
   }
   const guardedSlot = (actor, nativeAction) => {
     if (nativeAction.type === 'attack-mate') return actor.isEnemy ? -1 : nativeAction.target
@@ -202,7 +221,6 @@ export function installGameBattleAdapter() {
     defense: gs.Exp.rgDefenseExp[roleId].wCount,
   })
 
-  const tranceSpells = new Set()
   globalThis.__battleGameRegister = (deps, launch) => {
     require(!dependencies, 'Game battle dependencies were registered twice')
     dependencies = deps
@@ -310,22 +328,7 @@ export function installGameBattleAdapter() {
       if (!scenario || state !== battle || gs !== dependencies.gs) return
       require(!action, 'Game action started before the previous native action completed')
       liveRoles = roles
-      let inaction, scriptedPass
-      if (nativeAction.type === 'pass') {
-        const unit = (actor.isEnemy ? state.enemies : state.players)[actor.idx]
-        const hp = actor.isEnemy ? unit.e.health : liveRoles.roles[unit.roleId]?.hp
-        const disabled = unit.status.sleep > 0 || unit.status.paralyzed > 0
-        const cooperative = !actor.isEnemy && state.fThisTurnCoop
-        const confused = unit.status.confused > 0
-        if (disabled) inaction = 'incapacitated'
-        else if (cooperative) inaction = 'cooperative-action'
-        else if (confused) inaction = 'confusion'
-        else if (actor.isEnemy && nativeAction.target >= 0 && unit.e.magic === 0xffff) {
-          inaction = 'scripted-pass'
-          scriptedPass = { magic: unit.e.magic }
-        }
-        require(hp > 0 && inaction, 'Q2 Game pass lacks a native reason')
-      }
+      const pass = nativeAction.type === 'pass' ? passReason(state, actor, nativeAction.target) : {}
       action = {
         ...describe(state, actor, nativeAction, magicType),
         before: snapshot(),
@@ -333,8 +336,7 @@ export function installGameBattleAdapter() {
           actor: structuredClone(actor),
           command: structuredClone(nativeAction),
           animationEffects: [],
-          ...(inaction ? { inaction } : {}),
-          ...(scriptedPass ? { scriptedPass } : {}),
+          ...pass,
           ...(actor.isEnemy
             ? {}
             : { growthBefore: hiddenCounts(gs, state.players[actor.idx].roleId) }),
@@ -481,6 +483,27 @@ export function installGameBattleAdapter() {
       }
       evidence().terminal({ ...terminal, source: 'game:finalizeBattleCleanup' })
     })
+  const commandGrid = (menu, idField) =>
+    menu
+      ? {
+          cursor: menu.cursor,
+          items: menu.items.map(({ id, disabled }) => ({
+            [idField]: String(id),
+            disabled: Boolean(disabled),
+          })),
+        }
+      : null
+  const busyWithPresentation = (gs, state) =>
+    Boolean(
+      gs?.dialogBox ||
+        gs?.paletteFadeState ||
+        state?.battleFade ||
+        state?.battleAnim ||
+        state?.roundEndDelayTicks ||
+        state?.battleDialogQueue?.length ||
+        state?.enemyEscapeAnim ||
+        state?.fleeAnim,
+    )
   globalThis.__battleHarness = {
     engine: 'game',
     launch(input) {
@@ -524,16 +547,7 @@ export function installGameBattleAdapter() {
               source: 'game:BattlePlayer.status',
             })),
         )
-      const busy = Boolean(
-        gs?.dialogBox ||
-          gs?.paletteFadeState ||
-          state?.battleFade ||
-          state?.battleAnim ||
-          state?.roundEndDelayTicks ||
-          state?.battleDialogQueue?.length ||
-          state?.enemyEscapeAnim ||
-          state?.fleeAnim,
-      )
+      const busy = busyWithPresentation(gs, state)
       return structuredClone({
         engine: 'game',
         ready: Boolean(
@@ -557,24 +571,8 @@ export function installGameBattleAdapter() {
           scenario && state?.selectingPlayerIdx !== undefined
             ? playerIdentity(state.players[state.selectingPlayerIdx].roleId)
             : null,
-        itemMenu: state?.itemSelect
-          ? {
-              cursor: state.itemSelect.cursor,
-              items: state.itemSelect.items.map((item) => ({
-                itemId: String(item.id),
-                disabled: Boolean(item.disabled),
-              })),
-            }
-          : null,
-        skillMenu: state?.magicSelect
-          ? {
-              cursor: state.magicSelect.cursor,
-              items: state.magicSelect.items.map((item) => ({
-                skillId: String(item.id),
-                disabled: Boolean(item.disabled),
-              })),
-            }
-          : null,
+        itemMenu: commandGrid(state?.itemSelect, 'itemId'),
+        skillMenu: commandGrid(state?.magicSelect, 'skillId'),
         ...(tranceSpells.size ? { tranceSpellIds: [...tranceSpells].map(String) } : {}),
         targetCancels,
         canConfirmDialogue:
