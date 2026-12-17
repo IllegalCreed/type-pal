@@ -36,7 +36,7 @@ import {
 import { inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { restoredFishAnimation, verifyLakeMotion } from './return-to-inn-lake.mjs'
+import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
@@ -1925,6 +1925,7 @@ function inspectLake(trace, engine, source, views, throughMs, restoredSave, issu
     engine,
     commands: source.commands,
     ...source.lake,
+    restored: restoredSave && { id: 'e331', save: restoredSave },
   })
   for (const finding of motion.findings) {
     // The separate fresh-context check only makes one reverse step, so it need not expose all
@@ -1933,10 +1934,7 @@ function inspectLake(trace, engine, source, views, throughMs, restoredSave, issu
     issue(finding.issue, null, { ...finding, id: finding.id ?? finding.entry })
   }
   const e331 = motion.proof.find(({ id }) => id === 'e331')
-  const stationaryAnimation =
-    restoredSave && e331?.moves === 0
-      ? restoredFishAnimation(visibleTrace, engine, source, e331, restoredSave)
-      : null
+  const { stationaryAnimation } = motion
   const phases = views.map((view) => {
     const proof = nativeActorFrame(visibleTrace, view, 'e331', engine)
     const [x, y] = proof?.position ?? []

@@ -84,14 +84,8 @@ function matchesSavedStop(save, game, original, id, { ip, origin, facing }, loop
 
 // An 019 reload may resume midway through either idle loop. The source and
 // authored programs are paired by verifyLakeMotion before inspecting a stop.
-export function restoredFishAnimation(trace, engine, source, fish, save) {
+function restoredFishAnimation({ trace, engine, original, id, save, stops, stage, commands }) {
   const game = engine === 'game'
-  const { id } = fish
-  const original = source.lake.objects[Number(id.slice(1))]
-  const { stops } = sourceRoute(source.commands, original)
-  const flow = source.lake.authored.entities.find((entity) => entity.id === id).behaviors.auto
-    .default.flow
-  const stage = flow.stages.find(({ id }) => id === flow.initial)
   const loops = stage.body[0].body.flatMap((command, index) =>
     command.kind === 'loop' ? [index] : [],
   )
@@ -104,7 +98,7 @@ export function restoredFishAnimation(trace, engine, source, fish, save) {
   const loop = loops[stopIndex]
   const animation = { kind: 'animEntity', target: { scene: lake, entity: id } }
   assert.deepEqual(stage.body[0].body[loop].body[0], animation)
-  const animate = source.commands[entry]
+  const animate = commands[entry]
   const actions = trace.causes.filter(
     (row) =>
       row.scene === lake &&
@@ -190,7 +184,8 @@ function lakeDrawCheck(trace) {
   }
 }
 
-export function verifyLakeMotion({ trace, engine, authored, commands, objects }) {
+export function verifyLakeMotion({ trace, engine, authored, commands, objects, restored }) {
+  let stationaryAnimation
   const findings = []
   const proof = []
   const dispatch = new Map()
@@ -206,11 +201,12 @@ export function verifyLakeMotion({ trace, engine, authored, commands, objects })
   )) {
     const number = Number(actor.id.slice(1))
     const source = objects[number]
-    const { entry, edges } = sourceRoute(commands, source)
+    const { entry, edges, stops } = sourceRoute(commands, source)
     const flow = actor.behaviors.auto.default.flow
+    const stage = flow.stages.find(({ id }) => id === flow.initial)
     const { pairs } = compareAutomaticLanguages(
       sourceAutomaticLanguage(commands, entry, { self: number + 1 }),
-      authoredAutomaticLanguage(flow.stages.find(({ id }) => id === flow.initial).body, {
+      authoredAutomaticLanguage(stage.body, {
         scene: lake,
         entity: actor.id,
       }),
@@ -270,6 +266,18 @@ export function verifyLakeMotion({ trace, engine, authored, commands, objects })
         break
       }
     }
+    if (restored?.id === actor.id && samples.length === 0) {
+      stationaryAnimation = restoredFishAnimation({
+        trace,
+        engine,
+        original: source,
+        id: actor.id,
+        save: restored.save,
+        stops,
+        stage,
+        commands,
+      })
+    }
     proof.push({
       id: actor.id,
       entry,
@@ -285,5 +293,5 @@ export function verifyLakeMotion({ trace, engine, authored, commands, objects })
       findings.push({ issue: 'missing-real-lake-cadence-and-draw', entry, engine })
     }
   }
-  return { proof, findings }
+  return { proof, findings, ...(restored && { stationaryAnimation }) }
 }
