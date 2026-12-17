@@ -36,7 +36,7 @@ import {
 import { inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { verifyLakeMotion } from './return-to-inn-lake.mjs'
+import { restoredFishAnimation, verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
@@ -1911,69 +1911,7 @@ function verifyTerminal(report, story, fresh, save, presentation, issue) {
   }
 }
 
-function restoredFishAnimation(trace, engine, source, fish) {
-  const game = engine === 'game'
-  const { id, entry } = fish
-  const original = source.lake.objects[Number(id.slice(1))]
-  const [animate, repeat] = source.commands.slice(entry, entry + 2)
-  assert.deepEqual([animate.opcode, repeat.opcode, repeat.operands], [135, 6, [10, entry, 0]])
-  const flow = source.lake.authored.entities.find((entity) => entity.id === id).behaviors.auto
-    .default.flow
-  const stage = flow.stages.find(({ id }) => id === flow.initial)
-  const animation = { kind: 'animEntity', target: { scene: 's019', entity: id } }
-  assert.deepEqual(stage.body[0].body[0].body[0], animation)
-  const actions = trace.causes.filter(
-    (row) =>
-      row.scene === 's019' &&
-      (game
-        ? row.phase === 'command' &&
-          row.channel === 'auto' &&
-          row.actor === original.id &&
-          row.ip === entry &&
-          equal(row.command, animate)
-        : row.phase === 'leaf-completed' &&
-          equal(row.occurrence?.path, [stage.id, 0, 'body', 0, 'body', 0]) &&
-          equal(originalCommand(row), animation)),
-  )
-  const draws = trace.events.filter(
-    (row) =>
-      row.kind === 'actor-render' &&
-      row.scene === 's019' &&
-      row.id === id &&
-      row.state.drawStatus === 'drawn',
-  )
-  if (
-    draws.some(
-      ({ state }) =>
-        !state.visible ||
-        state.facing !== 'down' ||
-        ![0, 1].includes(state.frame) ||
-        !equal(game ? state.position : foot(state.position), [original.x, original.y]),
-    )
-  )
-    return null
-  const changes = draws.flatMap((row, index) => {
-    const previous = draws[index - 1]
-    if (
-      !previous ||
-      previous.sceneVisit !== row.sceneVisit ||
-      previous.state.frame === row.state.frame
-    )
-      return []
-    const dispatched = actions.findLast(
-      (action) =>
-        action.sceneVisit === row.sceneVisit &&
-        action.tick === row.tick &&
-        action.order < row.order,
-    )
-    return [{ draw: row.order, atMs: row.atMs, frame: row.state.frame, action: dispatched?.order }]
-  })
-  return changes.length >= 2 && changes.every(({ action }) => Number.isInteger(action))
-    ? { entry, origin: [original.x, original.y], changes }
-    : null
-}
-
-function inspectLake(trace, engine, source, views, throughMs, fresh, issue) {
+function inspectLake(trace, engine, source, views, throughMs, restoredSave, issue) {
   assert(Number.isFinite(throughMs), 'missing end of the rendered lake observation')
   const beforeEnd = ({ atMs }) => atMs <= throughMs
   const visibleTrace = {
@@ -1991,13 +1929,13 @@ function inspectLake(trace, engine, source, views, throughMs, fresh, issue) {
   for (const finding of motion.findings) {
     // The separate fresh-context check only makes one reverse step, so it need not expose all
     // four complete source trajectories. Every executed movement is still checked.
-    if (fresh && finding.issue === 'missing-real-lake-cadence-and-draw') continue
+    if (restoredSave && finding.issue === 'missing-real-lake-cadence-and-draw') continue
     issue(finding.issue, null, { ...finding, id: finding.id ?? finding.entry })
   }
   const e331 = motion.proof.find(({ id }) => id === 'e331')
   const stationaryAnimation =
-    fresh && e331 && e331.moves === 0
-      ? restoredFishAnimation(visibleTrace, engine, source, e331)
+    restoredSave && e331?.moves === 0
+      ? restoredFishAnimation(visibleTrace, engine, source, e331, restoredSave)
       : null
   const phases = views.map((view) => {
     const proof = nativeActorFrame(visibleTrace, view, 'e331', engine)
@@ -2379,7 +2317,7 @@ async function inspectIslandJourney({
     storyLakeEnd = Math.min(startedAt + durationMs, presentation.media.at(-1)?.atMs)
     assert(storyLakeEnd >= report.storyBounds.endAtMs, 'missing recorded palace-gate tail')
   }
-  const storyLake = inspectLake(trace, engine, source, [atFrame(end)], storyLakeEnd, false, issue)
+  const storyLake = inspectLake(trace, engine, source, [atFrame(end)], storyLakeEnd, null, issue)
   const freshLake =
     fresh &&
     inspectLake(
@@ -2388,7 +2326,7 @@ async function inspectIslandJourney({
       source,
       terminalReplay.views,
       fresh.presentation.frames.at(-1)?.atMs,
-      true,
+      terminal,
       issue,
     )
   return {
