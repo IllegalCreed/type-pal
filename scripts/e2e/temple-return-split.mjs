@@ -5,7 +5,7 @@ import { sha256 } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
-import { bindEntranceBeeVideo } from './temple-return-battle-compare.mjs'
+import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { compareTempleReturn } from './temple-return-compare.mjs'
 import {
   TEMPLE_RETURN_END,
@@ -13,6 +13,79 @@ import {
   TEMPLE_RETURN_START,
 } from './temple-return-route.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
+
+/** Match the two orientations in the encoded video using only pixels where their sprites differ. */
+function bindEntranceBeeVideo(presentation, battle, decoded, startClock, trim = 0) {
+  const contact = presentation.frames
+    .slice(0, battle.firstFighterImage)
+    .filter((f) => f.painted && presentation.worlds[f.world]?.scene === 's006')
+    .flatMap((frame) => {
+      const world = presentation.worlds[frame.world]
+      const bee = world.cast.find((p) => p.id === 'e165')
+      return bee ? [{ frame, world, bee }] : []
+    })
+  const down = contact.findLast(({ bee }) => bee.facing === 'down')
+  const up = contact.find(({ bee }) => bee.facing === 'up')
+  assert(down && up && down.frame.id < up.frame.id)
+  assert.deepEqual(down.world.camera, up.world.camera)
+  assert.deepEqual(
+    [down.bee.frame, up.bee.frame],
+    battle.contactPoses.map((pose) => pose.frame),
+  )
+  const marks = [down, up]
+  const templates = marks.map(({ frame }) =>
+    Buffer.from(presentation.pixels[frame.pixels], 'base64'),
+  )
+  const indices = []
+  for (let i = 0; i < templates[0].length; i++) {
+    const x = (i % presentation.width) * 5 + 2 + up.world.camera[0]
+    const y = Math.floor(i / presentation.width) * 5 + 2 + up.world.camera[1]
+    const covered = marks.some(
+      ({
+        bee: {
+          rect: [l, t, w, h],
+        },
+      }) => x >= l && x < l + w && y >= t && y < t + h,
+    )
+    if (covered && Math.abs(templates[0][i] - templates[1][i]) >= 24) indices.push(i)
+  }
+  assert(indices.length >= 4, 'no discriminating source pixels for the contact turn')
+  const at = (up.frame.atMs - startClock) / 1000 - trim
+  const poses = []
+  for (const frame of decoded) {
+    if (frame.seconds < at - 0.16 || frame.seconds > at + 0.09) continue
+    const errors = templates.map(
+      (template) =>
+        indices.reduce((sum, i) => sum + Math.abs(template[i] - frame.luma[i]), 0) / indices.length,
+    )
+    const best = errors[0] < errors[1] ? 0 : 1
+    if (errors[best] > 12 || errors[1 - best] - errors[best] < 16) continue
+    if (poses.at(-1)?.facing !== marks[best].bee.facing)
+      poses.push({
+        facing: marks[best].bee.facing,
+        spriteFrame: marks[best].bee.frame,
+        seconds: frame.seconds,
+        error: errors[best],
+      })
+  }
+  assert.deepEqual(
+    poses.map((p) => p.facing),
+    ['down', 'up'],
+    'encoded contact must show both original sprite poses in order',
+  )
+  return {
+    samples: indices.length,
+    source: marks.map(({ frame, bee }, side) => ({
+      frame: frame.id,
+      atMs: frame.atMs,
+      facing: bee.facing,
+      spriteFrame: bee.frame,
+      rect: bee.rect,
+      luma: indices.map((i) => [i, templates[side][i]]),
+    })),
+    poses,
+  }
+}
 
 function bindWindows(side, windows, frames, samples, presentation, startClock, trim = 0) {
   return windows.map((window) => {
@@ -119,11 +192,7 @@ for (const [i, side] of comparison.recordings.entries()) {
     },
   ]
   const native = await decodeSceneHandoff(recording)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const nativeBindings = bindWindows(side, windows, native, samples, presentation, startClock)
   assert(
     nativeBindings.every(({ status }) => status === 'passed'),
@@ -132,11 +201,7 @@ for (const [i, side] of comparison.recordings.entries()) {
   decoded.set(side.engine, {
     windows,
     presentation,
-    samples: native.map(({ seconds: at, luma }, captureFrame) => ({
-      atMs: startClock + at * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    samples: decodedPaints(native, startClock),
   })
   Object.assign(side, {
     recording,

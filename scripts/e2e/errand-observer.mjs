@@ -37,6 +37,10 @@ export function installErrandObserver(
     errors = [],
     inputs = []
   const actorJson = new Map()
+  // A looping prop revisits the same poses thousands of times. Retain every
+  // commit, pointing only at an earlier full state of this actor on this visit.
+  // Eviction only changes compression. Live callers always see detached states.
+  const recentPoses = new Map()
   const prior = new Map()
   let priorProgress
   let final = null,
@@ -135,6 +139,9 @@ export function installErrandObserver(
             (newVisit || (!sparseRefresh && source === 'commit:refreshRuntimeProjection'))) ||
           (actorChanged ? actorChanged(id, before, actor, state, changed) : changed)
         ) {
+          const poseKey =
+            id !== 'party' && bytes.length <= 2048 ? JSON.stringify([key, bytes]) : null
+          const original = poseKey && recentPoses.get(poseKey)
           const committed = appendObserved({
             kind: 'actor',
             source,
@@ -145,12 +152,16 @@ export function installErrandObserver(
             ...(previous && id !== 'party'
               ? { beforeSeq: previous.seq }
               : { before: before ?? null }),
-            state: actor,
+            ...(original ? { stateSeq: original.seq } : { state: actor }),
           })
           if (committed) {
-            detached = committed.state
+            if (poseKey && !original) {
+              if (recentPoses.size >= 1024) recentPoses.delete(recentPoses.keys().next().value)
+              recentPoses.set(poseKey, committed)
+            }
+            detached = original ? original.state : committed.state
             actorJson.set(key, bytes)
-            prior.set(key, committed)
+            prior.set(key, { state: detached, seq: committed.seq, order: committed.order })
           }
         }
         actors[id] = detached ?? structuredClone(actor)

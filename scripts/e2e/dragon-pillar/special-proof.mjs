@@ -13,17 +13,35 @@ export const proofSources = [
   'compare-sage.py',
 ].map((file) => `${directory}/${file}`)
 
+// Both comparators and the final decoders enforce their contracts with Python assertions.
+export async function runPillarScript(script, args, cwd) {
+  const { stderr } = await run('python3', ['-B', script, ...args], {
+    cwd,
+    env: { ...process.env, PYTHONOPTIMIZE: '0' },
+  })
+  assert.equal(stderr, '', `${script} produced diagnostics: ${stderr}`)
+}
+
+// Keep the shared output directory alive until every reader and writer has exited.
+export async function finishPillarChecks(checks) {
+  const results = await Promise.allSettled(checks)
+  const errors = results.filter(({ status }) => status === 'rejected').map(({ reason }) => reason)
+  if (errors.length === 1) throw errors[0]
+  if (errors.length > 1) throw new AggregateError(errors, 'multiple pillar checks failed')
+  return results.map(({ value }) => value)
+}
+
 export async function readSpecialProofs(root, game, reforge) {
   const out = await mkdtemp(join(tmpdir(), 'pal-pillar-review-'))
   try {
-    const proofs = await Promise.all(
+    const proofs = await finishPillarChecks(
       proofSources.slice(0, 2).map(async (source, index) => {
         const output = join(out, `proof-${index}.json`)
         try {
-          await run('python3', ['-B', resolve(root, source), game, reforge, output], { cwd: root })
+          await runPillarScript(resolve(root, source), [game, reforge, output], root)
         } catch (error) {
           if (error.code !== 1) throw error
-          // A mismatched native comparison writes its actual findings before returning 1.
+          // The sage comparison writes its findings before its final assertion.
           try {
             const data = JSON.parse(await readFile(output, 'utf8'))
             assert.equal(data.status, 'differences-observed')

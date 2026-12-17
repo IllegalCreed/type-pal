@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
-import { readEvidenceArtifact } from '../../../scripts/e2e/evidence-artifact.mjs'
-import { assertInputLedger } from '../../../scripts/e2e/input-ledger.mjs'
+import { assertInputLedger } from '../input-ledger.mjs'
 import { assertCutscenes } from './observe-collapse.mjs'
 
 const median = (values) => {
@@ -28,10 +24,7 @@ const originalWaits = [
   [24837, 1600],
 ]
 
-async function runSide(reportPath, engine) {
-  const path = resolve(reportPath)
-  const reportBytes = await readFile(path)
-  const report = JSON.parse(reportBytes)
+function runSide({ report, files, presentation: rawPresentation, trace, input: save }, engine) {
   const [run] = report.cases
   const game = engine === 'game'
   assert.equal(report.engine, engine)
@@ -45,15 +38,11 @@ async function runSide(reportPath, engine) {
   assert.equal(report.input.flee, false)
   assert.equal(run.endpoint.state.scene, 's150')
   assert.equal(run.visibleEndpoint.scene, 's150')
+  assert(Number.isFinite(run.visibleEndpoint.at), 'missing visible endpoint time')
   assert(run.endpoint.landed && run.visibleEndpoint.nonBlack >= 20)
   assert(!report.cleanupErrors?.length)
   if (report.profile === 'capture') assert.equal(report.media.status, 'passed')
 
-  const artifacts = await Promise.all(
-    [run.collapse, run.raw, report.save].map((ref) => readEvidenceArtifact(dirname(path), ref)),
-  )
-  assert(artifacts.every(({ binding }) => binding.status === 'verified'))
-  const [{ value: rawPresentation }, { value: trace }, { value: save }] = artifacts
   const presentation = {
     events: rawPresentation.events.filter(({ at }) => at <= run.visibleEndpoint.at),
   }
@@ -126,10 +115,11 @@ async function runSide(reportPath, engine) {
   const cue = operations.find((op) =>
     game ? op.ip === 24816 : op.rows?.some(({ text }) => text === 'dlg.9192'),
   )
+  assert(cue, 'missing collapse cue')
   const collapseMusic = traceEvents('music-start').find(
     ({ track, order }) => track === 23 && order > cue.order,
   )
-  assert(cue && collapseMusic)
+  assert(collapseMusic, 'missing collapse music')
   const transfer = operations.findIndex(
     (op) => op.order > cue.order && (game ? op.ip === 24838 : op.op === 'loadScene'),
   )
@@ -152,6 +142,12 @@ async function runSide(reportPath, engine) {
   const requests = events.filter(
     ({ kind, scene }) => kind === 'world-shake-request' && scene === 's144',
   )
+  if (!game)
+    assert.deepEqual(
+      requests.map(({ level }) => level),
+      [1, 2, 3],
+      'hallway shake requests',
+    )
   const worldShakes = [1, 2, 3].map((level, i) => {
     const samples = game
       ? world.filter((row) => row.level === level && row.advance)
@@ -163,6 +159,10 @@ async function runSide(reportPath, engine) {
         )
     assert(samples.length, `no actual shake presentations at ${level}px`)
     const steps = samples.filter((row, j) => j === 0 || row.shiftY !== samples[j - 1].shiftY)
+    assert(
+      steps.length >= 2 && steps.every(({ shiftY }) => Math.abs(shiftY) === level),
+      `missing shake reversal at ${level}px`,
+    )
     const samplesAt = intervals(steps)
     return {
       level,
@@ -210,8 +210,8 @@ async function runSide(reportPath, engine) {
   })
   return {
     engine,
-    report: path,
-    reportSha256: createHash('sha256').update(reportBytes).digest('hex'),
+    report: files[0].path,
+    reportSha256: files[0].sha256,
     revision: report.revision,
     profile: report.profile,
     semanticAnchor: cue.atMs,
@@ -231,11 +231,9 @@ async function runSide(reportPath, engine) {
   }
 }
 
-export async function compareCollapse(gameReport, reforgeReport) {
-  const [game, reforge] = await Promise.all([
-    runSide(gameReport, 'game'),
-    runSide(reforgeReport, 'reforge'),
-  ])
+export function compareCollapse(original, candidate) {
+  const game = runSide(original, 'game')
+  const reforge = runSide(candidate, 'reforge')
   assert.equal(game.revision, reforge.revision, 'same candidate must run both sides')
   assert.equal(game.profile, reforge.profile)
   assert.deepEqual(game.reportInput, reforge.reportInput)

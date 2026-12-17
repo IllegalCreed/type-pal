@@ -11,14 +11,15 @@ import {
 } from './palace-farewell-route.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
-function assertSubmittedFrames({ frames, media }) {
+// returnCaptureCadence has already proved consecutive submissions and
+// nondecreasing native ids. Even a short gap must not lose a distinct image.
+function assertNoSkippedPaints({ frames, media }) {
   for (const [index, sample] of media.entries()) {
     if (index === 0) continue
     const previous = media[index - 1]
-    assert.equal(sample.captureFrame, previous.captureFrame + 1)
-    assert(sample.native >= previous.native, 'capture went backward in the native paint sequence')
     const missed = frames
       .slice(previous.native + 1, sample.native)
       .find(({ pixels }) => pixels !== previous.pixels && pixels !== sample.pixels)
@@ -100,7 +101,7 @@ for (const [index, side] of comparison.recordings.entries()) {
   assert.equal(binding.status, 'verified')
   const cadence = returnCaptureCadence(presentation, PALACE_FAREWELL_SCENES)
   assert.equal(cadence.status, 'passed', JSON.stringify(cadence.findings))
-  assertSubmittedFrames(presentation)
+  assertNoSkippedPaints(presentation)
 
   const recording = resolve(directory, basename(report.media.video.path))
   const recordingSha256 = report.media.video.sha256
@@ -133,11 +134,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     assert.equal(luma.length, 2560)
     return { id, atMs: row.atMs, luma }
   })
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const nativeBindings = checkDecodedFrames(decoded, { windows, witnesses, samples, startClock })
   assert(
     nativeBindings.every(({ status }) => status === 'passed'),
@@ -147,11 +144,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     witnesses,
     windows,
     startClock,
-    samples: decoded.map(({ seconds, luma }, captureFrame) => ({
-      atMs: startClock + seconds * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    samples: decodedPaints(decoded, startClock),
   })
 
   Object.assign(side, {

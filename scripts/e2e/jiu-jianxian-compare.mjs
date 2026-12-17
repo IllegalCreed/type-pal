@@ -5,7 +5,7 @@ import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
-import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import {
@@ -17,6 +17,9 @@ import {
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { matchStoryCast } from './story-cast-binding.mjs'
+import { assertStoryRecordingContexts, readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const scene = 's011'
 const leaf = (row) => row.occurrence?.command?.command
@@ -193,13 +196,14 @@ function verifyRoutes(report, story, fresh, engine, call) {
     Array.from({ length: 13 }, () => 'Enter'),
   )
   assert.deepEqual(
-    [
-      report.endWorld.scene,
-      continuousGrid(report.endWorld.position, engine),
-      report.endWorld.facing,
-      report.endWorld.controlReturned,
-    ],
-    [scene, [46, 4], 'down', true],
+    report.endWorld,
+    {
+      scene,
+      position: engine === 'game' ? [672, 400] : [46, 4, 0],
+      facing: 'down',
+      controlReturned: true,
+    },
+    'terminal endWorld does not match the teaching landing',
   )
   return route
 }
@@ -221,6 +225,7 @@ async function readSide(path, engine, commands, groups, locale) {
     ['016', engine, 'story', 'passed', 'passed', 'passed', 'passed'],
   )
   assert.deepEqual(report.errors, [])
+  assertStoryRecordingContexts(report)
   assertInputLedger(report.actions, { requireReceipts: true })
   const definition = report.dependencies.definition
   assert.deepEqual(
@@ -237,8 +242,8 @@ async function readSide(path, engine, commands, groups, locale) {
   const sourceChanges = Object.entries(report.hashes).flatMap(([file, recorded]) =>
     current.hashes[file] === recorded ? [] : [{ file, recorded, current: current.hashes[file] }],
   )
-  const prior = await readCheckpointInput(report.predecessor, engine, '015')
-  assert.equal(prior.artifacts[0].sha256, report.predecessor.reportSha256)
+  const prior = await readLongStoryCheckpoint(report.predecessor.report, engine, '015', scene)
+  assert.deepEqual(prior.predecessor, report.predecessor)
   assert.equal(report.contextTraces.length, 2)
   const [presentation, film, terminal, storyTrace, freshTrace] = await Promise.all([
     ...[report.presentation, report.film, report.checkpoint].map((ref) =>
@@ -281,6 +286,36 @@ async function readSide(path, engine, commands, groups, locale) {
   })
 }
 
+// The film recorder observes every native paint. The page also commits
+// dialogue, held frames and fades that do not advance the film.
+function verifyPaintBindings(engine, story, presentation, film) {
+  assert.equal(presentation.engine, engine)
+  const drawn = matchStoryCast(story)
+  let previous = -Infinity
+  for (const paint of film.paints) {
+    assert(Number.isFinite(paint.atMs) && paint.atMs > previous, 'non-increasing film clock')
+    previous = paint.atMs
+  }
+  for (const frame of presentation.frames) {
+    const cut = frame.effects.film
+    if (cut) {
+      const paint = film.paints[cut.frame]
+      assert(
+        paint && paint.frame === cut.frame && paint.asset === cut.asset,
+        'unbound film asset or frame',
+      )
+    }
+    if (frame.dialogue != null)
+      assert(Array.isArray(presentation.dialogues[frame.dialogue]), 'missing dialogue entry')
+    if (frame.ink != null) assert(Array.isArray(presentation.ink[frame.ink]), 'missing ink entry')
+    if (!frame.painted) continue
+    const world = presentation.worlds[frame.world]
+    assert(world && world.scene === scene, 'missing painted temple world')
+    for (const actor of world.cast)
+      assert(drawn(frame.atMs, world.scene, actor), 'unbound teaching sprite resource')
+  }
+}
+
 function inspectTeachingJourney({
   path,
   report,
@@ -298,11 +333,13 @@ function inspectTeachingJourney({
   sourceChanges,
 }) {
   verifySave(engine, prior, terminal)
+  verifyPaintBindings(engine, story, presentation, film)
   const call = verifyCaller(engine, story, fresh, commands, film)
   const route = verifyRoutes(report, story, fresh, engine, call)
   return {
     engine,
     report: path,
+    trace: story,
     profile: report.profile,
     revision: report.revision,
     sourceChanges,
@@ -343,7 +380,6 @@ function observedTeachingSide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['016', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(presentation.engine, report.engine)
   assertInputLedger(report.actions, { requireReceipts: true })
   return inspectTeachingJourney({
     path: files[0].path,
@@ -378,9 +414,15 @@ export async function compareDiagnosticJiuJianxianTeaching(gamePath, side) {
 async function compareTeachingJourneys(game, reforge, { storyProfile = false } = {}) {
   if (!storyProfile) assert.equal(game.profile, reforge.profile)
   const parity = verifyTeachingPresentationParity(game, reforge)
-  const findings = [...game.findings, ...reforge.findings, ...parity.findings]
+  const resources = await compareStoryWorldResources(repoRoot, [game, reforge])
+  const findings = [
+    ...game.findings,
+    ...reforge.findings,
+    ...parity.findings,
+    ...resources.findings,
+  ]
   const recordings = [game, reforge].map(
-    ({ completeFilm: _samples, findings: _findings, ...row }) => row,
+    ({ trace: _trace, completeFilm: _samples, findings: _findings, ...row }) => row,
   )
   for (const side of recordings) {
     for (const { path, sha256: recorded } of side.originals)

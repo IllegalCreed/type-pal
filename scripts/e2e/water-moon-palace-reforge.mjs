@@ -8,8 +8,8 @@ import { installCommittedRoutePlayback, recordStandingPartyInput } from './commi
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
+import { readIslandReforgeCheckpoint } from './fairy-island-checkpoint.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
@@ -57,40 +57,13 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
       ]),
     )
 
-  const { reportPath, inputReport, input, inputBytes, payload } = live
+  const { predecessor, inputBytes, payload } = live
     ? {}
-    : await (async () => {
-        const reportPath = resolve(options.from)
-        const reportBytes = await readFile(reportPath)
-        const predecessor = JSON.parse(reportBytes)
-        assert.equal(predecessor.kind, 'verify')
-        assert.equal(predecessor.profile, 'verify')
-        assert.equal(predecessor.case, 'story')
-        assert.equal(predecessor.checks?.terminalSave, 'passed')
-        assert.equal(predecessor.checks?.terminalRestore, 'passed')
-        assert.equal(predecessor.sourceHashesStable, true)
-        const {
-          payload,
-          artifacts: [inputReport, input],
-        } = await readCheckpointInput(
-          { report: reportPath, sha256: predecessor.checkpoint?.sha256 },
-          engine,
-          '009',
-        )
-        assert.equal(inputReport.sha256, sha256(reportBytes), '009 report changed during preflight')
-        assert.deepEqual(payload.position, startPosition)
-        assert.deepEqual(inventoryCounts(payload.world.inventory), { 61: 0, 179: 0, 273: 0 })
-        for (const source of [groveSource, groveMap]) {
-          assert.equal(
-            sha256(await readFile(resolve(repoRoot, source))),
-            predecessor.hashes?.[source],
-            `009 predecessor does not bind current ${source}`,
-          )
-        }
-        const inputBytes = await readFile(input.path)
-        assert.equal(sha256(inputBytes), input.sha256)
-        return { reportPath, inputReport, input, inputBytes, payload }
-      })()
+    : await readIslandReforgeCheckpoint(options.from, '009', groveSource, groveMap)
+  if (!live) {
+    assert.deepEqual(payload.position, startPosition)
+    assert.deepEqual(inventoryCounts(payload.world.inventory), { 61: 0, 179: 0, 273: 0 })
+  }
 
   await runStoryJourney(
     {
@@ -119,15 +92,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           engine,
           case: 'story',
           kind: 'verify',
-          ...(live
-            ? {}
-            : {
-                predecessor: {
-                  report: reportPath,
-                  reportSha256: inputReport.sha256,
-                  sha256: input.sha256,
-                },
-              }),
+          ...(!live && { predecessor }),
           route: { status: 'running', legs: [], inputs: [] },
           checks: {},
           secondaryDiagnostics: [],

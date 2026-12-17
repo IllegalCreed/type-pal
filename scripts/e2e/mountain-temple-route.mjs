@@ -2,8 +2,11 @@ export const TEMPLE_SCENES = ['s006', 's007', 's011']
 export const TEMPLE_MAPS = [4, 5, 19]
 export const TEMPLE_START = { scene: 's006', position: [175, 63], facing: 'left' }
 export const TEMPLE_END = { scene: 's011', position: [46, 3], facing: 'up' }
-// Allow the observer and first paint to settle, then launch on the same chase beat.
+// A continuous visit inherits the previous slice’s chase clock.
 export const HILLSIDE_LEAD_BEATS = 4
+// A fresh load can already have five chase updates by the time the fade and
+// recorder are ready. Leave two more updates to arm the real direction key.
+export const RESTORED_HILLSIDE_LEAD_BEATS = 7
 
 const keys = { L: 'ArrowLeft', U: 'ArrowUp', D: 'ArrowDown', R: 'ArrowRight' }
 

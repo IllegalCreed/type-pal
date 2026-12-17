@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
 import {
@@ -11,16 +11,12 @@ import {
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -31,7 +27,10 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
+import { readGameTemplePage, reforgeTemplePage } from './temple-dialogue.mjs'
 import { settleHillsideEncounter } from './temple-return-encounter.mjs'
 import {
   returnPageContents,
@@ -57,57 +56,12 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
   const game = engine === 'game'
   const { predecessor, original } = live
     ? {}
-    : await (async () => {
-        const previous = resolve(options.from)
-        const reportBytes = await readFile(previous)
-        const prior = JSON.parse(reportBytes)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.case,
-            prior.route.status,
-            prior.checks.terminalRestore,
-            prior.persistence.freshContext,
-          ],
-          ['passed', 'verify', 'story', 'passed', 'passed', true],
-        )
-        const predecessor = {
-          report: previous,
-          reportSha256: sha256(reportBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [source, save],
-        } = await readCheckpointInput(predecessor, engine, '016')
-        assert.equal(source.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: predecessorTrace } = await readLongEvidenceArtifact(
-          dirname(previous),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, predecessorTrace, payload)
-        return { predecessor, original }
-      })()
+    : await readLongStoryCheckpoint(options.from, engine, '016', TEMPLE_RETURN_START.scene)
   const ready = (state) =>
     kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
   const at = (state, point) =>
     continuousScene(state, engine) === point.scene &&
     equal(continuousGrid(state.position, engine), point.position)
-
-  function readGamePage() {
-    const gs = window.__tpgs
-    const box = gs.dialogBox
-    if (!box || !['waiting-page-key', 'waiting-end-key'].includes(box.phase)) return null
-    const lines = [...box.shownLines, box.currentLineText].filter(Boolean)
-    return {
-      key: JSON.stringify([gs.eventCursor?.ip, box.style, box.titleText, lines]),
-      text: lines.join('\n'),
-      caller: gs.eventCursor?.ip,
-    }
-  }
 
   await runStoryJourney(
     {
@@ -163,9 +117,11 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           phase = '016-restore',
           scene = TEMPLE_RETURN_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
-        const presentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const { archive, presentation, retainRejected } = storyPageEvidence({
+          page: () => page,
+          report,
+          out,
+        })
         const press = (key, reason, inputPhase = phase) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -230,17 +186,8 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           console.log(`[017/${engine}] ${context}/${leg.id} → ${scene} ${leg.completion.position}`)
           return receipt
         }
-        const readPage = async () => {
-          if (game) return page.evaluate(readGamePage)
-          const s = await snapshot(),
-            cue = s.runtime?.dialogue
-          if (cue?.phase !== 'waiting-input') return null
-          return {
-            key: JSON.stringify(cue),
-            text: s.runtime.dialogueSlots.find((row) => row.active)?.visibleText,
-            textIds: cue.pageTextIds,
-          }
-        }
+        const readPage = async () =>
+          game ? page.evaluate(readGameTemplePage) : reforgeTemplePage(await snapshot())
         const fullyDrawn = async (lastKey, id) =>
           until(
             async () => {
@@ -315,7 +262,6 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           let confirmEnvoyLastLine
           for (const leg of TEMPLE_RETURN_ROUTE) {
             const standingPhase = TEMPLE_RETURN_STANDING_START[leg.id]
-            // Arm the exit before the final confirmation so Right is held on the first free beat.
             if (standingPhase !== undefined) {
               report.standingInputs[leg.id] = await recordStandingPartyInput(
                 page,
@@ -325,6 +271,8 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
                 (before) => walk(leg, 'story', before),
               )
             } else {
+              // Prepare the exit leg before confirming the envoys' final line.
+              // Right must reach the first free world beat after the wait.
               await walk(
                 leg,
                 'story',
@@ -457,23 +405,7 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '017-rejected-trace.json',
-                trace,
-              )
-            const evidence = await presentation().catch(() => null)
-            if (evidence?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '017-rejected-presentation.json',
-                evidence,
-              )
-          }
+          await retainRejected(snapshot)
           throw error
         }
       },

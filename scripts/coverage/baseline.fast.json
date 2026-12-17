@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-14T13:31:59.300Z",
+  "generatedAt": "2026-12-17T17:22:15.748Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 906,
-  "testCount": 19832,
+  "testCount": 19833,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -2198,7 +2198,7 @@
       ],
       "scopeDigest": "6d12636ab02ce83cdaf6e087a7779b2ca1231b0514b874ae355acb65bb2da6c7",
       "fastTests": {
-        "testCount": 8856,
+        "testCount": 8857,
         "testFileCount": 369,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -3829,8 +3829,8 @@
           },
           {
             "file": "packages/reforge/src/pal-inn-kitchen.test.ts",
-            "testCount": 8,
-            "identityDigest": "27eb6f92d2ab6e24adbd265879b758799b7dc5fda1c1b359fd0b62be2c2eef85"
+            "testCount": 9,
+            "identityDigest": "5c657d46e2a2bbe16aaf8e3f07034016565f1598ccd272bb268987c37ee1ab45"
           },
           {
             "file": "packages/reforge/src/pal-inn-stairs-target.test.ts",
@@ -4418,9 +4418,9 @@
             "identityDigest": "f02aeafb66c3f203a53143137d3c6c5add294ad3910a16ba4488e6f2c4ff8c31"
           }
         ],
-        "identityDigest": "9bb2f5bedeea707c8e865d3384a3d7b0b8033dc6316bde61357f1797e7ba73de",
+        "identityDigest": "ce771ec5da954ac33c18fff1b5e11c3dc4b2a7f6a1db9b32a3bc38b22fc834b3",
         "duplicateIdentityCount": 1,
-        "executionDigest": "b6cfa23e14568f49394f3882679270b1f6c97de02dab2b7f0651a631e0a57f5f"
+        "executionDigest": "ae9fdd6e562fc7b003e887caa1834227a5ea2f747cdef47ed47a644b436a9c8e"
       },
       "metrics": {
         "statements": {

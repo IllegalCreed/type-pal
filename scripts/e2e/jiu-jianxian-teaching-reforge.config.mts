@@ -3,6 +3,7 @@ import base from '../../packages/reforge/vite.config'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { teachingFilmPlugin } from './jiu-jianxian-film.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const config = withPalacePresentation(
   {
@@ -17,7 +18,7 @@ export const teachingFilmBinding = {
   enforce: 'pre' as const,
   apply: 'serve' as const,
   transform(source: string, id: string) {
-    if (!id.endsWith('/packages/reforge/src/main.ts')) return
+    if (storyTraceSource(id) !== 'packages/reforge/src/main.ts') return
     const anchor = 'dither: ditherTransition.active?.lastStep ?? null, tint: ambienceShown,'
     assert.equal(
       source.split(anchor).length,

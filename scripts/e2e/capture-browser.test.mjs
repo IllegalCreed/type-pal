@@ -3,48 +3,6 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { installLocalCapture } from './capture-browser.mjs'
 import { assertIntroCapture } from './capture-local.mjs'
-import { installFrameTiming } from './continuous-story-recording.mjs'
-
-test('slow-frame diagnostics drain queued and delivered entries once across capture boundaries', () => {
-  const queued = []
-  let deliver
-  const host = vm.createContext({
-    performance,
-    PerformanceObserver: class {
-      static supportedEntryTypes = ['long-animation-frame']
-      constructor(fn) {
-        deliver = (entries) => fn({ getEntries: () => entries })
-      }
-      observe({ type }) {
-        assert.equal(type, 'long-animation-frame')
-      }
-      takeRecords() {
-        return queued.splice(0)
-      }
-    },
-  })
-  vm.runInContext(`(${installFrameTiming})()`, host)
-  const entry = { startTime: 125, duration: 100, renderStart: 188, scripts: [] }
-  deliver([entry])
-  queued.push({
-    ...entry,
-    startTime: 250,
-    scripts: [{ duration: 72, sourceFunctionName: 'paint' }],
-  })
-  const first = host.__readChapterFrameTiming()
-  assert.deepEqual(
-    Array.from(first.frames, (frame) => frame.startTime),
-    [125, 250],
-  )
-  assert.equal(first.frames[1].scripts[0].function, 'paint')
-  assert.equal(first.frames[1].scripts[0].duration, 72)
-  deliver(Array(513).fill(entry))
-  const second = host.__readChapterFrameTiming()
-  assert.equal(second.frames.length + second.omitted, 513)
-  assert.equal(second.omitted, 1)
-  assert.equal(host.__readChapterFrameTiming().frames.length, 0)
-  assert.equal(first.frames.length, 2)
-})
 
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
 // The independent native Chrome sample supplies that evidence.
@@ -55,7 +13,11 @@ function harness({
   deterministic = false,
 } = {}) {
   const contexts = []
-  const callbacks = []
+  const callbacks = new Map()
+  const tracks = []
+  const streamListeners = new Set()
+  let frameId = 0
+  let observing = false
   const logs = []
   const listeners = new Map()
   const recorders = []
@@ -64,6 +26,9 @@ function harness({
   let time = 0
   class Track {
     readyState = 'live'
+    constructor() {
+      tracks.push(this)
+    }
     stop() {
       this.readyState = 'ended'
     }
@@ -81,8 +46,14 @@ function harness({
     addTrack(track) {
       this.tracks.push(track)
     }
-    addEventListener() {}
-    removeEventListener() {}
+    addEventListener(type, callback) {
+      assert.equal(type, 'addtrack')
+      streamListeners.add(callback)
+    }
+    removeEventListener(type, callback) {
+      assert.equal(type, 'addtrack')
+      streamListeners.delete(callback)
+    }
   }
   class Node {
     constructor(context) {
@@ -201,13 +172,17 @@ function harness({
     MediaRecorder: Recorder,
     MediaStream: Stream,
     MutationObserver: class {
-      observe() {}
-      disconnect() {}
+      observe() {
+        observing = true
+      }
+      disconnect() {
+        observing = false
+      }
     },
     document: {
       querySelectorAll: (selector) =>
         selector === 'canvas#screen' ? [canvas] : selector === 'video' ? videos : [],
-      createElement: () => output,
+      createElement: () => ({ ...output }),
       elementsFromPoint: () => [obscured ? { tagName: 'DIV', ...canvas } : (videos[0] ?? canvas)],
     },
     getComputedStyle: () => ({
@@ -229,13 +204,15 @@ function harness({
     setTimeout,
     clearTimeout,
     requestAnimationFrame: (callback) => {
-      callbacks.push(callback)
-      return callbacks.length
+      callbacks.set(++frameId, callback)
+      return frameId
     },
-    cancelAnimationFrame: () => {},
+    cancelAnimationFrame: (id) => callbacks.delete(id),
     console: { error: (...args) => logs.push(args.join(' ')) },
     addEventListener: (name, callback) => listeners.set(name, callback),
-    removeEventListener: (name) => listeners.delete(name),
+    removeEventListener: (name, callback) => {
+      if (listeners.get(name) === callback) listeners.delete(name)
+    },
   }
   env.window = env
   vm.runInNewContext(`(${installLocalCapture.toString()})()`, env)
@@ -252,18 +229,21 @@ function harness({
     getBoundingClientRect: canvas.getBoundingClientRect,
     captureStream: () => new Stream(),
     addEventListener: (type, listener) => videoListeners.set(type, listener),
-    removeEventListener: (type) => videoListeners.delete(type),
+    removeEventListener: (type, callback) => {
+      if (videoListeners.get(type) === callback) videoListeners.delete(type)
+    },
     requestVideoFrameCallback: (callback) => {
       video.frameCallback = callback
       return 1
     },
-    cancelVideoFrameCallback() {},
+    cancelVideoFrameCallback(id) {
+      if (id === 1) video.frameCallback = undefined
+    },
   }
   return {
     api: env.__localCapture,
     Context,
     Node,
-    contexts,
     original,
     listeners,
     logs,
@@ -271,13 +251,36 @@ function harness({
     videos,
     video,
     videoListeners,
+    assertReleased({ cleanup }) {
+      assert.deepEqual(
+        { ...cleanup },
+        {
+          complete: true,
+          prototypesRestored: true,
+          mixerClosed: true,
+          tracksEnded: true,
+        },
+      )
+      assert.equal(callbacks.size, 0, 'pending animation')
+      assert.equal(observing, false, 'active DOM observer')
+      assert.deepEqual([...listeners.keys()], [])
+      assert.deepEqual([...videoListeners.keys()], [])
+      assert.equal(streamListeners.size, 0, 'active track listener')
+      assert.equal(
+        tracks.filter((track) => track.readyState === 'live').length,
+        0,
+        'live capture tracks',
+      )
+    },
     nextPaint: (at) => {
       if (at !== undefined) {
         for (const context of contexts)
           if (context.state === 'running') context.currentTime += (at - time) / 1000
         time = at
       }
-      for (const callback of callbacks.splice(0)) callback(deterministic ? time : performance.now())
+      for (const [id, callback] of [...callbacks]) {
+        if (callbacks.delete(id)) callback(deterministic ? time : performance.now())
+      }
     },
   }
 }
@@ -291,13 +294,12 @@ test('tap preserves native return, does not reroute speakers, deduplicates repea
   assert.equal(source.edges.length, 2)
   assert.equal(source.edges.filter((edge) => edge.destination === app.destination).length, 1)
   const state = await h.api.finish(true)
-  assert.equal(state.cleanup.prototypesRestored, true)
+  h.assertReleased(state)
   assert.equal(app.state, 'running', 'recording cleanup cannot close the game context')
   assert.deepEqual(
     source.edges.map((edge) => edge.destination),
     [app.destination],
   )
-  assert.equal(h.listeners.size, 0)
 })
 
 for (const mode of ['all', 'output', 'destination', 'destination-output', 'full-overload'])
@@ -364,7 +366,7 @@ test('decode observer preserves synchronous native throws', async () => {
   const result = await h.api.finish()
   assert.equal(result.phase, 'failed')
   assert.match(result.failures.join(' '), /native invalid decode argument/)
-  assert(Object.values(result.cleanup).every(Boolean))
+  h.assertReleased(result)
 })
 
 test('SFX decode rejection fails capture while another BGM output remains connected', async () => {
@@ -388,7 +390,10 @@ test('SFX decode rejection fails capture while another BGM output remains connec
   const result = await h.api.finish()
   assert.equal(result.phase, 'failed')
   assert.match(result.failures.join(' '), /audio decode failed/)
-  assert(Object.values(result.cleanup).every(Boolean))
+  assert.deepEqual(h.logs, [
+    '[local-capture] audio decode failed: Error: native SFX decode rejected',
+  ])
+  h.assertReleased(result)
   assert.equal(bgm.state, 'running')
   await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
 })
@@ -404,7 +409,7 @@ test('stop returns actual ownership counters and restores originals without clos
   assert.equal(result.phase, 'stopped')
   assert.equal(result.canvasFrames, 1)
   assert.equal(result.audioContexts, 1)
-  assert(Object.values(result.cleanup).every(Boolean))
+  h.assertReleased(result)
   assert.equal(app.state, 'running')
   assert.equal(h.Node.prototype.connect, h.original.connect)
   assert.equal(h.Node.prototype.disconnect, h.original.disconnect)
@@ -440,7 +445,19 @@ test('early new-story input is rejected instead of accepting an unprimed intro',
   assert.equal(h.api.state().phase, 'failed')
   assert.match(h.api.state().failures.join(' '), /before verified encoder/)
   const result = await h.api.finish(true)
-  assert(Object.values(result.cleanup).every(Boolean))
+  h.assertReleased(result)
+})
+
+test('ordinary capture rejects a later taint on the same canvas', async () => {
+  const h = harness({ taintAtEnd: true })
+  h.api.arm({ videoPath: null })
+  h.nextPaint()
+  assert.equal(h.api.state().canvasFrames, 2)
+  const result = await h.api.finish()
+  assert.equal(result.phase, 'failed')
+  assert.match(result.failures.join(' '), /origin-clean.*tainted/)
+  h.assertReleased(result)
+  await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
 })
 
 test('intro final origin-clean gate still rejects later taint after safe title warmup', async () => {
@@ -450,7 +467,7 @@ test('intro final origin-clean gate still rejects later taint after safe title w
   const result = await h.api.finish()
   assert.equal(result.phase, 'failed')
   assert.match(result.failures.join(' '), /origin-clean.*tainted/)
-  assert(Object.values(result.cleanup).every(Boolean))
+  h.assertReleased(result)
   await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
 })
 
@@ -483,7 +500,7 @@ test('native black video layer cannot masquerade as a captured first decoded vid
     0.6,
     'later frames cannot replace the first actual draw',
   )
-  await h.api.finish(true)
+  h.assertReleased(await h.api.finish(true))
 })
 
 for (const [name, options, expected] of [
@@ -496,7 +513,7 @@ for (const [name, options, expected] of [
     const result = await h.api.finish()
     assert.equal(result.phase, 'failed')
     assert.match(result.failures.join(' '), expected)
-    assert(Object.values(result.cleanup).every(Boolean))
+    h.assertReleased(result)
     await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
   })
 
@@ -533,5 +550,5 @@ test('005 recorder parking owns playheads and excludes only the native recorder 
   assert.equal(result.durationMs, 1232)
   assert.equal(result.activeDurationMs, 232)
   assert.equal(result.boundaryPauses.length, 1)
-  assert.equal(result.cleanup.complete, true)
+  h.assertReleased(result)
 })

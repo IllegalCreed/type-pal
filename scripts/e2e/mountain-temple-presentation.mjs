@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { TEMPLE_END, TEMPLE_MAPS, TEMPLE_SCENES, TEMPLE_START } from './mountain-temple-route.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
+import { matchStoryCast } from './story-cast-binding.mjs'
 
 const maps = new Map(
   TEMPLE_SCENES.map((scene, i) => [scene, `map-${String(TEMPLE_MAPS[i]).padStart(3, '0')}`]),
@@ -27,7 +28,8 @@ function drawPose(actor, engine) {
 }
 
 export function inspectTemplePresentation(presentation, inputs) {
-  const { nightTint, cuts, originalActors, route } = inputs
+  const { nightTint, cuts, originalActors, route, trace } = inputs
+  const drawn = matchStoryCast(trace)
   const { engine, frames, worlds, dialogues, pixels, errors, overflow } = presentation
   const game = engine === 'game'
   assert.deepEqual(errors, [])
@@ -42,7 +44,10 @@ export function inspectTemplePresentation(presentation, inputs) {
     assert.equal(frame.id, i)
     assert(!i || frame.atMs > frames[i - 1].atMs)
     const world = worlds[frame.world]
-    const slots = dialogues[frame.dialogue] ?? []
+    const slots = frame.dialogue == null ? [] : dialogues[frame.dialogue]
+    assert(Array.isArray(slots), 'missing native dialogue table entry')
+    if (frame.ink != null)
+      assert(Array.isArray(presentation.ink?.[frame.ink]), 'missing native ink table entry')
     const black = blackPixels[frame.pixels]
     assert.equal(typeof black, 'boolean')
     return {
@@ -117,6 +122,7 @@ export function inspectTemplePresentation(presentation, inputs) {
         !actor.facing ||
         !Number.isInteger(actor.frame) ||
         actor.frameResourceId == null ||
+        (painted && !drawn(row.atMs, world.scene, actor)) ||
         !actor.rect.every(Number.isFinite)
       )
         issue('unbound-actual-sprite-draw', row, { actor: actor.id, expected, actual: actor })

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
-import { gallery } from './contract.mjs'
+import { isDeepStrictEqual as same } from 'node:util'
+import { gallery, spriteNumber } from './contract.mjs'
 
 const pos = ({ x, y, position }) =>
   position
     ? [position.col, position.row, position.height]
     : [(y / 8 + x / 16) / 2, (y / 8 - x / 16) / 2, 0]
-const resource = (value) => Number(String(value).replace(/^sprite-/u, ''))
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const actualFrame = (draw) => draw.frame ?? draw.index
 const beatMs = 100
 
@@ -61,7 +60,7 @@ export function galleryEvidence(interlude, engine) {
               blit: [draw.x, draw.y, draw.width, draw.height],
             })
         } else {
-          const sourceFrame = [resource(draw.sprite), actualFrame(draw)]
+          const sourceFrame = [spriteNumber(draw.sprite, engine), actualFrame(draw)]
           if (!same(states.at(-1).frames.at(-1), sourceFrame))
             states.at(-1).frames.push(sourceFrame)
         }

@@ -5,7 +5,7 @@ import { sha256 } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { compareJiuJianxianTeaching } from './jiu-jianxian-compare.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { bindStoryVideo } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const args = process.argv.slice(2)
@@ -13,7 +13,7 @@ assert.equal(args.length, 4, 'expected Game capture, Reforge capture, split MP4,
 const [game, reforge, output, receipt] = args.map((path) => resolve(path))
 const comparison = await compareJiuJianxianTeaching(game, reforge)
 assert.equal(comparison.status, 'passed', JSON.stringify(comparison.comparison.findings))
-const captures = new Map()
+const panelChecks = new Map()
 for (const side of comparison.recordings) {
   const directory = dirname(side.report)
   const report = JSON.parse(await readFile(side.report, 'utf8'))
@@ -64,33 +64,19 @@ for (const side of comparison.recordings) {
     end: seconds(atMs) + 0.2,
     minLitFraction: 0.08,
   }))
-  const decoded = await decodeSceneHandoff(recording)
-  const samples = presentation.media.map(({ captureFrame, native, atMs, pixels }) => {
-    assert(presentation.frames[native])
-    return { atMs, captureFrame, luma: presentation.pixels[pixels] }
-  })
-  const nativeBindings = windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(decoded, samples, window, startClock),
-  }))
-  assert(
-    nativeBindings.every(({ status }) => status === 'passed'),
-    JSON.stringify(nativeBindings),
-  )
-  captures.set(side.engine, {
+  const { nativeBindings, lastSeconds, checkPanel } = await bindStoryVideo(
+    recording,
+    presentation,
     windows,
-    samples: decoded.map(({ seconds: at, luma }, captureFrame) => ({
-      atMs: startClock + at * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
-  })
+    startClock,
+  )
+  panelChecks.set(side.engine, checkPanel)
   Object.assign(side, {
     recording,
     recordingSha256: report.media.video.sha256,
     startClock,
     anchor,
-    lastSeconds: decoded.at(-1).seconds,
+    lastSeconds,
     spans,
     cadence,
     nativeBindings,
@@ -98,11 +84,6 @@ for (const side of comparison.recordings) {
   })
 }
 
-await publishWorldDialogueSplit(comparison, output, receipt, async (side, video, trim, panel) => {
-  const { windows, samples } = captures.get(side.engine)
-  const decoded = await decodeSceneHandoff(video, panel)
-  return windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(decoded, samples, window, side.startClock, trim),
-  }))
-})
+await publishWorldDialogueSplit(comparison, output, receipt, (side, video, trim, panel) =>
+  panelChecks.get(side.engine)(video, trim, panel),
+)

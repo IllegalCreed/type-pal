@@ -527,6 +527,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-Q2-1 — Q2 战斗专项与首批小闭环](E2E-Q2-1-battle-foundation.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-ADD-PICKER-ACTIVE-SELECTION-1 — 候选高亮与待提交选择](EDITOR-ADD-PICKER-ACTIVE-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1 — 战斗精灵导入只应用最后选择](EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -617,6 +618,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-E2E-BATTLE-1 — 双端战斗操作、结算与演出取证](QUALITY-E2E-BATTLE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-E2E-CHAPTER-1 — 章节回放、交接与客栈演出取证](QUALITY-E2E-CHAPTER-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-E2E-EVIDENCE-1 — E2E 原件、取证与连续回放](QUALITY-E2E-EVIDENCE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-E2E-RECORDING-1 — 双端录像、路线与分片判据](QUALITY-E2E-RECORDING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-E2E-STEP-1 — 自动行走、移动归属与演出取证](QUALITY-E2E-STEP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |

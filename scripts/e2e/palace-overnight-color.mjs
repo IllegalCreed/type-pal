@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { ffmpegOutput } from './ffmpeg-output.mjs'
 
-const run = promisify(execFile)
 export const blackoutNarrationIp = 4742
 const glyphSize = 16
 const glyphCount = 4
@@ -59,7 +57,24 @@ export async function checkBlackoutNarrationColor(
   { trim = 0, panel, minimumInk = [8, 8, 8, 8] } = {},
 ) {
   const { x, y, start, end } = window
-  assert(start - trim >= 0 && end - start > 0.05, 'missing complete blackout narration hold')
+  // crop silently shifts an out-of-bounds rectangle back into the image.
+  assert(panel === undefined || panel === 0 || panel === 1, 'invalid split panel')
+  assert(
+    Number.isSafeInteger(x) &&
+      x >= 0 &&
+      x + width <= 320 &&
+      Number.isSafeInteger(y) &&
+      y >= 0 &&
+      y + glyphSize <= 200,
+    'narration glyphs outside the viewport',
+  )
+  assert(
+    [start, end, trim].every(Number.isFinite) &&
+      trim >= 0 &&
+      start - trim >= 0 &&
+      end - start > 0.05,
+    'missing complete blackout narration hold',
+  )
   assert(
     expected.length === 3 && expected.every((ch) => Number.isInteger(ch) && ch >= 0 && ch <= 255),
   )
@@ -69,33 +84,30 @@ export async function checkBlackoutNarrationColor(
   )
   const viewport = panel === undefined ? '' : `crop=640:400:${640 * panel}:0,`
   const sampler = `${viewport}scale=320:200:flags=neighbor,crop=${width}:${glyphSize}:${x}:${y}`
-  const { stdout } = await run(
-    'ffmpeg',
-    [
-      '-v',
-      'error',
-      '-nostdin',
-      '-ss',
-      (start - trim).toFixed(6),
-      '-i',
-      video,
-      '-t',
-      (end - start).toFixed(6),
-      '-map',
-      '0:v:0',
-      '-an',
-      '-vf',
-      sampler,
-      '-fps_mode',
-      'passthrough',
-      '-pix_fmt',
-      'rgb24',
-      '-f',
-      'rawvideo',
-      'pipe:1',
-    ],
-    { encoding: 'buffer' },
-  )
+  const stdout = await ffmpegOutput([
+    '-ss',
+    (start - trim).toFixed(6),
+    '-i',
+    video,
+    '-t',
+    (end - start).toFixed(6),
+    '-map',
+    '0:v:0',
+    '-an',
+    '-vf',
+    sampler,
+    '-fps_mode',
+    'passthrough',
+    // Distinct VFR paints can be closer than one nominal output tick.
+    // Preserve the recording's clock as well as its frame count.
+    '-enc_time_base:v',
+    'demux',
+    '-pix_fmt',
+    'rgb24',
+    '-f',
+    'rawvideo',
+    'pipe:1',
+  ])
   const frames = stdout.length / frameBytes
   assert(Number.isInteger(frames) && frames >= 3, 'missing decoded blackout narration frames')
   let firstFrame

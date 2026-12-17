@@ -18,6 +18,7 @@ import {
 import { compareFairyPoolOpening } from './fairy-island-pool-opening.mjs'
 import { verifyFairyIslandPoolTrace } from './fairy-island-pool-reforge-trace.mjs'
 import { fairyPoolRoutes } from './fairy-island-pool-route.mjs'
+import { islandInventory, verifyIslandStop } from './fairy-island-world.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
@@ -126,6 +127,15 @@ function measuredRoute(recording) {
       orders: receipt.steps.map(({ order }) => order),
     }
   })
+}
+
+function verifyPoolStop(recording) {
+  const { report, predecessor, terminal } = recording
+  verifyIslandStop(recording, { scene: 's016', position: [114, 48], facing: 'up' })
+  const expected = islandInventory(predecessor, report.engine)
+  assert.equal(expected.get('99') ?? 0, 0, 'unexpected herb at the 008 handoff')
+  expected.set('99', 1)
+  assert.deepEqual(islandInventory(terminal, report.engine), expected, '009 terminal inventory')
 }
 
 function compareRoute(game, reforge) {
@@ -411,6 +421,8 @@ export async function compareFairyIslandPoolStory(root, game, reforge, semanticS
   const gameStory = assertFairyPoolGameStory(game.trace, game.report)
   if (game.fresh) assertFairyPoolGameTerminalSave(game.trace, gameStory.departure)
   verifyFairyIslandPoolTrace(reforge.trace)
+  verifyPoolStop(game)
+  verifyPoolStop(reforge)
   const original = await readFile(resolve(root, rawScriptPath))
   if (semanticSources) assert.equal(digest(original), semanticSources[rawScriptPath])
   assert.equal(

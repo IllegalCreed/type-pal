@@ -3,15 +3,13 @@
     "scene": "s020",
     "actor": "e341",
     "start": [111, 78],
-    "holds": [["ArrowDown", 2]],
-    "last": [111, 80]
+    "holds": [["ArrowDown", 2]]
   },
   {
     "scene": "s019",
     "actor": "e267",
     "start": [71, 7],
-    "holds": [["ArrowDown", 18], ["ArrowRight", 5], ["ArrowDown", 37]],
-    "last": [76, 62]
+    "holds": [["ArrowDown", 18], ["ArrowRight", 5], ["ArrowDown", 37]]
   },
   {
     "scene": "s016",
@@ -31,8 +29,7 @@
       ["ArrowDown", 14],
       ["ArrowLeft", 12],
       ["ArrowDown", 11]
-    ],
-    "last": [61, 45]
+    ]
   },
   {
     "scene": "s018",
@@ -46,15 +43,13 @@
       ["ArrowDown", 5],
       ["ArrowRight", 1],
       ["ArrowDown", 17]
-    ],
-    "last": [90, 57]
+    ]
   },
   {
     "scene": "s015",
     "actor": "e205",
     "start": [116, 4],
-    "holds": [["ArrowDown", 60], ["ArrowRight", 1], ["ArrowDown", 30]],
-    "last": [117, 94]
+    "holds": [["ArrowDown", 60], ["ArrowRight", 1], ["ArrowDown", 30]]
   },
   {
     "scene": "s014",
@@ -67,8 +62,7 @@
     "scene": "s005",
     "actor": "e115",
     "start": [119, 50],
-    "holds": [["ArrowLeft", 3], ["ArrowDown", 43], ["ArrowLeft", 3], ["ArrowDown", 3]],
-    "last": [113, 96]
+    "holds": [["ArrowLeft", 3], ["ArrowDown", 43], ["ArrowLeft", 3], ["ArrowDown", 3]]
   },
   {
     "scene": "s004",
@@ -82,15 +76,13 @@
       ["ArrowUp", 1],
       ["ArrowLeft", 5],
       ["ArrowUp", 22]
-    ],
-    "last": [95, 15]
+    ]
   },
   {
     "scene": "s003",
     "actor": "e49",
     "start": [137, 71],
-    "holds": [["ArrowLeft", 3], ["ArrowUp", 4], ["ArrowLeft", 2], ["ArrowUp", 17]],
-    "last": [132, 50]
+    "holds": [["ArrowLeft", 3], ["ArrowUp", 4], ["ArrowLeft", 2], ["ArrowUp", 17]]
   },
   {
     "scene": "s002",

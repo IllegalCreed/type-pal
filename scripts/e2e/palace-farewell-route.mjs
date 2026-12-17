@@ -12,7 +12,11 @@ export const PALACE_FAREWELL_LEGS = [
     scene: 's019',
     start: PALACE_FAREWELL_START.position,
     holds: [['ArrowUp', 2]],
-    completion: { scene: 's020', position: [111, 79], mode: 'ready' },
+    completion: {
+      scene: PALACE_FAREWELL_ENTRY.scene,
+      position: PALACE_FAREWELL_ENTRY.position,
+      mode: 'ready',
+    },
   },
   {
     id: 'approach-aftermath',

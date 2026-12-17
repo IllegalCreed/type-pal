@@ -12,7 +12,7 @@ import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   readTemplePredecessor,
   restoreTempleSave,
@@ -21,6 +21,7 @@ import {
 } from './mountain-temple-checkpoint.mjs'
 import {
   HILLSIDE_LEAD_BEATS,
+  RESTORED_HILLSIDE_LEAD_BEATS,
   TEMPLE_END,
   TEMPLE_FRESH,
   TEMPLE_MAPS,
@@ -33,21 +34,25 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
-
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
 
-async function waitForHillsideLead(page, game) {
+async function waitForHillsideLead(page, game, restored) {
   const target = await page.evaluate(
-    ({ game, beats }) => {
+    ({ game, beats, restored }) => {
       const { events } = window.__readErrandNpcTrace(['e154'])
       const first = events.find(
-        (row) => row.id === 'e154' && row.kind === 'actor' && row.scene === 's006',
+        (row) =>
+          row.id === 'e154' &&
+          row.kind === 'actor' &&
+          row.scene === 's006' &&
+          (!restored || row.source === 'observe:causal'),
       )
-      if (first?.source !== 'observe:causal') throw new Error('missing inherited hillside gait')
+      if (first?.source !== 'observe:causal') throw new Error('missing hillside chase clock')
       // Game observes just before its first chase command. Reforge observes the previous tick.
       return first.tick + beats - (game ? 1 : 0)
     },
-    { game, beats: HILLSIDE_LEAD_BEATS },
+    { game, restored, beats: restored ? RESTORED_HILLSIDE_LEAD_BEATS : HILLSIDE_LEAD_BEATS },
   )
   await page.waitForFunction(
     (tick) => {
@@ -120,9 +125,11 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
         let phase = '014-restore'
         let scene = TEMPLE_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
-        const readPresentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const {
+          archive,
+          presentation: readPresentation,
+          retainRejected,
+        } = storyPageEvidence({ page: () => page, report, out })
         const press = (key, reason) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -141,7 +148,7 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
         const walk = async (leg) => {
           phase = leg.id
           scene = leg.scene
-          const inherited = live && !live.diagnosticStart && leg === TEMPLE_ROUTE[0]
+          const alignLaunch = !live?.diagnosticStart && leg === TEMPLE_ROUTE[0]
           const end = await executeFixedRoute({
             page,
             engine,
@@ -153,8 +160,10 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
             snapshot,
             ready,
             health,
-            beforeFirstInput: inherited ? () => waitForHillsideLead(page, game) : undefined,
-            consecutiveSteps: Boolean(inherited),
+            beforeFirstInput: alignLaunch
+              ? () => waitForHillsideLead(page, game, !live)
+              : undefined,
+            consecutiveSteps: alignLaunch,
             evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
             finished: (state) => ready(state) && at(state, leg.completion),
           })
@@ -266,23 +275,7 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '015-rejected-trace.json',
-                trace,
-              )
-            const presentation = await readPresentation().catch(() => null)
-            if (presentation?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '015-rejected-presentation.json',
-                presentation,
-              )
-          }
+          if (page && !page.isClosed()) await retainRejected(snapshot)
           throw error
         }
       },

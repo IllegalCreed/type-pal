@@ -359,6 +359,22 @@ function inspect(trace, game) {
         ),
       )
   assert(firstPageDraw, 'Ling’er first dialogue has no bound painted page')
+  if (game) {
+    // A world draw can carry the correct instruction pointer while the overlay
+    // is still empty. Require the live slot on this very paint.
+    const overlay = events.find(
+      (row) => row.kind === 'dialogue-draw' && row.renderId === firstPageDraw.renderId,
+    )
+    assert(
+      overlay &&
+        overlay.order > firstPageDraw.order &&
+        overlay.order < afterWindow.order &&
+        overlay.slots.some(
+          ({ active, cursor }) => active && cursor?.owner === 213 && cursor.ip === 5474,
+        ),
+      'L_5474 is missing its first active dialogue overlay',
+    )
+  }
   const arrivalFrames = onePerPose.filter(({ order }) => order <= firstPageDraw.order)
   const beforeApproach = game
     ? events.find((row) => row.kind === 'dialogue' && row.cursor?.ip === 5468)
@@ -378,13 +394,25 @@ function inspect(trace, game) {
       )
   const clears = primary('e219', clear?.order ?? reveal.order, firstPage.order)
   const firstClearedDraw = clears[0]
+  if (game) {
+    const erased = events.find(
+      (row) => row.kind === 'dialogue-draw' && row.renderId === firstClearedDraw?.renderId,
+    )
+    assert(
+      erased &&
+        firstClearedDraw.order < erased.order &&
+        erased.order < firstPage.order &&
+        erased.slots.length === 0,
+      'L_5468 did not clear all slots on the first world paint',
+    )
+  }
   const stale = game
     ? events.filter(
         (row) =>
-          row.kind === 'dialogue' &&
           clear.order < row.order &&
           row.order < firstPage.order &&
-          row.dialog,
+          ((row.kind === 'dialogue' && row.dialog) ||
+            (row.kind === 'dialogue-draw' && row.slots.length > 0)),
       )
     : clears.filter(
         (row) =>

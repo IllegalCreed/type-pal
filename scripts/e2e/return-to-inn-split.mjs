@@ -5,7 +5,9 @@ import { sha256 } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 import { compareReturnToInn } from './return-to-inn-compare.mjs'
+import { RETURN_ROUTE } from './return-to-inn-route.mjs'
 import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const paths = process.argv.slice(2).map((path) => resolve(path))
@@ -22,18 +24,24 @@ for (const [index, side] of comparison.recordings.entries()) {
   assert.equal(report.media.status, 'passed')
   side.cadence = returnCaptureCadence(presentation)
   assert.equal(side.cadence.status, 'passed', JSON.stringify(side.cadence.findings))
-  assert.equal(report.media.semanticStart.event, 'palace-return-start')
-  assert.equal(report.media.semanticEnd.event, 'aunt-room-control')
+  const first = RETURN_ROUTE[0]
+  const room = RETURN_ROUTE.at(-1)
+  assert.deepEqual(report.media.semanticStart, {
+    event: 'palace-return-start',
+    scene: first.scene,
+    grid: first.start,
+  })
+  assert.deepEqual(report.media.semanticEnd, {
+    event: 'aunt-room-control',
+    scene: room.scene,
+    grid: room.start,
+  })
   const recording = resolve(directory, basename(report.media.video.path))
   assert.equal(sha256(await readFile(recording)), report.media.video.sha256)
   const startClock = report.media.browser.startedAt
   const anchor = (report.storyBounds.startAtMs - startClock) / 1000
   assert(Number.isFinite(anchor) && anchor >= 0)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const native = await decodeSceneHandoff(recording)
   const spans = side.cues.map(({ id, firstAtMs }) => {
     assert(Number.isFinite(firstAtMs))
@@ -57,11 +65,7 @@ for (const [index, side] of comparison.recordings.entries()) {
   )
   // Compare the composite with the decoded input rate. Those frames have already
   // been bound to the browser submissions in the same transition windows.
-  const encodedSamples = native.map(({ seconds, luma }, captureFrame) => ({
-    atMs: startClock + seconds * 1000,
-    luma: luma.toString('base64'),
-    captureFrame,
-  }))
+  const encodedSamples = decodedPaints(native, startClock)
   sources.set(side.engine, { windows, samples: encodedSamples, startClock })
   Object.assign(side, {
     recording,

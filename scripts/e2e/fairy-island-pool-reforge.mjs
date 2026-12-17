@@ -9,7 +9,9 @@ import { installCommittedRoutePlayback, recordStandingPartyInput } from './commi
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
+import { readIslandReforgeCheckpoint } from './fairy-island-checkpoint.mjs'
 import {
   fairyIslandPoolObserverScript,
   verifyFairyIslandPoolTrace,
@@ -165,43 +167,16 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
     return result
   }
 
-  const { reportPath, inputReport, input, inputBytes, payload } = live
+  const { predecessor, inputBytes, payload } = live
     ? { payload: await readCaptureWorld(live.page, engine) }
-    : await (async () => {
-        const reportPath = resolve(options.from)
-        const reportBytes = await readFile(reportPath)
-        const predecessor = JSON.parse(reportBytes)
-        assert.equal(predecessor.kind, 'verify')
-        assert.equal(predecessor.profile, 'verify')
-        assert.equal(predecessor.case, 'story')
-        assert.equal(predecessor.checks?.terminalSave, 'passed')
-        assert.equal(predecessor.checks?.terminalRestore, 'passed')
-        assert.equal(predecessor.sourceHashesStable, true)
-        const {
-          payload,
-          artifacts: [inputReport, input],
-        } = await readCheckpointInput(
-          { report: reportPath, sha256: predecessor.checkpoint?.sha256 },
-          engine,
-          '008',
-        )
-        assert.equal(inputReport.sha256, sha256(reportBytes), '008 report changed during preflight')
-        assert.deepEqual(payload.position, {
-          sceneId: scene,
-          pos: { col: 61, row: 42, height: 0 },
-          facing: 'up',
-        })
-        for (const path of [sceneSource, map]) {
-          assert.equal(
-            sha256(await readFile(resolve(repoRoot, path))),
-            predecessor.hashes?.[path],
-            `008 predecessor does not bind current ${path}`,
-          )
-        }
-        const inputBytes = await readFile(input.path)
-        assert.equal(sha256(inputBytes), input.sha256)
-        return { reportPath, inputReport, input, inputBytes, payload }
-      })()
+    : await readIslandReforgeCheckpoint(options.from, '008', sceneSource, map)
+  if (!live) {
+    assert.deepEqual(payload.position, {
+      sceneId: scene,
+      pos: { col: 61, row: 42, height: 0 },
+      facing: 'up',
+    })
+  }
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
   const at = (state, grid) => state.scene === scene && same(state.position, [...grid, 0])
@@ -233,17 +208,10 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           engine,
           case: 'story',
           kind: 'verify',
-          ...(live
-            ? {}
-            : {
-                predecessor: {
-                  report: reportPath,
-                  reportSha256: inputReport.sha256,
-                  sha256: input.sha256,
-                },
-              }),
+          ...(!live && { predecessor }),
           route: { status: 'running', legs: [], inputs: [] },
           checks: {},
+          secondaryDiagnostics: [],
           traceScope:
             'Party and pool participants, actual draws and visible slots, native input and script causality. Per-frame clocks remain attached to actual paint and commands.',
         })
@@ -257,6 +225,11 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           })
         }
         let page = live?.page
+        const archive = guardedEvidenceReader({
+          page: () => page,
+          read: (source) => readLongEvidenceArchive(source),
+          diagnostics: report.secondaryDiagnostics,
+        })
         let phase = 'predecessor-restore'
         const snapshot = () => page.evaluate(readErrandReforge)
         const inventory = () => page.evaluate(() => window.__rfWorld.inventory)
@@ -286,7 +259,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           )
           assert.equal(current.facing, facing)
           await waitForOpeningFrame(page, until)
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           assertErrandCollector(trace, '009 restore')
           const proof = assertReforgeRestoreInput(trace, expected)
           const [commit] = trace.restoreCommits
@@ -373,10 +346,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           let diagnosticEntry
           if (live?.diagnosticStart) {
             assert(foregroundApproach, 'legacy slide requires its live preceding activation')
-            diagnosticEntry = await readRestoredPoolEntry(
-              live.previous,
-              await readLongEvidenceArchive(page),
-            )
+            diagnosticEntry = await readRestoredPoolEntry(live.previous, await archive.read())
             report.checks.predecessorRestore = diagnosticEntry.restore
           }
           assert.equal(first.current.actors.e233.visible, true)
@@ -461,7 +431,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           await page.screenshot({ path: resolve(out, '009-pool-end.png') })
 
           if (live) {
-            const trace = await readLongEvidenceArchive(page)
+            const trace = await archive.read()
             assert.equal(live.previous?.fragment, '008')
             assert.equal(live.previous.engine, engine)
             let directory = out
@@ -534,7 +504,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           else if (hasLegacyControl) assert(oldSlideState === undefined || oldSlideState === 0)
           else assert.equal(oldSlideState, undefined, 'retired e220 retained world state')
           assert.deepEqual(save.world.script.entityPos[scene].e221, { col: 123, row: 1, height: 0 })
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           assertErrandCollector(trace, '009 story and save')
           report.contextTraces = [await writeLongEvidenceArtifact(out, '009-trace.json', trace)]
           report.checks.causality = verifyApproachCaller(
@@ -576,12 +546,16 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           report.sourceHashesStable = true
         } catch (error) {
           report.failurePhase = phase
-          if (page && !page.isClosed() && !report.contextTraces?.length) {
-            const trace = await readLongEvidenceArchive(page).catch(() => null)
-            if (trace)
+          if (!report.contextTraces?.length) {
+            await archive.diagnose(async () => {
               report.contextTraces = [
-                await writeLongEvidenceArtifact(out, '009-partial-trace.json', trace),
+                await writeLongEvidenceArtifact(
+                  out,
+                  '009-partial-trace.json',
+                  await archive.read(),
+                ),
               ]
+            })
           }
           throw error
         }

@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
-import { party, turns } from './contract.mjs'
+import { isDeepStrictEqual } from 'node:util'
+import { party, spriteNumber, turns } from './contract.mjs'
 
-const resource = (id) => Number(String(id).replace(/^sprite-/u, ''))
-const pose = (row) => ({ frame: row.frame, world: row.world, resource: resource(row.spriteId) })
+function pose(cast, slot, engine) {
+  const { id, frame, spriteId, world } = cast[slot]
+  assert(id === party[slot] && cast[slot].slot === slot, 'wrong party slot')
+  assert(Number.isSafeInteger(frame) && frame >= 0, 'invalid party frame')
+  assert(
+    Array.isArray(world) && world.length === 2 && world.every(Number.isFinite),
+    'invalid party position',
+  )
+  return { frame, world, resource: spriteNumber(spriteId, engine) }
+}
 const start = (trace, engine, ops) =>
   trace.events.find(
     (event) =>
@@ -33,17 +42,25 @@ export function partyTurnEvidence(trace, engine, full) {
       (engine === 'game' ? event.ip === 24837 : event.op === 'fade'),
   )
   assert(fade)
-  const compressed = trace.events
-    .filter(
-      (event) =>
-        event.kind === 'paint' &&
-        event.surface === 'world' &&
-        event.geometry?.party.length &&
-        event.atMs < fade.atMs + 500,
-    )
-    .map(({ atMs, geometry }) => ({ atMs, party: geometry.party }))
-  const draws = full?.renders ?? compressed
-  assert(draws.length && full?.overflow !== true, `${engine} missing or overflowed party evidence`)
+  const draws = full
+    ? full.renders
+    : trace.events
+        .filter(
+          (event) =>
+            event.kind === 'paint' &&
+            event.surface === 'world' &&
+            event.geometry?.party.length &&
+            event.atMs < fade.atMs + 500,
+        )
+        .map(({ atMs, geometry }) => ({ atMs, party: geometry.party }))
+  if (full)
+    assert(full.overflow === false && draws.length <= 8192, `${engine} overflowed party evidence`)
+  assert(
+    Array.isArray(draws) &&
+      draws.length &&
+      draws.every(({ atMs }, i) => Number.isFinite(atMs) && (i === 0 || draws[i - 1].atMs <= atMs)),
+    `${engine} missing or unordered party draws`,
+  )
   const samples = [anchor, ...ops].map((event, index, phases) => {
     const end = phases[index + 1]?.atMs ?? fade.atMs + 100
     const band = draws.filter(({ atMs }) => event.atMs <= atMs && atMs < end)
@@ -52,19 +69,18 @@ export function partyTurnEvidence(trace, engine, full) {
     const prior = draws.findLast(({ atMs }) => atMs < event.atMs)
     const rows = usable.length ? usable : prior ? [prior] : []
     assert(rows.length, `${engine} has no actual drawing for hallway phase ${index}`)
+    for (const row of rows)
+      assert.equal(
+        row.party.length,
+        party.length,
+        `${engine} incomplete party draw in phase ${index}`,
+      )
     const sequences = {}
     const byActor = Object.fromEntries(
-      party.map((actor) => {
-        const drawn = rows
-          .filter((row) => row.party.length === party.length)
-          .map(({ party: cast }) => {
-            const row = cast.find(({ id }) => id === actor)
-            assert(row && row.slot === party.indexOf(actor) && Number.isSafeInteger(row.frame))
-            return pose(row)
-          })
-        assert(drawn.length, `${engine} did not draw ${actor}`)
+      party.map((actor, slot) => {
+        const drawn = rows.map(({ party: cast }) => pose(cast, slot, engine))
         sequences[actor] = drawn.filter(
-          (item, i) => i === 0 || JSON.stringify(item) !== JSON.stringify(drawn[i - 1]),
+          (item, i) => i === 0 || !isDeepStrictEqual(item, drawn[i - 1]),
         )
         return [actor, drawn.at(-1)]
       }),
@@ -116,8 +132,7 @@ export function comparePartyTurns(game, reforge) {
           })
       }
       const candidate = actual.byActor[id]
-      const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-      if (!equal(candidate, expected))
+      if (!isDeepStrictEqual(candidate, expected))
         findings.push({
           type: 'actor-render-pose',
           scene: 's144',
@@ -129,12 +144,12 @@ export function comparePartyTurns(game, reforge) {
         })
       const previous = reforge.samples[index - 1]?.byActor[id]
       const sequence = actual.sequences[id]
-      const settled = sequence.findIndex((row) => equal(row, expected))
+      const settled = sequence.findIndex((row) => isDeepStrictEqual(row, expected))
       if (
         reforge.source === 'continuous-render' &&
         settled >= 0 &&
-        (sequence.slice(0, settled).some((row) => !equal(row, previous)) ||
-          sequence.slice(settled).some((row) => !equal(row, expected)))
+        (sequence.slice(0, settled).some((row) => !isDeepStrictEqual(row, previous)) ||
+          sequence.slice(settled).some((row) => !isDeepStrictEqual(row, expected)))
       )
         findings.push({
           type: 'actor-unexpected-render-between-turns',

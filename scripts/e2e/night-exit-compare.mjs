@@ -7,7 +7,7 @@ import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
-import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
@@ -17,10 +17,11 @@ import {
   inspectNightExitPresentation,
   nightExitDialogueGroups,
 } from './night-exit-presentation.mjs'
-import { NIGHT_CASES } from './night-exit-route.mjs'
+import { NIGHT_CASES, NIGHT_START } from './night-exit-route.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { checkSecretPassagePersistence } from './secret-passage-persistence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
+import { assertStoryRecordingContexts, readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const removeSpacing = (text) => text.replace(/\s/gu, '')
@@ -67,15 +68,19 @@ function inputRoute(leg, spec, trace, game) {
 }
 
 const miaoActors = ['e59', 'e60', 'e61']
-const saveFoot = (save, game) =>
-  game
-    ? continuousGrid([save.gs.party.x, save.gs.party.y], 'game')
-    : [(save.position.pos ?? save.position).col, (save.position.pos ?? save.position).row]
-function terminalState(before, after, mode, game) {
+function terminalState(before, after, mode, game, endWorld) {
   const { scene, position } = NIGHT_CASES[mode].end
   const source = game ? before.gs : before.world
   const target = game ? after.gs : after.world
-  assert.deepEqual(saveFoot(after, game), position)
+  const saved = game ? after.gs.party : (after.position.pos ?? after.position)
+  const native = game ? [saved.x, saved.y] : [saved.col, saved.row, saved.height]
+  if (!game) assert.equal(saved.height, 0, 'wrong terminal map height')
+  assert.deepEqual(continuousGrid(native, game ? 'game' : 'reforge'), position)
+  assert.deepEqual(
+    endWorld,
+    { scene, position: native, facing: 'left', controlReturned: true },
+    'terminal report differs from the required stop',
+  )
   assert.deepEqual(target.inventory, source.inventory, 'inventory changed in a walking/story case')
   if (game) {
     assert.equal(after.gs.wNumScene, originalScene(scene))
@@ -279,6 +284,7 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   assert.equal(report.checks.terminalSave, 'passed')
   assert.equal(report.checks.terminalRestore, 'passed')
   assert.deepEqual(report.errors, [])
+  assertStoryRecordingContexts(report)
   const def = report.dependencies.definition
   assert.equal(def.entry, 'scripts/e2e/night-exit.mjs')
   assert.equal(def.traceConfig, `scripts/e2e/night-exit-${engine}.config.mts`)
@@ -289,10 +295,13 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   const sourceChanges = Object.entries(report.hashes)
     .filter(([file, recorded]) => current.hashes[file] !== recorded)
     .map(([file, recorded]) => ({ engine, file, recorded, current: current.hashes[file] }))
-  const prior = await readCheckpointInput(report.predecessor, engine, '013')
-  assert.equal(prior.artifacts[0].sha256, report.predecessor.reportSha256)
-  assert.equal(prior.artifacts[0].value.profile, 'verify')
-  assert.equal(prior.artifacts[0].value.checks.terminalRestore, 'passed')
+  const prior = await readLongStoryCheckpoint(
+    report.predecessor.report,
+    engine,
+    '013',
+    NIGHT_START.scene,
+  )
+  assert.deepEqual(prior.predecessor, report.predecessor)
   assert.equal(report.contextTraces.length, 2)
   const [presentation, saved, runTrace, freshTrace] = await Promise.all([
     readEvidenceArtifact(directory, report.presentation),
@@ -360,7 +369,7 @@ async function inspectNightJourney({
   const moves = expected.map((leg, index) =>
     inputRoute(report.route.legs[index], leg, leg === fresh ? freshTrace : story, game),
   )
-  const terminal = terminalState(predecessor, target, mode, game)
+  const terminal = terminalState(predecessor, target, mode, game, report.endWorld)
   const touchLeads = mode === 'stairs' && verifyInnTouchLeads(story, engine, '014', mode)
   const anchors = game
     ? gameAnchors(story.causes, mode, commands)
@@ -413,8 +422,13 @@ async function inspectNightJourney({
     ...visuals,
     ...(touchLeads && { touchLeads }),
   }
-  if (mode !== 'story') return receipt
   const worldResources = await compareStoryWorldResources(repoRoot, [{ engine, trace: story }])
+  const verified = {
+    ...receipt,
+    worldResources: worldResources.proofs,
+    findings: [...receipt.findings, ...worldResources.findings],
+  }
+  if (mode === 'stairs') return verified
   const secretPassage = checkSecretPassagePersistence({
     engine,
     trace: story,
@@ -423,10 +437,9 @@ async function inspectNightJourney({
     presentation,
   })
   return {
-    ...receipt,
-    worldResources: worldResources.proofs,
+    ...verified,
     secretPassage,
-    findings: [...receipt.findings, ...worldResources.findings, ...secretPassage.findings],
+    findings: [...verified.findings, ...secretPassage.findings],
   }
 }
 
@@ -568,7 +581,6 @@ function observedNightSide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['014', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(report.endWorld.controlReturned, true)
   assert.equal(presentation.engine, report.engine)
   assertErrandCollector(trace, '014 live story')
   return inspectNightJourney({

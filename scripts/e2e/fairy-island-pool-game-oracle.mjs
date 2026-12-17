@@ -47,6 +47,15 @@ export function assertFairyPoolGameStory(trace, report) {
     ],
   )
   const [start, picked, firstPoolReady, secondPoolReady] = ready
+  // This entire fragment takes place in one visit, including the background exit.
+  assert(Number.isInteger(start.sceneVisit), 'missing s016 scene visit')
+  for (const event of events) {
+    assert.equal(event.scene, 's016', 'unexpected scene outside s016')
+    // Overlay changes carry the world render ID instead of a separate visit counter.
+    if (event.kind !== 'dialogue-draw') {
+      assert.equal(event.sceneVisit, start.sceneVisit, 'unexpected s016 scene visit')
+    }
+  }
   const herbChanges = events.filter(({ kind }) => kind === 'herb-count')
   assert.deepEqual(
     herbChanges.map(({ count }) => count),

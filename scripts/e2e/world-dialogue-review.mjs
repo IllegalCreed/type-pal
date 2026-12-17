@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { promisify } from 'node:util'
 import { gunzipSync } from 'node:zlib'
 import { tsImport } from 'tsx/esm/api'
+import { ffmpegOutput } from './ffmpeg-output.mjs'
 import { checkWorldDialoguePixels, decodeWorldDialoguePixels } from './world-dialogue-pixels.mjs'
 
-const run = promisify(execFile)
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const sha256 = async (path) => hash(await readFile(path))
 
@@ -37,28 +35,32 @@ export async function checkWorldSpritePixels(video, seconds, expected, panel) {
   const viewport = panel === undefined ? '' : `crop=640:400:${panel * 640}:0,`
   const { width, height, pixelPosition } = expected
   const [x, y] = pixelPosition
-  const { stdout } = await run(
-    'ffmpeg',
-    [
-      '-v',
-      'error',
-      '-nostdin',
-      '-ss',
-      seconds.toFixed(6),
-      '-i',
-      video,
-      '-frames:v',
-      '1',
-      '-vf',
-      `${viewport}scale=320:200:flags=area,crop=${width}:${height}:${x}:${y}`,
-      '-pix_fmt',
-      'rgb24',
-      '-f',
-      'rawvideo',
-      'pipe:1',
-    ],
-    { encoding: 'buffer' },
+  assert(panel === undefined || panel === 0 || panel === 1, 'invalid split panel')
+  assert(
+    [x, y, width, height].every(Number.isSafeInteger) &&
+      width > 0 &&
+      height > 0 &&
+      x >= 0 &&
+      y >= 0 &&
+      x + width <= 320 &&
+      y + height <= 200,
+    'actor outside the viewport',
   )
+  const stdout = await ffmpegOutput([
+    '-ss',
+    seconds.toFixed(6),
+    '-i',
+    video,
+    '-frames:v',
+    '1',
+    '-vf',
+    `${viewport}scale=320:200:flags=area,crop=${width}:${height}:${x}:${y}`,
+    '-pix_fmt',
+    'rgb24',
+    '-f',
+    'rawvideo',
+    'pipe:1',
+  ])
   assert.equal(stdout.length, width * height * 3, 'missing decoded actor pixels')
   let totalError = 0
   let opaquePixels = 0
@@ -127,10 +129,7 @@ export async function publishWorldDialogueSplit(
       `[${i}:a]atrim=start=${trim},asetpts=PTS-${trim}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,apad[a${i}]`,
     ])
     filters.push('[v0][v1]hstack=inputs=2[v]', '[a0][a1]join=inputs=2:channel_layout=stereo[a]')
-    await run('ffmpeg', [
-      '-v',
-      'error',
-      '-nostdin',
+    await ffmpegOutput([
       '-n',
       '-copyts',
       ...sides.flatMap(({ recording }) => ['-i', recording]),
@@ -175,24 +174,9 @@ export async function publishWorldDialogueSplit(
       )
       decoded.push({ engine: source.engine, spans, sceneChecks, trim: source.trim })
     }
-    const { stdout } = await run(
-      'ffmpeg',
-      [
-        '-v',
-        'error',
-        '-nostdin',
-        '-i',
-        clip,
-        '-map',
-        '0:a:0',
-        '-vn',
-        '-ar',
-        '8000',
-        '-f',
-        's16le',
-        'pipe:1',
-      ],
-      { encoding: 'buffer', maxBuffer: Math.ceil((duration + 1) * 8000 * 4) },
+    const stdout = await ffmpegOutput(
+      ['-i', clip, '-map', '0:a:0', '-vn', '-ar', '8000', '-f', 's16le', 'pipe:1'],
+      Math.ceil((duration + 1) * 8000 * 4),
     )
     const peaks = [0, 0]
     for (let i = 0; i < stdout.length; i += 2) {

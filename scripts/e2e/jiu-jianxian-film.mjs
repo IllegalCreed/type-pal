@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const probe = 'globalThis.__teachingFilm'
 
@@ -13,7 +14,8 @@ export function teachingFilmPlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      if (id.endsWith('/packages/game/src/shell/rng-player.ts')) {
+      const file = storyTraceSource(id)
+      if (file === 'packages/game/src/shell/rng-player.ts') {
         let code = replace(
           source,
           'fadeInFirstFrame(options: PlayRngOptions)',
@@ -29,12 +31,19 @@ export function teachingFilmPlugin() {
           'await fadeInFirstFrame(options)',
           'await fadeInFirstFrame(options, frameIndex)',
         )
-        for (const palette of [
-          'options.palette',
-          'scalePalette(options.palette, 0)',
-          'scalePalette(options.palette, progress)',
+        // The unscaled palette is committed both by the no-fade path
+        // and by subsequent frames. The two fade sites each commit once.
+        for (const [palette, sites] of [
+          ['options.palette', 2],
+          ['scalePalette(options.palette, 0)', 1],
+          ['scalePalette(options.palette, progress)', 1],
         ]) {
           const flush = `flushToCanvas(options.fb, options.canvasCtx, ${palette})`
+          assert.equal(
+            code.split(flush).length - 1,
+            sites,
+            `016 film probe lost native anchor: ${flush}`,
+          )
           code = code.replaceAll(
             flush,
             `${flush}\n    ${probe}?.gamePaint(options.canvasCtx.canvas, options.chunkIdx, frameIndex)`,
@@ -42,7 +51,7 @@ export function teachingFilmPlugin() {
         }
         return code
       }
-      if (id.endsWith('/packages/game/src/shell/bootstrap.ts')) {
+      if (file === 'packages/game/src/shell/bootstrap.ts') {
         const code = replace(
           source,
           '    gs.suspendRaf = true\n    void playRng({',
@@ -54,14 +63,14 @@ export function teachingFilmPlugin() {
           `        ${probe}?.end()\n        gs.suspendRaf = false\n        if (gs.eventCursor?.waiting === 'rng-play')`,
         )
       }
-      if (id.endsWith('/packages/reforge/src/frame-animation-player.ts')) {
+      if (file === 'packages/reforge/src/frame-animation-player.ts') {
         return replace(
           source,
           '      options.onFrame(frame)',
           `      options.onFrame(frame)\n      ${probe}?.queue(options.asset, frameIndex)`,
         )
       }
-      if (id.endsWith('/packages/reforge/src/main.ts')) {
+      if (file === 'packages/reforge/src/main.ts') {
         let code = replace(
           source,
           '      const owner = beginFrameAnimationPlayback()',

@@ -11,6 +11,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertFairyMazeGameTrace } from './fairy-island-maze-game-observer.mjs'
 import { verifyMazeCausality } from './fairy-island-maze-reforge-trace.mjs'
 import { FAIRY_MAZE_LOOT, FAIRY_MAZE_STATUES, fairyMazePlan } from './fairy-island-maze-route.mjs'
+import { islandInventory, verifyIslandStop } from './fairy-island-world.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
@@ -293,7 +294,9 @@ function actorTimeline({ events }) {
 
 function compareActions(game, reforge, commands) {
   const timelines = [actorTimeline(game.trace), actorTimeline(reforge.trace)]
-  const observations = structuredClone(reforge.report.observations)
+  // The recorder fills in nativeRide. Reconstruct it separately so a stale
+  // receipt cannot be silently replaced with the expected coordinates.
+  const observations = reforge.report.observations.map((row) => ({ ...row }))
   assert.deepEqual(
     verifyMazeCausality(reforge.trace, observations),
     reforge.report.checks.causality,
@@ -315,6 +318,11 @@ function compareActions(game, reforge, commands) {
     assert.deepEqual(arrival, entry.landing)
     const receipt = { action: index + 1, entity, kind: entry.kind, arrival }
     if (entry.kind === 'raft') {
+      assert.deepEqual(
+        right.nativeRide,
+        reforge.report.observations[index].nativeRide,
+        `008 incorrect ride receipt at ${entity}`,
+      )
       return {
         ...receipt,
         ...compareRide(...timelines, game.report.route.legs[index], left, right, entry, commands),
@@ -449,11 +457,6 @@ function compareStatues(game, reforge, objects) {
   }
 }
 
-function terminalInventory(payload, engine) {
-  const items = engine === 'game' ? payload.gs.inventory : payload.world.inventory
-  return new Map(items.map(({ itemId, count }) => [String(itemId), count]))
-}
-
 function footpointAt({ report, trace }, boundary) {
   const engine = report.engine
   const pose =
@@ -475,8 +478,8 @@ function verifyTerminal(recording, boundary) {
   const { report, terminal, predecessor } = recording
   const engine = report.engine
   const game = engine === 'game'
-  const before = terminalInventory(predecessor, engine)
-  const after = terminalInventory(terminal, engine)
+  const before = islandInventory(predecessor, engine)
+  const after = islandInventory(terminal, engine)
   assert.equal(before.get('279'), 1)
   const expected = new Map(before)
   expected.delete('279')
@@ -491,15 +494,8 @@ function verifyTerminal(recording, boundary) {
   for (const id of FAIRY_MAZE_STATUES) assert.equal(state(terminal, id), 0)
   assert.equal(state(terminal, 236), state(predecessor, 236))
   assert.equal(state(terminal, 262), 1)
-  const reforgePosition = terminal.position?.pos ?? terminal.position
-  const pos = game
-    ? continuousGrid([terminal.gs.party.x, terminal.gs.party.y], engine)
-    : [reforgePosition.col, reforgePosition.row]
-  assert.equal(game ? terminal.gs.wNumScene : terminal.position.sceneId, game ? 17 : 's016')
-  assert.deepEqual(pos, [61, 42])
-  assert.equal(game ? terminal.gs.party.facing : terminal.position.facing, 'up')
-  assert.equal(report.endWorld.controlReturned, true)
-  assert.deepEqual(continuousGrid(report.endWorld.position, engine), pos)
+  const pos = [61, 42]
+  verifyIslandStop(recording, { scene: 's016', position: pos, facing: 'up' })
   assert.deepEqual(footpointAt(recording, boundary), { position: pos, facing: 'up' })
   return {
     readyOrder: boundary.order,
@@ -557,7 +553,7 @@ function prove(check) {
 }
 
 export async function compareFairyIslandMazeStory(root, game, reforge, semanticSources) {
-  assertFairyMazeGameTrace(game.trace, '008 story')
+  assertFairyMazeGameTrace(game.trace)
   assertErrandCollector(reforge.trace, '008 story')
   const [raw, objects] = await Promise.all(
     [rawPath, originalObjects].map((path) => readFile(resolve(root, path))),

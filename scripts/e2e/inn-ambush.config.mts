@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { instrumentGameBattle } from './battle-game-instrumentation.mjs'
+import { battleSourceFile } from './battle-source-file.mts'
+import { observeGameBattleDialogue } from './game-battle-dialogue-probe.mts'
 import nativeInnProbes from './inn-rescue.config.mts'
 
 const engine = process.env.Q2_DEFEAT_ENGINE
@@ -15,9 +17,14 @@ export const battleDraws: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(code, id) {
-    const effects = '/packages/game/src/present/battle/draw-battle-effect.ts'
-    if (id.endsWith(effects)) return { code: instrumentGameBattle(code, effects).code, map: null }
-    if (id.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    const gameSource = battleSourceFile(id, 'game')
+    if (gameSource === 'present/battle/draw-battle-effect.ts') {
+      return {
+        code: instrumentGameBattle(code, `/packages/game/src/${gameSource}`).code,
+        map: null,
+      }
+    }
+    if (battleSourceFile(id, 'reforge') === 'battle/battle-session.ts') {
       const anchor = '      players.push(draw)'
       assert.equal(code.split(anchor).length, 2, 'native player battle draw boundary changed')
       return {
@@ -29,17 +36,7 @@ export const battleDraws: Plugin = {
         map: null,
       }
     }
-    if (!id.endsWith('/packages/game/src/present/battle/present-battle.ts')) return null
-    const anchor = '    const settlement = state.settlement'
-    assert.equal(code.split(anchor).length, 2, 'native battle dialogue draw boundary changed')
-    return {
-      code: code.replace(
-        anchor,
-        `    globalThis.__openingCauseDialogueDraw?.('game', gs, assets.dialogAssets)
-${anchor}`,
-      ),
-      map: null,
-    }
+    return observeGameBattleDialogue(code, id)
   },
 }
 

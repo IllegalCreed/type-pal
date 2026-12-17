@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
 import { link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { recompareRecording } from '../recompare-recording.mjs'
 import { fragment } from './contract.mjs'
+import { finishPillarChecks, runPillarScript } from './special-proof.mjs'
 
 const [game, reforge, output, proof, ...extra] = process.argv.slice(2)
 assert(
@@ -19,7 +18,6 @@ assert.equal(
 )
 assert.notEqual(resolve(proof), resolve(output), 'separate video and receipt paths are required')
 
-const run = promisify(execFile)
 async function publish(files) {
   const linked = []
   try {
@@ -57,16 +55,10 @@ if (compare.status !== 'passed') {
     ])
       await writeFile(name, JSON.stringify(value), { flag: 'wx' })
     const script = (name) => fileURLToPath(new URL(`./${name}`, import.meta.url))
-    await run('python3', ['-B', script('compose.py'), accepted, clip, media])
-    await Promise.all([
-      run('python3', ['-B', script('compare-sage-encoded.py'), sage, media, renderedSage]),
-      run('python3', [
-        '-B',
-        script('validate-first-film-images.py'),
-        resolve(reforge),
-        media,
-        film,
-      ]),
+    await runPillarScript(script('compose.py'), [accepted, clip, media])
+    await finishPillarChecks([
+      runPillarScript(script('compare-sage-encoded.py'), [sage, media, renderedSage]),
+      runPillarScript(script('validate-first-film-images.py'), [resolve(reforge), media, film]),
     ])
     const json = async (path) => JSON.parse(await readFile(path, 'utf8'))
     const [localMedia, sageDecode, firstFilmDecode] = await Promise.all(

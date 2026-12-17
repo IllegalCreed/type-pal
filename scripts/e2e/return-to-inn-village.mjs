@@ -29,17 +29,13 @@ function paintedActor({ world }, id) {
   return pose && actorPose(pose)
 }
 
-function partyFacing({ world }) {
-  return world.cast.find(({ id }) => id === 'party')?.facing
-}
-
 function returnActorWindows(inspection) {
   const windows = new Map()
   const occurrences = new Map()
   let current
   for (const row of orderedVillageFrames(inspection)) {
     const party = row.world.cast.find(({ id }) => id === 'party')
-    const anchor = { foot: party.position, camera: row.world.camera, facing: partyFacing(row) }
+    const anchor = { foot: party.position, camera: row.world.camera, facing: party.facing }
     const key = JSON.stringify(anchor)
     if (key !== current?.key) {
       const occurrence = occurrences.get(key) ?? 0
@@ -58,7 +54,7 @@ function compareReturnActorPaint(game, reforge, findings) {
   const gameWindows = returnActorWindows(game)
   const reforgeWindows = returnActorWindows(reforge)
   let expectedFrames = 0
-  const compared = []
+  const mismatches = []
   const keys = new Set([...gameWindows.keys(), ...reforgeWindows.keys()])
   for (const key of keys) {
     const reference = gameWindows.get(key)
@@ -67,20 +63,18 @@ function compareReturnActorPaint(game, reforge, findings) {
     const observed = candidate?.states ?? []
     expectedFrames += expected.filter(({ actor }) => actor).length
     if (!expected.some(({ actor }) => actor) && !observed.some(({ actor }) => actor)) continue
-    compared.push({
-      ...(reference ?? candidate).anchor,
-      occurrence: (reference ?? candidate).occurrence,
-      expected,
-      observed,
-      matches: equal(
+    if (
+      !equal(
         expected.map(({ actor }) => actor),
         observed.map(({ actor }) => actor),
-      ),
-    })
+      )
+    ) {
+      const { anchor, occurrence } = reference ?? candidate
+      mismatches.push({ ...anchor, occurrence, expected, observed, matches: false })
+    }
   }
   if (!expectedFrames)
     findings.push({ issue: 'missing-village-return-actor-reference', id: xianglan })
-  const mismatches = compared.filter(({ matches }) => !matches)
   if (mismatches.length)
     findings.push({
       issue: 'different-village-return-actor-paint',
@@ -88,7 +82,6 @@ function compareReturnActorPaint(game, reforge, findings) {
       expectedFrames,
       mismatches,
     })
-  return compared
 }
 
 function paintedActors(cells, automatic) {
@@ -224,7 +217,7 @@ export function compareVillageAutomaticPaint(game, reforge, sides, automatic) {
     }
   }
 
-  const compared = compareReturnActorPaint(game, reforge, findings)
+  compareReturnActorPaint(game, reforge, findings)
   const proof = localProof.map(({ engine, drawn, common, checked }) => ({
     engine,
     actors: [...drawn].map(([id, frames]) => ({
@@ -234,5 +227,5 @@ export function compareVillageAutomaticPaint(game, reforge, sides, automatic) {
       verifiedDraws: checked.get(id) ?? 0,
     })),
   }))
-  return { findings, proof, compared }
+  return { findings, proof }
 }

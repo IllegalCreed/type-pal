@@ -39,19 +39,50 @@ test('a restore cannot show a different pixel count under the same RGBA digest',
   assert.equal(openingFrameMatches({ ...frame, nonBlack: 52889 }, frame), false)
 })
 
-test('pixel reader hashes actual RGBA and does not mutate the supplied pixels', async () => {
+test('pixel reader hashes unmodified native RGBA from a copy without reading the display context', async () => {
   const data = new Uint8ClampedArray([0, 0, 0, 255, 10, 20, 30, 255])
   const original = data.slice()
-  const document = {
-    querySelectorAll: () => [
-      { width: 2, height: 1, getContext: () => ({ getImageData: () => ({ data }) }) },
-    ],
+  const canvas = {
+    width: 2,
+    height: 1,
+    getContext: () => ({
+      getImageData() {
+        assert.fail('readback on game canvas')
+      },
+    }),
   }
-  const read = new Function('document', 'crypto', `return (${readOpeningFrame.toString()})();`)
-  const frame = await read(document, globalThis.crypto)
+  const document = { querySelectorAll: () => [canvas] }
+  class FrameCopy {
+    constructor(width, height) {
+      assert.deepEqual([width, height], [2, 1])
+    }
+    getContext(kind, options) {
+      assert.equal(kind, '2d')
+      assert.equal(options.willReadFrequently, true)
+      let pixels
+      return {
+        drawImage(source, x, y) {
+          assert.equal(source, canvas)
+          assert.deepEqual([x, y], [0, 0])
+          pixels = data
+        },
+        getImageData(x, y, width, height) {
+          assert.deepEqual([x, y, width, height], [0, 0, 2, 1])
+          return { data: pixels }
+        },
+      }
+    }
+  }
+  const read = new Function(
+    'document',
+    'crypto',
+    'OffscreenCanvas',
+    `return (${readOpeningFrame.toString()})();`,
+  )
+  const frame = await read(document, globalThis.crypto, FrameCopy)
   assert.equal(frame.nonBlack, 1)
   assert.equal(frame.sha256, createHash('sha256').update(original).digest('hex'))
   assert.deepEqual(data, original)
   data[4] = 11
-  assert.notEqual((await read(document, globalThis.crypto)).sha256, frame.sha256)
+  assert.notEqual((await read(document, globalThis.crypto, FrameCopy)).sha256, frame.sha256)
 })

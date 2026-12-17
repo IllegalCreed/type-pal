@@ -7,7 +7,8 @@ import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
+import { readIslandReforgeCheckpoint } from './fairy-island-checkpoint.mjs'
 import {
   fairyIslandMazeObserverScript,
   mazeScenes,
@@ -48,40 +49,16 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
   const mazePlan = fairyMazePlan(engine)
   const mazeSource = `projects/pal/content/scenes/${maze}.json`
   const mazeMap = 'projects/pal/content/maps/map-006.json'
-  const { reportPath, reportBytes, input, inputBytes, payload } = live
+  const { predecessor, inputBytes, payload } = live
     ? {}
-    : await (async () => {
-        const reportPath = resolve(options.from)
-        const reportBytes = await readFile(reportPath)
-        const predecessor = JSON.parse(reportBytes)
-        assert.equal(predecessor.kind, 'verify')
-        assert.equal(predecessor.profile, 'verify')
-        assert.equal(predecessor.case, 'story')
-        assert.equal(predecessor.checks?.terminalSave, 'passed')
-        assert.equal(predecessor.checks?.terminalRestore, 'passed')
-        assert.equal(predecessor.sourceHashesStable, true)
-        const { payload, artifacts } = await readCheckpointInput(
-          { report: reportPath, sha256: predecessor.checkpoint?.sha256 },
-          engine,
-          '007',
-        )
-        const [, input] = artifacts
-        const inputBytes = await readFile(input.path)
-        assert.equal(sha256(inputBytes), input.sha256)
-        assert.deepEqual(payload.position, {
-          sceneId: maze,
-          pos: { col: start[0], row: start[1], height: 0 },
-          facing: 'up',
-        })
-        for (const path of [mazeSource, mazeMap]) {
-          assert.equal(
-            sha256(await readFile(resolve(repoRoot, path))),
-            predecessor.hashes?.[path],
-            `007 predecessor does not bind current ${path}`,
-          )
-        }
-        return { reportPath, reportBytes, input, inputBytes, payload }
-      })()
+    : await readIslandReforgeCheckpoint(options.from, '007', mazeSource, mazeMap)
+  if (!live) {
+    assert.deepEqual(payload.position, {
+      sceneId: maze,
+      pos: { col: start[0], row: start[1], height: 0 },
+      facing: 'up',
+    })
+  }
 
   const at = (grid) => [...grid, 0]
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -114,22 +91,20 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
           engine,
           case: 'story',
           kind: 'verify',
-          ...(live
-            ? {}
-            : {
-                predecessor: {
-                  report: reportPath,
-                  reportSha256: sha256(reportBytes),
-                  sha256: input.sha256,
-                },
-              }),
+          ...(!live && { predecessor }),
           route: { status: 'running', legs: [], inputs: [] },
           observations: [],
           traceScope:
             'Native input, gameplay poses, foreground script snapshots, world draws per observed tick, and first automatic raft command per path and run. Idle frame bookkeeping and other rafts’ cosmetic draws are sampled out.',
           checks: {},
+          secondaryDiagnostics: [],
         })
         let page = live?.page
+        const archive = guardedEvidenceReader({
+          page: () => page,
+          read: (source) => readLongEvidenceArchive(source),
+          diagnostics: report.secondaryDiagnostics,
+        })
         let phase = 'predecessor-restore'
         let scene = maze
         let position = start
@@ -177,7 +152,7 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
             60_000,
           )
           assert.equal(restored.facing, facing)
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           assertErrandCollector(trace, '008 restore')
           const proof = assertReforgeRestoreInput(trace, expected)
           const [commit] = trace.restoreCommits
@@ -334,35 +309,35 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
           return { entity, items, inventory: ui.inventory }
         }
 
-        if (live) await waitReady(maze, start)
-        else {
-          const first = await restore(
-            inputBytes,
-            payload,
-            '008-formal-007-restore',
-            !!options['visual-review'],
-          )
-          report.checks.predecessorRestore = first.proof
-        }
-        await waitForOpeningFrame(page, until)
-        const initial = await snapshot()
-        const initialUi = await readUi()
-        assert.equal(inventory(initialUi.inventory)[hammer], 1)
-        for (const item of loot)
-          assert(
-            !Object.hasOwn(inventory(initialUi.inventory), item),
-            `predecessor already has ${item}`,
-          )
-        for (const id of statues) assert.equal(initial.actors[id].visible, true)
-        assert.equal(initial.actors.e262.visible, false)
-        report.start = {
-          scene,
-          position: initial.position,
-          facing: initial.facing,
-          inventory: initialUi.inventory,
-        }
-        mark('start-ready')
         try {
+          if (live) await waitReady(maze, start)
+          else {
+            const first = await restore(
+              inputBytes,
+              payload,
+              '008-formal-007-restore',
+              !!options['visual-review'],
+            )
+            report.checks.predecessorRestore = first.proof
+          }
+          await waitForOpeningFrame(page, until)
+          const initial = await snapshot()
+          const initialUi = await readUi()
+          assert.equal(inventory(initialUi.inventory)[hammer], 1)
+          for (const item of loot)
+            assert(
+              !Object.hasOwn(inventory(initialUi.inventory), item),
+              `predecessor already has ${item}`,
+            )
+          for (const id of statues) assert.equal(initial.actors[id].visible, true)
+          assert.equal(initial.actors.e262.visible, false)
+          report.start = {
+            scene,
+            position: initial.position,
+            facing: initial.facing,
+            inventory: initialUi.inventory,
+          }
+          mark('start-ready')
           for (const [index, leg] of mazePlan.slice(0, -1).entries()) {
             phase = `maze-${index + 1}`
             const target = `e${leg.id}`
@@ -431,7 +406,7 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
           await page.screenshot({ path: resolve(out, '008-peach-arrival.png') })
 
           if (live) {
-            const trace = await readLongEvidenceArchive(page)
+            const trace = await archive.read()
             report.checks.causality = verifyMazeCausality(trace, report.observations)
             await recordLiveStory({ report, out, point: report.endWorld, archive: () => trace })
             return
@@ -446,7 +421,7 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
           for (const item of loot) assert.equal(items[item], 1, `wrong terminal amount of ${item}`)
           for (const id of statues) assert.equal(terminal.world.script.entityState[maze][id], 0)
           assert.equal(terminal.world.script.entityState[maze].e262, 1)
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           assertErrandCollector(trace, '008 story and save')
           report.contextTraces = [await writeLongEvidenceArtifact(out, '008-trace.json', trace)]
           report.checks.causality = verifyMazeCausality(trace, report.observations)
@@ -480,12 +455,16 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
           report.sourceHashesStable = true
         } catch (error) {
           report.failurePhase = phase
-          if (!page.isClosed() && !report.contextTraces?.length) {
-            const trace = await readLongEvidenceArchive(page).catch(() => null)
-            if (trace)
+          if (!report.contextTraces?.length) {
+            await archive.diagnose(async () => {
               report.contextTraces = [
-                await writeLongEvidenceArtifact(out, '008-partial-trace.json', trace),
+                await writeLongEvidenceArtifact(
+                  out,
+                  '008-partial-trace.json',
+                  await archive.read(),
+                ),
               ]
+            })
           }
           throw error
         }

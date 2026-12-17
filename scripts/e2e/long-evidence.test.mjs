@@ -228,3 +228,44 @@ test('final actor projection retains an entity named __proto__', () => {
   })
   assert.deepEqual(host.__readErrandStatus().final.actors, { ['__proto__']: actor })
 })
+
+test('a looping scene retains every commit and its actual predecessor without copying each pose', () => {
+  const host = installCollector()
+  const state = { position: [95, 49, 0], frame: 0, frameDebug: { action: 0, override: null } }
+  const expected = []
+  for (let tick = 0; tick < 80; tick++) {
+    state.frameDebug.action = tick % 4
+    state.frame = Math.floor(tick / 2) % 4
+    expected.push(structuredClone(state))
+    host.__errandPoint('commit:refreshRuntimeProjection', {
+      scene: 's004',
+      actors: { e83: state, e84: { ...state, frame: 3 } },
+      tick,
+    })
+  }
+  const wire = JSON.parse(JSON.stringify(host.__readErrandArchiveCut()))
+  const rows = wire.events.filter(({ kind, id }) => kind === 'actor' && id === 'e83')
+  const decoded = decodeLongEvidence(structuredClone(wire))
+  assert.deepEqual(decoded.errors, [])
+  assert.equal(decoded.overflow, false)
+  const actual = decoded.events.filter(({ kind, id }) => kind === 'actor' && id === 'e83')
+  assert.deepEqual(
+    actual.map((row) => row.state),
+    expected,
+  )
+  assert.deepEqual(
+    actual.map((row) => row.before),
+    [null, ...expected.slice(0, -1)],
+  )
+  assert.deepEqual(
+    host.__readErrandWorldTail(rows.at(-3).order).events.filter((row) => row.id === 'e83'),
+    actual.slice(-2),
+  )
+  assert.deepEqual(encodeLongEvidence(decoded), wire)
+  assert.equal(rows.filter((row) => Object.hasOwn(row, 'state')).length, 8)
+  const foreign = wire.events.find((row) => row.id === 'e84')
+  for (const invalid of [foreign.seq, rows[8].seq, rows[9].seq, -1, '0']) {
+    rows[8].stateSeq = invalid
+    assert.throws(() => decodeLongEvidence(structuredClone(wire)), /actor state/)
+  }
+})

@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,286。
-当前已闭合核验：3,516；已读但待审：0；尚未逐文件核验：770；合计未闭合：770。
+起始基点机器清单：2,962。当前 tracked 清单：4,316。
+当前已闭合核验：3,648；已读但待审：0；尚未逐文件核验：668；合计未闭合：668。
+
+2026-12-18，[双端录像与路线](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验)核 102 个原待核路径。迷宫 Game 计划和山神庙混合专测按职责归并，保留 100 个路径。另核新增 32 个。019 比较器仅复验重开鱼判据，整文件仍待核。未重授章节观感结论。
 
 2026-12-17，[战斗取证工具](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验)核 101 个原待核路径，保留 98 个，选招专测归并，换装场景与判据按职责重组。另核 100 个新增路径。历史章节与实录只按各自版本使用。
 
@@ -3717,3 +3719,135 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/boss-entrances/spider-presentation.mjs` | tool | 已验证 | [八维表第 200 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端当次实跑各八姿势。改第三次同帧姿势和延迟首拍 180 毫秒各自失败。 |
 | `scripts/e2e/boss-entrances/compare.mjs` | tool | 已验证 | [八维表第 201 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端同错初值、键、随机值等反控原先能漏过，现拒绝。13 组合计 26 份输出投影相同。改一侧 HP 精确报路径。 |
 | `scripts/e2e/battle-game-checkpoint.mjs` | tool | 已验证 | [八维表第 202 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 五个真实浏览器入口通过。写入合法 2833 金钱的反例后，命令因槽被占用失败，990753 个序列化字符完全相同。 |
+| `scripts/e2e/capture-browser.mjs` | tool | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 跨源图在预热后绘入同一画布。旧为 stopped，修后拒绝且四项清理为真。两尺寸原生片头能读到时间 0。 |
+| `scripts/e2e/capture-browser.test.mjs` | test | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原测试漏检去掉取消、断开观察、解除音量监听。新检查各红 7、11、1 项，缺 complete 也明确失败。 |
+| `scripts/e2e/capture-local.mjs` | tool | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 正式入口四条失败后通过，另证写失败 EISDIR 遮盖主错。Chrome 写后故障保留 186,082 字节停止统计。 |
+| `scripts/e2e/capture-local.test.mjs` | test | 已验证 | [八维表第 5 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原空白样例触发最短时间，去掉过滤仍绿。19 个汉字、空白和一个双码元字符应为 1,900 ms。重复开关须因 single-engine 被拒。 |
+| `scripts/e2e/capture-media-fixture.mjs` | fixture | 已验证 | [八维表第 6 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 合法输入能量、时长通过。清零、NaN、缺音轨、缺清理和时长漂移均被拒。 |
+| `scripts/e2e/capture-publication.test.mjs` | test | 已验证 | [八维表第 7 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 磁盘首见状态分别为 unpublished 和 passed，最终都必须 failed。短块不进编码。中间样本全黑允许，空字节必须拒绝。 |
+| `scripts/e2e/capture-transcode.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 等长改坏 EBML 时曾成功，现保留 ffmpeg 原错。第二帧丢失需拒绝，合法黑屏仍可通过。 |
+| `scripts/e2e/capture-webm.mjs` | tool | 已验证 | [八维表第 9 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 2,991,903 字节真片保留原长度通过，末块 894,751 少一字节被拒，移除核长仅短块例红。 |
+| `scripts/e2e/dragon-pillar/contract.mjs` | tool | 已验证 | [八维表第 10 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 空文档集合、错影片顺序、编号文本 494.0 分别被拒，实录的 sprite-494 有效。 |
+| `scripts/e2e/dragon-pillar/dragon-world-source.json` | tool | 已验证 | [八维表第 11 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 比较留存八个字段的结构值。对同一原生入场档重建，输入摘要逐字节相等。 |
+| `scripts/e2e/dragon-pillar/battle-fixture.mjs` | fixture | 已验证 | [八维表第 12 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实档重装不修改输入对象，结果和旧版逐字节相同。实跑核过九次指令、十一行动和 58 次随机。 |
+| `scripts/e2e/dragon-pillar/dragon-world.config.mts` | tool | 已验证 | [八维表第 13 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真搜索点计数原 3 后 2。两条旧命令起跑即失败，接线后两端跑完。插件链编译核 12 个目标。 |
+| `scripts/e2e/dragon-pillar/dragon-world-foreground.config.mts` | tool | 已验证 | [八维表第 14 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原来另一工作树同名 main.ts 也会改，现空返回。宿主必须保留 reveal 与 composite。 |
+| `scripts/e2e/dragon-pillar-observation.test.mjs` | test | 已验证 | [八维表第 15 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 旧版 3 对 2 和他树被注入均真失败。正例核两个注入的具体守卫及前景和复合挂接。 |
+| `scripts/e2e/dragon-pillar/observe-collapse.mjs` | tool | 已验证 | [八维表第 16 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 20→22 后回 20 和时间倒退分别拒绝，邻接相同重画仍通过。 |
+| `scripts/e2e/dragon-pillar/observe-party.mjs` | tool | 已验证 | [八维表第 17 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 去掉一人仍有绘制，必须在有效区间拒绝，缺文件也不能报成功。 |
+| `scripts/e2e/dragon-pillar/party-turns.mjs` | tool | 已验证 | [八维表第 18 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两个同阶段抽样中把一个改为两人，旧实现放过，修后明确报 incomplete party draw。 |
+| `scripts/e2e/dragon-pillar-replay.test.mjs` | test | 已验证 | [八维表第 19 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 一例只改重绘索引，一例只改时间，一例只删一人。修前均为 Missing expected exception，修后只匹配各自原因。 |
+| `scripts/e2e/dragon-pillar/capture.mjs` | tool | 已验证 | [八维表第 20 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真实页面剥离队伍记录，原出口 0，现 1。其余四份原件和失败截图还在。正常两端存档摘要未变。 |
+| `scripts/e2e/dragon-pillar/compare-collapse.mjs` | tool | 已验证 | [八维表第 21 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 将 1 像素震屏只留单向，旧版空区间均值 NaN 放过，新版明确拒绝。 |
+| `scripts/e2e/dragon-pillar/party-palette.mjs` | tool | 已验证 | [八维表第 22 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实绘三角色均有可归因像素。实录副本清零、缺字段、错帧阶段分别拒绝。 |
+| `scripts/e2e/dragon-pillar/observe-interlude.mjs` | tool | 已验证 | [八维表第 23 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 抽走全亮图被拒，e2461 原图仍在而绘制序列冻结到第零帧会单独报错。 |
+| `scripts/e2e/dragon-pillar/gallery.mjs` | tool | 已验证 | [八维表第 24 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 仅改 e2461 实绘帧序列，实景两端均仍有演员，正式判据只报该演员帧序错误。 |
+| `scripts/e2e/dragon-pillar/observe-sage-foreground.mjs` | tool | 已验证 | [八维表第 25 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 把 ownsOutgoingFrame 单独改为假，画面未变，剑圣归属单独报错。 |
+| `scripts/e2e/dragon-pillar/read-recording.mjs` | tool | 已验证 | [八维表第 26 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真实副本改变变量、删原档、改阶段、缺像素、空文档、越界或链接均命中具体原因。正常样本核 27 与 30 项。 |
+| `scripts/e2e/dragon-pillar/compare.mjs` | tool | 已验证 | [八维表第 27 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 执行两个同版录制，原件与合法重画均过，23 个异常逐一验明原因。原存档与还原存档比较另验。 |
+| `scripts/e2e/dragon-pillar/special-proof.mjs` | tool | 已验证 | [八维表第 28 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 慢进程仍写时另一进程失败，旧版目录已被移除。新版退出前慢进程有目录。PYTHONOPTIMIZE=1 也无法跳过断言。 |
+| `scripts/e2e/dragon-pillar/split.mjs` | tool | 已验证 | [八维表第 29 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实测最后 MP4 名冲突时原字节保留，两个新图与回执都回收。无冲突出片后完整音视频解码零诊断。 |
+| `scripts/e2e/fairy-island-maze-route.mjs` | tool | 已验证 | [八维表第 30 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 对归档 Game 和 Reforge 的每一段步表及结束条件核同，实跑独立验证 19 次转向。e236 不在拾取对象中。 |
+| `scripts/e2e/fairy-island-maze-game-observer.mjs` | tool | 已验证 | [八维表第 32 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 新页首态有覆盖，移动后不应判新页。下载后用图 2、66 解码原像素核帧。安装失败解绑、越界、未完成绘制由相邻专测核。 |
+| `scripts/e2e/fairy-island-maze-game-observer.test.mjs` | test | 已验证 | [八维表第 33 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 旧版改筏为人和写死脚本号均漏检，删实绘因 TypeError 假红。现五个变异逐一命中业务断言，覆盖错误资源、缺失资源、同帧去重和 fresh 限制。 |
+| `scripts/e2e/fairy-island-maze-game.config.mts` | tool | 已验证 | [八维表第 34 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 五个真实文件分别带参数验正，异树同尾验负，实页快照确有 6 像与乘筏。 |
+| `scripts/e2e/fairy-island-maze-reforge.config.mts` | tool | 已验证 | [八维表第 35 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 19 份宿主带查询均命中，另树均跳过；两端独立执行过存读终点。 |
+| `scripts/e2e/fairy-island-maze-reforge-trace.mjs` | tool | 已验证 | [八维表第 36 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 换错父场景、改物品或碎像地址、提前写完、未解决、借上段板闪均由 actions 拒绝。异 visit 也由资源域挡住。 |
+| `scripts/e2e/fairy-island-maze-game.mjs` | tool | 已验证 | [八维表第 37 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 前驱损坏、换 fresh、金额变化都在开页前拒绝。实页独立 41 段完成，末状态 [304,824] 面上，新页完成恢复。 |
+| `scripts/e2e/fairy-island-maze-reforge.mjs` | tool | 已验证 | [八维表第 38 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 换场景原件应拦住。合法 12 月原件和 384 个现行来源核同，真实恢复。主读失败和开页失败各核一次。 |
+| `scripts/e2e/fairy-island-maze-comparison.mjs` | tool | 已验证 | [八维表第 39 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 11 项先前漏检，含窗口错、坐标、重复奖励、终点朝向和高度，修后独立拒绝。另一次访问原由实绘层拒绝。 |
+| `scripts/e2e/fairy-island-checkpoint.mjs` | tool | 已验证 | [八维表第 40 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 六条正式入口各八种坏前驱均拒绝；旧 Reforge 项目来源确有变化，单独重绑场景的实验对照不当成实际跑过。011→012 另核 25 个错误输入，原本漏过 11 个，现只放行两份对照。 |
+| `scripts/e2e/fairy-island-game-slot.mjs` | tool | 已验证 | [八维表第 41 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 008 和 009 独立跑均完成起点读入和终点新会话还原；两端初始库为空。011 和 012 经同一空库和首槽路径复核。 |
+| `scripts/e2e/fairy-island-game-trace.mts` | tool | 已验证 | [八维表第 42 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 五种实际模块乘两配置的正反文件均验证，预览和游戏生产不注入。 |
+| `scripts/e2e/story-trace-source.mjs` | tool | 已验证 | [八维表第 43 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 67 个宿主和源文件组合各验带参数及异树，原来两方向均误判。 |
+| `scripts/e2e/fairy-island-pool-comparison.mjs` | tool | 已验证 | [八维表第 44 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原件无差异。改路线标签、终档丢药草、重复药草、改层高或归还场景均能拒绝。 |
+| `scripts/e2e/fairy-island-pool-game-observer.mjs` | tool | 已验证 | [八维表第 45 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真实页抽取人物帧，叠层错绘制号和非本次进入的 e212 分别触发拒绝。 |
+| `scripts/e2e/fairy-island-pool-game-oracle.mjs` | generated | 已验证 | [八维表第 46 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 首声改 s017、初遇光标改第二次来访原来均漏过，现分别明确失败。 |
+| `scripts/e2e/fairy-island-pool-game.config.mts` | tool | 已验证 | [八维表第 47 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 绝对路径带查询串仍注入，另树同后缀不再误中，整章入口另验。 |
+| `scripts/e2e/fairy-island-pool-game.mjs` | tool | 已验证 | [八维表第 48 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 伪造前驱、内存继承和捕获标签均拒绝，实跑终点 [1056,1296] 并回读。 |
+| `scripts/e2e/fairy-island-pool-opening.mjs` | tool | 已验证 | [八维表第 49 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 恢复旧活动对白、移空问题槽、换到下一绘制号都命中 foregroundPaint；旧版原件另记缺项。 |
+| `scripts/e2e/fairy-island-pool-reforge-trace.mjs` | tool | 已验证 | [八维表第 50 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 反排两处姿势对照旧树过、新树拒；错场景、错实体、错 visit 与重复物品各自失败。 |
+| `scripts/e2e/fairy-island-pool-reforge.config.mjs` | tool | 已验证 | [八维表第 51 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 逐目标试带查询串及不同根的同名路径，另经连续章宿主复核。 |
+| `scripts/e2e/fairy-island-pool-reforge.mjs` | tool | 已验证 | [八维表第 52 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 读前驱或导航故障一次返回原错；真实重开未沿用上页库。 |
+| `scripts/e2e/fairy-island-pool-route.mjs` | tool | 已验证 | [八维表第 53 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 误套返程标签会失败，不能拿终点位置代替全程提交。 |
+| `scripts/e2e/island-game-observer.mjs` | tool | 已验证 | [八维表第 54 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 正式角色帧回归先在缺 world draw 处失败。另删回读、提交和资源数组均拒绝。 |
+| `scripts/e2e/fairy-island-world.mjs` | tool | 已验证 | [八维表第 55 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 高度错一层、只改报告方向、终档少物品与重复条目分别失败。 |
+| `scripts/e2e/water-moon-palace-game-observer.mjs` | tool | 已验证 | [八维表第 56 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同一主角换装须取正式提交；缺完成绘制、缺数组均拒绝，离线对照通过。 |
+| `scripts/e2e/water-moon-palace-game-oracle.mjs` | generated | 已验证 | [八维表第 57 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 第三次换首访光标、借旧旁白或他图开盖、把泉水归前次进场及换门均拒绝。 |
+| `scripts/e2e/water-moon-palace-reforge-trace.mjs` | tool | 已验证 | [八维表第 58 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 借别图 e363、改普通触发结束地、重复奖励、错开盖地点、改恢复参数或门归属均失败。 |
+| `scripts/e2e/water-moon-palace-reforge.config.mjs` | tool | 已验证 | [八维表第 59 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 19 个真实目标逐个检 Vite 查询串及异树同名，另查整章新增的两个路径。 |
+| `scripts/e2e/water-moon-palace-route.mjs` | tool | 已验证 | [八维表第 60 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 在双端提交逐段核起点与 mode，末段还需连续步进，入口及终档方向错位有独立反证。 |
+| `scripts/e2e/palace-overnight.mjs` | tool | 已验证 | [八维表第 61 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原速先在 129679ms 左右溢出；仅压缩后仍在停录后溢出。最终 156295 行、59789432 事件字节，两个 55 页样本和双端新环境均过。错误前驱和两类采集故障独立拒绝。 |
+| `scripts/e2e/palace-overnight-game.config.mts` | tool | 已验证 | [八维表第 62 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 独立原速档录有 3095 次原生提交，58 组对白及换景核对；独立 Game 正式前驱错误在开页前被拒。 |
+| `scripts/e2e/palace-overnight-reforge.config.mts` | tool | 已验证 | [八维表第 63 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 绑定 390 份依赖，和 Game 独立出的黑幕色、对白、三处显现比较；旧记录溢出能推翻成功。 |
+| `scripts/e2e/palace-overnight-color.mjs` | tool | 已验证 | [八维表第 64 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真 MP4 截短报错但退出 0、负面板和 x=257 均从误收变拒绝，错误色定位首帧。源刻度下逐帧哈希不变，实录两端分别 34 和 26 帧。 |
+| `scripts/e2e/palace-overnight-split.mjs` | tool | 已验证 | [八维表第 65 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原始双方各 57 个有底图窗口，成片每侧另核 5 个结果。独立复解左右音轨峰值 31173/32192，字色 33/27 帧。 |
+| `scripts/e2e/ffmpeg-output.mjs` | tool | 已验证 | [八维表第 66 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 截短 MP4 和音频实际返回诊断，一律拒绝。完整样本及两条合成声道正常。 |
+| `scripts/e2e/story-page-evidence.mjs` | tool | 已验证 | [八维表第 67 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 双端各注入首次出口失败和真实 EEXIST。修后各读一次，画面仍可取，原异常同一对象，原件字节未变。 |
+| `scripts/e2e/world-dialogue-review.mjs` | tool | 已验证 | [八维表第 68 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 92% MP4 可触发音频损坏且 FFmpeg 退出 0，旧发布成功，新版拒绝且仅留下干净对照和输入；越界框及面板同时拒。 |
+| `scripts/e2e/return-to-inn-route.json` | tool | 已验证 | [八维表第 69 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 清理前后 20 组返程及 7 组相邻计划一致。两端均从 s020 走完渡船与战斗。 |
+| `scripts/e2e/return-to-inn-route.mjs` | tool | 已验证 | [八维表第 70 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实测 e201 落在 s014 和末段 s002；相邻八次换图使用各自新出生点。 |
+| `scripts/e2e/return-to-inn-game.config.mts` | tool | 已验证 | [八维表第 71 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | e208 与 e206 两次进入结算并返回原坐标，原生 F5 与新会话复原都成功。 |
+| `scripts/e2e/return-to-inn-reforge.config.mts` | tool | 已验证 | [八维表第 72 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 独立工程终档实读 [86,9,0]，连录实证 741 条自动提交与 7024 次资源绘制。 |
+| `scripts/e2e/return-to-inn-capture-cadence.mjs` | tool | 已验证 | [八维表第 73 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端原来漏掉重复提交、回退绘制、未绑定世界；新三例中两红转绿，26 份历史输入再验。 |
+| `scripts/e2e/return-to-inn-capture-cadence.test.mjs` | test | 已验证 | [八维表第 74 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 第二个慢拍越界、同号、倒序、无 world 对越界 world 分别判别。旧版只通过一条。 |
+| `scripts/e2e/return-to-inn-lake.mjs` | tool | 已验证 | [八维表第 75 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端错帧号与错来访原来均漏，现四处都报 unbound-fish-pose。019、020、021 另复放。 重开五次换帧和十六种改错各自可辨，另验 Game 两个原地循环。 |
+| `scripts/e2e/return-to-inn-village.mjs` | tool | 已验证 | [八维表第 76 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | e83 挂错资源在两端原有判据即拒，邻拍匹配、跨来访与错误来源分别复核。 |
+| `scripts/e2e/return-to-inn-encounter.mjs` | tool | 已验证 | [八维表第 77 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 回调第二次读抛错原会逃逸。现四组交错均无残余计时，e208 与 e206 实际经验各增 4 与 2。 |
+| `scripts/e2e/return-to-inn.mjs` | tool | 已验证 | [八维表第 78 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 修改前 11 个非法前驱进入启动，现 25 个异常均拒，合法两端能启动。四个失败留存对照和新会话通过。 |
+| `scripts/e2e/return-to-inn-split.mjs` | tool | 已验证 | [八维表第 79 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 95.3652 秒，左右各四个亮度与九个画面窗口，三片复解零诊断。首景 s019 和终格 [85,9] 的坏副本现均拒，真实 [86,9] 进入解码。 |
+| `scripts/e2e/story-checkpoint-input.mjs` | tool | 已验证 | [八维表第 80 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 014、015 各 27 个异常拦截。更改重载金额再重算摘要仍拒绝。回跑早期四组入口。014 四项身份或数据库反例复验。015 单段两端类型错均拒绝。 |
+| `scripts/e2e/story-video-windows.mjs` | tool | 已验证 | [八维表第 81 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同一份 014 楼梯原片前后分屏逐字节相同，015 三个窗口均逐端复验。 |
+| `scripts/e2e/night-exit-route.mjs` | tool | 已验证 | [八维表第 82 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两条真实路线与复载。以 L94、104 和山坡 L20 的场景切换对照。 |
+| `scripts/e2e/night-exit-game.config.mts` | tool | 已验证 | [八维表第 83 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实录楼梯有 1118 条绘制核对，篡改首帧拒绝。 |
+| `scripts/e2e/night-exit-reforge.config.mts` | tool | 已验证 | [八维表第 84 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 楼梯有 5268 条绘制检查，另核主线高度错误。 |
+| `scripts/e2e/night-exit.mjs` | tool | 已验证 | [八维表第 85 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原有 11 份错误能开页，修后 27 份拒绝。写冲突和读取故障四反例前后留存。 |
+| `scripts/e2e/night-exit-compare.mjs` | tool | 已验证 | [八维表第 86 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 7 处位置、方向、场景或高度错误及两端已重算指纹的错误帧均由漏报转为拒绝。014 四项身份或数据库反例复验。 |
+| `scripts/e2e/night-exit-split.mjs` | tool | 已验证 | [八维表第 87 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 17.695 秒成片重组前后相同，音频左右峰值 11490、17806。 |
+| `scripts/e2e/mountain-temple-route.mjs` | tool | 已验证 | [八维表第 88 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 实走和录制均每端 239 次追击，连续四拍原件不变。 |
+| `scripts/e2e/mountain-temple-game.config.mts` | tool | 已验证 | [八维表第 89 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真实完整路线与录制，对照原生调色板及场景切换。 |
+| `scripts/e2e/mountain-temple-reforge.config.mts` | tool | 已验证 | [八维表第 90 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两次实际读档再走，通道误差与地图标识均过。 |
+| `scripts/e2e/mountain-temple-checkpoint.mjs` | tool | 已验证 | [八维表第 91 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 旧入口 13 项逃逸。27 个错误副本被拦，两对照进入启动。 |
+| `scripts/e2e/mountain-temple.mjs` | tool | 已验证 | [八维表第 92 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 五对四个键前更新的原件和修后两次验证、一次录制均复核。失败读取不重取，写入冲突不盖主错。 |
+| `scripts/e2e/mountain-temple-compare.mjs` | tool | 已验证 | [八维表第 93 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 篡改两端保存、恢复、控制与干净数据库共八项先红后绿。提取子模块前后同输入判词逐字节相同。015 单段两端类型错均拒绝。 |
+| `scripts/e2e/mountain-temple-presentation.mjs` | tool | 已验证 | [八维表第 94 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各五处篡改拒绝，独立绑定连续原录的 446 和 2487 次呈现。 |
+| `scripts/e2e/mountain-temple-ambient.mjs` | tool | 已验证 | [八维表第 96 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 错会话、提前结束和漏首个接触分别由反控击中。 |
+| `scripts/e2e/mountain-temple-ambient.test.mjs` | test | 已验证 | [八维表第 97 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 错误接受必须因来源和生命周期失败，原宽泛抛错收窄，三种改动各一红。 |
+| `scripts/e2e/mountain-temple-chase.mjs` | tool | 已验证 | [八维表第 98 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 七处有针对性的变异，复核首片、承接、碰边、时钟、画外停拍。 |
+| `scripts/e2e/mountain-temple-chase.test.mjs` | test | 已验证 | [八维表第 99 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 去继承检查原先存活。加入有旧 before 的反例后该用例单红，另六项定点改动也各一红。 |
+| `scripts/e2e/mountain-temple-split.mjs` | tool | 已验证 | [八维表第 100 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 31.6432 秒分屏，左右各三段和三窗，音频峰值 13063、16602。 |
+| `scripts/e2e/story-cast-binding.mjs` | tool | 已验证 | [八维表第 101 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 重放 015 的 446、2487 个绘制及 016 的 459、4358 个姿态，e195 改资源即拒绝。 |
+| `scripts/e2e/temple-dialogue.mjs` | tool | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 016 各 13 页，017 晨起、使者、进店及再开均采到首句。不给进门的演出节拍授信。 |
+| `scripts/e2e/jiu-jianxian-teaching-game.config.mts` | tool | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 验证实际插件组合与源码替换，变更刷帧锚点计数会拒绝。 |
+| `scripts/e2e/jiu-jianxian-teaching-reforge.config.mts` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同路径查询后缀应命中，外树同后缀不能命中，锚点计数错误拒绝。 |
+| `scripts/e2e/jiu-jianxian-film.mjs` | tool | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 四套单段与连续装配原有 32 处判别缺口，复测为零。逐项查 2、1、1 个刷帧锚。 |
+| `scripts/e2e/jiu-jianxian-teaching.mjs` | tool | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原先 15 个错误前驱可到启动处，现 27 个异常都拒绝，仅两原件放行。两端各三处故障注入拒覆盖。 |
+| `scripts/e2e/jiu-jianxian-compare.mjs` | tool | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 单段四处类型或数据库错。连续 13 个单点扰动原漏八个，含高度、帧源和时钟，现全拒绝。 |
+| `scripts/e2e/jiu-jianxian-split.mjs` | tool | 已验证 | [八维表第 108 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 每端 13 页和两窗，76.433333 秒左右声道峰值 24900、29343。 |
+| `scripts/e2e/temple-return.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原有 27 个异常中 15 个越过边界，两端实档正对照与四个采集故障分开。 |
+| `scripts/e2e/temple-return-route.mjs` | tool | 已验证 | [八维表第 110 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 首绘绝对时间不等仍比较页内容。改变终点、末段朝向或巡逻位置都要拒绝。 |
+| `scripts/e2e/temple-return-game.config.mts` | tool | 已验证 | [八维表第 111 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真实路线遇袭只有一个准许请求，第二次被拒，获 6 经验和 6 文。 掉落原片和三份无掉落实走分开验证，不宣称三次抽到蜂巢。 |
+| `scripts/e2e/temple-return-reforge.config.mts` | tool | 已验证 | [八维表第 112 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 单段重开载入原档，故意改变终点高度或替换实绘精灵会失败。 |
+| `scripts/e2e/temple-return-encounter.mjs` | tool | 已验证 | [八维表第 113 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 真接触、首菜单就绪、请求真与假、落回 [208,184] 一起取证。 |
+| `scripts/e2e/temple-return-compare.mjs` | tool | 已验证 | [八维表第 114 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 独立 7 个原漏项，含改图后重算摘要。连续 10 处反例含站姿、高度、晨光和来访。旧回访节拍差异保留。 |
+| `scripts/e2e/temple-return-chase-compare.mjs` | tool | 已验证 | [八维表第 115 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原连续材料分开验证 32 次更新。移去桥或改后继来访必须报断链。 |
+| `scripts/e2e/temple-return-inn-door-patrol.mjs` | tool | 已验证 | [八维表第 116 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 12 处扰动含缺前段、桥、门前提示与帧或缓存错误，另核非零桥跨度。 |
+| `scripts/e2e/temple-return-cast-compare.mjs` | tool | 已验证 | [八维表第 117 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 超出本次来访的持帧原来漏过。改来访或遮挡顺序有独立反控。 |
+| `scripts/e2e/temple-return-cast-compare.test.mjs` | test | 已验证 | [八维表第 118 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 删来访要求、把纯黑换成近黑、绘制序自身比较各只有一例失败。 |
+| `scripts/e2e/temple-return-envoys.mjs` | tool | 已验证 | [八维表第 119 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同拍但运动晚于绘制、异拍、过早隐藏及错误朝向均有反例。 |
+| `scripts/e2e/temple-return-envoys.test.mjs` | test | 已验证 | [八维表第 120 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 最早两次关闭判据会碰到空值错误，改后四个单点反控均由具体业务断言报错。 |
+| `scripts/e2e/temple-return-battle-compare.mjs` | tool | 已验证 | [八维表第 121 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 替换前后 4、11 帧内容完全相同，161 个卷轴样点和完整参照同摘要。注入有输出的解码错误。 |
+| `scripts/e2e/temple-return-settlement.mjs` | tool | 已验证 | [八维表第 122 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 坐标正确但高度为 9 的伪造入场原本通过。前后对照原片及连续 32 次提交。 |
+| `scripts/e2e/temple-return-reward.mjs` | tool | 已验证 | [八维表第 123 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 无奖励仍画卷轴、标签无图、黑场仍带槽、错误淡出像素可分辨。 |
+| `scripts/e2e/temple-return-reward.test.mjs` | test | 已验证 | [八维表第 124 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原先去掉零掉落条件仍过，改为战斗内有效显示后精确杀死该反控，其余三项仅一例红。 |
+| `scripts/e2e/palace-farewell.mjs` | tool | 已验证 | [八维表第 125 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 29 个异常中原有 11 个到达启动处，修后全拒绝。另有两端四个故障。 |
+| `scripts/e2e/palace-farewell-route.mjs` | tool | 已验证 | [八维表第 126 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原同页按 3、21、6 页分组，复载的单步有独立终点。 |
+| `scripts/e2e/palace-farewell.config.mts` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 交替进入 019、020、019 时观察 e331 第一次和再次来访，实录有两端原生绘制。 |
+| `scripts/e2e/palace-farewell-observer.mjs` | tool | 已验证 | [八维表第 128 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同页回放已有 7074 条结束和 27 个暂停判断。校验失败、重进、原因、轨道、归属、覆写和起始。 |
+| `scripts/e2e/palace-farewell-observer.test.mjs` | test | 已验证 | [八维表第 129 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原来跨轨道共享或忽略原因等未被发现。最终七个有效扰动各一红。另三个未杀见卡面适用域。 |
+| `scripts/e2e/palace-farewell-compare.test.mjs` | test | 已验证 | [八维表第 130 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 去镜头、字形相对亮度、提前一帧转身、错位相和跟随者自比各一红。 |
+| `scripts/e2e/palace-farewell-fish.test.mjs` | test | 已验证 | [八维表第 131 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 从 x=890 到 889 的边界，顺序 42 与 43 不能互换。去来访、尺寸或顺序各一例失败。 |
+| `scripts/e2e/temple-return-split.mjs` | tool | 已验证 | [八维表第 132 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各 10 个接敌判别像素固定为向下时均拒绝。实片 74.281 秒，双端各 9 段和 10 项场景检查。 |
+| `scripts/e2e/palace-farewell-split.mjs` | tool | 已验证 | [八维表第 133 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各 30 个对白时间窗和 122 项画面检查；末帧反相或去掉关键帧两侧 85 毫秒分别被拒。 |
+| `scripts/e2e/game-battle-dialogue-probe.mts` | tool | 已验证 | [八维表第 134 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 正式配置曾空槽。三路各核三类合法 ID、两种外树或异端 ID 和缺失、重复锚点。 |
+| `scripts/e2e/inn-ambush.config.mts` | tool | 已验证 | [八维表第 135 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各误接外树、漏接本树带参数的真实源码。四项反例都修复，正常路径变换后两个摘要分别未变。 |

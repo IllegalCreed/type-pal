@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
@@ -8,17 +8,14 @@ import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { installTeachingFilm } from './jiu-jianxian-film.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -29,7 +26,10 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
+import { readGameTemplePage, reforgeTemplePage } from './temple-dialogue.mjs'
 
 export async function runJiuJianxianTeaching(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -46,39 +46,7 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
   const pageCount = 13
   const { predecessor, original, payload } = live
     ? { payload: await readCaptureWorld(live.page, engine) }
-    : await (async () => {
-        const path = resolve(options.from)
-        const reportBytes = await readFile(path)
-        const prior = JSON.parse(reportBytes)
-        assert.deepEqual(
-          [
-            prior.profile,
-            prior.case,
-            prior.route?.status,
-            prior.checks?.terminalRestore,
-            prior.persistence?.freshContext,
-          ],
-          ['verify', 'story', 'passed', 'passed', true],
-        )
-        const predecessor = {
-          report: path,
-          reportSha256: sha256(reportBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '015')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: fresh } = await readLongEvidenceArtifact(
-          dirname(path),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, fresh, payload)
-        return { predecessor, original, payload }
-      })()
+    : await readLongStoryCheckpoint(options.from, engine, '015', scene)
   const ready = (s) => kitchenReady(s, engine) && (game || !s.runtime.dialogueSlots?.length)
   const at = (s, grid) =>
     continuousScene(s, engine) === scene && equal(continuousGrid(s.position, engine), grid)
@@ -95,18 +63,6 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
     start: stopGrid,
     holds: [['ArrowDown', 1]],
     completion: { scene, position: [46, 5], mode: 'ready' },
-  }
-
-  function readGamePage() {
-    const gs = window.__tpgs
-    const box = gs.dialogBox
-    if (!box || !['waiting-page-key', 'waiting-end-key'].includes(box.phase)) return null
-    const lines = [...box.shownLines, box.currentLineText].filter(Boolean)
-    return {
-      key: JSON.stringify([gs.eventCursor?.ip, box.style, box.titleText, lines]),
-      text: lines.join('\n'),
-      caller: gs.eventCursor?.ip,
-    }
   }
 
   function checkProgress(save, taught) {
@@ -169,9 +125,20 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
         let page = live?.page
         let phase = '015-restore'
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
-        const presentation = () => page.evaluate(() => window.__palacePresentation.read())
-        const readFilm = () => page.evaluate(() => window.__teachingFilm.read())
+        const { archive, presentation, retainRejected } = storyPageEvidence({
+          page: () => page,
+          report,
+          out,
+        })
+        const filmDiagnostics = []
+        const film = guardedEvidenceReader({
+          page: () => page,
+          read: (source) => source.evaluate(() => window.__teachingFilm.read()),
+          diagnostics: filmDiagnostics,
+        })
+        const publishFilm = async () => {
+          report.film = await writeEvidenceArtifact(out, '016-film.json', await film.read())
+        }
         const press = (key, reason) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -205,16 +172,8 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
                 ? Boolean(game ? s.dialog : s.runtime.dialogue)
                 : ready(s)),
           })
-        const readPage = async (state) => {
-          if (game) return page.evaluate(readGamePage)
-          const active = state.runtime?.dialogue
-          if (active?.phase !== 'waiting-input') return null
-          return {
-            key: JSON.stringify(active),
-            text: state.runtime.dialogueSlots.find(({ active: selected }) => selected)?.visibleText,
-            textIds: active.pageTextIds,
-          }
-        }
+        const readPage = (state) =>
+          game ? page.evaluate(readGameTemplePage) : reforgeTemplePage(state)
         const npc = () =>
           page.evaluate((originalGame) => {
             if (originalGame) {
@@ -299,7 +258,7 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
           assert(!options.capture || rendered.media.length)
           report.storyBounds = { startAtMs, endAtMs: rendered.frames.at(-1).atMs }
           report.presentation = await writeEvidenceArtifact(out, '016-presentation.json', rendered)
-          report.film = await writeEvidenceArtifact(out, '016-film.json', await readFilm())
+          await publishFilm()
           if (live) {
             checkProgress(await readCaptureWorld(page, engine), true)
             await recordLiveStory({
@@ -340,28 +299,11 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '016-rejected-trace.json',
-                trace,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '016-rejected-presentation.json',
-                rendered,
-              )
-            if (!report.film)
-              report.film = await writeEvidenceArtifact(
-                out,
-                '016-film.json',
-                await readFilm().catch(() => null),
-              )
+          await retainRejected(snapshot)
+          if (!report.film) await film.diagnose(publishFilm)
+          if (filmDiagnostics.length) {
+            report.secondaryDiagnostics ??= []
+            report.secondaryDiagnostics.push(...filmDiagnostics)
           }
           throw error
         }
