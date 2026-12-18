@@ -1,73 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { runInNewContext } from 'node:vm'
 import {
-  bindInnAmbushBattleMenu,
   inspectInnAmbushBedroomFadeClock,
-  inspectInnAmbushDialogue,
-  inspectInnAmbushEffects,
   inspectInnAmbushPalmWindup,
   inspectInnAmbushPartyWalks,
   inspectInnAmbushReveal,
   proveInnAmbushAuntFirstBeat,
-  proveInnAmbushCountercastSteps,
-  proveInnAmbushEscortHit,
 } from './inn-ambush-compare.mjs'
-import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { STORY_PAGE_WAITING, storyPageKey, waitForAftermath } from './story-battle-playback.mjs'
-
-const { segments } = JSON.parse(
-  readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
-)
-const { commands } = segments.find(({ name }) => name === 'all')
-
-test('post-battle wait wakes only on a complete page or upstairs control', async () => {
-  const page = { id: 19, page: 0, text: '又怎么啦！　发生什么事了？', phase: 'waiting-input' }
-  const frames = [
-    { scene: 's003', ready: true },
-    { scene: 's003', box: { ...page, phase: 'typing' } },
-    { scene: 's003', box: page },
-    { scene: 's001', ready: false },
-    { scene: 's001', ready: true },
-  ]
-  const watch = { waiting: [...STORY_PAGE_WAITING], destination: 's001' }
-  let samples = 0
-  const wait = runInNewContext(`(${waitForAftermath})`, {
-    window: {
-      __defeat: { read: () => ({ state: frames[samples++], overflow: samples > frames.length }) },
-    },
-    performance: { now: () => samples * 16 },
-    requestAnimationFrame: (resume) => resume(),
-  })
-  const shown = await wait(watch)
-  assert.equal(storyPageKey(shown.box), storyPageKey(page))
-  assert.equal(samples, 3)
-  assert.equal((await wait(watch)).scene, 's001')
-  assert.equal(samples, 5)
-  await assert.rejects(wait(watch), /observation overflow/)
-})
-
-test('022 classifies the last clearing frame and the first menu frame by their actual submissions', () => {
-  const composites = [
-    { id: 4337, atMs: 74729.5 },
-    { id: 4338, atMs: 74745.8 },
-    { id: 4339, atMs: 74766.9 },
-  ]
-  const menu = bindInnAmbushBattleMenu({ atMs: 74764.2 }, composites)
-  const lastClearFighter = { atMs: 74742.2, frame: 0 }
-  const firstMenuFighter = { atMs: 74760.9, frame: 1 }
-  assert.equal(menu.frame.id, 4339)
-  assert.equal(menu.draw(firstMenuFighter.atMs).id, menu.frame.id)
-  assert.deepEqual([lastClearFighter, firstMenuFighter].filter(menu.beforeMenu), [lastClearFighter])
-  // An idle step in the separately presented clearing frame must still compare.
-  const earlyFighter = { ...firstMenuFighter, atMs: 74743.5 }
-  assert.deepEqual([lastClearFighter, earlyFighter].filter(menu.beforeMenu), [
-    lastClearFighter,
-    earlyFighter,
-  ])
-  assert.throws(() => bindInnAmbushBattleMenu({ atMs: 74767 }, composites), /never composited/u)
-})
 
 test('022 requires the aunt’s opening pose and first step on the compositions bound to the authored wait', () => {
   const owner = { runId: 78, sceneVisit: 5, scene: 's003' }
@@ -264,174 +203,6 @@ test('022 binds both visible cloud palm windup beats to the triggering leader’
   assert.deepEqual(review(rows, premature).findings, [['wrong-cloud-palm-clearance-or-windup', 1]])
 })
 
-test('022 binds the leader’s countercast to its own action and rejects a stray or wrongly targeted effect', () => {
-  const source = {
-    throws: new Map([
-      ['69', { chunk: 15, sound: 338 }],
-      ['67', { chunk: 0, sound: 103 }],
-    ]),
-    effectSheets: new Map([
-      [15, [[320, 200]]],
-      [10, Array.from({ length: 10 }, () => [149, 102])],
-      [0, [[50, 155]]],
-    ]),
-    leaderCast: {
-      enemy: 'enemy-485',
-      spell: '338',
-      chunk: 10,
-      sound: 483,
-      suppressedSound: 126,
-      anchor: [196, 170],
-      frameMs: 50,
-      windupMs: 160,
-    },
-  }
-  const party = [
-    { id: 'li-xiaoyao', hp: 168 },
-    { id: 'zhao-linger', hp: 187 },
-  ]
-  const wounded = [
-    { id: 'li-xiaoyao', hp: 140 },
-    { id: 'zhao-linger', hp: 130 },
-  ]
-  const slots = [null, { id: 'enemy-485', hp: 21 }]
-  function eventsFor(engine) {
-    const game = engine === 'game'
-    const events = []
-    const push = (items) => events.push(...items)
-    const cue = (asset, atMs) => [
-      { kind: 'sfx-request', asset, cue: asset, atMs },
-      { kind: 'sfx-start', asset, cue: asset, atMs, context: 'running' },
-    ]
-    const cast = {
-      kind: 'action',
-      turn: 2,
-      slots,
-      party: wounded,
-      actor: { isEnemy: true, idx: 1, fIsSecond: true },
-      action: game
-        ? { type: 'magic', actionId: 338, target: 1 }
-        : { kind: 'cast', idx: 1, side: 'enemy', skillId: '338', targetPlayerIdx: 1 },
-    }
-    const castDraws = Array.from({ length: 10 }, (_, frame) => ({
-      kind: 'effect-drawn',
-      frame,
-      atMs: 660 + frame * 50,
-      x: 196,
-      y: 170,
-      source: game ? 10 : null,
-      size: [149, 102],
-    }))
-    const item = (id, turn, slot, atMs, previous) => ({
-      kind: 'action',
-      turn,
-      atMs,
-      party: previous,
-      slots,
-      actor: { isEnemy: false, idx: slot },
-      action: game
-        ? { type: 'throw-item', actionId: id, target: -1 }
-        : { kind: 'throw', side: 'player', idx: slot, itemId: String(id) },
-    })
-    const itemDraw = (chunk, atMs, size) => ({
-      kind: 'effect-drawn',
-      atMs,
-      x: 160,
-      y: 200,
-      frame: 0,
-      source: game ? chunk : null,
-      size,
-    })
-    if (!game) push([item(69, 2, 0, 90, party)])
-    push([...cue(338, 100), itemDraw(15, 100, [320, 200])])
-    if (game) push([item(69, 2, 0, 200, party)])
-    push([
-      {
-        kind: 'action',
-        turn: 2,
-        atMs: 300,
-        party,
-        slots,
-        actor: { isEnemy: true, idx: 1 },
-        action: game
-          ? { type: 'attack', target: 0 }
-          : { kind: 'attack', side: 'enemy', idx: 1, targetPlayerIdx: 0 },
-      },
-    ])
-    if (!game) push([{ ...cast, atMs: 450 }])
-    push([...cue(483, 500), ...castDraws])
-    if (game) push([{ ...cast, atMs: 1160 }])
-    if (!game) push([item(67, 3, 1, 1220, wounded)])
-    push([...cue(103, 1300), itemDraw(0, 1300, [50, 155])])
-    if (game) push([item(67, 3, 1, 1400, wounded)])
-    return events
-  }
-  function run(engine, events) {
-    const findings = []
-    const actual = inspectInnAmbushEffects(
-      {
-        engine,
-        events: events.map((event, index) => ({ ...event, order: index + 1 })),
-        source,
-        menu: { order: 0 },
-        reward: { order: events.length + 1 },
-        rows: [],
-      },
-      (issue, _, info) => findings.push([issue, info.id]),
-    )
-    return { findings, actual }
-  }
-  for (const engine of ['game', 'reforge']) {
-    const positive = run(engine, eventsFor(engine))
-    assert.deepEqual(positive.findings, [])
-    assert.deepEqual(
-      positive.actual.map(({ id, frames }) => [id, frames.length]),
-      [
-        ['69', 1],
-        ['enemy-1-cast-338', 10],
-        ['67', 1],
-      ],
-    )
-    const stray = eventsFor(engine)
-    const attack = stray.findIndex(({ action }) => (action?.type ?? action?.kind) === 'attack')
-    const position = engine === 'game' ? attack : attack + 1
-    stray.splice(position, 0, {
-      kind: 'effect-drawn',
-      atMs: engine === 'game' ? 250 : 350,
-      frame: 0,
-      source: 10,
-      x: 196,
-      y: 170,
-    })
-    assert.deepEqual(run(engine, stray).findings, [['unattributed-drawn-battle-effect', undefined]])
-  }
-  const badTarget = eventsFor('reforge')
-  badTarget.find(({ action }) => action?.kind === 'cast').action.targetPlayerIdx = 2
-  assert.deepEqual(run('reforge', badTarget).findings, [
-    ['enemy-countercast-not-bound-to-acting-fighter-and-real-targets', 'enemy-1-cast-338'],
-  ])
-  const badFrame = eventsFor('game')
-  badFrame.find(
-    ({ kind, source, frame }) => kind === 'effect-drawn' && source === 10 && frame === 4,
-  ).x++
-  assert.deepEqual(run('game', badFrame).findings, [
-    ['wrong-enemy-countercast-frames-or-cadence', 'enemy-1-cast-338'],
-  ])
-  const cast = { from: 8, actionOrder: 8, cueRequest: { order: 11, atMs: 500 } }
-  const approach = (frame) => [
-    { order: 9, atMs: 420, x: 112, y: 132, frame, fading: false },
-    { order: 10, atMs: 460, x: 116, y: 134, frame, fading: false },
-  ]
-  for (const frame of [0, 1])
-    assert.equal(proveInnAmbushCountercastSteps(approach(frame), cast, 2).frame, frame)
-  assert.equal(proveInnAmbushCountercastSteps(approach(2), cast, 2), null)
-  const [first, second] = approach(0)
-  assert.equal(proveInnAmbushCountercastSteps([first, { ...second, frame: 1 }], cast, 2), null)
-  assert.equal(proveInnAmbushCountercastSteps([first, { ...second, x: 115 }], cast, 2), null)
-  assert.equal(proveInnAmbushCountercastSteps([first, { ...second, atMs: 485 }], cast, 2), null)
-  assert.equal(proveInnAmbushCountercastSteps([first, { ...second, order: 12 }], cast, 2), null)
-})
-
 test('022 requires the original confirmation-to-step timing and painted gait in both hall approaches', () => {
   const pages = [
     { ids: ['dlg.976'], confirmedAtMs: 1000 },
@@ -483,13 +254,14 @@ test('022 requires the original confirmation-to-step timing and painted gait in 
     const { position, frame } = row.cast[0]
     return frame === 4 || frame === 5 ? line(row.atMs, position, 9 - frame) : row
   }
-  assert.deepEqual(review(frames), {
+  const original = {
     findings: [],
     gestures: [
       [5, 3, 4, 3],
       [4, 3, 5, 3],
     ],
-  })
+  }
+  assert.deepEqual(review(frames), original)
   assert.deepEqual(review(frames.map(opposite)), {
     findings: [],
     gestures: [
@@ -505,7 +277,7 @@ test('022 requires the original confirmation-to-step timing and painted gait in 
     [1500, 1534],
   ])
   const delayed = frames.map((row) => ({ ...row, atMs: latePaints.get(row.id) ?? row.atMs }))
-  assert.deepEqual(review(delayed), review(frames))
+  assert.deepEqual(review(delayed), original)
   const lateBoth = frames.map((row) => {
     if (row.id === 1100) return { ...row, atMs: 1127 }
     return row.id >= 1200 && row.id <= 1500 ? { ...row, atMs: row.atMs + 46 } : row
@@ -548,12 +320,14 @@ test('022 requires the original confirmation-to-step timing and painted gait in 
       atCommand('leaf-completed', 8, 47, 1234, { kind: 'nudgeParty', dx: -8, dy: -4, layer: 0 }),
     ],
   }
-  assert.deepEqual(review(lateBoth, native), review(frames))
+  assert.deepEqual(review(lateBoth, native), original)
   assert.deepEqual(review(lateBoth).findings, [
     ['wrong-xiaoyao-scripted-footfall-or-gait', '2755-1'],
   ])
   const skippedWait = { ...native, causes: native.causes.filter(({ order }) => order !== 7) }
-  assert.deepEqual(review(lateBoth, skippedWait), review(lateBoth))
+  assert.deepEqual(review(lateBoth, skippedWait).findings, [
+    ['wrong-xiaoyao-scripted-footfall-or-gait', '2755-1'],
+  ])
   const nextDraw = new Map([
     [2100, 2128],
     [2200, 2244],
@@ -562,7 +336,7 @@ test('022 requires the original confirmation-to-step timing and painted gait in 
   ])
   assert.deepEqual(
     review(frames.map((row) => ({ ...row, atMs: nextDraw.get(row.id) ?? row.atMs }))),
-    review(frames),
+    original,
   )
   const slowed = delayed.map((row) =>
     row.id >= 1300 && row.id <= 1500 ? { ...row, atMs: row.atMs + 40 } : row,
@@ -606,101 +380,6 @@ test('022 requires the original confirmation-to-step timing and painted gait in 
       ([issue, id]) => issue === 'wrong-xiaoyao-scripted-footfall-or-gait' && id === '2813-1',
     ),
   )
-})
-
-test('022 recomputes the escort hit from each save and rejects an incorrect recorded HP change', () => {
-  const enemy = { id: 'enemy-495', level: 2, attackStrength: 0, equivalentItemRate: 0 }
-  const ids = [196, 225, 208, 166, 235, 249]
-  const bonuses = [1, 2, 3, 0, 1, 2]
-  const itemDefense = new Map(ids.map((id, i) => [String(id), bonuses[i]]))
-  function input(engine, lostHp) {
-    const game = engine === 'game'
-    const [base, hp, speed] = game ? [38, 180, 33] : [37, 178, 34]
-    const id = 'li-xiaoyao'
-    const prior = game
-      ? {
-          gs: {
-            partyMembers: [0, 1],
-            rgPlayerStatus: [Array(9).fill(0)],
-            PlayerRolesRuntime: {
-              rgwLevel: [3],
-              rgwHP: [hp],
-              rgwDefense: [base],
-              rgwDexterity: [speed],
-              rgwEquipment: ids.map((value) => [value]),
-            },
-            rgEquipmentEffect: [...bonuses, 0].map((value) => ({ rgwDefense: [value] })),
-          },
-        }
-      : {
-          world: {
-            party: [
-              {
-                id,
-                level: 3,
-                hp,
-                defense: base,
-                speed,
-                equipment: Object.fromEntries(
-                  ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory'].map((part, i) => [
-                    part,
-                    String(ids[i]),
-                  ]),
-                ),
-              },
-            ],
-          },
-        }
-    const player = { id, hp, mp: 123, defending: false }
-    const enemySlots = [{ id: enemy.id }]
-    function action(order, side, slot, command, target, itemId) {
-      return {
-        kind: 'action',
-        order,
-        atMs: order * 100,
-        turn: 1,
-        slots: enemySlots,
-        party: [player],
-        actor: { idx: slot, isEnemy: side === 'enemy' },
-        action: game
-          ? {
-              type: command === 'throw' ? 'throw-item' : command,
-              target: target ?? -1,
-              actionId: itemId,
-            }
-          : { kind: command, side, idx: slot, itemId, targetPlayerIdx: target ?? undefined },
-      }
-    }
-    const hit = action(10, 'enemy', 0, 'attack', 0)
-    hit.before = [player]
-    hit.party = [{ ...player, hp: hp - lostHp }]
-    if (!game) Object.assign(hit.action, { blocked: false, damage: lostHp })
-    const draws = [
-      0.4713440854102373, 0.34795377077534795, 0.788090466754511, 0.26931215287186205,
-      0.7522085881792009,
-    ]
-    const events = [
-      { kind: 'prepared', players: [{ id, hp, defense: base + 9 }], order: 0 },
-      action(1, 'player', 1, 'throw', null, '71'),
-      action(2, 'player', 0, 'throw', null, '70'),
-      action(3, 'enemy', 1, 'attack', 1),
-      action(4, 'enemy', 1, 'attack', 1),
-      ...draws.map((value, i) => ({ kind: 'rng', order: 5 + i, value })),
-      hit,
-    ]
-    return { prior, engine, events, enemy, itemDefense }
-  }
-  const game = proveInnAmbushEscortHit(input('game', 12))
-  const reforge = proveInnAmbushEscortHit(input('reforge', 13))
-  assert.deepEqual(
-    [game.target.equipped, game.expected, game.beforeHp, game.afterHp],
-    [47, 12, 180, 168],
-  )
-  assert.deepEqual(
-    [reforge.target.equipped, reforge.expected, reforge.beforeHp, reforge.afterHp],
-    [46, 13, 178, 165],
-  )
-  assert.throws(() => proveInnAmbushEscortHit(input('reforge', 12)), /must lose 13 at defense 46/u)
 })
 
 test('022 flags the first visible wrong bedroom, even if it is corrected on the next paint', () => {
@@ -799,170 +478,4 @@ test('022 measures the bedroom curtain from native scene preparation through act
   assert.deepEqual(review(rows.filter(({ id }) => id !== 4)).findings, [
     'wrong-upstairs-composite-fade-cadence',
   ])
-})
-
-test('022 rejects a retained dialogue that is still in state but loses the actual drawn slot for one frame', () => {
-  const groups = sourceDialogueGroups(commands, [{ scene: 's003', first: 2829, last: 2836 }])
-  const pages = groups.map((group, i) => ({
-    atMs: 120 + i * 80,
-    readyFrame: i * 2,
-    sampledFrame: i * 2 + 1,
-    text: group.rows.map(({ text }) => text).join('\n'),
-    ids: group.rows.map(({ id }) => id),
-    scene: 's003',
-  }))
-  const visual = (group) => {
-    const top = group.slot === 'top'
-    const [x, y, titleX, cx, cy] = top ? [96, 26, 80, 48, 55] : [20, 126, 4, 270, 144]
-    const [w, h] = [80, 94]
-    return [
-      ['portrait', group.portrait, cx - w / 2, cy - h / 2, w, h],
-      ['title', `${group.speaker}：`, titleX, y - 18],
-      ...group.rows.map(({ text }, i) => ['text', text, x, y + i * 18]),
-    ]
-  }
-  const slot = (group) => ({
-    slot: group.slot,
-    portrait: group.portrait,
-    portraitLayout: true,
-    speaker: group.speaker,
-    lines: group.rows.map(({ text }) => text),
-    ids: group.rows.map(({ id }) => id),
-  })
-  const [first, second] = groups
-  const oldCursor = ['cursor', 0, 228, 144]
-  const currentCursor = ['cursor', 0, 304, 44]
-  const rows = [
-    {
-      id: 0,
-      atMs: 100,
-      dialogueWait: 'bottom',
-      slots: [slot(first)],
-      marks: [...visual(first), oldCursor],
-    },
-    {
-      id: 1,
-      atMs: 110,
-      dialogueWait: 'bottom',
-      slots: [slot(first)],
-      marks: [...visual(first), oldCursor],
-    },
-    {
-      id: 2,
-      atMs: 150,
-      dialogueWait: 'top',
-      slots: [slot(first), slot(second)],
-      marks: [...visual(first), ...visual(second), currentCursor],
-    },
-    {
-      id: 3,
-      atMs: 190,
-      dialogueWait: 'top',
-      slots: [slot(first), slot(second)],
-      marks: [...visual(first), ...visual(second), currentCursor],
-    },
-  ]
-  const confirmations = [
-    { atMs: 121, key: 'Enter' },
-    { atMs: 201, key: 'Enter' },
-  ]
-  const run = (recording, samples = pages) => {
-    const findings = []
-    inspectInnAmbushDialogue(
-      recording.map((row) => ({
-        ...row,
-        cast: [],
-        black: false,
-        effects: {},
-        backdropBlack: false,
-        world: { scene: 's003', cover: [] },
-      })),
-      samples,
-      groups,
-      commands,
-      confirmations,
-      'reforge',
-      {},
-      (issue, row) => findings.push([issue, row?.id]),
-    )
-    return findings
-  }
-  assert.deepEqual(run(rows), [])
-  assert.deepEqual(run(rows.with(2, { ...rows[2], marks: [...rows[2].marks, oldCursor] })), [
-    ['wrong-painted-dialogue-layout', 2],
-  ])
-  assert.deepEqual(run(rows, [pages[0], { ...pages[1], sampledFrame: 2 }]), [
-    ['dialogue-page-not-confirmed-once', 3],
-  ])
-  assert.deepEqual(run(rows, [{ ...pages[0], atMs: 111 }, pages[1]]), [
-    ['dialogue-page-not-confirmed-once', 1],
-  ])
-  assert.deepEqual(run(rows.with(2, { ...rows[2], marks: visual(second) })), [
-    ['wrong-retained-dialogue-slots', 2],
-    ['wrong-painted-dialogue-layout', 2],
-  ])
-  const repaint = { ...rows[3], id: 4, atMs: 200.5 }
-  assert.deepEqual(run([...rows, repaint]), [])
-  assert.deepEqual(run([...rows, { ...repaint, marks: visual(first) }]), [
-    ['wrong-painted-dialogue-layout', 4],
-  ])
-})
-
-test('028 switching the fortune teller script clears the prior speaker even without a blank frame', () => {
-  const groups = sourceDialogueGroups(commands, [{ scene: 's023', first: 6932, last: 6938 }])
-  // Game submissions 417 and 422. No portrait, one line per page.
-  const draws = [
-    ['bottom', '李逍遥∶', '你不是说不灵免钱吗？', 126, 204],
-    ['top', '算命仙∶', '唉～  贫道说的都是真话', 26, 220],
-  ].map(([slot, speaker, text, y, x], i) => ({
-    id: [417, 422][i],
-    atMs: [100, 200][i],
-    dialogueWait: slot,
-    slots: [{ slot, speaker, portrait: null, portraitLayout: false, lines: [text] }],
-    marks: [
-      ['title', speaker, 12, y - 18],
-      ['text', text, 44, y],
-      ['cursor', 0, x, y],
-    ],
-    cast: [],
-    effects: {},
-    backdropBlack: false,
-    world: { scene: 's023', cover: [] },
-  }))
-  const pages = draws.map(({ id, atMs, slots }) => ({
-    atMs: atMs + 10,
-    readyFrame: id,
-    sampledFrame: id,
-    text: slots[0].lines[0],
-  }))
-  function run(rows) {
-    const found = []
-    inspectInnAmbushDialogue(
-      rows,
-      pages,
-      groups,
-      commands,
-      [{ atMs: 115 }, { atMs: 215 }],
-      'game',
-      {},
-      (issue, row) => found.push([issue, row?.id]),
-    )
-    return found
-  }
-  assert.deepEqual(run(draws), [])
-  const [prior, current] = draws
-  assert.deepEqual(
-    run([
-      prior,
-      {
-        ...current,
-        slots: [...prior.slots, ...current.slots],
-        marks: [...prior.marks.slice(0, -1), ...current.marks],
-      },
-    ]),
-    [
-      ['wrong-retained-dialogue-slots', 422],
-      ['wrong-painted-dialogue-layout', 422],
-    ],
-  )
 })

@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { drawnActorPasses } from './native-actor-passes.mjs'
 
 // The independent world tap run-length encodes unchanged draws. Join by the
 // native render immediately before submission, never by a nearby story cue.
@@ -7,33 +7,17 @@ import { isDeepStrictEqual as equal } from 'node:util'
 export function inspectStoryActorDraws(rows, trace, engine, issue) {
   const stamps = trace.worldRenders
   const byPass = new Map()
-  const recorded = new Set(stamps.map((stamp) => stamp.renderId))
   const game = engine === 'game'
-  for (const event of trace.events) {
-    if (event.kind !== 'actor-render' || event.state.drawStatus !== 'drawn') continue
-    const { state, id, renderId, throughRenderId = renderId } = event
+  for (const [i, { state, id }] of drawnActorPasses(trace)) {
     const [col, row] = state.position
     const pos = game ? state.position : [16 * (col - row), 8 * (col + row)]
     const rect = [...state.geometry.worldRect]
     if (!game && id === 'party') rect[1] -= 3
     const value = [pos, rect, state.frame, state.facing, state.frameResourceId]
-    // A pose can span draws that never reached the composite. Only expand
-    // the recorded native passes, including those between two submissions.
-    const missing = `incomplete render span: ${id} at ${renderId}–${throughRenderId}`
-    assert(
-      Number.isSafeInteger(renderId) &&
-        Number.isSafeInteger(throughRenderId) &&
-        throughRenderId >= renderId &&
-        throughRenderId - renderId < recorded.size,
-      missing,
-    )
-    for (let i = renderId; i <= throughRenderId; i++) {
-      assert(recorded.has(i), missing)
-      if (!byPass.has(i)) byPass.set(i, new Map())
-      const cast = byPass.get(i)
-      if (cast.has(id)) issue('duplicate-actor-in-native-pass', null, { id, renderId: i })
-      cast.set(id, value)
-    }
+    if (!byPass.has(i)) byPass.set(i, new Map())
+    const cast = byPass.get(i)
+    if (cast.has(id)) issue('duplicate-actor-in-native-pass', null, { id, renderId: i })
+    cast.set(id, value)
   }
   let index = 0
   for (const row of rows) {

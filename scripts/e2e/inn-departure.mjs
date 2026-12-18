@@ -16,8 +16,8 @@ import {
   INN_DEPARTURE_ROUTE,
   INN_DEPARTURE_SCENES,
   INN_DEPARTURE_START,
-  TRAVEL_BUNDLE,
 } from './inn-departure-route.mjs'
+import { travelBundleCount } from './inn-departure-settlement.mjs'
 import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
@@ -55,10 +55,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
   const at = (state, point) =>
     continuousScene(state, engine) === point.scene &&
     equal(continuousGrid(state.position, engine), point.position)
-  const bundleCount = (snapshot) => {
-    const inventory = game ? snapshot.gs.inventory : snapshot.world.inventory
-    return inventory.find(({ itemId }) => String(itemId) === TRAVEL_BUNDLE)?.count ?? 0
-  }
+  const bundleCount = (snapshot) => travelBundleCount(snapshot, engine)
 
   function readGamePage() {
     const gs = window.__tpgs

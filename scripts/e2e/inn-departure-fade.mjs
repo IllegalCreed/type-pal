@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 
+import { HANDOFF_SAMPLE_HEIGHT, HANDOFF_SAMPLE_WIDTH } from './scene-handoff.mjs'
+
 const durationMs = 600
 // One PAL world tick bounds capture jitter around the two actual palette endpoints.
 const endpointJitterMs = 100
@@ -8,7 +10,11 @@ const activeFade = (frame) => frame.effects.paletteFade != null && frame.effects
 
 function sample(presentation, frame) {
   const pixels = Buffer.from(presentation.pixels[frame.pixels], 'base64')
-  assert(pixels.length, '023: missing composited transition image')
+  assert.equal(
+    pixels.length,
+    HANDOFF_SAMPLE_WIDTH * HANDOFF_SAMPLE_HEIGHT,
+    '023: incomplete transition image',
+  )
   return {
     frame: frame.id,
     atMs: frame.atMs,
