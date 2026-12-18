@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  inspectDockedBoatDraws,
-  inspectGameFlightHide,
-  inspectGrassFlight,
   inspectInnDoorReturnClearance,
-  inspectInnDoorReturnHandoffs,
   inspectInnDoorReturnVillage,
-  inspectReturnBoatReveal,
   inspectReturnConfirmation,
-} from './inn-door-return-compare.mjs'
+} from './inn-door-return-dialogue.mjs'
+import { inspectDockedBoatDraws, inspectReturnBoatReveal } from './inn-door-return-ferry.mjs'
+import { inspectGameFlightHide, inspectGrassFlight } from './inn-door-return-flight.mjs'
+import { inspectInnDoorReturnHandoffs } from './inn-door-return-frames.mjs'
 
 function canvas(id, scene, position, { black = false, fading = false, slots = [] } = {}) {
   const [x, y] = position
-  const maps = { s004: 'map-001', s005: 'map-002' }
+  const maps = { s004: 'map-001', s005: 'map-002', s014: 'map-003' }
   return {
     id,
     atMs: id * 20,
