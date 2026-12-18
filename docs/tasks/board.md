@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-17
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -169,6 +169,12 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 | E2E-022-1 | [余杭客栈伏击与安顿灵儿](cards/E2E-022-1-inn-ambush.md) | review | 双端分片 E2E | 从各自 021 终档进客栈，实打剧情 Boss 并完成战后演出 | Codex / 双端复验和作者观感验收通过，待集成 |
 | E2E-023-1 | [客栈夜话与赴苗疆托付](cards/E2E-023-1-inn-departure.md) | review | 双端分片 E2E | 从 022 客房到大厅、走廊夜话和次晨托付 | Codex / 正式测试已登记，作者验收通过，待集成 |
 | E2E-024-1 | [客栈启程与苏州码头登陆](cards/E2E-024-1-suzhou-arrival.md) | review | 双端分片 E2E | 从 023 李大娘房内终档，经物品、装备、会合与坐船，到苏州还权 | Codex / 双端实测和作者验收通过，确认第一章止于苏州码头，候选待集成 |
+| E2E-025-1 | [苏州城外初遇林月如](cards/E2E-025-1-suzhou-encounter.md) | review | 双端分片 E2E | 从 024 苏州码头到初战胜利、银花长贵离场后还权 | Codex / 双端复验、七项预览及新版作者验收通过，候选待集成 |
+| E2E-026-1 | [折返营救林月如与入苏州](cards/E2E-026-1-suzhou-rescue.md) | review | 双端分片 E2E | 从城外被绑处到两次折返、营救及还魂后进城 | Codex / 双端复算及预览通过，原速带声分屏待作者验收 |
+| E2E-027-1 | [苏州赌坊解围与刘晋元告辞](cards/E2E-027-1-suzhou-jinyuan.md) | review | 双端分片 E2E | 由 026 城门到刘晋元告辞后逍遥还权 | Codex / 双端复算及预览通过，作者验收通过，候选待集成 |
+| E2E-027-MARKET-1 | [苏州过夜前的街市支线](cards/E2E-027-MARKET-1.md) | review | 双端分支 E2E | 从 026 城门核过夜前的两个孩子 | Codex / 两条分屏作者验收通过，候选待集成 |
+| E2E-027-CITY-1 | [苏州城其余支线与客栈阻拦](cards/E2E-027-CITY-1.md) | review | 双端分支 E2E | 城郊、赌坊战前、唤醒前及次晨回访 | Codex / 23 条双端分支与预览已复核，分屏待作者验收 |
+| E2E-028-1 | [叫醒灵儿与林家堡擂台前停步](cards/E2E-028-1-suzhou-arena.md) | review | 双端分片 E2E | 从 027 客房到比武招亲触发前 | Codex / 双端复算及预览通过，擂台前停步分屏待作者验收 |
 | E2E-R4-1 | [路线驱动与合法检查点薄基线](cards/E2E-R4-1-route-and-checkpoint-foundation.md) | build | 第二阶段与双阶段对照 | 同引擎真实前驱与检查点，完整战斗专项后置 | Codex / 001–010 已分段验收，N6b 同基线复验与用户视觉已收口；010 正式终档为 011 前驱 |
 | E2E-005-1 | [买虾出门与香兰报信](cards/E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 第二阶段；双阶段对照 | 原卡技术接收与用户观感分开；005 也是 006 前驱 | Codex / 核后继连续链和用户裁决覆盖范围，回写原卡；后继跑通不自动接收未覆盖专项 |
 | E2E-005-SHOES-1 | [丁秀兰赠布靴支线](cards/E2E-005-SHOES-1.md) | review | 双端分片 E2E | 各自 004 正式终档接首次出客栈，独立验证赠靴及复谈 | Codex / 双端正式与录像复比通过，原速带声分屏待作者过目 |

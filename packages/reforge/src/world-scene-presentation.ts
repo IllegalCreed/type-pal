@@ -232,13 +232,15 @@ export class WorldScenePresentation {
       if (!visual) continue
       const pose = this.followerPoses.get(member.id)
       const frameCount = visual.frames.frames.length
-      const frameIndex = input.player.walking
-        ? walkFrameIndex(visual.def.layout, follower.facing, input.player.stepFrame, frameCount)
-        : actualFrameIndex(
-            idleFrameIndex(visual.def.layout, pose?.facing ?? follower.facing, frameCount) +
-              (pose?.gesture ?? 0),
-            frameCount,
-          )
+      // A scripted follower pose supersedes the final stride until the next movement.
+      const frameIndex =
+        input.player.walking && !pose
+          ? walkFrameIndex(visual.def.layout, follower.facing, input.player.stepFrame, frameCount)
+          : actualFrameIndex(
+              idleFrameIndex(visual.def.layout, pose?.facing ?? follower.facing, frameCount) +
+                (pose?.gesture ?? 0),
+              frameCount,
+            )
       const frame = visual.frames.frames[frameIndex]
       if (!frame) continue
       sprites.push(

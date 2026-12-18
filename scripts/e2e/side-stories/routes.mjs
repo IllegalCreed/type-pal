@@ -1,6 +1,8 @@
 import { NIGHT_CASES, NIGHT_START } from '../night-exit-route.mjs'
 import { SUZHOU_ROUTE, SUZHOU_START } from '../suzhou-arrival-route.mjs'
 import { departurePharmacyRoute } from './pharmacy.mjs'
+import { cityBranches } from './suzhou-city.mjs'
+import { suzhouBranches } from './suzhou-market.mjs'
 
 const keys = { L: 'ArrowLeft', R: 'ArrowRight', U: 'ArrowUp', D: 'ArrowDown' }
 
@@ -122,6 +124,8 @@ async function leaveInnAtNight({ walk, press, control, speak }) {
 }
 
 export const sideStories = {
+  ...suzhouBranches(sideLeg),
+  ...cityBranches(sideLeg),
   '005-shoes': {
     preceding: '004',
     scenes: ['s001', 's003', 's004'],

@@ -16,7 +16,12 @@ import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { verifyReforgeWorldPaintInterval } from './opening-hold-intent.mjs'
 import { inspectOrdinaryPlayerStride } from './ordinary-player-stride.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  dialogueLineWidth,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 import { verifyStoryWorkIO } from './story-presentation-intent.mjs'
 import {
@@ -413,6 +418,7 @@ function inspectItems(report, origin, terminal, keys, frames, issue) {
 
 function compositeRows(presentation, engine) {
   const { frames, worlds, ink, dialogues, pixels, overflow, errors } = presentation
+  assertDialogueCursors(presentation)
   assert.equal(presentation.engine, engine)
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
@@ -821,29 +827,17 @@ function inspectPages(report, rows, trace, keys, groups, locale, resources, issu
         { id, previous: previousPage?.id, inactive, frame: painted.id },
         id,
       )
-    const rowY = group.slot === 'top' ? 26 : 126
     const cursors = painted.ink.filter(([kind]) => kind === 'cursor')
     const cursorValid = (mark, slot) => {
       if (!slot || slot.slot === 'center') return false
       const last = slot.lines.at(-1)
       const x = slot.portraitLayout ? (slot.slot === 'top' ? 96 : 20) : 44
       const y = (slot.slot === 'top' ? 26 : 126) + (slot.lines.length - 1) * 18
-      // The 024 body uses Han/full-width glyphs, as in the original font.
-      const width = [...last].reduce((px, char) => px + (char.codePointAt(0) < 128 ? 8 : 16), 0)
-      return mark[2] === x + width && mark[3] === y && mark[1] === 0
+      return mark[2] === x + dialogueLineWidth(last) && mark[3] === y && mark[1] === 0
     }
-    const activeCursor = cursors.filter(
-      (mark) => group.slot !== 'center' && mark[3] < 100 === rowY < 100,
-    )
-    const retainedCursor = cursors.filter((mark) => !activeCursor.includes(mark))
     if (
-      activeCursor.length !== Number(group.slot !== 'center') ||
-      activeCursor.some((mark) => !cursorValid(mark, active)) ||
-      retainedCursor.length !== Number(engine === 'game' && allowedRetained) ||
-      retainedCursor.some(
-        (mark) =>
-          !cursorValid(mark, inactive[0]) || !previousPage?.ink.some((entry) => equal(entry, mark)),
-      )
+      cursors.length !== Number(group.slot !== 'center') ||
+      cursors.some((mark) => !cursorValid(mark, active))
     )
       issue(
         'wrong-painted-confirmation-arrow',
@@ -864,10 +858,7 @@ function inspectPages(report, rows, trace, keys, groups, locale, resources, issu
       consumedAtMs: release?.atMs,
       consumedOrder: release?.order,
       camera: painted.world.camera,
-      ink: normalizeInk(
-        painted.ink.filter((mark) => !retainedCursor.includes(mark)),
-        locale,
-      ),
+      ink: normalizeInk(painted.ink, locale),
       cast: orderedCast(painted, engine, issue),
       occlusion: occlusion(painted, resources),
     }

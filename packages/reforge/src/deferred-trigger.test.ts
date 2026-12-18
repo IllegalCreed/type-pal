@@ -1,5 +1,10 @@
+import type { EntityDef } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { DeferredTouchTrigger, type DeferredTouchTriggerClaim } from './deferred-trigger.js'
+import {
+  DeferredTouchTrigger,
+  type DeferredTouchTriggerClaim,
+  watchTouchReplacement,
+} from './deferred-trigger.js'
 
 type Landing = { pos: { col: number; row: number }; triggerRevision: number }
 
@@ -161,4 +166,59 @@ test('a target that cannot start releases the landing without adding a delivery 
   expect(pending.blocksAutoSafePoint).toBe(false)
   expect(pending.drain(options)).toBe('empty')
   expect(delivered).toEqual([])
+})
+
+test('a touch can give its spot only to a newly visible trigger on the same tile', () => {
+  const actor = (id: string, hidden: boolean): EntityDef => ({
+    id,
+    hidden,
+    pos: { col: 93, row: 36, height: 0 },
+    sprite: id,
+    pages: [
+      { trigger: { on: 'touch', range: 2, stages: [{ body: [{ kind: 'wait', ms: 100 }] }] } },
+    ],
+  })
+  const owner = actor('performer', false)
+  const successor = actor('speaker', true)
+  const existing = actor('other', false)
+  const watch = watchTouchReplacement(owner, [owner, successor, existing])
+  expect(watch).toBeDefined()
+  successor.hidden = false
+  expect(watch?.(successor)).toBe(false)
+  owner.hidden = true
+  expect(watch?.(existing)).toBe(false)
+  expect(watch?.(successor)).toBe(true)
+  successor.pos.col++
+  expect(watch?.(successor)).toBe(false)
+  owner.hidden = false
+  successor.hidden = true
+  expect(watchTouchReplacement(owner, [owner, successor])).toBeUndefined()
+})
+
+test('a scripted step inside overlapping touch ranges can hand off to a newly visible actor', () => {
+  const actor = (id: string, row: number, hidden: boolean): EntityDef => ({
+    id,
+    hidden,
+    pos: { col: 93, row, height: 0 },
+    sprite: id,
+    pages: [
+      { trigger: { on: 'touch', range: 3, stages: [{ body: [{ kind: 'wait', ms: 100 }] }] } },
+    ],
+  })
+  const owner = actor('bound', 33, false)
+  const next = actor('unbound', 36, true)
+  const prior = actor('visible', 36, false)
+  const far = actor('far', 37, true)
+  const watch = watchTouchReplacement(owner, [owner, next, prior, far], (e) => e.pos.row <= 36)
+  next.hidden = false
+  far.hidden = false
+  expect(watch?.(next, true)).toBe(false)
+  owner.hidden = true
+  expect(watch?.(next, false)).toBe(false)
+  expect(watch?.(next, true)).toBe(true)
+  expect(watch?.(prior, true)).toBe(false)
+  expect(watch?.(far, true)).toBe(false)
+  expect(watch?.({ ...next }, true)).toBe(false)
+  next.pos.row--
+  expect(watch?.(next, true)).toBe(false)
 })

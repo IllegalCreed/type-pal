@@ -32,7 +32,9 @@ assert(!(values.game && values.reforge) && !(values.headless && values.headed))
 const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const plan = chapterStoryPlan(values['stop-at'])
-const park005 = Boolean(process.send && plan.includes('006'))
+// Writing 005 evidence takes real time even without a paired controller.
+// Hold Xianglan's departure until the 006 observer and input driver are ready.
+const park005 = plan.includes('006')
 const game = engine === 'game'
 const sourceDirectories = ['data/extracted/data', 'data/extracted/events', 'projects/pal/content']
 const dataSources = await Promise.all(

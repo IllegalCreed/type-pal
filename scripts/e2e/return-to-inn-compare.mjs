@@ -12,7 +12,11 @@ import { assertErrandCollector } from './errand-contract.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { RETURN_ROUTE, RETURN_SCENES, returnLegCompletion } from './return-to-inn-route.mjs'
@@ -259,6 +263,7 @@ function verifyFerryFade(rows, pixels, issue) {
 
 export function inspectReturnPresentation(recording, groups, locale, autonomous) {
   const { frames, worlds, dialogues, pixels, ink, errors, overflow, width, height } = recording
+  assertDialogueCursors(recording)
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
   assert(frames.length > 0 && width === 64 && height === 40)

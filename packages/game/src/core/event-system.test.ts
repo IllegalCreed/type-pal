@@ -2011,6 +2011,23 @@ describe('opcode 0x0015 setPartyDirectionAndFrame(sdlpal script.c:732-739)— fi
     expect(gs.partyScriptedFrame[0]).toBe(7)
   })
 
+  it('落脚后连续指定队友转向，只改变全局方向和被点名队员的画面', () => {
+    const gs = createInitialGameState({ x: 1360, y: 408, facing: 'up' })
+    gs.partyMembers = [0, 1]
+    gs.walkingFrame.walking = true
+    gs.walkingFrame.stepFrame = 3
+    loadEvent(gs, [
+      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [3, 0, 1] },
+      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [0, 0, 1] },
+      { op: 'raw', opcode: OP_WAIT_FRAMES, operands: [8, 0, 0] },
+      { op: 'end' },
+    ])
+    tickEventSystem(gs, snap())
+    expect(gs.party.facing).toBe('down')
+    expect(gs.walkingFrame.walking).toBe(false)
+    expect(gs.partyScriptedFrame).toEqual({ 0: 8, 1: 0 })
+  })
+
   it('member index 非 0 → 写到对应槽位', () => {
     const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
 

@@ -20,7 +20,7 @@ import {
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
-import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { assertDialogueCursors, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 
 const engineScene = (scene, engine) => (engine === 'game' ? Number(scene.slice(1)) + 1 : scene)
 const idNumber = (id) => (typeof id === 'string' ? Number(id.split('.').at(-1)) : id)
@@ -224,6 +224,7 @@ function verifyHallDeparture(visual, frameRows, trace, engine, issue) {
 
 function rows(presentation, engine) {
   const { frames, worlds, ink, dialogues, pixels, overflow, errors } = presentation
+  assertDialogueCursors(presentation)
   assert.equal(presentation.engine, engine)
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
@@ -267,9 +268,8 @@ function cast(row, engine, issue) {
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
-function drawnInk(row, retainedCursor) {
+function drawnInk(row) {
   return row.ink
-    .filter((mark) => mark !== retainedCursor)
     .map(([kind, asset, x, y, ...size]) => [
       kind,
       kind === 'portrait'
@@ -377,27 +377,12 @@ function fullyPaints(row, page, group) {
   )
 }
 
-function pageCursor(row, page, priorPage, priorDraw, engine, issue) {
+function pageCursor(row, page, issue) {
   const inActiveSlot = ([, , , y]) => y < 100 === (page.style === 'top')
   const cursors = row.ink.filter(([kind]) => kind === 'cursor')
-  const active = cursors.filter(inActiveSlot)
-  const inactive = cursors.filter((mark) => !inActiveSlot(mark))
   const lastLine = row.ink.findLast((mark) => mark[0] === 'text' && inActiveSlot(mark))
-  const retained =
-    engine === 'game' &&
-    inactive.length === 1 &&
-    priorPage?.scene === page.scene &&
-    page.style !== priorPage.style &&
-    row.slots.some(
-      ({ slot, lines }) =>
-        slot === priorPage.style && text(lines.join('')) === text(priorPage.text),
-    ) &&
-    priorDraw?.ink.some((mark) => equal(mark, inactive[0]))
-      ? inactive[0]
-      : undefined
-  if (active.length !== 1 || active[0][3] !== lastLine?.[3] || (inactive.length && !retained))
+  if (cursors.length !== 1 || cursors[0][3] !== lastLine?.[3])
     issue('wrong-confirmation-cursor', { frame: row.id, cursors, lastLine }, row.id)
-  return retained
 }
 
 function verifyVisibleTint(row, engine, ambiences, issue) {
@@ -677,16 +662,7 @@ function inspectPresentation(report, frameRows, groups, locale, ambiences, issue
       issue('no-world-behind-dialogue', { id, frame: restored.id }, id)
     if (curtain && !printed.get(id)?.length)
       issue('unpainted-black-caption', { id, frame: restored.id }, id)
-    const prior = pages[index - 1]
-    const priorDraw =
-      prior &&
-      frameRows.findLast(
-        (row) =>
-          row.atMs <= prior.atMs &&
-          row.atMs >= prior.atMs - 140 &&
-          fullyPaints(row, prior, groups[index - 1]),
-      )
-    const retainedCursor = pageCursor(restored, page, prior, priorDraw, engine, issue)
+    pageCursor(restored, page, issue)
     return [
       {
         id,
@@ -694,8 +670,7 @@ function inspectPresentation(report, frameRows, groups, locale, ambiences, issue
         atMs: restored.atMs,
         confirmedAtMs: page.atMs,
         camera: restored.world?.camera ?? null,
-        ink: drawnInk(restored, retainedCursor),
-        ...(retainedCursor ? { retainedCursor } : {}),
+        ink: drawnInk(restored),
         cast: curtain ? [] : cast(restored, engine, geometryIssue),
         ...(curtain ? {} : { occlusion: occlusion(restored) }),
         ...(curtain ? { blackFrames: printed.get(id) ?? [] } : {}),

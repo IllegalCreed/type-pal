@@ -830,20 +830,36 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
     ids: group.rows.map(({ id }) => id),
   })
   const [first, second] = groups
+  const oldCursor = ['cursor', 0, 228, 144]
+  const currentCursor = ['cursor', 0, 304, 44]
   const rows = [
-    { id: 0, atMs: 100, slots: [slot(first)], marks: [...visual(first), ['cursor', 0, 230, 144]] },
-    { id: 1, atMs: 110, slots: [slot(first)], marks: [...visual(first), ['cursor', 0, 230, 144]] },
+    {
+      id: 0,
+      atMs: 100,
+      dialogueWait: 'bottom',
+      slots: [slot(first)],
+      marks: [...visual(first), oldCursor],
+    },
+    {
+      id: 1,
+      atMs: 110,
+      dialogueWait: 'bottom',
+      slots: [slot(first)],
+      marks: [...visual(first), oldCursor],
+    },
     {
       id: 2,
       atMs: 150,
+      dialogueWait: 'top',
       slots: [slot(first), slot(second)],
-      marks: [...visual(first), ...visual(second), ['cursor', 0, 230, 44]],
+      marks: [...visual(first), ...visual(second), currentCursor],
     },
     {
       id: 3,
       atMs: 190,
+      dialogueWait: 'top',
       slots: [slot(first), slot(second)],
-      marks: [...visual(first), ...visual(second), ['cursor', 0, 230, 44]],
+      marks: [...visual(first), ...visual(second), currentCursor],
     },
   ]
   const confirmations = [
@@ -872,6 +888,9 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
     return findings
   }
   assert.deepEqual(run(rows), [])
+  assert.deepEqual(run(rows.with(2, { ...rows[2], marks: [...rows[2].marks, oldCursor] })), [
+    ['wrong-painted-dialogue-layout', 2],
+  ])
   assert.deepEqual(run(rows, [pages[0], { ...pages[1], sampledFrame: 2 }]), [
     ['dialogue-page-not-confirmed-once', 3],
   ])
@@ -887,4 +906,63 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
   assert.deepEqual(run([...rows, { ...repaint, marks: visual(first) }]), [
     ['wrong-painted-dialogue-layout', 4],
   ])
+})
+
+test('028 switching the fortune teller script clears the prior speaker even without a blank frame', () => {
+  const groups = sourceDialogueGroups(commands, [{ scene: 's023', first: 6932, last: 6938 }])
+  // Game submissions 417 and 422. No portrait, one line per page.
+  const draws = [
+    ['bottom', '李逍遥∶', '你不是说不灵免钱吗？', 126, 204],
+    ['top', '算命仙∶', '唉～  贫道说的都是真话', 26, 220],
+  ].map(([slot, speaker, text, y, x], i) => ({
+    id: [417, 422][i],
+    atMs: [100, 200][i],
+    dialogueWait: slot,
+    slots: [{ slot, speaker, portrait: null, portraitLayout: false, lines: [text] }],
+    marks: [
+      ['title', speaker, 12, y - 18],
+      ['text', text, 44, y],
+      ['cursor', 0, x, y],
+    ],
+    cast: [],
+    effects: {},
+    backdropBlack: false,
+    world: { scene: 's023', cover: [] },
+  }))
+  const pages = draws.map(({ id, atMs, slots }) => ({
+    atMs: atMs + 10,
+    readyFrame: id,
+    sampledFrame: id,
+    text: slots[0].lines[0],
+  }))
+  function run(rows) {
+    const found = []
+    inspectInnAmbushDialogue(
+      rows,
+      pages,
+      groups,
+      commands,
+      [{ atMs: 115 }, { atMs: 215 }],
+      'game',
+      {},
+      (issue, row) => found.push([issue, row?.id]),
+    )
+    return found
+  }
+  assert.deepEqual(run(draws), [])
+  const [prior, current] = draws
+  assert.deepEqual(
+    run([
+      prior,
+      {
+        ...current,
+        slots: [...prior.slots, ...current.slots],
+        marks: [...prior.marks.slice(0, -1), ...current.marks],
+      },
+    ]),
+    [
+      ['wrong-retained-dialogue-slots', 422],
+      ['wrong-painted-dialogue-layout', 422],
+    ],
+  )
 })

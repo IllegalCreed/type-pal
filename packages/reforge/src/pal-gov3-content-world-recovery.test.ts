@@ -6,6 +6,8 @@ import receipts from './pal-gov3-content-world-recovery-receipt.json' with { typ
 interface RecoveryRow {
   key: string
   beforePath: string
+  sourceFadeIp: number
+  sourceFirstPresentationIp: number
   recoveryBeforeIndex: number
   anchor: unknown
 }
@@ -13,6 +15,37 @@ const rows: RecoveryRow[] = []
 for (const file of receipts.receipts) for (const row of file.rows) rows.push(row)
 
 const boardingRecoveryKey = 's005/e125/legacy-001/initial'
+const revivalRecoveryKey = 's021/e396/default/initial'
+const redrawHold = { kind: 'wait', ms: 100 }
+
+// Both 027 receipts used clearDialog. It now runs under black, and a redraw
+// separates each reveal from its own page. Keep the original PAL addresses.
+function overnightRecovery(row: RecoveryRow) {
+  if (row.key !== 's026/hook/legacy-001/initial') return
+  expect(row.anchor).toEqual({ kind: 'clearDialog' })
+  const night = row.sourceFadeIp === 6811
+  expect([row.sourceFadeIp, row.sourceFirstPresentationIp]).toEqual(
+    night ? [6811, 6815] : [6821, 6839],
+  )
+  return night
+    ? {
+        outMs: 1200,
+        ambience: 'night',
+        cue: {
+          slot: 'center',
+          rows: [2484, 2485, 2486, 2487].map((id) => ({ text: `dlg.${id}` })),
+        },
+      }
+    : {
+        outMs: 600,
+        ambience: 'day',
+        cue: {
+          speaker: 'spk.刘晋元',
+          portrait: { asset: 'portrait.pal.040', side: 'right' },
+          rows: [{ text: 'dlg.2489' }],
+        },
+      }
+}
 
 // Fragment 018 gives each visible hatch step its own hold after the reveal.
 const cellarRecoveryKeys = new Set(['s001/e7/default/initial', 's001/e7/legacy-001/initial'])
@@ -26,18 +59,24 @@ const cellarCover: Extract<RuntimeCommand, { kind: 'repeat' }> = {
   ],
 }
 
+type RecoveryLocator = RecoveryRow & { pageRows?: { text: string }[] }
+
 // A second fade-out supersedes the first curtain before the eventual reveal.
-function matchesRecovery(body: RuntimeCommand[], out: number, anchor: unknown): boolean {
+function matchesRecovery(body: RuntimeCommand[], out: number, locator: RecoveryLocator): boolean {
   const next = body.findIndex((cmd, index) => index > out && cmd.kind === 'fade')
   const fade = body[next]
+  const page = body[next + 2]
   return (
     fade?.kind === 'fade' &&
     fade.dir === 'in' &&
-    JSON.stringify(body[next + 1]) === JSON.stringify(anchor)
+    JSON.stringify(body[next + 1]) === JSON.stringify(locator.anchor) &&
+    (locator.pageRows === undefined ||
+      (page?.kind === 'dialog' &&
+        JSON.stringify(page.cue.rows) === JSON.stringify(locator.pageRows)))
   )
 }
 
-function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
+function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryLocator) {
   try {
     return gov3SubBody(body, row.beforePath)
   } catch {
@@ -47,8 +86,7 @@ function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
     function visit(commands: RuntimeCommand[]) {
       for (const [index, command] of commands.entries()) {
         if (command.kind === 'fade' && command.dir === 'out') {
-          if (matchesRecovery(commands, index, row.anchor))
-            candidates.push({ body: commands, index })
+          if (matchesRecovery(commands, index, row)) candidates.push({ body: commands, index })
         }
         if (command.kind === 'branch') {
           visit(command.then)
@@ -71,7 +109,13 @@ function segment(row: (typeof rows)[number]) {
   const [scene, entity, behavior, stage] = row.key.split('/')
   if (!scene || !entity || !behavior || !stage) throw new Error('invalid receipt key')
   const cellar = cellarRecoveryKeys.has(row.key)
-  const locator = cellar ? { ...row, anchor: cellarCover } : row
+  const overnight = overnightRecovery(row)
+  const redraw = row.key === revivalRecoveryKey || overnight !== undefined
+  const locator = {
+    ...row,
+    anchor: cellar ? cellarCover : redraw ? redrawHold : row.anchor,
+    pageRows: overnight?.cue.rows,
+  }
   const point = locateRecoveryParent(gov3Body(scene, entity, behavior, stage), locator)
   // Choreography can insert commands before an old receipt's offset. A stale
   // locator must resolve to one out/in pair with the independently recorded anchor.
@@ -90,10 +134,10 @@ function segment(row: (typeof rows)[number]) {
   ).length
   let start = point.index + before
   const located = parent[start]
-  if (cellar || located?.kind !== 'fade' || located.dir !== 'out') {
+  if (cellar || redraw || located?.kind !== 'fade' || located.dir !== 'out') {
     const candidates = parent.flatMap((command, index) => {
       if (command.kind !== 'fade' || command.dir !== 'out') return []
-      return matchesRecovery(parent, index, locator.anchor) ? [index] : []
+      return matchesRecovery(parent, index, locator) ? [index] : []
     })
     expect(candidates, `unique recorded recovery anchor ${row.key}`).toHaveLength(1)
     start = candidates[0]!
@@ -104,8 +148,8 @@ function segment(row: (typeof rows)[number]) {
   const recovery = parent.findIndex(
     (command, index) => index > start && command.kind === 'fade' && command.dir === 'in',
   )
-  const end = recovery >= 0 ? recovery + 2 : row.recoveryBeforeIndex + 1
-  return { scene, commands: parent.slice(start, end), recovery, cellar }
+  const end = recovery >= 0 ? recovery + (redraw ? 3 : 2) : row.recoveryBeforeIndex + 1
+  return { scene, commands: parent.slice(start, end), recovery, cellar, overnight }
 }
 
 test('Content接收的恢复点为三十五条，Motion四条和RNG首帧依赖不计为本包通过', () =>
@@ -170,7 +214,35 @@ test.each(
     (effect) => effect.command.kind === 'fade' && effect.command.dir === 'in',
   )
   const revealed = run.effects.slice(after + 1)
-  if (source.cellar) {
+  if (row.key === revivalRecoveryKey) {
+    // L_6105–6110: set pose 16 and clear the fainting line under black. Reveal
+    // the scene for one redraw beat before the two-line waking narration.
+    expect(row.anchor).toEqual({ kind: 'clearDialog' })
+    expect(run.effects).toEqual([
+      { command: { kind: 'fade', dir: 'out', ms: 1800 }, opacity: 0 },
+      { command: { kind: 'setPartyFacing', facing: 'down', gesture: 16 }, opacity: 1 },
+      { command: row.anchor, opacity: 1 },
+      { command: { kind: 'fade', dir: 'in', ms: 600 }, opacity: 1 },
+      { command: redrawHold, opacity: 0 },
+      {
+        command: {
+          kind: 'dialog',
+          cue: { slot: 'top', rows: [{ text: 'dlg.2135' }, { text: 'dlg.2136' }] },
+        },
+        opacity: 0,
+      },
+    ])
+  } else if (source.overnight) {
+    const { outMs, ambience, cue } = source.overnight
+    expect(run.effects[0]).toEqual({ command: { kind: 'fade', dir: 'out', ms: outMs }, opacity: 0 })
+    expect(run.effects[1]).toEqual({ command: row.anchor, opacity: 1 })
+    expect(run.effects[after - 1]?.command).toEqual({ kind: 'setAmbience', ambience })
+    for (const effect of run.effects.slice(1, after + 1)) expect(effect.opacity).toBe(1)
+    expect(revealed).toEqual([
+      { command: redrawHold, opacity: 0 },
+      { command: { kind: 'dialog', cue }, opacity: 0 },
+    ])
+  } else if (source.cellar) {
     expect(revealed.map((effect) => effect.command)).toEqual(
       Array.from({ length: cellarCover.count }).flatMap(() => cellarCover.body),
     )

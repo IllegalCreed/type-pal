@@ -116,7 +116,67 @@ describe('ED-3 PAL project reference index', () => {
     // The pond timeline targets Ling’er once and retires the invisible slide controller.
     // The inn stairs now hand control to the next touch zone. This removes
     // e47's two explicit reads of e48 and e48's direct call to e46.
-    expect(diagnostics.entityAddressReferences).toHaveLength(21_517)
+    // The Suzhou outdoor scripts lose 5 addresses at the wharf and 32 in
+    // the streets/inn. The room loses 3 self/actor targets, the den adds 1.
+    // The fortune teller's return route adds five self-addresses. Sitting
+    // Ling’er up at the bedside adds the only external deletion blocker.
+    // Four market conversations add 26 self-targets across nine stages.
+    // The fortune teller's separately timed final step adds one more.
+    // City interactions add 28 local takeovers and 45 facing/frame pairs.
+    // L_7520 and L_7522 each add a facing/frame pair. L_7545 already
+    // addressed the child twice, even before its two commands shared a beat.
+    // L_36481 and L_36487 restore both actions of each repeat. The idle
+    // loop now owns two poses, and the bark loop owns three sprite commands.
+    // The street dog claims its pose and faces the party at rest before barking.
+    // L_7223/7225 now finish the ascent outside the loop. Each step
+    // targets the waiter twice, once for the offset and once for his gait.
+    expect(diagnostics.entityAddressReferences).toHaveLength(21_641)
+    const delivery = diagnostics.entityAddressReferences.filter(
+      ({ sceneId, entityId, locator, path }) =>
+        sceneId === 's025' &&
+        entityId === 'e480' &&
+        locator.kind === 'scene-entity' &&
+        locator.sceneId === sceneId &&
+        locator.entityId === entityId &&
+        path.includes('.behaviors.auto.default.'),
+    )
+    expect(delivery).toHaveLength(47)
+    for (const i of [58, 59, 61, 62])
+      expect(
+        delivery.filter(({ path }) => path.endsWith(`body[0].body[${i}].target`)),
+      ).toHaveLength(1)
+    const dog = diagnostics.entityAddressReferences.filter(
+      ({ sceneId, entityId, locator, path }) =>
+        sceneId === 's023' &&
+        entityId === 'e460' &&
+        locator.kind === 'scene-entity' &&
+        locator.sceneId === sceneId &&
+        locator.entityId === entityId &&
+        path.includes('.behaviors.auto.default.'),
+    )
+    expect(dog).toHaveLength(11)
+    expect(dog.filter(({ path }) => path.includes('.body[4].body['))).toHaveLength(2)
+    expect(dog.filter(({ path }) => path.includes('.body[11].body['))).toHaveLength(3)
+    for (const [scene, id, commands] of [
+      ['s023', 'e460', [0, 1, 2, 4]],
+      ['s024', 'e466', [0, 1]],
+      ['s024', 'e467', [0, 1]],
+    ] as const) {
+      const greeting = diagnostics.entityAddressReferences.filter(
+        ({ sceneId, entityId, locator, path }) =>
+          sceneId === scene &&
+          entityId === id &&
+          locator.kind === 'scene-entity' &&
+          locator.sceneId === sceneId &&
+          locator.entityId === id &&
+          path.includes('.behaviors.trigger.default.flow.stages[0].body['),
+      )
+      for (const index of commands)
+        expect(
+          greeting.filter(({ path }) => path.endsWith(`body[${index}].target`)),
+          id,
+        ).toHaveLength(1)
+    }
     expect(
       diagnostics.entityAddressReferences.filter(
         ({ sceneId, entityId, locator }) =>
@@ -248,7 +308,38 @@ describe('ED-3 PAL project reference index', () => {
       ['s001', 'e9'],
       ['s001', 'e8'],
     ])
-    expect(actualEntityBlockers).toHaveLength(4_739)
+    // The room entry owns both the cup and the two halves of the farewell.
+    // Deleting either actor must find its new preparation and track owners.
+    const room = 'scenes[26].hooks.onEnter.variants.legacy-001.flow.stages[0].'
+    expect(
+      edges.flatMap((edge) =>
+        edge.relation.kind === 'entity-address' &&
+        edge.target.kind === 'entity' &&
+        ['e505', 'e509'].includes(edge.target.entityId) &&
+        edge.where.startsWith(room)
+          ? [[edge.target.entityId, edge.where.slice(room.length)]]
+          : [],
+      ),
+    ).toEqual([
+      ['e505', 'entry.prepare[0].target'],
+      ['e505', 'body[1].target'],
+      ['e505', 'body[16].target'],
+      ['e509', 'body[28].target'],
+      ['e509', 'body[46].tracks[0].target'],
+      ['e509', 'body[49].tracks[0].target'],
+    ])
+    expect(
+      edges
+        .filter(
+          (edge) =>
+            edge.relation.kind === 'entity-address' &&
+            edge.target.kind === 'entity' &&
+            edge.target.entityId === 'e508' &&
+            edge.where.includes('.behaviors.trigger.default.flow.stages[0].body[7].target'),
+        )
+        .map((edge) => edge.locator),
+    ).toEqual([{ kind: 'object', object: { kind: 'entity', sceneId: 's026', entityId: 'e507' } }])
+    expect(actualEntityBlockers).toHaveLength(4_743)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -321,8 +412,22 @@ describe('ED-3 PAL project reference index', () => {
           edge.relation.kind === 'command-target' && edge.relation.use === 'scene-map-override',
       ),
     ).toHaveLength(2)
-    // The three s003 inn ambush entrances call the same battle on field 24 with team-19.
-    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(141)
+    // The three s003 inn ambush entrances use field 24. The Suzhou rescue
+    // owns the field and the four portraits of its battle opening.
+    const rescue =
+      'scenes.s021.entities.e403.behaviors.trigger.legacy-002.flow.stages.initial.body[3]'
+    expect(
+      edges.filter((edge) => edge.where === `${rescue}.fieldId`).map((edge) => edge.target),
+    ).toEqual([{ kind: 'battle-field', id: '7' }])
+    expect(
+      edges
+        .filter(
+          (edge) =>
+            edge.relation.kind === 'asset-use' && edge.where.startsWith(`${rescue}.choreography[`),
+        )
+        .map((edge) => edge.target),
+    ).toEqual(['009', '011', '001', '017'].map((n) => ({ kind: 'asset', id: `portrait.pal.${n}` })))
+    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(142)
     // The independent exit preserves the original s286/e4841 enemy, including its
     // team and world sprite. Pin the restored dependency as well as the census.
     const enemyTeamEdges = edges.filter((edge) => edge.relation.kind === 'enemy-team-use')
@@ -540,7 +645,7 @@ describe('ED-3 PAL project reference index', () => {
           edge.target.kind === 'actor' &&
           edge.target.id === 'zhao-linger' &&
           edge.where ===
-            'scenes.s023.entities.e433.behaviors.trigger.default.flow.stages.initial.body[0].cond.actorId',
+            'scenes.s023.entities.e433.behaviors.trigger.default.flow.stages.initial.body[3].cond.actorId',
       ),
     ).toMatchObject({
       source: {
@@ -555,7 +660,7 @@ describe('ED-3 PAL project reference index', () => {
         reference: {
           locator: {
             container: { kind: 'step', stepId: 'initial', section: 'body' },
-            commandPath: '0',
+            commandPath: '3',
           },
         },
       },
@@ -905,7 +1010,8 @@ describe('ED-3 PAL project reference index', () => {
 
     const assetEdges = edges.filter((edge) => edge.relation.kind === 'asset-use')
     // The shared inn ambush and retired enemy-485 dialogue account for the main asset changes.
-    expect(assetEdges).toHaveLength(5_973)
+    // Each of e536 and e540 loses three misplaced Li portraits and one dead-end reply.
+    expect(assetEdges).toHaveLength(5_969)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1071,7 +1177,23 @@ describe('ED-3 PAL project reference index', () => {
 
     // The inn ambush consolidation removes duplicate behavior selections. The s093
     // shared continuation and the direct s273 item route also retire old auto selections.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_355)
+    // After the farewell walk, e425 returns to his existing patrol.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_353)
+    expect(
+      index
+        .referencesTo({
+          kind: 'entity-behavior',
+          sceneId: 's023',
+          entityId: 'e425',
+          channel: 'auto',
+          behaviorId: 'default',
+        })
+        .filter(
+          (edge) =>
+            edge.relation.kind === 'behavior-reference' && edge.relation.use === 'select-behavior',
+        )
+        .map((edge) => edge.where),
+    ).toEqual(['scenes.s023.entities.e425.behaviors.auto.legacy-001.flow.stages.initial.body[8]'])
     expect(
       index.referencesTo({
         kind: 'entity-behavior',
@@ -1300,8 +1422,8 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_502)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_491)
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_501)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_488)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

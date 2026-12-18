@@ -1,3 +1,5 @@
+import { cityRoutes } from './side-stories/city-routes.mjs'
+
 // New story slices register here without changing the archived entry-point fingerprints.
 export const storyComparators = new Map([
   [
@@ -77,6 +79,34 @@ export const storyComparators = new Map([
       return compareSuzhouArrival(game, reforge)
     },
   ],
+  [
+    '025',
+    async (game, reforge) => {
+      const { compareSuzhouEncounter } = await import('./suzhou-encounter-compare.mjs')
+      return compareSuzhouEncounter(game, reforge)
+    },
+  ],
+  [
+    '026',
+    async (game, reforge) => {
+      const { compareSuzhouRescue } = await import('./suzhou-rescue-compare.mjs')
+      return compareSuzhouRescue(game, reforge)
+    },
+  ],
+  [
+    '027',
+    async (game, reforge) => {
+      const { compareSuzhouJinyuan } = await import('./suzhou-jinyuan-compare.mjs')
+      return compareSuzhouJinyuan(game, reforge)
+    },
+  ],
+  [
+    '028',
+    async (game, reforge) => {
+      const { compareSuzhouArena } = await import('./suzhou-arena-compare.mjs')
+      return compareSuzhouArena(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',
@@ -90,6 +120,9 @@ export const storyComparators = new Map([
     '017-carpenter',
     '024-pharmacy',
     '024-farewell',
+    '027-market',
+    '027-errand',
+    ...Object.keys(cityRoutes),
   ].map((fragment) => [
     fragment,
     async (game, reforge) => {

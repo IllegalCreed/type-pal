@@ -166,7 +166,7 @@ describe('商店买入和出售绘制', () => {
       host.glyphs,
       120,
       undefined,
-      { noDesc: true },
+      { noDesc: true, selling: true },
     )
     expect(calls.scroll.mock.calls.map((args) => args.slice(1))).toEqual([
       [host.assets.scroll, 100, 150, 5],

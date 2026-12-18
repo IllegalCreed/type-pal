@@ -151,7 +151,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街市日常：唱马儿快跑的孩子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -159,7 +159,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街跑动并变换方向",
                   "body": [
                     {
                       "kind": "loop",
@@ -181,236 +181,160 @@
                           "count": 2,
                           "body": [
                             {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 140
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
+                              "kind": "repeat",
+                              "count": 4,
+                              "body": [
+                                {
+                                  "kind": "stepEntity",
+                                  "target": {
+                                    "scene": "s022",
+                                    "entity": "e408"
+                                  },
+                                  "dir": "right"
+                                }
+                              ]
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             }
                           ]
-                        },
-                        {
-                          "dir": "right",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e408"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 180
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 140
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 81
-                          },
-                          "then": []
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "left",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "left",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e408"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         },
                         {
                           "kind": "repeat",
                           "count": 4,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s022",
                                 "entity": "e408"
-                              }
-                            },
+                              },
+                              "dir": "right"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "target": {
+                                "scene": "s022",
+                                "entity": "e408"
+                              },
+                              "dir": "down"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "target": {
+                                "scene": "s022",
+                                "entity": "e408"
+                              },
+                              "dir": "down"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "while",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 81
+                          },
+                          "body": [
                             {
                               "kind": "wait",
                               "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "target": {
+                                "scene": "s022",
+                                "entity": "e408"
+                              },
+                              "dir": "left"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "target": {
+                                "scene": "s022",
+                                "entity": "e408"
+                              },
+                              "dir": "left"
                             }
                           ]
                         },
                         {
                           "kind": "repeat",
-                          "count": 3,
+                          "count": 4,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s022",
                                 "entity": "e408"
-                              }
-                            },
+                              },
+                              "dir": "down"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "while",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 81
+                          },
+                          "body": [
                             {
                               "kind": "wait",
                               "ms": 100
                             }
                           ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e408"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 81
-                          },
-                          "then": []
                         },
                         {
                           "kind": "wait",
@@ -421,114 +345,60 @@
                           "count": 2,
                           "body": [
                             {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
+                              "kind": "repeat",
+                              "count": 4,
+                              "body": [
+                                {
+                                  "kind": "stepEntity",
+                                  "target": {
+                                    "scene": "s022",
+                                    "entity": "e408"
+                                  },
+                                  "dir": "up"
+                                }
+                              ]
                             },
                             {
                               "kind": "wait",
                               "ms": 100
-                            },
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s022",
-                                "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 140
                             }
                           ]
                         },
                         {
                           "kind": "repeat",
-                          "count": 3,
+                          "count": 4,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s022",
                                 "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
+                              },
+                              "dir": "up"
                             }
                           ]
                         },
                         {
-                          "dir": "up",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e408"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 180
+                          "ms": 200
                         },
                         {
                           "kind": "repeat",
-                          "count": 3,
+                          "count": 4,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s022",
                                 "entity": "e408"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
+                              },
+                              "dir": "left"
                             }
                           ]
                         },
                         {
-                          "dir": "left",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e408"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
                     }
@@ -538,7 +408,8 @@
             }
           }
         }
-      }
+      },
+      "label": "唱马儿快跑的孩子"
     },
     {
       "id": "e409",
@@ -596,7 +467,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街市日常：想找哥哥的孩子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -604,7 +475,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地在上方与左方间转头",
                   "body": [
                     {
                       "kind": "loop",
@@ -612,79 +483,91 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 96
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "up",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s022",
                             "entity": "e409"
-                          }
+                          },
+                          "facing": "up"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s022",
+                            "entity": "e409"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e409"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 93
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "left",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s022",
                             "entity": "e409"
-                          }
+                          },
+                          "facing": "left"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s022",
+                            "entity": "e409"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s022",
-                            "entity": "e409"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
                     }
@@ -694,7 +577,8 @@
             }
           }
         }
-      }
+      },
+      "label": "想和哥哥玩的孩子"
     },
     {
       "id": "e410",
@@ -721,7 +605,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻女：打听小玉的下落",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -730,6 +614,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -740,12 +646,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.员外"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -767,6 +678,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -817,6 +732,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -839,6 +758,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -907,6 +830,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -931,11 +858,34 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "询问缘由，听员外讲女儿失踪"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s022",
+                        "entity": "e410"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -946,11 +896,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.员外"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "员外仍在思念小玉"
                 }
               ]
             }
@@ -958,7 +910,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街市日常：小玉的父亲踱步",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -966,7 +918,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在街道间来回走动",
                   "body": [
                     {
                       "kind": "loop",
@@ -987,7 +939,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 520
+                          "ms": 900
                         },
                         {
                           "kind": "moveEntity",
@@ -1167,7 +1119,8 @@
             }
           }
         }
-      }
+      },
+      "label": "小玉的父亲"
     },
     {
       "id": "e411",
@@ -1248,7 +1201,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街市日常：女子闲逛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1256,7 +1209,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "走到城门附近停步折返",
                   "body": [
                     {
                       "kind": "loop",
@@ -1277,7 +1230,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 360
+                          "ms": 500
                         },
                         {
                           "kind": "moveEntity",
@@ -1505,7 +1458,8 @@
             }
           }
         }
-      }
+      },
+      "label": "街上自夸的女子"
     },
     {
       "id": "e412",
@@ -1633,7 +1587,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过街市：前往客栈街区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1644,15 +1598,25 @@
                   "body": [
                     {
                       "kind": "loadScene",
-                      "scene": "s023"
+                      "scene": "s023",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-5624"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "沿街走到客栈所在街区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "通往苏州客栈街区的路口"
     },
     {
       "id": "e415",
@@ -1975,7 +1939,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "吞剑围观：担心腹痛的观众",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1983,7 +1947,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝左观看表演",
                   "body": [
                     {
                       "kind": "loop",
@@ -2021,7 +1985,8 @@
             }
           }
         }
-      }
+      },
+      "label": "吞剑观众（担心腹痛）"
     },
     {
       "id": "e419",
@@ -2100,7 +2065,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "吞剑围观：半信半疑的观众",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2108,7 +2073,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "向左看吞剑",
                   "body": [
                     {
                       "kind": "loop",
@@ -2146,7 +2111,8 @@
             }
           }
         }
-      }
+      },
+      "label": "吞剑观众（半信半疑）"
     },
     {
       "id": "e420",
@@ -2205,7 +2171,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头围观：看惯把戏的观众",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2213,7 +2179,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2251,7 +2217,8 @@
             }
           }
         }
-      }
+      },
+      "label": "围观者（看惯把戏）"
     },
     {
       "id": "e421",
@@ -2313,7 +2280,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头围观：关心收入的观众",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2321,7 +2288,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上站定看表演",
                   "body": [
                     {
                       "kind": "loop",
@@ -2359,7 +2326,8 @@
             }
           }
         }
-      }
+      },
+      "label": "围观者（打听收入）"
     },
     {
       "id": "e422",
@@ -2417,7 +2385,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头围观：惊叹叫好的观众",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2425,7 +2393,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝下站定看表演",
                   "body": [
                     {
                       "kind": "loop",
@@ -2463,7 +2431,8 @@
             }
           }
         }
-      }
+      },
+      "label": "围观者（惊叹叫好）"
     }
   ],
   "entries": {
@@ -2497,7 +2466,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入苏州城：街市配乐",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2510,7 +2479,8 @@
                     "asset": "music.pal.050",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "播放苏州城街市乐曲"
               }
             ]
           }

@@ -14,11 +14,22 @@ export function sideStoryUiDraws() {
             'globalThis.__sideStoryUi?.choice(gs.eventCursor.ip, gs.eventCursor.confirmYes ?? false)',
           ],
         ]
+      } else if (id.endsWith('/packages/game/src/present/menu/draw-menu.ts')) {
+        anchors = [
+          [
+            '      const sell = entry.state as SellMenuState',
+            "globalThis.__sideStoryUi?.shop('sell',sell.grid.inventory.map(({ itemId }) => String(itemId)),sell.grid.cursor,sell.phase,sell.confirmYes)",
+          ],
+        ]
       } else if (id.endsWith('/packages/game/src/present/menu/draw-shop.ts')) {
         anchors = [
           [
+            "      { x: SELL_PRICE_BOX.x + 48, y: SELL_PRICE_BOX.y + 15 },\n      'yellow',\n      'right',\n      uiSpriteFrames,\n    )",
+            'globalThis.__sideStoryUi?.price(String(item.id), Math.floor(item.price/2))',
+          ],
+          [
             'export function drawShopMenu(input: DrawShopInput): void {',
-            'globalThis.__sideStoryUi?.shop(input.state.mode, input.state.list.items.map(({ id }) => String(id)))',
+            'globalThis.__sideStoryUi?.shop(input.state.mode, input.state.list.items.map(({ id }) => String(id)),input.state.list.cursor,input.state.phase,input.state.confirmYes)',
           ],
           [
             "      { x: ITEM_PRICE_X, y: ITEM_PRICE_Y_BASE + i * ITEM_NAME.lineH },\n      'yellow',\n      'right',\n      uiSpriteFrames,\n    )",
@@ -27,6 +38,10 @@ export function sideStoryUiDraws() {
         ]
       } else if (id.endsWith('/packages/reforge/src/menu/shop-box.ts')) {
         anchors = [
+          [
+            '      drawNumber(ctx, sel.sellPrice, SELL_PRICE_BOX.x + 48 + 30, SELL_PRICE_BOX.y + 15, assets.nums)',
+            'globalThis.__sideStoryUi?.price(sel.id, sel.sellPrice)',
+          ],
           [
             '      drawNumber(ctx, it.buyPrice, PRICE_RIGHT_X, PRICE_Y0 + i * LINE_H, assets.nums)',
             'globalThis.__sideStoryUi?.price(id, it.buyPrice)',
@@ -44,7 +59,7 @@ export function sideStoryUiDraws() {
           ],
           [
             '      if (shop) {\n        ctx.save()',
-            'globalThis.__sideStoryUi?.shop(shop.ui.mode, shop.ui.list)',
+            'globalThis.__sideStoryUi?.shop(shop.ui.mode,shop.ui.list,shop.ui.cursor,shop.ui.phase,shop.ui.confirmYes)',
           ],
         ]
       } else return null
@@ -65,11 +80,22 @@ export function observeSideStoryUi() {
       const id = choice.owner === owner ? choice.id : choice.id + 1
       choice = { id, owner, selectedYes, atMs: performance.now() }
     },
-    shop(mode, products) {
-      shop = { mode, products: [...products], prices: [], atMs: performance.now() }
+    shop(mode, products, cursor, phase, confirmYes) {
+      shop = {
+        mode,
+        cursor,
+        phase,
+        confirmYes,
+        products: [...products],
+        prices: [],
+        atMs: performance.now(),
+      }
     },
     price(id, price) {
       shop?.prices.push([String(id), price])
+    },
+    finishChoice() {
+      choice = { id: choice.id }
     },
     readChoice: () => choice,
     readShop: () => shop,

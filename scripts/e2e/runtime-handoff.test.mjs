@@ -128,6 +128,90 @@ test('a partial automatic wait must spend exactly its own committed step carry o
   )
 })
 
+test('an automatic pose can spend only the preceding timer overrun on the same frame', () => {
+  const owner = {
+    engine: 'reforge',
+    scene: 's023',
+    sceneVisit: 2,
+    runId: 17,
+    activityId: 12,
+    runnerId: 21,
+    entity: 'e460',
+  }
+  const wait = (id, now, durationMs, poseElapsedMs) => {
+    const elapsed = poseElapsedMs ?? 0
+    const timer = {
+      ...owner,
+      tick: id === 1 ? 1 : 3,
+      clock: { frameId: id === 1 ? 1 : 14, now },
+      waitId: id,
+      occurrence: {
+        id,
+        timing: 'auto',
+        self: { scene: owner.scene, entity: owner.entity },
+        command: { kind: 'leaf', command: { kind: 'wait', ms: durationMs } },
+      },
+    }
+    return [
+      {
+        ...timer,
+        phase: 'wait-start',
+        order: id * 10,
+        ms: durationMs - elapsed,
+        now,
+        deadline: now + durationMs - elapsed,
+      },
+      {
+        ...timer,
+        phase: 'runtime-wait-consumed',
+        order: id * 10 + 1,
+        kind: 'command',
+        durationMs,
+        remainingMs: durationMs - elapsed,
+        origin: null,
+        resumed: null,
+        ...(elapsed ? { poseElapsedMs } : {}),
+      },
+    ]
+  }
+  const first = wait(1, 1000, 200)
+  const frame = { ...owner, clock: { frameId: 14, now: 1216 }, tick: 3 }
+  const second = wait(2, 1216, 100, 16)
+  const causes = [
+    ...first,
+    { ...frame, order: 15, phase: 'cadence', stepMs: 100 },
+    { ...frame, order: 16, phase: 'wait-end', reason: 'deadline', waitId: 1, now: 1216 },
+    {
+      ...frame,
+      order: 17,
+      phase: 'command',
+      occurrence: {
+        id: 3,
+        timing: 'auto',
+        command: {
+          kind: 'leaf',
+          command: {
+            kind: 'setEntityFrame',
+            target: { scene: owner.scene, entity: owner.entity },
+            frame: 1,
+          },
+        },
+      },
+    },
+    ...second,
+  ]
+  const check = (index, edit) =>
+    verifyRuntimeHandoffs({ causes: causes.map((e, i) => (i === index ? { ...e, ...edit } : e)) })
+  assert.deepEqual(check().consumed, [first[1], second[1]])
+  assert.throws(() => check(3, { reason: 'abort' }), /same-frame deadline/)
+  assert.throws(
+    () => check(4, { occurrence: { command: { command: { kind: 'giveMoney', delta: 7 } } } }),
+    /same-frame deadline/,
+  )
+  assert.throws(() => check(6, { activityId: 13 }), /same-frame deadline/)
+  assert.throws(() => check(6, { poseElapsedMs: 15 }), /pose carry differs/)
+})
+
 test('actual capture/project/automatic-wait callers preserve exact timer provenance across a scene cache and save load', async (t) => {
   const digest = 'a'.repeat(64)
   const {

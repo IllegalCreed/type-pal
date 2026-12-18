@@ -189,7 +189,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看木箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -208,7 +208,8 @@
                             "text": "dlg.2553"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -217,7 +218,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "拾取一颗八仙石"
                 },
                 {
                   "id": "legacy-002",
@@ -232,17 +234,20 @@
                             "text": "dlg.2554"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次查看，木箱已空"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "客房里的木箱"
     },
     {
       "id": "e516",
@@ -596,7 +601,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打扰铁面煞星练功",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -625,7 +630,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "警告来人当心被气功震伤"
                 }
               ]
             }
@@ -633,7 +639,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "铁面煞星练功踱步",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -641,7 +647,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿客房往返，停步转身",
                   "body": [
                     {
                       "kind": "loop",
@@ -761,7 +767,8 @@
             }
           }
         }
-      }
+      },
+      "label": "铁面煞星"
     },
     {
       "id": "e522",

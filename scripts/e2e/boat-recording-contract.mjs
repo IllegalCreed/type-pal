@@ -17,6 +17,7 @@ import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertMealDialogue } from './meal-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
+import { assertDialogueCursors } from './rendered-dialogue-comparison.mjs'
 
 export function assertBoatPresentation(presentation, engine, terminal) {
   assert.equal(presentation.engine, engine, 'boat presentation belongs to the wrong engine')
@@ -28,6 +29,7 @@ export function assertBoatPresentation(presentation, engine, terminal) {
     'boat presentation pixel shape differs',
   )
   const { frames, worlds, pixels } = presentation
+  assertDialogueCursors(presentation)
   assert(frames.length > 0, 'boat composite recording is empty')
   const blackPixels = pixels.map((sample) => {
     const luma = Buffer.from(sample, 'base64')

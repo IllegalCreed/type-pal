@@ -36,7 +36,14 @@ export function installRenderedDialogueObservation() {
             ids: slot.pageTextIds,
             lines: slot.visibleText.split('\n'),
           }))
-    const renderId = globalThis.__bossForeground?.dialoguePainted(scene, slots)
+    // Capture input ownership independently of the icon blit. A kept Game box
+    // can still have a waiting phase after the key has been consumed.
+    const wait = game
+      ? ['waiting-page-key', 'waiting-end-key'].includes(value.dialogBox?.phase)
+        ? value.dialogBox.style
+        : null
+      : (value.find((slot) => slot.active && slot.phase === 'waiting-input')?.slot ?? null)
+    const renderId = globalThis.__bossForeground?.dialoguePainted(scene, slots, wait)
     const state = { scene, slots }
     const signature = JSON.stringify(state)
     if (signature === previous) return

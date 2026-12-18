@@ -86,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近赌坊冲突：出手救刘晋元",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -99,8 +99,55 @@
                       "kind": "stopMusic"
                     },
                     {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s028",
+                        "entity": "e524"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s028",
+                        "entity": "e524"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s028",
+                        "entity": "e524"
+                      }
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 500
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 1,
+                      "target": {
+                        "scene": "s028",
+                        "entity": "e524"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s028",
+                        "entity": "e524"
+                      }
                     },
                     {
                       "cue": {
@@ -117,12 +164,17 @@
                           {
                             "text": "dlg.2466"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -137,6 +189,9 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "boss": true,
@@ -253,25 +308,6 @@
                       "state": 0
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s028",
-                        "entity": "e524"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "disabled"
-                      }
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s028",
-                        "entity": "e524"
-                      }
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -330,7 +366,8 @@
                       "asset": "music.pal.071",
                       "kind": "playMusic"
                     }
-                  ]
+                  ],
+                  "label": "喝止恶徒，获胜后与书生到客栈房间"
                 }
               ]
             }
@@ -338,7 +375,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "赌坊冲突：恶徒围殴书生",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -346,51 +383,27 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "恶徒对倒地的刘晋元拳打脚踢",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s028",
-                            "entity": "e524"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 0,
+                          "target": {
+                            "scene": "s028",
+                            "entity": "e524"
+                          }
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 300
+                        },
+                        {
                           "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s028",
-                            "entity": "e524"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 280
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s028",
-                            "entity": "e524"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 1,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s028",
                             "entity": "e524"
@@ -398,7 +411,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 180
+                          "ms": 300
                         }
                       ]
                     }
@@ -408,7 +421,8 @@
             }
           }
         }
-      }
+      },
+      "label": "刘晋元与围殴他的恶徒"
     },
     {
       "id": "e525",
@@ -472,7 +486,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "赌坊迎客：赌场老板守候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -480,7 +494,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝下站在赌坊内",
                   "body": [
                     {
                       "kind": "loop",
@@ -518,7 +532,8 @@
             }
           }
         }
-      }
+      },
+      "label": "赌场老板"
     },
     {
       "id": "e526",

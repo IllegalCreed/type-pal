@@ -136,6 +136,33 @@ test('foreground nudges keep the motion phase across a late frame but do not sho
   unchanged()
 })
 
+test('a late pose preserves its next beat without shortening the hold after a separate effect', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic(target.entity, [
+      { kind: 'wait', ms: 100 },
+      { kind: 'setEntityFrame', target, frame: 1 },
+      { kind: 'wait', ms: 200 },
+      { kind: 'giveMoney', delta: 7 },
+      { kind: 'wait', ms: 100 },
+      { kind: 'giveMoney', delta: 9 },
+    ]),
+  ]
+  const { h, unchanged } = await boot(first)
+  await h.frame(83)
+  await h.frame(34) // First draw after the 100 ms boundary, 17 ms late.
+  await h.frame(100)
+  await h.frame(82)
+  expect(state().world.money).toBe(50)
+  await h.frame(16) // 315 ms crosses the second deadline, but not 317 ms.
+  expect(state().world.money).toBe(57)
+  await h.frame(99)
+  expect(state().world.money).toBe(57)
+  await h.frame(1)
+  expect(state().world.money).toBe(66)
+  unchanged()
+})
+
 test('a one-beat wait after an automatic step resumes on the next world tick under uneven frames', async () => {
   const first = shellScene('a')
   first.entities = [

@@ -8,7 +8,13 @@ import { buildFadeOut } from '../core/palette-fade.js'
 import { createSeedableRng } from '../core/rng.js'
 import { sceneContext, sceneMap } from './__tests__/scene-render-fixtures.js'
 import { type BattleAssets, BattlePresent } from './battle/present-battle.js'
-import { FRAMES_PER_CHAR, startDialogLine, tickDialog } from './dialog-box.js'
+import {
+  FRAMES_PER_CHAR,
+  setWaitingEndKey,
+  setWaitingPageKey,
+  startDialogLine,
+  tickDialog,
+} from './dialog-box.js'
 import type { SpriteImage } from './draw-sprite.js'
 import { createFramebuffer } from './framebuffer.js'
 import { type PresentContext, presentBattleFrame, presentFrame } from './present.js'
@@ -85,7 +91,7 @@ describe('Frame ownership', () => {
       expect(hasTextPx).toBe(true)
     })
 
-    it('dialogBoxKept + dialogBox → 上下两侧对话同屏绘制', () => {
+    it('上下两侧对话同屏绘制，只有当前等键的正文显示光标', () => {
       const fb = createFramebuffer()
       const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
       gs.dialogBoxKept = startDialogLine('A', { style: 'bottom', fontColor: 200 })
@@ -94,7 +100,10 @@ describe('Frame ownership', () => {
         tickDialog(gs.dialogBoxKept)
         tickDialog(gs.dialogBox)
       }
+      setWaitingPageKey(gs.dialogBoxKept)
+      const icon = { ...holdSprite(), indices: Uint8Array.of(250) }
       const ctx: PresentContext = {
+        dialogAssets: { iconFrames: new Map([[0, icon]]) },
         tilemap: sceneMap(3, 3),
         tileImages: { get: () => undefined },
         partyFrames: [
@@ -113,6 +122,11 @@ describe('Frame ownership', () => {
 
       presentFrame(fb, gs, ctx)
 
+      // The previous line remains visible after confirmation, even before the next wait.
+      expect(fb.indices.includes(250)).toBe(false)
+      setWaitingEndKey(gs.dialogBox)
+      presentFrame(fb, gs, ctx)
+
       // The two lines must stay on their configured sides, not merely both appear somewhere.
       const top = fb.indices.subarray(0, fb.width * 100)
       const bottom = fb.indices.subarray(fb.width * 100)
@@ -120,6 +134,8 @@ describe('Frame ownership', () => {
       expect(top.includes(200)).toBe(false)
       expect(bottom.includes(200)).toBe(true)
       expect(bottom.includes(201)).toBe(false)
+      expect(top.filter((index) => index === 250)).toHaveLength(1)
+      expect(bottom.includes(250)).toBe(false)
     })
 
     it('deathHoldActive=true → 保持上一帧(不 fb.clear、不重绘世界):预写哨兵像素存活', () => {

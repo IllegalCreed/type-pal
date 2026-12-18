@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "苏州城外：从城门入城",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,13 +55,15 @@
                         "evidenceId": "pal-load-scene-6191"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从城外切换到城内落点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "苏州城门（入城）"
     },
     {
       "id": "e395",
@@ -88,7 +90,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "苏州城外初遇：逍遥上前制止",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -133,7 +135,8 @@
                         "entity": "e397"
                       }
                     }
-                  ]
+                  ],
+                  "label": "逍遥回头，林月如停鞭"
                 }
               ]
             }
@@ -141,7 +144,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "逍遥走近前：林月如鞭打二人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -149,7 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "挥鞭与受鞭动作循环",
                   "body": [
                     {
                       "kind": "loop",
@@ -287,7 +290,8 @@
             }
           }
         }
-      }
+      },
+      "label": "林月如（挥鞭）"
     },
     {
       "id": "e396",
@@ -313,7 +317,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树下脱险后：逍遥中剑与灵儿施救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -324,6 +328,10 @@
                   "body": [
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "facing": "down",
@@ -343,6 +351,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "asset": "sound.pal.043",
@@ -390,6 +402,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -409,6 +425,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 0,
                       "target": {
@@ -423,6 +443,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -447,6 +471,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -465,6 +493,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
                       "ms": 400
                     },
@@ -475,6 +506,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -569,6 +604,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.014",
                       "kind": "playSound"
                     },
@@ -592,20 +631,71 @@
                       "kind": "clearDialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s021",
-                        "entity": "e397"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "wait",
-                      "ms": 1600
+                      "ms": 100
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "林月如丢剑后跑离树下",
+                      "tracks": [
+                        {
+                          "id": "yueru",
+                          "label": "林月如",
+                          "target": {
+                            "scene": "s021",
+                            "entity": "e397"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 3,
+                                  "dy": -1
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 5,
+                                  "dy": -3
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 200,
+                              "repeat": {
+                                "count": 14,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "kind": "setEntityState",
@@ -651,6 +741,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.093",
                       "kind": "playSound"
                     },
@@ -670,6 +764,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
                       "ms": 600
                     },
@@ -685,11 +782,13 @@
                         ],
                         "slot": "top",
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.赵灵儿"
+                          "kind": "narration"
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -704,6 +803,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -712,11 +815,13 @@
                         ],
                         "slot": "top",
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.赵灵儿"
+                          "kind": "narration"
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -1000,12 +1105,16 @@
                       "kind": "setPartyFacing"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "fade",
                       "dir": "in",
                       "ms": 600
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1026,6 +1135,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1071,6 +1184,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1093,6 +1210,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1151,6 +1272,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1202,6 +1327,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1257,6 +1386,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1284,6 +1417,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1315,6 +1452,9 @@
                       "kind": "setPartyFacing"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
                       "ms": 600
                     },
@@ -1341,6 +1481,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "actor": "li-xiaoyao",
                       "kind": "setActorSprite",
                       "sprite": "li-xiaoyao"
@@ -1365,13 +1509,15 @@
                       "delta": 9999,
                       "kind": "increaseHpMp"
                     }
-                  ]
+                  ],
+                  "label": "林月如刺伤逍遥，灵儿施还魂咒后二人醒来"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林月如（脱困拔剑）"
     },
     {
       "id": "e397",
@@ -1398,7 +1544,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "苏州城外初遇：林月如迎战",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1440,6 +1586,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1497,6 +1647,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1520,6 +1674,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1562,6 +1720,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1587,6 +1749,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1635,6 +1801,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1676,6 +1846,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "facing": "up",
@@ -1720,6 +1894,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "repeat",
                       "count": 4,
                       "body": [
@@ -1754,7 +1931,8 @@
                       }
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1780,6 +1958,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "repeat",
@@ -1953,6 +2135,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1973,6 +2159,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2000,6 +2190,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2030,6 +2224,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -2057,6 +2255,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2082,11 +2284,16 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "right",
                       "kind": "setPartyFacing"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2119,6 +2326,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -2137,6 +2348,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -2153,7 +2368,8 @@
                       }
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "facing": "up",
@@ -2172,7 +2388,8 @@
                       }
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2190,12 +2407,16 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "right",
                       "kind": "setPartyFacing",
                       "member": 1
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "sceneTimeline",
@@ -2349,6 +2570,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2371,11 +2596,16 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "kind": "setPartyFacing"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2402,12 +2632,17 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "up",
                       "kind": "setPartyFacing",
                       "member": 1
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2460,100 +2695,15 @@
                         "entity": "e404"
                       }
                     }
-                  ]
-                }
-              ]
-            }
-          }
-        },
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "routine",
-              "stages": [
-                {
-                  "id": "routine",
-                  "label": "自动动作编排",
-                  "body": [
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s021",
-                        "entity": "e397"
-                      },
-                      "dx": 3,
-                      "dy": -1
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s021",
-                        "entity": "e397"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s021",
-                        "entity": "e397"
-                      },
-                      "dx": 5,
-                      "dy": -3
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s021",
-                        "entity": "e397"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s021",
-                            "entity": "e397"
-                          },
-                          "dx": 8,
-                          "dy": -4
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s021",
-                            "entity": "e397"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "continueLoop"
-                        }
-                      ]
-                    }
-                  ]
+                  ],
+                  "label": "交涉与比试，战胜后放走长贵和银花"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林月如（应战）"
     },
     {
       "id": "e398",
@@ -2579,7 +2729,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "拾起林月如遗落的越女剑",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2598,7 +2748,8 @@
                             "text": "dlg.2172"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2614,13 +2765,15 @@
                         "entity": "e398"
                       }
                     }
-                  ]
+                  ],
+                  "label": "收下宝剑，地上的剑消失"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林月如遗落的剑"
     },
     {
       "id": "e399",
@@ -2631,7 +2784,8 @@
       },
       "sprite": "zhao-linger",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "赵灵儿（救人后留在树下）"
     },
     {
       "id": "e400",
@@ -2642,7 +2796,8 @@
       },
       "sprite": "sprite-195",
       "collide": true,
-      "zBias": 1
+      "zBias": 1,
+      "label": "长贵与银花（被绑）"
     },
     {
       "id": "e401",
@@ -2720,7 +2875,8 @@
             }
           }
         }
-      }
+      },
+      "label": "长贵（获救）"
     },
     {
       "id": "e402",
@@ -2798,7 +2954,8 @@
             }
           }
         }
-      }
+      },
+      "label": "银花（获救）"
     },
     {
       "id": "e403",
@@ -2853,7 +3010,7 @@
             }
           },
           "legacy-001": {
-            "label": "回头询问月如求救",
+            "label": "首次折返：询问呼救缘由",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2887,6 +3044,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2912,6 +3073,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2934,6 +3099,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2988,12 +3157,12 @@
                       }
                     }
                   ],
-                  "label": "回头询问月如求救",
+                  "label": "林月如逞强，逍遥赌气离开",
                   "next": "after-argument"
                 },
                 {
                   "id": "after-argument",
-                  "label": "争执后的复读",
+                  "label": "复问时林月如冷哼",
                   "body": [
                     {
                       "kind": "dialog",
@@ -3015,7 +3184,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "再次折返：救下林月如",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -3033,7 +3202,8 @@
                           {
                             "text": "dlg.2103"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -3044,6 +3214,9 @@
                         "scene": "s021",
                         "entity": "e404"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "boss": true,
@@ -3090,7 +3263,97 @@
                           "kind": "loadLastSave"
                         }
                       ],
-                      "enemyTeamId": "team-22"
+                      "enemyTeamId": "team-22",
+                      "fieldId": 7,
+                      "choreography": [
+                        {
+                          "at": "battleStart",
+                          "once": true,
+                          "body": [
+                            {
+                              "kind": "dialog",
+                              "cue": {
+                                "identity": {
+                                  "kind": "unbound",
+                                  "portrait": {
+                                    "asset": "portrait.pal.009",
+                                    "side": "right"
+                                  }
+                                },
+                                "rows": [
+                                  {
+                                    "text": "dlg.13139"
+                                  },
+                                  {
+                                    "text": "dlg.13140"
+                                  }
+                                ],
+                                "slot": "bottom"
+                              }
+                            },
+                            {
+                              "kind": "dialog",
+                              "cue": {
+                                "identity": {
+                                  "kind": "unbound",
+                                  "portrait": {
+                                    "asset": "portrait.pal.011",
+                                    "side": "left"
+                                  }
+                                },
+                                "rows": [
+                                  {
+                                    "text": "dlg.13141"
+                                  },
+                                  {
+                                    "text": "dlg.13142"
+                                  }
+                                ],
+                                "slot": "top"
+                              }
+                            },
+                            {
+                              "kind": "clearDialog"
+                            },
+                            {
+                              "kind": "dialog",
+                              "cue": {
+                                "identity": {
+                                  "kind": "unbound",
+                                  "portrait": {
+                                    "asset": "portrait.pal.001",
+                                    "side": "right"
+                                  }
+                                },
+                                "rows": [
+                                  {
+                                    "text": "dlg.13143"
+                                  }
+                                ],
+                                "slot": "bottom"
+                              }
+                            },
+                            {
+                              "kind": "dialog",
+                              "cue": {
+                                "identity": {
+                                  "kind": "unbound",
+                                  "portrait": {
+                                    "asset": "portrait.pal.017",
+                                    "side": "left"
+                                  }
+                                },
+                                "rows": [
+                                  {
+                                    "text": "dlg.13144"
+                                  }
+                                ],
+                                "slot": "top"
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "kind": "setParty",
@@ -3135,6 +3398,14 @@
                       }
                     },
                     {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s021",
+                        "entity": "e396"
+                      },
+                      "frame": 6
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 1,
                       "target": {
@@ -3144,6 +3415,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3168,6 +3443,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3195,8 +3474,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "repeat",
@@ -3209,7 +3491,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -3233,6 +3515,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -3250,7 +3536,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "上前喝止，战胜歹徒后逍遥致歉"
                 }
               ]
             }
@@ -3283,7 +3570,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "初次离开树下：远处传来呼救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3315,11 +3602,16 @@
                             "text": "dlg.2075"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3339,12 +3631,20 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "right",
                       "member": 1
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3364,12 +3664,20 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "up",
                       "member": 1
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3401,11 +3709,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3430,6 +3746,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3475,11 +3795,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3491,7 +3819,8 @@
                       "count": 4,
                       "body": [
                         {
-                          "kind": "clearDialog"
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "nudgeParty",
@@ -3502,9 +3831,14 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "灵儿辨出喊声，劝逍遥回头查看"
                 },
                 {
                   "id": "after-checkpoint",
@@ -3553,11 +3887,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3569,7 +3911,8 @@
                       "count": 4,
                       "body": [
                         {
-                          "kind": "clearDialog"
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "nudgeParty",
@@ -3580,14 +3923,19 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     }
-                  ]
+                  ],
+                  "label": "再次走近城门时灵儿仍劝逍遥回头"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "再次离开树下：林月如再度呼救",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3649,11 +3997,16 @@
                             "text": "dlg.2088"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3676,12 +4029,20 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "right",
                       "member": 1
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3690,7 +4051,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3701,12 +4062,20 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "up",
                       "member": 1
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3735,11 +4104,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3764,6 +4141,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -3815,11 +4196,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3831,7 +4220,8 @@
                       "count": 4,
                       "body": [
                         {
-                          "kind": "clearDialog"
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "nudgeParty",
@@ -3842,9 +4232,14 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "灵儿担心出事，二人决定返回救人"
                 },
                 {
                   "id": "after-checkpoint",
@@ -3899,11 +4294,19 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -3915,7 +4318,8 @@
                       "count": 4,
                       "body": [
                         {
-                          "kind": "clearDialog"
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "nudgeParty",
@@ -3926,14 +4330,20 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     }
-                  ]
+                  ],
+                  "label": "再次走近城门时灵儿坚持回去放人"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林月如呼救触发区"
     },
     {
       "id": "e405",
@@ -3954,7 +4364,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "苏州靠岸：渡船停泊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3962,7 +4372,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "船身随水轻晃",
                   "body": [
                     {
                       "kind": "wait",
@@ -4002,7 +4412,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "苏州送客后：渡船离岸",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -4010,7 +4420,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "船随方老板驶离码头",
                   "body": [
                     {
                       "kind": "repeat",
@@ -4064,7 +4474,8 @@
             }
           }
         }
-      }
+      },
+      "label": "方老板的船"
     },
     {
       "id": "e406",
@@ -4088,7 +4499,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "苏州送客后：方老板返航",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4096,7 +4507,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "转身开船，驶离后退场",
                   "body": [
                     {
                       "kind": "wait",
@@ -4210,7 +4621,8 @@
             }
           }
         }
-      }
+      },
+      "label": "方老板（苏州码头）"
     }
   ],
   "battleMusic": "music.pal.037",

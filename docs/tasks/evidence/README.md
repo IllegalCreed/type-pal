@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（导航维护）；各任务Owner维护原件与caller
-Last reviewed: 2026-11-24
+Last reviewed: 2026-12-17
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -24,6 +24,12 @@ current只指导航；当前状态以原卡顶部及明确后继裁决为准。[
 | 按目录名检索全部证据 | [目录检索](index.md)，仅定位时读，不复制执行状态 |
 | 已知任务ID的原件 | [任务索引](../cards/index.md) → 原卡的证据/交接链接 → 对应任务目录 |
 | 当前责任与后续动作 | [活动看板](../board.md) → 原任务卡 |
+| 第二章苏州城外初遇林月如 | [025 双端实跑、编辑器预览和分屏回执](E2E-025-1-suzhou-encounter-20261214.md) |
+| 第二章折返营救林月如与入苏州 | [026 双端实跑、编辑器预览和分屏回执](E2E-026-1-suzhou-rescue-20261214.md) |
+| 第二章苏州赌坊解围与刘晋元告辞 | [027 双端实跑、编辑器预览和分屏回执](E2E-027-1-suzhou-jinyuan-20261217.md) |
+| 第二章苏州过夜前的街市支线 | [小豆子与买菜孩子的实跑、预览和分屏回执](E2E-027-MARKET-1-20261217.md) |
+| 第二章苏州城其余支线 | [城郊拾剑、访客、交易、民居和次晨的 23 条分支](E2E-027-CITY-1-20261217.md) |
+| 第二章叫醒灵儿与林家堡擂台前停步 | [028 双端实跑、编辑器预览和分屏回执](E2E-028-1-suzhou-arena-20261217.md) |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |
 | 编辑器目录与地图工作区 | [逐文件归档](QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)、[三个测试来源回绑](QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md) |
 | 编辑器导航与地图留审 | [逐文件复核及执行原件](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.tar.gz)、[地图指针来源](EDITOR-MAP-POINTER-OWNERSHIP-1-source-binding.md) |

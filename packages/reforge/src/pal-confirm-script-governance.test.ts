@@ -140,6 +140,37 @@ test.each(
   }
   // Assert the E2E presentation changes before reversing them for the historical trace.
   const historicalAuthor = structuredClone(author)
+  if (key === 's023/e437/default') {
+    const body = historicalAuthor.stages[0]?.body
+    const target = { scene: 's023', entity: 'e437' }
+    expect(body?.splice(0, 2)).toEqual([
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+    ])
+    const question = body?.[0]
+    const payment = body?.[2]
+    const shortfall = payment?.kind === 'branch' && payment.then[1]
+    if (
+      question?.kind !== 'dialog' ||
+      body?.[1]?.kind !== 'confirm' ||
+      !shortfall ||
+      shortfall.kind !== 'dialog'
+    )
+      throw new Error('missing candied fruit question or price')
+    expect(question.cue).toMatchObject({
+      slot: 'top',
+      autoAdvance: 0,
+      identity: { kind: 'narration' },
+      rows: [{ text: 'dlg.2679' }],
+    })
+    expect(shortfall.cue).toMatchObject({
+      slot: 'top',
+      rows: [{ text: 'dlg.2681' }, { text: 'dlg.2682' }],
+    })
+    delete question.cue.slot
+    delete question.cue.autoAdvance
+    delete shortfall.cue.slot
+  }
   if (key === 's009/e188/default') {
     const [initial, reunion, farewell] = historicalAuthor.stages
     if (!initial || !reunion || !farewell) throw new Error('missing Huangfu conversation steps')
@@ -286,15 +317,24 @@ test('different confirmation outcomes explicitly select different future steps',
   })
 })
 
-test('same vendor text preserves distinct top and bottom presentation in its future steps', () => {
-  const flow = source('s023/e433/default')
-  const top = flow.stages.find((stage) => stage.id === 'after-checkpoint')!.body[0]!
-  const bottom = flow.stages.find((stage) => stage.id === 'after-checkpoint-002')!.body[0]!
-  if (top.kind !== 'dialog' || bottom.kind !== 'dialog') throw new Error('expected dialogue')
-  expect(top.cue.rows).toEqual(bottom.cue.rows)
-  expect(top.cue.slot).toBe('top')
-  expect(bottom.cue.slot).toBeUndefined()
-  expect(top).not.toEqual(bottom)
+test('银钗赠送与跳过赠送均接回上栏招呼，开店前清屏', async () => {
+  const flow = resolveAuthorDialogueTree(source('s023/e433/default'), actors)
+  const target = { scene: 's023', entity: 'e433' }
+  for (const stage of ['after-checkpoint', 'after-checkpoint-002']) {
+    const visit = await activate(flow, { kind: 'stage', stage }, [], false)
+    expect(visit.commands).toEqual([
+      { kind: 'takeEntity', target },
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+      {
+        kind: 'dialog',
+        cue: { rows: [{ text: 'dlg.2271' }], speaker: 'spk.杂货小贩', slot: 'top' },
+      },
+      { kind: 'clearDialog' },
+      { kind: 'openShop', mode: 'buy', shop: 7 },
+    ])
+    expect(visit.cursor).toEqual({ kind: 'stage', stage })
+  }
 })
 
 test('shared return cannot substitute for ending its caller’s declined step', async () => {

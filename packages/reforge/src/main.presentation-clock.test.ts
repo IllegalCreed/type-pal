@@ -81,6 +81,8 @@ async function harness(
     },
   )
   const first = shellScene('a')
+  // Face the interaction target one step east of the entry.
+  if (trigger === 'interact') first.entry.facing = 'right'
   first.entities = [
     {
       id: 'talker',

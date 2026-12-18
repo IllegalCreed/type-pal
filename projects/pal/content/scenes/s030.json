@@ -87,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "药铺：购买药品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -96,6 +96,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -110,11 +132,16 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.药铺老板"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "openShop",
@@ -122,17 +149,41 @@
                       "mode": "buy"
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "老板招呼后开药单"
                 },
                 {
                   "id": "after-checkpoint",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e539"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "openShop",
                       "shop": 5,
                       "mode": "buy"
                     }
-                  ]
+                  ],
+                  "label": "再次抓药"
                 }
               ]
             }
@@ -140,7 +191,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "药铺营业：老板守柜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -148,7 +199,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝下守在药柜旁",
                   "body": [
                     {
                       "kind": "loop",
@@ -186,7 +237,8 @@
             }
           }
         }
-      }
+      },
+      "label": "药铺老板"
     },
     {
       "id": "e540",
@@ -213,7 +265,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "药铺：为少女的母亲出药钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -221,8 +273,23 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "初次交互",
+                  "label": "听少女诉苦，决定是否帮忙",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -240,7 +307,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -258,7 +326,8 @@
                             "asset": "portrait.pal.011",
                             "side": "right"
                           }
-                        }
+                        },
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -266,6 +335,10 @@
                       "onYes": [
                         {
                           "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "branch",
@@ -339,6 +412,10 @@
                               "kind": "clearDialog"
                             },
                             {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
                               "kind": "dialog",
                               "cue": {
                                 "rows": [
@@ -366,6 +443,10 @@
                       "onNo": [
                         {
                           "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "dialog",
@@ -404,8 +485,23 @@
                 },
                 {
                   "id": "after-checkpoint",
-                  "label": "交互后续 1",
+                  "label": "付过一百文，少女再次道谢",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -431,8 +527,23 @@
                 },
                 {
                   "id": "phase-004",
-                  "label": "交互后续 2",
+                  "label": "拒绝帮忙后听少女叹息",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -443,12 +554,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.少女",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.少女"
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -462,8 +570,23 @@
                 },
                 {
                   "id": "phase-002",
-                  "label": "交互后续 3",
+                  "label": "上次钱不够，再问是否帮忙",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -480,12 +603,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.少女",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.少女"
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -503,7 +623,8 @@
                             "asset": "portrait.pal.011",
                             "side": "right"
                           }
-                        }
+                        },
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -511,6 +632,10 @@
                       "onYes": [
                         {
                           "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "branch",
@@ -546,8 +671,7 @@
                             {
                               "kind": "finishStep",
                               "next": {
-                                "kind": "stage",
-                                "stage": "continuation-006"
+                                "kind": "stay"
                               }
                             }
                           ],
@@ -584,6 +708,10 @@
                               "kind": "clearDialog"
                             },
                             {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
                               "kind": "dialog",
                               "cue": {
                                 "rows": [
@@ -611,6 +739,10 @@
                       "onNo": [
                         {
                           "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "dialog",
@@ -648,42 +780,24 @@
                   ]
                 },
                 {
-                  "id": "continuation-006",
-                  "label": "交互后续 4",
+                  "id": "phase-003",
+                  "label": "少女仍在叹息",
                   "body": [
                     {
-                      "kind": "dialog",
-                      "cue": {
-                        "rows": [
-                          {
-                            "text": "dlg.2644"
-                          },
-                          {
-                            "text": "dlg.2645"
-                          }
-                        ],
-                        "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.李逍遥",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
                       }
                     },
                     {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "stay"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "id": "phase-003",
-                  "label": "交互后续 5",
-                  "body": [
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s030",
+                        "entity": "e540"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -694,12 +808,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.少女",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.少女"
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -714,7 +825,8 @@
             }
           }
         }
-      }
+      },
+      "label": "为母亲求药的少女"
     }
   ],
   "entries": {

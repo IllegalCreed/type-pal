@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
+import { assertDialogueCursors, compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
 
 const nightStart = [688, 392]
 const contact = [704, 384]
@@ -75,6 +75,7 @@ const withoutFrameClock = ({ id: _id, atMs: _atMs, film: _film, dither: _dither,
 
 export function inspectTeachingPresentation(presentation, filmRecord, report, groups, locale) {
   const { engine, frames, worlds, dialogues, ink, pixels } = presentation
+  assertDialogueCursors(presentation)
   const game = engine === 'game'
   assert.equal(presentation.overflow, false)
   assert.deepEqual(presentation.errors, [])
@@ -297,15 +298,16 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     }
     const visible = row.laidInk.filter(([kind]) => kind !== 'cursor')
     const cursors = row.laidInk.filter(([kind]) => kind === 'cursor')
+    if (
+      cursors.length !== Number(group.slot !== 'center') ||
+      cursors.some(([, , , y]) => y < 100 !== (group.slot === 'top'))
+    )
+      issue('wrong-teaching-dialogue-cursor', row, { ids, cursors })
     return {
       ids,
       ...frameView(row),
       ink: visible.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
-      activeCursor:
-        group.slot === 'center'
-          ? null
-          : cursors.find(([, , _x, y]) => (group.slot === 'bottom' ? y > 100 : y < 100)),
-      retainedCursors: cursors.length - (group.slot === 'center' ? 0 : 1),
+      activeCursor: cursors[0] ?? null,
     }
   })
 
@@ -392,7 +394,7 @@ export function verifyTeachingPresentationParity(game, reforge) {
   for (const [index, expected] of pages.entries()) {
     const actual = reforge.pages[index]
     if (!expected || !actual) continue
-    const review = ({ retainedCursors: _previous, ...page }) => withoutFrameClock(page)
+    const review = withoutFrameClock
     if (!equal(review(expected), review(actual)))
       findings.push({
         issue: 'same-page-composition-differs',

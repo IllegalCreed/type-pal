@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { expectedWorldCadence } from './world-cadence.mjs'
 
 export function verifyReforgeTimerRegistration(start, firstFrame) {
   const beforeFirstFrame = start.clock === null
@@ -72,11 +73,52 @@ function remainingStepBeat(event, cadence, step, timer) {
       ),
     'automatic step wait lacks same-frame commit and cadence',
   )
-  const elapsed = cadence.before.accumulator + cadence.dt - cadence.stepMs
-  assert(elapsed > 0 && elapsed < cadence.stepMs, 'invalid elapsed world step')
+  const { step: due, accumulator: elapsed } = expectedWorldCadence(cadence)
+  assert(due && elapsed > 0 && elapsed < cadence.stepMs, 'invalid elapsed world step')
   assert.equal(cadence.after.accumulator, elapsed, 'world step carry differs')
   assert.equal(event.stepElapsedMs, elapsed, 'automatic step wait carry differs')
   return command.ms - elapsed
+}
+
+// Pose waits spend the lateness of the previous timer, independently of
+// movement. Derive it from the final deadline, including any pause/resume.
+function remainingPoseBeat(event, cadence, prior, timer) {
+  const body = event.occurrence?.command?.command
+  const step = cadence?.stepMs
+  assert(
+    prior &&
+      timer &&
+      !event.origin &&
+      !Object.hasOwn(event, 'stepElapsedMs') &&
+      body?.kind === 'wait' &&
+      event.occurrence.timing === 'auto' &&
+      event.kind === 'command' &&
+      body.ms === event.durationMs &&
+      body.ms >= step &&
+      body.ms % step === 0 &&
+      prior.owner.durationMs % step === 0 &&
+      prior.owner.kind === 'command' &&
+      prior.owner.entity === event.entity &&
+      event.occurrence.self?.entity === event.entity &&
+      prior.end.order < timer.order &&
+      timer.order < event.order &&
+      prior.end.now === timer.now &&
+      prior.end.now === prior.end.clock?.now &&
+      [prior.owner, prior.end, timer].every(
+        (row) =>
+          row.scene === event.scene &&
+          row.sceneVisit === event.sceneVisit &&
+          row.runId === event.runId &&
+          row.activityId === event.activityId &&
+          row.runnerId === event.runnerId,
+      ) &&
+      prior.end.clock?.frameId === event.clock?.frameId &&
+      timer.clock?.frameId === event.clock?.frameId,
+    'automatic pose wait lacks a same-frame deadline',
+  )
+  const late = prior.end.now - prior.deadline
+  assert(late > 0 && late < step && event.poseElapsedMs === late, 'automatic pose carry differs')
+  return body.ms - late
 }
 
 // Keep timer settlement distinct from capture. A settled handle can still be
@@ -91,6 +133,7 @@ export function runtimeWaitHistory(causes) {
   const firstFrame = causes.find((event) => event.engine === 'reforge' && event.phase === 'clock')
   const preFrameTimers = []
   const steps = new Map()
+  const poses = new Map()
   let cadence
   const key = (snapshotId, entity) => `${snapshotId}/${entity}`
 
@@ -100,6 +143,20 @@ export function runtimeWaitHistory(causes) {
       steps.clear()
     }
     if (event.phase === 'motion-slot-committed') steps.set(event.runId, event)
+    if (event.phase === 'command' && poses.has(event.runId)) {
+      const leaf = event.occurrence?.command?.command
+      if (
+        leaf &&
+        ![
+          'setEntityFacing',
+          'setEntityFrame',
+          'animEntity',
+          'setEntityTriggerActivation',
+          'wait',
+        ].includes(leaf.kind)
+      )
+        poses.delete(event.runId)
+    }
     if (event.phase === 'wait-start') {
       assert(!waits.has(event.waitId), 'runtime timer identity repeated')
       const beforeFirstFrame = verifyReforgeTimerRegistration(event, firstFrame)
@@ -130,8 +187,13 @@ export function runtimeWaitHistory(causes) {
         )
         timer.deadline = event.deadline
         timer.pausedRemaining = null
-      } else if (event.phase === 'wait-end') timer.settled = true
-      else {
+      } else if (event.phase === 'wait-end') {
+        assert(!timer.settled, 'runtime timer settled twice')
+        timer.settled = true
+        const owner = timerOwners.get(event.waitId)
+        if (owner && event.reason === 'deadline' && timer.pausedRemaining === null)
+          poses.set(event.runId, { owner, end: event, deadline: timer.deadline })
+      } else {
         assert.deepEqual(
           event.runId,
           timer.runId,
@@ -173,6 +235,9 @@ export function runtimeWaitHistory(causes) {
     let expected = event.durationMs
     if (Object.hasOwn(event, 'stepElapsedMs'))
       expected = remainingStepBeat(event, cadence, steps.get(event.runId), waits.get(event.waitId))
+    if (Object.hasOwn(event, 'poseElapsedMs'))
+      expected = remainingPoseBeat(event, cadence, poses.get(event.runId), waits.get(event.waitId))
+    poses.delete(event.runId)
     steps.delete(event.runId)
     if (event.origin) {
       const prior = restored.get(key(event.origin.snapshotId, event.origin.entity))

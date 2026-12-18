@@ -129,6 +129,7 @@ describe('PAL 作者工程的显式入场分类', () => {
       's018/onEnter/default/initial dither',
       's019/onEnter/legacy-001/initial fade',
       's021/onEnter/from-yuhang-ferry/initial fade',
+      's026/onEnter/legacy-001/initial fade',
       's034/onEnter/default/initial fade',
       's037/onEnter/legacy-002/initial cut',
       's057/onEnter/default/initial dither',
@@ -178,6 +179,15 @@ describe('PAL 作者工程的显式入场分类', () => {
       reveal: { kind: 'fade', outMs: 260, inMs: 260 },
     })
     expect(boarding?.body).toEqual([])
+    const guestRoom = sites.find(({ ownerPath }) => ownerPath === 's026/onEnter/legacy-001/initial')
+    expect(guestRoom?.entry.reveal).toEqual({ kind: 'fade', outMs: 600, inMs: 600 })
+    expect(guestRoom?.entry.prepare.slice(-4)).toEqual([
+      { kind: 'teleportParty', pos: { col: 43, row: 7, height: 0 } },
+      { kind: 'setActorSprite', actor: 'li-xiaoyao', sprite: 'sprite-236' },
+      { kind: 'setParty', members: ['li-xiaoyao'] },
+      { kind: 'setPartyFacing', facing: 'down' },
+    ])
+    expect(guestRoom?.body[0]).toEqual({ kind: 'wait', ms: 200 })
     for (const { entry } of sites) {
       expect(entry.prepare.some((command) => command.kind === 'ditherScreen')).toBe(false)
     }

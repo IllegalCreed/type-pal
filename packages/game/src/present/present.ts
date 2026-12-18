@@ -4,6 +4,7 @@ import type { BusEntry } from '../core/command-bus.js'
 import type { GameState } from '../core/game-state.js'
 import { getOverworldSpriteNum, projectRuntimeToBattleRoles } from '../core/game-state.js'
 import { finalizePaletteFade, stepPaletteFade } from '../core/palette-fade.js'
+import { FACING_TO_DIRECTION, partyFrameIndex } from '../core/party-frame.js'
 import { isWalkable } from '../core/scene-collision.js'
 import type { BattleBgAsset } from './battle/draw-battle-bg.js'
 import type { BattleAssets, BattlePresent } from './battle/present-battle.js'
@@ -103,13 +104,6 @@ export interface PresentContext {
 }
 
 /** sdlpal `palcommon.h`:kDirSouth=0 / kDirWest=1 / kDirNorth=2 / kDirEast=3。 */
-const FACING_TO_DIRECTION: Record<'down' | 'left' | 'up' | 'right', number> = {
-  down: 0,
-  left: 1,
-  up: 2,
-  right: 3,
-}
-
 function getPartyWalkFrames(gs: GameState, roleId: number, ctx: PresentContext): number {
   const runtime = gs.PlayerRolesRuntime.rgwWalkFrames?.[roleId]
   const fromStatic = ctx.playerRoles?.roles[roleId]?.walkFrames
@@ -123,18 +117,6 @@ function getPartyWalkFrames(gs: GameState, roleId: number, ctx: PresentContext):
         : 3
 }
 
-function partyFrameIndex(
-  direction: number,
-  walkFrames: number,
-  walking: boolean,
-  stepFrame: number,
-): number {
-  if (!walking) return direction * walkFrames
-  if (walkFrames === 4) return direction * 4 + stepFrame
-  const iStepFrameLeader = [0, 1, 0, 2][stepFrame] ?? 0
-  return direction * 3 + iStepFrameLeader
-}
-
 function drawDialogOverlay(fb: Framebuffer, gs: GameState, ctx: PresentContext): void {
   const dialogCtx: DialogBoxDrawCtx = {
     ...ctx.dialogAssets,
@@ -143,7 +125,7 @@ function drawDialogOverlay(fb: Framebuffer, gs: GameState, ctx: PresentContext):
     items: ctx.items,
   }
   if (gs.dialogBoxKept) {
-    drawDialogBox(fb, gs.dialogBoxKept, ctx.glyphs, dialogCtx)
+    drawDialogBox(fb, gs.dialogBoxKept, ctx.glyphs, dialogCtx, 'retained')
   }
   if (gs.dialogBox) {
     drawDialogBox(fb, gs.dialogBox, ctx.glyphs, dialogCtx)

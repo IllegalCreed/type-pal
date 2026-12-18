@@ -187,7 +187,11 @@ function battlePlan({ turn, selectingPlayerId: actorId, snapshot }) {
   }
 }
 
-export async function playInnAmbush({ page, engine, health, press, capture, report }) {
+export function playInnAmbush(context) {
+  return playStoryBattle(context, battlePlan)
+}
+
+export async function playStoryBattle({ page, engine, health, press, capture, report }, plan) {
   const game = engine === 'game'
   const confirm = game ? 'Space' : 'Enter'
   const nextKey = game ? nextGameBattleKey : nextReforgeBattleKey
@@ -200,7 +204,10 @@ export async function playInnAmbush({ page, engine, health, press, capture, repo
     health()
     const observed = await read()
     assert.equal(observed.overflow, false)
-    assert(Date.now() < deadline, `022 native battle timeout: ${JSON.stringify(observed)}`)
+    assert(
+      Date.now() < deadline,
+      `${report.fragment} native battle timeout: ${JSON.stringify(observed)}`,
+    )
     if (observed.ended) {
       assert.equal(observed.outcome, game ? 'won' : 'victory', 'the story battle must be won')
       return observed.outcome
@@ -226,11 +233,11 @@ export async function playInnAmbush({ page, engine, health, press, capture, repo
       assert(live.turn <= 10, 'the native battle exceeded ten rounds')
       const slot = `${live.turn}:${live.selectingPlayerId}`
       if (!commands.has(slot)) {
-        const command = battlePlan(live)
+        const command = plan(live)
         commands.set(slot, command)
         report.battlePlan.push(command)
         console.log(
-          `[022/${engine}] turn ${live.turn} ${live.selectingPlayerId} ${command.itemId ?? command.skillId}`,
+          `[${report.fragment}/${engine}] turn ${live.turn} ${live.selectingPlayerId} ${command.itemId ?? command.skillId}`,
         )
       }
       const button = nextKey(live, commands.get(slot))

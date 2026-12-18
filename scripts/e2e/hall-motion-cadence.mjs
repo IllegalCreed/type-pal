@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
+import { expectedWorldCadence } from './world-cadence.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const standingFrames = { down: 0, left: 3, up: 6, right: 9 }
@@ -45,14 +46,9 @@ function dueTicks({ id, worldRenders, heldAt }, command, next, cadence, precedin
     assert.equal(event.stepMs, 100, `${id}: changed world cadence`)
     if (index)
       assert.deepEqual(event.before, frames[index - 1].after, `${id}: lost cadence receipt`)
-    const sum = event.before.accumulator + event.dt,
-      step = sum >= 100
+    const { step, accumulator } = expectedWorldCadence(event)
     assert.equal(event.after.tick, event.before.tick + Number(step), `${id}: missing world step`)
-    assert.equal(
-      event.after.accumulator,
-      step ? (sum - 100 > 100 ? 0 : sum - 100) : sum,
-      `${id}: wrong accumulator`,
-    )
+    assert.equal(event.after.accumulator, accumulator, `${id}: wrong accumulator`)
     if (!step || heldAt(id, event.order)) continue
     if (rest) {
       rest = false

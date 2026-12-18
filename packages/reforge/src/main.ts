@@ -31,7 +31,6 @@ import {
   type SceneSpawn,
   type SpriteActionBinding,
   type SpriteDef,
-  sellableItems,
   spriteScreenY,
   usableItems,
   type WalkSpeed,
@@ -67,7 +66,7 @@ import { finishBattleWorldState, settleBattleVictory } from './battle/battle-wor
 import { type BattleSpriteDraw, renderBattleScene } from './battle/present-battle.js'
 import { isBlockedAt, sameGrid } from './collision.js'
 import { CutsceneController, type CutsceneExecutor } from './cutscene-controller.js'
-import { DeferredTouchTrigger } from './deferred-trigger.js'
+import { DeferredTouchTrigger, watchTouchReplacement } from './deferred-trigger.js'
 import { expectDefined } from './defined.js'
 import { type WorldPreset, withWorldPreset } from './dev-preset.js'
 import { loadCursorFrames } from './dialog/dialog-assets.js'
@@ -94,7 +93,7 @@ import {
   type MotionSource,
   motionActorKey,
 } from './entity-motion.js'
-import { areEntityPositionsNear } from './entity-proximity.js'
+import { areEntityPositionsNear, interactionRank } from './entity-proximity.js'
 import {
   consumeScheduledMoveRest,
   facingToward,
@@ -135,7 +134,7 @@ import { MenuSession } from './menu/menu-session.js'
 import { drawRewardGainLine } from './menu/reward-gain.js'
 import { handleRewardGainInput, RewardGainQueue } from './menu/reward-gain-queue.js'
 import { drawSaveBrowser } from './menu/save-browser-box.js'
-import { drawShop, openShopUi, type ShopUiState, shopInput } from './menu/shop-box.js'
+import { drawShop, openShopUi, type ShopUiState, sellGrid, shopInput } from './menu/shop-box.js'
 import { drawSystemMenu } from './menu/system-box.js'
 import { drawUseMenu } from './menu/use-box.js'
 import { commitMotionBatch } from './motion-batch.js'
@@ -211,6 +210,7 @@ import {
 import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
 import { ScriptConfirmModalQueue } from './script-confirm-modal.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
+import { resolveBaseEntityPage } from './script-flow-bindings.js'
 import { executeScriptHostEffect, resolveEntityPoseTarget } from './script-host-adapter.js'
 import type { MoveEntityCommitControl, ScriptEffectCommitControl } from './script-project-core.js'
 import type { ScriptHost, ScriptRunner } from './script-runner.js'
@@ -1172,6 +1172,7 @@ export async function bootGame(
   let touchLandingStep:
     | { pos: GridPos; facing: Facing; stepFrame: number; firstEffect: boolean }
     | undefined
+  let automaticContactPose: AbortSignal | undefined
   let visibleTouchTurn:
     | {
         sceneSession: string
@@ -1184,7 +1185,9 @@ export async function bootGame(
   // A foreground walk can finish inside another touch zone. Give control back for
   // one field step, then resolve the live trigger again from the actual position.
   let lastScriptedFoot: { signal: AbortSignal; pos: GridPos } | undefined
-  let releasedTouch: { target: EntityDef; hadInputStep: boolean } | undefined
+  let releasedTouch:
+    | { target: EntityDef; hadInputStep: boolean; replacement?: () => boolean; faceParty?: boolean }
+    | undefined
   let nativeTouchLaunch:
     | {
         tick: number
@@ -1225,6 +1228,7 @@ export async function bootGame(
     sceneSessionId: string
     firstWorldTick: number
     stepBeat?: { now: number; elapsedMs: number }
+    poseBeat?: { now: number; elapsedMs: number }
   }
   const autoWakeGate = new ScriptWakeGate()
   const touchBeatGate = new ScriptWakeGate()
@@ -1379,6 +1383,12 @@ export async function bootGame(
               )
             : undefined)
         if (!entry) return undefined
+        // The source already owns the last field image. A confirmed script
+        // page can still occupy the shared slots when no clearDialog follows.
+        // Release it before the session renders the destination of the wipe.
+        if (scripted && !dialogBox.active && dialogBox.visible) {
+          dialogBox.close()
+        }
         worldBattleEntry = entry
         syncAutomaticWaits()
         const clearEntry = () => {
@@ -2284,6 +2294,7 @@ export async function bootGame(
     kind: AutomaticWaitKind,
     signal: AbortSignal,
     stepElapsedMs = 0,
+    poseElapsedMs = 0,
   ): Promise<void> {
     const activation = autoActivationBySignal.get(signal)
     if (!activation) throw asyncIntentAbortError('automatic wait has no live activation')
@@ -2291,10 +2302,10 @@ export async function bootGame(
     if (resumed && (resumed.kind !== kind || resumed.durationMs !== ms))
       throw new Error('automatic wait does not match restored continuation')
     restoredWaits.delete(activation.entityId)
-    const remainingMs = resumed?.remainingMs ?? ms - stepElapsedMs
+    const remainingMs = resumed?.remainingMs ?? ms - stepElapsedMs - poseElapsedMs
     const timer: RuntimeWait =
       remainingMs === 0
-        ? { done: Promise.resolve(), remainingMs: 0, setPaused: () => {} }
+        ? { done: Promise.resolve(), remainingMs: 0, overrunMs: 0, setPaused: () => {} }
         : frames.scheduleWait(remainingMs, signal)
     automaticWaits.set(signal, { kind, durationMs: ms, timer })
     timer.setPaused(automaticWaitPaused(activation.entityId))
@@ -2667,9 +2678,14 @@ export async function bootGame(
           : undefined
       if (sourceFrame) fadingSourceFrame = sourceFrame
       const fromSceneId = activeScene.scene.id
+      // A source cut has no curtain. Even a zero-duration fade completes on
+      // the next paint, so an out/in pair would expose a full black frame.
+      // A destination entry still owns its own reveal.
+      const cut = transition?.kind === 'source' && transition.outMs === 0 && transition.inMs === 0
       // The trigger has already committed the landing. Do not tick the departing cast
       // while destination resource IO yields to the still-visible source scene.
-      if (transition?.kind === 'source' && transition.outMs > 0) setSourceExitFadeOwner(visualOwner)
+      if (transition?.kind === 'source' && (transition.outMs > 0 || cut))
+        setSourceExitFadeOwner(visualOwner)
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
           scriptWorkIO(
@@ -2708,7 +2724,7 @@ export async function bootGame(
             } else {
               markSceneLoad(fromSceneId, sceneId, 'entry-hold')
             }
-          } else {
+          } else if (!cut) {
             markSceneLoad(fromSceneId, sceneId, 'fade-out')
             await hostFade('out', transition?.outMs ?? 260, 'black', signal, visualOwner)
           }
@@ -2754,12 +2770,14 @@ export async function bootGame(
       autoRunnersPendingForEntry = Boolean(entry)
       autoRunnersGatePending = false
       if (!entry) {
-        autoRunnersGatePending = true
-        markSceneLoad(fromSceneId, sceneId, 'fade-in')
-        const fadeInMs = transition?.inMs ?? 260
-        await hostFade('in', fadeInMs, 'black', signal, visualOwner)
-        assertRequestCurrent()
-        autoRunnersGatePending = false
+        if (!cut || fadeDriver.value > 0) {
+          autoRunnersGatePending = true
+          markSceneLoad(fromSceneId, sceneId, 'fade-in')
+          const fadeInMs = transition?.inMs ?? 260
+          await hostFade('in', fadeInMs, 'black', signal, visualOwner)
+          assertRequestCurrent()
+          autoRunnersGatePending = false
+        }
         markSceneLoad(fromSceneId, sceneId, 'done')
         startAutoRunners()
       } else {
@@ -3366,11 +3384,11 @@ export async function bootGame(
       await battleHost.start(team, battleOpts, runnerSignal),
     openShop: (shopId, mode, signal) => {
       assertRunnerActive(signal, `商店 #${shopId} 所属 runner 已取消`)
-      // 买 = 店铺货单;卖 = 背包可卖。店不存在 → 报错即回(脚本继续,不卡死)。
+      // 买 = 店铺货单;卖 = 背包列表，确认前判定可售。店不存在 → 报错即回(脚本继续,不卡死)。
       const list =
         mode === 'buy'
           ? (project.shops.find((x) => x.id === shopId)?.items ?? null)
-          : sellableItems(world, project.items)
+          : sellGrid(world, project.items)
       if (list === null) {
         host.report(`openShop: 店 #${shopId} 不在 shops 表`)
         return Promise.resolve()
@@ -3774,6 +3792,15 @@ export async function bootGame(
     restartAutoOwnersWaitingOnTarget(entity.id)
   }
 
+  function hasResidentContact(id: string): boolean {
+    const scene = activeScene.scene.id
+    const actor = sceneResources.peek(scene)?.entities.find((e) => e.id === id)
+    const state = canonicalScript.behaviors.entities?.[scene]?.[id]
+    if (!actor || state?.auto?.selection || state?.trigger?.selection) return false
+    const page = resolveBaseEntityPage(actor, state)
+    return !!page?.auto && !!page.trigger && page.triggerActivation?.on === 'touch'
+  }
+
   const refreshRuntimeProjection = (
     command: RuntimeLeafCommand,
     commit: Readonly<{ resetFrameTarget?: { scene: string; entity: string } }> | undefined,
@@ -3855,6 +3882,26 @@ export async function bootGame(
       command.target.scene === activeScene.scene.id
     )
       bumpEntityTriggerRevision(command.target.entity)
+    let restoredContact: string | undefined
+    if (
+      command.kind === 'setEntityTriggerActivation' &&
+      command.target.scene === activeScene.scene.id &&
+      command.selection.kind === 'use' &&
+      command.selection.value.on === 'touch'
+    ) {
+      const id = command.target.entity
+      const owner = autoActivationBySignal.get(signal)
+      const previous = activeScene.scene.entities.find((e) => e.id === id)?.pages?.[0]?.trigger
+      // A page's own automatic routine can restore its touch range after manual interaction.
+      // Resolve the actual page from saved state. Scripted departures are not resident routines.
+      if (
+        previous?.on === 'interact' &&
+        owner?.entityId === id &&
+        autoActivations.get(id) === owner &&
+        hasResidentContact(id)
+      )
+        restoredContact = id
+    }
     if (
       command.kind === 'selectEntityBehavior' ||
       command.kind === 'selectEntityPage' ||
@@ -3862,6 +3909,13 @@ export async function bootGame(
       command.kind === 'selectSceneHooks'
     )
       refreshCurrentCanonicalBindings()
+    if (restoredContact && !worldTriggerDeliveryBusy() && !pendingTouchTrigger.pending) {
+      const touched = findTrigger('touch')
+      if (touched?.id === restoredContact) {
+        touchLandingSceneSession = currentMotionSceneSessionId()
+        fireTrigger(touched)
+      }
+    }
     if (
       (command.kind === 'selectEntityBehavior' && command.channel === 'auto') ||
       command.kind === 'selectEntityPage'
@@ -3968,7 +4022,10 @@ export async function bootGame(
     )
   }
 
-  async function keepTouchLandingUntilTurn(signal: AbortSignal): Promise<void> {
+  async function keepTouchLandingUntilTurn(
+    signal: AbortSignal,
+    claim?: () => Promise<void>,
+  ): Promise<void> {
     const sceneSession = currentMotionSceneSessionId()
     const step = touchLandingStep
     const sameStep =
@@ -3981,7 +4038,12 @@ export async function bootGame(
     try {
       // An immediate turn with no authored lead owns a full presentation hold.
       await frames.waitForWorldPaint(signal, true)
-      await frames.wait(STEP_MS, signal)
+      if (claim) {
+        // Let a due ambient pose reach the screen before this trigger claims its owner.
+        await claim()
+        const tick = motion.worldTick
+        await touchBeatGate.wait(signal, () => motion.worldTick > tick)
+      } else await frames.wait(STEP_MS, signal)
       signal.throwIfAborted()
       if (sceneSession !== currentMotionSceneSessionId() || signal !== scriptAbort?.signal)
         throw asyncIntentAbortError('触踏转向所属场景已替换')
@@ -4004,6 +4066,36 @@ export async function bootGame(
     commitControl?: ScriptEffectCommitControl,
   ): Promise<void> => {
     if (context.timing === 'interactive' && signal === scriptAbort?.signal) {
+      if (
+        command.kind === 'takeEntity' &&
+        command.target.scene === activeScene.scene.id &&
+        command.target.entity === runnerTriggerOwnerId &&
+        autoActivations.has(command.target.entity) &&
+        hasResidentContact(command.target.entity) &&
+        touchLandingSceneSession === currentMotionSceneSessionId() &&
+        canPaintUncoveredWorld()
+      ) {
+        await keepTouchLandingUntilTurn(signal, () =>
+          executeScriptHostEffect(scriptHost, command, context, signal, {
+            currentSceneId: () => activeScene.scene.id,
+            ...(commitControl ? { commitControl } : {}),
+          }),
+        )
+        automaticContactPose = signal
+        return
+      }
+      // The same pose's first authored beat ends on the next field tick, regardless of
+      // the display frame that painted this contact. No later command inherits the hold.
+      if (
+        signal === automaticContactPose &&
+        command.kind === 'wait' &&
+        command.ms === STEP_MS &&
+        !command.alignWorldCadence
+      ) {
+        const tick = motion.worldTick
+        await touchBeatGate.wait(signal, () => motion.worldTick > tick)
+        return
+      }
       if (touchLandingStep?.firstEffect) {
         touchLandingStep.firstEffect = false
         // A touch actor can explicitly reserve the landing beat before its first action.
@@ -4042,6 +4134,18 @@ export async function bootGame(
     const auto = context.timing === 'auto' ? autoActivationBySignal.get(signal) : undefined
     const stepBeat = auto?.stepBeat
     if (stepBeat) delete auto?.stepBeat
+    // Carry a late render through synchronous pose commands only. A movement,
+    // another owner, or a different gameplay frame starts its own interval.
+    if (
+      auto?.poseBeat &&
+      (auto.poseBeat.now !== frames.now ||
+        (command.kind !== 'wait' &&
+          command.kind !== 'setEntityFrame' &&
+          command.kind !== 'animEntity' &&
+          command.kind !== 'setEntityFacing' &&
+          command.kind !== 'setEntityTriggerActivation'))
+    )
+      delete auto.poseBeat
     if (command.kind === 'wait' && command.alignWorldCadence) {
       assertRunnerActive(signal, '对齐世界拍所属 runner 已取消')
       if (context.timing !== 'interactive') throw new Error('只有前景脚本可对齐世界拍')
@@ -4053,9 +4157,15 @@ export async function bootGame(
       try {
         // A single beat immediately after a step starts at the committed world
         // tick. Scheduling another full interval from a late paint skips a tick.
+        const wholeBeats = command.ms >= STEP_MS && command.ms % STEP_MS === 0
+        const carry = wholeBeats ? auto?.poseBeat?.elapsedMs : undefined
+        if (auto) delete auto.poseBeat
         const elapsedMs =
           command.ms === STEP_MS && stepBeat?.now === frames.now ? stepBeat.elapsedMs : 0
-        await waitAutomaticDelay(command.ms, 'command', signal, elapsedMs)
+        await waitAutomaticDelay(command.ms, 'command', signal, elapsedMs, elapsedMs ? 0 : carry)
+        const overrun = automaticWaits.get(signal)?.timer.overrunMs
+        if (auto && wholeBeats && overrun && overrun < STEP_MS)
+          auto.poseBeat = { now: frames.now, elapsedMs: overrun }
         await context.autoCommandCheckpoint?.beginMutation()
       } finally {
         automaticWaits.delete(signal)
@@ -4610,9 +4720,16 @@ export async function bootGame(
     }
     if (releasedTouch && partyControlsOpen) {
       if (releasedTouch.hadInputStep) {
-        const { target } = releasedTouch
+        const { target, replacement, faceParty } = releasedTouch
         releasedTouch = undefined
-        if (findTrigger('touch') === target && fireTrigger(target, 'scripted')) return
+        if (findTrigger('touch') === target && (!replacement || replacement())) {
+          if (
+            faceParty &&
+            activeScene.entitySpriteDefs.get(target.id)?.layout.kind === 'directional'
+          )
+            host.faceEntityToParty(target.id)
+          if (fireTrigger(target, 'scripted')) return
+        }
       } else releasedTouch.hadInputStep = true
     }
     // A near hostile takes the next world step before a held direction can turn the party.
@@ -5967,6 +6084,7 @@ export async function bootGame(
     _binding: RuntimeScriptBinding,
     selfId?: string,
     touchLeadSteps = 0,
+    replacement?: ReturnType<typeof watchTouchReplacement>,
   ): void {
     if (runner) return
     releasedTouch = undefined
@@ -6060,20 +6178,31 @@ export async function bootGame(
           if (
             triggerOwnerId &&
             triggerSession === currentMotionSceneSessionId() &&
-            lastScriptedFoot?.signal === controller.signal &&
-            lastScriptedFoot.pos === player.pos &&
-            triggerOrigin !== player.pos &&
+            !controller.signal.aborted &&
+            runner === active &&
             !pendingOnEnter &&
             !sceneChangedByScript &&
             !pendingTouchTrigger.pending
           ) {
-            const contact = findTrigger('touch')
-            if (
-              contact &&
-              contact.id !== triggerOwnerId &&
-              gridDist(triggerOrigin, contact.pos) > (contact.pages?.[0]?.trigger?.range ?? 0)
-            )
-              releasedTouch = { target: contact, hadInputStep: false }
+            const moved =
+              lastScriptedFoot?.signal === controller.signal &&
+              lastScriptedFoot.pos === player.pos &&
+              triggerOrigin !== player.pos
+            const contact =
+              (moved || (replacement && triggerOrigin === player.pos)) && findTrigger('touch')
+            if (contact && contact.id !== triggerOwnerId) {
+              const entered =
+                moved &&
+                gridDist(triggerOrigin, contact.pos) > (contact.pages?.[0]?.trigger?.range ?? 0)
+              if (entered) releasedTouch = { target: contact, hadInputStep: false }
+              else if (replacement?.(contact, moved))
+                releasedTouch = {
+                  target: contact,
+                  hadInputStep: false,
+                  replacement: () => replacement(contact, moved),
+                  faceParty: !moved,
+                }
+            }
           }
           return paintArrivalBeforeTouch(controller.signal)
         })
@@ -6173,7 +6302,7 @@ export async function bootGame(
     return Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row))
   }
 
-  /** 找最近的触发实体(M3a 单页;hidden 跳过)。 */
+  /** 主动交互按面向搜索，接触事件仍按落点距离触发。 */
   function findTrigger(on: 'interact' | 'touch'): EntityDef | undefined {
     let best: EntityDef | undefined
     let bestD = Number.POSITIVE_INFINITY
@@ -6186,8 +6315,11 @@ export async function bootGame(
       })
       if (on === 'touch' ? !gates.touchTriggerable : !gates.manualInteractable) continue
       const range = Math.max(t.range ?? 0, on === 'interact' ? 1 : 0)
-      const d = gridDist(player.pos, e.pos)
-      if (d <= range && d < bestD) {
+      const d =
+        on === 'interact'
+          ? interactionRank(player.pos, facing, e.pos, range)
+          : gridDist(player.pos, e.pos)
+      if ((on === 'interact' || d <= range) && d < bestD) {
         best = e
         bestD = d
       }
@@ -6262,7 +6394,17 @@ export async function bootGame(
     // beats ahead; a released scripted step already used the existing rescan sequence.
     const touchLeadSteps =
       'zone' in e && e.zone && t.on === 'touch' && from ? (from === 'field' ? 2 : 1) : 0
-    startScript(e.id, t.stages, e.id, touchLeadSteps)
+    // Only a physical landing may arm a replacement. A scripted rescan
+    // cannot start a second chain even if the two actors swap back.
+    const replacement =
+      from === 'field' && t.on === 'touch'
+        ? watchTouchReplacement(
+            e,
+            activeScene.scene.entities,
+            (actor) => gridDist(player.pos, actor.pos) <= (actor.pages?.[0]?.trigger?.range ?? 0),
+          )
+        : undefined
+    startScript(e.id, t.stages, e.id, touchLeadSteps, replacement)
     return runner !== null
   }
 
@@ -7499,6 +7641,7 @@ export async function bootGame(
       }
       touchLandingSceneSession = undefined
       touchLandingStep = undefined
+      automaticContactPose = undefined
       scriptedPartyLandingNeedsPaint = false
     },
   }

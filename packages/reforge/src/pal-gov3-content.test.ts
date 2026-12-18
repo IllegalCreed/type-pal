@@ -410,6 +410,55 @@ test('原7454少女求助保留确认和一百文门，不足与取消均不付�
     }
 })
 
+test('两次拒借后存读档仍能借五十文，居民改口提醒被骗', async () => {
+  const run = harness('s029')
+  run.world.money = 50
+  for (let i = 0; i < 2; i++) {
+    expect(leaves(await run.activate('e536', false))).toEqual(['dlg.2647', 'dlg.2644', 'dlg.2645'])
+    expect(run.world.money).toBe(50)
+  }
+  const saved = harness('s029', await restored(run.world, 's029'))
+  expect(leaves(await saved.activate('e536', true))).toEqual(['dlg.2647', 'dlg.2648'])
+  expect(saved.world.money).toBe(0)
+  expect(saved.world.script?.behaviors.entities?.s029?.e536?.auto?.selection).toEqual({
+    kind: 'use',
+    value: 'legacy-001',
+  })
+  expect(leaves(await saved.activate('e537'))).toEqual(['dlg.2654', 'dlg.2655', 'dlg.2656'])
+})
+
+test('两次答应帮忙但钱不足，存读档补足一百文仍能付药钱，复谈不再收费', async () => {
+  const run = harness('s030')
+  run.world.money = 99
+  for (let i = 0; i < 2; i++) {
+    expect(leaves(await run.activate('e540', true))).toEqual([
+      'dlg.2626',
+      'dlg.2627',
+      'dlg.2628',
+      'dlg.2630',
+      'dlg.2644',
+      'dlg.2645',
+    ])
+    expect(run.world.money).toBe(99)
+  }
+  const saved = harness('s030', await restored(run.world, 's030'))
+  saved.world.money = 100
+  expect(leaves(await saved.activate('e540', true))).toEqual([
+    'dlg.2626',
+    'dlg.2627',
+    'dlg.2628',
+    'dlg.2630',
+    'dlg.2632',
+    'dlg.2633',
+    'dlg.2634',
+    'dlg.2636',
+  ])
+  expect(saved.world.money).toBe(0)
+  saved.world.money = 100
+  expect(leaves(await saved.activate('e540'))).toEqual(['dlg.2636'])
+  expect(saved.world.money).toBe(100)
+})
+
 test('原19266及19286只测试三万文余额，源扣回加回不增加隐含费用', async () => {
   for (const topUp of [false, true]) {
     const run = harness('s108')

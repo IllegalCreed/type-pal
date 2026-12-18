@@ -62,6 +62,8 @@ const rowerContinuationAuto = 's005/e117/auto/row-away'
 const boundedAutoEffects = 90
 const dingXiulanPatrol = 's008/e177/auto/default'
 const suzhouArrivalAutos = new Set(['s021/e405/auto/default', 's021/e406/auto/default'])
+const jinyuanForeground = ['s026/e505/auto/default', 's026/e509/auto/legacy-001']
+const yueruDeparture = 's021/e397/auto/legacy-001'
 const innRescueRetiredAutos = [
   's001/e25/auto/legacy-001',
   's001/e26/auto/legacy-001',
@@ -82,6 +84,7 @@ const innDepartureArrivals = [
 ]
 const openingForegroundAutos = [
   ...retiredWeddingAutos,
+  ...jinyuanForeground,
   retiredRowerAuto,
   retiredPondSlideAuto,
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
@@ -264,6 +267,37 @@ const storyEntityLabels = new Map([
   ['s017/e262', '闪烁地板'],
   ['s017/e263', '五灵符宝箱'],
   ['s018/e265', '仙灵岛桃花林入口'],
+  ['s023/e431', '路人甲（谈林月如的武艺）'],
+  ['s023/e439', '报名者甲（抱怨拥挤）'],
+  ['s023/e448', '报名者戊（等了三个时辰）'],
+  ['s023/e449', '报名者丙（谈林家家财）'],
+  ['s024/e466', '陪小狗玩耍的孩子'],
+  ['s024/e467', '玩耍的小狗'],
+  ['s024/e468', '为女儿祈福的居民'],
+  ['s024/e473', '做饭的妻子'],
+  ['s024/e474', '民居的净衣符'],
+  ['s024/e475', '民居的腌肉'],
+  ['s024/e476', '民居的珍珠'],
+  ['s024/e477', '民居的十里香'],
+  ['s025/e481', '苏州客栈掌柜'],
+  ['s025/e484', '酒桌旁的客人（左）'],
+  ['s025/e485', '酒桌旁的客人（右）'],
+  ['s025/e486', '议论招亲来意的客人（左）'],
+  ['s025/e487', '议论招亲来意的客人（右）'],
+  ['s025/e488', '想见林家小姐的客人'],
+  ['s025/e489', '彭霸天（等酒菜）'],
+  ['s025/e490', '想夺魁的客人'],
+  ['s027/e515', '客房里的木箱'],
+  ['s027/e521', '铁面煞星'],
+  ['s028/e524', '刘晋元与围殴他的恶徒'],
+  ['s028/e525', '赌场老板'],
+  ['s029/e535', '当铺老板'],
+  ['s029/e537', '当铺里的居民'],
+  ['s030/e539', '药铺老板'],
+  ['s030/e540', '为母亲求药的少女'],
+  ['s031/e542', '铁铺老板'],
+  ['s031/e543', '谈论蛇妖的居民'],
+  ['s031/e544', '挑选兵器的顾客'],
 ])
 const autos = new Map<string, RuntimeScriptFlow>()
 for (const scene of scenes)
@@ -322,6 +356,8 @@ async function observe(
     effects?: number
     milliseconds?: number
     rolls?: number[]
+    timing?: 'interactive'
+    onEnter?: true
   },
 ) {
   let now = 0,
@@ -388,15 +424,16 @@ async function observe(
     yieldMacroTask: async () => {},
   }
   const executable = compileRuntimeScriptFlow(flow, {
-    timing: 'auto',
+    timing: options.timing ?? 'auto',
     canonicalContentDigest: digest,
+    allowSceneEntry: options.onEnter === true,
   })
   for (let activation = 0; activation < 2000 && !bounded; activation++) {
     try {
       await new RuntimeScriptRunner(host, controller.signal, shared).runFlow(executable, {
         ...(cursor ? { cursor } : {}),
         cursorController: {
-          checkpointEnabled: true,
+          checkpointEnabled: options.timing !== 'interactive',
           reachSafePoint(value) {
             cursor = value
             return 'continue'
@@ -406,7 +443,7 @@ async function observe(
     } catch (error) {
       if (!bounded) throw error
     }
-    if (cursor?.kind === 'completed') break
+    if (options.timing === 'interactive' || cursor?.kind === 'completed') break
   }
   return { trace, hash: await hash(trace), now, cursor }
 }
@@ -418,8 +455,9 @@ test('all current scene scripts project to steps; automatic phases are inside on
   expect(scenes).toHaveLength(294)
   expect(autos.has(retiredRowerAuto)).toBe(false)
   expect(autos.has(rowerContinuationAuto)).toBe(true)
-  const openingAutoDelta = envoyDepartures.length + 1 - openingForegroundAutos.length
-  expect(autos.size).toBe(oracle.q2.autoCount + openingAutoDelta)
+  const foreground = [...openingForegroundAutos, yueruDeparture]
+  const autoDelta = envoyDepartures.length + 1 - foreground.length
+  expect(autos.size).toBe(oracle.q2.autoCount + autoDelta)
   let flows = 0
   for (const scene of runtimeScenes) {
     for (const entity of scene.entities)
@@ -506,9 +544,7 @@ test('all current scene scripts project to steps; automatic phases are inside on
     channel: 'trigger',
     selection: { kind: 'use', value: 'missing-sack' },
   })
-  expect(flows).toBe(
-    oracle.q2.flowCount + openingAutoDelta + 1 + innDepartureArrivals.length + 2 + 1,
-  )
+  expect(flows).toBe(oracle.q2.flowCount + autoDelta + 1 + innDepartureArrivals.length + 2 + 1)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -768,6 +804,46 @@ test('shared sound routines are self-free and use only sound and local control',
   }
 })
 
+// The frozen host budgets 100 ms per move, independent of its distance. The
+// three original routes only wait for scripted holds and the final hide tick.
+const suzhouDepartures = new Map([
+  [
+    's024/e466/auto/legacy-001', // L_7541–7552: face left, stand, hold three beats.
+    {
+      sourceWaits: [100, 100, 100, 100, 100, 320, 100, 100, 100, 100, 100],
+      dispatch: [0, 100, 200, 300, 500, 500, 800, 900, 1000, 1100, 1200, 1400],
+    },
+  ],
+  [
+    's024/e467/auto/legacy-001', // L_7554–7564: four beats, six beats, then run.
+    {
+      sourceWaits: [100, 100, 100, 360, 440, 100, 100, 100],
+      dispatch: [0, 100, 200, 300, 800, 1500, 1600, 1700, 1900],
+    },
+  ],
+  [
+    's029/e536/auto/legacy-001', // L_7492–7495: three consecutive runs.
+    { sourceWaits: [100, 100, 100], dispatch: [0, 100, 200, 400] },
+  ],
+])
+
+function historicalDeparture(body: RuntimeCommand[], sourceWaits: number[]) {
+  const effects = body.filter((command) => command.kind !== 'wait')
+  expect(effects).toHaveLength(sourceWaits.length + 2)
+  const previous: RuntimeCommand[] = []
+  for (const [index, command] of effects.entries()) {
+    // Preserve the original JSON property order for the two L_7545 commands.
+    if (command.kind === 'setEntityFacing')
+      previous.push({ facing: command.facing, kind: command.kind, target: command.target })
+    else if (command.kind === 'setEntityFrame')
+      previous.push({ frame: command.frame, kind: command.kind, target: command.target })
+    else previous.push(command)
+    const ms = sourceWaits[index]
+    if (ms !== undefined) previous.push({ kind: 'wait', ms })
+  }
+  return previous
+}
+
 test.each(
   ledger.removedTerminalWaits.filter(
     (row) => !governedAutoKeys.has(row.key) && !retiredQ2Autos.has(row.key),
@@ -779,7 +855,19 @@ test.each(
   const arrivalHold = suzhouArrivalAutos.has(row.key)
   if (arrivalHold) expect(stage.body[0]).toEqual({ kind: 'wait', ms: 100 })
   let found = false
-  walkCommands(arrivalHold ? stage.body.slice(1) : stage.body, (command, siblings, index, path) => {
+  const timing = suzhouDepartures.get(row.key)
+  let body = arrivalHold ? stage.body.slice(1) : stage.body
+  if (timing) {
+    const [scene, entity] = row.key.split('/')
+    expect(row.sourceOccurrences).toBe(1)
+    expect(body.slice(-3)).toEqual([
+      { kind: 'wait', ms: 100 },
+      { kind: 'setEntityState', state: 0, target: { scene, entity } },
+      { kind: 'finishStep', next: { kind: 'complete' } },
+    ])
+    body = historicalDeparture(body, timing.sourceWaits)
+  }
+  walkCommands(body, (command, siblings, index, path) => {
     if (JSON.stringify(path) !== JSON.stringify(row.path)) return
     found = true
     expect(command).toMatchObject({ kind: 'setEntityState', state: 0 })
@@ -1007,6 +1095,7 @@ test('governed auto transitions retain their original oracle evidence while usin
     retiredPalaceGuideAuto,
     retiredYangzhouThiefAuto,
     retiredPondSlideAuto,
+    yueruDeparture,
     ...innRescueRetiredAutos,
     ...innAmbushRetiredAutos,
     ...innDepartureRetiredAutos,
@@ -1248,12 +1337,604 @@ test('Ding Xiulan patrol rolls on the original gate and completes both legs on t
   expect(actual.cursor?.kind).not.toBe('completed')
 })
 
+async function verifyYueruDeparture(entry: (typeof cases)[number]) {
+  const owner = scenes.find((s) => s.id === 's021')?.entities.find((e) => e.id === 'e396')
+  const flow = owner?.behaviors?.trigger?.default?.flow
+  if (flow?.kind !== 'stages') throw new Error('missing L_5981 revival trigger')
+  expect(owner?.pages?.[0]).toMatchObject({
+    trigger: 'default',
+    triggerActivation: { on: 'touch', range: 3 },
+  })
+  const target = { scene: 's021', entity: 'e397' }
+  // L_6181–6184: two opening strides then the repeated (8,-4) stride.
+  // Reproduce the bounded oracle before applying L_6027's visible lifetime.
+  const source = Array.from({ length: boundedAutoEffects / 2 }, (_, i) => {
+    const at = i * 100
+    const dx = [3, 5][i] ?? 8
+    const dy = [-1, -3][i] ?? -4
+    return [
+      { at, command: { kind: 'nudgeEntity', target, dx, dy } },
+      { at, command: { kind: 'animEntity', target } },
+    ]
+  }).flat()
+  expect(await hash(source)).toBe(entry.expected)
+  const actual = await observe(resolveAuthorDialogueTree(flow, actors), {
+    ...entry,
+    timing: 'interactive',
+  })
+  const drop = actual.trace.find(
+    ({ command }) => command?.kind === 'playSound' && command.asset === 'sound.pal.014',
+  )
+  if (!drop) throw new Error('missing L_6022 sword drop')
+  const departure = actual.trace.filter(
+    ({ command }) =>
+      command &&
+      'target' in command &&
+      command.target !== 'self' &&
+      command.target?.entity === target.entity,
+  )
+  // L_6024 redraws the up pose. L_6026 advances all sixteen movements at
+  // 10 Hz. L_6027 runs after the last animEntity and before the next draw.
+  expect(departure.map(({ at, command }) => ({ at: at - drop.at, command }))).toEqual([
+    { at: -100, command: { kind: 'setEntityState', target, state: 1 } },
+    { at: -100, command: { kind: 'setEntityFacing', target, facing: 'left' } },
+    { at: -100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    { at: 0, command: { kind: 'setEntityFacing', target, facing: 'up' } },
+    { at: 0, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    ...source.slice(0, 16 * 2).map(({ at, command }) => ({ at: at + 200, command })),
+    { at: 1700, command: { kind: 'setEntityState', target, state: 0 } },
+  ])
+  // The 025 save retains e397 at [93,34.5] after six quarter steps.
+  let x = 936,
+    y = 1020
+  const positions = departure.flatMap(({ at, command }) => {
+    if (command?.kind !== 'nudgeEntity') return []
+    x += command.dx
+    y += command.dy
+    return [[at - drop.at, x, y]]
+  })
+  expect(positions.slice(-2)).toEqual([
+    [1600, 1048, 964], // last visible draw
+    [1700, 1056, 960], // final committed position on the hide tick
+  ])
+  expect(actual.trace.some(({ chance, condition }) => chance !== undefined || condition)).toBe(
+    false,
+  )
+}
+
+// L_6781 and L_6846 hand the cup and the farewell to the foreground.
+// Keep the old save keys accounted for, and check the effects in their new owner.
+test('027 raises the cup once and completes both halves of the farewell inside the room entry', async () => {
+  for (const key of jinyuanForeground) {
+    expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(4)
+    expect(autos.has(key)).toBe(false)
+  }
+  const room = scenes.find((s) => s.id === 's026')
+  const hook = room?.hooks?.onEnter?.variants['legacy-001']
+  if (!hook) throw new Error('missing L_6781')
+  const cup = { scene: 's026', entity: 'e505' }
+  const guest = { scene: 's026', entity: 'e509' }
+  expect(hook.flow.stages[0]?.entry?.prepare).toContainEqual({
+    kind: 'setEntityState',
+    target: cup,
+    state: 1,
+  })
+  const { trace } = await observe(resolveAuthorDialogueTree(hook.flow, actors), {
+    onEnter: true,
+    effects: 180,
+    timing: 'interactive',
+    seed: 1,
+    environment: false,
+  })
+  const drinks = trace.filter(
+    ({ command: c }) =>
+      c && 'target' in c && c.target !== 'self' && c.target?.entity === cup.entity,
+  )
+  // The host advances authored waits only. The first exchange starts at
+  // 200 + 300, then three one-beat pauses separate the remaining toasts.
+  expect(drinks).toEqual([
+    { at: 200, command: { kind: 'setEntityFrame', target: cup, frame: 1 } },
+    { at: 800, command: { kind: 'setEntityState', target: cup, state: 0 } },
+  ])
+  const farewell = trace.filter(
+    ({ command: c }) =>
+      c && 'target' in c && c.target !== 'self' && c.target?.entity === guest.entity,
+  )
+  const turn = (at: number, facing: string) => ({
+    at,
+    command: { kind: 'setEntityFacing', target: guest, facing },
+  })
+  const leave = (start: number, n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const at = start + 200 * i
+      return [
+        { at, command: { kind: 'nudgeEntity', target: guest, dx: -4, dy: 2 } },
+        { at, command: { kind: 'animEntity', target: guest } },
+      ]
+    }).flat()
+  // The odd-tick L_6942 walk starts one beat after activation. At the door
+  // Liu faces Li (up) before speaking. Key dwell is excluded from this clock.
+  expect(farewell).toEqual([
+    { at: 900, command: { kind: 'setEntityState', target: guest, state: 2 } },
+    turn(1100, 'down'),
+    ...leave(1100, 12),
+    turn(3500, 'right'),
+    turn(3600, 'up'),
+    turn(3900, 'right'),
+    turn(4000, 'down'),
+    ...leave(4200, 4),
+    { at: 4900, command: { kind: 'setEntityState', target: guest, state: 0 } },
+  ])
+  expect(trace.filter((row) => row.at === 3600)).toEqual([
+    turn(3600, 'up'),
+    {
+      at: 3600,
+      command: {
+        kind: 'dialog',
+        cue: {
+          speaker: 'spk.刘晋元',
+          portrait: { asset: 'portrait.pal.040', side: 'left' },
+          rows: [{ text: 'dlg.2493' }],
+          slot: 'top',
+        },
+      },
+    },
+    { at: 3600, command: { kind: 'clearDialog' } },
+  ])
+  expect(trace.filter((row) => row.command?.kind === 'nudgeParty')).toEqual(
+    Array.from({ length: 12 }, (_, i) => ({
+      at: 1400 + 100 * i,
+      command: { kind: 'nudgeParty', dx: 4, dy: 2 },
+    })),
+  )
+})
+
+type AutoCase = (typeof cases)[number]
+
+// L_7267 and L_7284 hold eight and four beats. The following slow
+// stride waits for the eligible world parity, adding one beat to each hold.
+async function verifyCityPatrol(entry: AutoCase, flow: RuntimeScriptFlow) {
+  const previous = structuredClone(flow)
+  const loop = previous.stages[0]?.body[0]
+  if (loop?.kind !== 'loop') throw new Error(entry.key)
+  const first = loop.body[0]
+  if (first?.kind !== 'moveEntity') throw new Error(entry.key)
+  const father = entry.key === 's022/e410/auto/default'
+  const original = father ? 520 : 360
+  const pause = father ? 900 : 500
+  expect(loop.body[1]).toEqual({ kind: 'wait', ms: pause })
+  loop.body[1] = { kind: 'wait', ms: original }
+  const old = await observe(previous, entry)
+  expect(old.hash).toBe(entry.expected)
+  let shift = 0
+  const expected = old.trace.map((row) => {
+    const at = row.at + shift
+    const command = row.command
+    if (
+      command?.kind === 'moveEntity' &&
+      command.to.col === first.to.col &&
+      command.to.row === first.to.row
+    )
+      shift += pause - original
+    return { ...row, at }
+  })
+  // Keep every original effect even when the new stops cross the host's 30 s limit.
+  const actual = await observe(flow, { ...entry, milliseconds: 30_000 + shift })
+  expect(actual.trace).toEqual(expected)
+}
+
+// L_36477–36489. The migrated script repeated one pose on each taken
+// branch. Game jumps immediately and repeats the entire idle or bark cycle.
+function cityDogTrace(seed: number, migrated: boolean) {
+  const target = { scene: 's023', entity: 'e460' }
+  const rows: unknown[] = []
+  let at = 0
+  let effects = 0
+  let random = seed
+  const emit = (command: RuntimeCommand, ms: number) => {
+    if (effects >= boundedAutoEffects) return
+    rows.push({ at, command })
+    effects++
+    at += ms
+  }
+  const roll = (chance: number) => {
+    if (effects >= boundedAutoEffects) return false
+    random ^= random << 13
+    random ^= random >>> 17
+    random ^= random << 5
+    const result = ((random >>> 0) / 2 ** 32) * 100 < chance
+    rows.push({ at, chance, result })
+    return result
+  }
+  const pose = (frame: number, ms: number) => emit({ frame, kind: 'setEntityFrame', target }, ms)
+  const bark = (tail: number) => {
+    pose(0, 100)
+    for (const ms of [100, 100, tail]) emit({ kind: 'animEntity', target }, ms)
+  }
+  if (migrated) {
+    pose(0, 140)
+    pose(1, 140)
+    if (roll(69)) pose(0, 100)
+    at += 100
+    bark(140)
+  }
+  while (effects < boundedAutoEffects) {
+    if (migrated) {
+      if (roll(51)) bark(100)
+    } else {
+      do {
+        pose(0, 200)
+        pose(1, 200)
+      } while (roll(69))
+      at += 100
+      do {
+        bark(200)
+      } while (roll(51))
+    }
+    at += 100
+    emit(
+      {
+        kind: 'setEntityTriggerActivation',
+        target,
+        selection: { kind: 'use', value: { on: 'touch', range: 3 } },
+      },
+      100,
+    )
+    if (migrated) pose(0, 140)
+  }
+  return rows
+}
+
+// L_7101–7236 on the bounded host. A movement slot costs one beat.
+// 0x006c writes the offset and advances the gait in the *same* beat.
+// Retain the historical trace hash, including the migrated split animation,
+// then check both flights and the first step of the next circuit.
+function porterTrip(entry: AutoCase, historical: boolean) {
+  const target = { scene: 's025', entity: 'e480' }
+  const rows: unknown[] = []
+  const rolls: number[] = []
+  let at = 0
+  let effects = 0
+  const emit = (command: RuntimeCommand, ms: number) => {
+    if (!historical || effects < boundedAutoEffects) rows.push({ at, command })
+    effects++
+    at += ms
+  }
+  const pause = (chance: number) => {
+    // Both original seeds hit both legacy gates. A hit consumed the
+    // roll but skipped the backward jump. Exercise real retries now.
+    const retries = historical ? 1 : Number(entry.environment) + (entry.seed === 1 ? 0 : 2)
+    for (let i = 0; i < retries; i++) {
+      rolls.push(chance)
+      rows.push({ at, chance, result: true })
+      if (!historical) at += 100
+    }
+    if (!historical) {
+      rolls.push(chance + 1)
+      rows.push({ at, chance, result: false })
+    }
+  }
+  const walk = (col: number, row: number, wait = 100) =>
+    emit({ kind: 'moveEntity', speed: 'slow', to: { col, height: 0, row }, target }, 100 + wait)
+  const turn = (facing: 'down' | 'left', wait: number) => {
+    emit({ facing, kind: 'setEntityFacing', target }, historical ? 100 : 0)
+    emit({ frame: 0, kind: 'setEntityFrame', target }, wait)
+  }
+  const stairs = (down: boolean) => {
+    for (let i = 0; i < 24; i++) {
+      const dx = (down ? 1 : -1) * (i % 2 === 0 ? 5 : 3)
+      emit({ dx, dy: dx, kind: 'nudgeEntity', target }, historical ? 100 : 0)
+      // L_7155/7156 are consecutive. L_7226 is an empty beat.
+      const tail = down && i >= 22
+      const rest = tail ? (23 - i) * 100 : i === 23 ? 100 : 200
+      emit({ kind: 'animEntity', target }, historical ? (tail ? 100 : 140) : rest)
+    }
+  }
+  const first = () => {
+    at += historical ? 40 : 100
+    pause(91)
+    at += 100
+    walk(65, 5, historical ? 140 : 200)
+  }
+  first()
+  turn('down', historical ? 480 : 700)
+  walk(56, 5)
+  walk(56, 9)
+  walk(59, 9, historical ? 140 : 200)
+  stairs(true)
+  walk(72, 12)
+  walk(72, 9)
+  walk(77, 9)
+  walk(77, 12, historical ? 140 : 200)
+  pause(97)
+  at += historical ? 360 : 400
+  walk(78, 12)
+  walk(78, 10)
+  walk(72, 10)
+  walk(72, 18)
+  walk(69, 18)
+  walk(69, 24)
+  walk(62, 24)
+  walk(62, 30)
+  turn('left', historical ? 320 : 300)
+  walk(69, 30)
+  walk(69, 12)
+  walk(68, 12)
+  walk(67, 12, historical ? 140 : 200)
+  stairs(false)
+  walk(53, 9)
+  walk(53, 24, 600)
+  walk(54, 24, 1200)
+  walk(54, 11)
+  walk(56, 11)
+  walk(56, 5)
+  walk(77, 5, 200)
+  if (!historical) first()
+  return { rows, rolls, effects }
+}
+
+// L_7253/7257: the old branch consumed a roll but did not loop.
+async function verifyShopWalk(entry: AutoCase, flow: RuntimeScriptFlow) {
+  const previous = structuredClone(flow)
+  const root = previous.stages[0]?.body[0]
+  if (root?.kind !== 'loop') throw new Error(entry.key)
+  const expected = [97, 97]
+  const gates = []
+  for (const [i, cmd] of root.body.entries()) {
+    if (cmd.kind !== 'loop') continue
+    if (cmd.mode !== 'while' || cmd.cond.kind !== 'chance') throw new Error(entry.key)
+    expect(cmd.body).toEqual([{ kind: 'wait', ms: 100 }])
+    gates.push(cmd.cond.percent)
+    root.body[i] = { kind: 'branch', cond: cmd.cond, then: [] }
+  }
+  expect(gates).toEqual(expected)
+  const old = await observe(previous, entry)
+  expect(old.hash).toBe(entry.expected)
+  const rolls: number[] = []
+  const expanded = []
+  let shift = 0
+  for (const row of old.trace) {
+    if (row.chance === undefined) {
+      expanded.push({ ...row, at: row.at + shift })
+      continue
+    }
+    const repeats = Number(entry.environment) + Number(row.result)
+    for (let i = 0; i < repeats; i++) {
+      rolls.push(row.chance)
+      expanded.push({ at: row.at + shift, chance: row.chance, result: true })
+      shift += 100
+    }
+    rolls.push(row.chance + 1)
+    expanded.push({ at: row.at + shift, chance: row.chance, result: false })
+  }
+  const actual = await observe(flow, { ...entry, rolls, milliseconds: 30_000 + shift })
+  expect(actual.trace).toEqual(expanded)
+}
+
+const streetAutos = new Set([
+  's022/e408/auto/default',
+  's022/e409/auto/default',
+  's023/e425/auto/default',
+  's023/e427/auto/default',
+  's023/e434/auto/default',
+  's025/e482/auto/default',
+  's028/e524/auto/default',
+])
+
+// Expected world beats from SSS. The stub advances a movement slot on
+// dispatch, whereas a turn or a frame write does not consume that slot.
+async function verifyStreetAuto(entry: AutoCase, flow: RuntimeScriptFlow) {
+  const [scene, entity] = entry.key.split('/')
+  const target = { scene, entity }
+  const rows: unknown[] = []
+  const rolls: number[] = []
+  let at = 0,
+    effects = 0
+  const emit = (command: Record<string, unknown>) => {
+    if (at >= 30_000 || effects >= boundedAutoEffects) return
+    rows.push({ at, command: { ...command, target } })
+    effects++
+  }
+  const draw = (chance: number, result: boolean) => {
+    if (at >= 30_000 || effects >= boundedAutoEffects) return
+    rolls.push(chance + Number(!result))
+    rows.push({ at, chance, result })
+  }
+  const pause = (chance: number) => {
+    for (let j = 0; j < entry.seed; j++) {
+      draw(chance, true)
+      at += 100
+    }
+    draw(chance, false)
+  }
+  const frame = (value: number) => emit({ kind: 'setEntityFrame', frame: value })
+  const turn = (facing: string) => {
+    emit({ kind: 'setEntityFacing', facing })
+    frame(0)
+  }
+  const walk = (dir: string, count: number, spacing = 100) => {
+    for (let i = 0; i < count; i++) {
+      emit({ kind: 'stepEntity', dir })
+      at += spacing
+    }
+  }
+  while (at < 30_000 && effects < boundedAutoEffects) {
+    switch (entity) {
+      case 'e408': {
+        // L_36058–36122, two random stops, four quarter steps per tile.
+        const three = (d: string) => {
+          for (const delay of [100, 100, 200]) {
+            walk(d, 4)
+            at += delay
+          }
+        }
+        emit({ kind: 'animEntity' })
+        at += 140
+        three('right')
+        walk('down', 4)
+        at += 100
+        walk('down', 4)
+        at += 100
+        pause(81)
+        at += 100
+        walk('left', 4)
+        at += 100
+        walk('left', 4)
+        walk('down', 4)
+        at += 100
+        pause(81)
+        at += 100
+        three('up')
+        walk('left', 4)
+        at += 100
+        break
+      }
+      case 'e425':
+        // L_7030 commits the eighth step, L_7035 turns five beats later.
+        walk('down', 3, 200)
+        walk('down', 4, 300)
+        walk('down', 1)
+        at += 500
+        turn('right')
+        draw(49, entry.environment)
+        if (entry.environment) {
+          at += 200
+          pause(99)
+          at += 100
+        }
+        walk('up', 2, 300)
+        // L_7061 moves, L_7062 advances the cursor, L_7063 turns.
+        // The movement stub has already consumed the first 100 ms.
+        walk('up', 9, 200)
+        walk('up', 1, 300)
+        turn('left')
+        at += 100
+        walk('down', 4, 200)
+        break
+      case 'e482':
+        // At L_35711 the taken arm immediately executes L_35715.
+        frame(0)
+        at += 100
+        pause(96)
+        at += 100
+        draw(51, entry.environment)
+        if (entry.environment) {
+          frame(2)
+          at += 800
+          frame(3)
+          at += 1700
+          frame(2)
+          at += 700
+          frame(0)
+          at += 600
+        } else at += 100
+        frame(1)
+        at += 1100
+        break
+      case 'e524':
+        // L_7329–7333, before the approach transfers control to the trigger.
+        frame(0)
+        at += 300
+        frame(1)
+        at += 300
+        break
+      default:
+        // L_36124/36132, same delays and a different second heading.
+        at += 100
+        pause(96)
+        at += 100
+        turn('up')
+        at += 200
+        pause(93)
+        at += 100
+        turn(entity === 'e409' ? 'left' : 'right')
+        at += 200
+    }
+  }
+  const actual = await observe(flow, { ...entry, rolls })
+  expect(actual.trace).toEqual(rows)
+}
+
+// L_7039 starts midway through the street circuit. A bounded prefix alone
+// would also accept a bystander who walks north forever after the prediction.
+async function verifyFortuneReturn(entry: AutoCase, flow: RuntimeScriptFlow) {
+  const target = { scene: 's023', entity: 'e425' }
+  const step = (at: number, dir: string) => ({ at, command: { kind: 'stepEntity', target, dir } })
+  const expected = [
+    step(0, 'up'),
+    step(300, 'up'),
+    ...Array.from({ length: 10 }, (_, i) => step(600 + i * 200, 'up')),
+    { at: 2700, command: { kind: 'setEntityFacing', target, facing: 'left' } },
+    { at: 2700, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    ...Array.from({ length: 4 }, (_, i) => step(2800 + i * 200, 'down')),
+    {
+      at: 3600,
+      command: {
+        kind: 'selectEntityBehavior',
+        target,
+        channel: 'auto',
+        selection: { kind: 'use', value: 'default' },
+      },
+    },
+  ]
+  // This host runs one flow and has no owner coordinator. Stop on the
+  // actual binding write, then resolve its target for the random patrol.
+  const actual = await observe(flow, { ...entry, effects: expected.length })
+  expect(actual.trace).toEqual(expected)
+  expect(actual.now).toBe(3600)
+  const change = actual.trace.at(-1)?.command
+  if (change?.kind !== 'selectEntityBehavior' || change.selection.kind !== 'use')
+    throw new Error('missing patrol activation')
+  const resumed = autos.get(
+    `${change.target.scene}/${change.target.entity}/${change.channel}/${change.selection.value}`,
+  )
+  if (!resumed) throw new Error('missing return to the street circuit')
+  // Both random arms and their repeat counts are governed by the resumed route.
+  await verifyStreetAuto(entry, resumed)
+}
+
 test.each(
   cases,
 )('preserves bounded auto effects, RNG and time: $key seed=$seed env=$environment', async (entry) => {
+  if (entry.key === yueruDeparture) return verifyYueruDeparture(entry)
   const flow = autos.get(entry.key)
   if (!flow || !entry.expected) throw new Error(`missing oracle case ${entry.key}`)
 
+  const departure = suzhouDepartures.get(entry.key)
+  if (departure) {
+    const original = structuredClone(flow)
+    const stage = original.stages[0]
+    if (!stage) throw new Error(entry.key)
+    stage.body = historicalDeparture(stage.body, departure.sourceWaits)
+    const before = await observe(original, entry)
+    expect(before.hash).toBe(entry.expected)
+    expect(before.trace).toHaveLength(departure.dispatch.length)
+    const current = await observe(flow, entry)
+    expect(current.trace).toEqual(
+      before.trace.map((row, i) => ({ ...row, at: departure.dispatch[i] })),
+    )
+    expect(current.now).toBe(departure.dispatch.at(-1))
+    expect(current.cursor?.kind).toBe('completed')
+    return
+  }
+  if (entry.key === 's022/e410/auto/default' || entry.key === 's022/e411/auto/default')
+    return verifyCityPatrol(entry, flow)
+  if (entry.key === 's023/e460/auto/default') {
+    expect(await hash(cityDogTrace(entry.seed, true))).toBe(entry.expected)
+    const actual = await observe(flow, entry)
+    expect(actual.trace).toEqual(cityDogTrace(entry.seed, false))
+    return
+  }
+  if (entry.key === 's023/e425/auto/legacy-001') return verifyFortuneReturn(entry, flow)
+  if (streetAutos.has(entry.key)) return verifyStreetAuto(entry, flow)
+  if (entry.key === 's025/e480/auto/default') {
+    expect(await hash(porterTrip(entry, true).rows)).toBe(entry.expected)
+    const { rows, effects, rolls } = porterTrip(entry, false)
+    const actual = await observe(flow, { ...entry, effects, rolls })
+    expect(actual.trace).toEqual(rows)
+    return
+  }
+  if (entry.key === 's023/e429/auto/default') return verifyShopWalk(entry, flow)
   const openingWait = suzhouArrivalAutos.has(entry.key) ? 100 : 0
   if (openingWait) {
     // At Suzhou the first free frame precedes L_7316 and L_7335.

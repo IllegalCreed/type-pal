@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
+import { parseBdf } from '../../packages/pal-extract/src/font/bdf-to-json.ts'
 import { sourceDialogueText } from './causal-recording-contract.mjs'
 
 const styles = {
@@ -10,6 +12,49 @@ const styles = {
 }
 const normalize = (text) => text.replace(/\s/gu, '')
 const heading = (text) => (text ? text.replace(/[∶：:]$/u, '').trim() : null)
+
+// Both engines use Unifont. Some non-ASCII characters (e.g. ·) are half-width.
+let widths
+export function dialogueLineWidth(line) {
+  if (!widths) {
+    const font = new URL('../../data/raw/unifont-cn.bdf', import.meta.url)
+    const glyphs = parseBdf(readFileSync(font, 'utf8'))
+    assert(glyphs.length, 'empty PAL dialogue font')
+    widths = new Map(glyphs.map(({ codepoint, width }) => [codepoint, width]))
+  }
+  return [...line].reduce((px, char) => px + (widths.get(char.codePointAt(0)) ?? 16), 0)
+}
+
+// Count the entire composite before selecting a slot. Old text and faces
+// may stay visible, but the only prompt belongs to the current input receiver.
+export function dialogueCursorIssue(frame, marks) {
+  const cursors = marks.filter(([kind]) => kind === 'cursor')
+  if (cursors.length > 1) return { issue: 'multiple-dialogue-cursors', cursors }
+  const slot = frame.dialogueWait
+  if (![null, 'top', 'bottom', 'center', 'narration', 'item-box'].includes(slot))
+    return { issue: 'missing-dialogue-wait-evidence', cursors }
+  if (slot !== 'top' && slot !== 'bottom')
+    return cursors.length ? { issue: 'unexpected-dialogue-cursor', slot, cursors } : null
+
+  const last = marks.findLast(([kind, , , y]) => kind === 'text' && y < 100 === (slot === 'top'))
+  if (!last) return { issue: 'missing-dialogue-cursor-line', slot, cursors }
+  const [, line, x, y] = last
+  const end = x + dialogueLineWidth(line)
+  if (cursors.length !== 1 || cursors[0][2] !== end || cursors[0][3] !== y)
+    return { issue: 'wrong-dialogue-cursor', slot, expected: [end, y], cursors }
+  return null
+}
+
+/** Validate every submission, including typing, battle and held frames, before page sampling. */
+export function assertDialogueCursors({ engine, frames, ink }) {
+  for (const frame of frames) {
+    const marks = frame.ink == null ? [] : ink[frame.ink]
+    assert(Array.isArray(marks), `unbound ${engine} dialogue ink at frame ${frame.id}`)
+    if (!marks.length && frame.dialogue == null && frame.dialogueWait == null) continue
+    const finding = dialogueCursorIssue(frame, marks)
+    if (finding) assert.fail(`${engine} frame ${frame.id}: ${JSON.stringify(finding)}`)
+  }
+}
 
 export function inspectClearedDialogueFrames(draws, frames, scene) {
   const timeline = draws.filter((draw) => draw.scene === scene)

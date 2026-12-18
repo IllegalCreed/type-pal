@@ -67,28 +67,31 @@ export function instrumentOpeningCausalTrace(code, file) {
         if (ts.isPropertyAssignment(parent)) owners.push(parent.name.getText(ast))
         if (ts.isVariableDeclaration(parent)) owners.push(parent.name.getText(ast))
       }
-      const reason = owners.includes('abort')
-        ? 'runner-abort'
-        : owners.includes('clearDialog')
-          ? 'clearDialog'
-          : owners.includes('resetPresentation')
-            ? 'presentation-reset'
-            : owners.includes('loadScene')
-              ? 'scene-transition'
-              : owners.includes('ditherScreen') || owners.includes('hostRevealScreen')
-                ? 'ditherScreen'
-                : owners.includes('fade')
-                  ? 'fade-out'
-                  : owners.some((owner) =>
-                        ['startScript', 'runDetachedScriptChain'].includes(owner),
-                      )
-                    ? 'script-end'
-                    : null
+      const reason =
+        owners.includes('worldPresentation') && owners.includes('battleHost')
+          ? 'battle-entry'
+          : owners.includes('abort')
+            ? 'runner-abort'
+            : owners.includes('clearDialog')
+              ? 'clearDialog'
+              : owners.includes('resetPresentation')
+                ? 'presentation-reset'
+                : owners.includes('loadScene')
+                  ? 'scene-transition'
+                  : owners.includes('ditherScreen') || owners.includes('hostRevealScreen')
+                    ? 'ditherScreen'
+                    : owners.includes('fade')
+                      ? 'fade-out'
+                      : owners.some((owner) =>
+                            ['startScript', 'runDetachedScriptChain'].includes(owner),
+                          )
+                        ? 'script-end'
+                        : null
       assert(reason, `unknown dialogue clear caller: ${owners.join('/')}`)
       add(
         'dialog-clear-caller',
         node.getStart(ast),
-        `globalThis.__openingCauseDialogClear?.(${JSON.stringify(reason)},${['runner-abort', 'scene-transition', 'ditherScreen', 'fade-out'].includes(reason) ? 'signal' : reason === 'script-end' ? (owners.includes('runDetachedScriptChain') ? 'runSignal' : 'controller.signal') : 'null'});\n`,
+        `globalThis.__openingCauseDialogClear?.(${JSON.stringify(reason)},${['runner-abort', 'scene-transition', 'ditherScreen', 'fade-out', 'battle-entry'].includes(reason) ? 'signal' : reason === 'script-end' ? (owners.includes('runDetachedScriptChain') ? 'runSignal' : 'controller.signal') : 'null'});\n`,
       )
     }
     if (
@@ -657,7 +660,7 @@ export function instrumentOpeningCausalTrace(code, file) {
                         }
                       : file.endsWith('/main.ts')
                         ? {
-                            'dialog-clear-caller': 9,
+                            'dialog-clear-caller': 10,
                             'dialog-portrait-start': 1,
                             'dialog-portrait-end': 1,
                             'lifecycle-snapshot': 1,

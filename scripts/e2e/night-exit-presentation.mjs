@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { NIGHT_CASES } from './night-exit-route.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 
 const maps = { s001: 'map-012', s003: 'map-010', s004: 'map-001', s006: 'map-004' }
@@ -76,6 +80,7 @@ export function inspectNightExitPresentation(
   stairContacts,
 ) {
   const { engine, frames, worlds, dialogues, ink, pixels, errors, overflow } = presentation
+  assertDialogueCursors(presentation)
   const game = engine === 'game'
   const branch = mode === 'stairs'
   const journey = NIGHT_CASES[mode]

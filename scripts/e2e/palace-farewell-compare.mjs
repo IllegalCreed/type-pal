@@ -22,7 +22,11 @@ import {
   PALACE_FAREWELL_LEGS,
   PALACE_FAREWELL_START,
 } from './palace-farewell-route.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
@@ -76,6 +80,7 @@ function collector(engine) {
 
 function drawingRows(presentation, bounds, issue) {
   const { engine, frames, worlds, dialogues, ink, pixels } = presentation
+  assertDialogueCursors(presentation)
   assert.deepEqual(
     [presentation.width, presentation.height, presentation.overflow],
     [64, 40, false],
@@ -460,21 +465,12 @@ function inspectPages(rows, report, groups, locale, issue) {
       kind === 'portrait' ? ordinal(value) : kind === 'cursor' ? null : text(value),
       ...coordinates.map(Math.round),
     ])
-    const retainedCursors = marks.filter(
-      (mark) => mark[0] === 'cursor' && !cursorInSlot(mark, slot),
-    )
+    const cursors = marks.filter(([kind]) => kind === 'cursor')
     if (
-      retainedCursors.some(
-        (mark) =>
-          !row.slots.some(
-            (other) => other !== actual && slotHasInk(other) && cursorInSlot(mark, other.slot),
-          ),
-      )
+      cursors.length !== Number(slot !== 'center') ||
+      cursors.some((mark) => !cursorInSlot(mark, slot))
     )
-      issue('orphaned-dialogue-confirmation-marker', row, { id: ids[0], retainedCursors })
-    const activeMarks = marks
-      .filter((mark) => !retainedCursors.includes(mark))
-      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+      issue('wrong-dialogue-confirmation-marker', row, { id: ids[0], cursors })
     return [
       {
         id,
@@ -482,8 +478,7 @@ function inspectPages(rows, report, groups, locale, issue) {
         frame: row.id,
         atMs: row.atMs,
         slot,
-        marks: activeMarks,
-        retainedCursors,
+        marks: marks.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
         view: witness(row),
       },
     ]

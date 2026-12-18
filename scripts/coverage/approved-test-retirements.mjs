@@ -467,6 +467,17 @@ export const approvedTestRetirements = Object.freeze(
       currentIdentityDigest: '4c2a233777536ca677d4fccd12ec1aeb73cca27dc0ebe4f39c2b8bb24feeb91b',
       fileSha256: 'f4eca614a967daebe30b21c1b4f818ef18faa11eb848dbe899f2be8e2fca5073',
     },
+    // E2E-027-1: the four seed/environment combinations yielded the same trace
+    // for each of s026/e505 and e509. One onEnter test now checks the single
+    // toast and the farewell walk, turn, dialogue, clear and exit in order.
+    {
+      file: 'packages/reforge/src/pal-unified-steps-content.test.ts',
+      previous: 5092,
+      current: 5085,
+      previousIdentityDigest: '31a8a85cee0c6ad5d2e7caa9a907ac23899138cb34bd73e36ba6834afac7490f',
+      currentIdentityDigest: '9f3e26e04c0cf472298b352813ff53ea307e4c7a0870538e87e65b084472818a',
+      fileSha256: '7c1ea7e18527f5df0133249843620d3d6b4d8de87326c0361939a6d093561de3',
+    },
     // E2E-CH1-1: 44 old auto traces and three completion tails transfer to foreground
     // playback, four row-away traces and four dedicated scene contracts. See the card.
     {
