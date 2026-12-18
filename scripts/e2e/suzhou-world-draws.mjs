@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { actorRenderPasses } from './native-actor-passes.mjs'
 export const directions = ['down', 'left', 'up', 'right']
 export const escort = 'party-member-1'
 export const leader = (row) => row.cast.find((a) => a.id === 'party')
@@ -50,19 +51,13 @@ export function windows(rows, expected) {
 export function renderPasses(story) {
   const passes = story.worldRenders.map((r) => ({ ...r, actors: new Map() }))
   const byId = new Map(passes.map((p) => [p.renderId, p]))
-  for (const e of story.events) {
-    if (e.kind !== 'actor-render') continue
-    for (let i = e.renderId; i <= e.throughRenderId; i++) {
-      const pass = byId.get(i)
-      assert(
-        pass &&
-          pass.scene === e.scene &&
-          pass.sceneVisit === e.sceneVisit &&
-          !pass.actors.has(e.id),
-        `ambiguous actor span ${i} ${e.id}`,
-      )
-      pass.actors.set(e.id, e.state)
-    }
+  for (const [i, e] of actorRenderPasses(story)) {
+    const pass = byId.get(i)
+    assert(
+      pass && pass.scene === e.scene && pass.sceneVisit === e.sceneVisit && !pass.actors.has(e.id),
+      `ambiguous actor span ${i} ${e.id}`,
+    )
+    pass.actors.set(e.id, e.state)
   }
   let index = 0
   return (row) => {

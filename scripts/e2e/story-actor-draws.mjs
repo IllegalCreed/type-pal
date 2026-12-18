@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from 'node:util'
-import { drawnActorPasses } from './native-actor-passes.mjs'
+import { actorRenderPasses } from './native-actor-passes.mjs'
 
 // The independent world tap run-length encodes unchanged draws. Join by the
 // native render immediately before submission, never by a nearby story cue.
@@ -8,7 +8,8 @@ export function inspectStoryActorDraws(rows, trace, engine, issue) {
   const stamps = trace.worldRenders
   const byPass = new Map()
   const game = engine === 'game'
-  for (const [i, { state, id }] of drawnActorPasses(trace)) {
+  for (const [i, { state, id }] of actorRenderPasses(trace)) {
+    if (state.drawStatus !== 'drawn') continue
     const [col, row] = state.position
     const pos = game ? state.position : [16 * (col - row), 8 * (col + row)]
     const rect = [...state.geometry.worldRect]

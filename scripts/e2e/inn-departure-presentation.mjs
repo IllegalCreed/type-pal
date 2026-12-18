@@ -5,7 +5,7 @@ import {
   INN_DEPARTURE_END,
   INN_DEPARTURE_START,
 } from './inn-departure-route.mjs'
-import { drawnActorPasses } from './native-actor-passes.mjs'
+import { actorRenderPasses } from './native-actor-passes.mjs'
 import { assertDialogueCursors, renderedLabel } from './rendered-dialogue-comparison.mjs'
 import { HANDOFF_SAMPLE_HEIGHT, HANDOFF_SAMPLE_WIDTH } from './scene-handoff.mjs'
 
@@ -303,7 +303,8 @@ function verifyVisibleTint(row, engine, ambiences, issue) {
 export function bindNativeDraws(frameRows, trace, engine, locale, issue) {
   const draws = trace.worldRenders
   const actors = new Map()
-  for (const [id, event] of drawnActorPasses(trace)) {
+  for (const [id, event] of actorRenderPasses(trace)) {
+    if (event.state.drawStatus !== 'drawn') continue
     if (!actors.has(id)) actors.set(id, [])
     actors.get(id).push(event)
   }

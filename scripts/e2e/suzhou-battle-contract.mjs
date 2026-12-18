@@ -98,22 +98,33 @@ export function stock(save) {
 
 // Six disjoint bands must each flip once from the outgoing image to the battle.
 export function verifyEntryBands(of, one, menu) {
+  const bands = of('entry-band')
   assert.deepEqual(
-    of('entry-band').map((t) => [t.band, t.pixels.length]),
+    bands.map((t) => [t.band, t.pixels.length]),
     Array.from({ length: 7 }, (_, i) => [i, 6]),
   )
+  const source = one('entry-source')
+  const destination = one('entry-complete')
   assert(
-    one('entry-source').order < one('entry-complete').order &&
-      one('entry-complete').order < menu.order,
+    source.pixels.length === 6 && destination.pixels.length === 6,
+    'expected six lanes at both battle reveal endpoints',
   )
-  const source = one('entry-source'),
-    destination = one('entry-complete')
+  const draws = [source, ...bands, destination, menu]
+  for (const [i, draw] of draws.entries()) {
+    assert(
+      Number.isSafeInteger(draw.order) &&
+        Number.isFinite(draw.atMs) &&
+        (!i || (draws[i - 1].order < draw.order && draws[i - 1].atMs <= draw.atMs)),
+      'invalid battle reveal order',
+    )
+  }
   assert(source.pixels.every((p, i) => p !== destination.pixels[i]))
-  for (const { band, pixels } of of('entry-band')) {
+  for (const { band, pixels } of bands) {
     const changed = [0, 3, 1, 5, 2, 4].slice(0, band)
     assert.deepEqual(
       pixels,
       source.pixels.map((p, i) => (changed.includes(i) ? destination.pixels[i] : p)),
+      `wrong reveal band ${band}`,
     )
   }
   return source
