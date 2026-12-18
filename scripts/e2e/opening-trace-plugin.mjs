@@ -7,6 +7,7 @@ import {
   REFORGE_RENDER_TARGETS,
 } from './reforge-render-evidence.mjs'
 import { instrumentSceneLifecycle } from './scene-lifecycle-trace.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const TRACE_TARGETS = [
   'packages/game/src/core/event-system.ts',
@@ -409,8 +410,8 @@ export function openingTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(code, id) {
-      const file = TRACE_TARGETS.find((target) => id.endsWith(`/${target}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!TRACE_TARGETS.includes(file)) return null
       const result = instrumentOpeningTrace(code, file)
       console.log(
         '[opening-trace]',

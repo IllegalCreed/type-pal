@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { storyTraceSource } from './story-trace-source.mjs'
 
-const battleSystem = '/packages/game/src/core/battle/battle-system.ts'
+const battleSystem = 'packages/game/src/core/battle/battle-system.ts'
 const tickSignature =
   'export function tickBattle(gs: GameState, input: InputSnapshot, bus: CommandBus): void {'
 const tickState = `
@@ -150,7 +151,7 @@ export function islandGameBattlePlugin(admission = islandGameAdmission) {
     apply: 'serve',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.endsWith(battleSystem)) return null
+      if (storyTraceSource(id) !== battleSystem) return null
       const wrapped = `${tickSignature}\ntry {\n`
       const tickStart = code.includes(wrapped)
         ? `${wrapped}${tickState}`

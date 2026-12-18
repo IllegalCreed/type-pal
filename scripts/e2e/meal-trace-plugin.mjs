@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import { instrumentKitchenTrace, KITCHEN_TRACE_TARGETS } from './kitchen-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const MEAL_TRACE_TARGETS = [
   ...KITCHEN_TRACE_TARGETS,
@@ -302,8 +303,8 @@ export function mealTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(code, id) {
-      const file = MEAL_TRACE_TARGETS.find((file) => id.endsWith(`/${file}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!MEAL_TRACE_TARGETS.includes(file)) return null
       const result = instrumentMealTrace(code, file)
       console.log(
         '[meal-trace]',

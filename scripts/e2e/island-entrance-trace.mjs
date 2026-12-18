@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { errandCausalObserverScript } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS, instrumentErrandTrace } from './errand-trace-plugin.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const ISLAND_SCENES = Object.freeze(['s014', 's015', 's017'])
 
@@ -28,18 +29,19 @@ export function islandEntranceTracePlugin(scenes = ISLAND_SCENES) {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      const file = ERRAND_TRACE_TARGETS.find((path) => id.endsWith(`/${path}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!ERRAND_TRACE_TARGETS.includes(file)) return null
       const { code } = instrumentErrandTrace(source, file)
       return {
-        code: file.endsWith('/reforge/src/main.ts')
-          ? replaceScope(
-              code,
-              "['s001','s002','s003','s004','s005','s014']",
-              JSON.stringify(scenes),
-              1,
-            )
-          : code,
+        code:
+          file === 'packages/reforge/src/main.ts'
+            ? replaceScope(
+                code,
+                "['s001','s002','s003','s004','s005','s014']",
+                JSON.stringify(scenes),
+                1,
+              )
+            : code,
         map: null,
       }
     },

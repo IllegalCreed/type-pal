@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const KITCHEN_TRACE_TARGETS = [...INN_TRACE_TARGETS]
 
@@ -171,8 +172,8 @@ export function kitchenTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(code, id) {
-      const file = KITCHEN_TRACE_TARGETS.find((f) => id.endsWith(`/${f}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!KITCHEN_TRACE_TARGETS.includes(file)) return null
       const result = instrumentKitchenTrace(code, file)
       console.log(
         '[kitchen-trace]',

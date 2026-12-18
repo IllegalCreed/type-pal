@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 /** Installed only on an owned continuous E2E document. All rAF samples remain native. */
 export function installChapterFrameParking() {
@@ -156,7 +157,8 @@ export function chapterFrameParkingPlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      if (id.endsWith(`/${gameLoop}`)) {
+      const file = storyTraceSource(id)
+      if (file === gameLoop) {
         const anchor = '    advanceRafFrame(state, now, ctx, dump, isSpeedrunPaused())'
         let code = spliceOnce(
           source,
@@ -184,7 +186,7 @@ ${end}`,
         )
         return { code, map: null }
       }
-      if (id.endsWith(`/${reforgeMain}`)) {
+      if (file === reforgeMain) {
         const anchor = '    await frames.tick(t, framePorts)'
         const code = spliceOnce(
           source,
@@ -202,7 +204,7 @@ ${anchor}
         )
         return { code, map: null }
       }
-      if (id.endsWith(`/${frameSession}`)) {
+      if (file === frameSession) {
         const anchor = '  async tick(realNow: number, ports: RuntimeFramePorts): Promise<void> {'
         const code = spliceOnce(
           source,
@@ -224,7 +226,7 @@ ${anchor}
         )
         return { code, map: null }
       }
-      if (id.endsWith(`/${worldMotion}`)) {
+      if (file === worldMotion) {
         const anchor = '  get worldTick(): number {'
         const code = spliceOnce(
           source,

@@ -4,6 +4,7 @@ import game from '../../packages/game/vite.config'
 import reforge from '../../packages/reforge/vite.config'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 import { SUZHOU_SCENES } from './suzhou-arrival-route.mjs'
 
 const engine = process.env.SUZHOU_ARRIVAL_ENGINE
@@ -19,7 +20,8 @@ export const travelMenuObservation = {
   enforce: 'pre' as const,
   apply: 'serve' as const,
   transform(source: string, id: string) {
-    if (id.endsWith('/packages/game/src/present/menu/draw-inventory.ts')) {
+    const file = storyTraceSource(id)
+    if (file === 'packages/game/src/present/menu/draw-inventory.ts') {
       return after(
         source,
         '    blitSpriteOpaque(fb, cursorFrame, cursorScreenPos.x, cursorScreenPos.y)',
@@ -33,7 +35,7 @@ export const travelMenuObservation = {
     }`,
       )
     }
-    if (id.endsWith('/packages/game/src/present/menu/draw-equip.ts')) {
+    if (file === 'packages/game/src/present/menu/draw-equip.ts') {
       return after(
         source,
         '      EQUIP_ROLE_LIST_BOX.y + 13 + 18 * i,\n      color,\n      glyphs,\n      true,\n    )',
@@ -45,7 +47,7 @@ export const travelMenuObservation = {
     });`,
       )
     }
-    if (id.endsWith('/packages/reforge/src/menu/item-list.ts')) {
+    if (file === 'packages/reforge/src/menu/item-list.ts') {
       return after(
         source,
         '      ctx.drawImage(assets.cursorGrid, x + CURSOR_DX, y + CURSOR_DY)',
@@ -58,7 +60,7 @@ export const travelMenuObservation = {
     }`,
       )
     }
-    if (id.endsWith('/packages/reforge/src/menu/equip-box.ts')) {
+    if (file === 'packages/reforge/src/menu/equip-box.ts') {
       return after(
         source,
         '      PR_ROLE_BOX.y + PR_ROLE_NAME.dy + index * PR_ROLE_LINE,\n      { glyphs, shadow: true, forceRgba: color },\n    )',
@@ -71,7 +73,7 @@ export const travelMenuObservation = {
       });`,
       )
     }
-    if (!id.endsWith('/packages/reforge/src/main.ts')) return null
+    if (file !== 'packages/reforge/src/main.ts') return null
     return after(
       source,
       'const rewardGainQueue = new RewardGainQueue()',

@@ -4,6 +4,7 @@ import base from './boss-entrances/vite.config.mts'
 import { INN_RESCUE_SCENES } from './inn-rescue-route.mjs'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 function withVictoryHook(code: string, anchor: string, replacement: string): string {
   assert.equal(code.split(anchor).length, 2, '018 native victory hook changed')
@@ -15,7 +16,8 @@ export const innVictory: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(code, id) {
-    if (id.endsWith('/packages/game/src/core/battle/battle-system.ts')) {
+    const file = storyTraceSource(id)
+    if (file === 'packages/game/src/core/battle/battle-system.ts') {
       const dispatch = "  switch (state.phase) {\n    case 'preBattle':\n      tickPreBattle(state)"
       return {
         code: withVictoryHook(
@@ -26,11 +28,11 @@ export const innVictory: Plugin = {
         map: null,
       }
     }
-    if (id.endsWith('/packages/reforge/src/battle/battle-core.ts')) {
+    if (file === 'packages/reforge/src/battle/battle-core.ts') {
       assert.equal(code.split('function updateBattleOutcome(s: BattleState)').length, 2)
       return { code: `${code}\nexport { updateBattleOutcome as resolveInnVictory }\n`, map: null }
     }
-    if (id.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    if (file === 'packages/reforge/src/battle/battle-session.ts') {
       const select = '      if (this.pumpScriptExecution(dtMs, pressed)) return\n'
       const next = '      const sel = this.nextSelecting()'
       return {
@@ -54,7 +56,9 @@ export const innBattleObservers = base.plugins.map((plugin: Plugin): Plugin => {
   return {
     ...plugin,
     async transform(code, id, options) {
-      if (id.endsWith('/packages/reforge/src/audio/bgm.ts')) {
+      const file = storyTraceSource(id)
+      if (!file) return null
+      if (file === 'packages/reforge/src/audio/bgm.ts') {
         if (battleFrame) return null
         const play = '      player.play()\n      playingAsset = asset'
         assert.equal(code.split(play).length, 2, 'native MIDI playback commit changed')
@@ -66,14 +70,14 @@ export const innBattleObservers = base.plugins.map((plugin: Plugin): Plugin => {
       if (battleFrame) return transform.call(this, code, id, options)
       // The scene trace already captures all visible party geometry, including followers.
       if (
-        id.endsWith('/packages/game/src/present/present.ts') ||
-        id.endsWith('/packages/reforge/src/world-scene-presentation.ts') ||
-        id.endsWith('/packages/reforge/src/render.ts')
+        file === 'packages/game/src/present/present.ts' ||
+        file === 'packages/reforge/src/world-scene-presentation.ts' ||
+        file === 'packages/reforge/src/render.ts'
       )
         return null
-      if (!id.endsWith('/packages/game/src/core/scene-system.ts')) {
+      if (file !== 'packages/game/src/core/scene-system.ts') {
         const result = await transform.call(this, code, id, options)
-        if (!id.endsWith('/packages/game/src/shell/bootstrap.ts')) return result
+        if (file !== 'packages/game/src/shell/bootstrap.ts') return result
         assert(result && typeof result === 'object', 'native battle bootstrap observer changed')
         const restoreTap = 'globalThis.__defeatGameRestored?.(gs);'
         assert.equal(result.code.split(restoreTap).length, 2, 'duplicated restore tap changed')

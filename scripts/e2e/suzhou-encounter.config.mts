@@ -6,6 +6,7 @@ import { battleDraws } from './inn-ambush.config.mts'
 import { innBattleObservers } from './inn-rescue.config.mts'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 // Magic sprites are observed in the sorted battle compositor. The cast
 // windup uses the generic effect sheet, blitted separately after that pass.
@@ -14,7 +15,7 @@ const castOverlay: Plugin = {
   enforce: 'pre',
   apply: 'serve',
   transform(code, id) {
-    if (!id.endsWith('/packages/reforge/src/battle/battle-session.ts')) return null
+    if (storyTraceSource(id) !== 'packages/reforge/src/battle/battle-session.ts') return null
     const draw = '        ctx.drawImage(img, dx, dy)\n      }\n      ctx.restore()'
     assert.equal(code.split(draw).length, 2, 'native cast overlay draw changed')
     return {

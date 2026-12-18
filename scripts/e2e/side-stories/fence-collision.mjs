@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { withRecordedKey } from '../input-ledger.mjs'
+import { storyTraceSource } from '../story-trace-source.mjs'
 
 const target = { scene: 's004', position: [102, 79] }
 const fromGrid = { col: 102, row: 79, height: 0 }
@@ -33,14 +34,14 @@ export function observeFenceMovement(engine) {
   assert(['game', 'reforge'].includes(engine), 'unknown fence observer engine')
   const [file, anchor, observer] =
     engine === 'game'
-      ? ['/packages/game/src/core/scene-system.ts', gameMovement, gameObserver]
-      : ['/packages/reforge/src/main.ts', reforgeMovement, reforgeObserver]
+      ? ['packages/game/src/core/scene-system.ts', gameMovement, gameObserver]
+      : ['packages/reforge/src/main.ts', reforgeMovement, reforgeObserver]
   return {
     name: `005-fence-${engine}-movement-evidence`,
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      if (!id.endsWith(file)) return null
+      if (storyTraceSource(id) !== file) return null
       assert.equal(source.split(anchor).length, 2, 'fence observer anchor must be unique')
       return { code: source.replace(anchor, observer), map: null }
     },

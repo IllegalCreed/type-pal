@@ -57,7 +57,7 @@ const chapterReforgeTrace = {
   ...mazeTrace,
   transform(source: string, id: string) {
     const result = mazeTrace.transform(source, id)
-    if (!result || !id.endsWith('/packages/reforge/src/main.ts')) return result
+    if (!result || storyTraceSource(id) !== 'packages/reforge/src/main.ts') return result
     const anchors = [
       [
         'control:!runner&&!dialogBox.active&&!presentation.busy()',
@@ -98,14 +98,16 @@ const liveMapIdentity: Plugin = {
   enforce: 'pre',
   apply: 'serve',
   transform(source, id) {
-    const mappings = id.endsWith('/packages/game/src/shell/bootstrap.ts')
-      ? [
-          ['sceneAssets.tilemap', 'sceneAssets.mapNum'],
-          ['replacement.tilemap', 'mapNum'],
-        ]
-      : id.endsWith('/packages/reforge/src/main.ts')
-        ? [['assets.map', 'id']]
-        : []
+    const file = storyTraceSource(id)
+    const mappings =
+      file === 'packages/game/src/shell/bootstrap.ts'
+        ? [
+            ['sceneAssets.tilemap', 'sceneAssets.mapNum'],
+            ['replacement.tilemap', 'mapNum'],
+          ]
+        : file === 'packages/reforge/src/main.ts'
+          ? [['assets.map', 'id']]
+          : []
     if (!mappings.length) return null
     let code = source
     for (const [map, mapId] of mappings) {

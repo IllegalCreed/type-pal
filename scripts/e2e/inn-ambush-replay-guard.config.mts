@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import base from './inn-rescue.config.mts'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 function observeAfter(source: string, anchor: string, call: string) {
   assert.equal(source.split(anchor).length, 2, `inn ambush replay observation: ${anchor}`)
@@ -13,14 +14,15 @@ const observation: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    if (id.endsWith('/packages/reforge/src/main.ts')) {
+    const file = storyTraceSource(id)
+    if (file === 'packages/reforge/src/main.ts') {
       return observeAfter(
         source,
         '    setHostileBusy(true)',
         '    globalThis.__innAmbushReplay?.contact(activeScene.scene.id, e.id, h.enemyTeamId, player.pos, e.pos)',
       )
     }
-    if (id.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    if (file === 'packages/reforge/src/battle/battle-session.ts') {
       return observeAfter(
         source,
         '      this.assets.dialogBox.render(now)',

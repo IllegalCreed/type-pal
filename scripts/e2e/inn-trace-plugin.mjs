@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import { instrumentOpeningTrace, TRACE_TARGETS } from './opening-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const INN_TRACE_TARGETS = [...TRACE_TARGETS, 'packages/reforge/src/script-world.ts']
 
@@ -213,8 +214,8 @@ export function innTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(code, id) {
-      const file = INN_TRACE_TARGETS.find((f) => id.endsWith(`/${f}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!INN_TRACE_TARGETS.includes(file)) return null
       const result = instrumentInnTrace(code, file)
       console.log(
         '[inn-trace]',
