@@ -5,12 +5,15 @@ import { PURPLE_PILL, RECOVERY_END, RECOVERY_WALK } from './inn-recovery-route.m
 
 export function verifyRecoveryCheckpoint(prior, terminal, engine) {
   const game = engine === 'game'
-  const inventory = (payload) =>
-    new Map(
-      (game ? payload.gs : payload.world).inventory
-        .filter(({ count }) => count > 0)
-        .map(({ itemId, count }) => [String(itemId), count]),
-    )
+  function inventory(payload) {
+    const quantities = new Map()
+    for (const { itemId, count } of (game ? payload.gs : payload.world).inventory) {
+      const id = String(itemId)
+      assert(Number.isSafeInteger(count) && count >= 0, 'invalid recovery item count')
+      if (count) quantities.set(id, (quantities.get(id) ?? 0) + count)
+    }
+    return quantities
+  }
   const expected = inventory(prior)
   assert.equal(expected.get(PURPLE_PILL), 1)
   expected.delete(PURPLE_PILL)
@@ -27,11 +30,10 @@ export function verifyRecoveryCheckpoint(prior, terminal, engine) {
     assert.equal(gs.party.facing, 'down')
     assert.equal(gs.wNumMusic, 36)
     assert.equal(gs.nightPalette, true)
-    assert(
-      gs.allEventObjects
-        .filter(({ id }) => id === 34 || id === 39)
-        .every(({ sState }) => sState === 0),
-    )
+    for (const id of [34, 39]) {
+      const aunt = requireOne(gs.allEventObjects, (row) => row.id === id, `aunt pose ${id}`)
+      assert.equal(aunt.sState, 0, 'aunt still visible in the saved room')
+    }
   } else {
     const { position: saved, world } = terminal
     assert.equal(saved.sceneId, scene)
@@ -47,11 +49,17 @@ export function verifyRecoveryCheckpoint(prior, terminal, engine) {
 
 function requireOne(rows, select, name) {
   const seen = rows.filter(select)
-  assert.equal(seen.length, 1, `expected one actual ${name} execution`)
+  assert.equal(seen.length, 1, `expected one ${name} record`)
   return seen[0]
 }
 
 export function verifyTreatment(trace, report, original) {
+  assert.equal(report.item.id, PURPLE_PILL, 'item differs from selected pill')
+  assert.deepEqual(
+    { ...report.endWorld, position: continuousGrid(report.endWorld.position, report.engine) },
+    { ...RECOVERY_END, facing: 'down', controlReturned: true },
+    'missing bedroom control at the wake-up point',
+  )
   assert.equal(report.item.selected.items[report.item.selected.cursor], PURPLE_PILL)
   assert.equal(report.item.countBefore, 1)
   assert.equal(report.item.countAfter, 0)
@@ -65,12 +73,19 @@ export function verifyTreatment(trace, report, original) {
     const at = (ip) => requireOne(commands, (event) => event.ip === ip, `Game IP ${ip}`)
     used = at(39644)
     assert.deepEqual(used.command, original[39644])
-    assert.deepEqual(at(39645).command, original[39645])
-    assert.equal(at(39645).runId, used.runId)
+    const trigger = at(39645)
+    assert.deepEqual(trigger.command, original[39645])
+    assert.equal(trigger.runId, used.runId)
     treatment = at(1656)
     assert.equal(treatment.actor, 34)
-    consumed = commands.find(({ ip }) => ip === 1692)
-    assert.deepEqual(consumed?.command, original[1692])
+    // Game observes the command before clearing the preceding dialogue.
+    // The line-done visit returns without dispatching the inventory opcode.
+    consumed = requireOne(
+      commands,
+      (row) => row.ip === 1692 && row.dialogue === null,
+      'Game IP 1692 after dialogue',
+    )
+    assert.deepEqual(consumed.command, original[1692])
     sound = at(1725)
     assert.deepEqual(sound.command, original[1725])
     night = at(1735)
