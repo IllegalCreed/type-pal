@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { bossObserver } from './boss-entrances/observe.mjs'
 import { sha256 } from './browser-journey.mjs'
@@ -12,7 +12,7 @@ import {
 } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import {
   INN_AMBUSH_WAITING,
@@ -31,14 +31,11 @@ import {
   INN_AMBUSH_SCENES,
   INN_AMBUSH_START,
 } from './inn-ambush-route.mjs'
+import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -49,6 +46,7 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 export function innAmbushObservation(engine) {
@@ -89,40 +87,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
   const game = engine === 'game'
   const { predecessor, original } = live
     ? {}
-    : await (async () => {
-        const previous = resolve(from)
-        const priorBytes = await readFile(previous)
-        const prior = JSON.parse(priorBytes)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.route.status,
-            prior.case,
-            prior.checks.terminalRestore,
-          ],
-          ['passed', 'verify', 'passed', 'story', 'passed'],
-        )
-        assert.deepEqual(prior.checkpointWorld, { ...INN_AMBUSH_START, controlReturned: true })
-        const predecessor = {
-          report: previous,
-          reportSha256: sha256(priorBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '021')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: priorFresh } = await readLongEvidenceArtifact(
-          dirname(previous),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original, payload }
-      })()
+    : await readInnStoryCheckpoint(from, engine, '021', INN_AMBUSH_START)
 
   const scenes = INN_AMBUSH_SCENES
   const ready = (state) =>
@@ -177,6 +142,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
           engine,
           fragment: '022',
           kind: report.profile,
+          secondaryDiagnostics: [],
           case: 'story',
           predecessor,
           route: { status: 'running', legs: [], inputs: [] },
@@ -191,7 +157,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
         let phase = 'restore'
         let scene = INN_AMBUSH_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
         const evidence = (order) => page.evaluate((n) => window.__readErrandRouteInterval(n), order)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
@@ -542,30 +508,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
           )
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const raw = await battleTrace().catch(() => null)
-            if (raw?.events.length && !report.battleTrace)
-              report.rejectedBattle = await writeEvidenceArtifact(
-                out,
-                '022-rejected-battle.json',
-                raw,
-              )
-            const causal = await archive().catch(() => null)
-            if (causal && !report.contextTraces)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '022-rejected-trace.json',
-                causal,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '022-rejected-presentation.json',
-                rendered,
-              )
-          }
+          await collectFailure({ snapshot, presentation, battleTrace })
           throw error
         }
       },

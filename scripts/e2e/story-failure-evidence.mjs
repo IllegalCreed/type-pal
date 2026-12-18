@@ -10,18 +10,28 @@ export function storyEvidenceReader({ page, report, out }) {
     read: readLongEvidenceArchive,
     diagnostics: report.secondaryDiagnostics,
   })
-  async function collectFailure({ snapshot, presentation, battleTrace }) {
+  async function collectFailure({ snapshot, presentation, escapeTrace, battleTrace }) {
     const prefix = report.fragment
     await reader.diagnoseStatus(async () => {
       report.rejectedWorld = await snapshot()
     })
-    if (battleTrace && !report.escapeTrace)
+    if (escapeTrace && !report.escapeTrace)
       await reader.diagnoseStatus(async () => {
-        const battle = await battleTrace()
+        const battle = await escapeTrace()
         if (battle.events.length)
           report.escapeTrace = await writeEvidenceArtifact(
             out,
             `${prefix}-rejected-escape.json`,
+            battle,
+          )
+      })
+    if (battleTrace && !report.battleTrace)
+      await reader.diagnoseStatus(async () => {
+        const battle = await battleTrace()
+        if (battle.events.length)
+          report.rejectedBattle = await writeEvidenceArtifact(
+            out,
+            `${prefix}-rejected-battle.json`,
             battle,
           )
       })

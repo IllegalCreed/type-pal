@@ -20,7 +20,7 @@ import { installInnAmbushBattleDraws } from './inn-ambush-battle-draws.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -31,6 +31,7 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { recordLiveStory, runStoryJourney } from './story-journey.mjs'
 export function observeSuzhouBattle(
   engine,
@@ -155,6 +156,7 @@ export async function runSuzhouStory({
           engine,
           fragment,
           kind: report.profile,
+          secondaryDiagnostics: [],
           case: 'story',
           predecessor,
           route: { status: 'running', legs: [], inputs: [] },
@@ -169,7 +171,7 @@ export async function runSuzhouStory({
         let phase = 'restore'
         let scene = START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
         const evidence = (order) => page.evaluate((n) => window.__readErrandRouteInterval(n), order)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
@@ -480,30 +482,7 @@ export async function runSuzhouStory({
           )
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const raw = await battleTrace().catch(() => null)
-            if (raw?.events.length && !report.battleTrace)
-              report.rejectedBattle = await writeEvidenceArtifact(
-                out,
-                `${fragment}-rejected-battle.json`,
-                raw,
-              )
-            const causal = await archive().catch(() => null)
-            if (causal && !report.contextTraces)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                `${fragment}-rejected-trace.json`,
-                causal,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                `${fragment}-rejected-presentation.json`,
-                rendered,
-              )
-          }
+          await collectFailure({ snapshot, presentation, battleTrace })
           throw error
         }
       },

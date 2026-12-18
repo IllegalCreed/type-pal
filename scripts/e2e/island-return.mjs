@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { enemyEscapeObserver } from './battle-enemy-escape-observer.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { committedRouteReceipt, installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
 import { waitForRouteOrEncounter } from './island-encounter.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
@@ -20,7 +21,7 @@ import {
   ISLAND_RETURN_START,
 } from './island-return-route.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -105,41 +106,7 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
   const game = engine === 'game'
   const { predecessor, original } = live
     ? {}
-    : await (async () => {
-        const priorPath = resolve(values.from)
-        const priorBytes = await readFile(priorPath)
-        const prior = JSON.parse(priorBytes)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.case,
-            prior.route.status,
-            prior.checks.terminalRestore,
-          ],
-          ['passed', 'verify', 'story', 'passed', 'passed'],
-        )
-        assert.deepEqual(prior.checkpointWorld, { ...ISLAND_RETURN_START, controlReturned: true })
-        assert(prior.persistence.freshContext)
-        const predecessor = {
-          report: priorPath,
-          reportSha256: sha256(priorBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '018')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: priorFresh } = await readLongEvidenceArtifact(
-          dirname(priorPath),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original }
-      })()
+    : await readInnStoryCheckpoint(values.from, engine, '018', ISLAND_RETURN_START)
   const ready = (state) =>
     kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
   const at = (state, target) =>
@@ -653,7 +620,7 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          await collectFailure({ snapshot, presentation, battleTrace })
+          await collectFailure({ snapshot, presentation, escapeTrace: battleTrace })
           throw error
         }
       },

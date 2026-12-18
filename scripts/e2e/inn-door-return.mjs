@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { parseArgs, isDeepStrictEqual as same } from 'node:util'
 import { enemyEscapeObserver } from './battle-enemy-escape-observer.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { committedRouteReceipt, installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import {
   INN_DOOR_RETURN_END,
@@ -16,11 +16,12 @@ import {
   INN_DOOR_RETURN_SCENES,
   INN_DOOR_RETURN_START,
 } from './inn-door-return-route.mjs'
+import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
 import { waitForRouteOrEncounter } from './island-encounter.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -72,42 +73,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
   const game = engine === 'game'
   const { predecessor, original } = live
     ? {}
-    : await (async () => {
-        const priorPath = resolve(values.from)
-        const inputs = await readFile(priorPath)
-        const prior = JSON.parse(inputs)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.case,
-            prior.route.status,
-            prior.checks.terminalSave,
-            prior.checks.terminalRestore,
-            prior.persistence.freshContext,
-          ],
-          ['passed', 'verify', 'story', 'passed', 'passed', 'passed', true],
-        )
-        assert.deepEqual(prior.checkpointWorld, { ...INN_DOOR_RETURN_START, controlReturned: true })
-        const predecessor = {
-          report: priorPath,
-          reportSha256: sha256(inputs),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '020')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), save.sha256)
-        const { value: priorFresh } = await readLongEvidenceArtifact(
-          dirname(priorPath),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original }
-      })()
+    : await readInnStoryCheckpoint(values.from, engine, '020', INN_DOOR_RETURN_START)
   const scenes = INN_DOOR_RETURN_SCENES
 
   function readGamePage() {
@@ -629,7 +595,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          await collectFailure({ snapshot, presentation, battleTrace })
+          await collectFailure({ snapshot, presentation, escapeTrace: battleTrace })
           throw error
         }
       },
