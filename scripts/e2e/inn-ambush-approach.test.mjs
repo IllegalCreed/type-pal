@@ -1,39 +1,28 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { executeArmedMove, installCommittedRoutePlayback } from './committed-route.mjs'
+import { executeArmedMove } from './committed-route.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { INN_AMBUSH_CONTACT, INN_AMBUSH_ROUTES } from './inn-ambush-route.mjs'
+import { routeBrowser } from './route-browser-fixture.mjs'
 
 function harness(t, engine) {
-  installCommittedRoutePlayback()
-  const globals = [
-    '__routeGameReadiness',
-    '__routeObserve',
-    '__routeArm',
-    '__routeWait',
-    '__routeCancel',
-    '__routeFinalize',
-  ]
-  t.after(() => {
-    globalThis.__routeCancel()
-    for (const name of globals) delete globalThis[name]
-    delete globalThis.window
-  })
+  const { host, evaluate } = routeBrowser()
+  t.after(() => host.__routeCancel())
   const door = fixedRoutePlan(engine, INN_AMBUSH_ROUTES[1])
   const hall = fixedRoutePlan(engine, INN_AMBUSH_CONTACT)
   const { scene, from, to, source } = door.steps[0]
   const hallPosition = hall.steps[0].from
   const observe = (tag, where, visit, position, ready = false) =>
-    globalThis.__routeObserve(tag, {
+    host.__routeObserve(tag, {
       scene: where,
       sceneVisit: visit,
       actors: { party: { position, facing: 'up' } },
       routeReady: ready,
       routeDialogue: false,
     })
-  const arm = (request) => globalThis.__routeArm(request)
-  const wait = () => globalThis.__routeWait()
-  const finish = () => globalThis.__routeFinalize()
+  const arm = (request) => host.__routeArm(request)
+  const wait = () => host.__routeWait()
+  const finish = () => host.__routeFinalize()
   const blockedRoom = () => {
     arm({ kind: 'end', target: { ...door.completion, mode: 'blocked-world' } })
     // Materializing the hall may still publish the departing position before placement.
@@ -46,6 +35,7 @@ function harness(t, engine) {
     return arrival
   }
   return {
+    evaluate,
     observe,
     arm,
     wait,
@@ -73,10 +63,9 @@ for (const engine of ['game', 'reforge']) {
     h.arm({ kind: 'moves', steps: h.hall.steps, requireReady: true, fromBlockedWorld: entry })
     const events = []
     const downAcknowledged = Promise.withResolvers()
-    globalThis.window = globalThis
     await executeArmedMove(
       {
-        evaluate: async (read) => read(),
+        evaluate: h.evaluate,
         keyboard: {
           async down(key) {
             events.push(['down', key])
