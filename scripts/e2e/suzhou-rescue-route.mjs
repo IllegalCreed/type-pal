@@ -136,3 +136,21 @@ export const RESCUE_BEATS = [
   830, 1280, 1329, 1350, 1379, 1397, 1448, 1487, 1544, 1562, 1600, 1624, 1740, 1789, 1813, 1833,
   1857, 1897, 1942, 1979, 2003, 2049, 2074, 2099, 2145, 2168,
 ]
+
+// The pre-gate route ends at the sword. Its readback walks away without entering the city.
+export const sword = { ...AFTER_RESCUE, position: [92, 36], facing: 'right' }
+export const swordStep = {
+  id: 'approach-sword',
+  scene: sword.scene,
+  start: AFTER_RESCUE.position,
+  holds: [['ArrowRight', 1]],
+  completion: { scene: sword.scene, position: sword.position, mode: 'ready' },
+}
+
+export const swordReadback = {
+  id: 'sword-readback',
+  scene: sword.scene,
+  start: sword.position,
+  holds: [['ArrowLeft', 1]],
+  completion: { ...AFTER_RESCUE, mode: 'ready' },
+}
