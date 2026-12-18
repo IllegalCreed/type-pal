@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "比武招亲时：前往林家堡",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,7 +53,8 @@
                         "evidenceId": "pal-load-scene-6199"
                       }
                     }
-                  ]
+                  ],
+                  "label": "穿过街口，来到擂台前"
                 }
               ]
             }
@@ -85,7 +86,8 @@
             }
           }
         }
-      }
+      },
+      "label": "前往林家堡的路口"
     },
     {
       "id": "e424",
@@ -122,7 +124,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "解围前：招呼算命客人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -131,6 +133,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -141,11 +165,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.算命仙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "询问是否算命"
                 }
               ]
             }
@@ -182,7 +208,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "客栈外：算命仙踱步",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -190,7 +216,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街来回走动，停下转身",
                   "body": [
                     {
                       "kind": "loop",
@@ -201,105 +227,12 @@
                           "count": 3,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s023",
                                 "entity": "e425"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 140
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s023",
-                                "entity": "e425"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 180
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e425"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 260
-                        },
-                        {
-                          "facing": "right",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e425"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e425"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 51
-                          },
-                          "then": [
-                            {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
-                                {
-                                  "dir": "up",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s023",
-                                    "entity": "e425"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 280
-                                }
-                              ]
-                            },
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s023",
-                                "entity": "e425"
-                              }
+                              },
+                              "dir": "down"
                             },
                             {
                               "kind": "wait",
@@ -308,98 +241,179 @@
                           ]
                         },
                         {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "target": {
+                                "scene": "s023",
+                                "entity": "e425"
+                              },
+                              "dir": "down"
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "stepEntity",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "dir": "down"
+                        },
+                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 500
+                        },
+                        {
+                          "kind": "setEntityFacing",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "facing": "right"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "branch",
                           "cond": {
                             "kind": "chance",
-                            "percent": 99
+                            "percent": 49
                           },
-                          "then": []
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          "then": [
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            },
+                            {
+                              "kind": "loop",
+                              "mode": "while",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 99
+                              },
+                              "body": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "repeat",
                           "count": 2,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s023",
                                 "entity": "e425"
-                              }
+                              },
+                              "dir": "up"
                             },
                             {
                               "kind": "wait",
-                              "ms": 280
+                              "ms": 200
                             }
                           ]
                         },
                         {
                           "kind": "repeat",
-                          "count": 10,
+                          "count": 9,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s023",
                                 "entity": "e425"
-                              }
+                              },
+                              "dir": "up"
                             },
                             {
                               "kind": "wait",
-                              "ms": 140
+                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "facing": "left",
+                          "kind": "stepEntity",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "dir": "up"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s023",
                             "entity": "e425"
-                          }
+                          },
+                          "facing": "left"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e425"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        },
-                        {
                           "kind": "repeat",
-                          "count": 4,
+                          "count": 3,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
                               "target": {
                                 "scene": "s023",
                                 "entity": "e425"
-                              }
+                              },
+                              "dir": "down"
                             },
                             {
                               "kind": "wait",
-                              "ms": 140
+                              "ms": 100
                             }
                           ]
+                        },
+                        {
+                          "kind": "stepEntity",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "dir": "down"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         }
                       ]
                     }
@@ -409,7 +423,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "算命仙折返街口，恢复来回踱步",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -417,43 +431,105 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街走十二步，向左转身再走回原路",
                   "body": [
                     {
-                      "kind": "loop",
-                      "mode": "forever",
+                      "kind": "repeat",
+                      "count": 2,
                       "body": [
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s023",
-                                "entity": "e425"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 280
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "up",
                           "kind": "stepEntity",
                           "target": {
                             "scene": "s023",
                             "entity": "e425"
-                          }
+                          },
+                          "dir": "up"
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
+                    },
+                    {
+                      "kind": "repeat",
+                      "count": 9,
+                      "body": [
+                        {
+                          "kind": "stepEntity",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "dir": "up"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "stepEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      },
+                      "dir": "up"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      },
+                      "facing": "left"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "repeat",
+                      "count": 4,
+                      "body": [
+                        {
+                          "kind": "stepEntity",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e425"
+                          },
+                          "dir": "down"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e425"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "default"
+                      }
                     }
                   ]
                 }
@@ -461,7 +537,8 @@
             }
           }
         }
-      }
+      },
+      "label": "算命仙（客栈外）"
     },
     {
       "id": "e426",
@@ -489,7 +566,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "食摊小贩谈城中近况并开摊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -498,6 +575,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -530,7 +629,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.卖吃小贩"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -545,9 +645,9 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.卖吃小贩"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -559,10 +659,13 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.卖吃小贩"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "openShop",
@@ -570,11 +673,34 @@
                       "mode": "buy"
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "说起城中近况，问两人要买什么"
                 },
                 {
                   "id": "after-checkpoint",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e426"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -584,17 +710,21 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.卖吃小贩"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "openShop",
                       "shop": 4,
                       "mode": "buy"
                     }
-                  ]
+                  ],
+                  "label": "复谈时直接开摊"
                 }
               ]
             }
@@ -602,7 +732,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街边摆摊：卖吃小贩看摊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -610,7 +740,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝右守在摊前",
                   "body": [
                     {
                       "kind": "loop",
@@ -648,7 +778,8 @@
             }
           }
         }
-      }
+      },
+      "label": "卖吃小贩"
     },
     {
       "id": "e427",
@@ -686,6 +817,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "branch",
                       "cond": {
                         "kind": "not",
@@ -706,7 +859,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.小豆子"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -735,7 +889,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小豆子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -764,6 +919,28 @@
                   "id": "legacy-002",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "branch",
                       "cond": {
                         "kind": "not",
@@ -784,7 +961,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.小豆子"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -810,7 +988,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小豆子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -836,6 +1015,28 @@
                   "id": "legacy-003",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "branch",
                       "cond": {
                         "kind": "not",
@@ -856,7 +1057,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.小豆子"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -882,7 +1084,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小豆子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -908,6 +1111,28 @@
                   "id": "legacy-004",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e427"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -917,12 +1142,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小豆子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "label": "肚子仍饿的复读"
+                  "label": "分完食物再问，仍说肚子饿"
                 }
               ]
             }
@@ -930,7 +1156,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街边等候：小豆子四下张望",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -938,7 +1164,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在上方与右方之间转头",
                   "body": [
                     {
                       "kind": "loop",
@@ -946,79 +1172,91 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 96
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "up",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s023",
                             "entity": "e427"
-                          }
+                          },
+                          "facing": "up"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e427"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e427"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 93
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "right",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s023",
                             "entity": "e427"
-                          }
+                          },
+                          "facing": "right"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e427"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e427"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
                     }
@@ -1056,7 +1294,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招亲当日：小豆子看热闹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1065,6 +1303,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e428"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e428"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1078,17 +1331,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小豆子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "告诉逍遥月如在比武招亲"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "小豆子（看比武招亲）"
     },
     {
       "id": "e429",
@@ -1115,7 +1371,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "替娘买菜，孩子念叨着斤两",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1124,6 +1380,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1134,7 +1412,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1208,11 +1487,34 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "灵儿问话，孩子忘了斤两"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e429"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1226,11 +1528,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "复谈时把猪肉与葱花的斤两记反"
                 }
               ]
             }
@@ -1238,7 +1542,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "上街买菜：小孩在街上跑腿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1246,7 +1550,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "绕过街角，沿街往返",
                   "body": [
                     {
                       "kind": "loop",
@@ -1372,12 +1676,18 @@
                           "ms": 140
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 97
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -1418,12 +1728,18 @@
                           "ms": 140
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 97
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -1539,7 +1855,8 @@
             }
           }
         }
-      }
+      },
+      "label": "替娘买菜的小孩"
     },
     {
       "id": "e430",
@@ -1567,7 +1884,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招亲当日：小花看热闹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1576,6 +1893,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e430"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e430"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e430"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1586,11 +1925,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小花"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "小花也想进去看"
                 }
               ]
             }
@@ -1598,7 +1939,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "擂台外：小花看热闹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1606,7 +1947,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方看热闹",
                   "body": [
                     {
                       "kind": "loop",
@@ -1644,7 +1985,8 @@
             }
           }
         }
-      }
+      },
+      "label": "小花（看比武招亲）"
     },
     {
       "id": "e431",
@@ -1671,7 +2013,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招亲前夕：路人甲谈林家小姐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1680,6 +2022,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e431"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e431"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1717,6 +2074,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1788,11 +2149,27 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "讲月如的武艺与择婿眼光"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e431"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e431"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1806,17 +2183,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.路人甲"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "劝姑娘家温柔些"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "路人甲（谈林月如的武艺）"
     },
     {
       "id": "e432",
@@ -1843,7 +2223,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头闲谈：路人乙谈招亲缘由",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1852,6 +2232,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1865,16 +2267,40 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.路人乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "提起比武招亲"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e432"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1906,12 +2332,14 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.路人乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "initial"
+                  "next": "initial",
+                  "label": "说起出家的预言与林堡主的担忧"
                 }
               ]
             }
@@ -1919,7 +2347,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头闲谈：谈论林家招亲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1927,7 +2355,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "路人乙朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1965,7 +2393,8 @@
             }
           }
         }
-      }
+      },
+      "label": "路人乙（谈林家招亲）"
     },
     {
       "id": "e433",
@@ -1993,7 +2422,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "杂货摊：买银钗或挑选杂货",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2001,8 +2430,30 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "初次交互",
+                  "label": "灵儿在队且够四百文时送银钗，否则开店",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "branch",
                       "cond": {
@@ -2036,11 +2487,16 @@
                                 "identity": {
                                   "kind": "unbound",
                                   "speaker": "spk.杂货小贩"
-                                }
+                                },
+                                "slot": "top"
                               }
                             },
                             {
                               "kind": "clearDialog"
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
                             },
                             {
                               "kind": "dialog",
@@ -2085,6 +2541,10 @@
                               "kind": "clearDialog"
                             },
                             {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
                               "kind": "dialog",
                               "cue": {
                                 "rows": [
@@ -2109,6 +2569,10 @@
                               "kind": "clearDialog"
                             },
                             {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
                               "kind": "dialog",
                               "cue": {
                                 "rows": [
@@ -2128,6 +2592,10 @@
                             },
                             {
                               "kind": "clearDialog"
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
                             },
                             {
                               "kind": "dialog",
@@ -2151,6 +2619,10 @@
                               "kind": "clearDialog"
                             },
                             {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
                               "kind": "dialog",
                               "cue": {
                                 "rows": [
@@ -2162,8 +2634,7 @@
                                   }
                                 ],
                                 "identity": {
-                                  "kind": "unbound",
-                                  "speaker": "spk.杂货小贩"
+                                  "kind": "narration"
                                 },
                                 "slot": "top"
                               }
@@ -2195,8 +2666,12 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.杂货小贩"
-                        }
+                        },
+                        "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "openShop",
@@ -2214,8 +2689,30 @@
                 },
                 {
                   "id": "after-checkpoint",
-                  "label": "交互后续 1",
+                  "label": "买过银钗后再开店",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -2232,6 +2729,9 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "openShop",
                       "shop": 7,
                       "mode": "buy"
@@ -2246,8 +2746,30 @@
                 },
                 {
                   "id": "after-checkpoint-002",
-                  "label": "交互后续 2",
+                  "label": "初访未买银钗，照常开店",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e433"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -2259,8 +2781,12 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.杂货小贩"
-                        }
+                        },
+                        "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "openShop",
@@ -2281,7 +2807,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街边摆摊：杂货小贩看摊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2289,7 +2815,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上守在摊前",
                   "body": [
                     {
                       "kind": "loop",
@@ -2327,7 +2853,8 @@
             }
           }
         }
-      }
+      },
+      "label": "杂货小贩（卖银钗）"
     },
     {
       "id": "e434",
@@ -2354,7 +2881,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头闲谈：两位民女议论招亲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2363,6 +2890,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e434"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e434"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e434"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2379,12 +2928,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.民女甲"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2399,11 +2953,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.民女乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "民女甲说排场，民女乙说眼光"
                 }
               ]
             }
@@ -2411,7 +2967,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "杂货摊旁：民女甲环顾",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2419,7 +2975,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在上方与右方之间转头",
                   "body": [
                     {
                       "kind": "loop",
@@ -2427,79 +2983,91 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 96
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "up",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s023",
                             "entity": "e434"
-                          }
+                          },
+                          "facing": "up"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e434"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e434"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 93
                           },
-                          "then": []
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "facing": "right",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s023",
                             "entity": "e434"
-                          }
+                          },
+                          "facing": "right"
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e434"
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e434"
-                          }
-                        },
-                        {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
                     }
@@ -2509,7 +3077,8 @@
             }
           }
         }
-      }
+      },
+      "label": "民女甲（谈林家小姐）"
     },
     {
       "id": "e435",
@@ -2536,7 +3105,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "杂货摊旁：民女乙招呼来人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2545,6 +3114,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e435"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e435"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e435"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2555,11 +3146,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.民女乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "问来意"
                 }
               ]
             }
@@ -2567,7 +3160,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "杂货摊旁：民女乙等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2575,7 +3168,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2613,7 +3206,8 @@
             }
           }
         }
-      }
+      },
+      "label": "民女乙（杂货摊旁）"
     },
     {
       "id": "e436",
@@ -2641,7 +3235,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招亲前夕：书生想参赛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2650,6 +3244,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e436"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e436"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e436"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2663,11 +3279,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.书生"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "感叹不会武功"
                 }
               ]
             }
@@ -2675,7 +3293,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头等候：想参赛的书生",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2683,7 +3301,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2721,7 +3339,8 @@
             }
           }
         }
-      }
+      },
+      "label": "想比武招亲的书生"
     },
     {
       "id": "e437",
@@ -2758,6 +3377,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e437"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e437"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -2767,7 +3401,9 @@
                           {
                             "text": "dlg.2679"
                           }
-                        ]
+                        ],
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -2809,7 +3445,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.小贩"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -2862,7 +3499,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "排队报名：报名者甲抱怨拥挤",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2871,6 +3508,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e439"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e439"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2881,17 +3533,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.报名者甲"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "叫人别挤"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "报名者甲（抱怨拥挤）"
     },
     {
       "id": "e440",
@@ -2919,7 +3574,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "排队报名：报名者乙提醒守序",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2928,6 +3583,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e440"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e440"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e440"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2938,11 +3615,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.报名者乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "叫人别插队"
                 }
               ]
             }
@@ -2950,7 +3629,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "招亲报名：报名者乙排队",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2958,7 +3637,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -2996,7 +3675,8 @@
             }
           }
         }
-      }
+      },
+      "label": "报名者乙（提醒别插队）"
     },
     {
       "id": "e441",
@@ -3024,7 +3704,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "排队报名：报名者丁谈招亲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3033,6 +3713,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3046,16 +3748,40 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.报名者丁"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "问来意，提起报名资格"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e441"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -3068,12 +3794,14 @@
                           {
                             "text": "dlg.2183"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "initial"
+                  "next": "initial",
+                  "label": "憧憬做林家姑爷的富贵"
                 }
               ]
             }
@@ -3081,7 +3809,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "招亲报名：报名者丁排队",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3089,7 +3817,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -3127,7 +3855,8 @@
             }
           }
         }
-      }
+      },
+      "label": "报名者丁（谈招亲资格）"
     },
     {
       "id": "e442",
@@ -3217,7 +3946,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "排队报名：报名者戊等候多时",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3226,6 +3955,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e448"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e448"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3242,16 +3986,33 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.报名者戊"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "抱怨等了三个时辰"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e448"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e448"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -3261,17 +4022,20 @@
                           {
                             "text": "dlg.2188"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "让来人去队尾"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "报名者戊（等了三个时辰）"
     },
     {
       "id": "e449",
@@ -3298,7 +4062,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "排队报名：报名者丙解释人群聚集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3307,6 +4071,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e449"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e449"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3326,6 +4105,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3355,6 +4138,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -3373,6 +4160,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3399,11 +4190,27 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "与逍遥谈招亲、容貌和家财"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e449"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e449"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -3419,17 +4226,20 @@
                           {
                             "text": "dlg.2207"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "说起林家只有一位千金"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "报名者丙（谈林家家财）"
     },
     {
       "id": "e450",
@@ -3487,7 +4297,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市入店：进入苏州客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3508,13 +4318,15 @@
                         "evidenceId": "pal-load-scene-6420"
                       }
                     }
-                  ]
+                  ],
+                  "label": "穿过店门，进入大堂"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "苏州客栈入口"
     },
     {
       "id": "e454",
@@ -3799,7 +4611,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过街市：返回苏州城门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3810,15 +4622,25 @@
                   "body": [
                     {
                       "kind": "loadScene",
-                      "scene": "s022"
+                      "scene": "s022",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-5626"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "沿原来的路回到城门街区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "返回苏州城门的路口"
     },
     {
       "id": "e460",
@@ -3856,6 +4678,32 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e460"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e460"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s023",
+                        "entity": "e460"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s023",
@@ -3881,7 +4729,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头动静：黄狗张嘴欲吠",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3889,73 +4737,103 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "切换动作，恢复靠近触发",
                   "body": [
                     {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s023",
-                        "entity": "e460"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "frame": 1,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s023",
-                        "entity": "e460"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "branch",
-                      "cond": {
-                        "kind": "chance",
-                        "percent": 69
-                      },
-                      "then": [
+                      "kind": "loop",
+                      "mode": "forever",
+                      "body": [
                         {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s023",
                             "entity": "e460"
-                          }
+                          },
+                          "frame": 0
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e460"
+                          },
+                          "frame": 1
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "while",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 69
+                          },
+                          "body": [
+                            {
+                              "kind": "setEntityFrame",
+                              "target": {
+                                "scene": "s023",
+                                "entity": "e460"
+                              },
+                              "frame": 0
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            },
+                            {
+                              "kind": "setEntityFrame",
+                              "target": {
+                                "scene": "s023",
+                                "entity": "e460"
+                              },
+                              "frame": 1
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
                           "ms": 100
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s023",
-                        "entity": "e460"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
+                        },
+                        {
+                          "kind": "setEntityFrame",
+                          "target": {
+                            "scene": "s023",
+                            "entity": "e460"
+                          },
+                          "frame": 0
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 2,
+                          "body": [
+                            {
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s023",
+                                "entity": "e460"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
                         {
                           "kind": "animEntity",
                           "target": {
@@ -3965,39 +4843,23 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s023",
-                        "entity": "e460"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
+                          "ms": 200
+                        },
                         {
-                          "kind": "branch",
+                          "kind": "loop",
+                          "mode": "while",
                           "cond": {
                             "kind": "chance",
                             "percent": 51
                           },
-                          "then": [
+                          "body": [
                             {
-                              "frame": 0,
                               "kind": "setEntityFrame",
                               "target": {
                                 "scene": "s023",
                                 "entity": "e460"
-                              }
+                              },
+                              "frame": 0
                             },
                             {
                               "kind": "wait",
@@ -4005,7 +4867,7 @@
                             },
                             {
                               "kind": "repeat",
-                              "count": 3,
+                              "count": 2,
                               "body": [
                                 {
                                   "kind": "animEntity",
@@ -4019,6 +4881,17 @@
                                   "ms": 100
                                 }
                               ]
+                            },
+                            {
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s023",
+                                "entity": "e460"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 200
                             }
                           ]
                         },
@@ -4043,18 +4916,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s023",
-                            "entity": "e460"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4064,7 +4925,8 @@
             }
           }
         }
-      }
+      },
+      "label": "街边黄狗"
     },
     {
       "id": "e438",
@@ -4131,7 +4993,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "客栈外：算命仙为二人看相",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -4146,6 +5008,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -4166,8 +5032,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "up",
@@ -4175,7 +5044,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "up",
@@ -4183,7 +5052,8 @@
                     "member": 1
                   },
                   {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -4206,6 +5076,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -4222,6 +5096,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -4245,6 +5123,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -4266,6 +5148,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -4281,6 +5167,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -4315,8 +5205,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "cue": {
@@ -4332,9 +5225,6 @@
                       }
                     },
                     "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
                   },
                   {
                     "cue": {
@@ -4358,9 +5248,6 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "clearDialog"
-                  },
-                  {
                     "cue": {
                       "rows": [
                         {
@@ -4382,6 +5269,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -4399,25 +5290,30 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "right",
                     "kind": "setPartyFacing"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "kind": "repeat",
                     "count": 2,
                     "body": [
                       {
-                        "kind": "clearDialog"
-                      },
-                      {
                         "dx": 8,
                         "dy": 4,
                         "kind": "nudgeParty"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
                       }
                     ]
-                  },
-                  {
-                    "kind": "clearDialog"
                   },
                   {
                     "cue": {
@@ -4435,11 +5331,20 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "up",
                     "kind": "setPartyFacing"
                   },
                   {
-                    "kind": "clearDialog"
+                    "facing": "up",
+                    "kind": "setPartyFacing",
+                    "member": 1
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -4456,16 +5361,7 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s023",
-                      "entity": "e425"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "clearDialog"
                   },
                   {
                     "cue": {
@@ -4483,13 +5379,29 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "right",
                     "kind": "setPartyFacing"
+                  },
+                  {
+                    "kind": "selectEntityBehavior",
+                    "target": {
+                      "scene": "s023",
+                      "entity": "e425"
+                    },
+                    "channel": "auto",
+                    "selection": {
+                      "kind": "use",
+                      "value": "legacy-001"
+                    }
                   }
                 ],
                 "next": {
                   "kind": "complete"
-                }
+                },
+                "label": "算桃花、预言劫难，逍遥不肯付钱"
               }
             ]
           }

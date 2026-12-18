@@ -100,7 +100,7 @@ const KEY_ICON_FRAME = 0
  * 绘一帧 dialog:画所有 shownLines(完整)+ currentLineText 的 charsRevealed 截断。
  * 行布局:`pos.y + lineIdx * LINE_HEIGHT_PX`。
  *
- * key icon 仅 waiting-page-key / waiting-end-key 显示(shouldShowKeyIcon;center 排除,
+ * key icon 仅活动框 waiting-page-key / waiting-end-key 显示(shouldShowKeyIcon;center 排除,
  * line-done 行间自动推进不显)。"闪烁"由 present 层 palette 0xF9-0xFE 轮转产生,icon 常显。
  */
 export function drawDialogBox(
@@ -108,6 +108,7 @@ export function drawDialogBox(
   state: DialogBoxState,
   glyphs: GlyphTable | undefined,
   ctx?: DialogBoxDrawCtx,
+  layer: 'active' | 'retained' = 'active',
 ): void {
   // L1 紫金葫芦炼丹物品框(style='item-box')— sdlpal script.c:1479-1513。**在 hasActiveContent 守卫前**
   //   short-circuit:物品框无 shownLines/currentLineText(内容是 itemBox 字段),否则被守卫误判空而不画。
@@ -204,7 +205,8 @@ export function drawDialogBox(
   //    y = 本行 y(posDialogText.y + nCurrentDialogLine*18,自增前)。**不是**固定右下角。
   //    "闪烁"由 present 层 palette 索引 0xF9-0xFE 每 100ms 轮转产生(text.c:1408-1426),
   //    箭头本身**常显**(不再 show/hide gate keyIconBlink)。
-  if (shouldShowKeyIcon(state)) {
+  // 上下换框会保留上一页的等键快照，确认后的旧页已不再接收输入。
+  if (layer === 'active' && shouldShowKeyIcon(state)) {
     // sdlpal text.c:1391 `PAL_SpriteGetFrame(bufDialogIcons, bIcon)` —— bIcon 即帧号:
     //   默认 0;`)` → 1,`(` → 2(parseDialogText 的 iconKind)。
     const iconSprite = ctx?.iconFrames?.get(state.iconKind ?? KEY_ICON_FRAME)

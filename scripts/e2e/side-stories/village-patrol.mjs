@@ -146,7 +146,7 @@ function coverCell([tileId, [left, top, width, height], depth], [cameraX, camera
   return { col, y: Math.trunc(row / 2), half, topDepth: y + tileHeight * 16 }
 }
 
-function canCover({ id, position: [x, y], rect: [, , width, height] }, cell, actors) {
+export function canCover({ id, position: [x, y], rect: [, , width, height] }, cell, actors) {
   const party = id === 'party' || id.startsWith('party-member-')
   const layer = party ? 6 : 2 + 8 * (actors[Number(id.slice(1))]?.sLayer ?? 0)
   const sx = x - Math.floor(width / 2) - Math.floor(layer / 2)

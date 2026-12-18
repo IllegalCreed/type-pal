@@ -386,10 +386,13 @@ export class BattlePresent {
     // 上下同屏共存:先画反位置的冻结框(dialogBoxKept,如林月如 top),再画活动框(如李逍遥 bottom)。
     //   sdlpal upper/lower 两框同屏共存(PAL_StartDialog 不擦旧框);present 画两次即可。
     if (gs.dialogBoxKept) {
-      drawDialogBox(fb, gs.dialogBoxKept, assets.glyphs, {
-        ...assets.dialogAssets,
-        uiSpriteFrames: assets.uiSpriteFrames,
-      })
+      drawDialogBox(
+        fb,
+        gs.dialogBoxKept,
+        assets.glyphs,
+        { ...assets.dialogAssets, uiSpriteFrames: assets.uiSpriteFrames },
+        'retained',
+      )
     }
     if (gs.dialogBox) {
       drawDialogBox(fb, gs.dialogBox, assets.glyphs, {

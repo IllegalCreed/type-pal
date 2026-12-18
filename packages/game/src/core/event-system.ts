@@ -79,6 +79,7 @@ import {
   type PaletteFadeState,
   resolveNightColors,
 } from './palette-fade.js'
+import { FACING_TO_DIRECTION, partyFrameIndex } from './party-frame.js'
 import { isPlayerPoisoned } from './player-poison-state.js'
 import type { SeedableRng } from './rng.js'
 import { getCurrentMapNum } from './scene-identity.js'
@@ -3582,6 +3583,19 @@ function applyRawOpcode(
       const frameOffset = operands[1] ?? 0
       const memberIdx = operands[2] ?? 0
       const facing = SDLPAL_DIR_TO_FACING[dirCode] ?? 'down'
+      // 0x15 writes the logical direction but only one member's picture.
+      // At a touch trigger, the last stride may still be on screen. Preserve
+      // the leader's actual step before the new direction replaces it.
+      if (memberIdx > 0 && memberIdx < gs.partyMembers.length && gs.walkingFrame.walking) {
+        const walkFrames = gs.PlayerRolesRuntime.rgwWalkFrames[gs.partyMembers[0] ?? 0] || 3
+        gs.partyScriptedFrame[0] = partyFrameIndex(
+          FACING_TO_DIRECTION[gs.party.facing],
+          walkFrames,
+          true,
+          gs.walkingFrame.stepFrame,
+        )
+        gs.walkingFrame.walking = false
+      }
       gs.party.facing = facing
       // sdlpal script.c:736:wPartyDirection = op0;rgParty[op2].wFrame = wPartyDirection*3 + op1。
       //   关键:写的是 rgParty[**op2**] —— op2 选**具体队员**(0=队长,1+=跟随者),不是全队。

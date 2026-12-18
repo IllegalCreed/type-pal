@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
+import { expectedWorldCadence } from './world-cadence.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const point = (value) => [value.col, value.row, value.height]
@@ -93,25 +94,13 @@ export function verifyStoryMotion(
         precedingCadence.after,
         'motion cadence lost at live boundary',
       )
-    const total = cadence.before.accumulator + cadence.dt
-    const step = !cadence.frozen && total >= cadence.stepMs
-    assert.equal(cadence.stepMs, 100, 'world motion interval changed')
+    const { step, accumulator } = expectedWorldCadence(cadence)
     assert.equal(
       cadence.after.tick,
       cadence.before.tick + Number(step),
       'world cadence lost/added a step',
     )
-    assert.equal(
-      cadence.after.accumulator,
-      cadence.frozen
-        ? cadence.before.accumulator
-        : step
-          ? total - 100 > 100
-            ? 0
-            : total - 100
-          : total,
-      'world cadence changed accumulator',
-    )
+    assert.equal(cadence.after.accumulator, accumulator, 'world cadence changed accumulator')
   }
   for (const command of events.filter((event) => event.phase === 'command')) {
     const input = leaf(command)

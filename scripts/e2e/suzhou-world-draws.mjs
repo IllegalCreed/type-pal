@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict'
+import { isDeepStrictEqual as equal } from 'node:util'
+export const directions = ['down', 'left', 'up', 'right']
+export const escort = 'party-member-1'
+export const leader = (row) => row.cast.find((a) => a.id === 'party')
+export const member = (id) => id === 'party' || id === escort
+export const pixel = (p, game) =>
+  game ? p : [16 * (p[0] - p[1]), 8 * (p[0] + p[1]) - 16 * (p[2] ?? 0)]
+export const compact = (rows, select) => {
+  const sequence = []
+  for (const row of rows) {
+    const next = select(row)
+    if (!equal(next, sequence.at(-1))) sequence.push(next)
+  }
+  return sequence
+}
+
+// Each visit owns both the departing picture and the first visible picture.
+export function windows(rows, expected) {
+  const views = []
+  let previous
+  for (const row of rows) {
+    if (row.effects.held && !row.black) {
+      assert(
+        previous?.world && equal(row.world, previous.world),
+        `changed held picture at ${row.id}`,
+      )
+    }
+    assert(
+      row.lit || row.black || row.effects.held || row.effects.battle,
+      `unaccounted submission at ${row.id}`,
+    )
+    previous = row
+    if (!row.lit) continue
+    const { scene, ambience } = row.world
+    if (scene !== views.at(-1)?.scene || ambience !== views.at(-1)?.ambience)
+      views.push({ scene, ambience, frames: [] })
+    views.at(-1).frames.push(row)
+  }
+  assert.deepEqual(
+    views.map((v) => [v.scene, v.ambience]),
+    expected,
+    'Suzhou scene and palette sequence',
+  )
+  return views.map((v) => v.frames)
+}
+
+// Drawn spans are checked separately by inspectStoryActorDraws. Here we also
+// require the non-drawn candidates, so a missing actor in both taps cannot pass.
+export function renderPasses(story) {
+  const passes = story.worldRenders.map((r) => ({ ...r, actors: new Map() }))
+  const byId = new Map(passes.map((p) => [p.renderId, p]))
+  for (const e of story.events) {
+    if (e.kind !== 'actor-render') continue
+    for (let i = e.renderId; i <= e.throughRenderId; i++) {
+      const pass = byId.get(i)
+      assert(
+        pass &&
+          pass.scene === e.scene &&
+          pass.sceneVisit === e.sceneVisit &&
+          !pass.actors.has(e.id),
+        `ambiguous actor span ${i} ${e.id}`,
+      )
+      pass.actors.set(e.id, e.state)
+    }
+  }
+  let index = 0
+  return (row) => {
+    while (passes[index + 1]?.atMs <= row.atMs) index++
+    const pass = passes[index]
+    assert(
+      pass?.scene === row.world.scene && pass.atMs <= row.atMs,
+      `missing world pass at ${row.id}`,
+    )
+    const { x, y } = pass.view.camera
+    assert.deepEqual([x, y], row.world.camera, `wrong native camera at ${row.id}`)
+    return pass
+  }
+}
+
+export function inspectPresence(row, pass, source, game, activeOf) {
+  const [cx, cy] = row.world.camera
+  for (const [id, actor] of source) {
+    const key = `${id} frame ${row.id}`
+    const state = pass.actors.get(id)
+    const active = activeOf(id) ?? actor.sState > 0
+    assert.equal(state?.visible, active, `wrong live visibility of ${key}`)
+    const pose = row.cast.find((a) => a.id === id)
+    if (!active) {
+      assert(!pose, `hidden actor still on screen: ${key}`)
+      continue
+    }
+    const [x, y] = pixel(state.position, game)
+    // She is visible in bed at night. The morning camera starts one
+    // pixel below that sprite, and must clip it instead of hiding her.
+    if (id === 'e507') assert.deepEqual([x, y, state.facing], [640, 320, 'down'], key)
+    const [left, top, w, h] = state.geometry.worldRect
+    assert.deepEqual(
+      [left + Math.floor(w / 2), top + h],
+      [x, y + 7],
+      `wrong candidate anchor of ${key}`,
+    )
+    // PAL rejects an event at its +11 culling edge, then blits it at +7.
+    const visible = left + w > cx && left < cx + 320 && top + 4 < cy + 200 && top + h > cy
+    assert.equal(Boolean(pose), visible, `wrong viewport clipping of ${key}`)
+    if (pose) assert.deepEqual(pose.position, [x, y], `wrong submitted foot of ${key}`)
+  }
+}
+
+// At equal depth both queues keep insertion order. In these scenes the
+// drawable event objects retain their source order. Game enqueues the
+// party first, Reforge enqueues the event objects first.
+function precedes(first, second, source, game) {
+  if (member(first) !== member(second)) return member(first) === game
+  if (member(first)) return first === 'party' && second === escort
+  return source.get(first).id < source.get(second).id
+}
+
+export function inspectLayers(row, source, game) {
+  const [cx, cy] = row.world.camera
+  const [x, y] = leader(row).position
+  assert.deepEqual([cx, cy], [x - 160, y - 112], `camera at frame ${row.id}`)
+  let previous = -Infinity
+  let prior
+  let order = -1
+  for (const pose of row.cast) {
+    const {
+      id,
+      position,
+      rect: [left, top, w, h],
+    } = pose
+    const crew = member(id)
+    const key = `${id} frame ${row.id}`
+    assert.deepEqual(
+      [left + Math.floor(w / 2), top + h],
+      [position[0], position[1] + (crew ? 4 : 7)],
+      `wrong sprite anchor of ${key}`,
+    )
+    const depth =
+      position[1] +
+      (crew ? 10 - (id === escort && !game ? 0.08 : 0) : 9 + 8 * source.get(id).sLayer)
+    assert(previous <= depth && order < pose.drawOrder, `bad actor depth at ${key}`)
+    if (previous === depth)
+      assert(precedes(prior, id, source, game), `unstable actor order at ${key}`)
+    prior = id
+    previous = depth
+    order = pose.drawOrder
+  }
+  for (const tile of row.world.cover) {
+    const owners = tile.owners ?? []
+    assert.equal(owners.length, tile.revealedParty ?? 0)
+    if (!owners.length) continue
+    assert(!game && new Set(owners.map((o) => o.actor)).size === owners.length)
+    const [tx, ty, tw, th] = tile.rect
+    for (const owner of owners) {
+      assert(member(owner.actor), `non-player foreground reveal at ${row.id}`)
+      const actor = row.world.cast.find((a) => a.id === owner.actor)
+      const [l, t, w, h] = actor.rect
+      const [left, top] = [l - cx, t - cy]
+      assert.deepEqual(owner.rect, [left, top, w, h])
+      assert.equal(owner.depth, actor.position[1] + (owner.actor === escort ? 9.92 : 10))
+      assert(
+        owner.depth <= tile.depth &&
+          left < tx + tw &&
+          left + w > tx &&
+          top < ty + th &&
+          top + h > ty,
+      )
+    }
+  }
+}
+
+export function inspectPoses(row, source, commands, acting, moving, seated = false) {
+  for (const { id, asset, position, frame, facing } of row.cast) {
+    const key = `${id} frame ${row.id}`
+    if (member(id)) {
+      assert.equal(asset, id === escort ? 3 : seated ? 236 : 2, key)
+      assert.equal(Math.floor(frame / 3), directions.indexOf(facing), key)
+      continue
+    }
+    const actor = source.get(id)
+    assert.equal(asset, actor.spriteNum, key)
+    if (!moving.has(id)) assert.deepEqual(position, [actor.x, actor.y], key)
+    if (acting.has(id)) continue
+    const first = commands[Number(actor.autoLabel?.slice(2))]
+    const heading = first?.opcode === 15 ? first.operands[0] : actor.direction
+    assert.deepEqual(
+      [facing, frame],
+      [directions[heading], heading * actor.nSpriteFrames + actor.currentFrameNum],
+      key,
+    )
+  }
+}
+
+export function sceneActors(scenes) {
+  return new Map(
+    Object.entries(scenes).map(([scene, doc]) => [
+      scene,
+      new Map(doc.eventObjects.filter((e) => e.spriteNum).map((e) => [`e${e.id}`, e])),
+    ]),
+  )
+}
+
+export function activeWorldTicks(story, game, scene) {
+  const active = story.causes.filter(
+    (c) =>
+      c.scene === scene &&
+      (game
+        ? c.channel === 'auto' && c.phase === 'command'
+        : c.phase === 'cadence' && c.after.tick > c.before.tick && c.lifecycle.activations.length),
+  )
+  return new Set(active.map((c) => (game ? c.tick : c.after.tick)))
+}

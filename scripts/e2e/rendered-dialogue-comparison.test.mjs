@@ -1,6 +1,60 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { runInNewContext } from 'node:vm'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
+import { installRenderedDialogueObservation } from './rendered-dialogue-observation.mjs'
+
+test('the input receiver owns the only cursor, including intermediate unconfirmed frames', () => {
+  const frames = []
+  const host = {
+    performance,
+    __bossForeground: {
+      dialoguePainted(_scene, _slots, dialogueWait) {
+        frames.push({ id: frames.length, ink: frames.length, dialogueWait })
+      },
+    },
+  }
+  runInNewContext(`(${installRenderedDialogueObservation})()`, host)
+  const kept = { style: 'top', phase: 'waiting-page-key', shownLines: ['好！'] }
+  const active = {
+    style: 'bottom',
+    phase: 'typing',
+    shownLines: ['等一下'],
+    currentLineText: '好·',
+    charsRevealed: 1,
+  }
+  const gs = { wNumScene: 22, dialogBoxKept: kept, dialogBox: active }
+  host.__openingCauseDialogueDraw('game', gs)
+  active.charsRevealed = 2
+  active.phase = 'waiting-end-key'
+  host.__openingCauseDialogueDraw('game', gs)
+  const old = ['cursor', 0, 76, 26]
+  const current = ['cursor', 0, 68, 144]
+  const lines = [
+    ['text', '好！', 44, 26],
+    ['text', '等一下', 44, 126],
+  ]
+  const partial = [...lines, ['text', '好', 44, 144]]
+  const full = [...lines, ['text', '好·', 44, 144]]
+  const verify = (a, b) => assertDialogueCursors({ engine: 'game', frames, ink: [a, b] })
+  verify(partial, [...full, current])
+  assert.throws(
+    () => verify([...partial, old], [...full, current]),
+    /frame 0.*unexpected-dialogue-cursor/,
+  )
+  assert.throws(
+    () => verify(partial, [...full, old, current]),
+    /frame 1.*multiple-dialogue-cursors/,
+  )
+  for (const marks of [[], [old], [['cursor', 0, 67, 144]], [['cursor', 0, 92, 126]]])
+    assert.throws(() => verify(partial, [...full, ...marks]), /frame 1.*wrong-dialogue-cursor/)
+  delete frames[1].dialogueWait
+  assert.throws(() => verify(partial, [...full, current]), /missing-dialogue-wait-evidence/)
+})
 
 const scene = 's002'
 const source = [

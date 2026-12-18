@@ -11,7 +11,11 @@ import {
   blackoutNarrationWindow,
   checkBlackoutNarrationColor,
 } from './palace-overnight-color.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 
 const scene = 's020'
@@ -168,6 +172,7 @@ function layoutInk(ink) {
 
 export function inspectPalacePresentation(archive, groups, locale) {
   const { frames, worlds, dialogues, ink, media, pixels, errors, width, height } = archive
+  assertDialogueCursors(archive)
   const issues = [...errors]
   const add = (issue, details = {}) => issues.push({ issue, ...details })
   if (archive.overflow) add('native-frame-overflow')

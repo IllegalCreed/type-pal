@@ -14,6 +14,7 @@ import type { GlyphTable } from '../text/glyph.js'
 import { renderSpans } from '../text/text-render.js'
 import { MENU_GRID_COLUMNS } from './grid-cursor.js'
 import {
+  COLOR_DISABLED,
   COLOR_NORMAL,
   drawNumber,
   drawSlicedBox,
@@ -93,7 +94,7 @@ export function drawItemGridList(
   glyphs: GlyphTable,
   now: number,
   describeCtx?: EquipDescribeCtx,
-  opts?: { noDesc?: boolean }, // 卖菜单(PAL_SellMenu)原版 g_fNoDesc:desc 区被金钱/售价框占用
+  opts?: { noDesc?: boolean; selling?: boolean }, // 卖菜单(PAL_SellMenu)原版 g_fNoDesc:desc 区被金钱/售价框占用
 ): void {
   drawSlicedBox(ctx, assets.redBox, LIST_X, LIST_Y, LIST_W, LIST_H)
 
@@ -106,7 +107,14 @@ export function drawItemGridList(
     const x = ITEM_X0 + k * ITEM_DX
     const y = ITEM_Y0 + j * ITEM_DY
     const selected = i === cursor
-    const color = equipped.has(item.id) ? COLOR_EQUIPPED : selected ? blink : COLOR_NORMAL
+    const color =
+      opts?.selling && !item.sellable
+        ? COLOR_DISABLED
+        : !opts?.selling && equipped.has(item.id)
+          ? COLOR_EQUIPPED
+          : selected
+            ? blink
+            : COLOR_NORMAL
     renderSpans(ctx, [{ text: item.name }], x, y, {
       glyphs,
       shadow: true,

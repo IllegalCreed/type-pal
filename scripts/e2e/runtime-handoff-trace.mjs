@@ -142,7 +142,7 @@ export function instrumentRuntimeHandoff(code, file) {
         add(
           'consume-wait',
           node.end,
-          '\nglobalThis.__openingCauseRuntimeConsume?.(signal,resumed,timer,{entity:activation.entityId,scene:activeScene.scene.id,kind,durationMs:ms,remainingMs,...(stepElapsedMs > 0 && !resumed ? {stepElapsedMs} : {})});\n',
+          '\nglobalThis.__openingCauseRuntimeConsume?.(signal,resumed,timer,{entity:activation.entityId,scene:activeScene.scene.id,kind,durationMs:ms,remainingMs,...(stepElapsedMs > 0 && !resumed ? {stepElapsedMs} : {}),...(poseElapsedMs > 0 && !resumed ? {poseElapsedMs} : {})});\n',
         )
     }
     ts.forEachChild(node, visit)

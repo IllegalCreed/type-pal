@@ -37,7 +37,7 @@ function loadSurface(root: string) {
   }
 }
 
-function targetBranches(scenes: readonly AuthorSceneDef[]) {
+function targetBranches(scenes: readonly AuthorSceneDef[], vendorIndex: 0 | 3) {
   const byId = new Map(scenes.map((scene) => [scene.id, scene]))
   const flowOf = (sceneId: string, entityId: string) => {
     const flow = byId.get(sceneId)?.entities.find(({ id }) => id === entityId)?.behaviors?.trigger
@@ -54,7 +54,7 @@ function targetBranches(scenes: readonly AuthorSceneDef[]) {
     return command
   }
   return [
-    stageBranch('s023', 'e433', 'initial', 0),
+    stageBranch('s023', 'e433', 'initial', vendorIndex),
     stageBranch('s202', 'e3392', 'initial', 0),
     stageBranch('s202', 'e3392', 'legacy-002', 0),
     stageBranch('s213', 'e3638', 'initial', 3),
@@ -62,7 +62,7 @@ function targetBranches(scenes: readonly AuthorSceneDef[]) {
 }
 
 describe('PAL current/baseline inParty ActorId publication', () => {
-  test('两个表面四站点稳定、全作者根无数字/悬空引用且四站点完整分支镜像', () => {
+  test('四个在队判定只引用现有角色，银钗商贩按原盘修复展示后逐条核对两套分支', () => {
     const current = loadSurface(currentRoot)
     const baseline = loadSurface(baselineRoot)
     for (const surface of [current, baseline]) {
@@ -70,7 +70,9 @@ describe('PAL current/baseline inParty ActorId publication', () => {
         actors: surface.actors,
         commandRoots: surface.commandRoots,
       })
-      expect(targetBranches(surface.scenes).map((branch) => branch.cond)).toEqual([
+      expect(
+        targetBranches(surface.scenes, surface === current ? 3 : 0).map((branch) => branch.cond),
+      ).toEqual([
         { kind: 'inParty', actorId: 'zhao-linger' },
         { kind: 'inParty', actorId: 'anu' },
         { kind: 'inParty', actorId: 'anu' },
@@ -78,9 +80,34 @@ describe('PAL current/baseline inParty ActorId publication', () => {
       ])
       expect(report.references).toHaveLength(4)
     }
-    // Author-owned flows may modernize independently of the current publication baseline.
-    // Preserve the four complete inParty branches, including their bodies and step exits,
-    // rather than freezing unrelated flow endings elsewhere in the same scenes.
-    expect(targetBranches(current.scenes)).toEqual(targetBranches(baseline.scenes))
+    // Preserve both branches. L6350–6351 sets the top slot and L6373–6375
+    // clears the previous nameplate before the unlabelled discount.
+    const expected = structuredClone(targetBranches(baseline.scenes, 0))
+    const payment = expected[0]?.then[0]
+    if (payment?.kind !== 'branch') throw new Error('missing silver hairpin payment condition')
+    const sale = payment.else
+    if (!sale) throw new Error('missing silver hairpin sale')
+    const opening = sale[1]
+    const discount = sale[12]
+    if (opening?.kind !== 'dialog' || discount?.kind !== 'dialog')
+      throw new Error('missing silver hairpin dialogue')
+    expect(opening.cue).toEqual({
+      rows: [{ text: 'dlg.2273' }],
+      identity: { kind: 'unbound', speaker: 'spk.杂货小贩' },
+    })
+    expect(discount.cue).toEqual({
+      rows: [{ text: 'dlg.2286' }, { text: 'dlg.2287' }],
+      identity: { kind: 'unbound', speaker: 'spk.杂货小贩' },
+      slot: 'top',
+    })
+    opening.cue.slot = 'top'
+    discount.cue.identity = { kind: 'narration' }
+    // L6352, L6359, L6364, L6368 and L6373 each show one bare world beat.
+    // Insert from the end to keep the original command indices stable.
+    for (const index of [11, 9, 7, 5, 2]) {
+      expect(sale[index]).toEqual({ kind: 'clearDialog' })
+      sale.splice(index + 1, 0, { kind: 'wait', ms: 100 })
+    }
+    expect(targetBranches(current.scenes, 3)).toEqual(expected)
   })
 })

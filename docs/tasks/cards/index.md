@@ -42,6 +42,12 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-022-1 — 余杭客栈伏击与安顿灵儿](E2E-022-1-inn-ambush.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-023-1 — 客栈夜话与赴苗疆托付](E2E-023-1-inn-departure.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-024-1 — 客栈启程与苏州码头登陆](E2E-024-1-suzhou-arrival.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-025-1 — 苏州城外初遇林月如](E2E-025-1-suzhou-encounter.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-026-1 — 折返营救林月如与入苏州](E2E-026-1-suzhou-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-027-1 — 苏州赌坊解围与刘晋元告辞](E2E-027-1-suzhou-jinyuan.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-027-CITY-1 — 苏州城其余支线与客栈阻拦](E2E-027-CITY-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-027-MARKET-1 — 苏州过夜前的街市支线](E2E-027-MARKET-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |

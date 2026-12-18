@@ -88,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "铁铺：选购兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -97,6 +97,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -114,11 +136,16 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.铁铺老板"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "openShop",
@@ -126,17 +153,41 @@
                       "mode": "buy"
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "老板招呼后开兵器清单"
                 },
                 {
                   "id": "after-checkpoint",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s031",
+                        "entity": "e542"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "openShop",
                       "shop": 6,
                       "mode": "buy"
                     }
-                  ]
+                  ],
+                  "label": "再次挑选兵器"
                 }
               ]
             }
@@ -144,7 +195,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "铁铺营业：老板招呼客人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -152,7 +203,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝右守在柜边",
                   "body": [
                     {
                       "kind": "loop",
@@ -190,7 +241,8 @@
             }
           }
         }
-      }
+      },
+      "label": "铁铺老板"
     },
     {
       "id": "e543",
@@ -218,7 +270,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "询问西边村子的传闻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -292,7 +344,8 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "讲述蛇妖掳人与林家除妖失利"
                 },
                 {
                   "id": "legacy-002",
@@ -317,7 +370,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再谈林家千金的武功"
                 }
               ]
             }
@@ -325,7 +379,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "居民闲谈时的朝向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -333,7 +387,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -371,7 +425,8 @@
             }
           }
         }
-      }
+      },
+      "label": "谈论蛇妖的居民"
     },
     {
       "id": "e544",
@@ -399,7 +454,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "询问林家招亲的缘由",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -458,7 +513,8 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "谈林堡主急于寻找继承人"
                 },
                 {
                   "id": "legacy-002",
@@ -480,7 +536,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再谈挑选兵器参加比武"
                 }
               ]
             }
@@ -488,7 +545,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "顾客挑选兵器时的朝向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -496,7 +553,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -534,7 +591,8 @@
             }
           }
         }
-      }
+      },
+      "label": "挑选兵器的顾客"
     }
   ],
   "entries": {

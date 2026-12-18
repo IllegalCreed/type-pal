@@ -10,7 +10,7 @@
  */
 
 import type { ItemData, ItemDataMap, WorldState } from '@type-pal/content'
-import { sellableItems, shopBuy, shopSell } from '@type-pal/content'
+import { shopBuy, shopSell } from '@type-pal/content'
 import type { GlyphTable } from '../text/glyph.js'
 import { renderSpans } from '../text/text-render.js'
 import { drawItemGridList } from './item-list.js'
@@ -51,6 +51,13 @@ export interface ShopUiState {
   cursor: number
   scrollTop: number // 买列表滚动窗顶(8 行窗)
   confirmYes: boolean
+}
+
+/** Keep the inventory order, including disabled quest items. */
+export function sellGrid(world: WorldState, items: ItemDataMap): string[] {
+  return world.inventory
+    .filter(({ itemId, count }) => count > 0 && Object.hasOwn(items, itemId))
+    .map(({ itemId }) => itemId)
 }
 
 export function openShopUi(mode: 'buy' | 'sell', list: string[]): ShopUiState {
@@ -102,7 +109,7 @@ export function shopInput(
       apply(next)
       if (s.mode === 'sell') {
         // 卖光一种 → 列表重算 + cursor 收敛
-        s.list = sellableItems(next, items)
+        s.list = sellGrid(next, items)
         if (s.cursor >= s.list.length) s.cursor = Math.max(0, s.list.length - 1)
       }
       return 'changed'
@@ -130,7 +137,7 @@ export function shopInput(
   }
   if (confirm && s.list.length > 0) {
     const it = definedShopItem(items, s.list[s.cursor])
-    if (!it) return
+    if (!it || (s.mode === 'sell' && !it.sellable)) return
     if (s.mode === 'buy' && world.money < it.buyPrice) return // 钱不够:不进确认(原版 if price<=cash)
     s.phase = 'confirm'
     s.confirmYes = false // 默认否(PAL_ConfirmMenu nDefault=0)
@@ -153,7 +160,10 @@ export function drawShop(
     const list: ItemData[] = s.list
       .map((id) => definedShopItem(items, id))
       .filter((item): item is ItemData => item !== undefined)
-    drawItemGridList(ctx, list, s.cursor, world, assets, glyphs, now, undefined, { noDesc: true })
+    drawItemGridList(ctx, list, s.cursor, world, assets, glyphs, now, undefined, {
+      noDesc: true,
+      selling: true,
+    })
     drawScroll(ctx, assets.scroll, SELL_CASH_BOX.x, SELL_CASH_BOX.y, SELL_CASH_BOX.len)
     renderSpans(ctx, [{ text: '金钱' }], SELL_CASH_BOX.x + 10, SELL_CASH_BOX.y + 10, {
       glyphs,

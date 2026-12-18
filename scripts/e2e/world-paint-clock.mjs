@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { expectedWorldCadence } from './world-cadence.mjs'
 
 /** Associate each actual draw with the real frame that produced it. */
 export function verifyOpeningDrawClocks(events, worldRenders) {
@@ -106,18 +107,13 @@ export function verifyOpeningMotionCadence(
     assert.equal(event.stepMs, 100, 'opening movement cadence changed')
     if (index)
       assert.deepEqual(event.before, cadence[index - 1].after, 'movement cadence continuity lost')
-    const sum = event.before.accumulator + event.dt
-    const owesStep = sum >= 100
+    const { step: owesStep, accumulator } = expectedWorldCadence(event)
     assert.equal(
       event.after.tick,
       event.before.tick + Number(owesStep),
       'movement world step skipped/added',
     )
-    assert.equal(
-      event.after.accumulator,
-      owesStep ? (sum - 100 > 100 ? 0 : sum - 100) : sum,
-      'movement clock accumulator changed',
-    )
+    assert.equal(event.after.accumulator, accumulator, 'movement clock accumulator changed')
     if (owesStep) due.push(event)
   }
   const commits = movement.filter((e) => e.order > fromOrder && e.order <= throughOrder)

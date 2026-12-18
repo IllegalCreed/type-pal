@@ -303,7 +303,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "询问孩子在玩什么",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -313,6 +313,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s024",
+                        "entity": "e466"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s024",
+                        "entity": "e466"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -321,11 +336,13 @@
                           {
                             "text": "dlg.2667"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "孩子说自己在陪小狗玩"
                 }
               ]
             }
@@ -333,7 +350,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "追赶小狗",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -341,7 +358,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "绕屋追逐，转身后追到门口",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -357,10 +374,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -374,10 +387,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -389,10 +398,6 @@
                         "scene": "s024",
                         "entity": "e466"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -412,28 +417,24 @@
                       "ms": 100
                     },
                     {
-                      "facing": "left",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s024",
                         "entity": "e466"
-                      }
+                      },
+                      "facing": "left"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s024",
                         "entity": "e466"
-                      }
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 300
                     },
                     {
                       "kind": "moveEntity",
@@ -449,10 +450,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -466,10 +463,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -483,10 +476,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -498,10 +487,6 @@
                         "scene": "s024",
                         "entity": "e466"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -543,7 +528,8 @@
             }
           }
         }
-      }
+      },
+      "label": "陪小狗玩耍的孩子"
     },
     {
       "id": "e467",
@@ -571,7 +557,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近小狗时听见孩子呼唤",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -580,6 +566,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s024",
+                        "entity": "e467"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s024",
+                        "entity": "e467"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -591,6 +592,10 @@
                       }
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -599,9 +604,13 @@
                           {
                             "text": "dlg.2668"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -627,7 +636,8 @@
                         "value": "legacy-001"
                       }
                     }
-                  ]
+                  ],
+                  "label": "停止重复触发，孩子和小狗开始追逐"
                 }
               ]
             }
@@ -635,7 +645,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "小狗躲开孩子",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -643,7 +653,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "绕屋躲开孩子，停下后加速跑向门口",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -659,10 +669,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -676,10 +682,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -693,10 +695,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -711,7 +709,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 360
+                      "ms": 400
                     },
                     {
                       "kind": "moveEntity",
@@ -728,7 +726,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 440
+                      "ms": 600
                     },
                     {
                       "kind": "moveEntity",
@@ -744,10 +742,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -759,10 +753,6 @@
                         "scene": "s024",
                         "entity": "e467"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -804,7 +794,8 @@
             }
           }
         }
-      }
+      },
+      "label": "玩耍的小狗"
     },
     {
       "id": "e468",
@@ -832,7 +823,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "询问居民的心愿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -861,7 +852,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "祈求菩萨保佑女儿嫁户好人家"
                 }
               ]
             }
@@ -869,7 +861,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "居民祈福时的朝向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -877,7 +869,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -915,7 +907,8 @@
             }
           }
         }
-      }
+      },
+      "label": "为女儿祈福的居民"
     },
     {
       "id": "e469",
@@ -1167,7 +1160,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "回应丈夫催促",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1193,7 +1186,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "埋怨丈夫光催饭不帮忙"
                 }
               ]
             }
@@ -1201,7 +1195,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "妻子做饭时的朝向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1209,7 +1203,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1247,7 +1241,8 @@
             }
           }
         }
-      }
+      },
+      "label": "做饭的妻子"
     },
     {
       "id": "e474",
@@ -1272,7 +1267,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找净衣符",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1295,7 +1290,8 @@
                             "text": "dlg.12530"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1311,13 +1307,15 @@
                         "entity": "e474"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾取净衣符，清除拾取点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "民居的净衣符"
     },
     {
       "id": "e475",
@@ -1342,7 +1340,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找腌肉",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1365,7 +1363,8 @@
                             "text": "dlg.12482"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1381,13 +1380,15 @@
                         "entity": "e475"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾取腌肉，清除拾取点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "民居的腌肉"
     },
     {
       "id": "e476",
@@ -1412,7 +1413,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找珍珠",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1435,7 +1436,8 @@
                             "text": "dlg.12524"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1451,13 +1453,15 @@
                         "entity": "e476"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾取珍珠，清除拾取点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "民居的珍珠"
     },
     {
       "id": "e477",
@@ -1482,7 +1486,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找十里香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1505,7 +1509,8 @@
                             "text": "dlg.12534"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1521,13 +1526,15 @@
                         "entity": "e477"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾取十里香，清除拾取点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "民居的十里香"
     }
   ],
   "entries": {

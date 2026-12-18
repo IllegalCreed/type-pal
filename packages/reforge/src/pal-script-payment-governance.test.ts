@@ -237,8 +237,18 @@ function gateSelections(world: WorldState) {
 function assertNoPurchase(entry: PaymentCase, run: ReturnType<typeof harness>, money: number) {
   expect(run.world.money).toBe(money)
   expect(run.world.inventory).toEqual([])
+  const vendor = entry.sceneId === 's023' && entry.entityId === 'e437'
+  if (vendor) {
+    const target = { scene: 's023', entity: 'e437' }
+    expect(run.effects.slice(0, 2)).toEqual([
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+    ])
+    expect(run.order.slice(2, 4)).toEqual(['dialog', 'confirm'])
+  }
+  const response = vendor ? run.effects.slice(2) : run.effects
   expect(
-    run.effects.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
+    response.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
   ).toBe(true)
   expect(run.cursor()).toEqual({
     kind: 'stage',

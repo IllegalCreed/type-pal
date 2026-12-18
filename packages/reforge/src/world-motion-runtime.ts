@@ -329,6 +329,10 @@ export class WorldMotionRuntime {
     this.ticksInFrame = 0
     if (frozen) return false
     this.moveAccumulator += dt
+    // Subtracting absolute RAF stamps can leave a beat a fraction of a
+    // picosecond short while its timer is already due. Commit both together
+    // so that a waking auto cannot spend the same beat on its next step.
+    if (Math.abs(this.moveAccumulator - this.stepMs) < 1e-9) this.moveAccumulator = this.stepMs
     if (this.moveAccumulator < this.stepMs) return false
     this.moveAccumulator -= this.stepMs
     if (this.moveAccumulator > this.stepMs) this.moveAccumulator = 0

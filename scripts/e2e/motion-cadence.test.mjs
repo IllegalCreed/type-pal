@@ -8,6 +8,27 @@ import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
 import { verifyStoryMotion, verifyStoryPartyMotion } from './story-motion-contract.mjs'
 import { verifyStoryHolds } from './story-presentation-intent.mjs'
 
+test('cadence evidence rejects a missing tick at a fractional RAF deadline', async (t) => {
+  const { motion, causes, errors } = await motionSession(t)
+  // A captured Suzhou step crosses the 4096 ms binary precision boundary.
+  // The preceding frame is actually early. Only the last one owes a step.
+  let previous = 4072.4
+  for (const now of [4072.4, 4089, 4105.7, 4122.4, 4139, 4155.7, 4172.4]) {
+    globalThis.__openingCauseFrame({ now, realNow: now, frozen: false, stepping: false })
+    motion.advanceCadence(now - previous, false)
+    previous = now
+  }
+  assert.deepEqual(errors, [])
+  const verify = (events) =>
+    verifyStoryMotion({ causes: events, worldRenders: [] }, verifyMotionSlotLifetimes(events), [])
+  verify(causes)
+  const lost = structuredClone(causes)
+  const last = lost.findLast((e) => e.phase === 'cadence')
+  assert.deepEqual(last.after, { tick: 1, accumulator: 0 })
+  last.after = { tick: 0, accumulator: last.before.accumulator + last.dt }
+  assert.throws(() => verify(lost), /world cadence lost/)
+})
+
 test('slow actor strides account for freezes, rest beats and script authority', async (t) => {
   const { server, motion, actor, start, target, causes, errors, nextOrder } = await motionSession(t)
   const { walkTick, consumeScheduledMoveRest, restAfterMoveAttempt } =

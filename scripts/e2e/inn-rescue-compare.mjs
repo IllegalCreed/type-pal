@@ -30,7 +30,11 @@ import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { inspectOrdinaryPlayerStride } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 import { extendDoorRecording, proveDoorHandoff } from './temple-return-inn-door-patrol.mjs'
@@ -499,6 +503,7 @@ function inspectBattle(report, trace, source, incoming, inputs) {
 
 function readRows(presentation, bounds) {
   const { engine, frames, worlds, dialogues, ink, pixels } = presentation
+  assertDialogueCursors(presentation)
   assert.equal(presentation.overflow, false)
   assert.deepEqual(presentation.errors, [])
   assert.deepEqual([presentation.width, presentation.height], [64, 40])

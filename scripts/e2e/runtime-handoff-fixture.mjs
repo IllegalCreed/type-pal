@@ -172,7 +172,7 @@ export async function handoffSession(t, digest) {
   const body = `const {${Object.keys(deps).join(',')}}=deps; let sceneRuntimeStates={}; ${declarations}
     return { applyWorldToScene,captureCurrentSavePayload,runAutoStepThroughContinuation,
       async executeWait(command, context, signal) {
-        const STEP_MS=100, stepBeat=undefined;
+        const STEP_MS=100, stepBeat=undefined, auto=autoActivationBySignal.get(signal);
         ${automaticWaitCommandSource()}
         throw new Error('expected an automatic wait');
       },

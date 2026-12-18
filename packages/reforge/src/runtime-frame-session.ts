@@ -35,6 +35,7 @@ interface FrameWait {
 export interface RuntimeWait {
   readonly done: Promise<void>
   readonly remainingMs: number
+  readonly overrunMs: number
   setPaused(paused: boolean): void
 }
 
@@ -95,6 +96,7 @@ export class RuntimeFrameSession {
 
   scheduleWait(ms: number, signal: AbortSignal): RuntimeWait {
     let settled = false
+    let overrunMs = 0
     let timer: FrameWait
     const remaining = () =>
       settled ? 0 : (timer.pausedRemaining ?? Math.max(0, timer.deadline - this.now))
@@ -104,6 +106,8 @@ export class RuntimeFrameSession {
         settle: (error?: Error) => {
           if (settled) return
           settled = true
+          if (!error && timer.pausedRemaining === undefined)
+            overrunMs = Math.max(0, this.now - timer.deadline)
           signal.removeEventListener('abort', abort)
           const index = this.#waits.indexOf(timer)
           if (index >= 0) this.#waits.splice(index, 1)
@@ -118,6 +122,9 @@ export class RuntimeFrameSession {
     })
     return {
       done,
+      get overrunMs() {
+        return overrunMs
+      },
       get remainingMs() {
         return remaining()
       },

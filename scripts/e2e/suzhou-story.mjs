@@ -1,0 +1,513 @@
+import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
+import { bossObserver } from './boss-entrances/observe.mjs'
+import { sha256 } from './browser-journey.mjs'
+import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { continuousGrid, continuousScene } from './continuous-route.mjs'
+import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import {
+  INN_AMBUSH_WAITING,
+  innAmbushPageKey,
+  playStoryBattle,
+  readPresentedPage,
+  waitForAftermath,
+} from './inn-ambush-battle.mjs'
+import { installInnAmbushBattleDraws } from './inn-ambush-battle-draws.mjs'
+import { pressRecordedKey } from './input-ledger.mjs'
+import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
+import { kitchenReady } from './kitchen-contract.mjs'
+import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import {
+  restoreTempleSave,
+  saveTemple,
+  verifyTempleRestore,
+} from './mountain-temple-checkpoint.mjs'
+import { waitForOpeningFrame } from './opening-frame.mjs'
+import {
+  PALACE_RENDER_SOURCES,
+  palacePresentationObserver,
+} from './palace-overnight-presentation.mjs'
+import { recordLiveStory, runStoryJourney } from './story-journey.mjs'
+export function observeSuzhouBattle(
+  engine,
+  scenes,
+  owner,
+  watched,
+  contacts,
+  battleScene = scenes[0],
+) {
+  const game = engine === 'game'
+  const battleObservation = bossObserver({
+    engine,
+    scene: battleScene,
+    gameScene: Number(battleScene.slice(1)) + 1,
+    ...(battleScene !== scenes[0] && { visitScenes: scenes }),
+    owner,
+    seed: 4,
+    watched,
+    routeContacts: contacts.map((id) =>
+      typeof id === 'string' ? { scene: scenes[0], owner: id } : id,
+    ),
+  })
+  const fixtureRouteTap = 'globalThis.__routeObserve(source, {'
+  assert.equal(battleObservation.split(fixtureRouteTap).length, 2)
+  return [
+    // The continuous world recorder supplies the sole visit identity to the movement waiter.
+    battleObservation.replace(fixtureRouteTap, 'globalThis.__innAmbushFixtureRoute?.(source, {'),
+    `(${installInnAmbushBattleDraws})(${JSON.stringify(engine)})`,
+    islandEntranceObserverScript(scenes, {
+      compactReforgeScenes: game ? [] : scenes,
+      recordSpace: game,
+      recordDispatchClock: true,
+    }),
+    palacePresentationObserver(engine, scenes, !game),
+  ].join(';')
+}
+
+export async function runSuzhouStory({
+  args,
+  live,
+  fragment,
+  name,
+  start,
+  end,
+  fresh: FRESH,
+  freshFacing,
+  scenes,
+  maps,
+  observation,
+  beats,
+  startEvent,
+  endEvent,
+  readStart,
+  verifyStart,
+  traceConfig = 'scripts/e2e/suzhou-encounter.config.mts',
+  quickVictory,
+  beforeConfirm,
+  exitActor,
+  terminalFrames,
+  story,
+}) {
+  const { values } = parseArgs({
+    args,
+    options: { engine: { type: 'string' }, from: { type: 'string' }, capture: { type: 'boolean' } },
+  })
+  const { engine, from } = values
+  assert(engine === 'game' || engine === 'reforge', 'choose --engine game or reforge')
+  assert(live || from, `${fragment} requires a same-engine readback`)
+  const game = engine === 'game'
+  const START = typeof start === 'function' ? start(engine) : start
+  const END = end(engine)
+  const { predecessor, original } = live ? {} : await readStart(engine, from)
+  const ready = (state) =>
+    kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
+  const at = (state, point) =>
+    continuousScene(state, engine) === point.scene &&
+    equal(continuousGrid(state.position, engine), point.position)
+
+  await runStoryJourney(
+    {
+      name: `${engine}-${fragment}-${name}${values.capture ? '-capture' : ''}`,
+      packageName: `@type-pal/${engine}`,
+      environment: {
+        Q2_DEFEAT_ENGINE: engine,
+        Q2_BOSS_FOREGROUND: '0',
+        ...(game ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' }),
+      },
+      traceConfig,
+      arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
+      journeyTimeoutMs: 450_000,
+      initScripts: [installCommittedRoutePlayback, observation(engine)],
+      sources: [
+        'data/extracted/events/all.json',
+        'data/extracted/lookup/strings.json',
+        'data/extracted/lookup/words.json',
+        'data/extracted/data/event-objects.json',
+        ...scenes.flatMap((id) => [
+          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
+          `projects/pal/content/scenes/${id}.json`,
+        ]),
+        ...maps.flatMap((map) => [
+          `data/extracted/data/tilemap/${map}.json`,
+          `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
+        ]),
+        ...[
+          'ambiences',
+          'locale',
+          'sprites',
+          'shared-scripts',
+          'enemy-teams',
+          'enemies',
+          'battle-fields',
+          'items',
+          'skills',
+        ].map((name) => `projects/pal/content/${name}.json`),
+        ...(game
+          ? PALACE_RENDER_SOURCES
+          : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
+      ],
+      async journey({ newPage, baseURL, report, out, health, until, capture }) {
+        Object.assign(report, {
+          engine,
+          fragment,
+          kind: report.profile,
+          case: 'story',
+          predecessor,
+          route: { status: 'running', legs: [], inputs: [] },
+          checks: {},
+          markers: {},
+          pages: [],
+          battlePages: [],
+          battlePlan: [],
+          settlement: [],
+        })
+        let page = live?.page
+        let phase = 'restore'
+        let scene = START.scene
+        const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
+        const archive = () => readLongEvidenceArchive(page)
+        const evidence = (order) => page.evaluate((n) => window.__readErrandRouteInterval(n), order)
+        const presentation = () =>
+          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const battleTrace = () => page.evaluate(() => window.__defeat.trace())
+        const press = (key, reason) =>
+          pressRecordedKey({
+            keyboard: page.keyboard,
+            action: { phase, key, reason, scene },
+            record: (entry) => report.actions.push(entry),
+          })
+        const control = async (point) => {
+          const state = await until(snapshot, (s) => ready(s) && at(s, point), `${phase} control`)
+          if (point.facing) assert.equal(state.facing, point.facing)
+          return state
+        }
+        const painted = () =>
+          until(
+            () => page.evaluate(() => window.__palacePresentation.hasPaintedWorld()),
+            Boolean,
+            'actual world paint',
+          )
+        const restore = async (bytes, point, label) => {
+          phase = 'restore'
+          scene = point.scene
+          page = await newPage(label)
+          await restoreTempleSave({ page, baseURL, engine, bytes, press, snapshot, until })
+          await control(point)
+          await waitForOpeningFrame(page, until)
+          const proof =
+            point === START
+              ? verifyStart(engine, await archive(), bytes)
+              : verifyTempleRestore(engine, await archive(), JSON.parse(bytes))
+          await page.evaluate(() => window.__palacePresentation.arm())
+          await painted()
+          return proof
+        }
+        const walk = async (leg, context = 'story') => {
+          phase = leg.id
+          scene = leg.scene
+          await executeFixedRoute({
+            page,
+            engine,
+            plan: fixedRoutePlan(engine, leg),
+            scene,
+            phase,
+            id: leg.id,
+            context,
+            report,
+            snapshot,
+            ready,
+            evidence,
+            health,
+            releaseOnCommit: game,
+            consecutiveSteps: true,
+            finished: (state) =>
+              at(state, leg.completion) &&
+              (leg.completion.mode === 'dialogue'
+                ? Boolean(game ? state.dialog : state.runtime?.dialogue)
+                : ready(state)),
+          })
+          scene = leg.completion.scene
+        }
+        const reader = {
+          enabled: capture.enabled,
+          async readable(text, key, readKey) {
+            const index = report.pages.length + report.battlePages.length
+            const beat = beats[index]
+            assert(Number.isInteger(beat), 'unplanned dialogue page')
+            if (!(await capture.readable(text, key, readKey))) return false
+            const deadline = report.markers.start.atMs + beat * 100
+            await page.waitForFunction((at) => performance.now() >= at, deadline)
+            return (await readKey()) === key
+          },
+        }
+        const advance = async (id, count, destination = scene) => {
+          scene = destination
+          phase = id
+          let key = report.pages.at(-1)?.key
+          const watch = { waiting: [...INN_AMBUSH_WAITING], destination: END.scene }
+          for (let i = 0; i < count; i++) {
+            const box = await until(
+              async () => {
+                const next = await page.evaluate(waitForAftermath, watch)
+                const current = innAmbushPageKey(next?.box)
+                return current && current !== key && next.box
+              },
+              Boolean,
+              `${id} page ${i + 1}`,
+              20000,
+            )
+            key = innAmbushPageKey(box)
+            if (capture.enabled)
+              assert(
+                await reader.readable(box.text, key, () =>
+                  page.evaluate(() => window.__defeat.read().state?.box).then(innAmbushPageKey),
+                ),
+              )
+            if (beforeConfirm) await beforeConfirm({ page, engine, id, index: i })
+            report.pages.push({ ...(await readPresentedPage(page, key, !game)), scene, id })
+            await press(game ? 'Space' : 'Enter', 'confirm the fully drawn story page')
+          }
+        }
+        const readSealedPresentation = async (sealed = false) => {
+          if (!sealed) await page.evaluate(() => window.__palacePresentation.seal())
+          const rendered = await presentation()
+          assert(rendered.frames.length && rendered.worlds.length)
+          assert.equal(rendered.overflow, false)
+          assert.deepEqual(rendered.errors, [])
+          return rendered
+        }
+        const marker = (point) =>
+          page.evaluate(({ scene, position: [col, row], facing, mode, poses }) => {
+            const { frames, worlds, dialogues } = window.__palacePresentation.read()
+            const frame = frames.at(-1)
+            const world = frame?.painted && worlds[frame.world]
+            const party = world?.cast?.find(({ id }) => id === 'party')
+            if (
+              world?.scene === scene &&
+              party?.position[0] === 16 * (col - row) &&
+              party?.position[1] === 8 * (col + row) &&
+              party.facing === facing &&
+              (!poses ||
+                poses.every(([id, index]) =>
+                  world.cast.some((a) => a.id === id && a.frame === index),
+                )) &&
+              !frame.effects.held &&
+              !frame.effects.blackHold &&
+              !frame.effects.battle &&
+              (mode === 'dialogue'
+                ? dialogues[frame.dialogue].some((slot) => slot.lines?.some(Boolean))
+                : !dialogues[frame.dialogue].length)
+            )
+              return { frameId: frame.id, atMs: frame.atMs, position: party.position, facing }
+            return null
+          }, point)
+        const standing = (point) =>
+          until(() => marker(point), Boolean, `${phase} actual standing frame`)
+        try {
+          if (live) {
+            await control(START)
+            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const payload = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              report.checks.predecessorRestore = verifyTempleRestore(
+                engine,
+                await archive(),
+                payload,
+              )
+            }
+            await page.evaluate(() => window.__palacePresentation.arm())
+            await painted()
+          } else {
+            report.checks.predecessorRestore = await restore(
+              original,
+              START,
+              `${String(Number(fragment) - 1).padStart(3, '0')}-predecessor`,
+            )
+          }
+          await capture.arm(page, {
+            event: startEvent,
+            scene,
+            grid: START.position,
+          })
+          report.markers.start = await standing(START)
+          const battle = async (plan) => {
+            phase = 'story-battle'
+            await until(
+              () =>
+                page.evaluate(() =>
+                  window.__defeat.trace().events.some(({ kind }) => kind === 'prepared'),
+                ),
+              Boolean,
+              'native battle preparation after clearing the last world dialogue',
+            )
+            if (quickVictory) {
+              report.battle = await quickVictory({
+                page,
+                engine,
+                press,
+                until,
+                health,
+                capture: capture.enabled,
+                start: report.markers.start.atMs,
+              })
+              report.settlement = report.battle.settlement
+              report.outcome = report.battle.result
+              return
+            }
+            report.outcome = await playStoryBattle(
+              { page, engine, press, health, capture: reader, report },
+              plan,
+            )
+          }
+          await story({ walk, advance, battle, control, press, engine, report })
+          phase = 'end-control'
+          await control(END)
+          if (exitActor) {
+            // Game can return control while the guest is still walking out.
+            // Keep hands off the keyboard until his last visible step has cleared.
+            report.markers.control = await standing(END)
+            await page.waitForFunction(
+              ({ actor, after }) => {
+                const { frames, worlds } = window.__palacePresentation.read()
+                const f = frames.at(-1)
+                return (
+                  f?.painted && f.id >= after && worlds[f.world]?.cast.every((c) => c.id !== actor)
+                )
+              },
+              { actor: exitActor, after: report.markers.control.frameId },
+              { timeout: 4000 },
+            )
+            await control(END)
+          }
+          // Releasing the last key and returning control can precede the idle drawing.
+          report.markers.end = await standing({ ...END, poses: terminalFrames })
+          report.storyBounds = {
+            startAtMs: report.markers.start.atMs,
+            endAtMs: report.markers.end.atMs,
+          }
+          if (capture.enabled)
+            await page.waitForFunction(
+              (at) => performance.now() >= at + 450,
+              report.storyBounds.endAtMs,
+            )
+          await page.screenshot({ path: resolve(out, `${fragment}-stop.png`) })
+          // Freeze proof and persist while the terminal world is still the
+          // one we filmed. Offloading the recording can take minutes, during
+          // which ambient actors are free to reach the party and move it.
+          const checkpoint = async () => {
+            await page.evaluate(() => window.__palacePresentation.seal())
+            if (live) return null
+            phase = 'terminal-save'
+            await control(END)
+            const data = await saveTemple({ page, engine, press, until, archive })
+            const payload = JSON.parse(data.bytes)
+            const position = game
+              ? [payload.gs.party.x, payload.gs.party.y]
+              : [payload.position.pos.col, payload.position.pos.row, payload.position.pos.height]
+            assert.deepEqual(
+              continuousGrid(position, engine),
+              END.position,
+              'saved grid differs from recorded exit',
+            )
+            return data
+          }
+          const terminal = capture.enabled
+            ? await capture.finish(
+                page,
+                { event: endEvent, scene, grid: END.position },
+                checkpoint,
+                { fastTranscode: true },
+              )
+            : await checkpoint()
+          const recorded = await readSealedPresentation(true)
+          report.presentation = await writeEvidenceArtifact(
+            out,
+            `${fragment}-presentation.json`,
+            recorded,
+          )
+          const rawBattle = await battleTrace()
+          assert.equal(rawBattle.overflow, false)
+          assert.deepEqual(rawBattle.errors, [])
+          report.battleTrace = await writeEvidenceArtifact(
+            out,
+            `${fragment}-battle.json`,
+            rawBattle,
+          )
+          if (live) {
+            await recordLiveStory({ report, out, point: END, archive })
+            return
+          }
+          const { bytes, trace } = terminal
+          await writeFile(resolve(out, `${fragment}.end.save.json`), bytes, { flag: 'wx' })
+          report.checkpoint = {
+            path: `${fragment}.end.save.json`,
+            sha256: sha256(bytes),
+            byteLength: bytes.length,
+          }
+          report.checkpointWorld = { ...END, controlReturned: true }
+          report.checks.terminalSave = 'passed'
+          report.contextTraces = [
+            await writeLongEvidenceArtifact(out, `${fragment}-trace.json`, trace),
+          ]
+          await page.close()
+          const proof = await restore(bytes, END, `${fragment}-fresh-context`)
+          report.markers.freshStart = await standing(END)
+          await walk(FRESH, 'terminal-restore')
+          report.markers.freshStep = await standing({
+            ...FRESH.completion,
+            facing: freshFacing,
+          })
+          await page.screenshot({ path: resolve(out, `${fragment}-restored.png`) })
+          report.freshPresentation = await writeEvidenceArtifact(
+            out,
+            `${fragment}-fresh-presentation.json`,
+            await readSealedPresentation(),
+          )
+          report.contextTraces.push(
+            await writeLongEvidenceArtifact(out, `${fragment}-fresh-trace.json`, await archive()),
+          )
+          report.checks.terminalRestore = 'passed'
+          report.persistence = { ...proof, freshContext: true }
+          report.route.status = 'passed'
+          console.log(
+            `[${fragment}/${engine}] ${name}, ${report.pages.length} story pages and native restored step`,
+          )
+        } catch (error) {
+          report.failedPhase = phase
+          if (page && !page.isClosed()) {
+            report.rejectedWorld = await snapshot().catch(() => null)
+            const raw = await battleTrace().catch(() => null)
+            if (raw?.events.length && !report.battleTrace)
+              report.rejectedBattle = await writeEvidenceArtifact(
+                out,
+                `${fragment}-rejected-battle.json`,
+                raw,
+              )
+            const causal = await archive().catch(() => null)
+            if (causal && !report.contextTraces)
+              report.rejectedTrace = await writeLongEvidenceArtifact(
+                out,
+                `${fragment}-rejected-trace.json`,
+                causal,
+              )
+            const rendered = await presentation().catch(() => null)
+            if (rendered?.frames.length && !report.presentation)
+              report.rejectedPresentation = await writeEvidenceArtifact(
+                out,
+                `${fragment}-rejected-presentation.json`,
+                rendered,
+              )
+          }
+          throw error
+        }
+      },
+    },
+    live,
+  )
+}

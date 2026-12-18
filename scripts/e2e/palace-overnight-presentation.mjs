@@ -74,6 +74,11 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           '    renderText(fb, text, x, y, fontColor, glyphs, true)\n  }',
           `  ${probe}?.ink(colorOverride === undefined ? 'text' : 'title', text, x, y)`,
         )
+        code = after(
+          code,
+          '      cursorX += advance\n    }\n    ci++\n  }',
+          `  ${probe}?.ink('text', text, textX, textY)`,
+        )
       } else if (id.endsWith('/packages/game/src/present/draw-tilemap.ts')) {
         code = replace(
           code,
@@ -178,6 +183,11 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
         )
         code = after(
           code,
+          '    r.visibleText = text',
+          `    ${probe}?.ink('text', text, layout.textX, layout.textY)`,
+        )
+        code = after(
+          code,
           '    this.ctx.drawImage(icon, cursorX, cursorY)',
           `    ${probe}?.ink('cursor', frameIdx, cursorX, cursorY)`,
         )
@@ -197,7 +207,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           `      sprites.push(
         ${probe}?.reforgeFollower('party-member-' + partyIndex,
           partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
-          follower, visual.def, frameIndex, input.player.walking ? follower.facing : pose?.facing ?? follower.facing)
+          follower, visual.def, frameIndex, pose?.facing ?? follower.facing)
         ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
       )`,
         )
@@ -305,6 +315,7 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   let armed = false
   let world = null
   let dialogue = null
+  let dialogueWait = null
   let backdrop = null
   let ink = []
   let cover = []
@@ -312,9 +323,10 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   let overflow = false
   let tintAudit
   globalThis.__bossForeground = {
-    dialoguePainted(id, slots) {
+    dialoguePainted(id, slots, wait) {
       if (!armed || !allowed.has(id)) return
       dialogue = intern('dialogue', slots)
+      dialogueWait = wait
       return frames.length
     },
   }
@@ -454,6 +466,7 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
         atMs: performance.now(),
         world: world ?? (effects.held ? (previous?.world ?? null) : null),
         dialogue: dialogue ?? (effects.held ? (previous?.dialogue ?? null) : null),
+        dialogueWait: effects.held ? (previous?.dialogueWait ?? null) : dialogueWait,
         ink: effects.held ? (previous?.ink ?? null) : intern('ink', ink),
         backdrop,
         cinematic,
@@ -462,7 +475,7 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
         painted: world !== null,
         pixels: canvasPixels(canvas),
       })
-      world = dialogue = backdrop = null
+      world = dialogue = dialogueWait = backdrop = null
       ink = []
       cover = []
       cinematic = false

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { RECOVERY_SCENES } from './inn-recovery-route.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { compareSceneHandoff, requireSceneTransferCoverage } from './scene-handoff.mjs'
 
 const lightLimit = 7
@@ -80,6 +84,7 @@ function castPose(cast, game) {
 
 export function inspectRecoveryPresentation(presentation, groups, locale, bounds) {
   const { frames, worlds, dialogues, pixels, ink, errors, overflow, engine } = presentation
+  assertDialogueCursors(presentation)
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
   assert(frames.length && worlds.length && dialogues.length)

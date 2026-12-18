@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+
+const partyIds = ['li-xiaoyao', 'zhao-linger']
+
+export function verifyEntryClear(causes, source, path, slots, precedingClear) {
+  const commands = causes.filter(
+    (t) => t.phase === 'command' && t.occurrence?.command?.kind === 'startBattle',
+  )
+  const requests = causes.filter(
+    (t) => t.phase === 'dialogue-clear-request' && t.source === 'battle-entry',
+  )
+  assert.deepEqual([commands.length, requests.length], [1, precedingClear ? 0 : 1])
+  const [command] = commands
+  assert.deepEqual(command.occurrence.path, path)
+  // When the author has cleared a page already, the battle host sees empty
+  // slots and issues no redundant close. Check the exact command in each case.
+  let request
+  if (precedingClear) {
+    const authored = causes.findLast(
+      (t) => t.order < command.order && t.phase === 'command' && t.runId === command.runId,
+    )
+    assert.deepEqual(authored?.occurrence.path, precedingClear)
+    assert.equal(authored.occurrence.command.command.kind, 'clearDialog')
+    request = causes.find((t) => t.order > authored.order && t.phase === 'dialogue-clear-request')
+    assert.deepEqual(
+      [request.source, request.runId, request.occurrence.id],
+      ['clearDialog', command.runId, authored.occurrence.id],
+    )
+  } else {
+    request = requests[0]
+    assert(command.order < request.order)
+    assert.deepEqual(
+      [request.occurrence.id, request.runId, request.signalActivityId],
+      [command.occurrence.id, command.runId, command.activityId],
+    )
+  }
+  const close = causes.find((t) => t.order > request.order && t.phase === 'dialogue')
+  assert(close?.atMs <= source.atMs)
+  if (precedingClear) {
+    assert(close.order < command.order)
+    assert(
+      !causes.some(
+        (t) => t.phase === 'dialogue' && t.order > close.order && t.order < command.order,
+      ),
+    )
+  }
+  assert.deepEqual([close.runId, close.source, close.afterSlots], [command.runId, 'close', []])
+  assert.deepEqual(
+    close.beforeSlots.map((s) => [s.slot, s.phase, s.pageTextIds, s.portraitAsset]),
+    slots,
+  )
+  return {
+    command: command.order,
+    request: request.order,
+    close: close.order,
+    ...(precedingClear ? { explicitRequest: request.order } : {}),
+  }
+}
+
+// 017's level rolls are part of the real dock saves. Keep their absolute
+// values, then compare the gains in this encounter, including hidden stats.
+export function partyStats(save, ids = partyIds) {
+  if (save.world) {
+    assert.deepEqual(
+      save.world.party.map((p) => p.id),
+      ids,
+    )
+    return save.world.party.map((p) => [
+      p.level,
+      p.maxHP,
+      p.maxMP,
+      p.attack,
+      p.magicAttack,
+      p.defense,
+      p.speed,
+      p.luck,
+    ])
+  }
+  const stats = save.gs.PlayerRolesRuntime
+  return partyIds.map((_, i) => [
+    stats.rgwLevel[i],
+    stats.rgwMaxHP[i],
+    stats.rgwMaxMP[i],
+    stats.rgwAttackStrength[i],
+    stats.rgwMagicStrength[i],
+    stats.rgwDefense[i],
+    stats.rgwDexterity[i],
+    stats.rgwFleeRate[i],
+  ])
+}
+
+export function stock(save) {
+  return (save.world ?? save.gs).inventory
+    .filter((p) => p.count > 0)
+    .map(({ itemId, count }) => ({ itemId: String(itemId), count }))
+    .sort((a, b) => Number(a.itemId) - Number(b.itemId))
+}
+
+// Six disjoint bands must each flip once from the outgoing image to the battle.
+export function verifyEntryBands(of, one, menu) {
+  assert.deepEqual(
+    of('entry-band').map((t) => [t.band, t.pixels.length]),
+    Array.from({ length: 7 }, (_, i) => [i, 6]),
+  )
+  assert(
+    one('entry-source').order < one('entry-complete').order &&
+      one('entry-complete').order < menu.order,
+  )
+  const source = one('entry-source'),
+    destination = one('entry-complete')
+  assert(source.pixels.every((p, i) => p !== destination.pixels[i]))
+  for (const { band, pixels } of of('entry-band')) {
+    const changed = [0, 3, 1, 5, 2, 4].slice(0, band)
+    assert.deepEqual(
+      pixels,
+      source.pixels.map((p, i) => (changed.includes(i) ? destination.pixels[i] : p)),
+    )
+  }
+  return source
+}

@@ -24,7 +24,11 @@ import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { firstWrongSceneView, requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
@@ -101,6 +105,7 @@ function findingsFor(engine) {
 
 function drawingRows(recording, bounds, issue) {
   const { engine, frames, worlds, dialogues, ink, pixels, width, height } = recording
+  assertDialogueCursors(recording)
   assert.deepEqual([width, height, recording.overflow, recording.errors], [64, 40, false, []])
   assert(frames.length, 'no native pixel submissions')
   const images = pixels.map((encoded) => {
@@ -741,30 +746,12 @@ function inspectPages(rows, report, trace, source, callers, issue) {
       .map((mark) => normalizedInk(mark, locale))
     const portraits = row.marks.filter(([kind]) => kind === 'portrait')
     const expectedPortraits = visible.filter(({ portrait }) => portrait !== null)
-    const paintedCursor = row.marks.filter((mark) => cursorInSlot(mark, slot))
-    const inactive = row.marks.filter((mark) => mark[0] === 'cursor' && !cursorInSlot(mark, slot))
-    const priorDraw = rows.findLast((draw) => draw.atMs <= pages[index - 1]?.atMs && draw.lit)
-    const keptCursor =
-      engine === 'game' &&
-      retained &&
-      inactive.length === 1 &&
-      priorDraw?.marks.some((mark) => equal(mark, inactive[0])) &&
-      trace.inputs.filter(
-        ({ key, type, atMs, repeat }) =>
-          key === 'Enter' &&
-          type === 'keydown' &&
-          !repeat &&
-          atMs >= pages[index - 1].atMs &&
-          atMs < page.atMs,
-      ).length === 1
-        ? inactive[0]
-        : null
+    const paintedCursor = row.marks.filter(([kind]) => kind === 'cursor')
     if (
       !equal(orderedInk(textInk), orderedInk(expectedText)) ||
       !paintedPortraitsMatch(portraits, expectedPortraits, engine) ||
       paintedCursor.length !== 1 ||
-      paintedCursor[0][3] !== expectedText.at(-1)[3] ||
-      (inactive.length && !keptCursor)
+      paintedCursor[0][3] !== expectedText.at(-1)[3]
     )
       issue('wrong-native-painted-return-dialogue', row, {
         id: ids[0],
@@ -781,10 +768,7 @@ function inspectPages(rows, report, trace, source, callers, issue) {
         atMs: row.atMs,
         confirmedAtMs: confirmation.down?.atMs,
         rawMarks: row.marks,
-        keptCursor,
-        marks: orderedInk(
-          row.marks.filter((mark) => mark !== keptCursor).map((mark) => dialogueInk(mark, locale)),
-        ),
+        marks: orderedInk(row.marks.map((mark) => dialogueInk(mark, locale))),
         view: witness(row),
       },
     ]
@@ -1617,32 +1601,13 @@ function grassDialogue(rows, paints, pages, groups, inputs, engine, flight, offs
       .map((mark) => normalizedInk(mark, {}))
     const portraits = marks.filter(([kind]) => kind === 'portrait')
     const expectedPortraits = visible.filter(({ portrait }) => portrait != null)
-    const [active, inactive] = [true, false].map((value) =>
-      marks.filter((mark) => mark[0] === 'cursor' && cursorInSlot(mark, group.slot) === value),
-    )
-    const previousRow = rows.findLast((row) => row.atMs <= previous?.atMs && !row.image.black)
-    const keptCursor =
-      engine === 'game' &&
-      retained.length &&
-      inactive.length === 1 &&
-      previousRow?.marks.some((mark) => equal(mark, inactive[0])) &&
-      inputs.filter(
-        ({ atMs, key, type, repeat }) =>
-          atMs >= previous.atMs &&
-          atMs < page.atMs &&
-          key === 'Enter' &&
-          type === 'keydown' &&
-          !repeat,
-      ).length === 1
-        ? inactive[0]
-        : null
+    const cursors = marks.filter(([kind]) => kind === 'cursor')
     const portraitGeometry = paintedPortraitsMatch(portraits, expectedPortraits, engine)
     if (
       !equal(orderedInk(actualText), orderedInk(expectedText)) ||
       !portraitGeometry ||
-      active.length !== 1 ||
-      active[0][3] !== expectedText.at(-1)[3] ||
-      (inactive.length && !keptCursor)
+      cursors.length !== 1 ||
+      cursors[0][3] !== expectedText.at(-1)[3]
     )
       issue('wrong-grass-battle-dialogue-paint', row, {
         id: ids[0],
@@ -1661,10 +1626,7 @@ function grassDialogue(rows, paints, pages, groups, inputs, engine, flight, offs
         portrait: group.portrait,
         marks,
         retained,
-        keptCursor,
-        placement: orderedInk(
-          marks.filter((mark) => mark !== keptCursor).map((mark) => dialogueInk(mark, {})),
-        ),
+        placement: orderedInk(marks.map((mark) => dialogueInk(mark, {}))),
         confirmedAtMs: press[0]?.atMs,
       },
     ]
@@ -2688,19 +2650,6 @@ function reviewedDifferences(game, reforge) {
       pose: view?.cast.find(({ id }) => id === 'party-member-1'),
     }))
   const [left, right] = [follower(game), follower(reforge)]
-  const nativePages = (side) => [...side.pages, ...side.encounters.flatMap(({ pages }) => pages)]
-  const cursors = nativePages(game).flatMap((page) => {
-    if (!page.keptCursor) return []
-    const other = nativePages(reforge).find(({ ids }) => equal(ids, page.ids))
-    return [
-      {
-        id: page.ids[0],
-        aspect: 'already-confirmed-old-slot-cursor',
-        game: { frame: page.frame, ink: page.keptCursor },
-        reforge: { frame: other?.frame },
-      },
-    ]
-  })
   const gameRoll = game.encounters[0]?.evidence.roll,
     reforgeRoll = reforge.encounters[0]?.evidence.roll
   const [gameBoat, reforgeBoat] = [game.ambientBoat, reforge.ambientBoat]
@@ -2721,7 +2670,6 @@ function reviewedDifferences(game, reforge) {
           },
         ]
       : []),
-    ...cursors,
     ...(game.arrivalBoat &&
     reforge.arrivalBoat &&
     game.arrivalBoat.frame !== reforge.arrivalBoat.frame

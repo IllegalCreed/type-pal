@@ -103,6 +103,17 @@ describe('WorldMotionRuntime ownership', () => {
     controller.abort()
   })
 
+  test('a RAF timestamp at the auto wait deadline commits the same world beat', () => {
+    // 027 street recording. The timer for the previous step expires at 4472.4,
+    // while subtracting the absolute RAF stamps gives 99.99999999999955 ms.
+    const motion = new WorldMotionRuntime(100)
+    expect(motion.advanceCadence(83.29999999999973, false)).toBe(false)
+    expect(motion.advanceCadence(4472.4 - 4455.7, false)).toBe(true)
+    expect(motion.advanceCadence(99.9, false)).toBe(false)
+    expect(motion.advanceCadence(0.1, false)).toBe(true)
+    expect(motion.worldTick).toBe(2)
+  })
+
   test('a stalled frame drops backlog beyond one world tick', () => {
     const motion = new WorldMotionRuntime(100)
     // dt=250（≥2×stepMs 的停顿帧）：只走一拍，150 剩余被钳为 0

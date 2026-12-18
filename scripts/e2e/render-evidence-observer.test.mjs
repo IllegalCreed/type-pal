@@ -18,7 +18,7 @@ import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { extendDoorRecording } from './temple-return-inn-door-patrol.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
-test('indexed backdrop, final composite and recorded surface retain separate exact luminance bytes', () => {
+function presentationHost(engine) {
   const host = vm.createContext({
     btoa,
     performance,
@@ -35,7 +35,49 @@ test('indexed backdrop, final composite and recorded surface retain separate exa
       }
     },
   })
-  vm.runInContext(palacePresentationObserver('game'), host)
+  vm.runInContext(palacePresentationObserver(engine), host)
+  return host
+}
+
+test('an unchanged Reforge caption can start waiting, freeze, then lose its cursor on release', () => {
+  const host = presentationHost('reforge')
+  host.__rfScene = { id: 's020' }
+  const tap = host.__palacePresentation
+  const rgba = new Uint8Array(64 * 40 * 4)
+  const slot = {
+    slot: 'top',
+    active: true,
+    phase: 'typing',
+    visibleText: '好',
+    portraitAsset: null,
+  }
+  tap.arm()
+  const paint = () => {
+    host.__openingCauseDialogueDraw('reforge', [slot])
+    tap.ink('text', '好', 44, 26)
+    if (slot.active && slot.phase === 'waiting-input') tap.ink('cursor', 0, 60, 26)
+    tap.commit(rgba, {})
+  }
+  paint()
+  slot.phase = 'waiting-input'
+  paint()
+  tap.commit(rgba, { held: true })
+  slot.active = false
+  slot.phase = 'retained'
+  paint()
+  const { frames, dialogues } = tap.read()
+  assert.equal(dialogues.length, 1)
+  assert.deepEqual(
+    Array.from(frames, (f) => f.dialogueWait),
+    [null, 'top', 'top', null],
+  )
+  assert.equal(frames[1].ink, frames[2].ink)
+  assert.equal(frames[0].ink, frames[3].ink)
+  assert.notEqual(frames[0].ink, frames[1].ink)
+})
+
+test('indexed backdrop, final composite and recorded surface retain separate exact luminance bytes', () => {
+  const host = presentationHost('game')
   const tap = host.__palacePresentation
   const rgba = new Uint8Array(64 * 40 * 4)
   tap.arm()

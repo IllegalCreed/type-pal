@@ -35,7 +35,11 @@ import {
 } from './opening-hold-intent.mjs'
 import { inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
@@ -297,6 +301,7 @@ function visibleRows(presentation, bounds) {
   )
   assert.deepEqual(presentation.errors, [])
   assert(clocks(presentation.frames))
+  assertDialogueCursors(presentation)
   const luma = presentation.pixels.map((sample) => {
     const pixels = Buffer.from(sample, 'base64')
     assert.equal(pixels.length, 2560)
@@ -533,7 +538,7 @@ function inspectStoryPages(rows, report, commands, locale, issue) {
       .toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
     if (
       !ink.length ||
-      !row.marks.some(([kind]) => kind === 'cursor') ||
+      !row.marks.some(([kind, , , y]) => kind === 'cursor' && y < 100 === (group.slot === 'top')) ||
       !row.backdropLight ||
       row.backdropLight.lit < 0.08
     )
@@ -1707,12 +1712,7 @@ function inspectEscape(rows, report, raw, commands, idle, story, issue) {
     const portraits = actuallyDrawn.filter(([kind]) => kind === 'portrait')
     const cursors = actuallyDrawn.filter(([kind]) => kind === 'cursor')
     const cursorY = expectedText.at(-1)[3]
-    const activeCursors = cursors.filter(([, , , y]) => y === cursorY)
-    const otherCursors = cursors.filter(([, , , y]) => y !== cursorY)
     const previous = retained.length ? inputPages[index - 1] : null
-    const previousDraw =
-      previous &&
-      rows.findLast((row) => row.atMs <= previous.atMs && row.effects.battle && !row.light.black)
     const verifiedPress =
       previous &&
       story.inputs.filter(
@@ -1723,15 +1723,6 @@ function inspectEscape(rows, report, raw, commands, idle, story, issue) {
           key === 'Enter' &&
           !repeat,
       )
-    // Game keeps the exact prior cursor bitmap with the retained slot after its confirmation.
-    // Reforge intentionally draws the active wait cursor only. Do not exempt any other mark.
-    const retainedCursor =
-      game &&
-      otherCursors.length === 1 &&
-      verifiedPress?.length === 1 &&
-      previousDraw?.marks.some((mark) => equal(mark, otherCursors[0]))
-        ? otherCursors[0]
-        : null
     if (
       !equal(
         actuallyDrawn.filter(([kind]) => kind === 'text'),
@@ -1747,8 +1738,9 @@ function inspectEscape(rows, report, raw, commands, idle, story, issue) {
           y !== centerY - Math.floor(height / 2)
         )
       }) ||
-      activeCursors.length !== 1 ||
-      (otherCursors.length && !retainedCursor)
+      cursors.length !== 1 ||
+      cursors[0][3] !== cursorY ||
+      (retained.length && verifiedPress?.length !== 1)
     )
       issue('wrong-drawn-battle-dialogue-ink', draw, {
         id: ids[0],
@@ -1781,11 +1773,6 @@ function inspectEscape(rows, report, raw, commands, idle, story, issue) {
       portrait: group.portrait,
       retained,
       ink: actuallyDrawn,
-      activeInk: actuallyDrawn.filter((mark) => mark !== retainedCursor),
-      retainedCursor: retainedCursor && {
-        ink: retainedCursor,
-        confirmedAtMs: verifiedPress[0].atMs,
-      },
       nativeAtMs: box?.atMs,
     }
   })
@@ -2709,16 +2696,9 @@ function compareIslandJourneys(recordings, { storyOnly = false } = {}) {
     match(
       'different-battle-dialogue',
       page.ids[0],
-      [page.ids, page.slot, page.portrait, page.activeInk],
-      other && [other.ids, other.slot, other.portrait, other.activeInk],
+      [page.ids, page.slot, page.portrait, page.ink],
+      other && [other.ids, other.slot, other.portrait, other.ink],
     )
-    if (page.retainedCursor)
-      reviewedDifferences.push({
-        id: page.ids[0],
-        aspect: 'game-confirmed-retained-slot-keeps-its-last-cursor',
-        game: { frame: page.frame, retainedCursor: page.retainedCursor, ink: page.ink },
-        reforge: { frame: other?.frame, ink: other?.ink },
-      })
   }
   if (
     game.freshFormation &&

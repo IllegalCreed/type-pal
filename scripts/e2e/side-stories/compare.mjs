@@ -11,13 +11,20 @@ import { fixedRoutePlan } from '../fixed-route-plan.mjs'
 import { assertInputLedger } from '../input-ledger.mjs'
 import { readLongEvidenceArtifact } from '../long-evidence.mjs'
 import { verifyTempleRestore } from '../mountain-temple-checkpoint.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from '../rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from '../rendered-dialogue-comparison.mjs'
 import { compareSceneHandoff } from '../scene-handoff.mjs'
 import { checkSecretPassagePersistence } from '../secret-passage-persistence.mjs'
 import { readWorldSpritePose } from '../world-dialogue-review.mjs'
+import { cityPages } from './city-dialogue.mjs'
+import { inspectCityBranch } from './city-proof.mjs'
 import { inspectDeparturePharmacy } from './pharmacy-proof.mjs'
 import { sideStories } from './routes.mjs'
 import { inspectRevisitAmbient, revisitAmbientActors } from './shoes-revisit-cast.mjs'
+import { inspectStreetBranch, marketPageCounts, marketTiles } from './suzhou-market-proof.mjs'
 import { comparePatrolCover, inspectVillagePatrol } from './village-patrol.mjs'
 import { inspectVillageService } from './village-service-proof.mjs'
 
@@ -25,6 +32,21 @@ const villageErrand = ['s001', 741, 767]
 const bootsBeforeInvitation = ['s004', 1281, 1284]
 const wangXiaohuPatrol = new Set(['e76'])
 const sourceWindows = {
+  '027-errand': [
+    ['s023', 6321, 6338],
+    ['s023', 6339, 6342],
+  ],
+  '027-market': [
+    ['s023', 6417, 6419],
+    ['s023', 6379, 6388],
+    ['s023', 6389, 6390],
+    ['s023', 6391, 6393],
+    ['s023', 7567, 7568],
+    ['s023', 6394, 6402],
+    ['s023', 6403, 6409],
+    ['s023', 6410, 6416],
+    ['s023', 6417, 6419],
+  ],
   '005-shoes': [
     villageErrand,
     ['s004', 1263, 1280],
@@ -678,10 +700,15 @@ async function readSide(path, engine, fragment, source, locale, village) {
     [fragment, engine, 'passed', 'passed'],
   )
   assert(['verify', 'capture'].includes(report.profile))
-  const windows = sourceWindows[fragment]
+  const cityTurns = sideStories[fragment].city
+    ? sideStories[fragment].itinerary
+        .filter((act) => act.owner)
+        .map((act) => cityPages(source, act))
+    : null
+  const windows = (sourceWindows[fragment] ?? [])
     .filter((window) => report.profile !== 'capture' || window !== bootsBeforeInvitation)
     .map(([scene, first, last, initialSlot = 'top']) => ({ scene, first, last, initialSlot }))
-  const groups = sourceDialogueGroups(source, windows)
+  const groups = cityTurns?.flat() ?? sourceDialogueGroups(source, windows)
   assert.deepEqual(report.errors, [])
   assertInputLedger(report.actions, { requireReceipts: true })
   const opening = await readCheckpointInput(
@@ -707,6 +734,7 @@ async function readSide(path, engine, fragment, source, locale, village) {
   const presentation = await readEvidenceArtifact(directory, report.presentation)
   assert.equal(presentation.binding.status, 'verified')
   const rendered = presentation.value
+  assertDialogueCursors(rendered)
   assert.equal(rendered.engine, engine)
   assert.deepEqual(rendered.errors, [])
   assert.equal(rendered.overflow, false)
@@ -720,9 +748,16 @@ async function readSide(path, engine, fragment, source, locale, village) {
     assert(Array.isArray(slots), 'composite points at unknown dialogue drawing')
     return [{ scene: rendered.worlds[frame.world]?.scene, atMs: frame.atMs, slots }]
   })
+  const suzhou = sideStories[fragment].suzhou
   const dialogue =
-    fragment === '005-shoes-revisit'
-      ? compareRevisitDialogue(draws, groups, locale, report.phases)
+    cityTurns || suzhou || fragment === '005-shoes-revisit'
+      ? compareRevisitDialogue(
+          draws,
+          groups,
+          locale,
+          report.phases,
+          suzhou ? marketPageCounts(fragment) : cityTurns?.map((g) => g.length),
+        )
       : compareRenderedDialogue(draws, groups, locale)
   const record = { engine, report, reportPath, reportSha256: sha256(raw), rendered, dialogue }
   const marketClosure =
@@ -732,6 +767,45 @@ async function readSide(path, engine, fragment, source, locale, village) {
       check.firstComplete ? completePageFrame(record, check) : null,
     ) ?? []
   const findings = dialogue.findings.map((finding) => ({ engine, ...finding }))
+  let city = null
+  if (cityTurns) {
+    try {
+      city = await inspectCityBranch(
+        record,
+        start.value,
+        fresh.value,
+        opening.payload,
+        terminal.value,
+        source,
+        findings,
+      )
+    } catch (error) {
+      if (error.code !== 'ERR_ASSERTION') throw error
+      findings.push({
+        engine,
+        issue: 'invalid-city-branch',
+        message: error.message,
+        origin: error.stack.split('    at ')[1]?.split('\n')[0],
+      })
+    }
+  }
+  let market = null
+  if (suzhou) {
+    try {
+      market = await inspectStreetBranch(
+        record,
+        start.value,
+        fresh.value,
+        opening.payload,
+        terminal.value,
+        source,
+        findings,
+      )
+    } catch (error) {
+      if (error.code !== 'ERR_ASSERTION') throw error
+      findings.push({ engine, issue: 'invalid-street-branch', message: error.message })
+    }
+  }
   if (fragment === '005-shoes') {
     const invitation = report.phases.find(({ id }) => id === 'xianglan-invitation')
     assert(invitation, 'missing Xianglan invitation')
@@ -854,6 +928,8 @@ async function readSide(path, engine, fragment, source, locale, village) {
     findings.push(...inspectVillageService(record, start.value))
   return {
     ...record,
+    city,
+    market,
     pages,
     findings,
     lifecycle,
@@ -870,15 +946,26 @@ async function readSide(path, engine, fragment, source, locale, village) {
   }
 }
 
-function compareRevisitDialogue(draws, groups, locale, phases) {
-  // Both invitation reminders have the same source text and portrait.
+function compareRevisitDialogue(draws, groups, locale, phases, counts = phases.map(() => 1)) {
+  // Identical reminders can occur at different points in a conversation.
   // Bind each turn to its own consumed interaction and cleared final slot.
-  assert.equal(phases.length, groups.length)
+  assert.equal(phases.length, counts.length)
+  assert.equal(
+    groups.length,
+    counts.reduce((a, b) => a + b, 0),
+  )
+  let offset = 0
   const results = phases.map(({ startedAt, endedAt, id }, index) => {
     const window = draws.filter(({ atMs }) => startedAt <= atMs && atMs <= endedAt)
-    const result = compareRenderedDialogue(window, [groups[index]], locale)
+    const expected = groups.slice(offset, offset + counts[index])
+    offset += counts[index]
+    const result = compareRenderedDialogue(window, expected, locale)
     const last = window.at(-1)
-    if (!last || last.slots.length || !(last.atMs > result.checked?.[0]?.firstComplete?.atMs))
+    if (
+      !last ||
+      last.slots.length ||
+      (expected.length && !(last.atMs > result.checked?.at(-1)?.firstComplete?.atMs))
+    )
       result.findings.push({ issue: 'revisit-dialogue-remains-after-confirm', id, last })
     return result
   })
@@ -959,9 +1046,7 @@ function inspectSailorPresentation(record) {
   return findings
 }
 
-function inspectHuangfuChoices(record) {
-  const expected = [3862, 3868]
-  const groupIds = ['dlg.1457', 'dlg.1459']
+function inspectChoices(record, expected, groupIds) {
   const { engine, report, rendered, dialogue } = record
   if (report.choices.length !== expected.length) return [{ engine, issue: 'wrong-choice-count' }]
   const findings = []
@@ -998,9 +1083,52 @@ function inspectHuangfuChoices(record) {
   return findings
 }
 
+function pageVisit(counts, index) {
+  let cumulative = 0
+  return counts.findIndex((count) => {
+    cumulative += count
+    return cumulative > index
+  })
+}
+
+function outsideStreetCamera([id, rect], tiles) {
+  const tile = tiles[id]
+  return (
+    validRect(rect) &&
+    tile?.width === rect[2] &&
+    tile.height === rect[3] &&
+    !intersect(rect, [0, 0, 320, 200])
+  )
+}
+
+function pickupPose(engine, pose) {
+  // 026-revival saves the trailing party formation in Game. Reforge rebuilds
+  // that trail on restore. Only this stationary pickup precedes the first step.
+  const [x, y] = engine === 'game' ? [856, 1004] : [880, 1016]
+  assert.deepEqual(pose.position, [x, y], 'sword pickup formation')
+  const [left, top, w, h] = pose.rect
+  return { ...pose, position: 'checkpoint', rect: [left - x, top - y, w, h] }
+}
+
+// L7102 can keep the waiter offscreen for a whole conversation. Game also
+// suspends its patrol during dialogue. Reforge continues the authored route.
+// Require both native routes, their actual occlusion checks and the same map.
+async function innPatrolMap(fragment, game, reforge) {
+  if (!['027-guests', '027-diners'].includes(fragment)) return null
+  const path = 'projects/pal/content/maps/map-026.json'
+  const bytes = await readFile(resolve(repoRoot, path))
+  const hash = sha256(bytes)
+  for (const side of [game, reforge]) {
+    const waiter = side.city?.patrol.e480
+    if (!waiter?.samples || waiter.porter?.scene !== 's025' || side.report.hashes[path] !== hash)
+      return null
+  }
+  return JSON.parse(bytes)
+}
+
 export async function compareSideStory(fragment, gamePath, reforgePath) {
   assert(
-    Object.hasOwn(sourceWindows, fragment),
+    Object.hasOwn(sourceWindows, fragment) || sideStories[fragment]?.city,
     'no first-party dialogue windows registered for this branch',
   )
   const [source, locale] = await Promise.all([
@@ -1008,8 +1136,15 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
     readFile(resolve(repoRoot, 'projects/pal/content/locale.json')).then(JSON.parse),
   ])
   const commands = source.segments[0].commands
-  const mapPath = sideStories[fragment].patrolMap
-  let village = null
+  const definition = sideStories[fragment]
+  const street = definition.suzhou || (definition.city && definition.scenes.includes('s023'))
+  const pickup = fragment === '027-blade'
+  const mapPath = street
+    ? 'projects/pal/content/maps/map-023.json'
+    : pickup
+      ? 'projects/pal/content/maps/map-018.json'
+      : definition.patrolMap
+  let terrain = null
   if (mapPath) {
     const [actors, map, scene] = await Promise.all([
       readFile(resolve(repoRoot, 'data/extracted/data/event-objects.json'), 'utf8'),
@@ -1020,7 +1155,7 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
           )
         : null,
     ])
-    village = {
+    terrain = {
       commands,
       actors: JSON.parse(actors).eventObjects,
       authored: scene && Object.fromEntries(scene.entities.map((entity) => [entity.id, entity])),
@@ -1029,15 +1164,35 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
       mapSha256: sha256(map),
     }
   }
+  const village = street || pickup ? null : terrain
   const [game, reforge] = await Promise.all([
     readSide(gamePath, 'game', fragment, commands, locale, village),
     readSide(reforgePath, 'reforge', fragment, commands, locale, village),
   ])
   const findings = [...game.findings, ...reforge.findings]
+  const checkedStreet =
+    street &&
+    ((game.market && reforge.market) || (game.city && reforge.city)) &&
+    !findings.length &&
+    [game, reforge].every((r) => r.report.hashes[mapPath] === terrain.mapSha256)
+  const tiles = checkedStreet ? await marketTiles() : null
+  const inn = findings.length ? null : await innPatrolMap(fragment, game, reforge)
+  const counts =
+    checkedStreet || (game.city && reforge.city)
+      ? definition.city
+        ? definition.itinerary
+            .filter((turn) => turn.owner)
+            .map((turn) => cityPages(commands, turn).length)
+        : marketPageCounts(fragment)
+      : []
   const patrolPages = []
   const match = (issue, left, right) => {
     if (!equal(left, right)) findings.push({ issue, game: left, reforge: right })
   }
+  if (game.city && reforge.city)
+    match('city-actors-inputs-and-resources', game.city.shared, reforge.city.shared)
+  if (game.market && reforge.market)
+    match('street-actors-and-inputs', game.market.shared, reforge.market.shared)
   match('terminal-control', game.report.checkpointWorld, reforge.report.checkpointWorld)
   const visits = (record) =>
     record.composites.visits.map(({ scene, firstLit }) => {
@@ -1051,8 +1206,10 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
     game.report.items.map(({ phase, id, actual, before }) => [phase, id, actual - before]),
     reforge.report.items.map(({ phase, id, actual, before }) => [phase, id, actual - before]),
   )
-  if (fragment === '005-huangfu') {
-    for (const record of [game, reforge]) findings.push(...inspectHuangfuChoices(record))
+  for (const record of [game, reforge]) {
+    if (fragment === '005-huangfu')
+      findings.push(...inspectChoices(record, [3862, 3868], ['dlg.1457', 'dlg.1459']))
+    if (fragment === '027-market') findings.push(...inspectChoices(record, [7568], ['dlg.2679']))
   }
   let shop = null
   const shopId = sideStories[fragment].shopId
@@ -1122,19 +1279,84 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
       equal(left.camera, right.camera) &&
       !game.patrol.findings.length &&
       !reforge.patrol.findings.length
-    const ambientIds = fragment === '005-shoes-revisit' ? revisitAmbientActors : wangXiaohuPatrol
+    // Street actors with random pauses are checked against their own commands,
+    // including every drawn pose. Compare the addressed actor on both sides too.
+    const independentStreet =
+      checkedStreet &&
+      left.scene === 's023' &&
+      right.scene === left.scene &&
+      left.map === 'map-023' &&
+      right.map === left.map &&
+      equal(left.camera, right.camera)
+    const pickupFrame =
+      pickup &&
+      index === 0 &&
+      !findings.length &&
+      equal(left.camera, right.camera) &&
+      [left, right].every((p) => p.scene === 's021' && p.map === 'map-018') &&
+      [game, reforge].every(
+        (r) => r.report.hashes[mapPath] === terrain.mapSha256 && r.city?.visits[0]?.id === 'e398',
+      )
+    const checkedDrink =
+      left.scene === 's025' &&
+      right.scene === left.scene &&
+      [game, reforge].every((r) => r.city?.patrol.e482?.drink)
+    const waitingTables =
+      inn &&
+      !findings.length &&
+      checkedDrink &&
+      equal(left.camera, right.camera) &&
+      left.map === 'map-026' &&
+      right.map === left.map &&
+      [game, reforge].every((r) => {
+        const actor = r.city.visits[pageVisit(counts, index)]?.id
+        return actor && actor !== 'e480'
+      })
+    const doorStep =
+      fragment === '028-guard' &&
+      index === 0 &&
+      !findings.length &&
+      [game, reforge].every(({ city }, side) => {
+        const page = side ? right : left
+        const door = city?.door
+        return (
+          door &&
+          page.id >= door.first &&
+          page.id <= door.last &&
+          [10, 11].includes(door.arrival) &&
+          page.cast.find((p) => p.id === 'party')?.frame === door.arrival
+        )
+      })
+    let background = null
+    let drinking = false
+    if (independentStreet || checkedDrink) {
+      const visit = pageVisit(counts, index)
+      assert(visit >= 0)
+      const actor = (game.market ?? game.city).visits[visit].id
+      assert.equal(actor, (reforge.market ?? reforge.city).visits[visit].id)
+      if (independentStreet)
+        background = new Set(['e425', 'e427', 'e429', 'e434'].filter((id) => id !== actor))
+      if (waitingTables) background = new Set(['e480'])
+      drinking = checkedDrink && actor !== 'e482'
+    }
+    const ambientIds = pickupFrame
+      ? new Set(['party-member-1'])
+      : (background ?? (fragment === '005-shoes-revisit' ? revisitAmbientActors : wangXiaohuPatrol))
     const page = (engine, { id, cast, cover, ...geometry }, other) => {
       let explained = []
-      if (independentPatrol) {
+      if (independentPatrol || independentStreet || pickupFrame || waitingTables) {
         explained = cover.filter(
           (tile) =>
+            // A street patrol may enqueue an extra tile entirely outside the viewport.
+            // Keep every visible pixel and require a unique, map-proven source below.
+            (!independentStreet || outsideStreetCamera(tile, tiles)) &&
             !other.cover.some((candidate) => equal(tile, candidate)) &&
             comparePatrolCover(
               tile,
               { ...geometry, cast },
               other,
-              village.map,
-              village.actors,
+              waitingTables ? inn : terrain.map,
+              terrain.actors,
               ambientIds,
             ),
         )
@@ -1142,20 +1364,31 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
           page: index + 1,
           engine,
           nativeFrame: id,
-          ...(fragment === '005-shoes-revisit'
+          ...(independentStreet || pickupFrame || waitingTables || fragment === '005-shoes-revisit'
             ? { poses: cast.filter((entry) => ambientIds.has(entry.id)) }
             : { pose: cast.find((entry) => entry.id === 'e76') ?? null }),
           cover: explained,
         })
       }
+      if (drinking) {
+        const drinker = cast.find((actor) => actor.id === 'e482')
+        if (drinker) patrolPages.push({ page: index + 1, engine, nativeFrame: id, pose: drinker })
+      }
       return {
         ...geometry,
         cover: cover.filter((tile) => !explained.includes(tile)),
         cast: cast
+          .filter((pose) => !background?.has(pose.id))
           .filter((pose) => !independentPatrol || !ambientIds.has(pose.id))
-          .map((pose) =>
-            fragment === '007-sailor' && pose.id === 'e203' ? { ...pose, frame: null } : pose,
-          ),
+          .map((pose) => {
+            if (doorStep && pose.id === 'party') {
+              patrolPages.push({ page: index + 1, engine, nativeFrame: id, pose })
+              return { ...pose, frame: 'verified-leading-foot' }
+            }
+            if (pickupFrame && pose.id === 'party-member-1') return pickupPose(engine, pose)
+            if (drinking && pose.id === 'e482') return { ...pose, frame: 'verified-drink' }
+            return fragment === '007-sailor' && pose.id === 'e203' ? { ...pose, frame: null } : pose
+          }),
       }
     }
     match(`page-${index + 1}-presentation`, page('game', left, right), page('reforge', right, left))
@@ -1190,6 +1423,8 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
         followers,
         knocks,
         dingHousePatrol,
+        market,
+        city,
         farewellFade,
         pharmacy,
         secretPassage,
@@ -1210,6 +1445,8 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
         knocks,
         ...(dingHousePatrol ? { dingHousePatrol } : {}),
         farewellFade,
+        ...(market ? { market } : {}),
+        ...(city ? { city } : {}),
         ...(pharmacy ? { pharmacy } : {}),
         ...(secretPassage ? { secretPassage } : {}),
         ...(patrol ? { patrol } : {}),

@@ -18,6 +18,9 @@ const hash = (value: unknown): Promise<string> =>
   sha256Bytes(new TextEncoder().encode(JSON.stringify(value)))
 
 const palaceGuideWaitPath = 's019/e270/trigger/default/initial/body/17'
+const revivalFirstWait = 's021/e396/trigger/default/initial/body/7'
+const wakeFirstWait = 's026/e507/trigger/default/initial/body/2'
+const firstCryWait = 's021/e404/trigger/default/initial/body/8'
 const envoyStage = 's007/e171/trigger/default/initial'
 const envoyFirstWait = `${envoyStage}/body/8`
 const palaceGuideTarget = { scene: 's019', entity: 'e270' }
@@ -56,6 +59,122 @@ function stageFor(path: string) {
     body = command.body as readonly unknown[]
   }
   throw new Error(`unterminated body path ${path}`)
+}
+
+// Project only the reviewed 026 edits back onto the frozen GOV3 bodies. Their
+// hashes and every original wait path still have to match the migration receipt.
+function cryReceiptBody(body: readonly unknown[]) {
+  const redraws = new Set([3, 6, 9, 14, 17, 21, 24, 27, 31, 34, 38])
+  const beat = { kind: 'wait', ms: 100 }
+  const clear = { kind: 'clearDialog' }
+  const step = { kind: 'nudgeParty', dx: -8, dy: 4 }
+  const cue = { identity: { kind: 'narration' }, rows: [{ text: 'dlg.2075' }], slot: 'narration' }
+  return body.flatMap((command, i): unknown[] => {
+    if (redraws.has(i)) {
+      expect(body[i - 1]).toEqual(clear)
+      expect(command).toEqual(beat)
+      return []
+    }
+    if (i === 1) {
+      expect(command).toEqual({ kind: 'dialog', cue: { ...cue, autoAdvance: 1400 } })
+      return [{ kind: 'dialog', cue }]
+    }
+    if (i === 36) {
+      expect(command).toEqual({ kind: 'repeat', count: 4, body: [beat, step] })
+      return [{ kind: 'repeat', count: 4, body: [clear, step] }]
+    }
+    return [command]
+  })
+}
+
+// Compare the original L_6975 wait and every unaffected cue against the archived body.
+// Keep the seated sprite visible until setParty finishes loading the follower.
+function wakeReceiptBody(body: readonly unknown[]) {
+  const [
+    hello,
+    sleepy,
+    clear,
+    wait,
+    promise,
+    redraw,
+    hideBed,
+    pose,
+    show,
+    beat,
+    answer,
+    close,
+    join,
+    hide,
+    exit,
+  ] = body
+  expect(body).toHaveLength(15)
+  const seated = { scene: 's026', entity: 'e508' }
+  expect([clear, redraw, close]).toEqual(Array(3).fill({ kind: 'clearDialog' }))
+  expect(pose).toEqual({ kind: 'setEntityFrame', frame: 1, target: seated })
+  expect(beat).toEqual({ kind: 'wait', ms: 100 })
+  expect(join).toEqual({ kind: 'setParty', members: ['li-xiaoyao', 'zhao-linger'] })
+  expect(hide).toEqual({ kind: 'setEntityState', state: 0, target: seated })
+  return [hello, sleepy, wait, promise, hideBed, show, redraw, answer, hide, join, exit]
+}
+
+function revivalReceiptBody(body: readonly unknown[]) {
+  const redraws = new Set([
+    1, 5, 15, 19, 23, 26, 32, 41, 46, 55, 65, 128, 131, 135, 138, 143, 149, 154, 158, 165,
+  ])
+  const clears = new Set([28, 58, 61, 67, 126, 161])
+  const target = { scene: 's021', entity: 'e397' }
+  const beat = { kind: 'wait', ms: 100 }
+  const clear = { kind: 'clearDialog' }
+  // L_6026 spans sixteen beats. After the initial 100 ms, the sixteenth
+  // stride lands at timeline +1500 ms and L_6027 hides e397 on that tick.
+  const tail = { count: 14, intervalMs: 100 }
+  const lastStrideMs = 200 + (tail.count - 1) * tail.intervalMs
+  expect(body.slice(47, 50)).toMatchObject([
+    beat,
+    {
+      kind: 'sceneTimeline',
+      tracks: [
+        {
+          target,
+          cues: [{ atMs: 0 }, { atMs: 100 }, { atMs: 200, repeat: tail }],
+        },
+      ],
+    },
+    { kind: 'setEntityState', target, state: 0 },
+  ])
+  return body.flatMap((command, i): unknown[] => {
+    if (clears.has(i)) {
+      expect(command).toEqual(clear)
+      return []
+    }
+    if (redraws.has(i)) {
+      expect(command).toEqual(beat)
+      // L_6107 clears under black and holds once after the fade-in.
+      if (i === 128) return [body[126]]
+      expect(body[i - 1]).toEqual(clear)
+      return []
+    }
+    if (i === 47)
+      return [
+        {
+          kind: 'selectEntityBehavior',
+          target,
+          channel: 'auto',
+          selection: { kind: 'use', value: 'legacy-001' },
+        },
+        { kind: 'wait', ms: beat.ms + lastStrideMs },
+      ]
+    if (i === 48) return []
+    if (i === 60 || i === 66) {
+      const rows = i === 60 ? [{ text: 'dlg.2130' }, { text: 'dlg.2131' }] : [{ text: 'dlg.2132' }]
+      const cue = { rows, slot: 'top' }
+      expect(command).toEqual({ kind: 'dialog', cue: { ...cue, identity: { kind: 'narration' } } })
+      return [
+        { cue: { ...cue, identity: { kind: 'unbound', speaker: 'spk.赵灵儿' } }, kind: 'dialog' },
+      ]
+    }
+    return [command]
+  })
 }
 
 test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored stages', async () => {
@@ -138,6 +257,26 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
     }
     const resolved = stageFor(first.path)
     let previousBody = resolved.stage.body
+    if (first.path === wakeFirstWait) {
+      expect(stage.paths).toHaveLength(1)
+      expect(first).toMatchObject({ source: [6975], beforeMs: 320, afterMs: 800 })
+      previousBody = wakeReceiptBody(previousBody)
+    }
+    if (first.path === revivalFirstWait) {
+      expect(stage.paths).toHaveLength(35)
+      expect(stage.paths[3]).toMatchObject({ source: [6026], beforeMs: 640, afterMs: 1600 })
+      previousBody = revivalReceiptBody(previousBody)
+    }
+    if (first.path === firstCryWait) {
+      expect(stage.paths).toHaveLength(1)
+      expect(first).toMatchObject({ source: [5854], beforeMs: 320, afterMs: 800 })
+      previousBody = cryReceiptBody(previousBody)
+      // The second cry's L_5907 has six beats, outside the 389-site migration.
+      expect(stageFor('s021/e404/trigger/legacy-001/initial/body/14').command).toEqual({
+        kind: 'wait',
+        ms: 600,
+      })
+    }
     if (first.path === palaceGuideWaitPath) {
       // L_4327 advances L_4330 for fourteen speed-3 steps before L_4328 hides the guide.
       // Reconstruct the frozen post-migration body to still check the rest of the stage.
@@ -173,7 +312,12 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
     }
     expect(await hash(previousBody), stage.owner).toBe(stage.afterBodyHash)
     for (const entry of stage.paths) {
-      const command = stageFor(entry.path).command
+      const command =
+        first.path === revivalFirstWait ||
+        first.path === firstCryWait ||
+        first.path === wakeFirstWait
+          ? previousBody[Number(entry.path.split('/').at(-1))]
+          : stageFor(entry.path).command
       expect(command).toEqual(
         entry.path === palaceGuideWaitPath ? palaceGuideMove : { kind: 'wait', ms: entry.afterMs },
       )

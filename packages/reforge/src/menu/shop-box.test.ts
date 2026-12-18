@@ -1,7 +1,6 @@
 import type { ItemData, ItemDataMap, WorldState } from '@type-pal/content'
-import { sellableItems } from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
-import { openShopUi, shopInput } from './shop-box.js'
+import { openShopUi, sellGrid, shopInput } from './shop-box.js'
 
 const pricedItem = (id: string, sellPrice = 7): ItemData => ({
   id,
@@ -125,13 +124,38 @@ describe('商店买入输入与结算', () => {
 })
 
 describe('商店卖出输入与结算', () => {
+  test('典当保留不可卖物品的位置，跳过确认且相邻物品仍可卖', () => {
+    const items = {
+      letter: { ...pricedItem('letter'), sellable: false },
+      potion: pricedItem('potion'),
+    }
+    const state = world(100, [
+      { itemId: 'letter', count: 1 },
+      { itemId: 'potion', count: 1 },
+    ])
+    const ui = openShopUi('sell', sellGrid(state, items))
+    const apply = vi.fn()
+    const input = (key: string) => shopInput(ui, new Set([key]), state, items, apply)
+    expect(ui.list).toEqual(['letter', 'potion'])
+    input('Enter')
+    expect(ui.phase).toBe('list')
+    expect(apply).not.toHaveBeenCalled()
+    input('ArrowRight')
+    input('Enter')
+    expect(ui.phase).toBe('confirm')
+    input('ArrowRight')
+    expect(input('Enter')).toBe('changed')
+    expect(ui.list).toEqual(['letter'])
+    expect(apply.mock.calls[0]?.[0].money).toBe(107)
+  })
+
   test('卖出按三列导航、确认后走真实结算，卖光后重算列表并收敛游标', () => {
     const items: ItemDataMap = { ring: pricedItem('ring', 11), potion: pricedItem('potion') }
     const original = world(100, [
       { itemId: 'ring', count: 1 },
       { itemId: 'potion', count: 2 },
     ])
-    const ui = openShopUi('sell', sellableItems(original, items))
+    const ui = openShopUi('sell', sellGrid(original, items))
     let current = original
     const apply = vi.fn((next: WorldState) => {
       current = next
@@ -176,7 +200,7 @@ describe('商店卖出输入与结算', () => {
     const before = structuredClone(current)
     const apply = vi.fn()
     const items = Object.fromEntries(stock.map((id) => [id, pricedItem(id)])) satisfies ItemDataMap
-    const ui = openShopUi('sell', sellableItems(current, items))
+    const ui = openShopUi('sell', sellGrid(current, items))
     const input = (key: string) => shopInput(ui, new Set([key]), current, items, apply)
     for (const [key, expected] of [
       ['ArrowDown', 3],

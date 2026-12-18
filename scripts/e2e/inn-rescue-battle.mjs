@@ -1,6 +1,40 @@
 import assert from 'node:assert/strict'
 import { bossObserver } from './boss-entrances/observe.mjs'
 
+const sack = {
+  scene: 's001',
+  owner: 'e27',
+  position: [57, -24],
+  ip: 2499,
+  wonIp: 2559,
+  team: 18,
+  enemies: [
+    [495, 350],
+    [495, 350],
+  ],
+}
+const gamblingHouse = {
+  scene: 's028',
+  owner: 'e524',
+  position: [82, 20],
+  ip: 6756,
+  wonIp: 6767,
+  team: 23,
+  enemies: [
+    [477, 500],
+    [476, 540],
+    [481, 500],
+  ],
+}
+
+// Both callers have no in-battle script. Keep the allowlist closed over these
+// exact native encounters, including the unmodified first command menu.
+export const gamblingVictoryObserver = (engine) => victoryObserver(engine, gamblingHouse)
+export const winGamblingBattle = (context) => winStoryEncounter(context, gamblingHouse)
+function victoryObserver(engine, encounter) {
+  return `(${installVictory})(${engine === 'game'},${JSON.stringify(encounter)})`
+}
+
 export function innBattleObserver(engine) {
   const script = bossObserver({
     engine,
@@ -14,11 +48,11 @@ export function innBattleObserver(engine) {
   assert.equal(script.split(routeTap).length, 2, 'native battle route tap changed')
   return [
     script.replace(routeTap, 'globalThis.__innBattleRouteTap?.(source, {'),
-    `(${installVictory})(${engine === 'game'})`,
+    victoryObserver(engine, sack),
   ].join(';')
 }
 
-function installVictory(game) {
+function installVictory(game, encounter) {
   let request
   const stateNow = () => (game ? globalThis.__tpgs?.battleState : globalThis.__rfBattle?.state)
   const opponents = (state) =>
@@ -30,17 +64,17 @@ function installVictory(game) {
     if (
       state.turn !== (game ? 0 : 1) ||
       state.pendingActions.size ||
-      enemies.length !== 2 ||
-      enemies.some((enemy) =>
+      enemies.length !== encounter.enemies.length ||
+      enemies.some((enemy, i) =>
         game
-          ? enemy.objectId !== 495 ||
-            enemy.e.health !== 350 ||
+          ? enemy.objectId !== encounter.enemies[i][0] ||
+            enemy.e.health !== encounter.enemies[i][1] ||
             enemy.defeated ||
             enemy.scriptOnTurnStart !== 0 ||
             enemy.scriptOnReady !== 0 ||
             enemy.scriptOnBattleEnd !== 0
-          : enemy.def.id !== 'enemy-495' ||
-            enemy.hp !== 350 ||
+          : enemy.def.id !== `enemy-${encounter.enemies[i][0]}` ||
+            enemy.hp !== encounter.enemies[i][1] ||
             enemy.rewardCounted ||
             Object.keys(enemy.scriptOwnerDef.ai?.hooks ?? {}).length > 0,
       )
@@ -50,10 +84,10 @@ function installVictory(game) {
     const contact = events.find((event) => event.kind === 'trigger')
     const prepared = events.find((event) => event.kind === 'prepared')
     if (
-      contact?.scene !== 's001' ||
-      contact.owner !== 'e27' ||
-      contact.position[0] !== 57 ||
-      contact.position[1] !== -24 ||
+      contact?.scene !== encounter.scene ||
+      contact.owner !== encounter.owner ||
+      contact.position[0] !== encounter.position[0] ||
+      contact.position[1] !== encounter.position[1] ||
       prepared?.boss !== true ||
       prepared.auto !== false ||
       prepared.players.map(({ id, roleId }) => id ?? roleId).join(',') !==
@@ -67,11 +101,11 @@ function installVictory(game) {
       const caller = events.find((event) => event.kind === 'battle-caller')
       return (
         gs.mode === 'battle' &&
-        gs.wNumScene === 2 &&
-        contact.ip === 2499 &&
-        caller?.enemyTeamId === 18 &&
+        gs.wNumScene === Number(encounter.scene.slice(1)) + 1 &&
+        contact.ip === encounter.ip &&
+        caller?.enemyTeamId === encounter.team &&
         caller.battleFieldId === 24 &&
-        gs.postBattleResume?.wonIp === 2559 &&
+        gs.postBattleResume?.wonIp === encounter.wonIp &&
         state.selectionStartedForTurn === state.turn &&
         state.selectingPlayerIdx === 0 &&
         !gs.dialogBox &&
@@ -83,10 +117,10 @@ function installVictory(game) {
     }
     const runtime = globalThis.__tpObserve.readRuntime()
     return (
-      prepared.team === 'team-18' &&
+      prepared.team === `team-${encounter.team}` &&
       events.some(({ kind, fieldId }) => kind === 'field' && fieldId === 24) &&
       runtime.battleActive &&
-      globalThis.__defeat.read().state?.scene === 's001' &&
+      globalThis.__defeat.read().state?.scene === encounter.scene &&
       globalThis.__rfBattle.selectionStartedForTurn === state.turn &&
       !globalThis.__rfBattle.opts.encounterChoreo?.length &&
       !state.lastAction &&
@@ -110,6 +144,11 @@ function installVictory(game) {
       for (const enemy of enemies) {
         if (game) enemy.e.health = 0
         else enemy.hp = 0
+      }
+      if (game) {
+        // 速胜跳过了正常的行动队列构建，仍须退出选招，避免把指令和血量框带进结算。
+        state.uiState = 'hidden'
+        state.selectingPlayerIdx = undefined
       }
       resolve()
       const receipt = {
@@ -182,13 +221,14 @@ function readBattle(game) {
 }
 
 /** Complete the elite encounter through its native settlement and resume the story. */
-export async function winInnBattle({ page, engine, press, until, health }) {
+export const winInnBattle = (context) => winStoryEncounter(context, sack)
+async function winStoryEncounter({ page, engine, press, until, health }, encounter) {
   const game = engine === 'game'
   const read = () => page.evaluate(readBattle, game)
   const initial = await until(
     read,
     (view) => view?.opened,
-    'the first native command menu for the sack encounter',
+    'the first native command menu for the story encounter',
     30_000,
   )
   assert.deepEqual(
@@ -197,22 +237,19 @@ export async function winInnBattle({ page, engine, press, until, health }) {
   )
   assert.deepEqual(
     initial.snapshot.enemies.map(({ id, hp }) => [id, hp]),
-    [
-      ['enemy-495', 350],
-      ['enemy-495', 350],
-    ],
+    encounter.enemies.map(([id, hp]) => [`enemy-${id}`, hp]),
   )
   const requests = await page.evaluate(() => [
     globalThis.__innVictory.request(),
     globalThis.__innVictory.request(),
   ])
-  assert.deepEqual(requests, [true, false], '018 accepts exactly one victory request')
+  assert.deepEqual(requests, [true, false], 'accept exactly one victory request')
   const settlement = []
   let view
   const started = Date.now()
   do {
     health()
-    assert(Date.now() - started < 25_000, `sack battle did not settle: ${JSON.stringify(view)}`)
+    assert(Date.now() - started < 25_000, `story battle did not settle: ${JSON.stringify(view)}`)
     view = await read()
     assert(!view?.overflow, 'native battle observer overflowed')
     if (view?.settlement && !settlement.some(({ index }) => index === view.settlement.index)) {
@@ -239,12 +276,12 @@ export async function winInnBattle({ page, engine, press, until, health }) {
     return found[0]
   }
   const contact = one('trigger')
-  assert.equal(contact.owner, 'e27')
+  assert.equal(contact.owner, encounter.owner)
   const prepared = one('prepared')
   const caller = game ? one('battle-caller') : prepared
   const field = game ? caller.battleFieldId : one('field').fieldId
   const enemyTeam = game ? `team-${caller.enemyTeamId}` : caller.team
-  assert.equal(enemyTeam, 'team-18')
+  assert.equal(enemyTeam, `team-${encounter.team}`)
   assert.equal(field, 24)
   const commands = events.filter((event) => event.kind === 'command')
   assert.deepEqual(commands, [], 'the story encounter must finish without selecting combat actions')

@@ -219,6 +219,30 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
     expect(walking[0]?.baseYBias).toBe(3)
   })
 
+  test('跟随者进入演出时覆盖最后一步，离场后恢复原有步序', () => {
+    const presenter = presentation()
+    const frames = loaded(12)
+    const follower = member('friend')
+    const arriving = input({
+      party: [member('hero'), follower],
+      partyVisual: () => ({ def: directional, frames }),
+      player: { pos: pos(68, -17), facing: 'up', walking: true, stepFrame: 3, layer: 0 },
+      followers: [undefined, { pos: pos(68, -14), facing: 'up' }],
+    })
+    const draw = () => presenter.sprites(arriving).map((sprite) => sprite.frame)
+    for (const [direction, index] of [
+      ['right', 9],
+      ['down', 0],
+      ['right', 9],
+      ['up', 6],
+    ] as const) {
+      presenter.setFollowerPose(follower.id, direction, 0)
+      expect(draw()).toEqual([frames.frames[8], frames.frames[index]])
+    }
+    presenter.clearPartyPoses()
+    expect(draw()).toEqual([frames.frames[8], frames.frames[8]])
+  })
+
   test('缺席队友不占绘制位；额外跟随源按身份筛选，步行队友取自身朝向组', () => {
     const presenter = presentation()
     const leaderFrames = loaded(12)

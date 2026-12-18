@@ -67,8 +67,9 @@ function recordVillagePatrol(createRecorder) {
 function storyObserver(spec, game, recordVideo) {
   const observer = islandEntranceObserverScript(spec.scenes, {
     compactReforgeScenes: game ? [] : spec.scenes,
+    ...(spec.suzhou || spec.city ? { recordSpace: game, recordDispatchClock: true } : {}),
   })
-  if (game || !recordVideo || !spec.patrolMap) return observer
+  if (game || !recordVideo || !(spec.patrolMap || spec.suzhou || spec.city)) return observer
   const factory = createEvidenceRecorder.toString()
   assert.equal(observer.split(factory).length, 2, 'missing village capture recorder factory')
   return observer.replace(factory, () => `(${recordVillagePatrol})(${factory})`)
@@ -116,8 +117,13 @@ async function loadPredecessor(engine, fragment, path) {
 function gamePage() {
   const state = window.__tpgs
   const box = state.dialogBox
-  if (!box || !['waiting-page-key', 'waiting-end-key'].includes(box.phase)) return null
+  if (
+    !box ||
+    (box.style !== 'narration' && !['waiting-page-key', 'waiting-end-key'].includes(box.phase))
+  )
+    return null
   return {
+    timed: box.style === 'narration',
     owner: state.eventCursor?.triggerOwnerId,
     key: JSON.stringify([
       state.eventCursor?.ip,
@@ -160,6 +166,17 @@ export async function runSideStory(args = process.argv.slice(2)) {
       palacePresentationObserver(engine, spec.scenes, !game),
     ],
     sources: [
+      ...(spec.city
+        ? spec.scenes.flatMap((id) => {
+            const scene = Number(id.slice(1))
+            const map = [18, 23, 23, 38, 26, 36, 37, 27, 28, 29, 30, 31][scene - 21]
+            return [
+              `data/extracted/data/scene/${scene}.json`,
+              `data/extracted/data/tilemap/${map}.json`,
+              `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
+            ]
+          })
+        : []),
       'data/extracted/events/all.json',
       'data/extracted/data/event-objects.json',
       'projects/pal/content/locale.json',
@@ -169,7 +186,9 @@ export async function runSideStory(args = process.argv.slice(2)) {
       'projects/pal/content/ambiences.json',
       'projects/pal/assets/index.json',
       ...spec.scenes.map((id) => `projects/pal/content/scenes/${id}.json`),
-      ...(spec.shopId ? ['data/extracted/data/stores.json', 'data/extracted/data/items.json'] : []),
+      ...(spec.shopId || spec.city
+        ? ['data/extracted/data/stores.json', 'data/extracted/data/items.json']
+        : []),
       ...(fragment === '005-fence-day'
         ? [
             'data/extracted/data/scene/4.json',
@@ -189,6 +208,14 @@ export async function runSideStory(args = process.argv.slice(2)) {
           ]
         : []),
       ...(spec.patrolMap ? [spec.patrolMap] : []),
+      ...(spec.suzhou
+        ? [
+            'data/extracted/data/scene/22.json',
+            'data/extracted/data/scene/23.json',
+            'data/extracted/data/tilemap/23.json',
+            'projects/pal/content/maps/map-023.json',
+          ]
+        : []),
       ...(game ? PALACE_RENDER_SOURCES : []),
     ],
     journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
@@ -214,7 +241,8 @@ export async function runSideStory(args = process.argv.slice(2)) {
         continuousScene(state, engine) === point.scene && equal(grid(state), point.position)
       const control = () => until(snapshot, ready, `${phase}: free action`)
       // Transfer the intact long capture in bounded browser-protocol messages.
-      const transfer = spec.patrolMap && !game && options.capture ? { chunkRows: 1024 } : undefined
+      const longCapture = Boolean(spec.patrolMap || spec.suzhou || spec.city)
+      const transfer = longCapture && !game && options.capture ? { chunkRows: 1024 } : undefined
       const archive = () => readLongEvidenceArchive(page, transfer)
       const now = () => page.evaluate(() => performance.now())
       const readPresentation = () =>
@@ -254,6 +282,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
           page,
           engine,
           plan,
+          ...(spec.suzhou || spec.city ? { releaseOnCommit: game, consecutiveSteps: true } : {}),
           scene,
           id: leg.id,
           phase,
@@ -314,8 +343,10 @@ export async function runSideStory(args = process.argv.slice(2)) {
         if (game) return page.evaluate(gamePage)
         const { runtime } = await snapshot()
         const cue = runtime?.dialogue
-        if (cue?.phase !== 'waiting-input') return null
+        const timed = cue?.slot === 'narration' && cue.phase === 'auto-advance'
+        if (!timed && cue?.phase !== 'waiting-input') return null
         return {
+          timed,
           key: JSON.stringify(cue),
           text: runtime.dialogueSlots.find(({ active }) => active)?.visibleText,
           textIds: cue.pageTextIds,
@@ -335,7 +366,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
           )
           if (game && owner !== null) assert.equal(pageState.owner, owner)
           report.pages.push({ ...pageState, id, scene, atMs: await now() })
-          if (capture.enabled)
+          if (capture.enabled && !pageState.timed)
             assert(
               await capture.readable(
                 pageState.text,
@@ -343,7 +374,12 @@ export async function runSideStory(args = process.argv.slice(2)) {
                 async () => (await readPage())?.key,
               ),
             )
-          await press('Enter', 'confirm the displayed dialogue')
+          if (!pageState.timed) await press('Enter', 'confirm the displayed dialogue')
+          else if (owner === 515 && id.endsWith('-again')) {
+            await page.waitForTimeout(650)
+            assert.equal((await readPage())?.key, pageState.key)
+            await press('Enter', 'dismiss the empty chest notice early')
+          }
           previousKey = pageState.key
           await until(
             readPage,
@@ -372,7 +408,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
         console.log(`[${engine}/${fragment}] ${id}: ${texts.length} page(s)`)
       }
       const interact = (id, owner, texts, meet) => speak(id, owner, texts, { start: true, meet })
-      const shop = async (id, owner, texts) => {
+      const shop = async (id, owner, texts, transact) => {
         const startedAt = await now()
         await speak(id, owner, texts, {
           start: true,
@@ -386,7 +422,11 @@ export async function runSideStory(args = process.argv.slice(2)) {
             return snapshot()
           },
         })
-        await press('Escape', 'leave the shop without buying')
+        if (transact) await transact(report.shop)
+        await press(
+          'Escape',
+          transact ? 'leave after the purchases' : 'leave the shop without buying',
+        )
         await control()
         report.shopClosedAt = await now()
       }
@@ -614,8 +654,16 @@ export async function runSideStory(args = process.argv.slice(2)) {
               })
             : undefined
         await spec.play({
+          advance,
+          commands: spec.city
+            ? JSON.parse(await readFile('data/extracted/events/all.json')).segments[0].commands
+            : undefined,
           engine,
           recording: capture.enabled,
+          report,
+          page,
+          until,
+          now,
           walk,
           follow,
           interact,
@@ -662,12 +710,12 @@ export async function runSideStory(args = process.argv.slice(2)) {
           await capture.finish(
             page,
             { event: 'side-story-control', scene, grid: stop.position },
-            spec.patrolMap
+            longCapture
               ? async () => {
                   terminal = await recordTerminal()
                 }
               : undefined,
-            { fastTranscode: Boolean(spec.patrolMap) || fragment === '014-doctor' },
+            { fastTranscode: longCapture || fragment === '014-doctor' },
           )
         }
         const { bytes, trace } = terminal ?? (await recordTerminal())

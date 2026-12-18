@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
+import { assertDialogueCursors, compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { inspectReturnBattleFrames } from './temple-return-battle-compare.mjs'
 import {
@@ -46,6 +46,7 @@ function drawPose(pose, engine) {
 
 function sceneViews(presentation) {
   const { frames, worlds, dialogues, ink, pixels, engine } = presentation
+  assertDialogueCursors(presentation)
   assert.equal(presentation.overflow, false)
   assert.deepEqual(presentation.errors, [])
   assert.deepEqual([presentation.width, presentation.height], [64, 40])

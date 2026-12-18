@@ -1,47 +1,17 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
-import { isDeepStrictEqual, promisify } from 'node:util'
+import { isDeepStrictEqual } from 'node:util'
+import { decodeGrayFrames } from './decode-gray-frames.mjs'
 
 export const HANDOFF_SAMPLE_WIDTH = 64
 export const HANDOFF_SAMPLE_HEIGHT = 40
 const frameSize = HANDOFF_SAMPLE_WIDTH * HANDOFF_SAMPLE_HEIGHT
-const run = promisify(execFile)
 
-export async function decodeSceneHandoff(path, panel) {
-  const viewport = panel === undefined ? '' : `crop=640:400:${panel * 640}:0,`
-  const filter = `${viewport}scale=${HANDOFF_SAMPLE_WIDTH}:${HANDOFF_SAMPLE_HEIGHT}:flags=neighbor,showinfo`
-  const { stdout, stderr } = await run(
-    'ffmpeg',
-    [
-      '-nostdin',
-      '-hide_banner',
-      '-copyts',
-      '-loglevel',
-      'info',
-      '-i',
-      path,
-      '-map',
-      '0:v:0',
-      '-an',
-      '-vf',
-      filter,
-      '-fps_mode',
-      'passthrough',
-      '-pix_fmt',
-      'gray',
-      '-f',
-      'rawvideo',
-      'pipe:1',
-    ],
-    { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 },
-  )
-  const times = [
-    ...stderr.toString('utf8').matchAll(/\bn:\s*\d+\s+pts:\s*-?\d+\s+pts_time:([\d.-]+)/gu),
-  ].map((match) => Number(match[1]))
-  assert(times.length > 0 && times.length * frameSize === stdout.length)
-  return times.map((seconds, index) => {
-    assert(Number.isFinite(seconds) && (!index || seconds > times[index - 1]))
-    return { seconds, luma: stdout.subarray(index * frameSize, (index + 1) * frameSize) }
+export function decodeSceneHandoff(path, panel) {
+  return decodeGrayFrames(path, panel, {
+    width: HANDOFF_SAMPLE_WIDTH,
+    height: HANDOFF_SAMPLE_HEIGHT,
+    scale: 'neighbor',
+    inspect: (luma) => ({ luma }),
   })
 }
 

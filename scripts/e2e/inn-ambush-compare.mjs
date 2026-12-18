@@ -23,7 +23,11 @@ import {
 import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
-import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import {
+  assertDialogueCursors,
+  compareRenderedDialogue,
+  sourceDialogueGroups,
+} from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
 
@@ -65,8 +69,9 @@ function collect(engine) {
   }
 }
 
-function displayRows(presentation, bounds) {
+export function displayRows(presentation, bounds) {
   const { engine, width, height, frames, worlds, dialogues, ink, pixels } = presentation
+  assertDialogueCursors(presentation)
   assert.deepEqual([width, height, presentation.overflow, presentation.errors], [64, 40, false, []])
   const images = pixels.map((sample) => {
     const luma = Buffer.from(sample, 'base64')
@@ -116,7 +121,7 @@ function displayRows(presentation, bounds) {
   return rows.slice(first).filter(({ atMs }) => atMs <= bounds.endAtMs)
 }
 
-function witness(row) {
+export function witness(row) {
   if (!row) return null
   const [cx, cy] = row.world?.camera ?? []
   const overlaps = ([x, y, w, h], [left, top, width, height]) =>
@@ -155,7 +160,7 @@ function poseWithoutRect({ id: _id, rect: _rect, ...pose }) {
   return pose
 }
 
-async function inspectDraws(rows, story, atlas, issue) {
+export async function inspectDraws(rows, story, atlas, issue, sceneMaps = maps) {
   const resources = new Map(story.resources.map((entry) => [entry.order, entry]))
   const checked = new Set()
   for (const row of rows) {
@@ -164,7 +169,7 @@ async function inspectDraws(rows, story, atlas, issue) {
     const { world, cast } = row
     const lead = sprite(row)
     if (
-      world.map !== maps[world.scene] ||
+      world.map !== sceneMaps[world.scene] ||
       !vector(world.camera, 2) ||
       (row.lit && (!lead || !equal(cameraAt(lead.position), world.camera)))
     )
@@ -214,7 +219,7 @@ async function inspectDraws(rows, story, atlas, issue) {
   }
 }
 
-function standing(rows, marker, expected, issue, id) {
+export function standing(rows, marker, expected, issue, id) {
   const row = rows.find(({ id }) => id === marker?.frameId)
   const pose = sprite(row)
   if (
@@ -430,7 +435,8 @@ function expectedRetained(groups, commands) {
       previous.scene !== group.scene ||
       commands
         .slice(previous.rows.at(-1).ip + 1, group.rows[0].ip)
-        .some(({ opcode }) => [0x05, 0x09, 0x50].includes(opcode))
+        // Setting an automatic script (0x24) also runs the pre-command clear.
+        .some(({ opcode }) => [0x05, 0x09, 0x24, 0x50].includes(opcode))
     if (resets) visible = []
     visible = visible.filter(({ slot }) => slot !== group.slot)
     const retained = visible
@@ -462,12 +468,14 @@ function inspectInk(row, active, groups, engine, locale, issue) {
     }),
   )
   const cursorY = (active.slot === 'top' ? 26 : 126) + 18 * (active.rows.length - 1)
-  const cursors = row.marks.filter(([kind, , , y]) => kind === 'cursor' && y === cursorY)
+  const cursors = row.marks.filter(([kind]) => kind === 'cursor')
   if (
     !equal(sorted(actual), sorted(expected)) ||
     !positioned ||
     portraits.length !== selected.length ||
-    cursors.length !== 1
+    cursors.length !== 1 ||
+    cursors[0][3] !== cursorY ||
+    row.dialogueWait !== active.slot
   )
     issue('wrong-painted-dialogue-layout', row, {
       id: active.rows[0].id,
@@ -506,7 +514,7 @@ export function inspectInnAmbushDialogue(
 ) {
   const authoritative = compareRenderedDialogue(
     rows.map((row) => ({
-      scene: row.world?.scene ?? 's003',
+      scene: row.world?.scene ?? groups[0].scene,
       atMs: row.atMs,
       slots: row.slots,
     })),
@@ -533,7 +541,7 @@ export function inspectInnAmbushDialogue(
       ({ atMs, world }) =>
         atMs > (pages[i - 1]?.atMs ?? -1) &&
         atMs <= page?.atMs &&
-        (world?.scene ?? 's003') === group.scene,
+        (world?.scene ?? groups[0].scene) === group.scene,
     )
     const row = window.findLast(
       (candidate) =>
@@ -615,7 +623,7 @@ export function inspectInnAmbushDialogue(
   })
 }
 
-function presses(report, delivered, reason) {
+export function presses(report, delivered, reason) {
   const confirm = report.engine === 'game' ? 'Space' : 'Enter'
   return report.actions
     .filter((action) => action.reason === reason)
@@ -627,7 +635,7 @@ function presses(report, delivered, reason) {
     })
 }
 
-function unitCommand(turn, slot, action, game) {
+export function unitCommand(turn, slot, action, game) {
   const kind = game
     ? ({ magic: 'cast', 'throw-item': 'throw' }[action.type] ?? action.type)
     : action.kind
