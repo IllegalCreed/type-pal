@@ -78,12 +78,14 @@ function rewardChanges(input, save, prepared, won, reward) {
   const end = save.world ? { world: { party: [...save.world.party, ...save.world.reserve] } } : save
   assert.deepEqual(partyStats(end), initial)
   assert.deepEqual(stock(input), stock(save))
-  const gains = experience(save).map((x, i) => x - experience(input)[i])
+  const before = experience(input)
+  const after = experience(save)
+  const gains = after.map((x, i) => x - before[i])
   const cash = money(save) - money(input)
   assert.deepEqual([reward.exp, reward.cash, gains, cash], [62, 113, [62, 62], 113])
   assert.deepEqual(
     won.party.map((p) => [p.id, p.exp]),
-    actors.map((id, i) => [id, experience(save)[i]]),
+    actors.map((id, i) => [id, after[i]]),
   )
   assert.equal(won.cash, money(save))
   return { initial, gains, cash }

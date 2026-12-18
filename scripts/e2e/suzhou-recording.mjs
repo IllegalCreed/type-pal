@@ -94,6 +94,12 @@ export async function readSuzhouRecording(
   ])
   const [presentation, recording, story, save, fresh, restored] = artifacts.map((a) => a.value)
   assert.deepEqual([presentation.engine, restored.engine], [engine, engine])
+  // The same tap supplies street audio even on routes without a fight.
+  assert.deepEqual(
+    [recording.engine, recording.overflow, recording.errors],
+    [engine, false, []],
+    'invalid Suzhou event recording',
+  )
   for (const trace of [story, fresh]) {
     assertActorRecording(trace, engine)
     assertNoUnplannedYield(trace, engine)

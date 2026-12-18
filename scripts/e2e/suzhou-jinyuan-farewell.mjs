@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { cycle } from './suzhou-party-clock.mjs'
+import { changeRows } from './suzhou-world-draws.mjs'
 
 const pose = (row, id = 'party') => row.cast.find((a) => a.id === id)
 const picture = (row, id) => {
   const actor = pose(row, id)
   return actor ? [...actor.position, actor.facing, actor.frame] : null
 }
-const changes = (frames, get) =>
-  frames.filter((r, i) => i === 0 || !equal(get(r), get(frames[i - 1])))
 const blank = (r) => !r.slots.length && !r.marks.length
 const witness = (id, r) => ({ id, frame: r.id })
 const page = (pages, n) => {
@@ -21,7 +21,7 @@ function elapsed(a, b, expected) {
   return ms
 }
 const atPose = (frames, id, expected) => {
-  const poses = changes(frames, (r) => picture(r, id))
+  const poses = changeRows(frames, (r) => picture(r, id))
   assert.deepEqual(
     poses.map((r) => picture(r, id)),
     expected,
@@ -35,7 +35,7 @@ function beating(frames, pages, commands) {
   const [entry, hit, shout, rescued] = atPose(
     frames,
     'e524',
-    [0, 1, 0, 2].map((n) => [944, 792, 'down', n]),
+    cycle.map((n) => [944, 792, 'down', n]),
   )
   const stop = frames.find((r) => pose(r).position[0] === 992)
   assert(stop && entry.id < stop.id && hit.id < page(pages, 2464) && shout.id <= page(pages, 2464))
@@ -84,7 +84,7 @@ function farewellPaths(morning, commands, phase) {
     assert.equal(commands[ip].opcode, 15)
     assert.deepEqual(commands[ip].operands, [direction, 0, 0])
   }
-  const exit = (n) => [640 - 4 * n, 464 + 2 * n, 'down', [0, 1, 0, 2][n % 4]]
+  const exit = (n) => [640 - 4 * n, 464 + 2 * n, 'down', cycle[n % 4]]
   const walk = (n, get) => Array.from({ length: n }, (_, i) => get(i + 1))
   const li = atPose(morning, 'party', [
     [592, 440, 'right', 9],

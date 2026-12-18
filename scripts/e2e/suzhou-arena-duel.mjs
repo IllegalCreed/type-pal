@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { streetCommands } from './suzhou-jinyuan-street.mjs'
+import { streetCommands } from './suzhou-street-gestures.mjs'
 import { activeWorldTicks, compact, pixel } from './suzhou-world-draws.mjs'
 
 const ids = ['e547', 'e549']

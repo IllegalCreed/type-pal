@@ -5,7 +5,8 @@ import { cityCycles } from './suzhou-city-cycles.mjs'
 import { checkPose, cityExit } from './suzhou-city-exits.mjs'
 import { originalClock, pathEvents } from './suzhou-city-paths.mjs'
 import { porter } from './suzhou-city-porter.mjs'
-import { inspectJinyuanGate, streetCommands, streetTurns } from './suzhou-jinyuan-street.mjs'
+import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
+import { streetCommands, streetTurns } from './suzhou-street-gestures.mjs'
 import { compact, directions, leader, pixel } from './suzhou-world-draws.mjs'
 
 const cycle = [0, 1, 0, 2]

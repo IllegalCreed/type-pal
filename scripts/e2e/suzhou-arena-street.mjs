@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { inspectStreetGesture, streetCommands } from './suzhou-jinyuan-street.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
+import { inspectStreetGesture, streetCommands } from './suzhou-street-gestures.mjs'
 import { compact, directions, pixel } from './suzhou-world-draws.mjs'
 
 // Reforge commits position before publishing heading. Read the complete
@@ -130,7 +131,7 @@ function waiter(rows, story, game, commands) {
     ticks,
     'e480 scheduled delivery ticks',
   )
-  const point = (i) => [x - 4 * i, y - 2 * i, 'left', 3 + [0, 1, 0, 2][(phase + i) % 4]]
+  const point = (i) => [x - 4 * i, y - 2 * i, 'left', 3 + cycle[(phase + i) % 4]]
   const bind = checkStep(story, 'e480', game)
   const changes = moves.map((m, i) => bind(m, point(i + 1)))
   return { poses: poses(rows, 'e480', point(0), changes), first: ticks[0], steps: ticks.length }
@@ -239,7 +240,7 @@ function teller(rows, story, game, commands) {
         x += 4 * sign
         y -= 2 * sign
         const facing = directions[c.opcode - 11]
-        const gait = [0, 1, 0, 2][(expected.length + 1) % 4]
+        const gait = cycle[(expected.length + 1) % 4]
         const m = moves[expected.length]
         expected.push([tick, facing])
         assert(m, 'shortened e425 walk')

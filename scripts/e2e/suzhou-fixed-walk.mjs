@@ -103,6 +103,16 @@ function checkAllMoves(trace, expected) {
   )
 }
 
+// The same Game run may emit many commands. Reforge names the run once.
+export function interactiveRuns(trace, game) {
+  const interactive = trace.causes.filter((c) =>
+    game
+      ? c.phase === 'command' && ['trigger', 'onEnter'].includes(c.channel)
+      : c.phase === 'run-started' && c.timing === 'interactive' && c.scope === 'flow',
+  )
+  return interactive.filter((c, i) => !i || interactive[i - 1].runId !== c.runId)
+}
+
 export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, readBoundary) {
   const { engine, route, actions, markers } = report
   const specs = [...routeSpecs, restore]

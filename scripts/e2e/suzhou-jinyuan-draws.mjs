@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { inspectJinyuanFarewell } from './suzhou-jinyuan-farewell.mjs'
 import { inspectJinyuanStreet } from './suzhou-jinyuan-street.mjs'
+import { cycle, settle } from './suzhou-party-clock.mjs'
 
 import {
   activeWorldTicks,
@@ -56,7 +57,7 @@ function startPhase(story, game, move, phase) {
   const ticks = activeWorldTicks(story, game, move.scene)
   assert(ticks.has(move.tick), `missing route activation in ${move.scene}`)
   const idle = [...ticks].filter((tick) => tick < move.tick).length
-  for (let i = 0; i < idle; i++) phase = (phase & 2) ^ 2
+  for (let i = 0; i < idle; i++) phase = settle(phase)
   return { phase, idle }
 }
 
@@ -79,7 +80,6 @@ function inspectTravel(frames, stage, story, game, previous) {
     `camera path in ${first.world.scene}`,
   )
   const { phase, idle } = startPhase(story, game, moves[0], previous)
-  const cycle = [0, 1, 0, 2]
   const firstLift = cycle[(phase + 1) % 4] || cycle[(phase + 2) % 4]
   const raw = []
   let step = 0
@@ -131,7 +131,7 @@ export function inspectJinyuanApproach(frames, story, game) {
   return inspectTravel(frames, 0, story, game, phase)
 }
 
-export function inspectJinyuanReload(frames, source, commands, game, fresh) {
+function inspectJinyuanReload(frames, source, commands, game, fresh) {
   for (const row of frames) {
     assert(row.lit && !row.slots.length && !row.marks.length)
     assert.deepEqual(
@@ -165,7 +165,7 @@ export function inspectJinyuanReload(frames, source, commands, game, fresh) {
   const [move] = moves
   const phase = game ? fresh.gameRestores[0].payload.gs.walkingFrame.stepFrame : 0
   const state = startPhase(fresh, game, move, phase)
-  const lift = 3 + [0, 1, 0, 2][(state.phase + 1) % 4]
+  const lift = 3 + cycle[(state.phase + 1) % 4]
   const ticks = activeWorldTicks(fresh, game, 's026')
   const draws = fresh.events.filter(
     (e) => e.scene === 's026' && e.kind === 'actor-render' && e.id === 'party',

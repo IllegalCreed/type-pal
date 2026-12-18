@@ -3,6 +3,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { inspectInnAmbushDialogue, presses, witness } from './inn-ambush-compare.mjs'
 import { compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
 import { JINYUAN_BEATS } from './suzhou-jinyuan-route.mjs'
+import { blackoutWindows } from './suzhou-world-draws.mjs'
 
 function overnight(group, page, edge, rows, engine) {
   const ids = group.rows.map((s) => s.id)
@@ -46,16 +47,10 @@ function transitions(rows, pages) {
     ['s026', 's026'],
     ['s026', 's026'],
   ]
-  const firstBlack = rows.flatMap((f, i) => (f.black && !rows[i - 1]?.black ? [i] : []))
-  assert.equal(firstBlack.length, targets.length, 'unplanned black frame or missing scene change')
+  const cuts = blackoutWindows(rows)
+  assert.equal(cuts.length, targets.length, 'unexpected blackout')
   const witnesses = []
-  const fades = firstBlack.map((i, n) => {
-    let from = i,
-      end = i
-    while (rows[from - 1]?.fading) from--
-    while (rows[end + 1]?.black) end++
-    let to = end
-    while (rows[to + 1]?.fading) to++
+  const fades = cuts.map(({ from, firstBlack: i, end, to }, n) => {
     const source = rows[from - 1],
       dest = rows[to + 1],
       first = rows[end + 1]
