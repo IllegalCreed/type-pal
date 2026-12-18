@@ -2,23 +2,13 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
-import { bossObserver } from './boss-entrances/observe.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
-import {
-  INN_AMBUSH_WAITING,
-  innAmbushPageKey,
-  playStoryBattle,
-  readPresentedPage,
-  waitForAftermath,
-} from './inn-ambush-battle.mjs'
-import { installInnAmbushBattleDraws } from './inn-ambush-battle-draws.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
-import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
@@ -27,10 +17,15 @@ import {
   verifyTempleRestore,
 } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
+import { PALACE_RENDER_SOURCES } from './palace-overnight-presentation.mjs'
+import { observeStoryBattle } from './story-battle-observation.mjs'
 import {
-  PALACE_RENDER_SOURCES,
-  palacePresentationObserver,
-} from './palace-overnight-presentation.mjs'
+  playStoryBattle,
+  readPresentedPage,
+  STORY_PAGE_WAITING,
+  storyPageKey,
+  waitForAftermath,
+} from './story-battle-playback.mjs'
 import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { recordLiveStory, runStoryJourney } from './story-journey.mjs'
 export function observeSuzhouBattle(
@@ -41,8 +36,7 @@ export function observeSuzhouBattle(
   contacts,
   battleScene = scenes[0],
 ) {
-  const game = engine === 'game'
-  const battleObservation = bossObserver({
+  return observeStoryBattle(scenes, {
     engine,
     scene: battleScene,
     gameScene: Number(battleScene.slice(1)) + 1,
@@ -54,19 +48,6 @@ export function observeSuzhouBattle(
       typeof id === 'string' ? { scene: scenes[0], owner: id } : id,
     ),
   })
-  const fixtureRouteTap = 'globalThis.__routeObserve(source, {'
-  assert.equal(battleObservation.split(fixtureRouteTap).length, 2)
-  return [
-    // The continuous world recorder supplies the sole visit identity to the movement waiter.
-    battleObservation.replace(fixtureRouteTap, 'globalThis.__innAmbushFixtureRoute?.(source, {'),
-    `(${installInnAmbushBattleDraws})(${JSON.stringify(engine)})`,
-    islandEntranceObserverScript(scenes, {
-      compactReforgeScenes: game ? [] : scenes,
-      recordSpace: game,
-      recordDispatchClock: true,
-    }),
-    palacePresentationObserver(engine, scenes, !game),
-  ].join(';')
 }
 
 export async function runSuzhouStory({
@@ -250,23 +231,23 @@ export async function runSuzhouStory({
           scene = destination
           phase = id
           let key = report.pages.at(-1)?.key
-          const watch = { waiting: [...INN_AMBUSH_WAITING], destination: END.scene }
+          const watch = { waiting: [...STORY_PAGE_WAITING], destination: END.scene }
           for (let i = 0; i < count; i++) {
             const box = await until(
               async () => {
                 const next = await page.evaluate(waitForAftermath, watch)
-                const current = innAmbushPageKey(next?.box)
+                const current = storyPageKey(next?.box)
                 return current && current !== key && next.box
               },
               Boolean,
               `${id} page ${i + 1}`,
               20000,
             )
-            key = innAmbushPageKey(box)
+            key = storyPageKey(box)
             if (capture.enabled)
               assert(
                 await reader.readable(box.text, key, () =>
-                  page.evaluate(() => window.__defeat.read().state?.box).then(innAmbushPageKey),
+                  page.evaluate(() => window.__defeat.read().state?.box).then(storyPageKey),
                 ),
               )
             if (beforeConfirm) await beforeConfirm({ page, engine, id, index: i })

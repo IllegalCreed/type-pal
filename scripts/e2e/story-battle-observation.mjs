@@ -1,5 +1,10 @@
+import assert from 'node:assert/strict'
+import { bossObserver } from './boss-entrances/observe.mjs'
+import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
+
 /** Extend the Q2 draw taps to include both sides and the real magic blits. */
-export function installInnAmbushBattleDraws(engine) {
+function installStoryBattleDraws(engine) {
   const evidence = globalThis.__battleEvidence
   const identities = new WeakMap()
   const previous = new Map()
@@ -49,4 +54,23 @@ export function installInnAmbushBattleDraws(engine) {
   evidence.physicalOverlayDrawn = (x, y, frame) => {
     change(`physical:${x}:${y}`, 'effect-drawn', { x, y, frame, action: 'physical' })
   }
+}
+
+export function observeStoryBattle(scenes, options) {
+  const { engine } = options
+  const game = engine === 'game'
+  const battleObservation = bossObserver(options)
+  const fixtureRouteTap = 'globalThis.__routeObserve(source, {'
+  assert.equal(battleObservation.split(fixtureRouteTap).length, 2)
+  return [
+    // The continuous world recorder supplies the sole visit identity to the movement waiter.
+    battleObservation.replace(fixtureRouteTap, 'globalThis.__innAmbushFixtureRoute?.(source, {'),
+    `(${installStoryBattleDraws})(${JSON.stringify(engine)})`,
+    islandEntranceObserverScript(scenes, {
+      compactReforgeScenes: game ? [] : scenes,
+      recordSpace: game,
+      recordDispatchClock: true,
+    }),
+    palacePresentationObserver(engine, scenes, !game),
+  ].join(';')
 }

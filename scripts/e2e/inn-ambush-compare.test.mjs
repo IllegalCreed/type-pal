@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { INN_AMBUSH_WAITING, innAmbushPageKey, waitForAftermath } from './inn-ambush-battle.mjs'
 import {
   bindInnAmbushBattleMenu,
   inspectInnAmbushBedroomFadeClock,
@@ -16,6 +15,7 @@ import {
   proveInnAmbushEscortHit,
 } from './inn-ambush-compare.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { STORY_PAGE_WAITING, storyPageKey, waitForAftermath } from './story-battle-playback.mjs'
 
 const { segments } = JSON.parse(
   readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
@@ -31,7 +31,7 @@ test('post-battle wait wakes only on a complete page or upstairs control', async
     { scene: 's001', ready: false },
     { scene: 's001', ready: true },
   ]
-  const watch = { waiting: [...INN_AMBUSH_WAITING], destination: 's001' }
+  const watch = { waiting: [...STORY_PAGE_WAITING], destination: 's001' }
   let samples = 0
   const wait = runInNewContext(`(${waitForAftermath})`, {
     window: {
@@ -41,7 +41,7 @@ test('post-battle wait wakes only on a complete page or upstairs control', async
     requestAnimationFrame: (resume) => resume(),
   })
   const shown = await wait(watch)
-  assert.equal(innAmbushPageKey(shown.box), innAmbushPageKey(page))
+  assert.equal(storyPageKey(shown.box), storyPageKey(page))
   assert.equal(samples, 3)
   assert.equal((await wait(watch)).scene, 's001')
   assert.equal(samples, 5)
