@@ -49,6 +49,7 @@ const evidence = 'docs/testing/e2e/evidence/e2e-001.json'
 const source = 'scripts/e2e/opening-trace.test.mjs'
 const git = (args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 })
 const fixed = documentLocationAdmission.testingE2EStorySourceRevision
+const chapterOnePublication = 'ace9d2e50fa1e93f68e48ba9eec96290868afd5f'
 const snapshots = new Map()
 const archiveAdmission = documentLocationAdmission.testingE2EChapterOneSourceArchive
 let archivedSources
@@ -716,7 +717,7 @@ test('005 historical evidence accepts only the admitted dock assertion changes',
   assert.deepEqual(readSnapshot(fixed, path), predecessor)
   assert.equal(restoreTestingE2EChapterOneDockDialogueSource(predecessor, predecessor), predecessor)
   // Restore the published dock-only delta. The live script also includes later journey fixes.
-  const admitted = readSnapshot('ace9d2e50fa1e93f68e48ba9eec96290868afd5f', path)
+  const admitted = readSnapshot(chapterOnePublication, path)
   assert(!admitted.equals(predecessor), 'expected the actual 005 dock assertion candidate')
   assert.equal(restoreTestingE2EChapterOneDockDialogueSource(admitted, predecessor), predecessor)
 
@@ -795,16 +796,22 @@ test('023 historical evidence binds room fade and restricts 022 restore checks t
     documentLocationAdmission.testingE2EChapterOneContinuationRevision,
     path,
   )
-  const current = readFileSync(new URL(`../../${path}`, import.meta.url))
-  const witness = readFileSync(
-    new URL(`../../${testingE2EChapterOneInnFadeWitnessPath}`, import.meta.url),
+  // Replay the published caller with the exact witness shared by its comparator.
+  const admitted = readSnapshot(chapterOnePublication, path)
+  const witness = readArchivedSource(testingE2EChapterOneInnFadeWitnessPath)
+  assert.deepEqual(
+    witness,
+    readSnapshot(chapterOnePublication, testingE2EChapterOneInnFadeWitnessPath),
   )
   assert.equal(restoreTestingE2EChapterOneInnFadeCaller(predecessor, predecessor), predecessor)
-  assert(!current.equals(predecessor), 'expected the actual 023 room fade caller')
-  assert.equal(restoreTestingE2EChapterOneInnFadeCaller(current, predecessor, witness), predecessor)
+  assert(!admitted.equals(predecessor), 'expected the actual 023 room fade caller')
+  assert.equal(
+    restoreTestingE2EChapterOneInnFadeCaller(admitted, predecessor, witness),
+    predecessor,
+  )
 
   const detachedOracle = Buffer.from(
-    current
+    admitted
       .toString('utf8')
       .replace(
         "savePresentation('023-presentation.json', storyTrace)",
@@ -812,7 +819,7 @@ test('023 historical evidence binds room fade and restricts 022 restore checks t
       ),
   )
   const freshRunChanged = Buffer.from(
-    current
+    admitted
       .toString('utf8')
       .replace(
         "savePresentation('023-fresh-presentation.json')",
@@ -820,14 +827,14 @@ test('023 historical evidence binds room fade and restricts 022 restore checks t
       ),
   )
   const restoreOnContinuousRun = Buffer.from(
-    current.toString('utf8').replace('if (live.diagnosticStart && !game)', 'if (!game)'),
+    admitted.toString('utf8').replace('if (live.diagnosticStart && !game)', 'if (!game)'),
   )
   const wrongSceneRuntime = Buffer.from(
-    current
+    admitted
       .toString('utf8')
       .replace('live.previous.world.sceneRuntime', 'handoff.payload.sceneRuntime'),
   )
-  const suffix = Buffer.concat([current, Buffer.from('\n')])
+  const suffix = Buffer.concat([admitted, Buffer.from('\n')])
   for (const changed of [
     detachedOracle,
     freshRunChanged,
@@ -835,7 +842,7 @@ test('023 historical evidence binds room fade and restricts 022 restore checks t
     wrongSceneRuntime,
     suffix,
   ]) {
-    assert(!changed.equals(current))
+    assert(!changed.equals(admitted))
     assert.throws(
       () => restoreTestingE2EChapterOneInnFadeCaller(changed, predecessor, witness),
       /continuous caller changed outside the room fade witness/,
@@ -846,7 +853,7 @@ test('023 historical evidence binds room fade and restricts 022 restore checks t
   )
   assert(!alteredWitness.equals(witness))
   assert.throws(
-    () => restoreTestingE2EChapterOneInnFadeCaller(current, predecessor, alteredWitness),
+    () => restoreTestingE2EChapterOneInnFadeCaller(admitted, predecessor, alteredWitness),
     /room fade witness differs from its admitted source/,
   )
 })
