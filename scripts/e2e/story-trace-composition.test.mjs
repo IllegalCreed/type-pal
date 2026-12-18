@@ -28,6 +28,7 @@ async function checkHost(config, file, observations) {
   const other = fileURLToPath(new URL(`../../../other/packages/${file}`, import.meta.url))
   const foreign = await instrument(config.plugins, source, other)
   assert.ok(foreign === source, `instrumented another checkout's ${file}`)
+  return normal
 }
 
 const main = 'reforge/src/main.ts'
@@ -75,7 +76,39 @@ for (const engine of ['game', 'reforge']) {
         )
         await checkHost(config.default, main, [...film, world])
       })
+      test('ordinary inn encounters observe dialogue without the gambling victory shortcut', async () => {
+        const { default: ordinary } = await loader.import(
+          './inn-ambush-replay-guard.config.mts',
+          import.meta.url,
+        )
+        const { default: casino } = await loader.import(
+          './suzhou-jinyuan.config.mts',
+          import.meta.url,
+        )
+        const session = 'reforge/src/battle/battle-session.ts'
+        const observed = await checkHost(ordinary, session, ['__innAmbushReplay?.dialogueDrawn('])
+        assert.ok(!observed.includes('__innVictory'), 'ordinary encounter accepts a forced win')
+        await checkHost(casino, session, [
+          '__innVictory?.apply(',
+          'this.pendingDeaths = s.enemies.flatMap(',
+        ])
+      })
     }
+
+    test('side stories observe the choice and the native blocked step on this engine', async () => {
+      const { default: side } = await loader.import(
+        `./side-stories/${engine}.config.mts`,
+        import.meta.url,
+      )
+      const choice = '__sideStoryUi?.choice('
+      const attempts = 'fenceAttempts.push('
+      if (engine === 'game') {
+        await checkHost(side, 'game/src/present/present.ts', [choice])
+        await checkHost(side, 'game/src/core/scene-system.ts', [attempts])
+      } else {
+        await checkHost(side, main, [choice, attempts])
+      }
+    })
 
     test('Vite data imports cannot supply executable story or battle observations', async () => {
       const { default: chapter } = await loader.import(
