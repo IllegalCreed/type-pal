@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-18
 Template: governance-index-v1 / 1.0.0
 
 ## 目的

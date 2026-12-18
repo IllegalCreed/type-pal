@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "eb29abba658c58f35772061e6887ab643bfc1dc9e528fef971eb3ab0cd41bd6b",
+      "afterSha256": "1564e9bbfd30d07f9ad42183efa9473498faeb281ccefe3ca0f17de009bce32a",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
+        "reviewer": "/root/doc_delta_review",
         "date": "2026-12-18",
-        "conclusion": "独立复核路径增量、分类、计数和卡片链接后接受。",
-        "reviewedLines": 3856,
-        "acceptanceScope": "核苏州新增 74 个路径全部待核。既有逐文件登记逐字节不变，闭合数仍为 3,648。"
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 3990,
+        "acceptanceScope": "沿用本次路线表、迁移关系与机器计数复核，正文不变。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "04cad2fc36400468a9ad6863eeab6b0b772150978572345ee3b12f565710a5a3",
+      "afterSha256": "3518387c8751009953d21636fb1bff8a03e53e62c2c6ab814fdc392a061ece73",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "看板区分已通过的街市两案和待作者验收的 23 条城市支线。",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-18",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 207,
-        "acceptanceScope": "核两行改动、目标卡、证据、验收分工及相对链接。"
+        "acceptanceScope": "核客栈路线完成后退出活动看板。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "dca7bdc4a32c9edbbd3451b61daf2620dd296ece61f4209679ba647fb9db6dc7",
+      "afterSha256": "1d0836ff097d50a9654cbb00f4b2518aee9819a8d58add6fba4599d2aa05867c",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
+        "reviewer": "/root/doc_delta_review",
         "date": "2026-12-18",
-        "conclusion": "合并后索引与重新生成的结果逐字节一致，双方的任务和状态均保留。",
-        "reviewedLines": 720,
-        "acceptanceScope": "核主线新增的三张已完成卡和苏州六张候选卡的标题、路径、顺序与状态，复核合并前后的索引差异。"
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 721,
+        "acceptanceScope": "核本卡终态与重生成索引。"
       }
     },
     {
@@ -7697,6 +7697,19 @@
         "reviewedLines": 140,
         "acceptanceScope": "核原件、逐文件索引、集中门诊断、失败披露和终态交接。后续回写检查及远端结果另验，不授予新观感结论。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-INN-ROUTES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "a26d8bb7c78b000b014fcedcc77b2e3d614942e30343387f60fa0dd31e0db83b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-18",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 122,
+        "acceptanceScope": "核集中验收回执和结案范围，未授远端结果或体验评价。"
+      }
     }
   ],
   "retired": [
@@ -9779,6 +9792,18 @@
       "sha256": "bd4905884397e5ecdaa7bb37ae17c126ebc3a4837b849e15c69c562c73114ee6",
       "bytes": 1415362,
       "purpose": "录像、章节路线和分屏工具逐文件核验，客栈对白时序、反证、双端原件索引及复验入口。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-INN-ROUTES-1.tar.gz",
+      "sha256": "d7c74cde387e424bd41610773efe6ae5aea5e11dec313f190e07b5196ed65671",
+      "bytes": 181699,
+      "purpose": "客栈与演出采集的逐路径审查、模块装配、画面与碰撞反例、定向执行原件及复验入口。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-INN-ROUTES-1-journeys.tar.gz",
+      "sha256": "8c4fe5f40a665d19ea33d54b945a3386953bf531ffae9e81b2001b61f949f926",
+      "bytes": 479891,
+      "purpose": "服药、返航及相邻路线的逐文件八维复核、实走与原件反控。按摘要复用前片，不重复保存画面。"
     }
   ],
   "artifactAliases": [],

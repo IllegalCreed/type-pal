@@ -17,8 +17,12 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,390。
-当前已闭合核验：3,648；已读但待审：0；尚未逐文件核验：742；合计未闭合：742。
+起始基点机器清单：2,962。当前 tracked 清单：4,418。
+当前已闭合核验：3,776；已读但待审：2；尚未逐文件核验：640；合计未闭合：642。
+
+2026-12-18，[服药、返航与相邻路线](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验)接上片 14 个原待核路径，另核 88 个，其中 1 个迁往共用观察模块。再核 24 个新路径和已闭合的返航驱动。窗口合计 102 个原待核路径，闭合 100 个，026 战斗与整段比较两项留审。E2E 尚有 55 个待核，含只改导入的四个苏州支线文件。
+
+2026-12-18，[客栈与演出采集](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验)在 #107 后核 14 个原待核文件、5 个新增路径，复验 016 和连续配置的两项撤回。其余 12 个既有闭合文件只核差异。E2E 余 143 个待核，集中门留在窗口末。
 
 2026-12-18，[苏州 025–028 与城内支线](../cards/E2E-027-CITY-1.md)相对主线 `5a96509f6` 新增 72 个 E2E 路径、Game 队伍帧计算模块及 Reforge 街犬测试。74 个路径均计入待核，原逐文件裁定不变。
 
@@ -3351,7 +3355,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/continuous-chapter-parity.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原 24 对重算全通过。只改 004 第 8951 条 runnerId 105→106 并重绑副本，001–003 过、004 出专项诊断且已有其他拒绝、005 被阻止。 [原留审](../cards/QUALITY-E2E-CHAPTER-1.md#自动步归属留审) |
 | `scripts/e2e/continuous-story-evidence.mjs` | tool | 已验证 | [八维表第 157 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 只替首端的同名依赖原会被覆盖，另测无输入；006 无录制暂停也仍需 005。 |
 | `scripts/e2e/continuous-story-replay-both.mjs` | tool | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 启动失败与异步比较分别验。018 中断只放行前 17 段，023 实拍时序越界只放行前 22 段。新执行逐段双端核至 024。 |
-| `scripts/e2e/continuous-chapter.config.mts` | tool | 已验证 | [八维表第 159 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端真实装配验证正常；将第二插件替为首项副本，旧配置错误放行，修后准确拒绝。 |
+| `scripts/e2e/continuous-chapter.config.mts` | tool | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) · [八维表第 159 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端版本参数、异树对照，地图、恢复、战斗和停帧装配顺序复核。 |
 | `scripts/e2e/continuous-early-parity.mjs` | tool | 已验证 | [八维表第 160 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 六段原件逐一复比，错误步态模型会在 006 失败；来源变化独立报告，不把旧段算同版通过。 |
 | `scripts/e2e/early-live-story.mjs` | tool | 已验证 | [八维表第 161 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 对照 001–006 真实原生链及移除记录字段的反证，005/006 长记录不得默补空持久化。 |
 | `scripts/e2e/continuous-story-recording.mjs` | tool | 已验证 | [八维表第 162 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 未 arm 退出和二次中止分别核外部监听与原始错误。双端实录还核同页 24 次标记、暂停投影和完整原片。 |
@@ -3522,7 +3526,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/water-moon-palace-game.mjs` | tool | 已验证 | [八维表第 184 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 12 月 13 日实录与 11 月独立回执的六段路线均匹配。两份旧同页副本各延迟七个转向和移除一次松键都被拒。终档确认关联原生捕获，新会话错帧在当时版本被拒。 |
 | `scripts/e2e/water-moon-palace-reforge.mjs` | tool | 已验证 | [八维表第 185 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Chrome 实际旅程入口注入起点失败，分别让导出报错、写盘遇到已有文件、关页和正常取证。修后四种都保留首错、既有字节不变。另核 009 前驱与取药按放。 |
 | `scripts/e2e/water-moon-palace-comparison.mjs` | tool | 已验证 | [八维表第 186 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 12 月两版比较器和本批修补前都拒绝 010 原失败画面。新版在 61→62 步直接拒绝。两组双端副本共 28 个停步、4 个缺抬键、2 个引路帧变体均拒绝，复原后恢复通过。 |
-| `scripts/e2e/inn-door-return.mjs` | tool | 已验证 | [八维表第 187 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两版驱动对同一份末句记录都选早了。新窗口仍拒绝漏松、重复和同刻截断，保留首张清屏及实际后续帧。Chrome 注入写入冲突后首错、原文件和独立画面都保留。 |
+| `scripts/e2e/inn-door-return.mjs` | tool | 已验证 | [路线表第 16 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) · [八维表第 187 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两版驱动对同一份末句记录都选早了。新窗口仍拒绝漏松、重复和同刻截断，保留首张清屏及实际后续帧。Chrome 注入写入冲突后首错、原文件和独立画面都保留。 |
 | `scripts/e2e/battle-game-input.mjs` | tool | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两轮真实目标从自己改到巫后，各按一次结算空格。副本把槽号改数组下标时旧测试未检出，补首领列表后指定一红。 |
 | `scripts/e2e/battle-reforge-input.mjs` | tool | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实选择器撤回后提交槽 1，改选自己则槽 0。副本纳入死敌只在目标断言红。装备空档曾多发 Enter，已随共用判断修复。 |
 | `scripts/e2e/battle-command-plan.mjs` | tool | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | df0ec78fb、d0b6e340a 和提取后的未修版在缺人时均发 Enter。正式断言先红后绿，260 去掉空按仍命中三敌。 |
@@ -3821,7 +3825,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/story-cast-binding.mjs` | tool | 已验证 | [八维表第 101 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 重放 015 的 446、2487 个绘制及 016 的 459、4358 个姿态，e195 改资源即拒绝。 |
 | `scripts/e2e/temple-dialogue.mjs` | tool | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 016 各 13 页，017 晨起、使者、进店及再开均采到首句。不给进门的演出节拍授信。 |
 | `scripts/e2e/jiu-jianxian-teaching-game.config.mts` | tool | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 验证实际插件组合与源码替换，变更刷帧锚点计数会拒绝。 |
-| `scripts/e2e/jiu-jianxian-teaching-reforge.config.mts` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 同路径查询后缀应命中，外树同后缀不能命中，锚点计数错误拒绝。 |
+| `scripts/e2e/jiu-jianxian-teaching-reforge.config.mts` | tool | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) · [八维表第 104 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 上游重新提供唯一呈现锚。电影帧和抖屏同帧消费，下一次不残留。 |
 | `scripts/e2e/jiu-jianxian-film.mjs` | tool | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 四套单段与连续装配原有 32 处判别缺口，复测为零。逐项查 2、1、1 个刷帧锚。 |
 | `scripts/e2e/jiu-jianxian-teaching.mjs` | tool | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 原先 15 个错误前驱可到启动处，现 27 个异常都拒绝，仅两原件放行。两端各三处故障注入拒覆盖。 |
 | `scripts/e2e/jiu-jianxian-compare.mjs` | tool | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 单段四处类型或数据库错。连续 13 个单点扰动原漏八个，含高度、帧源和时钟，现全拒绝。 |
@@ -3853,3 +3857,133 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/palace-farewell-split.mjs` | tool | 已验证 | [八维表第 133 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各 30 个对白时间窗和 122 项画面检查；末帧反相或去掉关键帧两侧 85 毫秒分别被拒。 |
 | `scripts/e2e/game-battle-dialogue-probe.mts` | tool | 已验证 | [八维表第 134 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 正式配置曾空槽。三路各核三类合法 ID、两种外树或异端 ID 和缺失、重复锚点。 |
 | `scripts/e2e/inn-ambush.config.mts` | tool | 已验证 | [八维表第 135 行](../cards/QUALITY-E2E-RECORDING-1.md#逐文件复验) | 两端各误接外树、漏接本树带参数的真实源码。四项反例都修复，正常路径变换后两个摘要分别未变。 |
+| `scripts/e2e/inn-recovery-game.config.mts` | tool | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | Game 从现有菜单入口读状态，服药场景及呈现按同一配置装配。 |
+| `scripts/e2e/inn-recovery-reforge.config.mts` | tool | 已验证 | [八维表第 5 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 修复带版本模块漏读菜单，画面提交与移动光标同源。 |
+| `scripts/e2e/inn-rescue.config.mts` | tool | 已验证 | [八维表第 6 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 保留接触与恢复各自的唯一观察，快速胜利独立安装。 |
+| `scripts/e2e/inn-ambush-replay-guard.config.mts` | tool | 已验证 | [八维表第 7 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 普通遭遇保留接触和对白观察，移除唯一快速胜利插件。 |
+| `scripts/e2e/palace-overnight-presentation.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 八个目标按本树选择，透明区不再叠入前帧。复核光标及停留帧。 |
+| `scripts/e2e/palace-overnight-presentation.test.mjs` | test | 已验证 | [八维表第 9 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 两条原生画布反例区分整面亮度与环境色。 |
+| `scripts/e2e/suzhou-arrival.config.mts` | tool | 已验证 | [八维表第 10 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 区分服药与旅行阶段名，装备和道具按实际绘制位置采样。 |
+| `scripts/e2e/suzhou-encounter.config.mts` | tool | 已验证 | [八维表第 11 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 只对泛用起手图层记录底部中心，保留相遇与营救范围。 |
+| `scripts/e2e/suzhou-jinyuan.config.mts` | tool | 已验证 | [八维表第 12 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 赌坊胜利生效后只让已计奖的死亡槽进入原会话淡出。 |
+| `scripts/e2e/suzhou-arena.config.mts` | tool | 已验证 | [八维表第 13 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 四场景与擂台路线相符，未装赌坊胜利逻辑。 |
+| `scripts/e2e/side-stories/game.config.mts` | tool | 已验证 | [八维表第 14 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | Game 原服务在先，选择和篱笆各在实际绘制及移动宿主。 |
+| `scripts/e2e/side-stories/reforge.config.mts` | tool | 已验证 | [八维表第 15 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | Reforge 选择和移动同在主入口，独立注册两处观察。 |
+| `scripts/e2e/side-stories/trace-config.mjs` | tool | 已验证 | [八维表第 16 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 两端支线装配归并。宿主服务、缓存和调用次序保持。 |
+| `scripts/e2e/side-stories/scenes.mjs` | tool | 已验证 | [八维表第 17 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 37 项支线覆盖 23 个场景，保留可达的相邻房间，实走按路线收窄。 |
+| `scripts/e2e/side-stories/choices.mjs` | tool | 已验证 | [八维表第 18 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 重画复制商品并刷新价格，选择结束后同一人物可发起新选择。 |
+| `scripts/e2e/side-stories/fence-collision.mjs` | tool | 已验证 | [八维表第 19 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 两端实际碰撞证据指向木匠，缺拍或空项拒绝，失败释放按键和句柄。 |
+| `scripts/e2e/side-story-fence.test.mjs` | test | 已验证 | [八维表第 20 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 核空项、稀疏尾、重复拍、地形和末拍换阻挡者。 |
+| `scripts/e2e/story-trace-composition.test.mjs` | test | 已验证 | [八维表第 21 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 两端九项装配测试，区分普通遭遇、赌坊、数据导入和外树同名模块。 |
+| `scripts/e2e/commit-trace-plugin.mjs` | tool | 已验证 | [八维表第 22 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) | 四路共用输入指纹与锚点日志，186 条原日志字节保持。 |
+| `scripts/e2e/inn-recovery-route.mjs` | tool | 已验证 | [路线表第 2 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 服药路线与卧房重开。 |
+| `scripts/e2e/inn-recovery.mjs` | tool | 已验证 | [路线表第 3 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 真正选药、异常归属与读回。 |
+| `scripts/e2e/inn-recovery-compare.mjs` | tool | 已验证 | [路线表第 4 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 十四页及状态变化核验。 |
+| `scripts/e2e/inn-recovery-treatment.mjs` | tool | 已验证 | [路线表第 5 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 扣药只认对白后派发。 |
+| `scripts/e2e/inn-recovery-treatment.test.mjs` | test | 已验证 | [路线表第 6 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 缺角色、错药、重复扣除反例。 |
+| `scripts/e2e/inn-recovery-presentation.mjs` | tool | 已验证 | [路线表第 7 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 脚点、对白、乐曲和转场。 |
+| `scripts/e2e/island-encounter.mjs` | tool | 已验证 | [路线表第 8 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 三路遇敌等待的清理与异常。 |
+| `scripts/e2e/island-encounter.test.mjs` | test | 已验证 | [路线表第 9 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 后续帧抛错与句柄清理。 |
+| `scripts/e2e/story-failure-evidence.mjs` | tool | 已验证 | [路线表第 10 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 取证失败保留原错误。 |
+| `scripts/e2e/island-return-route.mjs` | tool | 已验证 | [路线表第 11 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 返回仙灵岛与草地接触点。 |
+| `scripts/e2e/inn-door-return-route.mjs` | tool | 已验证 | [路线表第 12 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 返村七段与下行一步。 |
+| `scripts/e2e/island-return.config.mts` | tool | 已验证 | [路线表第 13 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 岛上战斗对白与逃走观察。 |
+| `scripts/e2e/inn-door-return.config.mts` | tool | 已验证 | [路线表第 14 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 战斗栏接收者与e206绑定。 |
+| `scripts/e2e/island-crossing-config.mts` | tool | 已验证 | [路线表第 15 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 独立航线配置共用装配。 |
+| `scripts/e2e/island-return.mjs` | tool | 已验证 | [路线表第 17 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 离岛前真实接战与控制。 |
+| `scripts/e2e/rendered-dialogue-observation.mjs` | tool | 已验证 | [路线表第 18 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 提交时绑定当前战斗对白。 |
+| `scripts/e2e/rendered-dialogue-comparison.mjs` | tool | 已验证 | [路线表第 19 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 按实际词条比较发言与光标。 |
+| `scripts/e2e/rendered-dialogue-comparison.test.mjs` | test | 已验证 | [路线表第 20 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 漏字、移位、内置名和旧光标。 |
+| `scripts/e2e/scene-handoff.mjs` | tool | 已验证 | [路线表第 21 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 原生与解码样本尺寸。 |
+| `scripts/e2e/decode-gray-frames.mjs` | tool | 已验证 | [路线表第 22 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 解码失败及子进程回收。 |
+| `scripts/e2e/world-dialogue-pixels.mjs` | tool | 已验证 | [路线表第 23 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 对白显示期内画面连续。 |
+| `scripts/e2e/world-dialogue-pixels.test.mjs` | test | 已验证 | [路线表第 24 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 断档、黑幕与真实暗景。 |
+| `scripts/e2e/inn-door-return-compare.mjs` | tool | 已验证 | [路线表第 25 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 串联航程、接敌、回村。 |
+| `scripts/e2e/inn-door-return-frames.mjs` | tool | 已验证 | [路线表第 26 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 返村相机和首帧。 |
+| `scripts/e2e/inn-door-return-dialogue.mjs` | tool | 已验证 | [路线表第 27 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 渡前渡后栏位与姿态。 |
+| `scripts/e2e/inn-door-return-ferry.mjs` | tool | 已验证 | [路线表第 28 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 船帧、松键和交还控制。 |
+| `scripts/e2e/inn-door-return-flight.mjs` | tool | 已验证 | [路线表第 29 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 逃跑的战斗对白提交。 |
+| `scripts/e2e/inn-door-return-compare.test.mjs` | test | 已验证 | [路线表第 30 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 错首帧、失踪敌人与漏扫。 |
+| `scripts/e2e/inn-recovery-split.mjs` | tool | 已验证 | [路线表第 31 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 服药背景与双端面板。 |
+| `scripts/e2e/inn-door-return-split.mjs` | tool | 已验证 | [路线表第 32 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 末端站定与重复见证消除。 |
+| `scripts/e2e/island-return-split.mjs` | tool | 已验证 | [路线表第 33 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 回岛分屏的实际时间点。 |
+| `scripts/e2e/inn-rescue-split.mjs` | tool | 已验证 | [路线表第 34 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 柴房和楼梯分别取景。 |
+| `scripts/e2e/story-battle-split.mjs` | tool | 已验证 | [路线表第 35 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 战斗长片分窗与尾帧。 |
+| `scripts/e2e/world-cadence.mjs` | tool | 已验证 | [路线表第 36 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 按世界拍判断缺口。 |
+| `scripts/e2e/held-palette-fade.mjs` | tool | 已验证 | [路线表第 37 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 保留画面渐变的方向与时长。 |
+| `scripts/e2e/story-actor-draws.mjs` | tool | 已验证 | [路线表第 38 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 原生绘制与上屏对应。 |
+| `scripts/e2e/story-actor-draws.test.mjs` | test | 已验证 | [路线表第 39 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 缺失中间绘制、重号与错像。 |
+| `scripts/e2e/inn-ambush-approach.test.mjs` | test | 已验证 | [路线表第 40 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 真实进厅后三步的按键界限。 |
+| `scripts/e2e/inn-ambush-route.mjs` | tool | 已验证 | [路线表第 41 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 复用进门路线，接触与终档独立。 |
+| `scripts/e2e/inn-ambush-split.mjs` | tool | 已验证 | [路线表第 42 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 二十页战斗与十七页对白。 |
+| `scripts/e2e/inn-rescue-route.mjs` | tool | 已验证 | [路线表第 43 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 触发点随支线区分。 |
+| `scripts/e2e/inn-rescue.mjs` | tool | 已验证 | [路线表第 44 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 柴房、楼梯、换页失败。 |
+| `scripts/e2e/inn-story-checkpoint.mjs` | tool | 已验证 | [路线表第 45 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 前档保存和重开同时成立。 |
+| `scripts/e2e/route-yield.mjs` | tool | 已验证 | [路线表第 46 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 让路与持键移动归属。 |
+| `scripts/e2e/route-yield.test.mjs` | test | 已验证 | [路线表第 47 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 原苏州录像专测的四条让路用例。 |
+| `scripts/e2e/inn-ambush.mjs` | tool | 已验证 | [路线表第 48 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 进厅接敌与楼上读回。 |
+| `scripts/e2e/inn-ambush-battle.mjs` | tool | 已验证 | [路线表第 49 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 物品和施法选择。 |
+| `scripts/e2e/story-battle-playback.mjs` | tool | 已验证 | [路线表第 50 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 共用战斗交互等待。 |
+| `scripts/e2e/story-battle-observation.mjs` | tool | 已验证 | [路线表第 51 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 由伏击战绘制文件迁入，五处装配。 |
+| `scripts/e2e/inn-departure.mjs` | tool | 已验证 | [路线表第 52 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 夜间出门与清晨控制。 |
+| `scripts/e2e/inn-rescue-battle.mjs` | tool | 已验证 | [路线表第 53 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 快速胜利和奖励。 |
+| `scripts/e2e/suzhou-recording.mjs` | tool | 已验证 | [路线表第 54 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 原件配对、事件流归属与完整性。 |
+| `scripts/e2e/suzhou-recording.test.mjs` | test | 已验证 | [路线表第 55 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 两端缺项和奖励首差。 |
+| `scripts/e2e/suzhou-checkpoint.mjs` | tool | 已验证 | [路线表第 56 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 苏州前档路径边界。 |
+| `scripts/e2e/suzhou-fixed-walk.mjs` | tool | 已验证 | [路线表第 57 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 固定步、投递与交互归属。 |
+| `scripts/e2e/suzhou-rescue-walk.mjs` | tool | 已验证 | [路线表第 58 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 剑处和进城两条终点。 |
+| `scripts/e2e/suzhou-encounter-split.mjs` | tool | 已验证 | [路线表第 59 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 相遇分屏与光标原件。 |
+| `scripts/e2e/suzhou-rescue-split.mjs` | tool | 已验证 | [路线表第 60 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 营救画面及手动确认。 |
+| `scripts/e2e/suzhou-jinyuan-split.mjs` | tool | 已验证 | [路线表第 61 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 赌坊与告别分屏。 |
+| `scripts/e2e/suzhou-arena-split.mjs` | tool | 已验证 | [路线表第 62 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 擂台对白与重开。 |
+| `scripts/e2e/inn-ambush-compare.test.mjs` | test | 已验证 | [路线表第 63 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 接近、换步和交还控制。 |
+| `scripts/e2e/story-battle-playback.test.mjs` | test | 已验证 | [路线表第 64 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 等待就绪与溢出。 |
+| `scripts/e2e/story-dialogue-paint.test.mjs` | test | 已验证 | [路线表第 65 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 光标和正文实际绘制。 |
+| `scripts/e2e/inn-ambush-battle-evidence.test.mjs` | test | 已验证 | [路线表第 66 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 伤害、动作帧与特效归属。 |
+| `scripts/e2e/story-comparison-registry.mjs` | tool | 已验证 | [路线表第 67 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 比较器分派和未知键。 |
+| `scripts/e2e/inn-departure-route.mjs` | tool | 已验证 | [路线表第 68 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 夜间与翌晨按键。 |
+| `scripts/e2e/inn-departure.config.mts` | tool | 已验证 | [路线表第 69 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 日夜采集插件。 |
+| `scripts/e2e/inn-departure-fade.mjs` | tool | 已验证 | [路线表第 70 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 黑场样本与中间色阶。 |
+| `scripts/e2e/inn-departure-presentation.mjs` | tool | 已验证 | [路线表第 71 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 大厅绘制、遮挡、人物和乐曲。 |
+| `scripts/e2e/native-actor-passes.mjs` | tool | 已验证 | [路线表第 72 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 含裁剪候选的原生绘制跨度。 |
+| `scripts/e2e/inn-departure-settlement.mjs` | tool | 已验证 | [路线表第 73 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 归还包袱的库存唯一性。 |
+| `scripts/e2e/inn-departure-compare.test.mjs` | test | 已验证 | [路线表第 74 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 双人步态及末端交接。 |
+| `scripts/e2e/inn-departure-split.mjs` | tool | 已验证 | [路线表第 75 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 离店背景与字幕。 |
+| `scripts/e2e/inn-departure-compare.mjs` | tool | 已验证 | [路线表第 76 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 移动记录、时钟与终态。 |
+| `scripts/e2e/suzhou-encounter.mjs` | tool | 已验证 | [路线表第 77 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 相遇后可控与重开。 |
+| `scripts/e2e/suzhou-encounter-route.mjs` | tool | 已验证 | [路线表第 78 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 苏州入场前件和落点。 |
+| `scripts/e2e/suzhou-rescue.mjs` | tool | 已验证 | [路线表第 79 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 营救与留剑分支。 |
+| `scripts/e2e/suzhou-rescue-route.mjs` | tool | 已验证 | [路线表第 80 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 025前件和城门位置。 |
+| `scripts/e2e/suzhou-revival.mjs` | tool | 已验证 | [路线表第 81 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 留剑处恢复与跨段依赖。 |
+| `scripts/e2e/suzhou-jinyuan.mjs` | tool | 已验证 | [路线表第 82 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 晋元赌坊和送别。 |
+| `scripts/e2e/suzhou-jinyuan-route.mjs` | tool | 已验证 | [路线表第 83 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 读前档与客房终点。 |
+| `scripts/e2e/suzhou-arena.mjs` | tool | 已验证 | [路线表第 84 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 唤醒到擂台的交互。 |
+| `scripts/e2e/suzhou-arena-route.mjs` | tool | 已验证 | [路线表第 85 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 停在招呼前，读回撞触发。 |
+| `scripts/e2e/suzhou-story.mjs` | tool | 已验证 | [路线表第 86 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 分段驱动和当前页取证。 |
+| `scripts/e2e/suzhou-rescue-compare.mjs` | tool | review | [路线表第 87 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 城门整段的双端比较被战斗差异拦下。 |
+| `scripts/e2e/suzhou-battle-contract.mjs` | tool | 已验证 | [路线表第 88 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 战场六带与菜单次序。 |
+| `scripts/e2e/suzhou-battle-contract.test.mjs` | test | 已验证 | [路线表第 89 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 错时、越带、漏画独立反例。 |
+| `scripts/e2e/suzhou-world-draws.mjs` | tool | 已验证 | [路线表第 90 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 场景分窗、绘制层与原行时间。 |
+| `scripts/e2e/suzhou-party-clock.mjs` | tool | 已验证 | [路线表第 91 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 控制拍和停步相位。 |
+| `scripts/e2e/suzhou-rescue-dialogue.mjs` | tool | 已验证 | [路线表第 92 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 呼救旁白与法术字幕。 |
+| `scripts/e2e/suzhou-rescue-battle.mjs` | tool | review | [路线表第 93 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 一趟多启动音效，另一趟少画一个位置。 |
+| `scripts/e2e/suzhou-rescue-hits.mjs` | tool | 已验证 | [路线表第 94 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 逐击数值及随机流。 |
+| `scripts/e2e/suzhou-rescue-draws.mjs` | tool | 已验证 | [路线表第 95 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 复活动作和进城步相。 |
+| `scripts/e2e/suzhou-jinyuan-compare.mjs` | tool | 已验证 | [路线表第 96 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 送别后释放与离场。 |
+| `scripts/e2e/suzhou-jinyuan-state.mjs` | tool | 已验证 | [路线表第 97 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 客房角色及脚本指针。 |
+| `scripts/e2e/suzhou-jinyuan-walk.mjs` | tool | 已验证 | [路线表第 98 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 赌坊与客房交互顺序。 |
+| `scripts/e2e/suzhou-jinyuan-battle.mjs` | tool | 已验证 | [路线表第 99 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 速胜与菜单残影。 |
+| `scripts/e2e/suzhou-jinyuan-dialogue.mjs` | tool | 已验证 | [路线表第 100 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 过夜渐变与保留对白。 |
+| `scripts/e2e/suzhou-jinyuan-draws.mjs` | tool | 已验证 | [路线表第 101 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 到访分段和重开步相。 |
+| `scripts/e2e/suzhou-jinyuan-farewell.mjs` | tool | 已验证 | [路线表第 102 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 落座、告别与退场。 |
+| `scripts/e2e/suzhou-jinyuan-street.mjs` | tool | 已验证 | [路线表第 103 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 儿童巡逻恢复与算命者路线。 |
+| `scripts/e2e/suzhou-street-gestures.mjs` | tool | 已验证 | [路线表第 104 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 街道自动动作与概率。 |
+| `scripts/e2e/suzhou-arena-compare.mjs` | tool | 已验证 | [路线表第 105 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 楼梯期限和上下栏。 |
+| `scripts/e2e/suzhou-arena-state.mjs` | tool | 已验证 | [路线表第 106 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 首句触发与停步存档。 |
+| `scripts/e2e/suzhou-arena-walk.mjs` | tool | 已验证 | [路线表第 107 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 接触、音乐及输入顺序。 |
+| `scripts/e2e/suzhou-arena-dialogue.mjs` | tool | 已验证 | [路线表第 108 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 打字、清屏和黑场。 |
+| `scripts/e2e/suzhou-arena-draws.mjs` | tool | 已验证 | [路线表第 109 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 床边起身、入队与读回。 |
+| `scripts/e2e/suzhou-arena-duel.mjs` | tool | 已验证 | [路线表第 110 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 双方对打与恢复中段。 |
+| `scripts/e2e/suzhou-arena-motion.mjs` | tool | 已验证 | [路线表第 111 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 市场脚步、转身和控制交接。 |
+| `scripts/e2e/suzhou-arena-street.mjs` | tool | 已验证 | [路线表第 112 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 店小二续走与算命转向。 |
+| `scripts/e2e/story-video-windows.test.mjs` | test | 已验证 | [路线表第 113 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 独立采样、短尾和错末帧。 |
