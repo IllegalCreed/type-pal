@@ -44,6 +44,8 @@ for (const engine of ['game', 'reforge']) {
     const env = {
       CONTINUOUS_CHAPTER_ENGINE: engine,
       Q2_DEFEAT_ENGINE: engine,
+      ISLAND_RETURN_ENGINE: engine,
+      INN_DOOR_RETURN_ENGINE: engine,
       SUZHOU_ARRIVAL_ENGINE: engine,
       Q2_BOSS_FOREGROUND: '0',
       E2E: '1',
@@ -92,6 +94,23 @@ for (const engine of ['game', 'reforge']) {
           '__innVictory?.apply(',
           'this.pendingDeaths = s.enemies.flatMap(',
         ])
+      })
+    }
+
+    for (const [route, owner] of [
+      ['island-return', 'e207'],
+      ['inn-door-return', 'e206'],
+    ]) {
+      test(`${route} binds escape and the actual battle dialogue input receiver`, async () => {
+        const { default: config } = await loader.import(`./${route}.config.mts`, import.meta.url)
+        const dialogue = '__openingCauseDialogueDraw?.('
+        if (engine === 'game') {
+          await checkHost(config, 'game/src/present/battle/present-battle.ts', [dialogue])
+          await checkHost(config, 'game/src/shell/bootstrap.ts', ['__enemyEscape?.gameFrame('])
+        } else {
+          await checkHost(config, 'reforge/src/dialog/dialog-box.ts', [dialogue])
+          await checkHost(config, main, [`lifecycleEntryFor("${owner}")`])
+        }
       })
     }
 
@@ -156,6 +175,9 @@ for (const engine of ['game', 'reforge']) {
           '__liveStoryMapIds?.set(replacement.tilemap, mapNum)',
         ])
         await checkHost(chapter, 'game/src/present/present.ts', [world])
+        await checkHost(chapter, 'game/src/present/battle/present-battle.ts', [
+          '__openingCauseDialogueDraw?.(',
+        ])
         await checkHost(chapter, 'game/src/shell/main-loop.ts', ['__chapterFrameParking'])
         await checkHost(chapter, 'game/src/core/battle/battle-system.ts', [
           '__innVictory?.apply(',
