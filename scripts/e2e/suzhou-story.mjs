@@ -310,7 +310,7 @@ export async function runSuzhouStory({
             report.checks.predecessorRestore = await restore(
               original,
               START,
-              `${String(Number(fragment) - 1).padStart(3, '0')}-predecessor`,
+              `${String(Number(fragment.split('-')[0]) - 1).padStart(3, '0')}-predecessor`,
             )
           }
           await capture.arm(page, {
