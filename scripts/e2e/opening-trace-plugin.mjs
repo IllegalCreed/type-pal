@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { commitTracePlugin } from './commit-trace-plugin.mjs'
 import { CAUSAL_TARGETS, instrumentOpeningCausalTrace } from './opening-causal-instrumentation.mjs'
 import {
   instrumentReforgeRenderEvidence,
   REFORGE_RENDER_TARGETS,
 } from './reforge-render-evidence.mjs'
 import { instrumentSceneLifecycle } from './scene-lifecycle-trace.mjs'
-import { storyTraceSource } from './story-trace-source.mjs'
 
 export const TRACE_TARGETS = [
   'packages/game/src/core/event-system.ts',
@@ -405,23 +404,5 @@ export function instrumentOpeningTrace(code, file) {
 }
 
 export function openingTracePlugin() {
-  return {
-    name: 'isolated-opening-commit-trace',
-    enforce: 'pre',
-    apply: 'serve',
-    transform(code, id) {
-      const file = storyTraceSource(id)
-      if (!TRACE_TARGETS.includes(file)) return null
-      const result = instrumentOpeningTrace(code, file)
-      console.log(
-        '[opening-trace]',
-        JSON.stringify({
-          file,
-          sha256: createHash('sha256').update(code).digest('hex'),
-          anchors: result.anchors,
-        }),
-      )
-      return { code: result.code, map: null }
-    },
-  }
+  return commitTracePlugin('opening', TRACE_TARGETS, instrumentOpeningTrace)
 }

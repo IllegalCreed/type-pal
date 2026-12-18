@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { commitTracePlugin } from './commit-trace-plugin.mjs'
 import { instrumentOpeningTrace, TRACE_TARGETS } from './opening-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
-import { storyTraceSource } from './story-trace-source.mjs'
 
 export const INN_TRACE_TARGETS = [...TRACE_TARGETS, 'packages/reforge/src/script-world.ts']
 
@@ -209,23 +208,5 @@ export function instrumentInnTrace(code, file) {
 }
 
 export function innTracePlugin() {
-  return {
-    name: 'isolated-inn-commit-trace',
-    enforce: 'pre',
-    apply: 'serve',
-    transform(code, id) {
-      const file = storyTraceSource(id)
-      if (!INN_TRACE_TARGETS.includes(file)) return null
-      const result = instrumentInnTrace(code, file)
-      console.log(
-        '[inn-trace]',
-        JSON.stringify({
-          file,
-          sha256: createHash('sha256').update(code).digest('hex'),
-          anchors: result.anchors,
-        }),
-      )
-      return { code: result.code, map: null }
-    },
-  }
+  return commitTracePlugin('inn', INN_TRACE_TARGETS, instrumentInnTrace)
 }
