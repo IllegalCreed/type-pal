@@ -155,10 +155,12 @@ export function compareSceneHandoff(recording, contract) {
   }
 }
 
-function difference(a, b) {
+export function lumaDistance(left, right) {
+  assert.equal(left.length, frameSize)
+  assert.equal(right.length, left.length)
   let total = 0
-  for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i])
-  return total / a.length
+  for (let i = 0; i < left.length; i++) total += Math.abs(left[i] - right[i])
+  return total / left.length
 }
 
 /** Bind every decoded native or composite frame in the handoff to a submitted canvas sample. */
@@ -196,7 +198,7 @@ export function bindSceneHandoffVideo(frames, recording, proof, startClock, trim
       )
     })
     const nearest = nearby
-      .map(({ luma, ...row }) => ({ ...row, error: difference(frame.luma, luma) }))
+      .map(({ luma, ...row }) => ({ ...row, error: lumaDistance(frame.luma, luma) }))
       .toSorted((a, b) => a.error - b.error)[0]
     if (!nearest || !(nearest.error <= 8))
       return {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
 
 function capture(longGaps = 0) {
   // A continuous cut can start at a nonzero capture number and reuse a paint.
@@ -38,4 +38,20 @@ test('a missing world is allowed across a fade, but an unresolved world index is
   assert.equal(returnCaptureCadence(data, ['s019']).status, 'passed')
   data.frames[10].world = 1
   assert.throws(() => returnCaptureCadence(data, ['s019']), /world/)
+})
+
+test('a long capture hold can coalesce endpoint images but cannot hide another pose', () => {
+  const data = capture()
+  data.frames.forEach((frame, i) => {
+    frame.pixels = i < 9 ? 1 : 2
+  })
+  data.media.forEach((sample) => {
+    sample.pixels = data.frames[sample.native].pixels
+  })
+  data.media[9].native = 7
+  data.media[10].atMs = 1050
+  assert.equal(returnCaptureCadence(data, ['s019']).status, 'passed')
+  assert.deepEqual(inspectCaptureHolds(data), [{ atMs: 1050, gapMs: 150, from: 7, to: 9 }])
+  data.frames[8].pixels = 3
+  assert.throws(() => inspectCaptureHolds(data), /lost native frame 8/)
 })

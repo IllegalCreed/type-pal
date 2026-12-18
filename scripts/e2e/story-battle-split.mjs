@@ -5,8 +5,16 @@ import { basename, dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
+import {
+  bindWindows,
+  decodedPaints,
+  journeyWindows,
+  nearestPaint,
+  paintWitness,
+  submittedPaints,
+} from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const run = promisify(execFile)
@@ -77,46 +85,17 @@ async function bindOriginalAudio(source, clip, trim, panel) {
   return { id: 'original-audio-channel', ...best, sampleRate, status: 'passed' }
 }
 
-function assertNativeSubmissions({ frames, media }) {
-  for (let index = 1; index < media.length; index++) {
-    const previous = media[index - 1]
-    const current = media[index]
-    assert.equal(current.captureFrame, previous.captureFrame + 1)
-    assert(current.native >= previous.native, 'capture moved backwards in native submissions')
-    const omitted = frames
-      .slice(previous.native + 1, current.native)
-      .find(({ pixels }) => pixels !== previous.pixels && pixels !== current.pixels)
-    assert(!omitted, `capture omitted a distinct canvas submission ${omitted?.id}`)
-  }
-}
-
-function distance(left, right) {
-  assert.equal(left.length, right.length)
-  let total = 0
-  for (const [i, value] of left.entries()) total += Math.abs(value - right[i])
-  return total / left.length
-}
-
 function bindEncoded(decoded, { samples, windows, witnesses, startedAt }, trim = 0) {
-  const results = windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(decoded, samples, window, startedAt, trim),
-  }))
-  for (const { id, atMs, luma } of witnesses) {
+  const results = bindWindows(windows, decoded, samples, startedAt, trim)
+  for (const witness of witnesses) {
+    const { id, atMs } = witness
     const seconds = (atMs - startedAt) / 1000 - trim
-    const closest = decoded
-      .filter((frame) => Math.abs(frame.seconds - seconds) <= 0.085)
-      .map((frame) => ({ seconds: frame.seconds, error: distance(luma, frame.luma) }))
-      .sort((a, b) => a.error - b.error)[0]
-    assert(
-      closest && closest.error <= 8,
-      `missing encoded ${id} near ${seconds.toFixed(3)} seconds`,
-    )
+    const closest = nearestPaint(decoded, witness, seconds)
     results.push({ id, seconds, closest, status: 'passed' })
   }
   const ending = witnesses.at(-1)
   const last = decoded.at(-1)
-  const error = distance(ending.luma, last.luma)
+  const error = lumaDistance(ending.luma, last.luma)
   assert(last.seconds >= (ending.atMs - startedAt) / 1000 - trim + 0.1 && error <= 8)
   return [
     ...results,
@@ -176,14 +155,14 @@ export async function publishStoryBattleSplit(
     assert.equal(binding.status, 'verified')
     const cadence = returnCaptureCadence(native, scenes)
     assert.equal(cadence.status, 'passed', JSON.stringify(cadence.findings))
-    assertNativeSubmissions(native)
+    inspectCaptureHolds(native)
     const recording = resolve(dir, basename(report.media.video.path))
     const recordingSha256 = report.media.video.sha256
     assert.equal(sha256(await readFile(recording)), recordingSha256)
     const decoded = await decodeSceneHandoff(recording)
     const startedAt = report.media.browser.startedAt
     const seconds = (atMs) => (atMs - startedAt) / 1000
-    const { startAtMs, endAtMs } = report.storyBounds
+    const { startAtMs } = report.storyBounds
     const recordedStart = seconds(startAtMs)
     assert(Number.isFinite(recordedStart))
     const firstSample = native.media[0]
@@ -197,28 +176,12 @@ export async function publishStoryBattleSplit(
       )
     }
     const anchor = Math.max(0, recordedStart)
-    const from = startAtMs + 80
-    const to = endAtMs - 65
-    const windows = Array.from({ length: Math.ceil((to - from) / 8000) }, (_, index) => ({
-      id: `original-speed-part-${index + 1}`,
-      source: { atMs: from + index * 8000 },
-      firstTargetDialogue: { atMs: Math.min(to, from + (index + 1) * 8000) },
-    }))
-    const witnesses = side.witnesses.map(({ id, frame }) => {
-      const row = native.frames[frame]
-      assert(row, `missing native canvas for ${id}`)
-      const luma = Buffer.from(native.pixels[row.pixels], 'base64')
-      assert.equal(luma.length, 2560)
-      return { id, atMs: row.atMs, luma }
-    })
+    const windows = journeyWindows(report.storyBounds, 'original-speed-part')
+    const witnesses = side.witnesses.map((point) => paintWitness(native, point))
     assert.equal(witnesses.at(-1).id, lastEvent)
     assert.equal(side.battle.pages.length, battlePages)
     assert.equal(side.pages.length, worldPages)
-    const samples = native.media.map(({ atMs, captureFrame, pixels }) => ({
-      atMs,
-      captureFrame,
-      luma: native.pixels[pixels],
-    }))
+    const samples = submittedPaints(native)
     const nativeBindings = bindEncoded(decoded, { samples, windows, witnesses, startedAt })
     assert(
       nativeBindings.every(({ status }) => status === 'passed'),
@@ -228,11 +191,7 @@ export async function publishStoryBattleSplit(
       windows,
       witnesses,
       startedAt,
-      samples: decoded.map(({ seconds, luma }, captureFrame) => ({
-        atMs: startedAt + seconds * 1000,
-        captureFrame,
-        luma: luma.toString('base64'),
-      })),
+      samples: decodedPaints(decoded, startedAt),
     })
     Object.assign(side, {
       recording,

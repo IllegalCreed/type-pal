@@ -47,3 +47,21 @@ export function returnCaptureCadence({ frames, worlds, media }, scenes = RETURN_
   const findings = visits.filter(({ p90GapMs }) => p90GapMs > worldStepMs)
   return { status: findings.length ? 'rejected' : 'passed', visits, findings }
 }
+
+// Call after returnCaptureCadence has established native and submission order.
+// A gap is acceptable only if every intervening paint matches an endpoint.
+export function inspectCaptureHolds({ frames, media }) {
+  const holds = []
+  for (let index = 1; index < media.length; index++) {
+    const before = media[index - 1]
+    const current = media[index]
+    const gapMs = current.atMs - before.atMs
+    const missed = frames
+      .slice(before.native + 1, current.native)
+      .find(({ pixels }) => pixels !== before.pixels && pixels !== current.pixels)
+    assert(!missed, `capture lost native frame ${missed?.id} within a ${gapMs} ms interval`)
+    if (gapMs >= 150)
+      holds.push({ atMs: current.atMs, gapMs, from: before.native, to: current.native })
+  }
+  return holds
+}

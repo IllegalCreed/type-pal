@@ -6,7 +6,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { compareInnRecovery } from './inn-recovery-compare.mjs'
 import { RECOVERY_END, RECOVERY_SCENES, RECOVERY_WALK } from './inn-recovery-route.mjs'
 import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { bindStoryVideo } from './story-video-windows.mjs'
 import {
   checkWorldSpritePixels,
   publishWorldDialogueSplit,
@@ -86,37 +86,22 @@ for (const [index, side] of comparison.recordings.entries()) {
     },
     ...side.transitions,
   ]
-  const native = await decodeSceneHandoff(recording)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
-  const inVideo = windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(native, samples, window, startClock),
-  }))
-  assert(
-    inVideo.every(({ status }) => status === 'passed'),
-    JSON.stringify(inVideo),
-  )
-  sources.set(side.engine, {
+  const { nativeBindings, lastSeconds, checkPanel } = await bindStoryVideo(
+    recording,
+    presentation,
     windows,
-    encoded: native.map(({ seconds, luma }, captureFrame) => ({
-      atMs: startClock + seconds * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
-  })
+    startClock,
+  )
+  sources.set(side.engine, checkPanel)
   Object.assign(side, {
     recording,
     recordingSha256,
     anchor,
-    lastSeconds: native.at(-1).seconds,
+    lastSeconds,
     startClock,
     spans,
     cadence,
-    native: inVideo,
+    native: nativeBindings,
   })
   side.nativeActors = await checkActors(side, recording)
   assert(
@@ -125,13 +110,9 @@ for (const [index, side] of comparison.recordings.entries()) {
   )
 }
 await publishWorldDialogueSplit(comparison, output, receipt, async (side, video, trim, panel) => {
-  const { windows, encoded } = sources.get(side.engine)
-  const frames = await decodeSceneHandoff(video, panel)
+  const checkPanel = sources.get(side.engine)
   return [
-    ...windows.map((window) => ({
-      id: window.id,
-      ...bindSceneHandoffVideo(frames, encoded, window, side.startClock, trim),
-    })),
+    ...(await checkPanel(video, trim, panel)),
     ...(await checkActors(side, video, trim, panel)),
   ]
 })
