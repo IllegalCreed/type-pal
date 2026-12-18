@@ -27,6 +27,7 @@ import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import {
   assertDialogueCursors,
   compareRenderedDialogue,
+  renderedLabel,
   sourceDialogueGroups,
 } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
@@ -582,7 +583,9 @@ const normalizedInk = ([kind, value, ...geometry], locale) => [
     : kind === 'portrait'
       ? asset(value)
       : typeof value === 'string'
-        ? (locale[value] ?? value).replace(/[∶：:]/gu, '：').replace(/\s/gu, '')
+        ? renderedLabel(locale, value)
+            .replace(/[∶：:]/gu, '：')
+            .replace(/\s/gu, '')
         : value,
   ...geometry,
 ]
@@ -693,8 +696,7 @@ function inspectPages(rows, report, trace, source, callers, issue) {
       return []
     }
     const drawn = row.slots.find((s) => s.slot === slot && sameText(s.lines.join(''), text))
-    const renderedSpeaker =
-      (locale[drawn.speaker] ?? drawn.speaker)?.replace(/[∶：:]$/u, '') ?? null
+    const renderedSpeaker = renderedLabel(locale, drawn.speaker)?.replace(/[∶：:]$/u, '') ?? null
     if (
       renderedSpeaker !== group.speaker ||
       drawn.portraitLayout !== group.portraitLayout ||
@@ -1935,10 +1937,9 @@ function inspectEncounters(rows, report, raw, trace, source, issue) {
   const during = ({ atMs }) => atMs >= start?.atMs && atMs <= final?.atMs
   const paints = kind('paint').filter((row) => row.battle && during(row))
   const menus = kind('battle-ui').filter(during)
-  const dialogueDrawOrders =
-    game && report.profile === 'continuous'
-      ? gameBattleDialogueOrders(trace, menus, battleRows, start, final, issue)
-      : []
+  const dialogueDrawOrders = game
+    ? gameBattleDialogueOrders(trace, menus, battleRows, start, final, issue)
+    : []
   const selector = menus.find(
     (row) =>
       row.selecting !== false || (game ? !['hidden', 'wait'].includes(row.menu) : row.menu != null),

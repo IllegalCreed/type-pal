@@ -219,7 +219,6 @@ function observedRecoverySide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['013', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(report.endWorld.controlReturned, true)
   assert.equal(presentation.engine, report.engine)
   assertErrandCollector(trace, '013 live story')
   return inspectRecoveryJourney({

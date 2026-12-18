@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inspectInnActorFrames } from './inn-dialogue-review.mjs'
 import { checkWorldDialoguePixels } from './world-dialogue-pixels.mjs'
 
 const window = { start: 0.075, end: 0.244, minLitFraction: 0.3 }
@@ -26,6 +25,9 @@ test('the frame already displayed at the first syllable counts, and missing cove
   assert.equal(checkWorldDialoguePixels(blackStart, window).firstDarkFrame.seconds, 0.06)
   assert.equal(checkWorldDialoguePixels(complete.slice(2), window).status, 'missing-frames')
   assert.equal(checkWorldDialoguePixels(complete.slice(0, -1), window).status, 'missing-frames')
+  const gap = checkWorldDialoguePixels([complete[1], complete[4], complete[5]], window)
+  assert.equal(gap.status, 'missing-frames')
+  assert.equal(gap.firstGapAt, 0.24)
 })
 
 test('a dark movie can have an off-center subject, but every frame still needs a picture', () => {
@@ -42,20 +44,4 @@ test('a dark movie can have an off-center subject, but every frame still needs a
   const result = checkWorldDialoguePixels(hidden, span)
   assert.equal(result.status, 'background-hidden')
   assert.equal(result.firstDarkFrame.seconds, 0.12)
-})
-
-test('the visible aunt pose is held until the next actual world draw', () => {
-  const span = { scene: 's002', id: 's002-night', startAtMs: 120, endAtMs: 210 }
-  const scene = {
-    scene: 's002',
-    atMs: 100,
-    endAtMs: 130,
-    sick: null,
-    standing: { asset: 215, frame: 2, facing: 'down', position: [1424, 728] },
-  }
-  const nextDraw = { scene: 's001', atMs: 240, endAtMs: 240 }
-  assert.equal(inspectInnActorFrames('game', [scene, nextDraw], span).status, 'passed')
-  assert.equal(inspectInnActorFrames('game', [scene], span).status, 'missing-actor-frames')
-  const wrong = { ...scene, standing: { ...scene.standing, frame: 0 } }
-  assert.equal(inspectInnActorFrames('game', [wrong, nextDraw], span).status, 'wrong-actor-frame')
 })

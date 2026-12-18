@@ -54,7 +54,7 @@ export function recoveryDialogueGroups(commands) {
 function dialogueLayout(ink) {
   return (
     ink
-      // Cursor visibility depends on the actual wait and blink phase.
+      // Cursor ownership and position were already checked on every submission.
       .filter(([kind]) => kind !== 'cursor')
       .map(([kind, value, x, y, ...shape]) => [
         kind,

@@ -136,3 +136,18 @@ test('an extra scene cannot bypass review by returning to the expected route', (
     's001',
   ])
 })
+
+test('neither side of a decoded handoff may use a truncated pixel sample', () => {
+  const recording = example()
+  const proof = compareSceneHandoff(recording, contract)
+  const frames = recording.map(({ atMs, luma }) => ({
+    seconds: atMs / 1000,
+    luma: Buffer.from(luma, 'base64'),
+  }))
+  const index = 12
+  const short = frames[index].luma.subarray(0, -1)
+  const badCapture = recording.with(index, { ...recording[index], luma: short.toString('base64') })
+  const badDecode = frames.with(index, { ...frames[index], luma: short })
+  assert.throws(() => bindSceneHandoffVideo(frames, badCapture, proof, 0), /canvas sample size/)
+  assert.throws(() => bindSceneHandoffVideo(badDecode, recording, proof, 0), /decoded frame size/)
+})
