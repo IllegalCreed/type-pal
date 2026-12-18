@@ -4,6 +4,7 @@ import { continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { executeFixedRoute, fixedRoutePlan, recordFixedRouteLeg } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
+import { observeBattleWorld, waitForRouteOrEncounter } from './island-encounter.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 
 const teams = new Map([
@@ -28,48 +29,6 @@ const islandPlan = (engine) =>
     holds: [['ArrowUp', 88]],
     completion: { scene: 's017', position: [90, 54], mode: 'ready' },
   })
-// The route waiter validates every actual movement commit. A real battle can
-// interrupt it before the next commit, at which point the held key is released.
-async function waitForRouteOrEncounter() {
-  let timer
-  const encounter = new Promise((resolve) => {
-    const observe = () => {
-      const battle = window.__islandBattle?.read()
-      if (battle) resolve({ battle })
-      else timer = setTimeout(observe, 12)
-    }
-    observe()
-  })
-  try {
-    return await Promise.race([window.__routeWait(), encounter])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-function observeBattleWorld({ game, entityId }) {
-  if (game) {
-    const gs = window.__tpgs
-    const entity = gs.allEventObjects.find(({ id }) => `e${id}` === entityId)
-    return {
-      party: gs.partyMembers,
-      level: gs.Exp.rgPrimaryExp[0].wLevel,
-      exp: gs.Exp.rgPrimaryExp[0].wExp,
-      cash: gs.dwCash,
-      hidden: entity ? entity.sState < 0 && entity.sVanishTime > 0 : null,
-    }
-  }
-  const world = window.__rfWorld
-  const entity = window.__rfScene.entities.find(({ id }) => id === entityId)
-  return {
-    party: world.party.map(({ id }) => id),
-    level: world.party[0].level,
-    exp: world.party[0].exp,
-    cash: world.money,
-    hidden: entity ? !!entity.hidden : null,
-  }
-}
-
 /** Run the 007 player-facing route against an already initialized, controllable island entry. */
 export async function playIslandEntrance({ engine, page, report, until, health, mark = () => {} }) {
   assert(['game', 'reforge'].includes(engine), 'unknown island route engine')

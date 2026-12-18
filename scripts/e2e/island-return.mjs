@@ -10,6 +10,7 @@ import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
+import { waitForRouteOrEncounter } from './island-encounter.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import {
   ISLAND_RETURN_END,
@@ -19,11 +20,7 @@ import {
   ISLAND_RETURN_START,
 } from './island-return-route.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -35,6 +32,7 @@ import {
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
@@ -163,25 +161,6 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
     }
   }
 
-  async function waitForRouteOrEncounter(game) {
-    let timer
-    const battle = new Promise((resolve) => {
-      const sample = () => {
-        const active = game
-          ? window.__tpgs.mode === 'battle'
-          : window.__tpObserve.readRuntime().battleActive
-        if (active) resolve({ battle: true })
-        else timer = setTimeout(sample, 12)
-      }
-      sample()
-    })
-    try {
-      return await Promise.race([window.__routeWait(), battle])
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-
   function grassWorld(game) {
     const state = window.__enemyEscape.read()
     const entity = game
@@ -248,13 +227,14 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
           pages: [],
           encounters: [],
           checks: {},
+          secondaryDiagnostics: [],
         })
         let page = live?.page
         let phase = 'restore'
         let scene = ISLAND_RETURN_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
         const clock = () => page.evaluate(() => performance.now())
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
         const evidence = (afterOrder) =>
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
         const presentation = () =>
@@ -448,7 +428,7 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
                   report.actions.push(action)
                 },
                 body: async () => {
-                  result = await page.evaluate(waitForRouteOrEncounter, game)
+                  result = await page.evaluate(waitForRouteOrEncounter, engine)
                   assert(!result.error, result.error)
                 },
               })
@@ -673,30 +653,7 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace && !report.contextTraces)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '019-rejected-trace.json',
-                trace,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '019-rejected-presentation.json',
-                rendered,
-              )
-            const battle = await battleTrace().catch(() => null)
-            if (battle?.events.length && !report.escapeTrace)
-              report.escapeTrace = await writeEvidenceArtifact(
-                out,
-                '019-rejected-escape.json',
-                battle,
-              )
-          }
+          await collectFailure({ snapshot, presentation, battleTrace })
           throw error
         }
       },

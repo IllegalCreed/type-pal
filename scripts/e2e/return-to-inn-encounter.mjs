@@ -1,52 +1,8 @@
 import assert from 'node:assert/strict'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
+import { observeBattleWorld } from './island-encounter.mjs'
 
 const settledExp = { e206: 2, e207: 1, e208: 4, e209: 5 }
-
-export async function waitForRouteOrEncounter() {
-  let timer
-  const encounter = new Promise((resolve, reject) => {
-    const observe = () => {
-      try {
-        const battle = window.__islandBattle?.read()
-        if (battle) resolve({ battle })
-        else timer = setTimeout(observe, 12)
-      } catch (error) {
-        // A later timer runs outside the promise executor.
-        reject(error)
-      }
-    }
-    observe()
-  })
-  try {
-    return await Promise.race([window.__routeWait(), encounter])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-function observeBattleWorld({ game, entityId }) {
-  if (game) {
-    const gs = window.__tpgs
-    const entity = gs.allEventObjects.find(({ id }) => `e${id}` === entityId)
-    return {
-      party: gs.partyMembers,
-      level: gs.Exp.rgPrimaryExp[0].wLevel,
-      exp: gs.Exp.rgPrimaryExp[0].wExp,
-      cash: gs.dwCash,
-      hidden: entity ? entity.sState < 0 && entity.sVanishTime > 0 : null,
-    }
-  }
-  const world = window.__rfWorld
-  const entity = window.__rfScene.entities.find(({ id }) => id === entityId)
-  return {
-    party: world.party.map(({ id }) => id),
-    level: world.party[0].level,
-    exp: world.party[0].exp,
-    cash: world.money,
-    hidden: entity ? !!entity.hidden : null,
-  }
-}
 
 // Only the island gate can interrupt this route. A win request alone does not
 // prove the native settlement ran or that the defeated entity left the field.

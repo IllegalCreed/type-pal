@@ -8,7 +8,6 @@ import { committedRouteReceipt, installCommittedRoutePlayback } from './committe
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import {
   INN_DOOR_RETURN_END,
@@ -18,13 +17,10 @@ import {
   INN_DOOR_RETURN_START,
 } from './inn-door-return-route.mjs'
 import { pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
+import { waitForRouteOrEncounter } from './island-encounter.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -37,6 +33,7 @@ import {
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
@@ -165,25 +162,6 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
       : null
   }
 
-  async function waitForRouteOrEncounter(game) {
-    let timer
-    const encounter = new Promise((resolve) => {
-      const check = () => {
-        const active = game
-          ? window.__tpgs.mode === 'battle'
-          : window.__tpObserve.readRuntime().battleActive
-        if (active) resolve({ battle: true })
-        else timer = setTimeout(check, 12)
-      }
-      check()
-    })
-    try {
-      return await Promise.race([window.__routeWait(), encounter])
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-
   function encounterWorld(game) {
     const state = window.__enemyEscape.read()
     const npc = game
@@ -263,15 +241,8 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
         let scene = INN_DOOR_RETURN_START.scene
         let previousPage
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const {
-          read: archive,
-          diagnose,
-          diagnoseStatus,
-        } = guardedEvidenceReader({
-          page: () => page,
-          read: readLongEvidenceArchive,
-          diagnostics: report.secondaryDiagnostics,
-        })
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
+        const presentation = () => page.evaluate(() => window.__palacePresentation.read())
         const evidence = (afterOrder) =>
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
         const clock = () => page.evaluate(() => performance.now())
@@ -488,7 +459,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
                   report.route.inputs.push(record)
                 },
                 body: async () => {
-                  outcome = await page.evaluate(waitForRouteOrEncounter, game)
+                  outcome = await page.evaluate(waitForRouteOrEncounter, engine)
                   assert(!outcome.error, outcome.error)
                 },
               })
@@ -531,7 +502,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
 
         const savePresentation = async (name) => {
           await page.evaluate(() => window.__palacePresentation.seal())
-          const rendered = await page.evaluate(() => window.__palacePresentation.read())
+          const rendered = await presentation()
           assert.equal(rendered.overflow, false)
           assert.deepEqual(rendered.errors, [])
           return writeEvidenceArtifact(out, name, rendered)
@@ -658,37 +629,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          await diagnoseStatus(async () => {
-            report.rejectedWorld = await snapshot()
-          })
-          if (!report.escapeTrace)
-            await diagnoseStatus(async () => {
-              const battle = await battleTrace()
-              if (battle.events.length)
-                report.escapeTrace = await writeEvidenceArtifact(
-                  out,
-                  '021-rejected-escape.json',
-                  battle,
-                )
-            })
-          if (!report.contextTraces)
-            await diagnose(async () => {
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '021-rejected-trace.json',
-                await archive(),
-              )
-            })
-          if (!report.presentation)
-            await diagnoseStatus(async () => {
-              const rendered = await page.evaluate(() => window.__palacePresentation.read())
-              if (rendered.frames.length)
-                report.rejectedPresentation = await writeEvidenceArtifact(
-                  out,
-                  '021-rejected-presentation.json',
-                  rendered,
-                )
-            })
+          await collectFailure({ snapshot, presentation, battleTrace })
           throw error
         }
       },

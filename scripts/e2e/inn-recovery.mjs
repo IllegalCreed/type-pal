@@ -20,17 +20,14 @@ import {
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
@@ -162,13 +159,14 @@ export async function runInnRecovery(args = process.argv.slice(2), live) {
           predecessor,
           route: { status: 'running', inputs: [], legs: [] },
           checks: {},
+          secondaryDiagnostics: [],
           pages: [],
         })
         let page = live?.page,
           phase = 'bootstrap'
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
         const evidence = () => page.evaluate(() => window.__readErrandRouteEvidence())
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
         const press = (key, reason, currentScene = scene) =>
@@ -466,23 +464,7 @@ export async function runInnRecovery(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const trace = await archive().catch(() => null)
-            if (trace)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '013-rejected-trace.json',
-                trace,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '013-rejected-presentation.json',
-                rendered,
-              )
-          }
+          await collectFailure({ snapshot, presentation })
           throw error
         }
       },
