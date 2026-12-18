@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const runtimeId = 'virtual:island-reforge-battle'
 const resolvedRuntimeId = `\0${runtimeId}`
@@ -227,11 +228,11 @@ function instrumentSettlement(code) {
 }
 
 const sources = new Map([
-  ['main.ts', instrumentHostile],
-  ['battle/battle-host.ts', instrumentHost],
-  ['battle/battle-core.ts', instrumentCore],
-  ['battle/battle-session.ts', instrumentSession],
-  ['battle/battle-settlement-presentation.ts', instrumentSettlement],
+  ['packages/reforge/src/main.ts', instrumentHostile],
+  ['packages/reforge/src/battle/battle-host.ts', instrumentHost],
+  ['packages/reforge/src/battle/battle-core.ts', instrumentCore],
+  ['packages/reforge/src/battle/battle-session.ts', instrumentSession],
+  ['packages/reforge/src/battle/battle-settlement-presentation.ts', instrumentSettlement],
 ])
 
 export function islandReforgeBattlePlugin(admission = islandReforgeAdmission) {
@@ -248,11 +249,8 @@ export function islandReforgeBattlePlugin(admission = islandReforgeAdmission) {
         (${createBattleProtocol.toString()})(${JSON.stringify(admission)});`
     },
     transform(code, id) {
-      for (const [file, instrument] of sources) {
-        if (id.endsWith(`/packages/reforge/src/${file}`))
-          return { code: instrument(code), map: null }
-      }
-      return null
+      const instrument = sources.get(storyTraceSource(id))
+      return instrument ? { code: instrument(code), map: null } : null
     },
   }
 }

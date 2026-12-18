@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { actorRenderPasses } from './native-actor-passes.mjs'
 export const directions = ['down', 'left', 'up', 'right']
 export const escort = 'party-member-1'
 export const leader = (row) => row.cast.find((a) => a.id === 'party')
 export const member = (id) => id === 'party' || id === escort
 export const pixel = (p, game) =>
   game ? p : [16 * (p[0] - p[1]), 8 * (p[0] + p[1]) - 16 * (p[2] ?? 0)]
+// Keep the first row even when its selected pose is absent. The interval
+// before an actor enters is evidence, and its timestamp must survive.
+export const changeRows = (rows, get) => {
+  let last
+  return rows.filter((row, i) => {
+    const v = get(row)
+    if (i && equal(v, last)) return false
+    last = v
+    return true
+  })
+}
+
 export const compact = (rows, select) => {
   const sequence = []
   for (const row of rows) {
@@ -13,6 +26,24 @@ export const compact = (rows, select) => {
     if (!equal(next, sequence.at(-1))) sequence.push(next)
   }
   return sequence
+}
+
+// Keep the inclusive fade and blackout bounds. Which text may remain on
+// the outgoing picture and how long it stays depend on the scene script.
+export function blackoutWindows(rows) {
+  const windows = []
+  for (let i = 0; i < rows.length; i++) {
+    if (!rows[i].black) continue
+    const firstBlack = i
+    let from = i
+    while (rows[from - 1]?.fading) from--
+    while (rows[i + 1]?.black) i++
+    let to = i
+    while (rows[to + 1]?.fading) to++
+    assert(from > 0 && to + 1 < rows.length, 'incomplete fade')
+    windows.push({ from, firstBlack, end: i, to })
+  }
+  return windows
 }
 
 // Each visit owns both the departing picture and the first visible picture.
@@ -50,19 +81,13 @@ export function windows(rows, expected) {
 export function renderPasses(story) {
   const passes = story.worldRenders.map((r) => ({ ...r, actors: new Map() }))
   const byId = new Map(passes.map((p) => [p.renderId, p]))
-  for (const e of story.events) {
-    if (e.kind !== 'actor-render') continue
-    for (let i = e.renderId; i <= e.throughRenderId; i++) {
-      const pass = byId.get(i)
-      assert(
-        pass &&
-          pass.scene === e.scene &&
-          pass.sceneVisit === e.sceneVisit &&
-          !pass.actors.has(e.id),
-        `ambiguous actor span ${i} ${e.id}`,
-      )
-      pass.actors.set(e.id, e.state)
-    }
+  for (const [i, e] of actorRenderPasses(story)) {
+    const pass = byId.get(i)
+    assert(
+      pass && pass.scene === e.scene && pass.sceneVisit === e.sceneVisit && !pass.actors.has(e.id),
+      `ambiguous actor span ${i} ${e.id}`,
+    )
+    pass.actors.set(e.id, e.state)
   }
   let index = 0
   return (row) => {

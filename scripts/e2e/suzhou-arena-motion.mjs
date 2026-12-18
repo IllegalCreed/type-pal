@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { cycle, settle } from './suzhou-party-clock.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -10,7 +11,6 @@ import {
 } from './suzhou-world-draws.mjs'
 
 const follower = (r) => r.cast.find((a) => a.id === escort)
-const cycle = [0, 1, 0, 2]
 const initial = [
   [[640, 464], null, 'down'],
   [[1136, 632], [1152, 624], 'down'],
@@ -229,10 +229,10 @@ function ledger(frames, stage, story, game, phase) {
         game || (stage === 0 && !previous)
           ? { resume: release.tick, interact: beforeTalk?.tick }
           : reforgeHandoff(story, release, previous, beforeTalk)
-      if (!game && beforeTalk) phase = (phase & 2) ^ 2
+      if (!game && beforeTalk) phase = settle(phase)
       for (const t of beats)
         if (t < m.tick && (t > resume || (beforeTalk && t > previous.tick && t <= interact)))
-          phase = (phase & 2) ^ 2
+          phase = settle(phase)
     }
     phase = (phase + 1) % 4
     plans.push({ point: b, foot: cycle[phase], facing: m.state.facing })

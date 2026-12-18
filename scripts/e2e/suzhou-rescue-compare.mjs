@@ -9,8 +9,8 @@ import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
 import { verifyRescueBattle } from './suzhou-rescue-battle.mjs'
 import { inspectRescueDialogue, rescueDialogueGroups } from './suzhou-rescue-dialogue.mjs'
 import { inspectRescueCast } from './suzhou-rescue-draws.mjs'
-import { CITY, CITY_STEP, readRescueStart } from './suzhou-rescue-route.mjs'
-import { sword, swordReadback, verifyRescueWalk } from './suzhou-rescue-walk.mjs'
+import { CITY, CITY_STEP, readRescueStart, sword, swordReadback } from './suzhou-rescue-route.mjs'
+import { verifyRescueWalk } from './suzhou-rescue-walk.mjs'
 
 const fragment = '026'
 const read = async (name) => JSON.parse(await readFile(resolve(repoRoot, name)))

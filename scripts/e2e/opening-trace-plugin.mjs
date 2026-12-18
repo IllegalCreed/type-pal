@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { commitTracePlugin } from './commit-trace-plugin.mjs'
 import { CAUSAL_TARGETS, instrumentOpeningCausalTrace } from './opening-causal-instrumentation.mjs'
 import {
   instrumentReforgeRenderEvidence,
@@ -404,23 +404,5 @@ export function instrumentOpeningTrace(code, file) {
 }
 
 export function openingTracePlugin() {
-  return {
-    name: 'isolated-opening-commit-trace',
-    enforce: 'pre',
-    apply: 'serve',
-    transform(code, id) {
-      const file = TRACE_TARGETS.find((target) => id.endsWith(`/${target}`))
-      if (!file) return null
-      const result = instrumentOpeningTrace(code, file)
-      console.log(
-        '[opening-trace]',
-        JSON.stringify({
-          file,
-          sha256: createHash('sha256').update(code).digest('hex'),
-          anchors: result.anchors,
-        }),
-      )
-      return { code: result.code, map: null }
-    },
-  }
+  return commitTracePlugin('opening', TRACE_TARGETS, instrumentOpeningTrace)
 }

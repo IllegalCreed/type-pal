@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { streetCommands, streetTurns } from './suzhou-jinyuan-street.mjs'
+import { streetCommands, streetTurns } from './suzhou-street-gestures.mjs'
 import { activeWorldTicks, directions, pixel } from './suzhou-world-draws.mjs'
 
 const cycle = [0, 1, 0, 2]

@@ -2,27 +2,17 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from './continuous-route.mjs'
 import { verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
-import { AFTER_RESCUE, CITY, CITY_STEP, RESCUE_ROUTE } from './suzhou-rescue-route.mjs'
+import {
+  AFTER_RESCUE,
+  CITY,
+  CITY_STEP,
+  RESCUE_ROUTE,
+  sword,
+  swordReadback,
+  swordStep,
+} from './suzhou-rescue-route.mjs'
 
-// This parallel branch stops immediately after waking, before the city trigger.
-export const sword = { ...AFTER_RESCUE, position: [92, 36], facing: 'right' }
-const swordRoute = [
-  ...RESCUE_ROUTE.slice(0, -1),
-  {
-    id: 'approach-sword',
-    scene: sword.scene,
-    start: AFTER_RESCUE.position,
-    holds: [['ArrowRight', 1]],
-    completion: { scene: sword.scene, position: sword.position, mode: 'ready' },
-  },
-]
-export const swordReadback = {
-  id: 'sword-readback',
-  scene: sword.scene,
-  start: sword.position,
-  holds: [['ArrowLeft', 1]],
-  completion: { ...AFTER_RESCUE, mode: 'ready' },
-}
+const swordRoute = [...RESCUE_ROUTE.slice(0, -1), swordStep]
 
 const party = (event) => event.kind === 'actor' && event.id === 'party'
 // A dialogue may open one tick after the landing commit. Use its actual first page,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { installRenderedDialogueObservation } from './rendered-dialogue-observation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const probe = 'globalThis.__palacePresentation'
 
@@ -23,8 +24,9 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
+      const file = storyTraceSource(id)
       let code = source
-      if (id.endsWith('/packages/game/src/present/present.ts')) {
+      if (file === 'packages/game/src/present/present.ts') {
         code = after(
           code,
           '__worldDrawOrder++; }',
@@ -58,7 +60,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           'function drawDialogOverlay(fb: Framebuffer, gs: GameState, ctx: PresentContext): void {',
           `  ${probe}?.indexedBackdrop(fb, gs.palette?.colors)`,
         )
-      } else if (id.endsWith('/packages/game/src/present/dialog-draw.ts')) {
+      } else if (file === 'packages/game/src/present/dialog-draw.ts') {
         code = after(
           code,
           '        blitSprite(fb, portrait, pos.x, pos.y)',
@@ -79,7 +81,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           '      cursorX += advance\n    }\n    ci++\n  }',
           `  ${probe}?.ink('text', text, textX, textY)`,
         )
-      } else if (id.endsWith('/packages/game/src/present/draw-tilemap.ts')) {
+      } else if (file === 'packages/game/src/present/draw-tilemap.ts') {
         code = replace(
           code,
           'draw: (fb) => blitTile(fb, capturedImg, capturedX, capturedY),',
@@ -88,7 +90,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
             ${probe}?.cover(tileId, [capturedX, capturedY, capturedImg.width, capturedImg.height], baseY, null)
           },`,
         )
-      } else if (id.endsWith('/packages/game/src/shell/bootstrap.ts')) {
+      } else if (file === 'packages/game/src/shell/bootstrap.ts') {
         code = after(
           code,
           'presentCtx.tilemap = sceneAssets.tilemap',
@@ -111,7 +113,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
             battle: gs.mode === "battle", music: gs.wNumMusic,
           })`,
         )
-      } else if (id.endsWith('/packages/reforge/src/main.ts')) {
+      } else if (file === 'packages/reforge/src/main.ts') {
         if (auditAmbience)
           code = replace(
             code,
@@ -165,7 +167,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
             battle: true, music: world.audio?.currentMusic ?? null
           })`,
         )
-      } else if (id.endsWith('/packages/reforge/src/dialog/dialog-box.ts')) {
+      } else if (file === 'packages/reforge/src/dialog/dialog-box.ts') {
         code = after(
           code,
           '      this.ctx.drawImage(portraitImg, px, py)',
@@ -191,7 +193,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           '    this.ctx.drawImage(icon, cursorX, cursorY)',
           `    ${probe}?.ink('cursor', frameIdx, cursorX, cursorY)`,
         )
-      } else if (id.endsWith('/packages/reforge/src/world-scene-presentation.ts')) {
+      } else if (file === 'packages/reforge/src/world-scene-presentation.ts') {
         code = replace(
           code,
           `      sprites.push(
@@ -230,7 +232,7 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
         ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, false),
       )`,
         )
-      } else if (id.endsWith('/packages/reforge/src/render.ts')) {
+      } else if (file === 'packages/reforge/src/render.ts') {
         code = after(
           code,
           '            if (!retainedOnly) drawTile(image, x, y, tileAlpha(tile))',
@@ -258,12 +260,15 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   const allowed = new Set(scenes)
   const width = 64
   const height = 40
-  const samples = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
-  samples.imageSmoothingEnabled = false
-  const tintProbe = auditAmbience
-    ? new OffscreenCanvas(8, 5).getContext('2d', { willReadFrequently: true })
-    : null
-  if (tintProbe) tintProbe.imageSmoothingEnabled = false
+  function sampleContext(w, h) {
+    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })
+    ctx.imageSmoothingEnabled = false
+    // Each read covers the entire surface. Transparent pixels must replace the previous sample.
+    ctx.globalCompositeOperation = 'copy'
+    return ctx
+  }
+  const samples = sampleContext(width, height)
+  const tintProbe = auditAmbience ? sampleContext(8, 5) : null
   const maps = new WeakMap()
   const frames = []
   const media = []

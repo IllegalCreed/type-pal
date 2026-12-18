@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { commitTracePlugin } from './commit-trace-plugin.mjs'
 import { instrumentKitchenTrace, KITCHEN_TRACE_TARGETS } from './kitchen-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
 
@@ -297,23 +297,5 @@ export function instrumentMealTrace(source, file) {
 }
 
 export function mealTracePlugin() {
-  return {
-    name: 'isolated-meal-commit-trace',
-    enforce: 'pre',
-    apply: 'serve',
-    transform(code, id) {
-      const file = MEAL_TRACE_TARGETS.find((file) => id.endsWith(`/${file}`))
-      if (!file) return null
-      const result = instrumentMealTrace(code, file)
-      console.log(
-        '[meal-trace]',
-        JSON.stringify({
-          file,
-          sha256: createHash('sha256').update(code).digest('hex'),
-          anchors: result.anchors,
-        }),
-      )
-      return { code: result.code, map: null }
-    },
-  }
+  return commitTracePlugin('meal', MEAL_TRACE_TARGETS, instrumentMealTrace)
 }

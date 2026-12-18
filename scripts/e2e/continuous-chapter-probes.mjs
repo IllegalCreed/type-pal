@@ -118,12 +118,7 @@ export function withContinuousChapterProbes(probe) {
     transform(source, id) {
       const path = storyTraceSource(id)
       if (!path) return null
-      // The wrapped main.ts observer and the persistence taps must see the same host.
-      const result = wireContinuousChapterProbes(
-        source,
-        path,
-        probe.transform(source, id.split('?', 1)[0]),
-      )
+      const result = wireContinuousChapterProbes(source, path, probe.transform(source, id))
       if (path === reforgeMain && result)
         return { ...result, code: wireReadDiagnosticHandoff(result.code) }
       return result

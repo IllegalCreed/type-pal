@@ -36,7 +36,8 @@ function caption(group, segment, page, key, engine, issue) {
     id = ids[0]
   const text = textOf(group)
   const center = group.slot === 'center'
-  // Both cries are centred narration scrolls, with an eight-pixel inset.
+  // The cries use the narration strip, centered on x=168. The spell and
+  // fainting message occupy the separate fixed center box.
   const ink = center
     ? [['text', text, 80, 40]]
     : [['text', text, 168 - Array.from(text).length * 8, 50]]

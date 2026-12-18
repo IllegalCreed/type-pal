@@ -11,6 +11,9 @@ import {
   RESCUE_SCENES,
   readRescueStart,
   rescuePlan,
+  sword,
+  swordReadback,
+  swordStep,
 } from './suzhou-rescue-route.mjs'
 import { observeSuzhouBattle, runSuzhouStory } from './suzhou-story.mjs'
 
@@ -23,14 +26,6 @@ export function rescueObservation(engine) {
     ['e404', 'e403', 'e396', 'e394'],
   )
 }
-const sword = { ...AFTER_RESCUE, position: [92, 36], facing: 'right' }
-const swordStep = {
-  id: 'approach-sword',
-  scene: sword.scene,
-  start: AFTER_RESCUE.position,
-  holds: [['ArrowRight', 1]],
-  completion: { scene: sword.scene, position: sword.position, mode: 'ready' },
-}
 
 export async function runSuzhouRescue(args = process.argv.slice(2), live, beforeGate = false) {
   return runSuzhouStory({
@@ -40,15 +35,7 @@ export async function runSuzhouRescue(args = process.argv.slice(2), live, before
     name: 'suzhou-rescue',
     start: encounterEnd,
     end: () => (beforeGate ? sword : CITY),
-    fresh: beforeGate
-      ? {
-          id: 'sword-readback',
-          scene: sword.scene,
-          start: sword.position,
-          holds: [['ArrowLeft', 1]],
-          completion: { ...AFTER_RESCUE, mode: 'ready' },
-        }
-      : CITY_STEP,
+    fresh: beforeGate ? swordReadback : CITY_STEP,
     freshFacing: beforeGate ? 'left' : 'up',
     startEvent: 'bound-yueru-control',
     endEvent: beforeGate ? 'sword-control' : 'suzhou-gate-control',

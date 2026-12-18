@@ -10,8 +10,15 @@ import {
   INN_DEPARTURE_START,
 } from './inn-departure-route.mjs'
 import { checkBlackoutNarrationColor } from './palace-overnight-color.mjs'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
+import {
+  bindWindows,
+  journeyWindows,
+  nearestPaint,
+  paintWitness,
+  submittedPaints,
+} from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const args = process.argv.slice(2).map((path) => resolve(path))
@@ -33,43 +40,22 @@ const originalChecks = new Map()
 const minimumInk = [8, 8, 4, 4]
 
 function bindVideo(video, native, windows, witnesses, startedAt, trim = 0) {
-  const samples = native.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: native.pixels[pixels],
-  }))
-  const result = windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(video, samples, window, startedAt, trim),
-  }))
-  for (const { id, frame } of witnesses) {
-    const row = native.frames[frame]
-    const seconds = (row.atMs - startedAt) / 1000 - trim
-    const expected = Buffer.from(native.pixels[row.pixels], 'base64')
-    const local = video.filter((sample) => Math.abs(seconds - sample.seconds) <= 0.085)
-    const error = local.reduce(
-      (best, { luma }) =>
-        Math.min(
-          best,
-          expected.reduce((sum, value, i) => sum + Math.abs(value - luma[i]), 0) / expected.length,
-        ),
-      Infinity,
-    )
-    result.push({ id, seconds, error, status: error <= 8 ? 'passed' : 'missing-native-witness' })
+  const result = bindWindows(windows, video, submittedPaints(native), startedAt, trim)
+  const paints = witnesses.map((witness) => paintWitness(native, witness))
+  for (const paint of paints) {
+    const seconds = (paint.atMs - startedAt) / 1000 - trim
+    const { error } = nearestPaint(video, paint, seconds)
+    result.push({ id: paint.id, seconds, error, status: 'passed' })
   }
-  const terminal = native.frames[witnesses.at(-1).frame]
-  const target = Buffer.from(native.pixels[terminal.pixels], 'base64')
+  // The door remains open under player control. Test every held frame,
+  // not just the last sample, so a cut away and back cannot pass.
+  const terminal = paints.at(-1)
   const after = (terminal.atMs - startedAt) / 1000 - trim
   const held = video.filter(({ seconds }) => seconds >= after + 0.017)
   const endsOnTerminal =
     held.length > 0 &&
     held.at(-1).seconds >= after + 0.1 &&
-    held.every(
-      ({ luma }) =>
-        target.reduce((sum, channel, index) => sum + Math.abs(channel - luma[index]), 0) /
-          target.length <=
-        8,
-    )
+    held.every(({ luma }) => lumaDistance(terminal.luma, luma) <= 8)
   result.push({
     id: 'terminal-hold',
     frames: held.length,
@@ -96,25 +82,16 @@ for (const [index, side] of comparison.recordings.entries()) {
   }
   const { value: native, binding } = await readEvidenceArtifact(directory, report.presentation)
   assert.equal(binding.status, 'verified')
-  for (const [index, sample] of native.media.entries()) {
-    if (index === 0) continue
-    const previous = native.media[index - 1]
-    assert.equal(sample.captureFrame, previous.captureFrame + 1)
-    assert(sample.native >= previous.native)
-    const skipped = native.frames
-      .slice(previous.native + 1, sample.native)
-      .find(({ pixels }) => pixels !== previous.pixels && pixels !== sample.pixels)
-    assert(!skipped, `native composite ${skipped?.id} was lost in capture`)
-  }
   const cadence = returnCaptureCadence(native, INN_DEPARTURE_SCENES)
   assert.equal(cadence.status, 'passed', JSON.stringify(cadence.findings))
+  inspectCaptureHolds(native)
   const recording = resolve(directory, basename(report.media.video.path))
   const recordingSha256 = report.media.video.sha256
   assert.equal(sha256(await readFile(recording)), recordingSha256)
   const decoded = await decodeSceneHandoff(recording)
   const startedAt = report.media.browser.startedAt
   const seconds = (atMs) => (atMs - startedAt) / 1000
-  const { startAtMs, endAtMs } = side.storyBounds
+  const { startAtMs } = side.storyBounds
   if (seconds(startAtMs) < 0) {
     const first = native.media[0]
     const standing = native.frames[report.markers.start.frameId]
@@ -128,14 +105,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     ...side.pages,
     { id: 'post-entrust-control', frame: side.end.frame },
   ]
-  const windows = []
-  for (let atMs = startAtMs + 80; atMs < endAtMs - 65; atMs += 8000) {
-    windows.push({
-      id: `original-speed-part-${windows.length + 1}`,
-      source: { atMs },
-      firstTargetDialogue: { atMs: Math.min(endAtMs - 65, atMs + 8000) },
-    })
-  }
+  const windows = journeyWindows(side.storyBounds, 'original-speed-part')
   const spans = side.pages
     .filter(({ blackFrames }) => !blackFrames)
     .map(({ id, atMs }) => ({

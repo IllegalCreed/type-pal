@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { storyTraceSource } from '../story-trace-source.mjs'
 
 export function sideStoryUiDraws() {
   return {
@@ -6,22 +7,23 @@ export function sideStoryUiDraws() {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
+      const file = storyTraceSource(id)
       let anchors
-      if (id.endsWith('/packages/game/src/present/present.ts')) {
+      if (file === 'packages/game/src/present/present.ts') {
         anchors = [
           [
             '    drawConfirmBox(fb, gs.eventCursor.confirmYes ?? false, ctx.uiSpriteFrames, ctx.glyphs)',
             'globalThis.__sideStoryUi?.choice(gs.eventCursor.ip, gs.eventCursor.confirmYes ?? false)',
           ],
         ]
-      } else if (id.endsWith('/packages/game/src/present/menu/draw-menu.ts')) {
+      } else if (file === 'packages/game/src/present/menu/draw-menu.ts') {
         anchors = [
           [
             '      const sell = entry.state as SellMenuState',
             "globalThis.__sideStoryUi?.shop('sell',sell.grid.inventory.map(({ itemId }) => String(itemId)),sell.grid.cursor,sell.phase,sell.confirmYes)",
           ],
         ]
-      } else if (id.endsWith('/packages/game/src/present/menu/draw-shop.ts')) {
+      } else if (file === 'packages/game/src/present/menu/draw-shop.ts') {
         anchors = [
           [
             "      { x: SELL_PRICE_BOX.x + 48, y: SELL_PRICE_BOX.y + 15 },\n      'yellow',\n      'right',\n      uiSpriteFrames,\n    )",
@@ -36,7 +38,7 @@ export function sideStoryUiDraws() {
             'globalThis.__sideStoryUi?.price(String(it.id), price)',
           ],
         ]
-      } else if (id.endsWith('/packages/reforge/src/menu/shop-box.ts')) {
+      } else if (file === 'packages/reforge/src/menu/shop-box.ts') {
         anchors = [
           [
             '      drawNumber(ctx, sel.sellPrice, SELL_PRICE_BOX.x + 48 + 30, SELL_PRICE_BOX.y + 15, assets.nums)',
@@ -47,7 +49,7 @@ export function sideStoryUiDraws() {
             'globalThis.__sideStoryUi?.price(id, it.buyPrice)',
           ],
         ]
-      } else if (id.endsWith('/packages/reforge/src/main.ts')) {
+      } else if (file === 'packages/reforge/src/main.ts') {
         anchors = [
           [
             '  let stepFrame = 0 // 0..3 走帧相位(步进节拍 = advanceMoves 的全局世界拍)',

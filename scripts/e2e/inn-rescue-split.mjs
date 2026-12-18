@@ -6,67 +6,29 @@ import { continuousGrid } from './continuous-route.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { compareInnRescue } from './inn-rescue-compare.mjs'
 import { INN_RESCUE_SCENES, INN_RESCUE_START } from './inn-rescue-route.mjs'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
+import {
+  bindWindows,
+  decodedPaints,
+  nearestPaint,
+  submittedPaints,
+} from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
-function bindWindows(frames, samples, windows, startClock, trim = 0) {
-  return windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(frames, samples, window, startClock, trim),
-  }))
-}
-
-function verifyCaptureSubmissions(presentation, cadence) {
-  const { frames, media } = presentation
-  const longerHolds = []
-  for (const [index, current] of media.entries()) {
-    if (!index) continue
-    const previous = media[index - 1]
-    const gapMs = current.atMs - previous.atMs
-    assert(
-      current.captureFrame === previous.captureFrame + 1 && current.native >= previous.native,
-      `capture submissions out of order at frame ${current.captureFrame}`,
-    )
-    const skipped = frames
-      .slice(previous.native + 1, current.native)
-      .find(({ pixels }) => pixels !== previous.pixels && pixels !== current.pixels)
-    assert(!skipped, `capture lost native frame ${skipped?.id} inside a ${gapMs} ms gap`)
-    if (gapMs >= 150)
-      longerHolds.push({ atMs: current.atMs, gapMs, from: previous.native, to: current.native })
-  }
-  return { ...cadence, longerHolds }
-}
-
-function lumaError(expected, actual) {
-  let difference = 0
-  for (const [index, pixel] of expected.entries()) difference += Math.abs(pixel - actual[index])
-  return difference / expected.length
-}
-
-function criticalFrames(decoded, samples, side, startClock, trim = 0) {
+function criticalFrames(decoded, samples, startClock, trim = 0) {
   return samples.map(({ id, atMs, luma }) => {
     const seconds = (atMs - startClock) / 1000 - trim
     const raw = Buffer.from(luma, 'base64')
     assert.equal(raw.length, 2560)
-    let best = Infinity
-    let bestSeconds
-    for (const frame of decoded) {
-      if (Math.abs(frame.seconds - seconds) > 0.085) continue
-      const error = lumaError(raw, frame.luma)
-      if (error < best) {
-        best = error
-        bestSeconds = frame.seconds
-      }
-    }
-    assert(best <= 8, `${side.engine}: ${id} missing at ${seconds.toFixed(3)}s (error ${best})`)
-    return { id, seconds, decodedSeconds: bestSeconds, error: best, status: 'passed' }
+    const best = nearestPaint(decoded, { id, luma: raw }, seconds)
+    return { id, seconds, decodedSeconds: best.seconds, error: best.error, status: 'passed' }
   })
 }
 
 function encodedLastFrame(decoded, terminal, engine) {
   const last = decoded.at(-1)
-  const error = lumaError(Buffer.from(terminal.luma, 'base64'), last.luma)
+  const error = lumaDistance(Buffer.from(terminal.luma, 'base64'), last.luma)
   assert(error <= 8, `${engine}: the clip ends before actual free control (error ${error})`)
   return { id: 'last-frame-at-control', decodedSeconds: last.seconds, error, status: 'passed' }
 }
@@ -131,11 +93,7 @@ for (const [index, side] of comparison.recordings.entries()) {
       firstTargetDialogue: { atMs: Math.min(endAtMs, window.firstTargetDialogue.atMs + 360) },
     })),
   ]
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const critical = [
     ...side.handoffs.map(({ id, firstVisible }) => [id, firstVisible.frame]),
     ...side.pages.map(({ ids, frame }) => [ids[0], frame]),
@@ -159,8 +117,8 @@ for (const [index, side] of comparison.recordings.entries()) {
     return { id, atMs: row.atMs, luma: presentation.pixels[row.pixels] }
   })
   const nativeBindings = [
-    ...bindWindows(native, samples, windows, startClock),
-    ...criticalFrames(native, critical, side, startClock),
+    ...bindWindows(windows, native, samples, startClock),
+    ...criticalFrames(native, critical, startClock),
     encodedLastFrame(native, critical.at(-1), side.engine),
   ]
   assert(
@@ -170,11 +128,7 @@ for (const [index, side] of comparison.recordings.entries()) {
   checked.set(side.engine, {
     windows,
     critical,
-    encoded: native.map(({ seconds: at, luma }, captureFrame) => ({
-      atMs: startClock + at * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    encoded: decodedPaints(native, startClock),
   })
   Object.assign(side, {
     recording,
@@ -183,7 +137,7 @@ for (const [index, side] of comparison.recordings.entries()) {
     anchor,
     lastSeconds: native.at(-1).seconds,
     nativeBindings,
-    cadence: verifyCaptureSubmissions(presentation, cadence),
+    cadence: { ...cadence, longerHolds: inspectCaptureHolds(presentation) },
     spans: side.pages.map(({ ids, atMs }) => ({
       id: ids[0],
       start: seconds(atMs) + 0.04,
@@ -201,8 +155,8 @@ await publishWorldDialogueSplit(
     const { windows, encoded, critical } = checked.get(side.engine)
     const decoded = await decodeSceneHandoff(video, panel)
     return [
-      ...bindWindows(decoded, encoded, windows, side.startClock, trim),
-      ...criticalFrames(decoded, critical, side, side.startClock, trim),
+      ...bindWindows(windows, decoded, encoded, side.startClock, trim),
+      ...criticalFrames(decoded, critical, side.startClock, trim),
       encodedLastFrame(decoded, critical.at(-1), side.engine),
     ]
   },

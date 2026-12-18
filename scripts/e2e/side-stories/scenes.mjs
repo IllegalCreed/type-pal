@@ -1,3 +1,5 @@
+// The shared Vite probe can see adjacent rooms (including the s025 door to s028).
+// Each journey still narrows its browser observers to the selected route’s scenes.
 export const SIDE_STORY_SCENES = [
   's001',
   's002',

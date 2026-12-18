@@ -1,20 +1,4 @@
 import base from '../../../packages/game/vite.config'
-import { islandEntranceTracePlugin } from '../island-entrance-trace.mjs'
-import { withPalacePresentation } from '../palace-overnight-presentation.mjs'
-import { sideStoryUiDraws } from './choices.mjs'
-import { observeFenceMovement } from './fence-collision.mjs'
-import { SIDE_STORY_SCENES } from './scenes.mjs'
+import { sideStoryConfig } from './trace-config.mjs'
 
-export default withPalacePresentation(
-  {
-    ...base,
-    cacheDir: 'node_modules/.vite-side-stories',
-    plugins: [
-      ...base.plugins,
-      islandEntranceTracePlugin(SIDE_STORY_SCENES),
-      sideStoryUiDraws(),
-      observeFenceMovement('game'),
-    ],
-  },
-  { auditAmbience: true, auditParty: true },
-)
+export default sideStoryConfig(base, 'game')

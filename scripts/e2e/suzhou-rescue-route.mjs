@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { sha256 } from './browser-journey.mjs'
+import { readSuzhouCheckpoint } from './suzhou-checkpoint.mjs'
 import { encounterEnd } from './suzhou-encounter-route.mjs'
 
 const receipts = {
@@ -32,14 +33,11 @@ export async function readRescueStart(engine, from) {
       assert.equal(prior.hashes[path], sha256(await readFile(resolve(path))))
     }
   }
-  const original = await readFile(resolve(dirname(report), prior.checkpoint.path))
-  assert.equal(original.length, prior.checkpoint.byteLength)
-  assert.equal(sha256(original), prior.checkpoint.sha256)
-  return {
-    original,
-    predecessor: { report, reportSha256, sha256: prior.checkpoint.sha256, rebuilt },
-  }
+  const predecessor = { report, reportSha256, sha256: prior.checkpoint.sha256, rebuilt }
+  const original = await readSuzhouCheckpoint(predecessor, engine, '025')
+  return { predecessor, original }
 }
+
 export const RESCUE_SCENES = ['s021', 's022']
 export const CITY = { scene: 's022', position: [95, 67], facing: 'up' }
 export const AFTER_CRY = { scene: 's021', position: [68, -15] }
@@ -138,3 +136,21 @@ export const RESCUE_BEATS = [
   830, 1280, 1329, 1350, 1379, 1397, 1448, 1487, 1544, 1562, 1600, 1624, 1740, 1789, 1813, 1833,
   1857, 1897, 1942, 1979, 2003, 2049, 2074, 2099, 2145, 2168,
 ]
+
+// The pre-gate route ends at the sword. Its readback walks away without entering the city.
+export const sword = { ...AFTER_RESCUE, position: [92, 36], facing: 'right' }
+export const swordStep = {
+  id: 'approach-sword',
+  scene: sword.scene,
+  start: AFTER_RESCUE.position,
+  holds: [['ArrowRight', 1]],
+  completion: { scene: sword.scene, position: sword.position, mode: 'ready' },
+}
+
+export const swordReadback = {
+  id: 'sword-readback',
+  scene: sword.scene,
+  start: sword.position,
+  holds: [['ArrowLeft', 1]],
+  completion: { ...AFTER_RESCUE, mode: 'ready' },
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { firstReforgeTimerEpoch } from './runtime-handoff-contract.mjs'
 
 import { originalClock } from './suzhou-city-paths.mjs'
-import { streetCommands } from './suzhou-jinyuan-street.mjs'
+import { streetCommands } from './suzhou-street-gestures.mjs'
 
 // The second actor has a separate cursor. A 0x24 command on e547 replaces
 // it before e549 executes in the same tick, even after several exchanges.

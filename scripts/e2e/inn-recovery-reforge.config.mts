@@ -3,13 +3,14 @@ import base from '../../packages/reforge/vite.config'
 import { RECOVERY_SCENES } from './inn-recovery-route.mjs'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const recoveryMenuObservation = {
   name: 'inn-recovery-use-menu-observation',
   enforce: 'pre',
   apply: 'serve',
   transform(source: string, id: string) {
-    if (!id.endsWith('/packages/reforge/src/main.ts')) return null
+    if (storyTraceSource(id) !== 'packages/reforge/src/main.ts') return null
     const anchor = 'const rewardGainQueue = new RewardGainQueue()'
     assert.equal(source.split(anchor).length, 2)
     return {

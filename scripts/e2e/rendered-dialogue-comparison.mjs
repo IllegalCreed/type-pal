@@ -13,6 +13,11 @@ const styles = {
 const normalize = (text) => text.replace(/\s/gu, '')
 const heading = (text) => (text ? text.replace(/[∶：:]$/u, '').trim() : null)
 
+// Draws can carry a literal label or its locale ID. A nameless slot has no lookup key.
+export function renderedLabel(locale, value) {
+  return typeof value === 'string' && Object.hasOwn(locale, value) ? locale[value] : value
+}
+
 // Both engines use Unifont. Some non-ASCII characters (e.g. ·) are half-width.
 let widths
 export function dialogueLineWidth(line) {
@@ -170,7 +175,7 @@ export function compareRenderedDialogue(draws, groups, locale = {}) {
       }
       const actual = {
         slot: slot.slot,
-        speaker: heading(locale[slot.speaker] ?? slot.speaker),
+        speaker: heading(renderedLabel(locale, slot.speaker)),
         portrait: slot.portrait,
         portraitLayout: slot.portraitLayout,
       }

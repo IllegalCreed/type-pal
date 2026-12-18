@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from './continuous-route.mjs'
 import { ARENA_END, ARENA_ROUTE, ARENA_STEP } from './suzhou-arena-route.mjs'
-import { verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
+import { interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
 
 const party = (e) => e.kind === 'actor' && e.id === 'party'
 const encounters = [
@@ -44,15 +44,6 @@ function boundary(trace, leg, spec) {
   return { scene, position, ready: !dialogue, dialogue }
 }
 
-function runs(trace, game) {
-  const interactive = trace.causes.filter((c) =>
-    game
-      ? c.phase === 'command' && ['trigger', 'onEnter'].includes(c.channel)
-      : c.phase === 'run-started' && c.timing === 'interactive' && c.scope === 'flow',
-  )
-  return interactive.filter((c, i) => !i || interactive[i - 1].runId !== c.runId)
-}
-
 function checkInputs(trace, engine, walks, delivered) {
   const game = engine === 'game'
   const key = game ? 'Space' : 'Enter'
@@ -66,7 +57,7 @@ function checkInputs(trace, engine, walks, delivered) {
       ...(game ? [['terminal-save', 'F5']] : []),
     ],
   )
-  const starts = runs(trace, game)
+  const starts = interactiveRuns(trace, game)
   const expected = [
     ...encounters.slice(0, 4),
     ['s023', null, 6866],
@@ -109,7 +100,7 @@ export function verifyArenaWalk(r, story, fresh) {
   const game = engine === 'game'
   const { walks, delivered } = verifySuzhouWalk(r, story, fresh, ARENA_ROUTE, ARENA_STEP, boundary)
   const starts = checkInputs(story, engine, walks, delivered)
-  const threshold = runs(fresh, game)
+  const threshold = interactiveRuns(fresh, game)
   assert.equal(threshold.length, 1)
   const [first] = threshold
   assert(first.order > walks.at(-1)[0].order)

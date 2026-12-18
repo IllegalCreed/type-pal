@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { sha256 } from './browser-journey.mjs'
-import { readCheckpointInput } from './evidence-artifact.mjs'
+import { readSuzhouCheckpoint } from './suzhou-checkpoint.mjs'
 import { CITY } from './suzhou-rescue-route.mjs'
 
 const receipts = {
@@ -34,12 +34,7 @@ export async function readJinyuanStart(engine, from) {
     [engine, 'verify', 'passed', { ...CITY, controlReturned: true }],
   )
   const predecessor = { report, reportSha256, sha256: prior.checkpoint.sha256, rebuilt }
-  const {
-    artifacts: [origin, save],
-  } = await readCheckpointInput(predecessor, engine, '026')
-  assert.equal(origin.sha256, reportSha256)
-  const original = await readFile(save.path)
-  assert.equal(sha256(original), save.sha256)
+  const original = await readSuzhouCheckpoint(predecessor, engine, '026')
   return { predecessor, original }
 }
 export const JINYUAN_SCENES = ['s022', 's023', 's025', 's028', 's026']

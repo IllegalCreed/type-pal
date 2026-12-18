@@ -9,35 +9,16 @@ import {
   ISLAND_RETURN_SCENES,
   ISLAND_RETURN_START,
 } from './island-return-route.mjs'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
+import {
+  bindWindows,
+  decodedPaints,
+  journeyWindows,
+  paintWitness,
+  submittedPaints,
+} from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
-
-function checkCaptureSubmissions({ frames, media }) {
-  const longerHolds = []
-  for (const [index, submission] of media.entries()) {
-    if (!index) continue
-    const previous = media[index - 1]
-    assert(
-      submission.captureFrame === previous.captureFrame + 1 && submission.native >= previous.native,
-      'capture submissions are not in native frame order',
-    )
-    const skipped = frames
-      .slice(previous.native + 1, submission.native)
-      .find(({ pixels }) => pixels !== previous.pixels && pixels !== submission.pixels)
-    const gapMs = submission.atMs - previous.atMs
-    assert(!skipped, `capture lost native frame ${skipped?.id} within a ${gapMs} ms interval`)
-    if (gapMs >= 150) longerHolds.push({ atMs: submission.atMs, gapMs })
-  }
-  return longerHolds
-}
-
-function lumaError(expected, actual) {
-  assert.equal(expected.length, actual.length)
-  let difference = 0
-  for (const [index, pixel] of expected.entries()) difference += Math.abs(pixel - actual[index])
-  return difference / expected.length
-}
 
 function checkFrames(frames, critical, startClock, trim = 0) {
   let first = 0
@@ -48,7 +29,7 @@ function checkFrames(frames, critical, startClock, trim = 0) {
     let best
     for (let index = first; frames[index] && frames[index].seconds <= seconds + 0.085; index++) {
       const { seconds: decodedSeconds, luma: pixels } = frames[index]
-      const error = lumaError(luma, pixels)
+      const error = lumaDistance(luma, pixels)
       if (!best || error < best.error) best = { decodedSeconds, error }
     }
     assert(best && best.error <= 8, `missing ${id} at ${seconds.toFixed(3)}s`)
@@ -58,19 +39,12 @@ function checkFrames(frames, critical, startClock, trim = 0) {
   const last = frames.at(-1)
   const terminalSeconds = (terminal.atMs - startClock) / 1000 - trim
   assert(last.seconds >= terminalSeconds + 0.1, 'the recording did not retain a terminal beat')
-  const error = lumaError(terminal.luma, last.luma)
+  const error = lumaDistance(terminal.luma, last.luma)
   assert(error <= 8, 'the recording did not hold the real palace-gate terminal frame')
   return [
     ...checks,
     { id: 'last-frame-at-control', decodedSeconds: last.seconds, error, status: 'passed' },
   ]
-}
-
-function bindWindows(frames, samples, windows, startClock, trim = 0) {
-  return windows.map((window) => ({
-    id: window.id,
-    ...bindSceneHandoffVideo(frames, samples, window, startClock, trim),
-  }))
 }
 
 const paths = process.argv.slice(2)
@@ -152,17 +126,8 @@ for (const side of comparison.recordings) {
   const anchor = seconds(startAtMs)
   assert(Number.isFinite(anchor) && anchor >= 0)
 
-  const from = startAtMs + 80
-  const to = endAtMs - 65
-  assert(to - from > 2000)
-  // Bound decoding work without dropping any of the original journey between cuts.
-  const count = Math.ceil((to - from) / 8000)
-  const span = (to - from) / count
-  const windows = Array.from({ length: count }, (_, index) => ({
-    id: `journey-${index + 1}`,
-    source: { atMs: from + index * span },
-    firstTargetDialogue: { atMs: from + (index + 1) * span },
-  }))
+  assert(endAtMs - startAtMs - 145 > 2000)
+  const windows = journeyWindows(report.storyBounds, 'journey')
   const witnesses = [
     ['bedroom-control', side.initial.frame],
     ...side.handoffs.map(({ id, firstVisible }) => [id, firstVisible.frame]),
@@ -175,21 +140,11 @@ for (const side of comparison.recordings) {
     ['palace-gate-control', side.terminal.frame],
   ]
   const critical = witnesses
-    .map(([id, index]) => {
-      const row = presentation.frames[index]
-      assert(row, `missing native presentation frame for ${id}`)
-      const luma = Buffer.from(presentation.pixels[row.pixels], 'base64')
-      assert.equal(luma.length, 2560)
-      return { id, atMs: row.atMs, luma }
-    })
+    .map(([id, frame]) => paintWitness(presentation, { id, frame }))
     .toSorted((a, b) => a.atMs - b.atMs)
-  const samples = presentation.media.map(({ atMs, captureFrame, pixels }) => ({
-    atMs,
-    captureFrame,
-    luma: presentation.pixels[pixels],
-  }))
+  const samples = submittedPaints(presentation)
   const nativeBindings = [
-    ...bindWindows(native, samples, windows, startClock),
+    ...bindWindows(windows, native, samples, startClock),
     ...checkFrames(native, critical, startClock),
   ]
   assert(
@@ -199,11 +154,7 @@ for (const side of comparison.recordings) {
   checked.set(side.engine, {
     windows,
     critical,
-    encoded: native.map(({ seconds, luma }, captureFrame) => ({
-      atMs: startClock + seconds * 1000,
-      captureFrame,
-      luma: luma.toString('base64'),
-    })),
+    encoded: decodedPaints(native, startClock),
   })
   Object.assign(side, {
     recording,
@@ -212,7 +163,10 @@ for (const side of comparison.recordings) {
     anchor,
     lastSeconds: native.at(-1).seconds,
     nativeBindings,
-    cadence: { ...cadence, longerHolds: checkCaptureSubmissions(presentation) },
+    cadence: {
+      ...cadence,
+      longerHolds: inspectCaptureHolds(presentation).map(({ atMs, gapMs }) => ({ atMs, gapMs })),
+    },
     spans: [...side.pages, ...side.fight.pages].map(({ ids, atMs }) => ({
       id: ids[0],
       start: seconds(atMs) + 0.04,
@@ -230,7 +184,7 @@ await publishWorldDialogueSplit(
     const { windows, critical, encoded } = checked.get(side.engine)
     const decoded = await decodeSceneHandoff(video, panel)
     return [
-      ...bindWindows(decoded, encoded, windows, side.startClock, trim),
+      ...bindWindows(windows, decoded, encoded, side.startClock, trim),
       ...checkFrames(decoded, critical, side.startClock, trim),
     ]
   },

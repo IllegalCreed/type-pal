@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from './continuous-route.mjs'
-import { verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
+import { interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
 import { JINYUAN_END, JINYUAN_ROUTE, JINYUAN_STEP } from './suzhou-jinyuan-route.mjs'
 
 const party = (e) => e.kind === 'actor' && e.id === 'party'
@@ -51,12 +51,7 @@ export function verifyJinyuanWalk(report, story, fresh) {
     JINYUAN_STEP,
     boundary,
   )
-  const starts = story.causes.filter((e) =>
-    game
-      ? e.phase === 'command' && ['trigger', 'onEnter'].includes(e.channel)
-      : e.phase === 'run-started' && e.timing === 'interactive' && e.scope === 'flow',
-  )
-  const runs = starts.filter((e, i) => !i || starts[i - 1].runId !== e.runId)
+  const runs = interactiveRuns(story, game)
   const expected = [
     ['s022', 414, 5624],
     ['s023', 453, 6420],

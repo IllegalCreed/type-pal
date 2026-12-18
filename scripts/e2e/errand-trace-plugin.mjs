@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import ts from 'typescript'
 import { instrumentMealTrace, MEAL_TRACE_TARGETS } from './meal-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const ERRAND_TRACE_TARGETS = [...MEAL_TRACE_TARGETS]
 
@@ -51,8 +52,8 @@ export function errandTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(code, id) {
-      const file = ERRAND_TRACE_TARGETS.find((file) => id.endsWith(`/${file}`))
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!ERRAND_TRACE_TARGETS.includes(file)) return null
       const result = instrumentErrandTrace(code, file)
       return { code: result.code, map: null }
     },

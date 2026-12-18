@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { commitTracePlugin } from './commit-trace-plugin.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
 
@@ -166,23 +166,5 @@ export function instrumentKitchenTrace(source, file) {
 }
 
 export function kitchenTracePlugin() {
-  return {
-    name: 'isolated-kitchen-commit-trace',
-    enforce: 'pre',
-    apply: 'serve',
-    transform(code, id) {
-      const file = KITCHEN_TRACE_TARGETS.find((f) => id.endsWith(`/${f}`))
-      if (!file) return null
-      const result = instrumentKitchenTrace(code, file)
-      console.log(
-        '[kitchen-trace]',
-        JSON.stringify({
-          file,
-          sha256: createHash('sha256').update(code).digest('hex'),
-          anchors: result.anchors,
-        }),
-      )
-      return { code: result.code, map: null }
-    },
-  }
+  return commitTracePlugin('kitchen', KITCHEN_TRACE_TARGETS, instrumentKitchenTrace)
 }

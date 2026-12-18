@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInnDepartureAuntRoomFade } from './inn-departure-fade.mjs'
 import {
@@ -16,16 +16,13 @@ import {
   INN_DEPARTURE_ROUTE,
   INN_DEPARTURE_SCENES,
   INN_DEPARTURE_START,
-  TRAVEL_BUNDLE,
 } from './inn-departure-route.mjs'
+import { travelBundleCount } from './inn-departure-settlement.mjs'
+import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   restoreTempleSave,
   saveTemple,
@@ -36,6 +33,7 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 export async function runInnDeparture(args = process.argv.slice(2), live) {
@@ -49,40 +47,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
   const game = engine === 'game'
   const { predecessor, original, payload } = live
     ? { payload: await readCaptureWorld(live.page, engine) }
-    : await (async () => {
-        const priorPath = resolve(from)
-        const priorBytes = await readFile(priorPath)
-        const prior = JSON.parse(priorBytes)
-        assert.deepEqual(
-          [
-            prior.status,
-            prior.profile,
-            prior.case,
-            prior.route.status,
-            prior.checks.terminalRestore,
-          ],
-          ['passed', 'verify', 'story', 'passed', 'passed'],
-        )
-        assert.deepEqual(prior.checkpointWorld, { ...INN_DEPARTURE_START, controlReturned: true })
-        const predecessor = {
-          report: priorPath,
-          reportSha256: sha256(priorBytes),
-          sha256: prior.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, save],
-        } = await readCheckpointInput(predecessor, engine, '022')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        const original = await readFile(save.path)
-        assert.equal(sha256(original), predecessor.sha256)
-        const { value: priorFresh } = await readLongEvidenceArtifact(
-          dirname(priorPath),
-          prior.contextTraces[1],
-        )
-        verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original, payload }
-      })()
+    : await readInnStoryCheckpoint(from, engine, '022', INN_DEPARTURE_START)
 
   const scenes = INN_DEPARTURE_SCENES
   const ready = (state) =>
@@ -90,10 +55,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
   const at = (state, point) =>
     continuousScene(state, engine) === point.scene &&
     equal(continuousGrid(state.position, engine), point.position)
-  const bundleCount = (snapshot) => {
-    const inventory = game ? snapshot.gs.inventory : snapshot.world.inventory
-    return inventory.find(({ itemId }) => String(itemId) === TRAVEL_BUNDLE)?.count ?? 0
-  }
+  const bundleCount = (snapshot) => travelBundleCount(snapshot, engine)
 
   function readGamePage() {
     const gs = window.__tpgs
@@ -197,6 +159,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
           fragment: '023',
           engine,
           kind: report.profile,
+          secondaryDiagnostics: [],
           case: 'story',
           predecessor,
           route: { status: 'running', legs: [], inputs: [] },
@@ -208,7 +171,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
         let phase = 'restore'
         let scene = INN_DEPARTURE_START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
+        const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
         const evidence = (order) => page.evaluate((n) => window.__readErrandRouteInterval(n), order)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
@@ -434,23 +397,7 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const causal = await archive().catch(() => null)
-            if (causal && !report.contextTraces)
-              report.rejectedTrace = await writeLongEvidenceArtifact(
-                out,
-                '023-rejected-trace.json',
-                causal,
-              )
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '023-rejected-presentation.json',
-                rendered,
-              )
-          }
+          await collectFailure({ snapshot, presentation })
           throw error
         }
       },

@@ -53,3 +53,41 @@ test('an unchanged sprite must survive every submitted frame until its last pixe
     assert.deepEqual(check(cast), [['native-actor-draw-mismatch', 1, 'e395']])
   assert.deepEqual(check([pose, pose]), [['duplicate-actor-in-composite', 1, 'e395']])
 })
+
+test('a compressed pose cannot cover a missing native render even between submissions', () => {
+  const worldRenders = [1, 3].map((renderId) => ({ scene: 's003', renderId, atMs: renderId * 16 }))
+  const event = {
+    kind: 'actor-render',
+    id: 'e59',
+    renderId: 1,
+    throughRenderId: 3,
+    state: {
+      position: [144, 96],
+      geometry: { worldRect: [136, 80, 16, 16] },
+      drawStatus: 'drawn',
+      frame: 0,
+      facing: 'down',
+      frameResourceId: 12,
+    },
+  }
+  const row = {
+    lit: true,
+    atMs: 48,
+    cast: [
+      {
+        id: 'e59',
+        position: [144, 96],
+        rect: [136, 80, 16, 16],
+        frame: 0,
+        facing: 'down',
+        frameResourceId: 12,
+      },
+    ],
+    world: { scene: 's003', camera: [0, 0] },
+  }
+  const inspect = () =>
+    inspectStoryActorDraws([row], { worldRenders, events: [event] }, 'game', assert.fail)
+  assert.throws(inspect, /incomplete render span: e59/)
+  worldRenders.splice(1, 0, { scene: 's003', renderId: 2, atMs: 32 })
+  inspect()
+})

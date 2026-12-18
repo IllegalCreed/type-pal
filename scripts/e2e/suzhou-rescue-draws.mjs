@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { restoredStride } from './suzhou-party-clock.mjs'
+import { changeRows } from './suzhou-world-draws.mjs'
 
 const pose = (row, id = 'party') => row.cast.find((a) => a.id === id)
 const escort = 'party-member-1'
@@ -13,16 +14,7 @@ const actorSet = (row) =>
     .map(({ id }) => id)
     .sort()
     .join(' ')
-const step = (rows, get) => {
-  let last
-  return rows.filter((row, i) => {
-    const v = get(row)
-    if (i && equal(v, last)) return false
-    last = v
-    return true
-  })
-}
-const sequence = (rows, get) => step(rows, get).map(get)
+const sequence = (rows, get) => changeRows(rows, get).map(get)
 const sample = (id, row) => ({ id, frame: row.id })
 const asset = { party: 2, [escort]: 3, e396: 229, e397: 7, e398: 230, e399: 3, e403: 229 }
 const fixed = { e396: [912, 1032], e398: [912, 1032], e399: [864, 992], e403: [960, 1008] }
@@ -33,7 +25,7 @@ function inspectTurn(field, pages, id, ms) {
   const end = field.find((r) => r.id > start && !equal(foot(r), callSite))
   const held = field.filter((r) => r.id >= start && r.id < end.id)
   const gestures = (row) => [frame(row), frame(row, escort)]
-  const turns = step(held, gestures)
+  const turns = changeRows(held, gestures)
   const lead = frame(turns[0])
   assert([6, 7, 8].includes(lead))
   assert.deepEqual(
@@ -52,7 +44,7 @@ function inspectTurn(field, pages, id, ms) {
   )
   const wait = turns[3].atMs - turns[2].atMs
   assert(Math.abs(wait - ms) < 95, `wrong call pause ${id}: ${wait}`)
-  const half = step(
+  const half = changeRows(
     field.filter((r) => r.id >= end.id),
     (r) => foot(r),
   ).slice(0, 4)
@@ -108,7 +100,7 @@ function inspectEscape(field, story, commands, engine) {
     const [c, r] = position
     return [16 * (c - r), 8 * (c + r)]
   }
-  const moves = step(exit, point)
+  const moves = changeRows(exit, point)
   assert.deepEqual(moves.map(point), positions, 'Yueru escape including hidden landing')
   const gone = exit.find((e) => !e.state.visible)
   assert(gone && gone.tick === moves.at(-1).tick && gone.order >= moves.at(-1).order)
@@ -120,7 +112,7 @@ function inspectEscape(field, story, commands, engine) {
   }
   const opened = field.filter((row) => pose(row, 'e397'))
   assert(opened.length)
-  const path = step(opened, (row) => [foot(row, 'e397'), frame(row, 'e397')])
+  const path = changeRows(opened, (row) => [foot(row, 'e397'), frame(row, 'e397')])
   const expected = [
     [...positions[0], 3],
     ...positions.slice(0, -1).map((pos, i) => [...pos, [6, 7, 6, 8][i % 4]]),
@@ -138,7 +130,7 @@ function inspectEscape(field, story, commands, engine) {
 
 function inspectRevival(field, commands) {
   const hero = field.filter((r) => pose(r).asset === 228)
-  const actions = step(hero, (row) => frame(row))
+  const actions = changeRows(hero, (row) => frame(row))
   const spell = []
   for (let ip = 6050; ip <= 6102; ip++) {
     const op = commands[ip]
@@ -161,7 +153,7 @@ function inspectRevival(field, commands) {
   })
   const transition = field.filter((r) => pose(r, 'e396'))
   const posePair = (r) => [pose(r).asset, frame(r, 'e396'), frame(r), Boolean(pose(r, 'e399'))]
-  const attack = step(transition, posePair)
+  const attack = changeRows(transition, posePair)
   const lastStep = frame(attack[1])
   assert([10, 11].includes(lastStep))
   assert.deepEqual(
@@ -217,7 +209,7 @@ function inspectRevival(field, commands) {
 
 function inspectFades(rows, pages, beforeGate) {
   const field = rows.filter((r) => !r.effects.battle)
-  const black = step(field, (r) => r.black)
+  const black = changeRows(field, (r) => r.black)
   assert.deepEqual(
     black.map((r) => r.black),
     beforeGate ? [false, true, false] : [false, true, false, true, false],
@@ -263,7 +255,7 @@ function inspectFades(rows, pages, beforeGate) {
   return [sample('recover-in', wake), sample('city-in', gate)]
 }
 
-export function inspectSwordReload(rows, fresh, game) {
+function inspectSwordReload(rows, fresh, game) {
   const source = game ? 'commit:tickSceneInput' : 'commit:player.input'
   const moves = fresh.events.filter(
     (e) =>
@@ -402,7 +394,7 @@ export function inspectRescueCast(
   // The restored trail differs until the third step. Game restores an upward
   // heading but still draws the leader facing down. Inspect each composite
   // before convergence, including repaints that did not change the footpoint.
-  const route = step(field, (r) => foot(r))
+  const route = changeRows(field, (r) => foot(r))
   assert.equal(route.length, beforeGate ? 303 : 385)
   const game = engine === 'game'
   const prior = game ? [912, 1032] : [944, 1016]
@@ -424,8 +416,8 @@ export function inspectRescueCast(
     ],
     '025 restored formation and first two steps',
   )
-  // Compare the actual sprite, facing, location, layers and non-walk gestures.
-  // The stride validator independently checks each native moving foot.
+  // Match visible poses independently of queue order. Page occlusion is
+  // checked in pagePicture, and the stride audit checks each moving foot.
   const picture = (r) => [
     r.world.scene,
     r.world.camera,

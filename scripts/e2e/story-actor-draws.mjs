@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from 'node:util'
+import { actorRenderPasses } from './native-actor-passes.mjs'
 
 // The independent world tap run-length encodes unchanged draws. Join by the
 // native render immediately before submission, never by a nearby story cue.
@@ -7,20 +8,17 @@ export function inspectStoryActorDraws(rows, trace, engine, issue) {
   const stamps = trace.worldRenders
   const byPass = new Map()
   const game = engine === 'game'
-  for (const event of trace.events) {
-    if (event.kind !== 'actor-render' || event.state.drawStatus !== 'drawn') continue
-    const { state, id, renderId, throughRenderId = renderId } = event
+  for (const [i, { state, id }] of actorRenderPasses(trace)) {
+    if (state.drawStatus !== 'drawn') continue
     const [col, row] = state.position
     const pos = game ? state.position : [16 * (col - row), 8 * (col + row)]
     const rect = [...state.geometry.worldRect]
     if (!game && id === 'party') rect[1] -= 3
     const value = [pos, rect, state.frame, state.facing, state.frameResourceId]
-    for (let i = renderId; i <= throughRenderId; i++) {
-      if (!byPass.has(i)) byPass.set(i, new Map())
-      const cast = byPass.get(i)
-      if (cast.has(id)) issue('duplicate-actor-in-native-pass', null, { id, renderId: i })
-      cast.set(id, value)
-    }
+    if (!byPass.has(i)) byPass.set(i, new Map())
+    const cast = byPass.get(i)
+    if (cast.has(id)) issue('duplicate-actor-in-native-pass', null, { id, renderId: i })
+    cast.set(id, value)
   }
   let index = 0
   for (const row of rows) {

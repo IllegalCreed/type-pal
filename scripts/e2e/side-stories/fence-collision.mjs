@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { withRecordedKey } from '../input-ledger.mjs'
+import { storyTraceSource } from '../story-trace-source.mjs'
 
 const target = { scene: 's004', position: [102, 79] }
 const fromGrid = { col: 102, row: 79, height: 0 }
@@ -33,51 +34,58 @@ export function observeFenceMovement(engine) {
   assert(['game', 'reforge'].includes(engine), 'unknown fence observer engine')
   const [file, anchor, observer] =
     engine === 'game'
-      ? ['/packages/game/src/core/scene-system.ts', gameMovement, gameObserver]
-      : ['/packages/reforge/src/main.ts', reforgeMovement, reforgeObserver]
+      ? ['packages/game/src/core/scene-system.ts', gameMovement, gameObserver]
+      : ['packages/reforge/src/main.ts', reforgeMovement, reforgeObserver]
   return {
     name: `005-fence-${engine}-movement-evidence`,
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      if (!id.endsWith(file)) return null
+      if (storyTraceSource(id) !== file) return null
       assert.equal(source.split(anchor).length, 2, 'fence observer anchor must be unique')
       return { code: source.replace(anchor, observer), map: null }
     },
   }
 }
 
+function blockedByCarpenter(engine, step) {
+  if (engine === 'game') {
+    return (
+      step.scene === 4 &&
+      step.facing === 'left' &&
+      step.accepted === false &&
+      step.terrainOpen === true &&
+      equal(step.from, [368, 1448]) &&
+      equal(step.to, [352, 1440]) &&
+      equal(step.occupiedBy, [{ id: 112, x: 352, y: 1440, sState: 2 }])
+    )
+  }
+  return (
+    engine === 'reforge' &&
+    step.scene === target.scene &&
+    step.actor === '0:party' &&
+    step.source === 'player' &&
+    step.outcome === 'blocked' &&
+    step.blockReason === 'actor:1:e112' &&
+    equal(step.from, fromGrid) &&
+    equal(step.proposed, occupiedGrid) &&
+    equal(step.to, fromGrid)
+  )
+}
+
 export function hasFenceRejections(engine, attempts) {
   if (!Array.isArray(attempts) || attempts.length < minimumAttempts) return false
-  const game = engine === 'game'
-  const tick = ({ tick, worldTick }) => (game ? tick : worldTick)
-  return attempts.every((step, index) => {
-    if (!Number.isFinite(step.atMs) || !Number.isSafeInteger(tick(step))) return false
-    if (index && (tick(step) <= tick(attempts[index - 1]) || step.atMs < attempts[index - 1].atMs))
+  let lastTick = -Infinity
+  let lastTime = -Infinity
+  for (const step of attempts) {
+    if (!Number.isFinite(step?.atMs) || step.atMs < lastTime) return false
+    const tick = engine === 'game' ? step.tick : step.worldTick
+    if (!Number.isSafeInteger(tick) || tick <= lastTick || !blockedByCarpenter(engine, step))
       return false
-    if (game) {
-      return (
-        step.scene === 4 &&
-        step.facing === 'left' &&
-        step.accepted === false &&
-        step.terrainOpen === true &&
-        equal(step.from, [368, 1448]) &&
-        equal(step.to, [352, 1440]) &&
-        equal(step.occupiedBy, [{ id: 112, x: 352, y: 1440, sState: 2 }])
-      )
-    }
-    return (
-      engine === 'reforge' &&
-      step.scene === target.scene &&
-      step.actor === '0:party' &&
-      step.source === 'player' &&
-      step.outcome === 'blocked' &&
-      step.blockReason === 'actor:1:e112' &&
-      equal(step.from, fromGrid) &&
-      equal(step.proposed, occupiedGrid) &&
-      equal(step.to, fromGrid)
-    )
-  })
+    lastTick = tick
+    lastTime = step.atMs
+  }
+  return true
 }
 
 function sampleFence(game) {

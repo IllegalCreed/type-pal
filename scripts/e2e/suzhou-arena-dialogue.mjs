@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { inspectInnAmbushDialogue, presses } from './inn-ambush-compare.mjs'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
 import { ARENA_BEATS } from './suzhou-arena-route.mjs'
+import { blackoutWindows } from './suzhou-world-draws.mjs'
 
 const blank = (f) => !f.slots.length && !f.marks.length && !f.dialogueWait
 const targets = [
@@ -11,16 +12,10 @@ const targets = [
 ]
 
 function transitions(rows, witnesses) {
-  const cuts = rows.flatMap((f, i) => (f.black && !rows[i - 1]?.black ? [i] : []))
+  const cuts = blackoutWindows(rows)
   assert.equal(cuts.length, targets.length, 'unexpected blackout')
   const covered = new Set()
-  const fades = cuts.map((i, n) => {
-    let from = i,
-      end = i
-    while (rows[from - 1]?.fading) from--
-    while (rows[end + 1]?.black) end++
-    let to = end
-    while (rows[to + 1]?.fading) to++
+  const fades = cuts.map(({ from, firstBlack: i, end, to }, n) => {
     const source = rows[from - 1],
       dest = rows[to + 1]
     const [a, b, start, finish] = targets[n]

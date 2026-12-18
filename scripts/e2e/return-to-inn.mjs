@@ -21,6 +21,7 @@ import {
   recordFixedRouteLeg,
 } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
+import { waitForRouteOrEncounter } from './island-encounter.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
@@ -30,7 +31,7 @@ import {
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
-import { settleReturnEncounter, waitForRouteOrEncounter } from './return-to-inn-encounter.mjs'
+import { settleReturnEncounter } from './return-to-inn-encounter.mjs'
 import { RETURN_ROUTE, RETURN_SCENES, returnLegCompletion } from './return-to-inn-route.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 import { storyPageEvidence } from './story-page-evidence.mjs'

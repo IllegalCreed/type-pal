@@ -6,6 +6,7 @@ import { battleDraws } from './inn-ambush.config.mts'
 import { innBattleObservers, innVictory } from './inn-rescue.config.mts'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 // Quick victory skips the action that would normally collect pending deaths.
 // Once the guarded first-menu request has applied, let the real battle session
@@ -15,7 +16,7 @@ const gamblingDeathFade: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(code, id) {
-    if (!id.endsWith('/packages/reforge/src/battle/battle-session.ts')) return null
+    if (storyTraceSource(id) !== 'packages/reforge/src/battle/battle-session.ts') return null
     const applied = 'if (globalThis.__innVictory?.apply(s, () => resolveInnVictory(s)))'
     const anchor = `${applied} return`
     assert.equal(code.split(anchor).length, 2, 'quick victory dispatch changed')

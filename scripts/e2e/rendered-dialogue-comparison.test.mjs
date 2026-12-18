@@ -169,3 +169,15 @@ test('an absent field cannot stand for a drawn box without a title or portrait',
     assert.deepEqual(result.findings[0].missing, [field])
   }
 })
+
+test('a literal speaker may match an inherited name without resolving a locale entry', () => {
+  const draws = [visible(0, { speaker: 'constructor' }), visible(1)]
+  const literal = [{ ...expected[0], speaker: 'constructor' }, expected[1]]
+  assert.equal(compareRenderedDialogue(draws, literal).status, 'passed')
+  assert.equal(
+    compareRenderedDialogue(draws, expected).findings[0].issue,
+    'wrong-drawn-dialogue-identity',
+  )
+  const locale = { constructor: '李逍遥', null: '林月如' }
+  assert.equal(compareRenderedDialogue(draws, expected, locale).status, 'passed')
+})

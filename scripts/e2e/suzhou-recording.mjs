@@ -94,6 +94,12 @@ export async function readSuzhouRecording(
   ])
   const [presentation, recording, story, save, fresh, restored] = artifacts.map((a) => a.value)
   assert.deepEqual([presentation.engine, restored.engine], [engine, engine])
+  // The same tap supplies street audio even on routes without a fight.
+  assert.deepEqual(
+    [recording.engine, recording.overflow, recording.errors],
+    [engine, false, []],
+    'invalid Suzhou event recording',
+  )
   for (const trace of [story, fresh]) {
     assertActorRecording(trace, engine)
     assertNoUnplannedYield(trace, engine)
@@ -170,13 +176,25 @@ export async function compareSuzhouPair(fragment, gamePath, reforgePath, source,
   const reforge = await inspectRecording(reforgePath, 'reforge', source, findings)
   assert.equal(game.side.profile, reforge.side.profile)
   assert.equal(game.side.revision, reforge.side.revision)
-  for (const [key, left] of Object.entries(game.shared)) {
+  const keys = new Set([...Object.keys(game.shared), ...Object.keys(reforge.shared)])
+  for (const key of keys) {
+    if (!Object.hasOwn(game.shared, key) || !Object.hasOwn(reforge.shared, key)) {
+      findings.push({
+        issue: `missing-${key}`,
+        engine: Object.hasOwn(game.shared, key) ? 'reforge' : 'game',
+      })
+      continue
+    }
+    const left = game.shared[key]
     const right = reforge.shared[key]
     if (equal(left, right)) continue
-    const i = Array.from({ length: Math.max(left.length, right.length) }, (_, i) => i).find(
-      (i) => !equal(left[i], right[i]),
-    )
-    findings.push({ issue: `different-${key}`, index: i, game: left[i], reforge: right[i] })
+    if (!Array.isArray(left) || !Array.isArray(right)) {
+      findings.push({ issue: `different-${key}`, game: left, reforge: right })
+      continue
+    }
+    let index = 0
+    while (index < Math.min(left.length, right.length) && equal(left[index], right[index])) index++
+    findings.push({ issue: `different-${key}`, index, game: left[index], reforge: right[index] })
   }
   return {
     fragment,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { inspectArenaDuel } from './suzhou-arena-duel.mjs'
 import { inspectArenaMotion } from './suzhou-arena-motion.mjs'
 import { inspectArenaStreet } from './suzhou-arena-street.mjs'
+import { settle } from './suzhou-party-clock.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -152,7 +153,7 @@ function restore(frames, fresh, game, source, commands) {
   const ticks = activeWorldTicks(fresh, game, 's032')
   assert(move && ticks.has(move.tick), 'missing restored stride')
   let phase = game ? fresh.gameRestores[0].payload.gs.walkingFrame.stepFrame : 0
-  for (const tick of ticks) if (tick < move.tick) phase = (phase & 2) ^ 2
+  for (const tick of ticks) if (tick < move.tick) phase = settle(phase)
   const lift = phase === 2 ? 5 : 4
   const waiting = [1200, 760, 'left', 3]
   const rear = game ? [1248, 800] : [1232, 792]
