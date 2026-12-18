@@ -91,6 +91,7 @@ export function inspectRecoveryPresentation(presentation, groups, locale, bounds
   assert.equal(presentation.width, 64)
   assert.equal(presentation.height, 40)
   const game = engine === 'game'
+  const resources = new Map(bounds.resources.map((frame) => [frame.order, frame]))
   const samples = pixels.map((base64) => {
     const bytes = Buffer.from(base64, 'base64')
     assert.equal(bytes.length, 64 * 40)
@@ -123,6 +124,8 @@ export function inspectRecoveryPresentation(presentation, groups, locale, bounds
   if (coverage) issue(coverage.issue, rows[0], coverage)
   for (const row of rows) {
     const { world, party, slots, lit, effect, painted } = row
+    if (row.dialogue !== null && !dialogues[row.dialogue]) issue('unbound-dialogue-frame', row)
+    if (row.backdrop !== null && !samples[row.backdrop]) issue('unbound-dialogue-backdrop', row)
     if (lit && !world) issue('visible-frame-without-world', row)
     if (!world || !lit) {
       if (hasDialogue(slots) && !effect && (painted || !samples[row.pixels].dark))
@@ -141,9 +144,14 @@ export function inspectRecoveryPresentation(presentation, groups, locale, bounds
     const ids = world.cast.map(({ id }) => id)
     for (const pose of world.cast) {
       const { id, position, facing, asset: sprite, frame, rect, frameResourceId } = pose
+      const resource = resources.get(frameResourceId)
       if (
-        !rect?.every(Number.isFinite) ||
-        frameResourceId == null ||
+        !Array.isArray(rect) ||
+        rect.length !== 4 ||
+        !rect.every(Number.isFinite) ||
+        !resource ||
+        resource.width !== rect[2] ||
+        resource.height !== rect[3] ||
         !Number.isFinite(asset(sprite)) ||
         !Number.isInteger(frame) ||
         !facing
@@ -192,7 +200,7 @@ export function inspectRecoveryPresentation(presentation, groups, locale, bounds
     if (expected.some(({ text }) => !drawn.includes(strip(text))))
       issue('missing-actual-dialogue-ink', first, { cue: id, layout })
     for (const row of complete) {
-      if (!row.lit || row.backdrop == null || samples[row.backdrop].mean <= lightLimit)
+      if (!row.lit || row.backdrop == null || !(samples[row.backdrop]?.mean > lightLimit))
         issue('full-dialogue-on-black-background', row, { cue: id })
     }
     return {

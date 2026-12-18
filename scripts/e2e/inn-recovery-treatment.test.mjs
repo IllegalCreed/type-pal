@@ -98,6 +98,17 @@ test('only the post-dialogue remove command can witness the dose', () => {
   assert.throws(check, /1692/)
 })
 
+test('the native bedroom transfer must run before the wake-up script finishes', () => {
+  const { check, causes } = treatment()
+  const change = causes.find(({ ip }) => ip === 1780)
+  change.command.sceneId = 3
+  assert.throws(check, /1780/)
+  change.command.sceneId = 2
+  const end = causes.find(({ ip }) => ip === 1808)
+  end.dialogue = { phase: 'line-done' }
+  assert.throws(check, /1808/)
+})
+
 test('use and return of control must agree with the selected pill and bedroom', () => {
   const { check, report } = treatment()
   report.item.id = '274'

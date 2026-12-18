@@ -147,6 +147,7 @@ function inspectRecoveryJourney({
   originals,
   sourceChanges,
 }) {
+  assert.equal(presentation.engine, engine, 'wrong 013 presentation engine')
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(
     report.actions.filter(({ phase }) => phase === 'use-pill').map(({ key }) => key),
@@ -171,6 +172,7 @@ function inspectRecoveryJourney({
   const item = verifyTreatment(story, report, commands)
   const inspection = inspectRecoveryPresentation(presentation, groups, locale, {
     dispatchAtMs: report.item.dispatchedAtMs,
+    resources: story.resources,
   })
   return {
     revision: report.revision,
@@ -219,7 +221,6 @@ function observedRecoverySide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['013', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(presentation.engine, report.engine)
   assertErrandCollector(trace, '013 live story')
   return inspectRecoveryJourney({
     report,

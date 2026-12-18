@@ -70,31 +70,34 @@ export function verifyTreatment(trace, report, original) {
   let used, treatment, consumed, sound, night, transfer, wake
   if (game) {
     const commands = causes.filter(({ phase }) => phase === 'command')
-    const at = (ip) => requireOne(commands, (event) => event.ip === ip, `Game IP ${ip}`)
-    used = at(39644)
-    assert.deepEqual(used.command, original[39644])
-    const trigger = at(39645)
-    assert.deepEqual(trigger.command, original[39645])
+    // Game logs a visit before clearing a pending line. Only the visit
+    // without a dialogue can dispatch the opcode, including the final end.
+    const dispatched = (ip) => {
+      const event = requireOne(
+        commands,
+        (row) => row.ip === ip && row.dialogue === null,
+        `Game IP ${ip} after dialogue`,
+      )
+      assert.deepEqual(event.command, original[ip], `Game IP ${ip} command differs`)
+      return event
+    }
+    used = dispatched(39644)
+    const trigger = dispatched(39645)
+    treatment = dispatched(1656)
     assert.equal(trigger.runId, used.runId)
-    treatment = at(1656)
-    assert.equal(treatment.actor, 34)
-    // Game observes the command before clearing the preceding dialogue.
-    // The line-done visit returns without dispatching the inventory opcode.
-    consumed = requireOne(
-      commands,
-      (row) => row.ip === 1692 && row.dialogue === null,
-      'Game IP 1692 after dialogue',
+    assert(used.order < trigger.order && trigger.order < treatment.order)
+    consumed = dispatched(1692)
+    sound = dispatched(1725)
+    night = dispatched(1735)
+    transfer = dispatched(1780)
+    assert(
+      [treatment, consumed, sound, night, transfer].every(
+        ({ runId, actor }) => runId === treatment.runId && actor === 34,
+      ),
     )
-    assert.deepEqual(consumed.command, original[1692])
-    sound = at(1725)
-    assert.deepEqual(sound.command, original[1725])
-    night = at(1735)
-    assert.deepEqual(night.command, original[1735])
-    transfer = at(1780)
-    wake = at(1782)
-    assert.deepEqual(wake.command, original[1782])
-    assert(commands.some(({ ip, runId }) => ip === 1808 && runId === wake.runId))
-    assert([consumed, sound, night, transfer].every(({ runId }) => runId === treatment.runId))
+    wake = dispatched(1782)
+    const end = dispatched(1808)
+    assert(end.runId === wake.runId && end.order > wake.order)
   } else {
     const starts = causes.filter(({ phase }) => phase === 'run-started')
     used = requireOne(
