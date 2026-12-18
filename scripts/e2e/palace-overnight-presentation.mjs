@@ -260,12 +260,15 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   const allowed = new Set(scenes)
   const width = 64
   const height = 40
-  const samples = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
-  samples.imageSmoothingEnabled = false
-  const tintProbe = auditAmbience
-    ? new OffscreenCanvas(8, 5).getContext('2d', { willReadFrequently: true })
-    : null
-  if (tintProbe) tintProbe.imageSmoothingEnabled = false
+  function sampleContext(w, h) {
+    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })
+    ctx.imageSmoothingEnabled = false
+    // Each read covers the entire surface. Transparent pixels must replace the previous sample.
+    ctx.globalCompositeOperation = 'copy'
+    return ctx
+  }
+  const samples = sampleContext(width, height)
+  const tintProbe = auditAmbience ? sampleContext(8, 5) : null
   const maps = new WeakMap()
   const frames = []
   const media = []
