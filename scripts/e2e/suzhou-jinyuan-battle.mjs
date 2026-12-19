@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { bindInnAmbushBattleMenu } from './inn-ambush-compare.mjs'
 import {
+  battleEvents,
   bindBattleSounds,
   partyStats,
   stock,
@@ -131,15 +132,9 @@ export function verifyGamblingBattle(
   battleIndex,
 ) {
   const game = r.engine === 'game'
-  const { events, errors, overflow } = recording
-  assert.equal(overflow, false)
-  assert.deepEqual(errors, [])
-  const of = (kind) => events.filter((e) => e.kind === kind)
-  const one = (kind) => {
-    const all = of(kind)
-    assert.equal(all.length, 1, `exactly one ${kind}`)
-    return all[0]
-  }
+  const { events } = recording
+  const { of, one } = battleEvents(recording, r.engine)
+  assert.equal(of('rng').length, 0, 'quick victory expected 0 battle draws')
   const contacts = of('scene-route-trigger').map((t) => [t.scene, t.owner, t.position])
   assert.deepEqual(contacts, [
     ['s022', 'e414', [95, 41, 0]],

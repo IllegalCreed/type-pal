@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict'
+import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
 
 const partyIds = ['li-xiaoyao', 'zhao-linger']
+
+export function battleEvents({ events, engine, seed, errors, overflow }, expectedEngine) {
+  assert.deepEqual([engine, overflow, errors], [expectedEngine, false, []])
+  const of = (kind) => events.filter((event) => event.kind === kind)
+  const one = (kind) => {
+    const matches = of(kind)
+    assert.equal(matches.length, 1, `exactly one ${kind}`)
+    return matches[0]
+  }
+  // A rebuilt checkpoint can be used without a paired recording. Replay
+  // observeSuzhouBattle's seed here. Each route specifies its own draw count.
+  assert.equal(seed, 4, 'unexpected Suzhou battle seed')
+  const rng = createSeedableRng(seed)
+  for (const [index, draw] of of('rng').entries()) {
+    assert.equal(draw.value, rng.next(), `battle draw ${index + 1}`)
+  }
+  return { of, one }
+}
 
 export function verifyEntryClear(causes, source, path, slots, precedingClear) {
   const commands = causes.filter(

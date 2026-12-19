@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bindBattleSounds, verifyEntryBands } from './suzhou-battle-contract.mjs'
+import { battleEvents, bindBattleSounds, verifyEntryBands } from './suzhou-battle-contract.mjs'
+
+test('one recording must replay the Suzhou seed through the last observed draw', () => {
+  // The first two values from the 025 Reforge recording, before comparing with Game.
+  const first = { kind: 'rng', value: 0.9236361971125007 }
+  const second = { kind: 'rng', value: 0.33304587937891483 }
+  const visit = {
+    engine: 'reforge',
+    overflow: false,
+    errors: [],
+    seed: 4,
+    events: [first, second],
+  }
+  const read = (recording) => battleEvents(recording, 'reforge').of('rng')
+  assert.deepEqual(read(visit), [first, second])
+  assert.throws(() => read({ ...visit, seed: 5 }), /battle seed/)
+  assert.throws(() => read({ ...visit, events: [first, first] }), /battle draw 2/)
+})
 
 test('each of the six reveal bands belongs to the transition before the command menu', () => {
   const source = { order: 1, atMs: 10, pixels: [10, 11, 12, 13, 14, 15] }

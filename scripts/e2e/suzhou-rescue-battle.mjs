@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { unitCommand } from './inn-ambush-compare.mjs'
 import {
+  battleEvents,
   bindBattleSounds,
   partyStats,
   stock,
@@ -450,16 +451,7 @@ function inspectPresentation(of, game, actions, beforeGate, { requests, sounds }
 
 export function verifyRescueBattle(r, recording, save, story, original, facts, inherited) {
   const game = r.engine === 'game'
-  assert.deepEqual(
-    [recording.engine, recording.seed, recording.overflow, recording.errors],
-    [r.engine, 4, false, []],
-  )
-  const of = (kind) => recording.events.filter((t) => t.kind === kind)
-  const one = (kind) => {
-    const matches = of(kind)
-    assert.equal(matches.length, 1, kind)
-    return matches[0]
-  }
+  const { of, one } = battleEvents(recording, r.engine)
   const { menu, won, prepared, source, path } = opening(r, facts, of, one, game)
   const entryClear = game
     ? undefined
