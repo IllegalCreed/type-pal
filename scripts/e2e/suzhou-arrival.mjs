@@ -22,11 +22,9 @@ import {
   verifyTempleRestore,
 } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import {
-  PALACE_RENDER_SOURCES,
-  palacePresentationObserver,
-} from './palace-overnight-presentation.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
+import { arrivalRecordingInputs } from './suzhou-arrival/recording-inputs.mjs'
 import { inspectSuzhouLiveDealerLanding } from './suzhou-arrival-compare.mjs'
 import {
   installTravelDrawWitness,
@@ -103,7 +101,6 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
         return { predecessor, original }
       })()
 
-  const scenes = SUZHOU_SCENES
   const ready = (state) =>
     kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
   const at = (state, point) =>
@@ -151,29 +148,7 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
       arguments: options.capture ? ['--headless', '--capture'] : ['--headless'],
       journeyTimeoutMs: 320_000,
       initScripts: suzhouArrivalObservation(engine),
-      sources: [
-        'data/extracted/events/all.json',
-        'data/extracted/data/event-objects.json',
-        'data/extracted/lookup/strings.json',
-        'data/extracted/lookup/words.json',
-        ...scenes.flatMap((id) => [
-          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
-          ...(game ? [] : [`projects/pal/content/scenes/${id}.json`]),
-        ]),
-        ...[1, 2, 10, 12, 18].flatMap((id) => [
-          `data/extracted/data/tilemap/${id}.json`,
-          ...(game ? [] : [`projects/pal/content/maps/map-${String(id).padStart(3, '0')}.json`]),
-        ]),
-        ...(game
-          ? PALACE_RENDER_SOURCES
-          : [
-              'projects/pal/manifest.json',
-              'projects/pal/assets/index.json',
-              ...['items', 'actors', 'ambiences', 'locale', 'sprites', 'shared-scripts'].map(
-                (id) => `projects/pal/content/${id}.json`,
-              ),
-            ]),
-      ],
+      sources: arrivalRecordingInputs(engine),
       async journey({ newPage, baseURL, report, out, health, until, capture }) {
         Object.assign(report, {
           fragment: '024',
