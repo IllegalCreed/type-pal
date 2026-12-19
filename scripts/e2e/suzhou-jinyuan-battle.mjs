@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { bindInnAmbushBattleMenu } from './inn-ambush-compare.mjs'
 import { verifyEntryBands } from './story-battle-entry.mjs'
+import { bindBattleMenu } from './story-battle-menu.mjs'
 import {
   battleEvents,
   bindBattleSounds,
@@ -262,7 +262,7 @@ export function verifyGamblingBattle(
     battle.every((f) => !f.black && !f.marks.length && !f.slots.length),
     'dialogue residue or black battle frame',
   )
-  const { frame } = bindInnAmbushBattleMenu(menu, battle)
+  const { frame } = bindBattleMenu(menu, battle)
   const rewardFrame = battle.find((f) => f.atMs >= reward.atMs)
   assert(frame.atMs <= request.atMs && rewardFrame && rewardFrame.atMs <= confirm.atMs)
   const selectionCleared = verifySelectionCleared(battle, frame, applied, rewardFrame)

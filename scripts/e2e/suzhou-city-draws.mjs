@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { displayRows } from './inn-ambush-compare.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
+import { displayRows } from './story-world-frames.mjs'
 import { cityCover } from './suzhou-city-cover.mjs'
 import { cityMotion, cityRestore } from './suzhou-city-motion.mjs'
 import { cityPatrol } from './suzhou-city-patrol.mjs'

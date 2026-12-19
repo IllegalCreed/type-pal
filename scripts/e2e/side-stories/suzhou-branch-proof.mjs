@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { assertActorRecording } from '../actor-recording-contract.mjs'
 import { repoRoot } from '../browser-journey.mjs'
-import { displayRows, inspectDraws } from '../inn-ambush-compare.mjs'
 import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from '../ordinary-player-stride.mjs'
 import { assertNoUnplannedYield } from '../route-yield.mjs'
 import { inspectStoryActorDraws } from '../story-actor-draws.mjs'
+import { displayRows, inspectDraws } from '../story-world-frames.mjs'
 import { branchInputs } from './suzhou-branch-inputs.mjs'
 
 export function resources(payload) {

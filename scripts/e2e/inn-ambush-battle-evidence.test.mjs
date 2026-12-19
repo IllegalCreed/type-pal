@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  bindInnAmbushBattleMenu,
   inspectInnAmbushEffects,
   proveInnAmbushCountercastSteps,
   proveInnAmbushEscortHit,
-} from './inn-ambush-compare.mjs'
+} from './inn-ambush-battle-evidence.mjs'
+import { bindBattleMenu } from './story-battle-menu.mjs'
 
 test('022 classifies the last clearing frame and the first menu frame by their actual submissions', () => {
   const composites = [
@@ -13,7 +13,7 @@ test('022 classifies the last clearing frame and the first menu frame by their a
     { id: 4338, atMs: 74745.8 },
     { id: 4339, atMs: 74766.9 },
   ]
-  const menu = bindInnAmbushBattleMenu({ atMs: 74764.2 }, composites)
+  const menu = bindBattleMenu({ atMs: 74764.2 }, composites)
   const lastClearFighter = { atMs: 74742.2, frame: 0 }
   const firstMenuFighter = { atMs: 74760.9, frame: 1 }
   assert.equal(menu.frame.id, 4339)
@@ -25,7 +25,7 @@ test('022 classifies the last clearing frame and the first menu frame by their a
     lastClearFighter,
     earlyFighter,
   ])
-  assert.throws(() => bindInnAmbushBattleMenu({ atMs: 74767 }, composites), /never composited/u)
+  assert.throws(() => bindBattleMenu({ atMs: 74767 }, composites), /never composited/u)
 })
 
 test('022 binds the leader’s countercast to its own action and rejects a stray or wrongly targeted effect', () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { unitCommand } from './inn-ambush-compare.mjs'
 import { verifyEntryBands } from './story-battle-entry.mjs'
+import { unitCommand } from './story-battle-menu.mjs'
 import {
   battleEvents,
   bindBattleSounds,

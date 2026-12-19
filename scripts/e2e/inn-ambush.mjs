@@ -14,7 +14,6 @@ import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { playInnAmbush } from './inn-ambush-battle.mjs'
-import { inspectInnAmbushApproachRecording } from './inn-ambush-compare.mjs'
 import {
   INN_AMBUSH_CONTACT,
   INN_AMBUSH_END,
@@ -23,6 +22,7 @@ import {
   INN_AMBUSH_SCENES,
   INN_AMBUSH_START,
 } from './inn-ambush-route.mjs'
+import { inspectInnAmbushApproachRecording } from './inn-ambush-route-evidence.mjs'
 import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'

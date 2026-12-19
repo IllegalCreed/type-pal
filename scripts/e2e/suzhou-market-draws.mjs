@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { displayRows } from './inn-ambush-compare.mjs'
+import { displayRows } from './story-world-frames.mjs'
 import { inspectJinyuanApproach } from './suzhou-jinyuan-draws.mjs'
 import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
 import { inspectMarketPatrol, marketActors } from './suzhou-market-patrol.mjs'

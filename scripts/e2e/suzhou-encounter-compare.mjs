@@ -6,13 +6,10 @@ import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertConsecutiveRouteSteps, fixedRoutePlan } from './fixed-route-plan.mjs'
-import {
-  bindInnAmbushBattleMenu,
-  inspectInnAmbushDialogue,
-  presses,
-} from './inn-ambush-compare.mjs'
 import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { bindBattleMenu } from './story-battle-menu.mjs'
+import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
 import { partyStats } from './suzhou-battle-contract.mjs'
 import { verifyEncounterBattle } from './suzhou-encounter-battle.mjs'
 import {
@@ -139,7 +136,7 @@ function verifyDialogue(report, story, rows, source, menu, won, issue) {
   const fight = rows.filter((r) => r.effects.battle)
   const entryLeak = fight.find((row) => row.effects.battleEntry && hasDialogueInk(row))
   if (entryLeak) issue('field-ink-in-battle-entry-target', entryLeak)
-  const firstMenu = bindInnAmbushBattleMenu(menu, fight).frame
+  const firstMenu = bindBattleMenu(menu, fight).frame
   const stale = fight.find((r) => r.id >= firstMenu.id && hasDialogueInk(r))
   if (stale) issue('battle-dialogue-at-command-or-later', stale)
   const windows = [
@@ -150,7 +147,7 @@ function verifyDialogue(report, story, rows, source, menu, won, issue) {
   const keys = [confirms.slice(0, 14), battle, confirms.slice(14)]
   const requests = [report.pages.slice(0, 14), report.battlePages, report.pages.slice(14)]
   const [before, opener, after] = windows.map((segment, i) =>
-    inspectInnAmbushDialogue(
+    inspectStoryDialogue(
       segment,
       requests[i],
       source.groups[i],

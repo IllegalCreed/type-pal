@@ -6,12 +6,12 @@ import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { displayRows, inspectDraws, standing } from './inn-ambush-compare.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { assertNoUnplannedYield } from './route-yield.mjs'
 import { inspectStoryActorDraws } from './story-actor-draws.mjs'
+import { displayRows, inspectDraws, standing } from './story-world-frames.mjs'
 
 const pin = ({ path, sha256, byteLength }) => ({ path, sha256, byteLength })
 
