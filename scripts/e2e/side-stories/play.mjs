@@ -65,10 +65,12 @@ function recordVillagePatrol(createRecorder) {
   }
 }
 
-function storyObserver(spec, game, recordVideo) {
+function storyObserver(fragment, game, recordVideo) {
+  const spec = sideStories[fragment]
   const observer = islandEntranceObserverScript(spec.scenes, {
     compactReforgeScenes: game ? [] : spec.scenes,
-    ...(spec.suzhou || spec.city ? { recordSpace: game, recordDispatchClock: true } : {}),
+    recordSpace: game && Boolean(spec.suzhou || spec.city),
+    recordDispatchClock: Boolean(spec.suzhou || spec.city || fragment === '024-pharmacy'),
   })
   if (game || !recordVideo || !(spec.patrolMap || spec.suzhou || spec.city)) return observer
   const factory = createEvidenceRecorder.toString()
@@ -163,7 +165,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
     initScripts: [
       installCommittedRoutePlayback,
       observeSideStoryUi,
-      storyObserver(spec, game, options.capture),
+      storyObserver(fragment, game, options.capture),
       palacePresentationObserver(engine, spec.scenes, !game),
     ],
     sources: [

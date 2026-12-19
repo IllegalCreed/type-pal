@@ -102,6 +102,12 @@ async function readEncounter(game) {
   }
 }
 
+// Reforge can still report the menu for one update after both orders were
+// submitted. nextSelecting() then has no recipient for another shortcut.
+function awaitingOrder(battle) {
+  return battle?.menu && (battle.slot === 0 || battle.slot === 1)
+}
+
 export function createPharmacyObservation({
   engine,
   page,
@@ -134,7 +140,7 @@ export function createPharmacyObservation({
     const menus = new Set()
     const start = await until(
       read,
-      ({ battle }) => battle?.menu,
+      ({ battle }) => awaitingOrder(battle),
       'actual hillside battle menu',
       15_000,
     )
@@ -144,7 +150,7 @@ export function createPharmacyObservation({
       const state = await until(
         read,
         ({ ready, battle }) =>
-          ready || (battle?.menu && !menus.has(`${battle.round}:${battle.slot}`)),
+          ready || (awaitingOrder(battle) && !menus.has(`${battle.round}:${battle.slot}`)),
         'the next real battle menu or return to the hillside',
         20_000,
       )

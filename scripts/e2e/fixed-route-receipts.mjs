@@ -100,3 +100,20 @@ export function bindFixedInputs({ report, routeSpecs, restore, inputs, restoredI
     checkPlan(engine, route.legs[i], spec, held.get(spec.id), restore)
   return delivered
 }
+
+// Side stories begin at the initial paint. Other journeys have their own
+// start markers and may include inputs after the terminal story boundary.
+export function sideStoryInputWindows(report, story, fresh) {
+  const inputs = story.inputs.filter(
+    (e) => e.atMs >= report.storyStart && e.atMs <= report.storyEnd,
+  )
+  const restore = report.route.legs.at(-1)
+  assert(
+    restore?.context === 'terminal-restore' && Number.isSafeInteger(restore.startOrder),
+    'missing restore boundary',
+  )
+  // The new document has its own clock. Earlier keys there belong to loading
+  // the terminal save. The route starts only after that restore completed.
+  const restoredInputs = fresh.inputs.filter((e) => e.order > restore.startOrder)
+  return { inputs, restoredInputs }
+}

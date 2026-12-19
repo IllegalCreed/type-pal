@@ -607,7 +607,14 @@ async function readSide(path, engine, fragment, source, locale, village) {
   const farewellFade =
     fragment === '014-doctor' ? inspectDingHouseFade(rendered, start.value) : null
   const pharmacy =
-    fragment === '024-pharmacy' ? inspectDeparturePharmacy(record, start.value) : null
+    fragment === '024-pharmacy'
+      ? inspectDeparturePharmacy(record, {
+          trace: start.value,
+          fresh: fresh.value,
+          source,
+          spec: sideStories[fragment],
+        })
+      : null
   if (pharmacy) findings.push(...pharmacy.findings)
   // L_2134 and L_3326 keep their dialogue visible during the fade.
   // Each original transition has its own frame-by-frame proof.

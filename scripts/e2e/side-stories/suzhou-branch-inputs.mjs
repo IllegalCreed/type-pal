@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { sideStoryInputWindows } from '../fixed-route-receipts.mjs'
 import { verifySuzhouLegs } from '../suzhou-fixed-walk.mjs'
 
 // A transfer or a touch-triggered line can finish after the last walking
@@ -36,17 +37,7 @@ function readBoundary(trace, leg, spec) {
 }
 
 export function branchInputs(report, story, fresh, spec) {
-  const inputs = story.inputs.filter(
-    (e) => e.atMs >= report.storyStart && e.atMs <= report.storyEnd,
-  )
-  const restore = report.route.legs.at(-1)
-  assert(
-    restore?.context === 'terminal-restore' && Number.isSafeInteger(restore.startOrder),
-    'missing restore boundary',
-  )
-  // The new document has its own clock. Earlier keys there belong to loading
-  // the terminal save. The route starts only after that restore completed.
-  const restoredInputs = fresh.inputs.filter((e) => e.order > restore.startOrder)
+  const { inputs, restoredInputs } = sideStoryInputWindows(report, story, fresh)
   const { delivered } = verifySuzhouLegs({
     report,
     story,
