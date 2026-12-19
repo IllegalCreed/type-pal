@@ -8026,9 +8026,9 @@ async function renderBattlePreview(
     .filter(Boolean)
   const enemies: BattleSpriteDraw[] = []
   for (const [i, enemyId] of enemyIds.entries()) {
-    const enemy = project.enemiesById[enemyId]
+    const enemy = readOwnEntry(project.enemiesById, enemyId)
     const definitionId = enemy?.battleSprite ?? enemyId
-    const definition = project.battleSpritesById[definitionId]
+    const definition = readOwnEntry(project.battleSpritesById, definitionId)
     if (!definition) throw new Error(`battle preview 敌人/战斗精灵定义 "${enemyId}" 不存在`)
     const loaded = await loadBattleSpriteDefinition(
       project.battleSpriteCache,
@@ -8049,9 +8049,9 @@ async function renderBattlePreview(
   const party = requireDefaultEntry(project.manifest).startWorld.party.slice(0, 3)
   const players: BattleSpriteDraw[] = []
   for (const [i, aid] of party.entries()) {
-    const definitionId = project.actorsById[aid]?.battler?.battleSprite
+    const definitionId = readOwnEntry(project.actorsById, aid)?.battler?.battleSprite
     if (!definitionId) throw new Error(`battle preview 队员 "${aid}" 没有 battleSprite`)
-    const definition = project.battleSpritesById[definitionId]
+    const definition = readOwnEntry(project.battleSpritesById, definitionId)
     if (!definition) throw new Error(`battle preview 战斗精灵定义 "${definitionId}" 不存在`)
     const loaded = await loadBattleSpriteDefinition(
       project.battleSpriteCache,
