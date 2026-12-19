@@ -190,6 +190,7 @@ test('world timed narration owns a full visible interval or the next pressed key
   ui.open(startDialogue(joinedScroll), 2000, 'script')
   ui.render(2300)
   expect(ui.observeSlots()[0]?.visibleText).toBe('ABCDE')
+  expect(ui.observe()).toMatchObject({ pageCount: 1, phase: 'auto-advance', pageText: 'ABCDE' })
   ui.render(3699)
   expect(ui.observeSlots()[0]?.visibleText).toBe('ABCDE')
   ui.render(3700)
@@ -224,12 +225,36 @@ test('narration becomes input-ready only after its actual render', async () => {
   expect(ui.observe()).toBeNull()
 })
 
+test('单行卷轴一次呈现五个源行，确认后直接离开', async () => {
+  const { ui, startDialogue } = await box()
+  const cue = resolveAuthorDialogueCue(
+    {
+      identity: { kind: 'narration' },
+      slot: 'narration',
+      rows: ['A', 'B', 'C', 'D', 'E'].map((text) => ({ text })),
+    },
+    {},
+  )
+  ui.open(startDialogue({ id: 'scroll', cues: [cue] }), 0, 'script')
+  ui.render(1)
+  expect(ui.observeSlots()[0]?.visibleText).toBe('ABCDE')
+  expect(ui.observe()).toMatchObject({
+    pageCount: 1,
+    pageTextIds: ['A', 'B', 'C', 'D', 'E'],
+    phase: 'waiting-input',
+    pageText: 'ABCDE',
+  })
+  ui.advance(2)
+  expect(ui.observe()).toBeNull()
+})
+
 test('runtime narration paints literal spans using the supplied colors', async () => {
   const { ui, h } = await box()
   const name = 'B<yellow>C</yellow>'
   ui.openNarration('stolen-item', [{ text: 'A' }, { text: name, color: 'redAlt' }], 0)
   ui.render(0)
   expect(ui.observeSlots()[0]?.visibleText).toBe(`A${name}`)
+  expect(ui.observe()?.pageText).toBe(`A${name}`)
   const colors = renderedGlyphs(h).map(({ rgba }) => rgba)
   expect(colors).toEqual([[0, 0, 0, 255], ...[...name].map(() => [150, 32, 24, 255])])
 })

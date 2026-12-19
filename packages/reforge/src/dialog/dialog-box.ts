@@ -6,6 +6,7 @@
 import {
   type AssetId,
   type DialogueCue,
+  type DialogueRow,
   type Locale,
   lookupText,
   parseRichText,
@@ -87,6 +88,15 @@ interface SlotRender {
   rowSpeeds: number[]
   /** 最后一页的自动推进尾停顿，单位为毫秒。 */
   autoAdvance?: number
+}
+
+function sourceTextIds(row: DialogueRow): string[] {
+  if ('text' in row) return [row.text]
+  return row.reward.kind === 'item' ? [row.reward.itemName] : []
+}
+
+function spanText(spans: readonly TextSpan[]): string {
+  return spans.map(({ text }) => text).join('')
 }
 
 function hasFollowingPage(render: SlotRender): boolean {
@@ -200,17 +210,16 @@ export class DialogBox {
 
   private observeSlot(slot: SlotId, render: SlotRender): DialogueObservation {
     const cue = render.cue
-    const pageTextIds: string[] = []
-    for (const line of render.displayLines.slice(
-      render.pageStart,
-      render.pageStart + LINES_PER_PAGE,
-    )) {
-      const row = cue.rows[line.srcRowIdx]
-      if (!row) throw new Error('reforge: dialogue page observation has no source row')
-      const textId =
-        'text' in row ? row.text : row.reward.kind === 'item' ? row.reward.itemName : undefined
-      if (textId !== undefined && !pageTextIds.includes(textId)) pageTextIds.push(textId)
-    }
+    const rowTextIds = cue.rows.flatMap(sourceTextIds)
+    const page = render.displayLines.slice(render.pageStart, render.pageStart + LINES_PER_PAGE)
+    const pageTextIds =
+      slot === 'narration'
+        ? rowTextIds
+        : page.flatMap(({ srcRowIdx }) => {
+            const row = cue.rows[srcRowIdx]
+            if (!row) throw new Error('reforge: dialogue page observation has no source row')
+            return sourceTextIds(row)
+          })
     return Object.freeze({
       dialogueId: render.dialogueId,
       cueIndex: render.cueIndex,
@@ -224,16 +233,12 @@ export class DialogBox {
           ? 'waiting-input'
           : 'auto-advance',
       speaker: cue.speaker ?? null,
-      rowTextIds: Object.freeze(
-        cue.rows.flatMap((row) =>
-          'text' in row ? [row.text] : row.reward.kind === 'item' ? [row.reward.itemName] : [],
-        ),
-      ),
-      pageTextIds: Object.freeze(pageTextIds),
-      pageText: render.displayLines
-        .slice(render.pageStart, render.pageStart + LINES_PER_PAGE)
-        .map((line) => line.spans.map((span) => span.text).join(''))
-        .join('\n'),
+      rowTextIds: Object.freeze(rowTextIds),
+      pageTextIds: Object.freeze([...new Set(pageTextIds)]),
+      pageText:
+        slot === 'narration'
+          ? spanText(render.singleLineSpans)
+          : page.map(({ spans }) => spanText(spans)).join('\n'),
     })
   }
 
@@ -250,14 +255,21 @@ export class DialogBox {
     // D14-1:不再按头像收窄、不再扣光标预留;头像只改起点(startX 已处理)。
     // 光标按原版 posIcon 语义画在末行末尾,接近屏边时本就会被裁(视觉验收项)。
     const maxRight = MAX_RIGHT
-    const displayLines = layoutLines(
-      cue.rows,
-      this.glyphs,
-      (textId) => lookupText(textId, this.locale),
-      maxRight,
-      startX,
-    )
-    const singleLineText = cue.rows.map((row) => resolveDialogueRowText(row, this.locale)).join('')
+    // 卷轴一次画完全部源行。只有逐行打字的槽参与四行分页。
+    const displayLines =
+      slot === 'narration'
+        ? []
+        : layoutLines(
+            cue.rows,
+            this.glyphs,
+            (textId) => lookupText(textId, this.locale),
+            maxRight,
+            startX,
+          )
+    const singleLineSpans =
+      slot === 'narration'
+        ? parseRichText(cue.rows.map((row) => resolveDialogueRowText(row, this.locale)).join(''))
+        : []
     this.renders[slot] = {
       cue,
       dialogueId: state.dialogue.id,
@@ -266,11 +278,9 @@ export class DialogBox {
       pageStartedAtMs: nowMs,
       visibleText: null,
       displayLines,
-      singleLineSpans: parseRichText(singleLineText),
+      singleLineSpans,
       pageStart: 0,
-      rowSpeeds: cue.rows.map((row) =>
-        slot === 'narration' ? 0 : (row.speed ?? DEFAULT_SPEED_MS),
-      ),
+      rowSpeeds: slot === 'narration' ? [] : cue.rows.map((row) => row.speed ?? DEFAULT_SPEED_MS),
       autoAdvance:
         cue.autoAdvance ??
         ((this.battleChoreography || this.battleVictory) && slot === 'narration'
@@ -397,7 +407,7 @@ export class DialogBox {
     if (!this.state || !this.pageDone) return
     const active = this.activeSlot
     const r = this.renders[active]
-    if (!r || (active !== 'narration' && hasFollowingPage(r))) return
+    if (!r || hasFollowingPage(r)) return
     const auto = r.autoAdvance
     if (auto === undefined) return
     // 活跃段话整页打字耗时 + autoAdvanceMs(此 slot 该段话,逐显示行串行)
@@ -421,7 +431,7 @@ export class DialogBox {
       previous.owner === victory &&
       narration &&
       previous.presentationId !== narration.presentationId &&
-      previous.text === narration.singleLineSpans.map(({ text }) => text).join('')
+      previous.text === spanText(narration.singleLineSpans)
     ) {
       previous.clearedAtMs ??= nowMs
       if (nowMs - previous.clearedAtMs < FRAME_MS_BATTLE) {
@@ -455,9 +465,6 @@ export class DialogBox {
 
   /** 画单个 slot:姓名牌 + 正文(留显全字 / 活跃打字)+ 活跃槽的光标。 */
   private renderSlot(slotId: SlotId, r: SlotRender, isActive: boolean, nowMs: number): void {
-    const pos = POS[slotId]
-    const page = r.displayLines.slice(r.pageStart, r.pageStart + LINES_PER_PAGE)
-    if (page.length === 0) return
     if (slotId === 'narration') {
       // Both the countdown and key dismissal are tied to the first drawn scroll.
       if (isActive && r.autoAdvance !== undefined && r.visibleText === null) {
@@ -468,6 +475,9 @@ export class DialogBox {
       return
     }
 
+    const pos = POS[slotId]
+    const page = r.displayLines.slice(r.pageStart, r.pageStart + LINES_PER_PAGE)
+    if (page.length === 0) return
     // 该段话的头像(若有):spec §3 位置,bottom 右 / top 左。
     const cue = r.cue
     const hasPortrait = cue?.portrait ? this.portraits.has(cue.portrait.asset) : false
@@ -538,7 +548,7 @@ export class DialogBox {
 
   /** 原版 kDialogCenterWindow：横向单行卷轴 + 全文瞬显，不画普通对话光标。 */
   private renderNarrationScroll(r: SlotRender, isActive: boolean): void {
-    const text = r.singleLineSpans.map((span) => span.text).join('')
+    const text = spanText(r.singleLineSpans)
     if (!text) return
     const layout = narrationScrollLayout(text)
     if (this.scroll) {
