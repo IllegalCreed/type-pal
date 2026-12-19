@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertDialogueCursors, compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
+import { compositeSamples } from './story-world-frames.mjs'
 
 const nightStart = [688, 392]
 const contact = [704, 384]
@@ -73,8 +74,8 @@ function frameView(frame) {
 
 const withoutFrameClock = ({ id: _id, atMs: _atMs, film: _film, dither: _dither, ...rest }) => rest
 
-export function inspectTeachingPresentation(presentation, filmRecord, report, groups, locale) {
-  const { engine, frames, worlds, dialogues, ink, pixels } = presentation
+function teachingFrames(presentation) {
+  const { engine, frames, worlds, pixels } = presentation
   assertDialogueCursors(presentation)
   const game = engine === 'game'
   assert.equal(presentation.overflow, false)
@@ -86,20 +87,18 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     assert.equal(bytes.length, 2560)
     return bytes
   })
-  const rows = frames.map((row, index) => {
+  return frames.map((row, index) => {
     assert.equal(row.id, index)
     assert(!index || row.atMs > frames[index - 1].atMs)
-    const world = worlds[row.world]
+    const { world, slots, marks, image } = compositeSamples(row, presentation, lumas)
     const cast = world ? viewCast(world, engine) : []
-    const laidInk = (ink[row.ink] ?? []).map(([kind, text, x, y, ...dimensions]) => [
+    const laidInk = marks.map(([kind, text, x, y, ...dimensions]) => [
       kind,
       kind === 'portrait' ? sprite(text) : kind === 'cursor' ? null : normalized(text),
       Math.round(x),
       Math.round(y),
       ...dimensions,
     ])
-    const image = lumas[row.pixels]
-    assert(image)
     return {
       ...row,
       world,
@@ -107,7 +106,7 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
       laidInk,
       lit: lit(image),
       image,
-      slots: dialogues[row.dialogue] ?? [],
+      slots,
       party: cast.find(({ id }) => id === 'party'),
       fade: game
         ? row.effects.paletteFade !== null && row.effects.paletteFade !== undefined
@@ -116,13 +115,10 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
       dither: row.effects.dither ?? null,
     }
   })
-  const findings = []
-  const failures = new Set()
-  const issue = (kind, row, detail) => {
-    if (failures.has(kind)) return
-    failures.add(kind)
-    findings.push({ issue: kind, engine, row: row ? frameView(row) : null, detail })
-  }
+}
+
+function teachingFilmTimeline(filmRecord, engine, issue) {
+  const game = engine === 'game'
   const { segments, paints } = filmRecord
   const ranges = segments.map(({ asset, start, end, speed }) => [
     asset,
@@ -154,14 +150,20 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
   assert(paints.length && segments.length, 'no independently painted teaching film')
   const filmStart = paints[0].atMs
   const filmEnd = paints.at(-1).atMs
-  const completeFilm = new Map()
   const soundtrackBoundary = []
   for (const [index, [first, last]] of TEACHING_RANGES.entries()) {
     const segment = segments[index]
     if (!segment) continue
     const begin = paints.find(({ frame }) => frame === first)
     const end = paints.find(({ frame }) => frame === last)
-    if (!begin || !end || segment.startAtMs > begin.atMs || end.atMs > segment.endAtMs)
+    if (
+      !begin ||
+      !end ||
+      !Number.isFinite(segment.startAtMs) ||
+      !Number.isFinite(segment.endAtMs) ||
+      segment.startAtMs > begin.atMs ||
+      end.atMs > segment.endAtMs
+    )
       issue('unbound-film-segment', null, { index, segment, begin, end })
     soundtrackBoundary.push({ first, last, startAtMs: segment.startAtMs, endAtMs: segment.endAtMs })
   }
@@ -186,6 +188,10 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
   )
     issue('drifting-film-clock', null, timing)
 
+  return { filmStart, filmEnd, timing, soundtrackBoundary }
+}
+
+function inspectTempleFrames(rows, paints, { filmStart, filmEnd }, issue) {
   const afterFilm = rows.find(
     ({ atMs, lit: visible, world, film, effects }) =>
       atMs > filmEnd && visible && world && film === null && !effects.held,
@@ -203,6 +209,7 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
   const ditherFrames = rows.filter(({ dither }) => dither !== null)
   const ditherAt = ditherFrames[0]?.atMs ?? Infinity
   const stable = []
+  const completeFilm = new Map()
   if (!rows.some(({ atMs, lit }) => atMs > filmEnd && atMs < dawnAt && !lit))
     issue('missing-black-interval-before-dawn', afterFilm)
   for (const row of rows) {
@@ -211,6 +218,12 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     if (atMs >= filmStart && atMs <= filmEnd && film === null)
       issue('exposed-world-or-blank-frame-between-film-segments', row)
     if (film !== null) {
+      // A native paint can be presented repeatedly, but never before it was drawn
+      // or after the player painted the next frame.
+      const paint = paints[film]
+      const next = paints[film + 1]
+      if (!paint || atMs < paint.atMs || (next && atMs > next.atMs))
+        issue('unbound-film-paint', row, { paint, next })
       if (visibleInk(laidInk)) issue('dialogue-over-film', row)
       if (!fade) completeFilm.set(film, row.image)
       continue
@@ -268,6 +281,11 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     if (!effects.held && !fade && dither === null) stable.push(row)
   }
 
+  return { stable, completeFilm, afterFilm, dawnAt, ditherFrames }
+}
+
+function teachingPages(rows, stable, report, groups, locale, issue) {
+  const game = report.engine === 'game'
   const dialogue = compareRenderedDialogue(
     rows.map(({ atMs, slots }) => ({ scene: 's011', atMs, slots })),
     groups,
@@ -275,7 +293,7 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
   )
   if (dialogue.findings.length) issue('wrong-drawn-dialogue', null, dialogue.findings)
   assert.equal(report.pages.length, groups.length)
-  const pages = report.pages.map((page, index) => {
+  return report.pages.map((page, index) => {
     const group = groups[index]
     const text = normalized(group.rows.map((row) => row.text).join(''))
     const ids = group.rows.map(({ id }) => id)
@@ -310,7 +328,11 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
       activeCursor: cursors[0] ?? null,
     }
   })
+}
 
+function inspectFilmFades(rows, pages, { filmStart, filmEnd }, dawnAt, completeFilm, issue) {
+  // The fifth native page is the last night scene. Compare its fade separately
+  // from the final film frame, which owns the transition into dawn.
   const finalNight = pages[4] && rows[pages[4].id]
   if (finalNight) {
     const before = rows.filter(
@@ -325,8 +347,17 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     const leaked = after.find(({ image }) => fadeSourceError(lastFilm, image) > 0.33)
     if (leaked) issue('old-world-frame-exposed-during-film-fade', leaked)
   }
+}
 
-  const ditherSteps = [...new Set(ditherFrames.map(({ dither }) => dither))]
+function teacherDeparture(stable, ditherFrames, issue) {
+  // Several draws can hold a step, and one slow draw can advance multiple steps.
+  const ditherSteps = []
+  for (const row of ditherFrames) {
+    const step = row.dither
+    if (!Number.isInteger(step) || step < 0 || step > 72) issue('invalid-teaching-dither', row)
+    if (step < ditherSteps.at(-1)) issue('reversed-teaching-dither', row)
+    if (step !== ditherSteps.at(-1)) ditherSteps.push(step)
+  }
   if (ditherSteps[0] !== 0 || ditherSteps.at(-1) !== 72)
     issue('missing-teacher-disappearance-transition', ditherFrames[0])
   const post = stable.filter(({ atMs }) => atMs > (ditherFrames.at(-1)?.atMs ?? Infinity))
@@ -354,6 +385,29 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     waits.some((ms, index) => Math.abs(ms - [500, 400, 200, 200][index]) > 105)
   )
     issue('wrong-post-disappearance-pose-or-beat', post[0], { poses, waits })
+  return { poses, waits, ditherSteps }
+}
+
+export function inspectTeachingPresentation(presentation, filmRecord, report, groups, locale) {
+  const { engine } = presentation
+  const rows = teachingFrames(presentation)
+  const findings = []
+  const failures = new Set()
+  const issue = (kind, row, detail) => {
+    if (failures.has(kind)) return
+    failures.add(kind)
+    findings.push({ issue: kind, engine, row: row ? frameView(row) : null, detail })
+  }
+  const timeline = teachingFilmTimeline(filmRecord, engine, issue)
+  const { stable, completeFilm, afterFilm, dawnAt, ditherFrames } = inspectTempleFrames(
+    rows,
+    filmRecord.paints,
+    timeline,
+    issue,
+  )
+  const pages = teachingPages(rows, stable, report, groups, locale, issue)
+  inspectFilmFades(rows, pages, timeline, dawnAt, completeFilm, issue)
+  const departure = teacherDeparture(stable, ditherFrames, issue)
   const end = rows.at(-1)
   if (
     end.slots.length ||
@@ -373,15 +427,10 @@ export function inspectTeachingPresentation(presentation, filmRecord, report, gr
     engine,
     findings,
     paintedFrames: rows.length,
-    filmFrames: paints.length,
-    filmStart,
-    filmEnd,
-    timing,
-    soundtrackBoundary,
+    filmFrames: filmRecord.paints.length,
+    ...timeline,
     pages,
-    poses,
-    waits,
-    ditherSteps,
+    ...departure,
     firstReveal: afterFilm ? frameView(afterFilm) : null,
     terminal: frameView(end),
     completeFilm,
@@ -394,13 +443,12 @@ export function verifyTeachingPresentationParity(game, reforge) {
   for (const [index, expected] of pages.entries()) {
     const actual = reforge.pages[index]
     if (!expected || !actual) continue
-    const review = withoutFrameClock
-    if (!equal(review(expected), review(actual)))
+    if (!equal(withoutFrameClock(expected), withoutFrameClock(actual)))
       findings.push({
         issue: 'same-page-composition-differs',
         page: index + 1,
-        expected: review(expected),
-        actual: review(actual),
+        expected: withoutFrameClock(expected),
+        actual: withoutFrameClock(actual),
       })
   }
   for (const field of ['firstReveal', 'terminal']) {

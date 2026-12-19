@@ -25,10 +25,12 @@ import {
 import {
   assertDialogueCursors,
   compareRenderedDialogue,
+  renderedLabel,
   sourceDialogueGroups,
 } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
+import { compositeSamples } from './story-world-frames.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
 
 const fragment = '020'
@@ -78,8 +80,8 @@ function collector(engine) {
   }
 }
 
-function drawingRows(presentation, bounds, issue) {
-  const { engine, frames, worlds, dialogues, ink, pixels } = presentation
+function drawingRows(presentation, bounds) {
+  const { engine, frames, pixels } = presentation
   assertDialogueCursors(presentation)
   assert.deepEqual(
     [presentation.width, presentation.height, presentation.overflow],
@@ -106,20 +108,13 @@ function drawingRows(presentation, bounds, issue) {
     .filter(({ atMs }) => !bounds || atMs <= bounds.endAtMs)
     .map((frame) => {
       const { effects } = frame
-      const world = worlds[frame.world]
-      const image = samples[frame.pixels]
-      const backdrop = samples[frame.backdrop]
-      const slots = dialogues[frame.dialogue] ?? []
-      const marks = ink[frame.ink] ?? []
-      const invalid =
-        !image ||
-        !effects ||
-        (frame.painted && !world) ||
-        (frame.world !== null && !world) ||
-        (frame.dialogue !== null && !dialogues[frame.dialogue]) ||
-        (frame.ink !== null && !ink[frame.ink]) ||
-        (frame.backdrop !== null && !backdrop)
-      if (invalid) issue('unbound-canvas-composition', frame)
+      const {
+        world,
+        slots,
+        marks,
+        image,
+        backdropImage: backdrop,
+      } = compositeSamples(frame, presentation, samples)
       const cast = (world?.cast ?? []).map(({ asset, rect, ...actor }) => ({
         ...actor,
         asset: ordinal(asset),
@@ -128,12 +123,11 @@ function drawingRows(presentation, bounds, issue) {
             ? [rect[0], rect[1] - 3, rect[2], rect[3]]
             : rect,
       }))
-      const painted = Boolean(frame.painted && world && image && effects)
-      const lit = painted && !image.black && !backdrop?.black && !effects.battle
+      const lit = frame.painted && !image.black && !backdrop?.black && !effects.battle
       const fading =
-        effects?.held ||
-        effects?.blackHold ||
-        (engine === 'game' ? effects?.paletteFade != null : effects?.paletteFade > 0)
+        effects.held ||
+        effects.blackHold ||
+        (engine === 'game' ? effects.paletteFade != null : effects.paletteFade > 0)
       return { ...frame, world, image, backdrop, slots, marks, cast, lit, fading }
     })
 }
@@ -412,7 +406,8 @@ function inspectPages(rows, report, groups, locale, issue) {
     if (!page) return []
     const expectedSpeaker = group.speaker
     if (
-      (!survey && page.id !== id) ||
+      (!survey &&
+        (page.id !== id || speaker(renderedLabel(locale, page.speaker)) !== expectedSpeaker)) ||
       page.scene !== scene ||
       page.style !== slot ||
       text(page.text) !== value ||
@@ -452,7 +447,7 @@ function inspectPages(rows, report, groups, locale, issue) {
     if (
       ordinal(actual.portrait) !== portrait ||
       actual.portraitLayout !== portraitLayout ||
-      speaker(locale[actual.speaker] ?? actual.speaker) !== expectedSpeaker ||
+      speaker(renderedLabel(locale, actual.speaker)) !== expectedSpeaker ||
       !equal(
         actual.lines.map(text),
         lines.map((line) => text(line.text)),
@@ -1836,6 +1831,7 @@ function verifyRoute(report, story, fresh) {
     const { inputPlan, startOrder, endOrder, replay, scene } = leg
     const trace = expectedLegs[index] === PALACE_FAREWELL_FRESH ? fresh : story
     const expected = fixedRoutePlan(engine, expectedLegs[index])
+    assert.equal(leg.phase, expectedLegs[index].id, 'unmatched palace route phase')
     assert.equal(scene, expectedLegs[index].scene)
     assert.deepEqual(inputPlan, expected)
     const { scene: dest, position, mode } = expected.completion
@@ -1974,6 +1970,7 @@ async function inspectRecording(path, engine, source) {
       readBound(readLongEvidenceArtifact, directory, report.contextTraces[1]),
       readBound(readEvidenceArtifact, directory, report.freshPresentation),
     ])
+    assert.equal(freshPresentation.value.engine, engine, 'wrong fresh presentation engine')
     verifyTempleRestore(engine, fresh.value, save.value)
     if (engine === 'game') {
       const capture = story.value.saveCaptures.at(-1)
@@ -2018,11 +2015,11 @@ async function inspectPalaceJourney({
   sourceChanges,
   originals,
 }) {
-  const previous = drawingRows(originalPresentation, previousBounds ?? null, issue)
+  const previous = drawingRows(originalPresentation, previousBounds ?? null)
   const original = previousBounds
     ? previous.findLast((row) => row.lit)
     : previous.find((row) => row.lit)
-  const rows = drawingRows(presentation, report.storyBounds, issue)
+  const rows = drawingRows(presentation, report.storyBounds)
   const start = rows.find((row) => row.lit)
   if (
     !start ||
@@ -2157,7 +2154,7 @@ async function inspectPalaceJourney({
     route = verifyRoute(report, trace, fresh?.trace)
   }
   if (fresh) {
-    const freshRows = drawingRows(fresh.presentation, null, issue)
+    const freshRows = drawingRows(fresh.presentation, null)
     verifyStandingMarkers(
       freshRows,
       report.markers,

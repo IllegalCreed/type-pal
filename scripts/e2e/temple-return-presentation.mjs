@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertDialogueCursors, compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
+import { compositeSamples, vector } from './story-world-frames.mjs'
 import { inspectReturnBattleFrames } from './temple-return-battle-compare.mjs'
 import {
   TEMPLE_RETURN_END,
@@ -45,7 +46,7 @@ function drawPose(pose, engine) {
 }
 
 function sceneViews(presentation) {
-  const { frames, worlds, dialogues, ink, pixels, engine } = presentation
+  const { frames, worlds, pixels, engine } = presentation
   assertDialogueCursors(presentation)
   assert.equal(presentation.overflow, false)
   assert.deepEqual(presentation.errors, [])
@@ -62,27 +63,32 @@ function sceneViews(presentation) {
   })
   return frames.map((frame, i) => {
     assert.equal(frame.id, i)
-    assert(!i || frame.atMs > frames[i - 1].atMs)
-    const world = worlds[frame.world]
+    assert(Number.isFinite(frame.atMs) && (!i || frame.atMs > frames[i - 1].atMs))
+    const {
+      world,
+      slots,
+      marks: rawInk,
+      image,
+      backdropImage,
+    } = compositeSamples(frame, presentation, light)
     const cast = world?.cast.map((p) => drawPose(p, engine)) ?? []
-    const slots = dialogues[frame.dialogue] ?? []
-    const marks = (ink[frame.ink] ?? []).map(([kind, val, x, y, ...size]) => [
+
+    const marks = rawInk.map(([kind, val, x, y, ...size]) => [
       kind,
       kind === 'portrait' ? sprite(val) : kind === 'cursor' ? null : normalized(val),
       Math.round(x),
       Math.round(y),
       ...size,
     ])
-    assert(light[frame.pixels])
     return {
       ...frame,
       world,
       cast,
       slots,
       marks,
-      black: light[frame.pixels].black,
-      solidBlack: light[frame.pixels].solidBlack,
-      underlying: light[frame.backdrop],
+      black: image.black,
+      solidBlack: image.solidBlack,
+      underlying: backdropImage,
       party: cast.find((a) => a.id === 'party'),
       fade:
         frame.effects.held ||
@@ -350,6 +356,61 @@ function inspectInnGreeting(rows, issue) {
   }
 }
 
+function verifyDayPalette(row, engine, issue) {
+  if (row.fade) return
+  if (engine === 'game') {
+    if (row.effects.nightPalette !== false || row.effects.paletteNumber !== 0)
+      issue('wrong-day-palette', row)
+    return
+  }
+  // The white tint is an identity operation. Require samples from both sides of it.
+  const { before, after } = row.tintAudit ?? {}
+  if (
+    !equal(row.effects.tint, [255, 255, 255]) ||
+    !vector(before, 3) ||
+    !before.every((channel) => channel >= 0 && channel <= 255) ||
+    !equal(before, after)
+  )
+    issue('wrong-day-palette', row)
+}
+
+function collectReturnActors(r, key, sceneActors, frameCounts, actors, issue) {
+  const { world } = r
+  for (const [index, actor] of r.cast.entries()) {
+    const p = world.cast[index]
+    const expected = p.id === 'party' ? 2 : sceneActors?.[p.id]?.spriteNum
+    const count = frameCounts[`sprite.pal.${String(expected).padStart(3, '0')}`]
+    if (
+      actor.sprite !== expected ||
+      !Number.isInteger(actor.frame) ||
+      !Number.isInteger(p.frameResourceId) ||
+      !directions.includes(actor.facing) ||
+      !actor.rect.every(Number.isFinite) ||
+      !count ||
+      actor.frame < 0 ||
+      actor.frame >= count
+    ) {
+      issue('invalid-drawn-actor-resource-or-state', r, { id: p.id, expected, count, actor })
+    }
+    if (p.id === 'party' || r.fade) continue
+    const id = actorKey(world.scene, p.id)
+    const a = actors.get(id) ?? {
+      first: actor,
+      poses: new Map(),
+      cells: new Set(),
+      interior: false,
+      minCull: Infinity,
+    }
+    const [x, y, w, h] = actor.rect,
+      [cx, cy] = world.camera
+    if (x + w > cx + 4 && y + h > cy + 4 && x < cx + 316 && y < cy + 196) a.interior = true
+    a.minCull = Math.min(a.minCull, actor.position[1] - cy + 11 - h)
+    a.cells.add(key)
+    a.poses.set(JSON.stringify(actor), actor)
+    actors.set(id, a)
+  }
+}
+
 export function inspectReturnViews(
   presentation,
   {
@@ -441,50 +502,12 @@ export function inspectReturnViews(
       issue('dialogue-left-on-walking-frame', r, { position: party.position, ink: r.marks })
     if (!r.painted) continue
     if (r.dialogue == null || r.backdrop == null) issue('missing-overlay-or-world-background', r)
+    verifyDayPalette(r, engine, issue)
     if (!r.fade) {
-      if (
-        engine === 'game'
-          ? r.effects.nightPalette !== false || r.effects.paletteNumber !== 0
-          : !equal(r.effects.tint, [255, 255, 255]) ||
-            !equal(r.tintAudit?.before, r.tintAudit?.after)
-      )
-        issue('wrong-day-palette', r)
       if (!r.underlying || r.underlying.lit < 0.08) issue('black-or-missing-daytime-background', r)
       points.add(key)
     }
-    for (const p of world.cast) {
-      const actor = drawPose(p, engine)
-      const expected = p.id === 'party' ? 2 : originalActors[world.scene]?.[p.id]?.spriteNum
-      const count = spriteProof.frameCounts[`sprite.pal.${String(expected).padStart(3, '0')}`]
-      if (
-        actor.sprite !== expected ||
-        !Number.isInteger(actor.frame) ||
-        !Number.isInteger(p.frameResourceId) ||
-        !directions.includes(actor.facing) ||
-        !actor.rect.every(Number.isFinite) ||
-        !count ||
-        actor.frame < 0 ||
-        actor.frame >= count
-      ) {
-        issue('invalid-drawn-actor-resource-or-state', r, { id: p.id, expected, count, actor })
-      }
-      if (p.id === 'party' || r.fade) continue
-      const id = actorKey(world.scene, p.id)
-      const a = actors.get(id) ?? {
-        first: actor,
-        poses: new Map(),
-        cells: new Set(),
-        interior: false,
-        minCull: Infinity,
-      }
-      const [x, y, w, h] = actor.rect,
-        [cx, cy] = world.camera
-      if (x + w > cx + 4 && y + h > cy + 4 && x < cx + 316 && y < cy + 196) a.interior = true
-      a.minCull = Math.min(a.minCull, actor.position[1] - cy + 11 - h)
-      a.cells.add(key)
-      a.poses.set(JSON.stringify(actor), actor)
-      actors.set(id, a)
-    }
+    collectReturnActors(r, key, originalActors[world.scene], spriteProof.frameCounts, actors, issue)
     if (r.fade) continue
     // Bind repeated camera visits to the sorted static cast. Autonomous paths are verified separately.
     const stationary = r.cast.filter(
@@ -589,8 +612,10 @@ export function inspectRestoredArrival(presentation, cut, group, arrivalPage, st
   )
   const actual = rows.filter((r) => r.painted && !r.black)
   for (const row of actual) {
+    verifyDayPalette(row, presentation.engine, issue)
     if (
       !row.party ||
+      row.world.ambience !== 'day' ||
       row.world.map !== mapFor.get(row.world.scene) ||
       !equal(row.world.camera, [row.party.position[0] - 160, row.party.position[1] - 112])
     )
@@ -649,14 +674,7 @@ export function compareInnDoorCast(game, reforge) {
   return { findings, reviewedDifferences }
 }
 
-export function compareReturnViews(game, reforge, originalActors, endpoint = 'inn-arrival-cast') {
-  const findings = [game, reforge].flatMap((s) =>
-    s.findings.map((f) => ({ engine: s.engine, ...f })),
-  )
-  const reviewedDifferences = []
-  const match = (issue, a, b, id) => {
-    if (!equal(a, b)) findings.push({ issue, id, game: a, reforge: b })
-  }
+function compareChasePhases(game, reforge, match, reviewedDifferences) {
   const inherited = new Set()
   for (const [id, a] of Object.entries(game.chaseLineage.actors)) {
     const b = reforge.chaseLineage.actors[id],
@@ -692,16 +710,10 @@ export function compareReturnViews(game, reforge, originalActors, endpoint = 'in
         })
     }
   }
-  match('start-cast', game.initial, reforge.initial)
-  if (endpoint === 'inn-door-cast') {
-    const door = compareInnDoorCast(game, reforge)
-    findings.push(...door.findings)
-    reviewedDifferences.push(...door.reviewedDifferences)
-  } else match(endpoint, game.terminal, reforge.terminal)
-  for (const [i, p] of game.pages.entries())
-    for (const field of ['ids', 'camera', 'ink', 'cursor', 'cast']) {
-      match(`page-${field}`, p[field], reforge.pages[i][field], p.ids[0])
-    }
+  return inherited
+}
+
+function compareArrivalPoses(game, reforge, hillActors, inherited, match) {
   for (const [i, cut] of game.handoffs.entries()) {
     const a = cut.firstVisible,
       b = reforge.handoffs[i].firstVisible
@@ -717,7 +729,7 @@ export function compareReturnViews(game, reforge, originalActors, endpoint = 'in
     for (const actor of a.cast) {
       const right = b.cast.find((p) => p.id === actor.id)
       if (right && a.scene === 's006' && inherited.has(actor.id)) {
-        const base = directions.indexOf(actor.facing) * originalActors.s006[actor.id].nSpriteFrames
+        const base = directions.indexOf(actor.facing) * hillActors[actor.id].nSpriteFrames
         match(
           'first-visible-game-chase-phase',
           actor.frame,
@@ -736,21 +748,15 @@ export function compareReturnViews(game, reforge, originalActors, endpoint = 'in
       match('first-visible-actor-pose', actor, right, `${a.scene}/${actor.id}`)
     }
   }
-  for (const key of new Set([
-    ...Object.keys(game.staticByCell),
-    ...Object.keys(reforge.staticByCell),
-  ])) {
-    const a = game.staticByCell[key],
-      b = reforge.staticByCell[key]
-    if (!a || !b) continue
-    if (
-      !a.every((v) => b.some((w) => equal(v, w))) ||
-      !b.every((v) => a.some((w) => equal(v, w)))
-    ) {
-      findings.push({ issue: 'static-actors-at-walk-cell', id: key, game: a, reforge: b })
-      break
-    }
-  }
+}
+
+function compareRouteActors(
+  game,
+  reforge,
+  originalActors,
+  inherited,
+  { match, findings, reviewedDifferences },
+) {
   for (const key of new Set([...Object.keys(game.actors), ...Object.keys(reforge.actors)])) {
     const [scene, id] = key.split('/')
     const a = game.actors[key],
@@ -840,6 +846,48 @@ export function compareReturnViews(game, reforge, originalActors, endpoint = 'in
       else match('stationary-actor-exact-frames', left, right, key)
     }
   }
+}
+
+export function compareReturnViews(game, reforge, originalActors, endpoint = 'inn-arrival-cast') {
+  const findings = [game, reforge].flatMap((s) =>
+    s.findings.map((f) => ({ engine: s.engine, ...f })),
+  )
+  const reviewedDifferences = []
+  const match = (issue, a, b, id) => {
+    if (!equal(a, b)) findings.push({ issue, id, game: a, reforge: b })
+  }
+  const inherited = compareChasePhases(game, reforge, match, reviewedDifferences)
+  match('start-cast', game.initial, reforge.initial)
+  if (endpoint === 'inn-door-cast') {
+    const door = compareInnDoorCast(game, reforge)
+    findings.push(...door.findings)
+    reviewedDifferences.push(...door.reviewedDifferences)
+  } else match(endpoint, game.terminal, reforge.terminal)
+  for (const [i, p] of game.pages.entries())
+    for (const field of ['ids', 'camera', 'ink', 'cursor', 'cast']) {
+      match(`page-${field}`, p[field], reforge.pages[i][field], p.ids[0])
+    }
+  compareArrivalPoses(game, reforge, originalActors.s006, inherited, match)
+  for (const key of new Set([
+    ...Object.keys(game.staticByCell),
+    ...Object.keys(reforge.staticByCell),
+  ])) {
+    const a = game.staticByCell[key],
+      b = reforge.staticByCell[key]
+    if (!a || !b) continue
+    if (
+      !a.every((v) => b.some((w) => equal(v, w))) ||
+      !b.every((v) => a.some((w) => equal(v, w)))
+    ) {
+      findings.push({ issue: 'static-actors-at-walk-cell', id: key, game: a, reforge: b })
+      break
+    }
+  }
+  compareRouteActors(game, reforge, originalActors, inherited, {
+    match,
+    findings,
+    reviewedDifferences,
+  })
   for (const id of envoys) {
     const a = game.envoys[id],
       b = reforge.envoys[id]

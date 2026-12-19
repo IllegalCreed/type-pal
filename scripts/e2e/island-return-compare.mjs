@@ -44,6 +44,7 @@ import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
+import { compositeSamples } from './story-world-frames.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
 
 const sceneNumber = (scene) => Number(scene.slice(1)) + 1
@@ -319,7 +320,11 @@ function visibleRows(presentation, bounds) {
     .slice(first)
     .filter(({ atMs }) => !bounds || atMs <= bounds.endAtMs)
     .map((frame) => {
-      const world = presentation.worlds[frame.world]
+      const { world, slots, marks, image, backdropImage } = compositeSamples(
+        frame,
+        presentation,
+        luma,
+      )
       const cast =
         world?.cast.map(({ asset: raw, rect, ...pose }) => ({
           ...pose,
@@ -329,20 +334,19 @@ function visibleRows(presentation, bounds) {
               ? [rect[0], rect[1] - 3, rect[2], rect[3]]
               : rect,
         })) ?? []
-      assert(luma[frame.pixels], 'missing native canvas sample')
       return {
         ...frame,
         world,
         cast,
         leader: cast.find(({ id }) => id === 'party'),
-        slots: presentation.dialogues[frame.dialogue] ?? [],
-        marks: (presentation.ink[frame.ink] ?? []).map(([kind, value, ...coordinates]) => [
+        slots,
+        marks: marks.map(([kind, value, ...coordinates]) => [
           kind,
           kind === 'portrait' ? asset(value) : kind === 'cursor' ? null : text(value),
           ...coordinates.map(Math.round),
         ]),
-        light: luma[frame.pixels],
-        backdropLight: luma[frame.backdrop],
+        light: image,
+        backdropLight: backdropImage,
         fading:
           frame.effects.held ||
           frame.effects.blackHold ||
@@ -897,6 +901,7 @@ function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, event
               row.sceneVisit === sceneVisit &&
               (/^runtime-(projection-|wait-)/u.test(row.phase) ||
                 /^wait-/u.test(row.phase) ||
+                row.phase === 'command' ||
                 row.phase === 'motion-slot-committed' ||
                 row.phase === 'cadence' ||
                 row.phase === 'clock'),
@@ -1052,41 +1057,47 @@ function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, event
     'town first automatic frame did not appear on the next native paint',
   )
   return {
-    ready: ready.order,
-    projected: poseOrder,
-    snapshot: snapshot.order,
-    resumed: run.order,
-    remainingMs: remainder?.remainingMs ?? null,
-    waits,
-    firstDraw: seed[0].order,
-    firstChangedDraw: next.order,
-    setter: setter.order,
-    activeMs: setter.clock.now - run.clock.now,
+    handoffs,
+    restore: {
+      ready: ready.order,
+      projected: poseOrder,
+      snapshot: snapshot.order,
+      resumed: run.order,
+      remainingMs: remainder?.remainingMs ?? null,
+      waits,
+      firstDraw: seed[0].order,
+      firstChangedDraw: next.order,
+      setter: setter.order,
+      activeMs: setter.clock.now - run.clock.now,
+    },
   }
 }
 
-function proveTownFrameInterval(previous, next, expectedMs, trace, waitIndex) {
+function proveTownFrameInterval(previous, next, expectedMs, trace, waitIndex, handoffs) {
   assert(previous?.runId && previous.runId === next?.runId, 'town frame changed invocation')
   const timers = waitIndex
     .through(previous.order, next.order)
     .filter((event) => event.phase === 'wait-start' && event.runId === previous.runId)
   assert(timers.length, 'town frame interval lacks its authored wait')
-  assert.equal(
-    timers.reduce((sum, timer) => sum + timer.ms, 0),
-    expectedMs,
-  )
+  // The script owns the period. The timer can spend the preceding pose's
+  // late wake only if runtimeWaitHistory proved that exact amount and owner.
+  let authoredMs = 0
   const waits = timers.map((timer) => {
+    const consumed = handoffs?.consumed.find((row) => row.waitId === timer.waitId)
+    assert(consumed && !consumed.origin, 'town pose lacks a live automatic wait')
+    authoredMs += consumed.durationMs
     const receipt = verifyOpeningWaitReceipt(
       timer,
       trace.causes,
       trace.worldRenders,
       undefined,
-      undefined,
+      handoffs,
       { waitIndex },
     )
     assert(receipt.end.order < next.order, 'town frame changed before its wait settled')
     return timer.waitId
   })
+  assert.equal(authoredMs, expectedMs, 'town pose differs from the authored period')
   const first = waitIndex.nextDraw(previous.order)
   const last = waitIndex.nextDraw(next.order)
   assert.equal(
@@ -1125,10 +1136,10 @@ function inspectRevealAmbient(
       withinVisit(row) && row.kind === 'actor' && row.id === actor && row.state.frame != null,
   )
   const townRestore = !game && actor === 'e86'
-  let restore, restoreError
+  let town, restoreError
   if (townRestore) {
     try {
-      restore = verifyTownAmbientRestore(
+      town = verifyTownAmbientRestore(
         trace,
         predecessor,
         worldDraw,
@@ -1140,6 +1151,7 @@ function inspectRevealAmbient(
       restoreError = error.message
     }
   }
+  const restore = town?.restore
   // Before the verified ready commit the entity model is still being assembled.
   const observed = restore ? events.filter(({ order }) => order >= restore.ready) : events
   const changes = observed.filter(
@@ -1201,6 +1213,7 @@ function inspectRevealAmbient(
         expectedMs,
         trace,
         timerIndex,
+        town?.handoffs,
       )
       const delivery =
         Math.abs(wallMs - expectedMs) > 45

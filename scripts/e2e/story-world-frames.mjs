@@ -28,8 +28,21 @@ export function frameSample(frame, field, table, source = 'story') {
   return table[index]
 }
 
+// Only a held composite can reuse an earlier ink layer. A non-world
+// submission (for example a blackout) may omit the world sample.
+export function compositeSamples(frame, { worlds, dialogues, ink }, images) {
+  assert(frame.effects, 'missing final composite effects')
+  const world =
+    !frame.painted && frame.world === null ? undefined : frameSample(frame, 'world', worlds)
+  const slots = frame.dialogue === null ? [] : frameSample(frame, 'dialogue', dialogues)
+  const marks = frame.effects.held && frame.ink === null ? [] : frameSample(frame, 'ink', ink)
+  const image = frameSample(frame, 'pixels', images)
+  const backdropImage = frame.backdrop === null ? undefined : frameSample(frame, 'backdrop', images)
+  return { world, slots, marks, image, backdropImage }
+}
+
 export function displayRows(presentation, bounds) {
-  const { engine, width, height, frames, worlds, dialogues, ink, pixels } = presentation
+  const { engine, width, height, frames, pixels } = presentation
   assertDialogueCursors(presentation)
   assert.deepEqual([width, height, presentation.overflow, presentation.errors], [64, 40, false, []])
   const images = pixels.map((sample) => {
@@ -40,14 +53,11 @@ export function displayRows(presentation, bounds) {
   const rows = frames.map((frame, index) => {
     assert.equal(frame.id, index, 'missing native submission')
     assert(Number.isFinite(frame.atMs) && (index === 0 || frame.atMs > frames[index - 1].atMs))
-    assert(frame.effects, 'missing final composite effects')
-    const world =
-      !frame.painted && frame.world === null ? undefined : frameSample(frame, 'world', worlds)
-    const slots = frame.dialogue === null ? [] : frameSample(frame, 'dialogue', dialogues)
-    const marks = frame.effects.held && frame.ink === null ? [] : frameSample(frame, 'ink', ink)
-    const image = frameSample(frame, 'pixels', images)
-    const backdropImage =
-      frame.backdrop === null ? undefined : frameSample(frame, 'backdrop', images)
+    const { world, slots, marks, image, backdropImage } = compositeSamples(
+      frame,
+      presentation,
+      images,
+    )
     const cast = (world?.cast ?? []).map(({ asset: source, rect, ...pose }) => ({
       ...pose,
       asset: asset(source),

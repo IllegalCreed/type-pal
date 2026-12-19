@@ -3,9 +3,13 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { bindPresentationRecording, recompareBoundStory } from './bound-story-comparison.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { assertConsecutiveRouteSteps, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { assertIslandGameTrace } from './island-game-observer.mjs'
+import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   blackoutNarrationIp,
   blackoutNarrationWindow,
@@ -16,7 +20,9 @@ import {
   compareRenderedDialogue,
   sourceDialogueGroups,
 } from './rendered-dialogue-comparison.mjs'
+import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
+import { compositeSamples } from './story-world-frames.mjs'
 
 const scene = 's020'
 const map = 'map-009'
@@ -29,6 +35,70 @@ function drawChanges(rows, project) {
   return observations.filter(
     (row, i) => !i || !isDeepStrictEqual(row.value, observations[i - 1].value),
   )
+}
+
+function verifyPalaceRestore(engine, trace, payload) {
+  if (engine === 'game') {
+    assertIslandGameTrace(trace, '011')
+    assert.equal(trace.gameRestores.length, 1)
+    const [restore] = trace.gameRestores
+    assert.equal(restore.source, 'commit:loadGameFromSlot')
+    return assertBoatGameRestore(payload, restore.payload)
+  }
+  assert.equal(trace.overflow, false)
+  assert.deepEqual(trace.errors, [])
+  return assertReforgeRestoreInput(trace, payload)
+}
+
+// Standalone 011 leaves the story at morning control. Its proof step belongs
+// to a second context with its own event orders, never to the wedding trace.
+function verifyPalaceCheckpoints(report, input, terminal, story, fresh) {
+  const { engine } = report
+  assert.equal(report.checks.terminalSave, 'passed', '011 terminal save failed')
+  assert.deepEqual(verifyPalaceRestore(engine, story, input), report.checks.predecessorRestore)
+  if (engine === 'game') {
+    const save = story.saveCaptures.at(-1)
+    const done = story.saveCompletions.at(-1)
+    assert(
+      save && done?.captureSeq === save.seq && done.order > save.order,
+      '011 terminal save acknowledgement missing',
+    )
+    assert.deepEqual(report.checkpoint.captureProof, {
+      inputOrder: save.order,
+      acknowledgementOrder: done.order,
+    })
+    assertBoatGameSaveCapture(terminal, save.payload)
+  }
+  const restored = verifyPalaceRestore(engine, fresh, terminal)
+  assert.deepEqual(report.persistence, { ...restored, freshContext: true })
+  const [approach, leg, extra] = report.route.legs
+  assert(
+    approach?.phase === 'approach' && leg?.phase === 'fresh-morning-control' && !extra,
+    '011 route legs differ',
+  )
+  const plan = fixedRoutePlan(engine, {
+    id: 'morning-control',
+    scene,
+    start: [111, 78],
+    holds: [['ArrowDown', 1]],
+    completion: { scene, position: [111, 79], mode: 'ready' },
+  })
+  assert.deepEqual(leg.inputPlan, plan, '011 morning step plan differs')
+  const { steps } = leg.replay
+  const restoreOrder = engine === 'game' ? fresh.gameRestores[0].order : restored.order
+  assert(
+    steps.length === 1 &&
+      restoreOrder < steps[0].order &&
+      leg.startOrder < steps[0].order &&
+      steps[0].order <= leg.endOrder,
+    '011 morning step outside restored context',
+  )
+  assert.deepEqual(
+    { ...leg.replay, steps: steps.map(({ order: _, ...step }) => step) },
+    plan,
+    '011 morning step differs',
+  )
+  assertConsecutiveRouteSteps(fresh, steps)
 }
 
 export async function readPalacePresentation(path, engine) {
@@ -49,14 +119,19 @@ export async function readPalacePresentation(path, engine) {
     ...traces
   ] = await Promise.all([
     readCheckpointInput(report.predecessor, engine, '010'),
-    ...[report.presentation, report.checkpoint, ...report.contextTraces].map((reference) =>
-      readEvidenceArtifact(directory, reference),
+    readEvidenceArtifact(directory, report.presentation),
+    readEvidenceArtifact(directory, report.checkpoint),
+    ...report.contextTraces.map((reference) =>
+      engine === 'game'
+        ? readEvidenceArtifact(directory, reference)
+        : readLongEvidenceArtifact(directory, reference),
     ),
   ])
   assert.equal(predecessor.sha256, report.predecessor.reportSha256)
   const bound = [input, presentation, terminal, ...traces]
   for (const artifact of bound) assert.equal(artifact.binding.status, 'verified')
   assert.equal(presentation.value.engine, engine)
+  verifyPalaceCheckpoints(report, input.value, terminal.value, traces[0].value, traces[1].value)
   return {
     report,
     presentation: presentation.value,
@@ -171,7 +246,8 @@ function layoutInk(ink) {
 }
 
 export function inspectPalacePresentation(archive, groups, locale) {
-  const { frames, worlds, dialogues, ink, media, pixels, errors, width, height } = archive
+  const { frames, media, pixels, errors, width, height } = archive
+  assert.deepEqual([width, height], [64, 40], 'invalid palace sample dimensions')
   assertDialogueCursors(archive)
   const issues = [...errors]
   const add = (issue, details = {}) => issues.push({ issue, ...details })
@@ -193,11 +269,13 @@ export function inspectPalacePresentation(archive, groups, locale) {
   const rows = frames.map((row, i) => {
     const previous = frames[i - 1]
     assert(row.id === i && Number.isFinite(row.atMs) && (!previous || row.atMs >= previous.atMs))
-    const world = worlds[row.world] ?? null
-    const slots = dialogues[row.dialogue] ?? []
-    const image = palette[row.pixels]
-    const backdrop = palette[row.backdrop]
-    assert(image, 'no composite pixels for native submission')
+    const {
+      world = null,
+      slots,
+      marks,
+      image,
+      backdropImage: backdrop,
+    } = compositeSamples(row, archive, palette)
     const intentionalMatte =
       row.effects.blackHold &&
       !!backdrop?.black &&
@@ -207,7 +285,7 @@ export function inspectPalacePresentation(archive, groups, locale) {
       engine: archive.engine,
       world,
       slots,
-      ink: ink?.[row.ink] ?? [],
+      ink: marks,
       image,
       backdrop,
       intentionalMatte,
@@ -266,7 +344,7 @@ export function inspectPalacePresentation(archive, groups, locale) {
     rows: [cue],
   } of cues) {
     if (start < 0) continue
-    if (ink && !rows[start].ink.some(([kind]) => kind === 'text'))
+    if (!rows[start].ink.some(([kind]) => kind === 'text'))
       add('missing-native-dialogue-geometry', { cue: cue.id, frame: start })
     const blank = rows.slice(start, end).find(({ backdrop, world, effects, intentionalMatte }) => {
       if (intentionalMatte) return false
