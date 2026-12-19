@@ -30,6 +30,32 @@ export function inspectStairContacts(stairContacts, range, issue) {
   }
 }
 
+function readNudges(id, segment, prefix, expected, issue) {
+  const nudges = []
+  for (const row of segment) {
+    const { party } = row
+    const next = expected[nudges.length]
+    if (equal(party.position, next)) {
+      nudges.push(row)
+      // On the last landing the party can stand or resume ordinary walking.
+      if (nudges.length === expected.length) break
+      continue
+    }
+    const held = nudges.at(-1)?.party
+    if (!held && equal(party.position, prefix)) continue
+    if (
+      held &&
+      equal(party.position, held.position) &&
+      party.facing === held.facing &&
+      party.frame === held.frame
+    )
+      continue
+    issue('unexpected-stair-pose', row, { id, held, next, actual: party })
+  }
+  // Keep missing steps explicit for the cross-engine pose and beat comparison.
+  return expected.map((_, index) => nudges[index])
+}
+
 export function inspectStairMotion(anchors, range, issue) {
   const motion = []
   for (const [name, { offsets, prefix, count, facing }] of Object.entries(steps)) {
@@ -41,7 +67,7 @@ export function inspectStairMotion(anchors, range, issue) {
       step = step.map((axis) => axis + offsets[index % offsets.length])
       return step
     })
-    const nudges = expected.map((foot) => segment.find(({ party }) => equal(party.position, foot)))
+    const nudges = readNudges(name, segment, prefix, expected, issue)
     const signature = nudges.map(
       (row) => row && [row.party.position, row.party.facing, row.party.frame],
     )
@@ -50,12 +76,12 @@ export function inspectStairMotion(anchors, range, issue) {
       ({ party, world }) =>
         firstNudge && world.scene === firstNudge.world.scene && equal(party.position, prefix),
     )
-    const last = signature.filter(Boolean).map(([, , frame]) => frame)
+    const walkFrames = signature.filter(Boolean).map(([, , frame]) => frame)
     const base = facing === 'left' ? 3 : 9
     // The lower stair starts one rightward move from standing phase zero.
     // The eight scripted nudges continue that same cycle after the touch.
     if (name === 'lowerStair') {
-      const actual = [landing?.party.frame, ...last]
+      const actual = [landing?.party.frame, ...walkFrames]
       const expectedFrames = [10, 9, 11, 9, 10, 9, 11, 9, 10]
       if (!equal(actual, expectedFrames))
         issue('wrong-stair-walk-cycle', landing, { id: name, actual, expectedFrames })
@@ -72,7 +98,7 @@ export function inspectStairMotion(anchors, range, issue) {
       })
     if (
       signature.some((pose) => !pose || pose[1] !== facing) ||
-      ![base, base + 1, base + 2].every((frame) => last.includes(frame))
+      ![base, base + 1, base + 2].every((frame) => walkFrames.includes(frame))
     )
       issue('wrong-stair-path-or-walk-frames', segment[0], { id: name, signature, expected })
     motion.push({

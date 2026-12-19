@@ -85,6 +85,7 @@ function inspectCoverPaints(trace, presentation, reset, inVisit, issue) {
   const closedRect = nativeDraws[0]?.geometry?.worldRect
   let outside = 0
   let after
+  let openingMismatch
   let missingDraw
   let worldIndex = 0
   const actualDraws = new Map(nativeDraws.map((draw) => [draw.renderId, draw]))
@@ -99,15 +100,28 @@ function inspectCoverPaints(trace, presentation, reset, inVisit, issue) {
     const native = trace.worldRenders[worldIndex]
     if (!native || native.atMs > frame.atMs || !inVisit(native)) continue
     const [cx, cy] = world.camera
-    if (!equal([cx, cy], [native.view?.camera?.x, native.view?.camera?.y])) continue
+    const camera = [native.view?.camera?.x, native.view?.camera?.y]
     const drawn = actualDraws.get(native.renderId)
     const pose = world.cast.find(({ id }) => id === cover)
     if (frame.atMs < reset.atMs) {
-      if (pose && drawn && equal(pose.position, worldPx(drawn.position)))
+      // Several paints can show one native step. Check each before collapsing
+      // repeated positions, or a single lost or misplaced cover disappears.
+      const expected = drawn && worldPx(drawn.position)
+      if (expected && equal(pose?.position, expected) && equal(world.camera, camera)) {
         visible.push({ frame: frame.id, position: pose.position })
+      } else {
+        openingMismatch ??= {
+          frame: frame.id,
+          renderId: native.renderId,
+          expected,
+          actual: pose?.position,
+          expectedCamera: camera,
+          camera: world.camera,
+        }
+      }
       continue
     }
-    if (native.order <= reset.order || !closedRect) continue
+    if (native.order <= reset.order || !closedRect || !equal(world.camera, camera)) continue
     const [x, y, width, height] = closedRect
     if (x + width <= cx || x >= cx + 320 || y + height <= cy || y >= cy + 200) {
       outside++
@@ -126,12 +140,13 @@ function inspectCoverPaints(trace, presentation, reset, inVisit, issue) {
   }
   const poses = compact(visible)
   if (
+    openingMismatch ||
     !equal(
       poses.map((row) => row.position),
       opening,
     )
   )
-    issue('wrong-secret-passage-cover-visible-opening', { actual: poses })
+    issue('wrong-secret-passage-cover-visible-opening', { actual: poses, openingMismatch })
   if (missingDraw) issue('wrong-secret-passage-cover-visible-reset', missingDraw)
   if (!after && !outside && !missingDraw) issue('missing-secret-passage-post-reset-viewport')
   return { opening: poses, after, outside }
@@ -142,12 +157,7 @@ export function checkSecretPassagePersistence({ engine, trace, terminal, fresh, 
   const issue = (name, details = {}) => findings.push({ engine, issue: name, ...details })
   const resets = trace.causes.filter((row) => {
     if (row.scene !== bedroom || row.phase !== 'command') return false
-    if (engine === 'game')
-      return (
-        row.actor === 9 &&
-        row.command?.opcode === 0x13 &&
-        equal(row.command.operands?.slice(1), closed)
-      )
+    if (engine === 'game') return row.actor === 9 && row.command?.opcode === 0x13
     const command = leaf(row)
     return (
       row.occurrence?.self?.entity === trigger &&
@@ -175,8 +185,19 @@ export function checkSecretPassagePersistence({ engine, trace, terminal, fresh, 
     return { saved, restored, findings }
   }
   const [reset] = resets
-  const target = engine === 'game' ? `e${reset.command.operands[0] - 1}` : leaf(reset).target.entity
+  // L_105 addresses object 9 (e8) in pixels. The authored descend stage
+  // names e8 directly and uses a grid position with explicit elevation.
+  const target =
+    engine === 'game' ? `e${reset.command.operands?.[0] - 1}` : leaf(reset).target.entity
   if (target !== cover) issue('wrong-secret-passage-reset-target', { order: reset.order, target })
+  const destination = engine === 'game' ? reset.command.operands?.slice(1) : leaf(reset).pos
+  const expectedPosition = engine === 'game' ? closed : { col: 61, row: -25, height: 0 }
+  if (!equal(destination, expectedPosition))
+    issue('wrong-secret-passage-reset-position', {
+      order: reset.order,
+      expected: expectedPosition,
+      actual: destination,
+    })
   const inVisit = (row) => row.scene === bedroom && row.sceneVisit === reset.sceneVisit
   const actor = (id) =>
     trace.events.filter((row) => inVisit(row) && row.kind === 'actor' && row.id === id)
