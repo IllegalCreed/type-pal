@@ -73,7 +73,7 @@ export interface BaseProjectScriptHostOptions extends RuntimeHostServices {
     signal: AbortSignal,
     commitControl?: ScriptEffectCommitControl,
   ): void | Promise<void>
-  /** canonical 写入和宿主 effect 均成功后的投影刷新点。 */
+  /** 刷新已提交的状态。普通叶子在效果成功后通知，换图在提交后的失败路径也必须通知。 */
   worldChanged?(
     command: BaseRuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
@@ -248,32 +248,14 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         const sceneId = command.scene ?? this.options.currentSceneId()
         if (!sceneId) throw new Error('setSceneMapOverride 无当前 scene')
         if (command.scene === undefined) {
-          const sceneSessionId = this.currentSceneSessionId()
-          let committed = false
-          let accepting = true
-          const control: SceneMapCommitControl = {
-            kind: 'sceneMap',
-            commitSceneMapOverride: () => {
-              if (committed) return
-              if (!accepting) throw new Error('setSceneMapOverride effect 已结束')
-              signal.throwIfAborted()
-              if (
-                this.currentSceneId() !== sceneId ||
-                this.currentSceneSessionId() !== sceneSessionId
-              )
-                throw new DOMException('setSceneMapOverride source session changed', 'AbortError')
-              this.world.mapOverride ??= {}
-              this.world.mapOverride[sceneId] = command.mapId
-              committed = true
-            },
-          }
+          const change = this.mapChange(sceneId, command.mapId, signal)
           try {
-            await this.options.executeEffect(command, context, signal, control)
-            if (!committed) throw new Error('setSceneMapOverride host 未完成同步提交')
+            await this.options.executeEffect(command, context, signal, change.control)
+            if (!change.accepted()) throw new Error('setSceneMapOverride host 未完成同步提交')
           } finally {
-            accepting = false
-            // Even a post-commit rejection must publish the accepted state. Never roll back a newer map.
-            if (committed) await this.options.worldChanged?.(command, context, signal)
+            change.close()
+            // A post-commit failure cannot roll back the accepted map.
+            if (change.accepted()) await this.options.worldChanged?.(command, context, signal)
           }
           signal.throwIfAborted()
           return
@@ -304,37 +286,82 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
             this.currentSceneSessionId() !== sourceSessionId
           )
             throw new DOMException('selection source session changed', 'AbortError')
-          if (command.kind === 'selectEntityBehavior')
-            selectEntityBehavior(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.channel,
-              command.selection,
-              this.coordinator,
-            )
-          else if (command.kind === 'selectEntityPage')
-            selectBaseEntityPage(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.selection,
-              this.coordinator,
-            )
-          else if (command.kind === 'setEntityTriggerActivation')
-            setEntityTriggerActivation(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.selection,
-            )
-          else selectBaseSceneHooks(this.world, scene, command.selection, this.coordinator)
+          this.commitSelection(scene, command)
         })
         break
       }
     }
     await this.options.executeEffect(command, context, signal)
     await this.options.worldChanged?.(command, context, signal)
+  }
+
+  private mapChange(sceneId: string, mapId: string, signal: AbortSignal) {
+    const sceneSessionId = this.currentSceneSessionId()
+    let state: 'pending' | 'accepted' | 'expired' = 'pending'
+    const control: SceneMapCommitControl = {
+      kind: 'sceneMap',
+      commitSceneMapOverride: () => {
+        if (state === 'accepted') return
+        if (state === 'expired') throw new Error('setSceneMapOverride effect 已结束')
+        signal.throwIfAborted()
+        if (this.currentSceneId() !== sceneId || this.currentSceneSessionId() !== sceneSessionId)
+          throw new DOMException('setSceneMapOverride source session changed', 'AbortError')
+        this.world.mapOverride ??= {}
+        this.world.mapOverride[sceneId] = mapId
+        state = 'accepted'
+      },
+    }
+    return {
+      control,
+      accepted: () => state === 'accepted',
+      close: () => {
+        if (state === 'pending') state = 'expired'
+      },
+    }
+  }
+
+  private commitSelection(
+    scene: BaseSceneDef,
+    command: Extract<
+      BaseRuntimeLeafCommand,
+      {
+        kind:
+          | 'selectEntityBehavior'
+          | 'selectEntityPage'
+          | 'setEntityTriggerActivation'
+          | 'selectSceneHooks'
+      }
+    >,
+  ) {
+    if (command.kind === 'selectSceneHooks') {
+      selectBaseSceneHooks(this.world, scene, command.selection, this.coordinator)
+      return
+    }
+    const entity = entityAt(scene, command.target)
+    switch (command.kind) {
+      case 'selectEntityBehavior':
+        selectEntityBehavior(
+          this.world,
+          entity,
+          command.target,
+          command.channel,
+          command.selection,
+          this.coordinator,
+        )
+        break
+      case 'selectEntityPage':
+        selectBaseEntityPage(
+          this.world,
+          entity,
+          command.target,
+          command.selection,
+          this.coordinator,
+        )
+        break
+      case 'setEntityTriggerActivation':
+        setEntityTriggerActivation(this.world, entity, command.target, command.selection)
+        break
+    }
   }
 
   evalCondition(

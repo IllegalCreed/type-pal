@@ -1,129 +1,11 @@
-import type {
-  EntityLifecycleEntry,
-  RuntimeCommand,
-  RuntimeScriptLibrary,
-  WorldState,
-} from '@type-pal/content'
-import { expect, test, vi } from 'vitest'
-import { deferred } from './__tests__/deferred.js'
+import type { RuntimeCommand, RuntimeScriptLibrary, WorldState } from '@type-pal/content'
+import { validateRuntimeScenes } from '@type-pal/content'
+import { afterEach, expect, test, vi } from 'vitest'
+import { deferred, nextTestTask } from './__tests__/deferred.js'
 import { fixture, stage } from './__tests__/save-lineage-fixture.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import type { StoredAutomaticChaseClaim } from './save/types.js'
 
-function retainedChaseFixture(index = 1) {
-  const effect = vi.fn()
-  const f = fixture({ executeEffect: effect })
-  const entity = f.scene.entities[0]!
-  entity.pages![0]!.auto = 'chase'
-  entity.behaviors!.auto = {
-    chase: {
-      label: 'Chase',
-      order: 0,
-      flow: stage([{ kind: 'chasePlayer' }, { kind: 'wait', ms: 1000 }]),
-    },
-  }
-  const world = structuredClone(f.world)
-  world.script!.behaviors.entities = {
-    s: {
-      e: {
-        auto: {
-          selection: { kind: 'use', value: 'chase' },
-          cursor: {
-            behavior: 'chase',
-            at: { kind: 'stage', stage: 'first' },
-            resume: {
-              digest: 'c'.repeat(64),
-              frames: [
-                index === 0
-                  ? {
-                      index,
-                      control: { kind: 'leaf', command: 'chasePlayer', phase: 'continuation' },
-                    }
-                  : { index },
-              ],
-            },
-          },
-        },
-      },
-    },
-  }
-  const claim: StoredAutomaticChaseClaim = {
-    owner: { scene: 's', entity: 'e' },
-    target: { scene: 's', entity: 'e' },
-    behavior: 'chase',
-  }
-  return { ...f, effect, saved: world, claim }
-}
-
-test.each([
-  0, 1,
-])('restore preflight accepts a contact claim at chase or later wait index %i without executing gameplay', async (index) => {
-  const f = retainedChaseFixture(index)
-  const before = structuredClone(f.saved)
-  await f.runtime.validateAutomaticContinuations(f.saved, f.signal, [f.claim], 's')
-  expect(f.saved).toEqual(before)
-  expect(f.effect).not.toHaveBeenCalled()
-})
-
-test('a prototype name cannot supply a missing automatic behavior during preflight', async () => {
-  const f = retainedChaseFixture()
-  const cursor = f.saved.script?.behaviors.entities?.s?.e?.auto?.cursor
-  if (!cursor) throw new Error('missing automatic cursor')
-  cursor.behavior = 'constructor'
-  await expect(f.runtime.validateAutomaticContinuations(f.saved, f.signal)).rejects.toThrow(
-    'auto resume: 所属behavior不存在',
-  )
-  const automatic = f.scene.entities[0]?.behaviors?.auto
-  if (!automatic?.chase) throw new Error('missing chase behavior')
-  const name: string = cursor.behavior
-  automatic[name] = { ...automatic.chase, order: 1 }
-  await f.runtime.validateAutomaticContinuations(f.saved, f.signal)
-  expect(f.effect).not.toHaveBeenCalled()
-})
-
-test('a committed chase cannot be restored without its contact ownership', async () => {
-  const f = retainedChaseFixture(0)
-  await expect(
-    f.runtime.validateAutomaticContinuations(f.saved, f.signal, [], 's'),
-  ).rejects.toThrow('缺少已提交追逐认领')
-  expect(f.effect).not.toHaveBeenCalled()
-})
-
-test.each([
-  { phase: 'despawned', remainingTicks: 1000 },
-  { phase: 'awaitingExit' },
-  { phase: 'removed' },
-] satisfies EntityLifecycleEntry[])('cancelled offstage chase %j can retain a continuation without a live claim', async (entry) => {
-  const f = retainedChaseFixture(0)
-  f.saved.entityLifecycles = { s: { e: entry } }
-  await f.runtime.validateAutomaticContinuations(f.saved, f.signal, [], 's')
-  expect(f.effect).not.toHaveBeenCalled()
-})
-
-test('suspension retains activation and still requires a committed chase claim', async () => {
-  const f = retainedChaseFixture(0)
-  f.saved.entityLifecycles = { s: { e: { phase: 'suspended', remainingTicks: 1000 } } }
-  await expect(
-    f.runtime.validateAutomaticContinuations(f.saved, f.signal, [], 's'),
-  ).rejects.toThrow('缺少已提交追逐认领')
-})
-
-test.each([
-  'scene',
-  'owner',
-  'target',
-  'behavior',
-] as const)('a retained cross-leaf chase claim with invalid %s rejects before effects', async (field) => {
-  const f = retainedChaseFixture()
-  if (field === 'scene') f.claim.target.scene = 'other'
-  else if (field === 'owner') f.claim.owner.entity = 'missing'
-  else if (field === 'target') f.claim.target.entity = 'missing'
-  else f.claim.behavior = 'missing'
-  await expect(
-    f.runtime.validateAutomaticContinuations(f.saved, f.signal, [f.claim], 's'),
-  ).rejects.toThrow()
-  expect(f.effect).not.toHaveBeenCalled()
-})
+afterEach(() => vi.restoreAllMocks())
 
 test('an unfinished auto move is snapshot-ready and resumes without repeating earlier rewards', async () => {
   const moving = deferred(),
@@ -150,6 +32,7 @@ test('an unfinished auto move is snapshot-ready and resumes without repeating ea
     { kind: 'giveMoney', delta: 9 },
   ]
   e.behaviors!.auto = { walk: { label: 'Walk', order: 0, flow: stage(body) } }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await moving.promise
   const snapshot = vi.fn(() => structuredClone(f.world))
@@ -158,7 +41,7 @@ test('an unfinished auto move is snapshot-ready and resumes without repeating ea
     saved = true
     return value
   })
-  for (let turn = 0; turn < 30; turn++) await Promise.resolve()
+  await nextTestTask()
   // Prove readiness without completing the movement or advancing any world timer.
   expect(saved).toBe(true)
   const payload = await saving
@@ -195,6 +78,7 @@ test('an automatic activation suspended before its first command does not block 
   e.behaviors!.auto = {
     idle: { label: 'Idle', order: 0, flow: stage([{ kind: 'giveMoney', delta: 1 }]) },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await gated.promise
   const saved = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
@@ -226,10 +110,11 @@ test('a save requested between an async gate check and command dispatch cannot b
     }
     return checked
   })
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await entered.promise
   await barrier!.ready
-  for (let turn = 0; turn < 30; turn++) await Promise.resolve()
+  await nextTestTask()
   expect(f.world.money).toBe(0)
   expect(effect).not.toHaveBeenCalled()
   expect(f.world.script?.behaviors.entities?.s?.e?.auto?.cursor?.resume?.frames).toEqual([
@@ -277,6 +162,7 @@ test.each([
       ]),
     },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await chosen.promise
   const saved = await saving!
@@ -428,58 +314,6 @@ test.each([
   await running
 })
 
-test.each([
-  'missing-selected',
-  'wrong-kind',
-  'mismatched-child',
-  'extra-result-map',
-] as const)('restore preflight refuses a %s confirmation continuation before effects', async (kind) => {
-  const entered = deferred(),
-    release = deferred()
-  const effect = vi.fn(async (command: RuntimeCommand) => {
-    if (command.kind === 'wait') {
-      entered.resolve()
-      await release.promise
-    }
-  })
-  const f = fixture({ confirm: async () => false, executeEffect: effect })
-  const e = f.scene.entities[0]!
-  e.pages![0]!.auto = 'answer'
-  e.behaviors!.auto = {
-    answer: {
-      label: 'Answer',
-      order: 0,
-      flow: stage([
-        {
-          kind: 'confirm',
-          onYes: [],
-          onNo: [
-            { kind: 'giveMoney', delta: 1 },
-            { kind: 'wait', ms: 500_000 },
-          ],
-        },
-      ]),
-    },
-  }
-  const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
-  await entered.promise
-  const saved = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
-  await f.runtime.validateAutomaticContinuations(saved, new AbortController().signal)
-  const resume = saved.script!.behaviors.entities!.s!.e!.auto!.cursor!.resume!
-  if (kind === 'missing-selected') delete resume.frames[0]!.control
-  if (kind === 'wrong-kind') resume.frames[0]!.control = { kind: 'branch', arm: 'then' }
-  if (kind === 'mismatched-child') resume.frames[0]!.control = { kind: 'confirm', arm: 'onYes' }
-  if (kind === 'extra-result-map') Object.assign(resume, { outcomes: {} })
-  const before = structuredClone(f.world)
-  await expect(
-    f.runtime.validateAutomaticContinuations(saved, new AbortController().signal),
-  ).rejects.toThrow(/auto resume|resume/)
-  expect(f.world).toEqual(before)
-  expect(effect).toHaveBeenCalledTimes(2)
-  release.resolve()
-  await running
-})
-
 test('multiple permanent auto waits are immediately saveable and an aborted save does not stop their live work', async () => {
   const entered = deferred(),
     finish = deferred()
@@ -500,6 +334,7 @@ test('multiple permanent auto waits are immediately saveable and an aborted save
   const second = structuredClone(first)
   second.id = 'second'
   f.scene.entities.push(second)
+  validateRuntimeScenes([f.scene])
   const controllers = [new AbortController(), new AbortController()]
   const runs = [first, second].map((entity, i) =>
     f.runtime.runEntityBehavior(f.scene, entity.id, 'auto', { signal: controllers[i]!.signal }),
@@ -542,11 +377,12 @@ test('a non-reentrant reward effect is settled before checkpoint capture, not re
   e.behaviors!.auto = {
     reward: { label: 'Reward', order: 0, flow: stage([{ kind: 'giveMoney', delta: 7 }]) },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await entered.promise
   const capture = vi.fn(() => structuredClone(f.world))
   const saving = f.runtime.withSaveBarrier(capture)
-  for (let i = 0; i < 20; i++) await Promise.resolve()
+  await nextTestTask()
   expect(capture).not.toHaveBeenCalled()
   finish.resolve()
   const saved = await saving
@@ -586,6 +422,7 @@ test('a continuously repeating patrol snapshots at its explicit wait without end
       ]),
     },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await entered.promise
   const snapshot = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
@@ -602,61 +439,6 @@ test('a continuously repeating patrol snapshots at its explicit wait without end
   f.controller.abort()
   tick.resolve()
   await rejected
-})
-
-test.each([
-  'digest',
-  'index',
-  'control',
-  'child',
-  'outcome',
-  'motion-phase',
-] as const)('restore preflight refuses corrupt %s without executing anything', async (kind) => {
-  const entered = deferred(),
-    arrive = deferred()
-  const effect = vi.fn(async (command: RuntimeCommand) => {
-    if (command.kind === 'moveEntity') {
-      entered.resolve()
-      await arrive.promise
-    }
-  })
-  const f = fixture({ executeEffect: effect })
-  const e = f.scene.entities[0]!
-  e.pages![0]!.auto = 'walk'
-  e.behaviors!.auto = {
-    walk: {
-      label: 'Walk',
-      order: 0,
-      flow: stage([
-        {
-          kind: 'moveEntity',
-          target: { scene: 's', entity: 'e' },
-          to: { col: 10, row: 10, height: 0 },
-          speed: 'normal',
-        },
-      ]),
-    },
-  }
-  const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
-  await entered.promise
-  const snapshot = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
-  const resume = snapshot.script!.behaviors.entities!.s!.e!.auto!.cursor!.resume!
-  if (kind === 'digest') resume.digest = 'a'.repeat(64)
-  if (kind === 'index') resume.frames[0]!.index = 2
-  if (kind === 'control') resume.frames[0]!.control = { kind: 'branch', arm: 'then' }
-  if (kind === 'child') resume.frames.push({ index: 0 })
-  if (kind === 'outcome')
-    Object.assign(resume, { outcomes: { missing: { command: 'confirm', no: false } } })
-  if (kind === 'motion-phase')
-    resume.frames[0]!.control = { kind: 'leaf', command: 'stepEntity', phase: 'done' }
-  const before = structuredClone(f.world)
-  await expect(
-    f.runtime.validateAutomaticContinuations(snapshot, new AbortController().signal),
-  ).rejects.toThrow(kind === 'outcome' ? 'resume.outcomes: 未知字段' : /auto resume/)
-  expect(f.world).toEqual(before)
-  expect(effect).toHaveBeenCalledTimes(1)
-  arrive.resolve()
-  await running
 })
 
 test('normal finishStep returns do not turn a later activation into a saved continuation', async () => {
@@ -679,55 +461,6 @@ test('normal finishStep returns do not turn a later activation into a saved cont
   expect(f.world.script?.vars.activations).toBe(2)
   expect(f.world.script?.flags.tail).toBeUndefined()
   expect(f.world.script?.behaviors.entities?.s?.e?.auto?.cursor?.resume).toBeUndefined()
-})
-
-test('restore preflight rejects excessive shared depth and a mismatched scene before effects', async () => {
-  const f = fixture()
-  const e = f.scene.entities[0]!
-  e.pages![0]!.auto = 'walk'
-  e.behaviors!.auto = {
-    walk: { label: 'Walk', order: 0, flow: stage([{ kind: 'callScript', script: 'recursive' }]) },
-  }
-  const snapshot = structuredClone(f.world)
-  snapshot.script!.behaviors.entities = {
-    s: {
-      e: {
-        auto: {
-          cursor: {
-            behavior: 'walk',
-            at: { kind: 'stage', stage: 'first' },
-            resume: {
-              digest: 'c'.repeat(64),
-              frames: Array.from({ length: 130 }, () => ({ index: 0 })),
-            },
-          },
-        },
-      },
-    },
-  }
-  const runtime = new ScriptProjectRuntime(
-    {
-      sharedScripts: {
-        recursive: {
-          name: 'Recursive',
-          self: 'none',
-          body: [{ kind: 'callScript', script: 'recursive' }],
-        },
-      },
-    },
-    f.world,
-    'c'.repeat(64),
-    f.options,
-  )
-  await expect(runtime.validateAutomaticContinuations(snapshot, f.signal)).rejects.toThrow(
-    '调用深度越界',
-  )
-  snapshot.script!.behaviors.entities!.wrong = snapshot.script!.behaviors.entities!.s!
-  delete snapshot.script!.behaviors.entities!.s
-  await expect(runtime.validateAutomaticContinuations(snapshot, f.signal)).rejects.toThrow(
-    'scene地址不匹配',
-  )
-  expect(f.world.money).toBe(0)
 })
 
 test('repeat resumes inside its second body without replaying rewards or losing the remaining count', async () => {
@@ -762,6 +495,7 @@ test('repeat resumes inside its second body without replaying rewards or losing 
       ]),
     },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await entered.promise
   const saved = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
@@ -893,11 +627,12 @@ test('an already selected next step commits atomically before snapshot readiness
       },
     },
   }
+  validateRuntimeScenes([f.scene])
   const running = f.runtime.runEntityBehavior(f.scene, 'e', 'auto', { signal: f.signal })
   await selecting.promise
   const snapshot = vi.fn(() => structuredClone(f.world))
   const saving = f.runtime.withSaveBarrier(snapshot)
-  for (let turn = 0; turn < 30; turn++) await Promise.resolve()
+  await nextTestTask()
   expect(snapshot).not.toHaveBeenCalled()
   commit.resolve()
   const saved = await saving

@@ -135,3 +135,37 @@ describe('optional command debugger hook', () => {
     expect(runner.running).toBe(false)
   })
 })
+
+test('a nested branch reports the selected confirmation path exactly once', async () => {
+  const host = scriptRunnerHost()
+  host.evalCondition = () => true
+  host.confirm = async () => false
+  const runner = new ScriptRunnerCore(host, new AbortController().signal)
+  const paths: string[] = []
+  runner.onStep = ({ path }) => paths.push(path.join('/'))
+  const flow = compileProbeFlow({
+    kind: 'stages',
+    initial: 'talk',
+    stages: [
+      {
+        id: 'talk',
+        body: [
+          {
+            kind: 'branch',
+            cond: { kind: 'flag', flag: 'open', is: true },
+            then: [
+              {
+                kind: 'confirm',
+                onYes: [{ kind: 'giveMoney', delta: 1 }],
+                onNo: [{ kind: 'clearDialog' }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  })
+  await runner.runFlow(flow, { cursorController: cursorProbe() })
+  expect(host.calls).toEqual(['execute:clearDialog:-:-'])
+  expect(paths).toEqual(['talk/0', 'talk/0/branch/0', 'talk/0/branch/0/onNo/0'])
+})

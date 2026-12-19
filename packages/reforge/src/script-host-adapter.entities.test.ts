@@ -194,6 +194,7 @@ test('an absent optional position port leaves the adapter without a live operati
 test('chase projects the owning entity and preserves both defaults and explicit pacing', async () => {
   const { host, calls } = recordScriptHost()
   const signal = new AbortController().signal
+  await runAdapterCommands(host, [{ kind: 'chasePlayer' }])
   await runAdapterCommands(
     host,
     [
@@ -282,6 +283,8 @@ test('the base command adapter retains the explicit or caller-owned visibility t
   for (const node of compiled) {
     if (node.kind !== 'leaf') throw new Error('visibility requires a compiled leaf')
     await executeScriptHostEffect(host, node.command, context, signal, villageScene)
+    if (node.command.kind === 'vanishEntity' && !node.command.target)
+      await executeScriptHostEffect(host, node.command, {}, signal, villageScene)
   }
   expect(calls).toStrictEqual([
     { method: 'vanishEntity', args: ['guard', 5] },

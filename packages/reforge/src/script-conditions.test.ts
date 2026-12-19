@@ -17,9 +17,9 @@ function fixture() {
     currentSceneId: () => 'village',
     random: () => 0.5,
     query: {
-      hasItem: (id, count) => id === 'key' && count <= 1,
-      ownsItem: (id, count) => id === 'trophy' && count <= 2,
-      itemEquipped: (id, count) => id === 'sword' && count <= 1,
+      hasItem: (id, count) => id === 'key' && count === 1,
+      ownsItem: (id, count) => id === 'trophy' && (count === 1 || count === 2),
+      itemEquipped: (id, count) => id === 'sword' && count === 1,
       allFullHp: () => true,
       money: () => 250,
       inParty: (id) => id === 'hero',
@@ -32,7 +32,7 @@ function fixture() {
         range >= 2,
       facingEntity: (target, range) =>
         target.scene === 'village' &&
-        ((target.entity === 'keeper' && range >= 0) || (target.entity === 'gate' && range >= 2)),
+        ((target.entity === 'keeper' && range === 0) || (target.entity === 'gate' && range >= 2)),
     },
   }
   return { args, evaluate: (condition: AuthorCondition) => evalAuthorCondition(condition, args) }
@@ -63,11 +63,13 @@ test('flag and variable conditions use their stored or default values', () => {
 })
 
 test('entity conditions distinguish identically named entities by scene and missing state from zero', () => {
-  const { evaluate } = fixture()
+  const { args, evaluate } = fixture()
   expect(evaluate({ kind: 'entityState', target: keeper, is: 4 })).toBe(true)
   expect(evaluate({ kind: 'entityState', target: otherKeeper, is: 4 })).toBe(false)
   expect(evaluate({ kind: 'entityState', target: otherKeeper, is: 7 })).toBe(true)
   expect(evaluate({ kind: 'entityState', target: gate, is: 0 })).toBe(false)
+  args.world.entityState.village = { gate: 0 }
+  expect(evaluate({ kind: 'entityState', target: gate, is: 0 })).toBe(true)
   expect(evaluate({ kind: 'entityInScene', target: keeper })).toBe(true)
   expect(evaluate({ kind: 'entityInScene', target: otherKeeper })).toBe(false)
   expect(evaluate({ kind: 'entitiesNear', from: keeper, to: gate, range: 2 })).toBe(true)
@@ -108,7 +110,7 @@ test('inventory conditions use the requested holding and quantity', () => {
 })
 
 test('conditions combine party membership and the current amount of money', () => {
-  const { evaluate } = fixture()
+  const { args, evaluate } = fixture()
   const member = { kind: 'inParty', actorId: 'hero' } as const
   const absent = { kind: 'inParty', actorId: 'guide' } as const
   const healthy = { kind: 'allFullHp' } as const
@@ -118,4 +120,10 @@ test('conditions combine party membership and the current amount of money', () =
   expect(evaluate({ kind: 'any', of: [absent, enough] })).toBe(true)
   expect(evaluate({ kind: 'any', of: [absent, { kind: 'hasMoney', atLeast: 251 }] })).toBe(false)
   expect(evaluate({ kind: 'not', cond: absent })).toBe(true)
+  args.query.allFullHp = () => false
+  args.query.money = () => {
+    throw new Error('unreachable money query')
+  }
+  expect(evaluate({ kind: 'all', of: [healthy, enough] })).toBe(false)
+  expect(evaluate({ kind: 'any', of: [member, enough] })).toBe(true)
 })

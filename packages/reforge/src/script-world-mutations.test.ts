@@ -29,7 +29,7 @@ test('publishes the complete set of changed entity states once per command', asy
 
 test('persists absolute positions for both direct and party-relative placement', async () => {
   const { run, script, notifications, gate, keeper } = createScriptCommandHost()
-  const gatePos = { col: 2, row: 3, height: 0 }
+  const gatePos = { col: 2, row: 3, height: 2 }
   const keeperPos = { col: 4, row: 7, height: 0 }
   await run([
     { kind: 'setEntityPos', target: gate, pos: gatePos },
@@ -119,4 +119,39 @@ test.each(['abort', 'scene-reload'])('rejects a stale pending hide after %s', as
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   expect(host.script.entityState).toEqual({})
   expect(host.notifications).toEqual([])
+})
+
+test('a follower change publishes only after preparation, retaining the last accepted list on failure', async () => {
+  const failed = new Error('missing follower sheet')
+  const controller = new AbortController()
+  const { run, script, notifications } = createScriptCommandHost({
+    executeEffect(command, _context, signal) {
+      if (command.kind !== 'setFollowers') return
+      if (command.sprites[0] === 'missing') throw failed
+      if (signal === controller.signal) controller.abort()
+    },
+  })
+  await run([{ kind: 'setFollowers', sprites: ['walker'] }])
+  await expect(run([{ kind: 'setFollowers', sprites: ['missing'] }])).rejects.toBe(failed)
+  await expect(
+    run([{ kind: 'setFollowers', sprites: [] }], controller.signal),
+  ).rejects.toMatchObject({ name: 'AbortError' })
+  expect(script.followers).toEqual(['walker'])
+  await run([{ kind: 'setFollowers', sprites: [] }])
+  expect(script.followers).toBeUndefined()
+  expect(notifications.map(({ state }) => state.followers)).toEqual([['walker'], undefined])
+})
+
+test('a layer change preserves position and publishes on the correct scene', async () => {
+  const { run, script, notifications, gate } = createScriptCommandHost()
+  const pos = { col: 2, row: 3, height: 0 }
+  await run([
+    { kind: 'setEntityPos', target: gate, pos },
+    { kind: 'setEntityLayer', target: { ...gate, scene: 'forest' }, layer: 3 },
+  ])
+  expect(script.entityPos).toEqual({ village: { gate: pos } })
+  expect(notifications.map(({ state }) => state.entityLayer)).toEqual([
+    undefined,
+    { forest: { gate: 3 } },
+  ])
 })
