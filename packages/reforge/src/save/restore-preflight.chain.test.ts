@@ -44,7 +44,7 @@ import { resolveSceneSpawn } from '../scene-transition.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
 import { executeScriptHostEffect, resolveEntityPoseTarget } from '../script-host-adapter.js'
 import { ScriptWakeGate } from '../script-wake-gate.js'
-import { scriptWorkIO } from '../script-work-queue.js'
+import { scriptWorkIO, ScriptWorkQueue } from '../script-work-queue.js'
 import { parseBdfGlyphs } from '../text/glyph.js'
 import { measureSpans } from '../text/text-render.js'
 import { WorldMotionRuntime } from '../world-motion-runtime.js'
@@ -903,6 +903,33 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
       expect(oldResult).toBe('rejected')
       expect(toasts).toEqual(['已读取快速存档'])
     })
+  })
+
+  test('调用脚本在读档归一化时取消，原请求不报存档损坏也不提交', async () => {
+    const entered = deferred<void>()
+    const gate = deferred<void>()
+    const owner = new AbortController()
+    const finish = new ScriptWorkQueue().begin(owner.signal)
+    const h = harness(makePayload(), {
+      getLifecycleReferences: async () => {
+        entered.resolve()
+        await gate.promise
+        return content.buildEntityLifecycleReferenceIndex([{ id: 'saved-scene', entities: [] }])
+      },
+    })
+    try {
+      const loading = h.api.doLoad('quick', owner.signal)
+      await entered.promise
+      owner.abort()
+      gate.resolve()
+      const outcome = await loading.catch((error: Error) => error.name)
+      expect({ outcome, toasts: h.toasts }).toEqual({ outcome: 'AbortError', toasts: [] })
+      expect(h.events).toEqual([])
+      expect(h.oldAbort.signal.aborted).toBe(false)
+    } finally {
+      gate.resolve()
+      finish()
+    }
   })
 
   test('prepare 中调用方取消：AbortError 上抛、live 世界与旧脚本保留', async () => {

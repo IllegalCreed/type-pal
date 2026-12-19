@@ -169,7 +169,11 @@ import {
 } from './runtime-project-view.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
+import {
+  normalizeCurrentSave,
+  preflightCurrentSave,
+  sameCursorSnapshot,
+} from './save/current-codec.js'
 import { CurrentSaveStructureError } from './save/current-structure.js'
 import {
   buildCurrentSavePayload,
@@ -1638,10 +1642,9 @@ export async function bootGame(
   }
 
   function matchesCurrentAutoCursor(id: string, saved: SceneRuntimeState): boolean {
-    return (
-      JSON.stringify(saved.automatic[id]?.cursor) ===
-      JSON.stringify(canonicalScript.behaviors.entities?.[activeScene.scene.id]?.[id]?.auto?.cursor)
-    )
+    const entities = readOwnEntry(canonicalScript.behaviors.entities, activeScene.scene.id)
+    const current = readOwnEntry(entities, id)?.auto?.cursor
+    return sameCursorSnapshot(current, readOwnEntry(saved.automatic, id)?.cursor)
   }
 
   /** 进场/读档的完整世界投影。 */
@@ -6904,6 +6907,8 @@ export async function bootGame(
     try {
       p = await scriptWorkIO(normalizeStoredPayload(raw, where, signal), signal)
     } catch (err) {
+      // 只有调用者取消才结束脚本。存档自身的校验错误仍归当前读档请求。
+      assertRunnerActive(signal, `存档槽 ${slotId} 的 runner 已取消`)
       console.warn(`[save] 槽 ${slotId} 归一化拒绝:`, err)
       // R2：晚到的归一化失败不覆盖新请求；R4：结构错误用短文案保证画布完整可见。
       if (!loadIntent.isCurrent(token)) return 'rejected'

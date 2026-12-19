@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import ts from 'typescript'
-import { writeSceneEntityValue } from '../../packages/reforge/src/scene-entity-values.ts'
+import {
+  readOwnEntry,
+  writeSceneEntityValue,
+} from '../../packages/reforge/src/scene-entity-values.ts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import {
   automaticWaitCommandSource,
@@ -136,7 +139,10 @@ export async function handoffSession(t, digest) {
     battleHost: { active: null },
     asyncIntentAbortError: (await server.ssrLoadModule('/src/async-intent.ts'))
       .asyncIntentAbortError,
+    readOwnEntry,
     writeSceneEntityValue,
+    sameCursorSnapshot: (await server.ssrLoadModule('/src/save/current-codec.ts'))
+      .sameCursorSnapshot,
     emptyWorldScriptState: () => ({ behaviors: { entities: {} } }),
     currentMotionSceneSessionId: () => `s003:${observation.sceneVisit}`,
     entityMotionPermanentlyRemoved: () => false,
