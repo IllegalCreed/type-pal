@@ -627,6 +627,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-E2E-INN-ROUTES-1 — 客栈路线与采集插件装配](QUALITY-E2E-INN-ROUTES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-E2E-RECORDING-1 — 双端录像、路线与分片判据](QUALITY-E2E-RECORDING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-E2E-STEP-1 — 自动行走、移动归属与演出取证](QUALITY-E2E-STEP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-E2E-SUZHOU-1 — 苏州战斗与支线判据](QUALITY-E2E-SUZHOU-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1 — 角色工作台与指令表单治理](QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md) | done | 完成证据、历史签字与交接见原卡。 |

@@ -12,7 +12,7 @@ const root = new URL('../../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root))
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
-test('replays the seven published carriers and preserves the previous reader only for unchanged sources', () => {
+test('replays the nine published carriers and preserves the previous reader only for unchanged sources', () => {
   const replay = loadGovernanceSourceBindings(admission, base, read)
   const catalog = JSON.parse(read(testingCatalogPath))
   const previous = JSON.parse(base(testingCatalogPath))
@@ -20,7 +20,12 @@ test('replays the seven published carriers and preserves the previous reader onl
     replay.restore(testingCatalogPath, read(testingCatalogPath)),
     base(testingCatalogPath),
   )
-  for (const id of ['runtime-active-scene', 'legacy-flat-audit', 'q2-battle-foundation']) {
+  for (const id of [
+    'runtime-active-scene',
+    'legacy-flat-audit',
+    'q2-battle-foundation',
+    'game-script-corrections',
+  ]) {
     const entry = catalog.entries.find((row) => row.id === id)
     for (const carrier of [entry.canonical, entry.evidence]) {
       const path = `docs/testing/${carrier}`
@@ -74,9 +79,9 @@ test('the battle publication checks the current caller and replays only its orig
       (ref) => ref.path === revised && ref.anchor === 'export function defineSetup(',
     ),
   )
-  assert.deepEqual(replay.priorBattleTool(old), base(old))
-  assert.equal(replay.priorBattleTool(revised), undefined)
-  assert.equal(replay.priorBattleTool('scripts/e2e/battle-trace-contract.test.mjs'), undefined)
+  assert.deepEqual(replay.priorSource(old), base(old))
+  assert.equal(replay.priorSource(revised), undefined)
+  assert.equal(replay.priorSource('scripts/e2e/battle-trace-contract.test.mjs'), undefined)
   assert.equal(replay.publishedEntry(entry, revised), entry)
   const changed = (path) =>
     path === revised ? Buffer.concat([read(path), Buffer.from('\n')]) : read(path)
@@ -98,5 +103,32 @@ test('a self-consistent change to an adapter reference cannot replace the review
   assert.throws(
     () => loadGovernanceSourceBindings(admission, base, altered),
     /battle tool projection/,
+  )
+})
+
+test('the current farewell oracle cannot replace the archived run or borrow its old location', () => {
+  const replay = loadGovernanceSourceBindings(admission, base, read)
+  const source = 'packages/reforge/src/pal-story-corrections.test.ts'
+  const entry = JSON.parse(read(testingCatalogPath)).entries.find(
+    (e) => e.id === 'game-script-corrections',
+  )
+  assert.equal(replay.publishedEntry(entry, source), entry)
+  assert.deepEqual(replay.priorSource(source), base(source))
+  const evidence = `docs/testing/${entry.evidence}`
+  const doc = JSON.parse(read(evidence))
+  const previous = doc.history.at(-1).previousSourceRefs[0]
+  assert.equal(previous.lines, '13-13')
+  const ref = doc.sourceRefs.find((row) => row.path === source)
+  assert.equal(ref.lines, '5-5')
+  assert.equal(read(source).toString().split('\n')[4], base(source).toString().split('\n')[12])
+  ref.lines = previous.lines
+  assert.throws(
+    () => replay.restore(evidence, Buffer.from(JSON.stringify(doc))),
+    /evidence changed outside/,
+  )
+  const old = (path) => (path === source ? base(path) : read(path))
+  assert.throws(
+    () => loadGovernanceSourceBindings(admission, base, old),
+    /hash mismatch.*pal-story-corrections/,
   )
 })

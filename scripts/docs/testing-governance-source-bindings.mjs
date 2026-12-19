@@ -10,6 +10,14 @@ import {
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
 
 const receipt = 'docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md'
+const farewellTest = 'packages/reforge/src/pal-story-corrections.test.ts'
+const farewellEvent = {
+  action: 'story-corrections-oracle-rebinding',
+  base: 'dd1fd4bf0aed43ca33bb590c3093caa4ac19b4a1',
+  date: '2026-12-19',
+  evidence: 'docs/tasks/cards/QUALITY-E2E-SUZHOU-1.md',
+  scope: '鬼阴坛告别专测改用共用对白观察，复核现行断言位置。保留原执行与判定。',
+}
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
 // Each range belongs to one existing claim. The original execution and all other
@@ -22,6 +30,7 @@ const ranges = new Map([
       [sceneTest, '54-79'],
     ]),
   ],
+  ['game-script-corrections', new Map([[farewellTest, '5-5']])],
   ['legacy-flat-audit', new Map([['scripts/docs/classify-testing-legacy.mjs', '24-45']])],
   ['q2-battle-foundation', new Map([['packages/content/src/rewards.ts', '271']])],
 ])
@@ -88,6 +97,7 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     before,
     sources,
   )
+  assert(readCurrent(farewellEvent.evidence)?.length, 'story oracle receipt missing')
   const checkedPaths = new Set(tools.current)
   const entries = new Map()
   for (const [id, paths] of ranges) {
@@ -106,6 +116,10 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     })
     assert.deepEqual(new Set(previousSourceRefs.map((ref) => ref.path)), new Set(paths.keys()))
     assert.equal(previousSourceRefs.length, paths.size)
+    if (id === 'game-script-corrections') {
+      entries.set(id, { entry, sourceRefs, events: [{ ...farewellEvent, previousSourceRefs }] })
+      continue
+    }
     const event = {
       action: 'governance-source-rebinding',
       base: admission.baseRevision,
@@ -133,8 +147,8 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
   return {
     restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
     // Earlier publications compare these specific callers against their own Git bytes.
-    priorBattleTool(path) {
-      return tools.previous.has(path) ? before.read(path) : undefined
+    priorSource(path) {
+      return path === farewellTest || tools.previous.has(path) ? before.read(path) : undefined
     },
     // Only an exact successor can reuse the previous reader for unchanged refs.
     publishedEntry(entry, path) {

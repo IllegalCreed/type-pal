@@ -7850,10 +7850,10 @@
         },
         {
           "path": "packages/reforge/src/pal-story-corrections.test.ts",
-          "lines": "13-13",
+          "lines": "5-5",
           "anchor": "test('鬼阴坛告别",
           "role": "oracle",
-          "sha256": "0618f38ae8fb21b0e1a25a077bbefb323bf8253f7def6faf0ee593bccf84c3d5"
+          "sha256": "3af77c502ff6f96fc7cc3184181b86793a84003184d1f1b74e6855efb9e9bf12"
         },
         {
           "path": "packages/reforge/src/battle/pal-cure-status-corrections.test.ts",
@@ -8275,6 +8275,22 @@
               }
             ],
             "scope": "核对酒神缺酒、装备有符号数值、原生读档时钟及野店精确色幕的源码变更。原引用片段逐字节一致，历次运行维持原候选、结论和范围。"
+          },
+          {
+            "action": "story-corrections-oracle-rebinding",
+            "base": "dd1fd4bf0aed43ca33bb590c3093caa4ac19b4a1",
+            "date": "2026-12-19",
+            "evidence": "docs/tasks/cards/QUALITY-E2E-SUZHOU-1.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/pal-story-corrections.test.ts",
+                "lines": "13-13",
+                "anchor": "test('鬼阴坛告别",
+                "role": "oracle",
+                "sha256": "0618f38ae8fb21b0e1a25a077bbefb323bf8253f7def6faf0ee593bccf84c3d5"
+              }
+            ],
+            "scope": "鬼阴坛告别专测改用共用对白观察，复核现行断言位置。保留原执行与判定。"
           }
         ]
       },
