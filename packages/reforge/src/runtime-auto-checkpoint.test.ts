@@ -65,6 +65,22 @@ test.each([
   expect(f.effect).not.toHaveBeenCalled()
 })
 
+test('a prototype name cannot supply a missing automatic behavior during preflight', async () => {
+  const f = retainedChaseFixture()
+  const cursor = f.saved.script?.behaviors.entities?.s?.e?.auto?.cursor
+  if (!cursor) throw new Error('missing automatic cursor')
+  cursor.behavior = 'constructor'
+  await expect(f.runtime.validateAutomaticContinuations(f.saved, f.signal)).rejects.toThrow(
+    'auto resume: 所属behavior不存在',
+  )
+  const automatic = f.scene.entities[0]?.behaviors?.auto
+  if (!automatic?.chase) throw new Error('missing chase behavior')
+  const name: string = cursor.behavior
+  automatic[name] = { ...automatic.chase, order: 1 }
+  await f.runtime.validateAutomaticContinuations(f.saved, f.signal)
+  expect(f.effect).not.toHaveBeenCalled()
+})
+
 test('a committed chase cannot be restored without its contact ownership', async () => {
   const f = retainedChaseFixture(0)
   await expect(

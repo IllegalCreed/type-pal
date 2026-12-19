@@ -212,6 +212,21 @@ test.each([
   await expect(f.validate()).rejects.toThrow(`scene runtime: ${errorByContext[field]}`)
 })
 
+test('a prototype property is not a saved automatic owner for a real namesake entity', async () => {
+  const f = await captured({ kind: 'wait', ms: 400 })
+  f.scene.entities.push({ id: 'constructor', zone: true, pos: { col: 0, row: 0, height: 0 } })
+  validateRuntimeScenes([f.scene])
+  f.saved.entities.target!.motion.gait = { source: 'auto', owner: 'constructor', phase: 3 }
+  await expect(f.validate()).rejects.toThrow('scene runtime: owner没有保存cursor')
+  expect(f.effect).not.toHaveBeenCalled()
+})
+
+test('world-step pacing cannot attach to a motion continuation, even at exactly one tick', async () => {
+  const f = await captured({ kind: 'chasePlayer', worldStep: true }, { phase: 'continuation' })
+  f.saved.automatic.e!.wait = { kind: 'chase-pacing', durationMs: 100, remainingMs: 80 }
+  await expect(f.validate()).rejects.toThrow('scene runtime: chase等待类型/时长')
+})
+
 const chaseWaits = [
   { kind: 'chase-pacing', durationMs: 160, remainingMs: 80, phase: 'continuation' },
   { kind: 'chase-pacing', durationMs: 160, remainingMs: 80, phase: 'done' },

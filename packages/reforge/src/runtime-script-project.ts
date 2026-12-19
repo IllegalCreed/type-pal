@@ -33,6 +33,7 @@ import {
 } from './runtime-script-compiler.js'
 import { RuntimeScriptRunner, type ScriptRuntimeHost } from './runtime-script-runner.js'
 import type { StoredAutomaticChaseClaim } from './save/types.js'
+import { readOwnEntry } from './scene-entity-values.js'
 import type { SceneRuntimeState } from './scene-runtime-state.js'
 import {
   registeredScriptActivityLease,
@@ -53,6 +54,7 @@ import type {
   ScriptStepEventLike,
 } from './script-runner-core.js'
 import { FlowRuntimeCoordinator, resolveEntityBehavior, resolveSceneHook } from './script-world.js'
+import { chaseWaitMs } from './world-motion-timing.js'
 
 export interface ProjectScriptHostOptions
   extends Omit<
@@ -785,7 +787,7 @@ export class ScriptProjectRuntime {
           throw new Error(`auto resume: 实体不存在 ${sceneId}/${entityId}`)
         // A dormant cursor can belong to a previous page/selection. Validate its owning code,
         // not the currently active page; normal activation only resumes matching behavior IDs.
-        const behavior = entity.behaviors?.auto?.[saved.behavior]
+        const behavior = readOwnEntry(entity.behaviors?.auto, saved.behavior)
         if (!behavior) throw new Error('auto resume: 所属behavior不存在')
         const owner = { scene: sceneId, entity: entityId }
         const location = await new RuntimeScriptRunner(
@@ -874,7 +876,7 @@ export class ScriptProjectRuntime {
       if (!state) {
         const target = { scene: sceneId, entity: id }
         const entity = entityAt(scene, target)
-        const saved = savedScene.automatic[id]
+        const saved = readOwnEntry(savedScene.automatic, id)
         if (!saved || !world.script) throw new Error('scene runtime: owner没有保存cursor')
         const active = resolveRuntimeEntityBehavior(entity, world.script, target, 'auto')
         if (active?.behaviorId !== saved.cursor.behavior)
@@ -934,18 +936,12 @@ export class ScriptProjectRuntime {
       )
         throw new Error('scene runtime: chase等待没有对应的已提交追逐命令')
       entityAt(scene, self)
-      // A rejected motion intent commits done but retains the same pacing delay as an attempt.
-      const expected =
-        wait.kind === 'chase-pacing'
-          ? Math.max(80, 480 / Math.max(1, leaf.speed ?? 4))
-          : wait.kind === 'chase-terminal'
-            ? 320
-            : wait.kind === 'chase-range'
-              ? 240
-              : 200
+      // World-step pursuit only pauses for authority after the attempt has settled.
+      // Ordinary pursuit also paces a committed move awaiting its continuation.
+      const mayContinue = wait.kind === 'chase-pacing' && !leaf.worldStep
       if (
-        wait.durationMs !== expected ||
-        (wait.kind !== 'chase-pacing' && control.phase !== 'done')
+        wait.durationMs !== chaseWaitMs(wait.kind, leaf.speed, leaf.worldStep) ||
+        (!mayContinue && control.phase !== 'done')
       )
         throw new Error('scene runtime: chase等待类型/时长与命令相位不一致')
     }

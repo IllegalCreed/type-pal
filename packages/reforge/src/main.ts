@@ -244,6 +244,7 @@ import {
   type MotionAuthority,
   WorldMotionRuntime,
 } from './world-motion-runtime.js'
+import { chaseWaitMs, WORLD_STEP_MS as STEP_MS } from './world-motion-timing.js'
 import { WorldScenePresentation } from './world-scene-presentation.js'
 
 // 切片 1 · 第一步：把真实 map 56（黑水镇民居）整张渲染出来，看清里头几间民居、挑一间。
@@ -264,7 +265,6 @@ const ORIGINAL_ROLE_TEMPLATES = [
 ] as const
 
 // 移动手感（port sdlpal）。帧下标计算已数据化 → sprite-anim.ts(读 SpriteDef.layout,C0)。
-const STEP_MS = 100 // 探索步进 ~10fps = 仙剑「卡顿感」（不是 60fps 平滑滑行）
 function get2dContext(
   c: HTMLCanvasElement,
   options?: CanvasRenderingContext2DSettings,
@@ -2096,11 +2096,13 @@ export async function bootGame(
     if (entityMotionPermanentlyRemoved(entityId))
       throw asyncIntentAbortError(`追逐实体 ${entityId} 已永久移除`)
     const activation = source === 'auto' ? autoActivationBySignal.get(signal) : undefined
-    const wait = (ms: number, kind: AutomaticWaitKind): Promise<void> =>
-      source === 'auto' ? waitAutomaticDelay(ms, kind, signal) : host.wait(ms, signal)
+    const wait = (kind: Exclude<AutomaticWaitKind, 'command'>): Promise<void> => {
+      const ms = chaseWaitMs(kind, speed, worldStep)
+      return source === 'auto' ? waitAutomaticDelay(ms, kind, signal) : host.wait(ms, signal)
+    }
     if (checkpoint?.phase === 'done') {
       const restored = activation ? restoredWaits.get(activation.entityId) : undefined
-      if (restored) await wait(restored.durationMs, restored.kind)
+      if (restored) await waitAutomaticDelay(restored.durationMs, restored.kind, signal)
       return
     }
     if (checkpoint?.phase === 'continuation') {
@@ -2122,7 +2124,7 @@ export async function bootGame(
           })
       }
       await waitForAutoMotionContinuation(entityId, continuationSceneToken, signal)
-      if (!worldStep) await wait(Math.max(80, 480 / Math.max(1, speed)), 'chase-pacing')
+      if (!worldStep) await wait('chase-pacing')
       return
     }
     if (source === 'auto') {
@@ -2142,7 +2144,7 @@ export async function bootGame(
     }
     if (!e || !entityLifecycleGates(e).visible) {
       checkpoint?.settle('done')
-      await wait(200, 'chase-hidden')
+      await wait('chase-hidden')
       return
     }
     if (source === 'auto' && authority.has(entityId)) {
@@ -2152,7 +2154,7 @@ export async function bootGame(
         activationOwnerId: activation?.entityId,
         activationEpoch: activation?.epoch,
       })
-      if (worldStep) await wait(STEP_MS, 'chase-pacing')
+      if (worldStep) await wait('chase-pacing')
       return
     }
     const dc = player.pos.col - e.pos.col
@@ -2261,7 +2263,7 @@ export async function bootGame(
           throw error
         }
       }
-      await wait(320, 'chase-terminal')
+      await wait('chase-terminal')
       if (currentMotionSceneSessionId() !== continuationSceneToken)
         throw asyncIntentAbortError(`追逐 ${entityId} 的 terminal wait 已切换场景`)
       return
@@ -2269,7 +2271,7 @@ export async function bootGame(
     if (dist > range) {
       checkpoint?.settle('done')
       pendingChaseTerminal.delete(entityId)
-      await wait(worldStep ? STEP_MS : 240, 'chase-range')
+      await wait('chase-range')
       return
     }
     pendingChaseTerminal.delete(entityId)
@@ -2285,8 +2287,7 @@ export async function bootGame(
     )
     if (source === 'auto' && outcome === 'attempted')
       await waitForAutoMotionContinuation(entityId, continuationSceneToken, signal)
-    if (!worldStep) await wait(Math.max(80, 480 / Math.max(1, speed)), 'chase-pacing')
-    else if (outcome === 'droppedByAuthority') await wait(STEP_MS, 'chase-pacing')
+    if (!worldStep || outcome === 'droppedByAuthority') await wait('chase-pacing')
   }
 
   function waitAutomaticDelay(
