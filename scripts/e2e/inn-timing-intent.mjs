@@ -11,6 +11,8 @@ import {
   verifyInnSourceDeparture,
 } from './inn-presentation-intent.mjs'
 import { verifyReforgeTimerRegistration } from './runtime-handoff-contract.mjs'
+import { runtimeWaitHistory } from './runtime-wait-history.mjs'
+import { verifyCommandOrigin, verifyRunOrigin } from './script-command-origin.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
@@ -23,6 +25,10 @@ const leaf = (event) => event.occurrence?.command?.command
 const participants = ['e56', 'e59', 'e60', 'e61']
 
 export function verifyInnExecutionBindings(events) {
+  return verifyReception(events).bindings
+}
+
+function verifyReception(events) {
   const bindings = verifyFiniteScriptRuns(
     events,
     storyExecutionSpecifications('002')
@@ -32,8 +38,31 @@ export function verifyInnExecutionBindings(events) {
   const commands = events.filter(
     (e) => e.phase === 'command' && bindings.some((b) => b.runId === e.runId),
   )
-  verifyInnWaitRegistrations(events, commands)
-  return bindings
+  return { bindings, handoffs: verifyInnWaitRegistrations(events, commands) }
+}
+
+// Replay only the reception owners. Other residents may have waits restored
+// from earlier scenes, outside this fragment's authority.
+function verifyAutomaticWaits(events, timers) {
+  const runs = new Set([...timers.values()].map((timer) => timer.runId))
+  const history = runtimeWaitHistory(events)
+  for (const event of events) {
+    if (!runs.has(event.runId) && event.phase !== 'cadence' && event.phase !== 'clock') continue
+    if (event.phase === 'runtime-wait-consumed') {
+      const timer = timers.get(event.waitId)
+      assert(timer, 'unbound automatic consumption')
+      verifyCommandOrigin(timer, event)
+      assert.equal(event.entity, timer.occurrence.self.entity, 'automatic wait owner changed')
+      assert.equal(event.kind, 'command', 'automatic wait kind changed')
+      assert.equal(event.durationMs, leaf(timer).ms, 'automatic wait changed authored duration')
+      assert(timer.order < event.order, 'automatic consumption precedes its timer')
+    }
+    history.observe(event)
+  }
+  // The history rejects duplicate consumption and recomputes each remainder
+  // from the preceding deadline or motion receipt, including pause/resume.
+  assert.equal(history.consumed.length, timers.size, 'missing automatic consumption')
+  return { consumed: history.consumed }
 }
 
 export function verifyInnWaitRegistrations(events, commands) {
@@ -46,6 +75,7 @@ export function verifyInnWaitRegistrations(events, commands) {
   )
   assert.equal(starts.length, waits.length, 'missing/extra actual wait receipt')
   const waitIds = new Set()
+  const automatic = new Map()
   for (const command of waits) {
     const receipts = starts.filter(
       (start) => start.runId === command.runId && start.occurrence?.id === command.occurrence.id,
@@ -53,6 +83,7 @@ export function verifyInnWaitRegistrations(events, commands) {
     assert.equal(receipts.length, 1, 'wait command lacks a unique timer registration')
     const [start] = receipts
     assert.deepEqual(start.occurrence, command.occurrence, 'timer command identity differs')
+    verifyRunOrigin(command, start)
     assert(command.order < start.order, 'wait command must precede its timer')
     assert(
       Number.isSafeInteger(start.waitId) && start.waitId > 0 && !waitIds.has(start.waitId),
@@ -62,9 +93,13 @@ export function verifyInnWaitRegistrations(events, commands) {
     // Reception starts after the player has walked through the inn. The pre-frame
     // clock exception for a freshly loaded runtime cannot apply here.
     assert(start.clock, 'reception wait requires an active gameplay clock')
-    assert.equal(start.ms, leaf(command).ms, 'timer differs from authored duration')
+    if (start.occurrence.timing === 'auto') {
+      assert(start.ms <= leaf(command).ms, 'timer exceeds authored duration')
+      automatic.set(start.waitId, start)
+    } else assert.equal(start.ms, leaf(command).ms, 'timer differs from authored duration')
     verifyReforgeTimerRegistration(start)
   }
+  return verifyAutomaticWaits(events, automatic)
 }
 
 /** The two flows are concurrent. Prove which lease owns the terminal from committed
@@ -72,7 +107,10 @@ export function verifyInnWaitRegistrations(events, commands) {
  * A replacement overlapping the final safe point has no precise commit receipt here.
  */
 export function verifyInnTriggerTerminal(trace) {
-  const bindings = verifyInnExecutionBindings(trace.causes)
+  return verifyTriggerLease(trace, verifyInnExecutionBindings(trace.causes))
+}
+
+function verifyTriggerLease(trace, bindings) {
   const trigger = bindings.find((b) => b.command.occurrence.timing === 'interactive')
   const departure = bindings.find(
     (b) => b.command.occurrence.timing === 'auto' && b.command.occurrence.self.entity === 'e56',
@@ -150,7 +188,7 @@ function verifyInnTerminals(trace, bindings) {
     )
     let decision = 'continue'
     if (command.occurrence.self.entity === 'e56' && command.occurrence.timing === 'interactive') {
-      decision = verifyInnTriggerTerminal(trace).decision
+      decision = verifyTriggerLease(trace, bindings).decision
     }
     return {
       name,
@@ -274,6 +312,31 @@ export function verifyInnAtomicActions(events, draws) {
   return result
 }
 
+function receptionDraws(trace) {
+  assert(
+    [...trace.events, ...trace.causes, ...trace.worldRenders, ...trace.pages].some(
+      (event) =>
+        event.order === trace.renderScope?.throughOrder ||
+        event.throughOrder === trace.renderScope?.throughOrder,
+    ),
+    'story closing boundary has lost its last observation',
+  )
+  const completed = (trace.worldRenders ?? []).filter(
+    (event) =>
+      event.scene === 's003' &&
+      (!trace.renderScope ||
+        (event.order > trace.renderScope.afterOrder &&
+          event.order <= trace.renderScope.throughOrder)),
+  )
+  for (const [index, draw] of completed.entries()) {
+    assert(Number.isSafeInteger(draw.renderId), 'draw lacks completed render identity')
+    if (index && draw.sceneVisit === completed[index - 1].sceneVisit)
+      assert.equal(draw.renderId, completed[index - 1].renderId + 1, 'completed world draw missing')
+  }
+  verifyOpeningDrawClocks(trace.causes, completed)
+  return completed
+}
+
 /** A bounded timing receipt, not a waiver for movement or pose findings. Those remain independent. */
 export function compareInnTimingIntent(
   game,
@@ -295,37 +358,10 @@ export function compareInnTimingIntent(
     const a = (game.causes ?? []).filter((event) => event.scene === 's003')
     const b = (reforge.causes ?? []).filter((event) => event.scene === 's003')
     assert(a.length && b.length, 'missing inn causal receipts; record current runners')
-    for (const trace of [game, reforge])
-      assert(
-        [...trace.events, ...trace.causes, ...trace.worldRenders, ...trace.pages].some(
-          (event) =>
-            event.order === trace.renderScope?.throughOrder ||
-            event.throughOrder === trace.renderScope?.throughOrder,
-        ),
-        'story closing boundary has lost its last observation',
-      )
-    const draws = (trace) =>
-      (trace.worldRenders ?? []).filter(
-        (event) =>
-          event.scene === 's003' &&
-          (!trace.renderScope ||
-            (event.order > trace.renderScope.afterOrder &&
-              event.order <= trace.renderScope.throughOrder)),
-      )
-    for (const trace of [game, reforge]) {
-      const completed = draws(trace)
-      for (const [index, draw] of completed.entries()) {
-        assert(Number.isSafeInteger(draw.renderId), 'draw lacks completed render identity')
-        if (index && draw.sceneVisit === completed[index - 1].sceneVisit)
-          assert.equal(
-            draw.renderId,
-            completed[index - 1].renderId + 1,
-            'completed world draw missing',
-          )
-      }
-      verifyOpeningDrawClocks(trace.causes, completed)
-    }
-    result.terminals = verifyInnTerminals(reforge, verifyInnExecutionBindings(b))
+    const gameDraws = receptionDraws(game)
+    const reforgeDraws = receptionDraws(reforge)
+    const { bindings, handoffs } = verifyReception(b)
+    result.terminals = verifyInnTerminals(reforge, bindings)
     const left = a.filter((event) => event.phase === 'wait-start')
     const right = b.filter(
       (event) =>
@@ -339,12 +375,12 @@ export function compareInnTimingIntent(
     )
     result.fixedWaits = verifyInnWaitPlan(left, foreground)
     result.settledWaitGates = []
-    for (const [starts, events, trace] of [
-      [left, a, game],
-      [right, b, reforge],
+    for (const [starts, events, completed, runtime] of [
+      [left, a, gameDraws],
+      [right, b, reforgeDraws, handoffs],
     ])
       for (const start of starts) {
-        const receipt = verifyOpeningWaitReceipt(start, events, draws(trace))
+        const receipt = verifyOpeningWaitReceipt(start, events, completed, undefined, runtime)
         if (receipt.wakeGate) {
           const { gate, ready, take, release, taken, released, after } = receipt.wakeGate
           result.settledWaitGates.push({
@@ -382,14 +418,14 @@ export function compareInnTimingIntent(
         ms: event.ms,
         deadline: event.deadline,
       }))
-    result.atomicActions = verifyInnAtomicActions(b, draws(reforge))
+    result.atomicActions = verifyInnAtomicActions(b, reforgeDraws)
     result.motionCadence = verifyHallMotionCadence(reforge, moves, renders, {
       actors: participants,
       routes: 14,
     })
     result.dialogues = verifyOpeningDialogue(
       b,
-      draws(reforge),
+      reforgeDraws,
       reforge.pages.filter((event) => event.page),
     )
     result.gameDialogueInputs = verifyOpeningGameDialogue(a)

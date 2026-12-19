@@ -8,6 +8,7 @@ const source = readFileSync(new URL('../../packages/game/public/sw.js', import.m
 function worker(response) {
   const listeners = new Map()
   const stored = new Map()
+  const fetched = []
   let openCache
   const opening = new Promise((resolve) => {
     openCache = resolve
@@ -23,11 +24,16 @@ function worker(response) {
       open: () =>
         opening.then(() => ({
           put: async (request, copy) => {
+            // The response can be consumed before a later task finishes the cache write.
+            await new Promise((resolve) => setImmediate(resolve))
             stored.set(request.url, new Response(await copy.arrayBuffer()))
           },
         })),
     },
-    fetch: async () => response,
+    fetch: async (request) => {
+      fetched.push(request.url)
+      return response.clone()
+    },
   })
   function request(url, init) {
     let output
@@ -41,7 +47,7 @@ function worker(response) {
     })
     return { output, lifetime }
   }
-  return { request, openCache, stored }
+  return { request, openCache, stored, fetched }
 }
 
 test('SW caches a complete asset even when the client consumes it before cache opening completes', async () => {
@@ -53,10 +59,10 @@ test('SW caches a complete asset even when the client consumes it before cache o
   assert.equal(first.lifetime.length, 1, 'cache writing must extend the worker lifetime')
   sw.openCache()
   await Promise.all(first.lifetime)
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.ok(sw.stored.has(url), 'complete WASM response must enter the cache')
+  assert.ok(sw.stored.has(url), 'worker lifetime ended before the complete WASM write')
   const cached = sw.request(url)
   assert.deepEqual(new Uint8Array(await (await cached.output).arrayBuffer()), bytes)
+  assert.deepEqual(sw.fetched, [url], 'a cache hit must not start another download')
 })
 
 test('SW serves a partial response without placing it into the full-asset cache', async () => {
@@ -66,7 +72,7 @@ test('SW serves a partial response without placing it into the full-asset cache'
       headers: { 'Content-Range': 'bytes 0-6/16', 'Content-Type': 'video/mp4' },
     }),
   )
-  const result = sw.request('https://game.test/extracted/avi/intro.mp4', {
+  const result = sw.request('https://game.test/extracted/videos/1.mp4', {
     headers: { Range: 'bytes=0-6' },
   })
   const response = await result.output
@@ -167,10 +173,10 @@ test('a paused precache accepts only one round and resumes every resource exactl
   assert.equal(round.lifetime.length, 1, 'the actual round must extend the message lifetime')
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(requests, [manifestUrl], 'paused workers must not start asset requests')
-  await sw.dispatch('message', { type: 'precache' }).done
+  const duplicate = sw.dispatch('message', { type: 'precache' })
   assert.deepEqual(requests, [manifestUrl], 'a duplicate start must not create a second round')
   await sw.dispatch('message', { type: 'precache-resume' }).done
-  await round.done
+  await Promise.all([round.done, duplicate.done])
   assert.deepEqual(requests.slice(1).sort(), files.map((f) => `/extracted/${f.path}`).sort())
   assert.equal(sw.contents.get(`type-pal-${version}`).size, 9)
   assert.deepEqual(
