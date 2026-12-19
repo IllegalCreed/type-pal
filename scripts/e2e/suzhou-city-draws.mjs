@@ -8,6 +8,7 @@ import { waitRefresh } from './suzhou-city-exits.mjs'
 import { cityMotion, cityRestore } from './suzhou-city-motion.mjs'
 import { cityPatrol } from './suzhou-city-patrol.mjs'
 import { nativePoseFrame } from './suzhou-street-poses.mjs'
+import { verifyStreetReceipts } from './suzhou-street-receipts.mjs'
 import {
   directions,
   escort,
@@ -436,13 +437,15 @@ function doorStride(frames, visits, gait) {
 
 export function inspectCityDraws({ report, rendered, story, fresh, commands, scenes }) {
   const game = report.engine === 'game'
+  const advances = game ? null : verifyStreetReceipts(story)
+  if (!game) verifyStreetReceipts(fresh)
   const ctx = { report, story, fresh, commands, scenes, game }
   const sources = sceneActors(scenes)
   const views = submissions(rendered, report)
   const audit = nativeCast(ctx, sources, scenes, views)
   const visits = cityVisits(ctx, audit.frames)
   const { motion, gait, arrival, detours } = cityMotion(ctx, views, audit.frames, visits)
-  const patrol = cityPatrol(ctx, audit, sources, visits)
+  const patrol = cityPatrol(ctx, audit, sources, visits, advances)
   const restored = cityRestore(ctx, sources, audit.hidden)
   const meetings = visits.map((v) => [
     v.id,

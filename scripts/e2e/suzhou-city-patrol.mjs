@@ -147,7 +147,7 @@ function arenaExit(story, ringside, commands) {
   return arenaRefreshes(story, ringside, commands)
 }
 
-export function cityPatrol(ctx, audit, sources, visits) {
+export function cityPatrol(ctx, audit, sources, visits, advances) {
   const result = { exits: {} }
   const { report, game, commands, story } = ctx
   if (report.fragment === '028-morning') {
@@ -184,7 +184,7 @@ export function cityPatrol(ctx, audit, sources, visits) {
     const actor = sources.get(scene).get(id)
     result[id] =
       !game && hasAmbientAction(id)
-        ? checkAmbientAction(story, scene, id, actor, views)
+        ? checkAmbientAction(story, scene, id, actor, views, advances.get(id))
         : traceActor(
             { ...ctx, scene },
             id,

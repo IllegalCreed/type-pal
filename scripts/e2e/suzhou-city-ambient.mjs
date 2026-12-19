@@ -12,16 +12,14 @@ const ambient = {
 }
 export const hasAmbientAction = (id) => Object.hasOwn(ambient, id)
 export const ambientPose = (id, index) => ambient[id][0][index]
-export function checkAmbientAction(story, scene, id, actor, views) {
+export function checkAmbientAction(story, scene, id, actor, views, advances = []) {
   const [frames, lengths, loop] = ambient[id]
-  const events = story.causes.filter((c) => c.entity === id && c.phase.startsWith('action-'))
   const loading = story.restoreCommits[0].payload.sceneRuntime[scene]?.actions?.find(
     (a) => a.entity === id,
   )?.base
   let index = loading?.stepIndex ?? 0
   let elapsed = loading?.elapsedInStepMs ?? 0
-  let cursor = 0,
-    count = 0
+  let count = 0
   function check(e) {
     const s = e.state
     assert(
@@ -35,21 +33,11 @@ export function checkAmbientAction(story, scene, id, actor, views) {
     assert(Math.abs(s.elapsedInStepMs - elapsed) < 1e-6, `wrong action time ${id}`)
   }
   for (const v of views) {
-    while (events[cursor]?.order < v.pass.order) {
-      const e = events[cursor++]
-      if (e.phase !== 'action-gate' || e.paused) continue
-      const begin = events[cursor++],
-        end = events[cursor++]
-      assert(
-        begin?.phase === 'action-advance-start' &&
-          end?.phase === 'action-advance-end' &&
-          !end.failed &&
-          end.order < v.pass.order,
-        `missing action advance ${id}`,
-      )
-      assert.deepEqual([e.trackId, e.dtMs, begin.advanceId], [end.trackId, end.dtMs, end.advanceId])
+    while (advances[count]?.begin.order < v.pass.order) {
+      const { begin, end } = advances[count]
+      assert(end.order < v.pass.order, `unfinished action advance ${id}`)
       check(begin)
-      elapsed += e.dtMs
+      elapsed += begin.dtMs
       index = end.state.stepIndex
       // Use the native boundary comparison to resolve a sub-nanosecond
       // rounding tie only; both accumulated time and the next paint must agree.

@@ -3,6 +3,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { destination, quadrant } from './suzhou-city-paths.mjs'
 import { cycle } from './suzhou-party-clock.mjs'
 import { streetCommands, streetTurns } from './suzhou-street-gestures.mjs'
+import { checkPose } from './suzhou-street-poses.mjs'
 import { activeWorldTicks, directions, pixel } from './suzhou-world-draws.mjs'
 
 const stepsOf = (story, id) =>
@@ -336,23 +337,10 @@ export function inspectMarketPatrol(ctx, source, visits, frames) {
     const initial = { dir: id === 'e426' ? 3 : actor.direction }
     let visible = 0,
       i = 0
-    for (const { row, pass } of frames) {
-      const s = pass.actors.get(id)
-      while (changes[i]?.at <= pass.atMs) i++
+    for (const sample of frames) {
+      while (changes[i]?.at <= sample.pass.atMs) i++
       const { dir, foot = 0, point = [actor.x, actor.y] } = changes[i - 1] ?? initial
-      const expected = dir * actor.nSpriteFrames + foot
-      const key = `${id} native pose at ${row.id}`
-      assert.deepEqual([...pixel(s.position, game), s.facing], [...point, directions[dir]], key)
-      if (s.frame != null || !game) assert.equal(s.frame ?? s.viewportCull?.frame, expected, key)
-      const paint = row.cast.find((a) => a.id === id)
-      if (paint) {
-        assert.deepEqual(
-          [paint.facing, paint.frame],
-          [directions[dir], expected],
-          `${id} paint at ${row.id}`,
-        )
-        visible++
-      }
+      if (checkPose(sample, game, id, point, dir, dir * actor.nSpriteFrames + foot)) visible++
     }
     result[id] = { changes: i, visible }
   }

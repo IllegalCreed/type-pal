@@ -5,6 +5,8 @@ import { inspectJinyuanApproach } from './suzhou-jinyuan-draws.mjs'
 import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
 import { inspectMarketPatrol, marketActors } from './suzhou-market-patrol.mjs'
 import { cycle } from './suzhou-party-clock.mjs'
+import { restoreSpans } from './suzhou-street-poses.mjs'
+import { verifyStreetReceipts } from './suzhou-street-receipts.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -265,6 +267,7 @@ function restore({ fresh, report, game }, source) {
       )
     }
   }
+  restoreSpans(fresh, source, game, market, rows)
   return [start, target, after.state.facing]
 }
 
@@ -324,6 +327,10 @@ function marketViews(rows, ctx) {
 
 export function inspectMarketDraws({ report, rendered, story, fresh, commands, scenes }) {
   const game = report.engine === 'game'
+  if (!game) {
+    verifyStreetReceipts(story)
+    verifyStreetReceipts(fresh)
+  }
   const ctx = { report, story, fresh, commands, game }
   const rows = displayRows(rendered, {
     startAtMs: report.storyStart,
