@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
+import { readPageLoop } from './page-loop-receipt.mjs'
 
 // Both recorders emit a boolean when control changes. Check it before
 // looking for an interaction, so a corrupt edge cannot borrow a later one.
@@ -45,51 +46,12 @@ export function interactionClock(story, game) {
 
 function readBase(entry, take, counters, advances) {
   const { entity, base } = entry
-  assert(
-    base &&
-      !entry.override &&
-      !base.state.finished &&
-      base.state.source === 'automatic' &&
-      base.state.owner === null &&
-      base.state.binding.loop,
-    `expected base action for ${entity}`,
-  )
-  const next = (phase) => {
-    const e = take(phase)
-    assert.equal(e.entity, entity, 'action entity changed')
-    assert.equal(e.trackId, base.trackId, 'action track changed')
-    return e
-  }
-  const gate = next('action-gate')
-  const input = gate.inputs
-  assert(
-    input?.entity === entity && input.source === 'automatic' && input.owner === null,
-    'action gate inputs changed',
-  )
-  // These four ambient loops are page-owned. The transfer can pause all
-  // of them, and a local presentation or script can hold one separately.
-  const paused =
-    input.entryHeld ||
-    input.sourceExitHeld ||
-    input.battle ||
-    !input.present ||
-    !input.visible ||
-    input.fixed ||
-    input.gait ||
-    input.explicit ||
-    input.held ||
-    input.ownerHeld
-  assert.equal(gate.paused, paused, 'street action eligibility')
-  if (paused) return entry
-  const begin = next('action-advance-start')
-  const end = next('action-advance-end')
+  const pair = readPageLoop(entry, take)
+  if (!pair) return entry
+  const { begin, end } = pair
   assert.equal(begin.advanceId, ++counters.advance, 'action advance identity')
-  assert.equal(end.advanceId, begin.advanceId, 'action completion identity')
-  assert.equal(end.failed, false, 'failed action advance')
-  assert.deepEqual(begin.state, base.state, 'wrong initial action state')
-  assert.deepEqual(end.state.binding, base.state.binding, 'action binding changed')
   if (!advances.has(entity)) advances.set(entity, [])
-  advances.get(entity).push({ begin, end })
+  advances.get(entity).push(pair)
   return { ...entry, base: { ...base, state: end.state } }
 }
 
