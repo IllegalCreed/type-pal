@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { chromePng, installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { key, observation } from './__tests__/runtime-shell/driver.js'
 import { shellProject } from './__tests__/runtime-shell/project.js'
+import { expectDefined } from './defined.js'
 import { IndexedDbSaveStore } from './save/store.js'
 
 let host: ShellHost | undefined
@@ -143,10 +144,15 @@ test('H5 two actual quick-save requests commit monotonically without consuming a
   // The database commit precedes the browser-cache refresh. Join both real thumbnail
   // decodes before disposing the host; the first save's identical toast is not a receipt.
   await vi.waitFor(() => expect(decodes).toHaveBeenCalledTimes(2))
-  await Promise.all(decodes.mock.results.map((result) => result.value))
+  const [previous, current] = await Promise.all(decodes.mock.results.map((result) => result.value))
   await h.settleIO()
   for (const value of ['Escape', 'ArrowUp', 'Enter', 'ArrowDown', 'Enter']) await key(h, value)
   expect(drawNumber.mock.calls.some(([, value]) => value === 2)).toBe(true)
+  expect(h.draws.some(({ method, args }) => method === 'drawImage' && args[0] === current)).toBe(
+    true,
+  )
+  expect(expectDefined(current).close).not.toHaveBeenCalled()
+  expect(expectDefined(previous).close).toHaveBeenCalledTimes(1)
   expect(await store.listMeta()).toHaveLength(1)
   expect((await saved(store)).world).toEqual(observation().world)
 })
@@ -248,4 +254,50 @@ test('H5 delayed old IDB read cannot replace a newer restore or its success mess
     if (held.entered) await held.consumed
     await h.settleIO()
   }
+})
+
+test('刷新途中遇到坏缩略图，释放未发布的位图和被替换的旧快存图，菜单显示新快存图', async () => {
+  const { h, store } = await boot()
+  const start = h.bitmaps.length
+  await key(h, 'F5')
+  await vi.waitFor(async () => {
+    await h.frame()
+    expect(
+      h.text.mock.calls.some((call) => call[1].some((span) => span.text === '已快速存档')),
+    ).toBe(true)
+  })
+  const old = expectDefined(h.bitmaps[start])
+  const payload = await saved(store)
+  const meta = expectDefined((await store.listMeta())[0])
+  // IndexedDB 依键升序读 m01、m02、quick。首张已解码，第二张损坏，快存缩略图由本次捕获回填。
+  await store.putSlot(
+    { ...meta, kind: 'manual', slotId: 'm01' },
+    payload,
+    expectDefined(await store.getThumb('quick')),
+  )
+  await store.putSlot(
+    { ...meta, kind: 'manual', slotId: 'm02' },
+    payload,
+    new Blob(['invalid'], { type: 'image/png' }),
+  )
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const mark = h.bitmaps.length
+  await key(h, 'F5')
+  await vi.waitFor(() => expect(h.bitmaps).toHaveLength(mark + 2))
+  await h.settleIO()
+  expect(warning).toHaveBeenCalledExactlyOnceWith(
+    '[save] 存档已写入，但浏览缓存刷新失败:',
+    new Error('host requires PNG'),
+  )
+  expect((await store.listMeta()).find((m) => m.slotId === 'quick')?.savedTimes).toBe(2)
+  const pending = expectDefined(h.bitmaps[mark])
+  const current = expectDefined(h.bitmaps[mark + 1])
+  h.draws.length = 0
+  for (const value of ['Escape', 'ArrowUp', 'Enter', 'ArrowDown', 'Enter']) await key(h, value)
+  expect(h.draws.some(({ method, args }) => method === 'drawImage' && args[0] === current)).toBe(
+    true,
+  )
+  expect(current.close).not.toHaveBeenCalled()
+  expect.soft(old.close).toHaveBeenCalledTimes(1)
+  expect(pending.close).toHaveBeenCalledTimes(1)
 })

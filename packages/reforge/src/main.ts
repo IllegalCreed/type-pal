@@ -6437,7 +6437,7 @@ export async function bootGame(
   // 存档系统(D-save)：saveStore 已在菜单前建(见上,读档界面复用)；此处续浏览界面态 + 缩略图缓存 + metas 快照。
   let lastSaveSlot: SlotId | undefined // 默认槽记忆(原版 bCurrentSaveSlot:存/读过哪槽,下次浏览默认停那)
   let saveMetas: SaveMeta[] = []
-  const saveThumbs = new Map<SlotId, ImageBitmap>()
+  let saveThumbs = new Map<SlotId, ImageBitmap>()
   let saveSnapshotQueue: Promise<void> = Promise.resolve()
   let saveWriteQueue: Promise<void> = Promise.resolve()
   let saveMetasReady: Promise<void> = Promise.resolve()
@@ -6510,13 +6510,19 @@ export async function bootGame(
   async function refreshSaveMetas(): Promise<void> {
     const nextMetas = await saveStore.listMeta()
     const nextThumbs = new Map<SlotId, ImageBitmap>()
-    for (const m of nextMetas) {
-      const blob = await saveStore.getThumb(m.slotId)
-      if (blob) nextThumbs.set(m.slotId, await createImageBitmap(blob))
+    // 读完一轮再交给绘制端。失败时只清本轮暂存，已发布的其它槽继续使用。
+    try {
+      for (const { slotId } of nextMetas) {
+        const blob = await saveStore.getThumb(slotId)
+        if (blob) nextThumbs.set(slotId, await createImageBitmap(blob))
+      }
+    } catch (error) {
+      for (const thumb of nextThumbs.values()) thumb.close()
+      throw error
     }
     saveMetas = nextMetas
-    saveThumbs.clear()
-    for (const [slotId, thumb] of nextThumbs) saveThumbs.set(slotId, thumb)
+    for (const thumb of saveThumbs.values()) thumb.close()
+    saveThumbs = nextThumbs
     committedSavedTimes = Math.max(
       committedSavedTimes,
       ...nextMetas.map((meta) => meta.savedTimes ?? 0),
@@ -6682,6 +6688,7 @@ export async function bootGame(
         // 三 store 已提交即视为存档成功；浏览缓存失败只降级当前 UI，不反报“存档失败”。
         console.warn('[save] 存档已写入，但浏览缓存刷新失败:', error)
         saveMetas = [...saveMetas.filter((entry) => entry.slotId !== slotId), structuredClone(meta)]
+        saveThumbs.get(slotId)?.close()
         saveThumbs.delete(slotId)
         try {
           saveThumbs.set(slotId, await createImageBitmap(capturedThumb))
