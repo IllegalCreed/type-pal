@@ -6,7 +6,10 @@ import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 import { continuousJourneyBudget } from './continuous-action-policy.mjs'
 import { installChapterFrameParking } from './continuous-frame-parking.mjs'
 import { chapterStoryPlan, continueLiveStory } from './continuous-live-story.mjs'
-import { waitContinuousPreflightRelease } from './continuous-preflight-gate.mjs'
+import {
+  waitContinuousFragmentRelease,
+  waitContinuousPreflightRelease,
+} from './continuous-preflight-gate.mjs'
 import {
   continuousRecordingScript,
   createContinuousRecording,
@@ -60,35 +63,6 @@ if (!game) {
     assert(entry?.introVideo, 'PAL new-game entry video is missing')
     introPath = `/projects/pal/${catalog.assets[entry.introVideo].path}`
   }
-}
-
-function waitRelease(fragment) {
-  return new Promise((resolveRelease, reject) => {
-    const timer = setTimeout(
-      () => finish(new Error(`barrier release timeout ${fragment}`)),
-      hold ? 12 * 60 * 60 * 1000 : 180000,
-    )
-    const interrupted = () => finish(new Error(`continuous runner interrupted at ${fragment}`))
-    const onMessage = (message) =>
-      finish(
-        message?.release === fragment
-          ? null
-          : new Error(`unexpected barrier release ${message?.release}`),
-      )
-    const finish = (error) => {
-      clearTimeout(timer)
-      process.removeListener('message', onMessage)
-      process.removeListener('disconnect', interrupted)
-      process.removeListener('SIGTERM', interrupted)
-      process.removeListener('SIGINT', interrupted)
-      if (error) reject(error)
-      else resolveRelease()
-    }
-    process.once('message', onMessage)
-    process.once('disconnect', interrupted)
-    process.once('SIGTERM', interrupted)
-    process.once('SIGINT', interrupted)
-  })
 }
 
 const layout =
@@ -254,11 +228,12 @@ await runBrowserJourney({
             // take first. Publishing still requires the paired verdict.
             if (fragment.fragment === plan.at(-1)) await recording.finish()
           }
-          if (!process.send) return
-          const terminal = fragment.fragment === plan.at(-1)
-          const release = waitRelease(hold && terminal ? 'finish' : fragment.fragment)
-          process.send({ checkpoint: fragment.fragment, receipt })
-          await release
+          await waitContinuousFragmentRelease(process, {
+            fragment: fragment.fragment,
+            receipt,
+            hold,
+            terminal: fragment.fragment === plan.at(-1),
+          })
         },
       })
       assert.equal(report.actions.filter(({ reason }) => reason === '新的故事').length, 1)

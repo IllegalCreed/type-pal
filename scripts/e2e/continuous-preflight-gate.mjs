@@ -87,6 +87,42 @@ export function waitContinuousPreflightRelease(channel = process, recording) {
   })
 }
 
+function waitRelease(channel, fragment, hold) {
+  return new Promise((resolveRelease, reject) => {
+    const timer = setTimeout(
+      () => finish(new Error(`barrier release timeout ${fragment}`)),
+      hold ? 12 * 60 * 60 * 1000 : 180000,
+    )
+    const interrupted = () => finish(new Error(`continuous runner interrupted at ${fragment}`))
+    const onMessage = (message) =>
+      finish(
+        message?.release === fragment
+          ? null
+          : new Error(`unexpected barrier release ${message?.release}`),
+      )
+    const finish = (error) => {
+      clearTimeout(timer)
+      channel.removeListener('message', onMessage)
+      channel.removeListener('disconnect', interrupted)
+      channel.removeListener('SIGTERM', interrupted)
+      channel.removeListener('SIGINT', interrupted)
+      if (error) reject(error)
+      else resolveRelease()
+    }
+    channel.once('message', onMessage)
+    channel.once('disconnect', interrupted)
+    channel.once('SIGTERM', interrupted)
+    channel.once('SIGINT', interrupted)
+  })
+}
+
+export async function waitContinuousFragmentRelease(channel, { fragment, receipt, hold, terminal }) {
+  if (!channel.send) return
+  const pending = waitRelease(channel, hold && terminal ? 'finish' : fragment, hold)
+  channel.send({ checkpoint: fragment, receipt })
+  await pending
+}
+
 /** Both engines wait here after writing their raw evidence and before accepting the next input. */
 export function createContinuousFragmentGate({ plan, compare, persist, release }) {
   const arrivals = new Map()
