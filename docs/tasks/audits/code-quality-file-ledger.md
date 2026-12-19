@@ -17,8 +17,8 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,484。
-当前已闭合核验：3,942；已读但待审：0；尚未逐文件核验：542；合计未闭合：542。
+起始基点机器清单：2,962。当前 tracked 清单：4,473。
+当前已闭合核验：4,031；已读但待审：0；尚未逐文件核验：442；合计未闭合：442。
 
 2026-12-19，[脚本与主壳](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳)核验 18 个现行路径。另按[用户裁定](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实)闭合生命周期命令，原专测只计增量。E2E 待核为零。
 
@@ -2311,7 +2311,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/world-sprite-action-preview.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/scripts/audit-legacy-controls.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/author-project-source.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/scripts/author-project-source.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `scripts/author-project-source.ts` | tool | 已验证 | [执行表第 67 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 共用 Node 只读工程端口 |
 | `packages/editor/scripts/check-project.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-ast.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-layering.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -4197,3 +4197,92 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/pal-street-dog-shell.test.ts` | test | 已验证 | [苏州表第 202 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 狗叫、姿态与中途存读 |
 | `packages/reforge/src/script-world-mutations.test.ts` | test | 已验证 | [苏州表第 203 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 世界写入快照及绘制屏障 |
 | `packages/reforge/src/entity-lifecycle-command.ts` | product | 已验证 | [苏州表第 204 行](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实) | 单一表提交入口与独立恢复通知。 |
+| `packages/reforge/src/entity-action-player.ts` | product | 已验证 | [执行表第 2 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#实体动作) | 页动作、等待归属和恢复字段投影 |
+| `packages/reforge/src/entity-action-player.boundaries.test.ts` | test | 已验证 | [执行表第 3 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#实体动作) | 复合引用、真实帧数与覆盖期同步 |
+| `packages/reforge/src/entity-action-player.restore.test.ts` | test | 已验证 | [执行表第 4 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#实体动作) | 保存与重入的所有权、相位和非法状态 |
+| `packages/reforge/src/entity-action-player.test.ts` | test | 已验证 | [执行表第 5 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#实体动作) | 正常动作时序、时长余量及绑定副本 |
+| `packages/reforge/src/entity-motion.test.ts` | test | 已验证 | [执行表第 8 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 串组、重叠原因、侧避和分相 |
+| `packages/reforge/src/entity-motion.ts` | product | 已验证 | [执行表第 9 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 按组轮换、接触归因及单次求解地形复用 |
+| `packages/reforge/src/motion-runtime-wiring.ts` | product | 已验证 | [执行表第 10 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 终点提交、触碰屏障与场景取消 |
+| `packages/reforge/src/motion-geometry.ts` | product | 已验证 | [执行表第 11 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 地形采样和相对运动 |
+| `packages/reforge/src/motion-geometry.test.ts` | test | 已验证 | [执行表第 12 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 连续几何十例 |
+| `packages/reforge/src/entity-motion.validation.test.ts` | test | 已验证 | [执行表第 13 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 快照、意图和时钟输入域 |
+| `packages/reforge/src/__tests__/motion-plan-fixture.ts` | test | 已验证 | [执行表第 14 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动规划与交接) | 共享移动快照夹具 |
+| `packages/reforge/src/deferred-trigger.ts` | product | 已验证 | [执行表第 15 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景触碰与脚本入场) | 单件触碰投递、重入屏障及同格替换。 |
+| `packages/reforge/src/scene-entry-session.ts` | product | 已验证 | [执行表第 16 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景触碰与脚本入场) | 准备帧、揭幕参数、并发与过期结束。 |
+| `packages/reforge/src/script-scene-entry-execution.test.ts` | test | 已验证 | [执行表第 17 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景触碰与脚本入场) | 入场顺序、并发收尾与失败传播。 |
+| `packages/reforge/scripts/audit-entity-motion.mts` | product | 已验证 | [执行表第 18 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#移动审计命令) | 现版移动全集、未选地址与几何试走。 |
+| `packages/reforge/src/script-runner-core.ts` | product | 已验证 | [执行表第 19 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本执行与宿主边界) | 脚本帧推进、续跑与相对移动提交许可。 |
+| `packages/reforge/src/script-continuation-execution.test.ts` | test | 已验证 | [执行表第 20 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本执行与宿主边界) | 续跑交互、失效发布和执行栈 256 边界。 |
+| `packages/reforge/src/world-runtime-ownership.test.ts` | test | 已验证 | [执行表第 21 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本执行与宿主边界) | 主壳职责、接线和拆场的结构约束。 |
+| `packages/reforge/src/script-project-core.ts` | product | 已验证 | [执行表第 22 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 普通叶子提交、换图许可与实际运行时存档屏障。 |
+| `packages/reforge/src/script-host.ts` | product | 已验证 | [执行表第 29 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 游戏与预览共享的宿主声明。 |
+| `packages/reforge/src/script-effect-settlement.test.ts` | test | 已验证 | [执行表第 30 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 效果异步收口及调用者隔离。 |
+| `packages/reforge/src/runtime-auto-checkpoint.test.ts` | test | 已验证 | [执行表第 31 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 自动运行中间快照与不重放。 |
+| `packages/reforge/src/runtime-script-project.ts` | product | 已验证 | [执行表第 33 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 实际项目脚本调度、激活与保存边界。 |
+| `packages/reforge/src/runtime-automatic-preflight.test.ts` | test | 已验证 | [执行表第 34 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 自动脚本候选拒绝与认领绑定。 |
+| `packages/reforge/src/runtime-script-activation.test.ts` | test | 已验证 | [执行表第 35 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 持久激活、跳过与中断。 |
+| `packages/reforge/src/runtime-scene-bindings.ts` | product | 已验证 | [执行表第 36 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 运行时场景绑定视图。 |
+| `packages/reforge/src/runtime-script-preflight.ts` | product | 已验证 | [执行表第 37 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 自动脚本读档语义校验。 |
+| `packages/reforge/src/main.chase-save.test.ts` | test | 已验证 | [执行表第 38 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 世界拍追逐存读档往返。 |
+| `packages/reforge/src/world-motion-timing.ts` | product | 已验证 | [执行表第 39 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 追逐等待时长与探索世界拍。 |
+| `packages/reforge/src/save/current-structure.ts` | product | 已验证 | [执行表第 40 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 分数格与动作帧区分，等待上界有反控 |
+| `packages/reforge/src/__tests__/restore-fixture.ts` | test | 已验证 | [执行表第 42 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 真实主壳闭包与独立端口，未核警告即失败 |
+| `packages/reforge/src/save/restore-payload.test.ts` | test | 已验证 | [执行表第 43 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 坏档定位和可见提示分验，提交后真实购买 |
+| `packages/reforge/src/save/restore-requests.test.ts` | test | 已验证 | [执行表第 44 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 迟到失败归属和主动取消 |
+| `packages/reforge/src/save/restore-scene.test.ts` | test | 已验证 | [执行表第 45 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 跨场景快照与恢复页预备音效 |
+| `packages/reforge/src/world-scene-presentation.test.ts` | test | 已验证 | [执行表第 46 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#大世界帧与画布) | 三点像素和两处异常清理，组帧转投影专测 |
+| `packages/reforge/src/world-scene-presentation.ts` | product | 已验证 | [执行表第 47 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#大世界帧与画布) | 帧选择职责分离，组帧清理与波动画布恢复 |
+| `packages/reforge/src/__tests__/battle-background-canvas.ts` | test | 已验证 | [执行表第 48 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 原生画布、位图旁路及宿主清理 |
+| `packages/reforge/src/__tests__/battle-trial-catalog-fixture.ts` | test | 已验证 | [执行表第 49 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 补敌队引用校验与草案类型约束 |
+| `packages/reforge/src/__tests__/indexed-background-fixture.ts` | test | 已验证 | [执行表第 50 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 复用 PNG 库，验证真实像素与关闭 |
+| `packages/reforge/src/__tests__/inventory-menu-fixture.ts` | test | 已验证 | [执行表第 51 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 双人背包真实消费与外部提交 |
+| `packages/reforge/src/__tests__/menu-draw-fixture.ts` | test | 已验证 | [执行表第 53 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 主画布状态和离屏贴图判别 |
+| `packages/reforge/src/__tests__/party-inventory-fixture.ts` | test | 已验证 | [执行表第 55 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#菜单与战场夹具) | 单人目录独立与起始装备闭合 |
+| `packages/reforge/src/__tests__/project-loading-boundaries/memory-file-source.ts` | test | 已验证 | [执行表第 58 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#工程读取夹具) | 统一试打和工程加载的内存源 |
+| `packages/reforge/public/spessasynth_processor.min.js` | product | 已验证 | [执行表第 59 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#音频供应文件) | 供应配对、版权、加载与释放 |
+| `packages/reforge/src/dialog/dialog-box.ts` | product | 已验证 | [执行表第 60 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#卷轴与分页) | 单行卷轴推进、时间与观察一致 |
+| `packages/reforge/src/dialog/dialog-box.observation.test.ts` | test | 已验证 | [执行表第 61 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#卷轴与分页) | 卷轴与普通对白、计时和观察 |
+| `packages/reforge/src/__tests__/dialog-render-fixture.ts` | test | 已验证 | [执行表第 62 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#卷轴与分页) | 共享宿主释放和固定字模 |
+| `packages/reforge/src/text/glyph-table.ts` | product | 已验证 | [执行表第 63 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#卷轴与分页) | 浏览器和命令共用字形解析 |
+| `packages/reforge/scripts/audit-dialog-wrap.mts` | product | 已验证 | [执行表第 64 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 六处历史样本与当前作者对白核宽 |
+| `packages/reforge/scripts/audit-sfx-readiness.mts` | product | 已验证 | [执行表第 65 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 工具按预算拒绝，战斗上限另案 |
+| `packages/reforge/src/original-role-templates.ts` | product | 已验证 | [执行表第 66 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 原始角色号与模板一致 |
+| `packages/reforge/scripts/tsconfig.audits.json` | product | 已验证 | [执行表第 68 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 扩展至离线命令类型检查 |
+| `packages/reforge/src/dither-palette-transition.ts` | product | 已验证 | [执行表第 69 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#画面溶解) | 六相与调色板快照、容量和输出归属 |
+| `packages/reforge/src/dither-transition-controller.test.ts` | test | 已验证 | [执行表第 70 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#画面溶解) | 等待、替换、错误和脚本绘制顺序 |
+| `packages/reforge/package.json` | product | 已验证 | [执行表第 87 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#包入口) | 移除无人使用的两个子路径，保留现役入口 |
+| `packages/reforge/src/index.ts` | product | 已验证 | [执行表第 88 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#包入口) | 主入口保留 306 个符号，试打延迟创建 |
+| `packages/reforge/tsconfig.json` | product | 已验证 | [执行表第 89 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#包入口) | 应用严格检查与 CLI 检查分开 |
+| `packages/reforge/src/static-previews.ts` | product | 已验证 | [执行表第 103 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 静态阵形和图鉴不启动循环，缺登记走原报错 |
+| `packages/reforge/src/main.battle-preview.test.ts` | test | 已验证 | [执行表第 104 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 按落笔顺序及坐标区分缺省、空与同名定义 |
+| `packages/reforge/src/main.script-effects.test.ts` | test | 已验证 | [执行表第 106 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 核实队员、后备与跟随列表的写入归属 |
+| `packages/reforge/src/main.save-flows.test.ts` | test | 已验证 | [执行表第 108 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 损坏和缓存降级分开，旧图释放与多槽时序有反控 |
+| `packages/reforge/src/__tests__/runtime-shell/saved-game.ts` | test | 已验证 | [执行表第 109 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 标题和战败重用真实槽预置 |
+| `packages/reforge/src/main.video-flows.test.ts` | test | 已验证 | [执行表第 110 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 核启动顺序和两处异步取消边界 |
+| `packages/reforge/src/main.frame-animation-owner.test.ts` | test | 已验证 | [执行表第 111 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 持有帧与黑场按影片代次释放，真读取后再核迟到结果 |
+| `packages/reforge/src/main.scene-entry.test.ts` | test | 已验证 | [执行表第 113 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 验证中间帧、音乐、演员和读图重试 |
+| `packages/reforge/src/main.battle-launch.test.ts` | test | 已验证 | [执行表第 114 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 四项对照入口跳过与试打绑定 |
+| `packages/reforge/src/main.touch-landing.test.ts` | test | 已验证 | [执行表第 115 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 查实际落脚、方向切换和重排后的脚点 |
+| `packages/reforge/src/__tests__/runtime-shell/scene-entry.ts` | test | 已验证 | [执行表第 116 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 静态触碰与按键交互分开构造 |
+| `packages/reforge/src/main.party-nudge-flows.test.ts` | test | 已验证 | [执行表第 117 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 核步相与跟随、读档取消和下个触点 |
+| `packages/reforge/src/main.presentation-clock.test.ts` | test | 已验证 | [执行表第 118 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 保留栏、跳页、自动尾时及撤销按实绘核 |
+| `packages/reforge/src/main.screen-transitions.test.ts` | test | 已验证 | [执行表第 119 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 实绘像素、时间进度与正文继续分别验证 |
+| `packages/reforge/src/__tests__/runtime-shell/presentation-clock.ts` | test | 已验证 | [执行表第 120 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#触碰与演出时钟) | 对白与转场共用演出时钟 |
+| `packages/reforge/src/__tests__/pal-page-animation.json` | generated | 已验证 | [执行表第 127 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 99 页采样，另 286 页核绑定 |
+| `packages/reforge/src/pal-page-animation.test.ts` | test | 已验证 | [执行表第 128 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 核循环、终态及声音节拍 |
+| `packages/reforge/src/__tests__/pal-arena-samples.json` | generated | 已验证 | [执行表第 129 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 原盘和现表分别重放四组 600 拍 |
+| `packages/reforge/src/pal-arena-loop.test.ts` | test | 已验证 | [执行表第 130 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 核 60 秒动作与概率边界 |
+| `packages/reforge/src/__tests__/pal-auto-transitions.json` | generated | 已验证 | [执行表第 131 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 逐条绑定旧轨迹与当前正文存在性 |
+| `packages/reforge/src/pal-ambient-sequence.test.ts` | test | 已验证 | [执行表第 132 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 核两组 7300 ms 交替节拍 |
+| `packages/reforge/src/pal-reed-crossing.test.ts` | test | 已验证 | [执行表第 133 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#环境动作与擂台) | 核触碰等待以及往返存读档 |
+| `packages/reforge/src/__tests__/pal-world-waits.json` | generated | 已验证 | [执行表第 141 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#原盘等待与历史回执) | 保留 389 个位置与 12 处重写 |
+| `packages/reforge/src/pal-world-waits.test.ts` | test | 已验证 | [执行表第 142 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#原盘等待与历史回执) | 核正文与等待来源，未代验上屏 |
+| `packages/reforge/src/__tests__/pal-interaction-fixture.ts` | test | 已验证 | [执行表第 146 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 统一付款与剧情后继的测试边界 |
+| `packages/reforge/src/pal-story-handoffs.test.ts` | test | 已验证 | [执行表第 147 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 核跨场景后继与读档 |
+| `packages/reforge/src/pal-dialogue-followups.test.ts` | test | 已验证 | [执行表第 148 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 17 条后继核已安装方案 |
+| `packages/reforge/src/pal-dialogue-sources.test.ts` | test | 已验证 | [执行表第 149 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 逐条比对来源与身份 |
+| `packages/reforge/src/pal-doctor-treatment.test.ts` | test | 已验证 | [执行表第 150 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 核幕布释放、进度与单次给药 |
+| `packages/reforge/src/pal-item-handovers.test.ts` | test | 已验证 | [执行表第 151 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 交物与装备条件核实物 |
+| `packages/reforge/src/pal-repeat-purchases.test.ts` | test | 已验证 | [执行表第 152 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 48 例核前置与再次消费 |
+| `packages/reforge/src/pal-story-payments.test.ts` | test | 已验证 | [执行表第 153 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 核金额、条件与剧情尾部 |
