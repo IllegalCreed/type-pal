@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { canCover } from './side-stories/village-patrol.mjs'
+import { canCover } from './patrol-cover.mjs'
 import { member, pixel } from './suzhou-world-draws.mjs'
 
 // A route may revisit the same terrain for collision and drawing. Keep decoded
