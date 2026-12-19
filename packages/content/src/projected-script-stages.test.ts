@@ -40,6 +40,21 @@ describe('projected trigger stages', () => {
     expect(world.entityStage[triggerKey]).toBe(99)
   })
 
+  test('a trigger name inherited from Object starts at zero and can own a saved cursor', () => {
+    const stages = triggerStages()
+    checkStages(stages, 'entity.trigger.stages')
+    const world = emptyProjectedWorldScriptState()
+    for (const key of ['constructor', '__proto__']) {
+      expect(stageIndexFor(world, key, stages)).toBe(0)
+      applyStageNext(world, key, 0, stages[0].next)
+      expect(stageIndexFor(world, key, stages)).toBe(1)
+    }
+    expect(Object.entries(world.entityStage)).toEqual([
+      ['constructor', 1],
+      ['__proto__', 1],
+    ])
+  })
+
   test('advances, stays after an unspecified next, and can reset to an exact index', () => {
     const world = emptyProjectedWorldScriptState()
     const stages = triggerStages()
