@@ -6,7 +6,11 @@ import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
 import { inspectMarketPatrol, marketActors } from './suzhou-market-patrol.mjs'
 import { cycle } from './suzhou-party-clock.mjs'
 import { restoreSpans } from './suzhou-street-poses.mjs'
-import { verifyStreetReceipts } from './suzhou-street-receipts.mjs'
+import {
+  interactionClock,
+  streetTriggers,
+  verifyStreetReceipts,
+} from './suzhou-street-receipts.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -33,35 +37,15 @@ const market = 's023'
 // Search turns the party as a group. The addressed directional sprite
 // faces the opposite direction and returns to the standing frame.
 function meetings({ story, game, report }, street) {
-  const seen = new Set()
   const talks = []
-  for (const c of story.causes) {
-    if (c.scene !== market || seen.has(c.runId)) continue
-    if (
-      game
-        ? c.phase !== 'command' || c.channel !== 'trigger'
-        : c.phase !== 'run-started' || c.timing !== 'interactive' || c.author?.channel !== 'trigger'
-    )
-      continue
-    const id = game ? `e${c.actor}` : c.author.entity
-    seen.add(c.runId)
+  const windowFor = interactionClock(story, game)
+  for (const { trigger: c, id } of streetTriggers(story, game, market)) {
     if (game && id === 'e414') {
       assert.equal(c.ip, 5625, 'unexpected market entry')
       continue
     }
     assert(['e426', 'e427', 'e429', 'e437'].includes(id), `unexpected market interaction ${id}`)
-    const start = game
-      ? story.events.findLast(
-          (e) => e.order < c.order && e.kind === 'control' && e.scene === market && !e.state,
-        )
-      : c
-    const stop = story.events.find(
-      (e) => e.order > c.order && e.kind === 'control' && e.scene === market && e.state,
-    )
-    const end = game
-      ? stop
-      : story.causes.find((v) => v.phase === 'run-ended' && v.runId === c.runId)
-    assert(end && stop && end.order <= stop.order, `${id} did not return control`)
+    const { start, end } = windowFor(c, id)
     const views = street.filter(({ pass }) => pass.order > start.order && pass.order < end.order)
     assert(views.length, `missing ${id} meeting`)
     const first = views[0].row

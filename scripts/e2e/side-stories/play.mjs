@@ -207,7 +207,12 @@ export async function runSideStory(args = process.argv.slice(2)) {
             ...[1, 4, 14].map((id) => `data/extracted/data/tilemap/${id}.json`),
           ]
         : []),
-      ...(spec.patrolMap ? [spec.patrolMap] : []),
+      ...(spec.patrolMap
+        ? [
+            spec.patrolMap,
+            ...spec.patrolSprites.map((id) => `data/extracted/data/sprite/${id}.rle`),
+          ]
+        : []),
       ...(spec.suzhou
         ? [
             'data/extracted/data/scene/22.json',

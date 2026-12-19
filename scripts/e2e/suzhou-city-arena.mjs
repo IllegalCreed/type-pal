@@ -199,7 +199,9 @@ function arenaExit(story, ringside, commands) {
   const landing = party.findLast(
     (e) => e.id === 'party' && e.kind === 'actor' && e.source === 'commit:player.input',
   )
-  const lock = party.find((e) => e.kind === 'control' && e.order > landing.order && !e.state)
+  assert(landing, 'missing arena exit landing')
+  const lock = party.find((e) => e.kind === 'control' && e.order > landing.order)
+  assert.equal(lock?.state, false, 'arena exit control must lock after landing')
   const gate = story.causes.find(
     (c) => c.occurrence?.self?.entity === 'e547' && c.phase === 'gate-wait' && c.order > lock.order,
   )

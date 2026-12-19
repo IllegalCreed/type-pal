@@ -25,13 +25,13 @@ function local(id, scene, start, holds, position) {
   return sideLeg(id, scene, start, holds, scene, position)
 }
 
-async function firstVillage({ engine, follow, face, interact }) {
+async function firstVillage({ follow, face, interact }) {
   await follow('005', 'kitchen-entry')
   await follow('005', 'aunt')
   await face('ArrowUp', 'up')
   await interact('buy-shrimp-errand', 19, [
     '船家们问看看',
-    ...(engine === 'reforge' ? ['得到五十文钱'] : []),
+    '得到五十文钱',
     '还好',
     '你在嘀咕什么',
     '我马上就去',
@@ -130,6 +130,7 @@ export const sideStories = {
     preceding: '004',
     scenes: ['s001', 's003', 's004'],
     patrolMap: 'projects/pal/content/maps/map-001.json',
+    patrolSprites: [32],
     start: afterWine,
     fresh: local('boot-reward-fresh-control', 's004', [137, 44], [['U', 1]], [137, 43]),
     async play(api) {
@@ -152,12 +153,14 @@ export const sideStories = {
       )
       await waitForActor(84, [106, 36])
       await face('ArrowLeft', 'left')
-      await interact('xiulan-promises-a-gift', 84, [
-        '今天怎么起的这么早啊',
-        '帮丁伯伯挑水浇菜',
-        '弄给谁吃的',
-        '你等会再来找我拿',
-      ])
+      // Turning and speaking consume separate inputs. In both recordings
+      // Xiulan took her first southbound step before accepting the greeting.
+      await interact(
+        'xiulan-promises-a-gift',
+        84,
+        ['今天怎么起的这么早啊', '帮丁伯伯挑水浇菜', '弄给谁吃的', '你等会再来找我拿'],
+        [[106, 36.25], 'down'],
+      )
       await expectGain('237', previous, 0)
       if (!api.recording) {
         await interact(
@@ -182,6 +185,10 @@ export const sideStories = {
           ],
           [137, 56],
         ),
+        // The road crosses e76's southbound patrol at [122,53]. Let him
+        // clear the two-cell touch range, including on a slower capture
+        // where he may already be on the return path along row 68.
+        { meet: [76, ([col, row]) => (col === 122 && row >= 56) || row >= 68] },
       )
       await walk(
         local(
@@ -252,6 +259,7 @@ export const sideStories = {
     preceding: '005-shoes',
     scenes: ['s004'],
     patrolMap: 'projects/pal/content/maps/map-001.json',
+    patrolSprites: [32, 35, 4],
     start: { scene: 's004', position: [137, 44], facing: 'left' },
     fresh: local('revisit-fresh-control', 's004', [149, 60], [['U', 1]], [149, 59]),
     async play({ walk, interact, expectGain }) {
@@ -271,11 +279,17 @@ export const sideStories = {
           [149, 60],
         ),
       )
-      const meeting = [[151, 60]]
-      await interact('xianglan-notices-missing-sack', 83, ['麻布袋怎么少了一个'], meeting)
+      await interact('xianglan-notices-missing-sack', 83, ['麻布袋怎么少了一个'], [[151, 60], 'up'])
       await expectGain('237', 1, 0)
-      await interact('xianglan-reminds-about-invitation', 83, ['一定要来喔'], meeting)
-      await interact('xianglan-repeats-the-invitation-reminder', 83, ['一定要来喔'], meeting)
+      // The two identical reminders belong to different passes. Wait for
+      // the next northbound step, then the return from the west.
+      await interact('xianglan-reminds-about-invitation', 83, ['一定要来喔'], [[151, 59.75], 'up'])
+      await interact(
+        'xianglan-repeats-the-invitation-reminder',
+        83,
+        ['一定要来喔'],
+        [[151, 60], 'right'],
+      )
       await expectGain('237', 1, 0)
     },
   },

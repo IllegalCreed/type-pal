@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { cityRoutes } from './side-stories/city-routes.mjs'
 import { waitRefresh } from './suzhou-city-exits.mjs'
+import { interactionClock, streetTriggers } from './suzhou-street-receipts.mjs'
 import { directions, leader, member, pixel } from './suzhou-world-draws.mjs'
 
 // A world cadence update can precede a 100ms deadline by one refresh.
@@ -90,20 +91,81 @@ function bladeTaken(frames, views, id) {
     )
 }
 
-export function cityVisits({ story, game, report, scenes }, frames) {
-  const seen = new Set(),
-    visits = []
-  const events = story.events.filter((e) => e.kind === 'control')
-  for (const c of story.causes) {
-    if (
-      game
-        ? c.phase !== 'command' || c.channel !== 'trigger'
-        : c.phase !== 'run-started' || c.timing !== 'interactive' || c.author?.channel !== 'trigger'
-    )
-      continue
-    if (seen.has(c.runId)) continue
-    seen.add(c.runId)
-    const id = game ? `e${c.actor}` : c.author.entity
+function partyPose(row) {
+  return row.cast
+    .filter((a) => member(a.id))
+    .map((a) => [a.id, a.position, a.facing])
+    .sort()
+}
+
+// A touch trigger faces the arriving party from its actual quadrant.
+// A searched NPC turns to face the opposite of the leader's direction.
+function greetingDirection(hero, point, auto) {
+  if (!auto) return (directions.indexOf(hero.facing) + 2) % 4
+  const [x, y] = hero.position
+  if (x > point[0]) return y > point[1] ? 3 : 2
+  return y > point[1] ? 0 : 1
+}
+
+function inspectGreeting({ story, game }, frames, owner, phase, { start, end, stop }) {
+  const id = `e${phase.owner}`
+  const views = frames.filter((v) => v.pass.order > start.order && v.pass.order < end.order)
+  assert(views.length, `missing city visit ${id}`)
+  const first = views[0].row,
+    hero = leader(first)
+  const at = pixel(phase.position, false)
+  assert.deepEqual([hero.position, hero.facing], [at, phase.facing], `meeting ${id}`)
+  const actor = first.cast.find((a) => a.id === id)
+  if (owner.spriteNum) assert(actor, `missing speaker ${id}`)
+  const point = actor?.position ?? [owner.x, owner.y]
+  const dir = greetingDirection(hero, point, phase.auto)
+  const crew = partyPose(first)
+  const faces = owner.nSpriteFrames > 0
+  const turn = id === 'e467' ? dogContact(frames, views, at, id, game, story, start) : start.order
+  if (id === 'e398') bladeTaken(frames, views, id)
+  for (const { row, pass } of views) {
+    const key = `${id} in frame ${row.id}`
+    if (id === 'e492' && !equal(leader(row).position, at)) continue
+    assert.deepEqual(partyPose(row), crew, `unstable party ${key}`)
+    const a = row.cast.find((o) => o.id === id)
+    if (!owner.spriteNum) continue
+    if (id === 'e398' && !a && !row.slots.length) continue
+    assert(a && equal(a.position, point), `speaker moved ${key}`)
+    if (faces && pass.order >= turn) {
+      assert.deepEqual(
+        [a.facing, a.frame],
+        [directions[dir], dir * owner.nSpriteFrames],
+        `wrong greeting ${key}`,
+      )
+      if (!phase.auto)
+        assert(
+          row.cast
+            .filter((a) => member(a.id))
+            .every((p) => p.facing === phase.facing && p.frame % 3 === 0),
+          `party search stance ${key}`,
+        )
+    }
+  }
+  return {
+    id,
+    point,
+    dir,
+    party: crew,
+    start: start.order,
+    turn,
+    end: end.order,
+    at: start.atMs,
+    tick: start.tick,
+    frame: first.id,
+    stopTick: stop.tick,
+  }
+}
+
+export function cityVisits(ctx, frames) {
+  const { story, game, report, scenes } = ctx
+  const visits = []
+  const windowFor = interactionClock(story, game)
+  for (const { trigger: c, id } of streetTriggers(story, game)) {
     if (game && c.actor === null && c.ip === 6941 && c.scene === 's023' && c.command.op === 'end')
       continue
     const owner = scenes[c.scene]?.eventObjects.find((a) => `e${a.id}` === id)
@@ -116,92 +178,12 @@ export function cityVisits({ story, game, report, scenes }, frames) {
       phase && phase.scene === c.scene && `e${phase.owner}` === id && phase.auto === auto,
       `unexpected meeting ${id}`,
     )
-    const start = game
-      ? events.findLast((e) => e.order < c.order && e.scene === c.scene && !e.state)
-      : c
-    const stop = events.find((e) => e.order > c.order && e.scene === c.scene && e.state)
-    const end = game
-      ? stop
-      : story.causes.find((v) => v.phase === 'run-ended' && v.runId === c.runId)
+    const window = windowFor(c, id)
     assert(
-      start &&
-        end &&
-        stop &&
-        end.order <= stop.order &&
-        start.atMs >= phase.startedAt &&
-        start.atMs <= phase.endedAt,
+      window.start.atMs >= phase.startedAt && window.start.atMs <= phase.endedAt,
       `unbound interaction ${id}`,
     )
-    const views = frames.filter((v) => v.pass.order > start.order && v.pass.order < end.order)
-    assert(views.length, `missing city visit ${id}`)
-    const first = views[0].row,
-      hero = leader(first)
-    const at = pixel(phase.position, false)
-    assert.deepEqual([hero.position, hero.facing], [at, phase.facing], `meeting ${id}`)
-    const actor = first.cast.find((a) => a.id === id)
-    if (owner.spriteNum) assert(actor, `missing speaker ${id}`)
-    const point = actor?.position ?? [owner.x, owner.y]
-    const dx = at[0] - point[0],
-      dy = at[1] - point[1]
-    const dir = auto
-      ? dx > 0
-        ? dy > 0
-          ? 3
-          : 2
-        : dy > 0
-          ? 0
-          : 1
-      : (directions.indexOf(hero.facing) + 2) % 4
-    const crew = first.cast
-      .filter((a) => member(a.id))
-      .map((a) => [a.id, a.position, a.facing])
-      .sort()
-    const faces = owner.nSpriteFrames > 0
-    const turn = id === 'e467' ? dogContact(frames, views, at, id, game, story, start) : start.order
-    if (id === 'e398') bladeTaken(frames, views, id)
-    for (const { row, pass } of views) {
-      const key = `${id} in frame ${row.id}`
-      if (id === 'e492' && !equal(leader(row).position, at)) continue
-      assert.deepEqual(
-        row.cast
-          .filter((a) => member(a.id))
-          .map((a) => [a.id, a.position, a.facing])
-          .sort(),
-        crew,
-        `unstable party ${key}`,
-      )
-      const a = row.cast.find((o) => o.id === id)
-      if (!owner.spriteNum) continue
-      if (id === 'e398' && !a && !row.slots.length) continue
-      assert(a && equal(a.position, point), `speaker moved ${key}`)
-      if (faces && pass.order >= turn) {
-        assert.deepEqual(
-          [a.facing, a.frame],
-          [directions[dir], dir * owner.nSpriteFrames],
-          `wrong greeting ${key}`,
-        )
-        if (!auto)
-          assert(
-            row.cast
-              .filter((a) => member(a.id))
-              .every((p) => p.facing === phase.facing && p.frame % 3 === 0),
-            `party search stance ${key}`,
-          )
-      }
-    }
-    visits.push({
-      id,
-      point,
-      dir,
-      party: crew,
-      start: start.order,
-      turn,
-      end: end.order,
-      at: start.atMs,
-      tick: start.tick,
-      frame: first.id,
-      stopTick: stop.tick,
-    })
+    visits.push(inspectGreeting(ctx, frames, owner, phase, window))
   }
   assert.equal(visits.length, report.phases.length, 'missing city visit')
   const meetings = cityRoutes[report.fragment].filter((turn) => turn.meet)

@@ -1,6 +1,48 @@
 import assert from 'node:assert/strict'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
 
+// Both recorders emit a boolean when control changes. Check it before
+// looking for an interaction, so a corrupt edge cannot borrow a later one.
+function streetControls(story) {
+  const changes = story.events.filter((e) => e.kind === 'control')
+  for (const e of changes)
+    assert.equal(typeof e.state, 'boolean', `invalid control state at ${e.order}`)
+  return changes
+}
+
+// Game emits one trigger command per instruction. Reforge emits a single
+// interactive run start. A market walk starts outside the street, so scope
+// the commands before choosing the first one for each run.
+export function* streetTriggers(story, game, scene) {
+  const seen = new Set()
+  for (const c of story.causes) {
+    if (scene && c.scene !== scene) continue
+    const triggered = game
+      ? c.phase === 'command' && c.channel === 'trigger'
+      : c.phase === 'run-started' && c.timing === 'interactive' && c.author?.channel === 'trigger'
+    if (!triggered || seen.has(c.runId)) continue
+    seen.add(c.runId)
+    yield { trigger: c, id: game ? `e${c.actor}` : c.author.entity }
+  }
+}
+
+// Reforge can finish the run before handing control back. Retain both
+// boundaries: only frames during the run belong to the greeting.
+export function interactionClock(story, game) {
+  const controls = streetControls(story)
+  return (trigger, id) => {
+    const { scene, order, runId } = trigger
+    const start = game
+      ? controls.findLast((e) => e.order < order && e.scene === scene && !e.state)
+      : trigger
+    const stop = controls.find((e) => e.order > order && e.scene === scene && e.state)
+    const end = game ? stop : story.causes.find((v) => v.phase === 'run-ended' && v.runId === runId)
+    assert(start, `missing control lock for ${id}`)
+    assert(end && stop && end.order <= stop.order, `${id} did not return control`)
+    return { start, stop, end }
+  }
+}
+
 function readBase(entry, take, counters, advances) {
   const { entity, base } = entry
   assert(
