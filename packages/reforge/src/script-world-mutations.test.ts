@@ -58,6 +58,15 @@ test('publishes a new variable, its increment, and its replacement in order', as
   ])
 })
 
+function waitForPaintGate(reached: Promise<void>, pending: Promise<unknown>) {
+  return Promise.race([
+    reached,
+    pending.then(() => {
+      throw new Error('entity state write skipped the presentation gate')
+    }),
+  ])
+}
+
 test('waits for the source paint before hiding either entity in a batch', async () => {
   const reached = deferred()
   const painted = deferred()
@@ -72,16 +81,14 @@ test('waits for the source paint before hiding either entity in a batch', async 
   const pending = host.run([
     { kind: 'setMultiEntityState', targets: [host.gate, host.keeper], state: 0 },
   ])
-  await Promise.race([
-    reached.promise,
-    pending.then(() => {
-      throw new Error('entity state write skipped the presentation gate')
-    }),
-  ])
-  expect(host.script.entityState.village).toEqual({ gate: 2, keeper: 2 })
-  expect(host.notifications).toEqual([])
-  painted.resolve()
-  await pending
+  try {
+    await waitForPaintGate(reached.promise, pending)
+    expect(host.script.entityState.village).toEqual({ gate: 2, keeper: 2 })
+    expect(host.notifications).toEqual([])
+  } finally {
+    painted.resolve()
+    await pending
+  }
   expect(host.script.entityState.village).toEqual({ gate: 0, keeper: 0 })
   expect(host.notifications.map(({ state }) => state.entityState.village)).toEqual([
     { gate: 0, keeper: 0 },
@@ -102,15 +109,13 @@ test.each(['abort', 'scene-reload'])('rejects a stale pending hide after %s', as
     [{ kind: 'setEntityState', target: host.gate, state: 0 }],
     controller.signal,
   )
-  await Promise.race([
-    reached.promise,
-    pending.then(() => {
-      throw new Error('entity state write skipped the presentation gate')
-    }),
-  ])
-  if (reason === 'abort') controller.abort()
-  else host.renewSession()
-  painted.resolve()
+  try {
+    await waitForPaintGate(reached.promise, pending)
+    if (reason === 'abort') controller.abort()
+    else host.renewSession()
+  } finally {
+    painted.resolve()
+  }
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   expect(host.script.entityState).toEqual({})
   expect(host.notifications).toEqual([])

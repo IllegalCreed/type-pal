@@ -44,4 +44,5 @@ export async function quickRestoreAfterStep(host: ShellHost) {
   await drain()
   expect(state().player.pos).toStrictEqual(savedPos)
   expect(state().world.script).toStrictEqual(payload.world.script)
+  return payload
 }

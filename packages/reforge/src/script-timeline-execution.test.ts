@@ -10,7 +10,21 @@ test.each([false, true])('schedules the same two actors and fade, abort=%s', asy
   const work = new ScriptWorkQueue()
   const shade = new SupersedingFadeDriver(1)
   const host = scriptRunnerHost()
-  const receipt: Array<{ at: number; entity: string; opacity: number }> = []
+  const receipt: Array<{
+    at: number
+    target: { scene: string; entity: string }
+    dx: number
+    dy: number
+    opacity: number
+  }> = []
+  const atBeat = (at: number, opacity: number) =>
+    ['first', 'second'].map((entity) => ({
+      at,
+      target: { scene: 's001', entity },
+      dx: 6,
+      dy: 3,
+      opacity,
+    }))
   let tail = false
   const ports = {
     ...framePorts,
@@ -21,9 +35,16 @@ test.each([false, true])('schedules the same two actors and fade, abort=%s', asy
   host.gameplayNow = () => frames.now
   host.wait = (ms, signal) => frames.wait(ms, signal)
   host.execute = (leaf, _context, signal) => {
-    if (leaf.kind === 'fade') return shade.begin(0, frames.now, leaf.ms ?? 0, signal)
+    if (leaf.kind === 'fade')
+      return shade.begin(leaf.dir === 'in' ? 0 : 1, frames.now, leaf.ms ?? 0, signal)
     if (leaf.kind === 'nudgeEntity')
-      receipt.push({ at: frames.now, entity: leaf.target.entity, opacity: shade.value })
+      receipt.push({
+        at: frames.now,
+        target: leaf.target,
+        dx: leaf.dx,
+        dy: leaf.dy,
+        opacity: shade.value,
+      })
     if (leaf.kind === 'clearDialog') tail = true
   }
   await frames.tick(1_000, ports)
@@ -70,11 +91,7 @@ test.each([false, true])('schedules the same two actors and fade, abort=%s', asy
   const observed = execution.catch((error: unknown) => error).finally(stopWork)
   try {
     await frames.tick(1_100, ports)
-    expect(receipt.map(({ entity, at }) => [entity, at])).toEqual([
-      ['first', 1_100],
-      ['second', 1_100],
-    ])
-    expect(receipt.every(({ opacity }) => opacity > 0 && opacity < 1)).toBe(true)
+    expect(receipt).toEqual(atBeat(1100, 0.75))
     expect(tail).toBe(false)
     if (cancel) abort.abort()
     for (let at = 1_200; at <= 1_500; at += 100) await frames.tick(at, ports)
@@ -84,12 +101,8 @@ test.each([false, true])('schedules the same two actors and fade, abort=%s', asy
       expect(tail).toBe(false)
     } else {
       await execution
-      expect(receipt.map(({ entity, at }) => [entity, at])).toEqual([
-        ['first', 1_100],
-        ['second', 1_100],
-        ['first', 1_200],
-        ['second', 1_200],
-      ])
+      expect(receipt).toEqual([...atBeat(1100, 0.75), ...atBeat(1200, 0.5)])
+      expect(shade.value).toBe(0)
       expect(tail).toBe(true)
     }
   } finally {

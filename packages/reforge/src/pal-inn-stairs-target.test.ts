@@ -1,15 +1,9 @@
-import {
-  type FlowCursor,
-  gridToPixel,
-  resolveAuthorDialogueTree,
-  validateAuthorScenes,
-} from '@type-pal/content'
+import { type FlowCursor, gridToPixel, resolveAuthorDialogueTree } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import rooms from '../../../projects/pal/content/scenes/s001.json' with { type: 'json' }
-import inn from '../../../projects/pal/content/scenes/s003.json' with { type: 'json' }
-import { SPEED_GRID, walkTick } from './entity-walk.js'
+import { innCommandHost, innEntity } from './__tests__/inn-script.js'
+import { walkTick } from './entity-walk.js'
 import { compileRuntimeScriptFlow } from './runtime-script-compiler.js'
-import { RuntimeScriptRunner, type ScriptRuntimeHost } from './runtime-script-runner.js'
+import { RuntimeScriptRunner } from './runtime-script-runner.js'
 
 const target = { scene: 's003', entity: 'e56' }
 const endpoints = [
@@ -34,28 +28,34 @@ test.each([
   ['s001', 'e19', 'trigger', 'default', '赶道士期间：追问是否打发走'],
   ['s001', 'e19', 'trigger', 'c8-74bc98f07f8e', '赠酒后：给钱托逍遥买鲜虾'],
 ] as const)('names the actual %s/%s/%s/%s behavior by its verified purpose', (sceneId, id, channel, behavior, label) => {
-  const source = sceneId === 's003' ? inn : rooms
-  const entity = validateAuthorScenes([structuredClone(source)])[0]!.entities.find(
-    (e) => e.id === id,
-  )!
-  expect(entity.behaviors?.[channel]?.[behavior]?.label).toBe(label)
+  expect(innEntity(sceneId, id).behaviors?.[channel]?.[behavior]?.label).toBe(label)
 })
 
-test('kitchen aunt uses a static initial up pose instead of an automatic pose writer', () => {
-  const entity = validateAuthorScenes([structuredClone(rooms)])[0]!.entities.find(
-    (e) => e.id === 'e19',
-  )!
-  expect(entity.facing).toBe('up')
-  expect(entity.behaviors?.auto).toBeUndefined()
-  expect(entity.pages?.every((page) => page.auto === undefined)).toBe(true)
+test('hall arrival selects the first-day greeting for the next interaction', () => {
+  const arrival = innEntity(target.scene, target.entity).behaviors?.auto?.['legacy-006']?.flow
+  if (arrival?.kind !== 'stages') throw new Error('arrival route missing')
+  expect(
+    arrival.stages
+      .at(-1)
+      ?.body.filter((command) => command.kind !== 'wait')
+      .at(-2),
+  ).toEqual({
+    kind: 'selectEntityBehavior',
+    target: { scene: 's003', entity: 'e56' },
+    channel: 'trigger',
+    selection: { kind: 'use', value: 'greet-after-guests' },
+  })
+  expect(arrival.stages.at(-1)?.body.at(-1)).toEqual({
+    kind: 'finishStep',
+    next: { kind: 'complete' },
+  })
+  expect(arrival.stages.at(-1)?.next).toEqual({ kind: 'complete' })
 })
 
 test('one activation runs the actual aunt route as one step with six target commands and explicit completion', async () => {
-  const scene = validateAuthorScenes([structuredClone(inn)])[0]!
-  const aunt = scene.entities.find((entity) => entity.id === target.entity)!
-  const source = aunt.behaviors!.auto!['legacy-006']!.flow
-  expect(source.kind).toBe('stages')
-  if (source.kind !== 'stages') throw new Error('expected authored target route')
+  const aunt = innEntity(target.scene, target.entity)
+  const source = aunt.behaviors?.auto?.['legacy-006']?.flow
+  if (source?.kind !== 'stages') throw new Error('expected authored target route')
   expect(source.stages).toHaveLength(1)
   expect(source.stages.every((stage) => stage.body.length > 0)).toBe(true)
   expect(
@@ -68,61 +68,52 @@ test('one activation runs the actual aunt route as one step with six target comm
   const committed: number[][] = []
   const safePoints: FlowCursor[] = []
   const events: string[] = []
-  const unexpected = (): never => {
-    throw new Error('unexpected stair control operation')
-  }
-  const host: ScriptRuntimeHost = {
-    execute: (command) => {
-      switch (command.kind) {
-        case 'moveEntity': {
-          expect(command.target).toEqual(target)
-          expect(command.speed).toBe('normal')
-          let done = false
-          for (let tick = 0; tick < 200 && !done; tick++) {
-            const before = gridToPixel(position)
-            const result = walkTick(position, command.to, command.speed)
-            const after = gridToPixel(result.pos)
-            expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThanOrEqual(
-              Math.hypot(16, 8) * SPEED_GRID.normal + 1e-9,
-            )
-            position = result.pos
-            done = result.done
-          }
-          expect(done).toBe(true)
-          committed.push([position.col, position.row])
-          events.push(`arrive:${position.col},${position.row}`)
-          return
-        }
-        case 'setEntityTriggerActivation':
-          events.push(
-            command.selection.kind === 'disabled'
-              ? 'disabled'
-              : `activate:${command.selection.kind === 'use' ? command.selection.value.on : 'inherit'}`,
+  const host = innCommandHost((command) => {
+    switch (command.kind) {
+      case 'moveEntity': {
+        expect(command.target).toEqual(target)
+        expect(command.speed).toBe('normal')
+        let done = false
+        for (let tick = 0; tick < 200 && !done; tick++) {
+          const before = gridToPixel(position)
+          const result = walkTick(position, command.to, command.speed)
+          const after = gridToPixel(result.pos)
+          // Normal PAL speed travels 3/8 of one 16 × 8 diamond step per tick.
+          expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThanOrEqual(
+            Math.hypot(6, 3) + 1e-9,
           )
-          return
-        case 'selectEntityBehavior':
-          expect(command.target).toEqual(target)
-          expect(command.channel).toBe('trigger')
-          expect(command.selection).toEqual({ kind: 'use', value: 'greet-after-guests' })
-          expect(position).toEqual({ col: 137, row: 66, height: 0 })
-          events.push('select:greet-after-guests')
-          return
-        case 'wait':
-          expect(command.ms).toBe(100)
-          events.push('wait:100')
-          return
-        default:
-          unexpected()
+          position = result.pos
+          done = result.done
+        }
+        expect(done).toBe(true)
+        committed.push([position.col, position.row])
+        events.push(`arrive:${position.col},${position.row}`)
+        return
       }
-    },
-    wait: async () => {},
-    waitWorldTick: async () => unexpected(),
-    yieldMacroTask: async () => unexpected(),
-    evalCondition: unexpected,
-    confirm: async () => unexpected(),
-    startBattle: async () => unexpected(),
-    teleportOut: async () => unexpected(),
-  }
+      case 'setEntityTriggerActivation':
+        expect(command.target).toEqual(target)
+        if (command.selection.kind === 'use') expect(command.selection.value.range).toBe(2)
+        events.push(
+          command.selection.kind === 'disabled'
+            ? 'disabled'
+            : `activate:${command.selection.kind === 'use' ? command.selection.value.on : 'inherit'}`,
+        )
+        return
+      case 'selectEntityBehavior':
+        expect(command.target).toEqual(target)
+        expect(command.channel).toBe('trigger')
+        expect(command.selection).toEqual({ kind: 'use', value: 'greet-after-guests' })
+        expect(position).toEqual({ col: 137, row: 66, height: 0 })
+        events.push('select:greet-after-guests')
+        return
+      case 'wait':
+        expect(command.ms).toBe(100)
+        events.push('wait:100')
+        return
+      default:
+        throw new Error(`unexpected stair command ${command.kind}`)
+    }
+  })
   const executable = compileRuntimeScriptFlow(resolveAuthorDialogueTree(source, {}), {
     canonicalContentDigest: 'a'.repeat(64),
     timing: 'auto',
@@ -142,17 +133,18 @@ test('one activation runs the actual aunt route as one step with six target comm
   expect(committed).toEqual(endpoints)
   expect(safePoints).toEqual([{ kind: 'completed' }])
   expect(cursor).toEqual({ kind: 'completed' })
-  expect(events.filter((event) => event !== 'wait:100')).toEqual([
-    'disabled',
-    'arrive:121,45',
-    'arrive:121,49',
-    'arrive:122,49',
-    'arrive:131,52',
-    'activate:interact',
-    'arrive:137,52',
-    'arrive:137,66',
-    'activate:touch',
-    'select:greet-after-guests',
-  ])
-  expect(events.filter((event) => event === 'wait:100')).toHaveLength(10)
+  expect(events).toEqual(
+    [
+      'disabled',
+      'arrive:121,45',
+      'arrive:121,49',
+      'arrive:122,49',
+      'arrive:131,52',
+      'activate:interact',
+      'arrive:137,52',
+      'arrive:137,66',
+      'activate:touch',
+      'select:greet-after-guests',
+    ].flatMap((event) => [event, 'wait:100']),
+  )
 })

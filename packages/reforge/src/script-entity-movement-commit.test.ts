@@ -31,7 +31,10 @@ test('a live endpoint is already published before touch effects and cannot commi
     executeEffect: (_command, _context, _signal, commit) => {
       if (commit?.kind !== 'moveEntity') throw new Error('Expected movement commit control')
       control = commit
+      expect(commit.moveEntityEndpointCommitted).toBe(false)
+      expect(host.notifications).toEqual([])
       commit.commitMoveEntityEndpoint()
+      expect(commit.moveEntityEndpointCommitted).toBe(true)
       expect(host.script.entityPos?.village?.gate).toEqual(endpoint)
       expect(host.notifications.map(({ state }) => state.entityPos)).toEqual([
         { village: { gate: endpoint } },

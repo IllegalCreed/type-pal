@@ -2,13 +2,15 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key, observation, until } from './__tests__/runtime-shell/driver.js'
+import { presentedDialogue } from './__tests__/runtime-shell/presented-dialogue.js'
 import { sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {
   await host?.close()
   host = undefined
-  Reflect.deleteProperty(window, '__tpObserve')
+  Reflect.deleteProperty(window, '__rfDither')
+  Reflect.deleteProperty(window, '__rfSceneEntry')
 })
 
 async function clockHost() {
@@ -69,26 +71,7 @@ function ditherProgress() {
   return { pr: value.pr, step: value.step }
 }
 
-function dialoguePhase() {
-  const protocol: unknown = Reflect.get(window, '__tpObserve')
-  if (
-    !protocol ||
-    typeof protocol !== 'object' ||
-    !('readRuntime' in protocol) ||
-    typeof protocol.readRuntime !== 'function'
-  )
-    throw new Error('real runtime observation missing')
-  const runtime: unknown = protocol.readRuntime()
-  if (!runtime || typeof runtime !== 'object' || !('dialogue' in runtime))
-    throw new Error('real runtime dialogue observation missing')
-  const dialogue = runtime.dialogue
-  if (dialogue === null) return null
-  if (!dialogue || typeof dialogue !== 'object' || !('phase' in dialogue))
-    throw new Error('invalid actual dialogue observation')
-  return dialogue.phase
-}
-
-test('Root counter: a genuine long frame cannot turn 720ms dither into gameplay-clock catch-up', async () => {
+test('a genuine long frame cannot turn 720ms dither into gameplay-clock catch-up', async () => {
   const h = await clockHost()
   const fixture = await shellProject({
     first: sceneWithCommands('a', [
@@ -130,7 +113,7 @@ test('Root counter: a genuine long frame cannot turn 720ms dither into gameplay-
   expect(observation().script.running).toBe(false)
 })
 
-test('Root counter: the first ordinary cue keeps its real 24ms typewriter after a long frame', async () => {
+test('the first ordinary cue keeps its real 24ms typewriter after a long frame', async () => {
   const h = await clockHost()
   const fixture = await shellProject({
     first: sceneWithCommands('a', [
@@ -153,15 +136,19 @@ test('Root counter: the first ordinary cue keeps its real 24ms typewriter after 
   await until(h, () => observation().dialogue)
   await h.frame(16)
   await drain()
-  expect(dialoguePhase()).toBe('typing')
+  expect(presentedDialogue()).toMatchObject({ phase: 'typing', pageText: 'First' })
   const firstDraw = h.text.mock.calls.filter((call) =>
     call[1].some((span) => span.text === 'First'),
   )
   expect(firstDraw.length).toBeGreaterThan(0)
-  expect(firstDraw.at(-1)?.[4]?.maxChars).toBeLessThan(5)
-  await h.frame(120)
+  expect(firstDraw.at(-1)?.[4]?.maxChars).toBe(0)
+  // Five code points at 24 ms each. A 20 ms interval would finish too soon.
+  await h.frame(103)
   await drain()
-  expect(dialoguePhase()).toBe('waiting-input')
+  expect(presentedDialogue()).toMatchObject({ phase: 'typing' })
+  await h.frame(1)
+  await drain()
+  expect(presentedDialogue()).toMatchObject({ phase: 'waiting-input' })
   await key(h, 'Enter', 16)
   await until(h, () => !observation().script.running)
   expect(observation().world.money).toBe(59)

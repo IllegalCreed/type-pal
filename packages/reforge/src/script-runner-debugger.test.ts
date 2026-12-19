@@ -40,7 +40,15 @@ describe('optional command debugger hook', () => {
       await pending
       expect(host.calls).toEqual(['execute:setFlag:-:-'])
       expect(step).toHaveBeenCalledOnce()
-      expect(gate).toHaveBeenCalledTimes(3)
+      expect(step).toHaveBeenCalledWith({
+        path: ['one', 0],
+        command: { kind: 'leaf', command: { kind: 'setFlag', flag: 'ran', value: true } },
+      })
+      expect(gate.mock.calls.map(([, boundary]) => boundary)).toEqual([
+        undefined,
+        undefined,
+        { kind: 'settlement', committed: true },
+      ])
     } finally {
       release.resolve()
       await pending
@@ -78,7 +86,7 @@ describe('optional command debugger hook', () => {
     }
   })
 
-  test('a host modal closing during debugger pause still blocks execution after release', async () => {
+  test('a host gate closing during debugger pause still blocks execution after release', async () => {
     const host = scriptRunnerHost()
     const debug = deferred<void>()
     const modal = deferred<void>()

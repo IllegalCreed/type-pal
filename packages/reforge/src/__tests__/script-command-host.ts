@@ -1,4 +1,5 @@
 import {
+  buildEntityLifecycleReferenceIndex,
   emptyWorldScriptState,
   type RuntimeCommand,
   type RuntimeSceneDef,
@@ -21,8 +22,9 @@ export function createScriptCommandHost(
       pos: { col: 0, row: 0, height: 0 },
     })),
   }
-  const otherScene: RuntimeSceneDef = { ...scene, id: 'forest' }
-  validateRuntimeScenes([scene, otherScene])
+  const otherScene: RuntimeSceneDef = { ...structuredClone(scene), id: 'forest' }
+  const definitions = [scene, otherScene]
+  validateRuntimeScenes(definitions)
   const script = emptyWorldScriptState()
   const notifications: { command: RuntimeLeafCommand['kind']; state: typeof script }[] = []
   let activeScene = scene
@@ -33,6 +35,7 @@ export function createScriptCommandHost(
     digest,
     hostOptions(scene, {
       ...hooks,
+      lifecycleReferences: buildEntityLifecycleReferenceIndex(definitions),
       scene: (id) => {
         if (id === scene.id) return scene
         if (id === otherScene.id) return otherScene
@@ -46,6 +49,7 @@ export function createScriptCommandHost(
         height: scene.entry.pos.height,
       }),
       worldChanged: (command) => {
+        // A later mutation must not rewrite an earlier notification.
         notifications.push({ command: command.kind, state: structuredClone(script) })
       },
     }),

@@ -1,19 +1,10 @@
 import type { AuthorCommand } from '@type-pal/content'
-import { validateAuthorItems, validateAuthorScenes } from '@type-pal/content'
+import { validateAuthorItems } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import itemsJson from '../../../projects/pal/content/items.json' with { type: 'json' }
-import roomsJson from '../../../projects/pal/content/scenes/s001.json' with { type: 'json' }
-import innJson from '../../../projects/pal/content/scenes/s003.json' with { type: 'json' }
+import { innEntity as entity } from './__tests__/inn-script.js'
 
-const scenes = validateAuthorScenes([roomsJson, innJson])
 const wine = validateAuthorItems(itemsJson).find((item) => item.id === '272')!
-function entity(scene: string, id: string) {
-  const value = scenes
-    .find((candidate) => candidate.id === scene)
-    ?.entities.find((candidate) => candidate.id === id)
-  if (!value) throw new Error(`missing canonical ${scene}/${id}`)
-  return value
-}
 function body(scene: string, id: string, behavior: string): AuthorCommand[] {
   const flow = entity(scene, id).behaviors?.trigger?.[behavior]?.flow
   if (!flow || flow.kind !== 'stages')
@@ -38,7 +29,8 @@ const giftRows = [
 test('wine private use only guards, selects and explicitly awaits the NPC-owned gift', () => {
   expect(wine.use).toMatchObject({ target: 'scene', consuming: false, menuAfterUse: 'close' })
   const commands = privateBody()
-  expect(commands[1]).toMatchObject({
+  expect(commands[0]).toEqual({ kind: 'clearDialog' })
+  expect(commands[1]).toEqual({
     kind: 'branch',
     cond: {
       kind: 'not',
@@ -48,7 +40,18 @@ test('wine private use only guards, selects and explicitly awaits the NPC-owned 
         range: 1,
       },
     },
-    then: [{ kind: 'dialog' }, { kind: 'returnScript' }],
+    then: [
+      {
+        kind: 'dialog',
+        cue: {
+          autoAdvance: 1400,
+          identity: { kind: 'narration' },
+          rows: [{ text: 'dlg.12538' }],
+          slot: 'narration',
+        },
+      },
+      { kind: 'returnScript' },
+    ],
   })
   expect(commands).toHaveLength(4)
   expect(commands.slice(2)).toEqual([
@@ -71,11 +74,6 @@ test('wine private use only guards, selects and explicitly awaits the NPC-owned 
   expect(gift.filter((command) => command.kind === 'loseItem')).toEqual([
     { kind: 'loseItem', itemId: '272' },
   ])
-  expect(
-    commands.filter((command) => command.kind === 'dialog' || command.kind === 'loseItem'),
-  ).toEqual([])
-  expect(JSON.stringify(commands)).not.toContain('setEntityTriggerActivation')
-  expect(entity('s003', 'e62').behaviors?.trigger).toHaveProperty('c8-321c0a7d7de1')
 })
 
 test('drinking freezes only the beggar pose loop before changing its pose or dithering', () => {
@@ -88,6 +86,11 @@ test('drinking freezes only the beggar pose loop before changing its pose or dit
   )
   expect(disable).toBeGreaterThanOrEqual(0)
   expect(disable).toBeLessThan(pose)
+  expect(disable).toBeLessThan(commands.findIndex((c) => c.kind === 'ditherScreen'))
+  expect(commands[pose]).toMatchObject({ target: { scene: 's003', entity: 'e62' } })
+  expect(
+    commands.filter((c) => c.kind === 'selectEntityBehavior' && c.channel === 'auto'),
+  ).toHaveLength(1)
   expect(commands[disable]).toEqual({
     kind: 'selectEntityBehavior',
     channel: 'auto',
@@ -102,7 +105,11 @@ test('drinking freezes only the beggar pose loop before changing its pose or dit
 
 test('every kitchen-aunt interaction explicitly faces the party for dialogue then restores her work pose', () => {
   const aunt = entity('s001', 'e19')
-  for (const behavior of Object.values(aunt.behaviors?.trigger ?? {})) {
+  const triggers = aunt.behaviors?.trigger ?? {}
+  expect(Object.keys(triggers)).toEqual(
+    expect.arrayContaining(['default', 'busy-in-kitchen', 'serve-guests', 'c8-74bc98f07f8e']),
+  )
+  for (const behavior of Object.values(triggers)) {
     if (behavior.flow.kind !== 'stages') throw new Error('aunt interaction is not ordinary steps')
     for (const stage of behavior.flow.stages) {
       const target = { scene: 's001', entity: 'e19' }
@@ -133,6 +140,7 @@ test('kitchen idle is static; taking dishes turns the aunt back up after her com
       command.kind === 'dialog' &&
       command.cue.rows.some((row) => 'text' in row && row.text === 'dlg.142'),
   )
+  expect(instruction).toBeGreaterThanOrEqual(0)
   expect(commands.slice(instruction + 1, instruction + 4)).toEqual([
     { kind: 'clearDialog' },
     { kind: 'setEntityFacing', target: { scene: 's001', entity: 'e19' }, facing: 'up' },
@@ -198,14 +206,14 @@ test('the traversed meal entities and script owners explain their actual purpose
     ['e15', '送酒菜触发区'],
     ['e16', '苗人客房酒菜'],
     ['e20', '厨房待端酒菜'],
-  ])
-    expect(entity('s001', id!).label).toBe(name)
+  ] as const)
+    expect(entity('s001', id).label).toBe(name)
   for (const [id, behavior] of [
     ['e15', 'default'],
     ['e20', 'take-dishes'],
-  ]) {
-    const flow = entity('s001', id!).behaviors!.trigger![behavior!]!.flow
-    if (flow.kind !== 'stages') throw new Error('meal author expects ordinary steps')
+  ] as const) {
+    const flow = entity('s001', id).behaviors?.trigger?.[behavior]?.flow
+    if (flow?.kind !== 'stages') throw new Error('meal author expects ordinary steps')
     expect(flow.stages.every((stage) => Boolean(stage.label?.trim()))).toBe(true)
   }
 })

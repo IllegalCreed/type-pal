@@ -68,10 +68,21 @@ test('a shared call without a resolver reaches no effect or safe point', async (
 test('a recursive shared script stops before entering depth 129', async () => {
   const resolver = new BaseSharedScriptResolver(library, scriptProbeDigest)
   const cursorController = cursorProbe()
-  const runner = new ScriptRunnerCore(scriptRunnerHost(), new AbortController().signal, resolver)
+  const host = scriptRunnerHost()
+  const entered: string[] = []
+  const runner = new ScriptRunnerCore(host, new AbortController().signal, {
+    async resolve(id, timing) {
+      const script = await resolver.resolve(id, timing)
+      entered.push(script.id)
+      return script
+    },
+  })
   await expect(
     runner.runFlow(compileProbeFlow(callFlow('recurse')), { cursorController }),
   ).rejects.toThrow('ScriptRunnerCore: callScript 调用深度超过 128')
+  expect(entered).toEqual(Array(128).fill('recurse'))
+  expect(host.calls).toEqual([])
+  expect(runner.running).toBe(false)
   expect(cursorController.cursors).toEqual([])
 })
 
