@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { sha256 } from '../browser-journey.mjs'
-import { bindDialoguePictures } from '../dialogue-capture.mjs'
+import { assertDialogueCapture, bindDialoguePictures } from '../dialogue-capture.mjs'
 import { readEvidenceArtifact } from '../evidence-artifact.mjs'
 import { decodeSceneHandoff } from '../scene-handoff.mjs'
 import { publishWorldDialogueSplit } from '../world-dialogue-review.mjs'
 import { compareSideStory } from './compare.mjs'
+import { sideStories } from './routes.mjs'
 
 const [fragment, gameVerify, reforgeVerify, gameCapture, reforgeCapture, mp4, receipt, ...extra] =
   process.argv.slice(2)
@@ -30,35 +31,30 @@ for (const [index, side] of capture.recordings.entries()) {
   const official = verify.recordings[index]
   assert.equal(side.revision, official.revision)
   assert.deepEqual(side.predecessor, official.predecessor)
-  const report = JSON.parse(await readFile(side.report, 'utf8'))
+  const report = await readFile(side.report).then((raw) => {
+    assert.equal(sha256(raw), side.reportSha256, 'capture report changed after comparison')
+    return JSON.parse(raw)
+  })
   assert.equal(report.media.status, 'passed')
   assert.equal(report.media.browser.cleanup.complete, true)
+  const { start } = sideStories[fragment]
   assert.equal(report.media.semanticStart.event, fragment)
+  assert.equal(report.media.semanticStart.scene, start.scene)
+  assert.deepEqual(report.media.semanticStart.grid, start.position)
+  assert.equal(report.media.semanticEnd.scene, report.checkpointWorld.scene)
   assert.equal(report.media.semanticEnd.event, 'side-story-control')
   assert.deepEqual(report.media.semanticEnd.grid, report.checkpointWorld.position)
   const directory = dirname(side.report)
   const { value: raw, binding } = await readEvidenceArtifact(directory, report.presentation)
   assert.equal(binding.status, 'verified')
-  const start = report.media.browser.startedAt
-  const at = (value) => (value - start) / 1000
+  const startedAt = report.media.browser.startedAt
+  const at = (value) => (value - startedAt) / 1000
   const picture = (id, frame) => ({
     id,
     seconds: Math.max(0, at(frame.atMs)),
     pixels: raw.pixels[frame.pixels],
   })
-  assert(raw.media.length >= 2, 'missing capture frame receipts')
-  for (const [sequence, frame] of raw.media.entries()) {
-    if (!sequence) continue
-    const previous = raw.media[sequence - 1]
-    assert.equal(frame.captureFrame, previous.captureFrame + 1)
-    assert(frame.native >= previous.native, 'capture rewound the visible native state')
-    assert(
-      !raw.frames
-        .slice(previous.native + 1, frame.native)
-        .some(({ pixels }) => pixels !== previous.pixels && pixels !== frame.pixels),
-      'capture omitted a different native frame',
-    )
-  }
+  assertDialogueCapture(raw, report.media.browser.canvasFrames)
   const firstDialogueFrames = side.dialogue.checked.map(({ rows, firstComplete }) => {
     const frame = raw.frames.find(({ atMs }) => atMs === firstComplete.atMs)
     assert(frame)

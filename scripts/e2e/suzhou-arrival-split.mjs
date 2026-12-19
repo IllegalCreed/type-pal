@@ -37,15 +37,16 @@ function verifyEncodedFrames(decoded, owner, trim = 0) {
       trim,
     ),
   }))
+  // The arrival receipt reports panel time, including the trimmed preroll.
   const pictures = witnesses.map(({ id, frame }) => {
     const submission = native.frames[frame]
     return {
       id,
-      seconds: (submission.atMs - startedAt) / 1000,
+      seconds: (submission.atMs - startedAt) / 1000 - trim,
       pixels: native.pixels[submission.pixels],
     }
   })
-  results.push(...bindDialoguePictures(decoded, pictures, trim))
+  results.push(...bindDialoguePictures(decoded, pictures, 0))
   const lastSample = captureSamples.at(-1)
   const finalSeconds = (lastSample.atMs - startedAt) / 1000 - trim
   const lastFrame = Buffer.from(lastSample.luma, 'base64')
@@ -67,7 +68,11 @@ for (const [index, side] of comparison.recordings.entries()) {
   assert.deepEqual(side.predecessor, formal.predecessor)
   const directory = dirname(side.report)
   const [report, verified] = await Promise.all(
-    [side.report, formal.report].map(async (path) => JSON.parse(await readFile(path))),
+    [side, formal].map(async ({ report: path, reportSha256 }) => {
+      const bytes = await readFile(path)
+      assert.equal(sha256(bytes), reportSha256, 'arrival report changed after comparison')
+      return JSON.parse(bytes)
+    }),
   )
   assert.notEqual(report.presentation.sha256, verified.presentation.sha256)
   assert.equal(report.media.status, 'passed')

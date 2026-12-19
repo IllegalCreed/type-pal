@@ -3681,7 +3681,9 @@ async function originalContract() {
 
 async function inspect(path, engine, contract) {
   const directory = dirname(path)
-  const { value: report } = await readEvidenceArtifact(directory, { path: basename(path) })
+  const { value: report, sha256: reportSha256 } = await readEvidenceArtifact(directory, {
+    path: basename(path),
+  })
   assert.deepEqual(
     [
       report.fragment,
@@ -3727,7 +3729,7 @@ async function inspect(path, engine, contract) {
   const sourceChanges = Object.entries(current.hashes)
     .filter(([name, hash]) => report.hashes[name] !== hash)
     .map(([file, hash]) => ({ engine, file, recorded: report.hashes[file], current: hash }))
-  return inspectSuzhouJourney({
+  const recording = await inspectSuzhouJourney({
     path,
     report,
     engine,
@@ -3740,6 +3742,7 @@ async function inspect(path, engine, contract) {
     fresh,
     sourceChanges,
   })
+  return { ...recording, reportSha256 }
 }
 
 async function inspectSuzhouJourney({
