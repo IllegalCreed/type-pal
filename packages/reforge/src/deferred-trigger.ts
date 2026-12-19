@@ -40,7 +40,12 @@ export interface DeferredTouchTriggerClaim<TPosition> {
   landing: TPosition
 }
 
-export type DeferredTouchDrainResult = 'empty' | 'held' | 'dropped' | 'started'
+interface TouchDelivery {
+  kind: 'started'
+  release(): void
+}
+
+type DeferredTouchDrainResult = 'empty' | 'held' | 'dropped' | TouchDelivery
 export type DeferredTouchClaimDisposition = 'ready' | 'hold' | 'drop'
 
 /**
@@ -53,7 +58,7 @@ export type DeferredTouchClaimDisposition = 'ready' | 'hold' | 'drop'
  */
 export class DeferredTouchTrigger<TPosition> {
   private claim: DeferredTouchTriggerClaim<TPosition> | null = null
-  private deliveryFence = false
+  private deliveryFence: TouchDelivery | null = null
 
   enqueue(claim: DeferredTouchTriggerClaim<TPosition>): boolean {
     if (this.claim) return false
@@ -63,7 +68,7 @@ export class DeferredTouchTrigger<TPosition> {
 
   clear(): void {
     this.claim = null
-    this.deliveryFence = false
+    this.deliveryFence = null
   }
 
   clearEntity(entityId: string): boolean {
@@ -82,11 +87,7 @@ export class DeferredTouchTrigger<TPosition> {
    * visible without coupling the current world tick to dialogue duration.
    */
   get blocksAutoSafePoint(): boolean {
-    return this.claim !== null || this.deliveryFence
-  }
-
-  releaseDeliveryFence(): void {
-    this.deliveryFence = false
+    return this.claim !== null || this.deliveryFence !== null
   }
 
   drain(options: {
@@ -110,7 +111,14 @@ export class DeferredTouchTrigger<TPosition> {
     if (options.busy) return 'held'
     this.claim = null
     if (!options.fire(claim)) return 'dropped'
-    this.deliveryFence = true
-    return 'started'
+    // The timeout may outlive a scene or even a second visit to the same entity.
+    const delivery: TouchDelivery = {
+      kind: 'started',
+      release: () => {
+        if (this.deliveryFence === delivery) this.deliveryFence = null
+      },
+    }
+    this.deliveryFence = delivery
+    return delivery
   }
 }

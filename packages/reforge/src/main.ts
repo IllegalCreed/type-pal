@@ -6367,12 +6367,10 @@ export async function bootGame(
         return !!entity && fireTrigger(entity)
       },
     })
-    if (result === 'started') {
-      // Keep the auto safe-point fence through one task boundary so the newly started trigger's
-      // first take/hide/suspend command gets an execution opportunity before auto cursors resume.
-      setTimeout(() => pendingTouchTrigger.releaseDeliveryFence(), 0)
-    }
-    return result === 'started'
+    if (typeof result === 'string') return false
+    // Give the first take/hide/suspend command one turn before auto cursors resume.
+    setTimeout(result.release, 0)
+    return true
   }
 
   function worldTriggerDeliveryBusy(): boolean {

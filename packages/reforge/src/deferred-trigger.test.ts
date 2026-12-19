@@ -1,5 +1,6 @@
 import type { EntityDef } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { instantiateMainBindings } from './__tests__/main-binding-fixture.js'
 import {
   DeferredTouchTrigger,
   type DeferredTouchTriggerClaim,
@@ -44,11 +45,13 @@ test('a busy runner holds the first landing and delivers it only once after it f
   expect(pending.pending).toBe(true)
   expect(delivered).toEqual([])
 
-  expect(pending.drain(options)).toBe('started')
+  const delivery = pending.drain(options)
+  if (typeof delivery === 'string') throw new Error(`未交付触碰事件 ${delivery}`)
+  expect(delivery.kind).toBe('started')
   expect(delivered).toEqual([accepted])
   expect(pending.pending).toBe(false)
   expect(pending.blocksAutoSafePoint).toBe(true)
-  pending.releaseDeliveryFence()
+  delivery.release()
   expect(pending.blocksAutoSafePoint).toBe(false)
   expect(pending.drain(options)).toBe('empty')
   expect(delivered).toEqual([accepted])
@@ -98,7 +101,7 @@ test('a temporarily suspended target keeps the same landing until it can trigger
   expect(pending.drain({ ...options, disposition: () => 'hold' })).toBe('held')
   expect(pending.pending).toBe(true)
   expect(delivered).toEqual([])
-  expect(pending.drain(options)).toBe('started')
+  expect(pending.drain(options)).toMatchObject({ kind: 'started' })
   expect(delivered).toEqual([accepted])
 })
 
@@ -108,7 +111,7 @@ test('delivery preserves the landing and binding revision supplied by the caller
   const accepted = { ...touchClaim(), landing: { pos: { ...playerPos }, triggerRevision: 3 } }
   pending.enqueue(accepted)
   playerPos.col = 20
-  expect(pending.drain(options)).toBe('started')
+  expect(pending.drain(options)).toMatchObject({ kind: 'started' })
   expect(delivered).toEqual([
     {
       entityId: 'door',
@@ -131,7 +134,9 @@ test('teardown clears a queued landing so the next scene can accept a new one', 
 
   const nextScene = { ...touchClaim(), sceneSessionId: 's002:1' }
   expect(pending.enqueue(nextScene)).toBe(true)
-  expect(pending.drain({ ...options, sceneSessionId: nextScene.sceneSessionId })).toBe('started')
+  expect(pending.drain({ ...options, sceneSessionId: nextScene.sceneSessionId })).toMatchObject({
+    kind: 'started',
+  })
   expect(delivered).toEqual([nextScene])
 })
 
@@ -139,7 +144,7 @@ test('teardown also releases the fence for an already delivered landing', () => 
   const { pending, delivered, options } = fixture()
   const accepted = touchClaim()
   pending.enqueue(accepted)
-  expect(pending.drain(options)).toBe('started')
+  expect(pending.drain(options)).toMatchObject({ kind: 'started' })
   expect(pending.pending).toBe(false)
   expect(pending.blocksAutoSafePoint).toBe(true)
 
@@ -221,4 +226,63 @@ test('a scripted step inside overlapping touch ranges can hand off to a newly vi
   expect(watch?.({ ...next }, true)).toBe(false)
   next.pos.row--
   expect(watch?.(next, true)).toBe(false)
+})
+
+test('旧场景的延迟触碰回调不会解除新场景的自动行动屏障', () => {
+  const callbacks: Array<() => void> = []
+  const actor: EntityDef = {
+    id: 'door',
+    pos: { col: 4, row: 7, height: 0 },
+    sprite: 'door',
+    pages: [
+      { trigger: { on: 'touch', range: 1, stages: [{ body: [{ kind: 'wait', ms: 100 }] }] } },
+    ],
+  }
+  const fired: string[] = []
+  const activeScene = { scene: { entities: [actor] } }
+  let session = 's001:1'
+  const { pendingTouchTrigger, enqueuePendingTouchTrigger, drainPendingTouchTrigger } =
+    instantiateMainBindings<{
+      pendingTouchTrigger: { clear(): void; readonly blocksAutoSafePoint: boolean }
+      enqueuePendingTouchTrigger(e: EntityDef): void
+      drainPendingTouchTrigger(): boolean
+    }>(
+      [
+        'pendingTouchTrigger',
+        'entityTriggerRevision',
+        'enqueuePendingTouchTrigger',
+        'drainPendingTouchTrigger',
+      ],
+      [],
+      {
+        DeferredTouchTrigger,
+        currentMotionSceneSessionId: () => session,
+        player: { pos: { ...actor.pos } },
+        motion: { worldTick: 12 },
+        activeScene,
+        entityMotionPermanentlyRemoved: () => false,
+        lifecycleEntryFor: () => undefined,
+        entityLifecycleGates: () => ({ visible: true }),
+        worldTriggerDeliveryBusy: () => false,
+        fireTrigger: (e: EntityDef) => {
+          fired.push(`${session}/${e.id}`)
+          return true
+        },
+        setTimeout: (cb: () => void) => callbacks.push(cb),
+      },
+    )
+  enqueuePendingTouchTrigger(actor)
+  expect(drainPendingTouchTrigger()).toBe(true)
+  pendingTouchTrigger.clear()
+  session = 's001:2'
+  const next = structuredClone(actor)
+  activeScene.scene = { entities: [next] }
+  enqueuePendingTouchTrigger(next)
+  expect(drainPendingTouchTrigger()).toBe(true)
+  expect(fired).toEqual(['s001:1/door', 's001:2/door'])
+  expect(callbacks).toHaveLength(2)
+  callbacks[0]!()
+  expect(pendingTouchTrigger.blocksAutoSafePoint).toBe(true)
+  callbacks[1]!()
+  expect(pendingTouchTrigger.blocksAutoSafePoint).toBe(false)
 })
