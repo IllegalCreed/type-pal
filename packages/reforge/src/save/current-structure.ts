@@ -1,19 +1,9 @@
-import { type CharacterInstance, HIDDEN_STAT_KEYS, isCarryableStatusId } from '@type-pal/content'
+import { HIDDEN_STAT_KEYS, isCarryableStatusId } from '@type-pal/content'
 import { type CurrentSavePayload, SAVE_VERSION } from './types.js'
 
-/**
- * SAVE-PREFLIGHT-1：当前 SAVE12 载荷的确定性结构 guard。
- *
- * 从 unknown 开始先校验再当作类型使用；字段清单以 `save/types.ts` 的 `CurrentSavePayload` 与
- * `content/character.ts` 的 `WorldState`/`CharacterInstance` 现行类型为唯一真源：
- * 必需字段缺失即拒、可选子树缺席合法、存在时按形状检查。数值叶只要求有限数
- * （Number.isFinite）——不发明数值上限、取整、非负或可通行约束；脚本世界态有分数格位移
- * （grid.ts pixelDeltaToGridDelta），坐标三轴按有限数放行。
- *
- * 深层语义子树（script / hostileAwareness / skillUseCounts / entityLifecycles）仍由
- * current-codec 的既有 guard/normalizer 校验，本模块只验它们的外层形状，不复制第二套解释。
- * 状态枚举复用 content 的 `isCarryableStatusId` 真源，不另建清单。
- */
+// 槽位与 E2E 恢复共用结构检查。脚本像素位移会产生分数格，坐标只要求有限数。
+// 动作帧、步态相位要能索引帧表，等待按非负毫秒校验。工程版本、脚本游标、
+// 生命周期及技能次数等约束还需经过 current-codec，恢复前再核实际脚本与素材。
 
 /** 数组逐下标校验（含稀疏空洞——forEach 会跳过洞，坏载荷可借此漏检）。 */
 function eachIndex(
@@ -24,11 +14,7 @@ function eachIndex(
   for (let index = 0; index < list.length; index += 1) check(list[index], `${path}[${index}]`)
 }
 
-/**
- * 画布 toast 自逻辑 x=120 起单行绘制（320 宽画布仅余 200px）；带字段路径的文案按真实
- * 字形宽度可超限（如 hiddenExp["luck"].exp ≈248px，R4 实测），字符数截断不保证像素可见。
- * 因此 toast 用固定短文案；`message` 仍携带完整路径供 console.warn 与测试断言。
- */
+// 主壳提示从 x=120 单行绘制，只余 200px。完整字段路径留给错误日志。
 export const SAVE_STRUCTURE_TOAST_TEXT = '存档损坏，无法读取'
 
 export class CurrentSaveStructureError extends Error {
@@ -80,24 +66,24 @@ function requireNonEmptyString(value: unknown, path: string): string {
   return value
 }
 
+function requireString(value: unknown, path: string): void {
+  if (typeof value !== 'string') fail(path, '必须为字符串')
+}
+
 function requireStringArray(value: unknown, path: string): void {
-  const list = requireArray(value, path)
-  eachIndex(list, path, (entry, p) => {
-    if (typeof entry !== 'string') fail(p, '必须为字符串')
-  })
+  eachIndex(requireArray(value, path), path, requireString)
 }
 
 function requireStringRecord(value: unknown, path: string): void {
   const record = requireRecord(value, path)
-  for (const [key, entry] of Object.entries(record)) {
-    if (typeof entry !== 'string') fail(`${path}[${JSON.stringify(key)}]`, '必须为字符串')
-  }
+  for (const [key, entry] of Object.entries(record))
+    requireString(entry, `${path}[${JSON.stringify(key)}]`)
 }
 
 function requireFiniteNumberRecord(value: unknown, path: string): void {
   const record = requireRecord(value, path)
   for (const [key, entry] of Object.entries(record)) {
-    if (!isFiniteNumber(entry)) fail(`${path}[${JSON.stringify(key)}]`, '必须为有限数')
+    requireFiniteNumber(entry, `${path}[${JSON.stringify(key)}]`)
   }
 }
 
@@ -114,101 +100,115 @@ function assertGridPos(value: unknown, path: string): void {
   requireFiniteNumber(pos.height, `${path}.height`)
 }
 
-function requireNonNegative(value: unknown, path: string, integer = false): void {
+function requireNonNegative(value: unknown, path: string): number {
   const number = requireFiniteNumber(value, path)
-  if (number < 0 || (integer && !Number.isSafeInteger(number)))
-    fail(path, integer ? '必须为非负安全整数' : '必须为非负有限数')
+  if (number < 0) fail(path, '必须为非负有限数')
+  return number
+}
+
+function requireNonNegativeInteger(value: unknown, path: string): void {
+  const number = requireFiniteNumber(value, path)
+  if (number < 0 || !Number.isSafeInteger(number)) fail(path, '必须为非负安全整数')
+}
+
+function assertGait(value: unknown, path: string): void {
+  const gait = requireRecord(value, path)
+  requireNonNegativeInteger(gait.phase, `${path}.phase`)
+  if (gait.source === 'auto') requireNonEmptyString(gait.owner, `${path}.owner`)
+  else optional(gait.owner, `${path}.owner`, requireNonEmptyString)
+  if (
+    typeof gait.source !== 'string' ||
+    !['player', 'auto', 'hostile', 'script-chase', 'script'].includes(gait.source)
+  )
+    fail(`${path}.source`, '不是移动来源')
+}
+
+function assertMove(value: unknown, path: string): void {
+  const move = requireRecord(value, path)
+  requireNonEmptyString(move.owner, `${path}.owner`)
+  assertGridPos(move.to, `${path}.to`)
+  if (typeof move.speed !== 'string' || !['slow', 'normal', 'fast', 'run'].includes(move.speed))
+    fail(`${path}.speed`, '不是移动速度')
+  for (const key of ['slowRestPending', 'slowCadence'])
+    if (typeof move[key] !== 'boolean') fail(`${path}.${key}`, '必须为布尔值')
+}
+
+function assertScenePose(pose: Record<string, unknown>, path: string): void {
+  optional(pose.facing, `${path}.facing`, (v, at) => {
+    if (typeof v !== 'string' || !FACINGS.has(v)) fail(at, '必须为四向朝向')
+  })
+  optional(pose.fixedFrame, `${path}.fixedFrame`, requireNonNegativeInteger)
+  const motion = requireRecord(pose.motion, `${path}.motion`)
+  optional(motion.explicitAnimation, `${path}.motion.explicitAnimation`, requireNonNegativeInteger)
+  optional(motion.gait, `${path}.motion.gait`, assertGait)
+  optional(motion.move, `${path}.motion.move`, assertMove)
+}
+
+function assertActionTrack(value: unknown, path: string): void {
+  const track = requireRecord(value, path)
+  const binding = requireRecord(track.binding, `${path}.binding`)
+  requireNonEmptyString(binding.sprite, `${path}.binding.sprite`)
+  requireNonEmptyString(binding.action, `${path}.binding.action`)
+  if (typeof binding.loop !== 'boolean') fail(`${path}.binding.loop`, '必须为布尔值')
+  optional(binding.startAtMs, `${path}.binding.startAtMs`, requireNonNegative)
+  if (track.source !== 'automatic' && track.source !== 'script')
+    fail(`${path}.source`, '不是动作来源')
+  optional(track.owner, `${path}.owner`, requireNonEmptyString)
+  requireNonNegativeInteger(track.stepIndex, `${path}.stepIndex`)
+  requireNonNegative(track.elapsedInStepMs, `${path}.elapsedInStepMs`)
+  for (const key of ['finished', 'awaited'])
+    if (typeof track[key] !== 'boolean') fail(`${path}.${key}`, '必须为布尔值')
+  optional(track.pendingLoopStartAtMs, `${path}.pendingLoopStartAtMs`, requireNonNegative)
+}
+
+function assertSceneAction(value: unknown, path: string): void {
+  const action = requireRecord(value, path)
+  requireNonEmptyString(action.entity, `${path}.entity`)
+  optional(action.base, `${path}.base`, assertActionTrack)
+  optional(action.override, `${path}.override`, assertActionTrack)
+  optional(action.completed, `${path}.completed`, (entries, at) =>
+    eachIndex(requireArray(entries, at), at, assertActionTrack),
+  )
+}
+
+function assertAutomaticWait(value: unknown, path: string): void {
+  const wait = requireRecord(value, path)
+  if (
+    typeof wait.kind !== 'string' ||
+    !['command', 'chase-pacing', 'chase-terminal', 'chase-range', 'chase-hidden'].includes(
+      wait.kind,
+    )
+  )
+    fail(`${path}.kind`, '不是自动等待类型')
+  const duration = requireNonNegative(wait.durationMs, `${path}.durationMs`)
+  const remaining = requireNonNegative(wait.remainingMs, `${path}.remainingMs`)
+  if (remaining > duration) fail(path, '剩余等待不能超过原时长')
 }
 
 function assertSceneRuntime(value: unknown, path: string): void {
   for (const [scene, raw] of Object.entries(requireRecord(value, path))) {
-    const p = `${path}.${scene}`,
-      saved = requireRecord(raw, p)
-    requireNonEmptyString(scene, p)
-    for (const [id, rawPose] of Object.entries(requireRecord(saved.entities, `${p}.entities`))) {
-      const q = `${p}.entities.${id}`,
-        pose = requireRecord(rawPose, q)
-      requireNonEmptyString(id, q)
-      optional(pose.facing, `${q}.facing`, (v, at) => {
-        if (typeof v !== 'string' || !FACINGS.has(v)) fail(at, '必须为四向朝向')
-      })
-      optional(pose.fixedFrame, `${q}.fixedFrame`, (v, at) => requireNonNegative(v, at, true))
-      const motion = requireRecord(pose.motion, `${q}.motion`)
-      optional(motion.explicitAnimation, `${q}.motion.explicitAnimation`, (v, at) =>
-        requireNonNegative(v, at, true),
-      )
-      optional(motion.gait, `${q}.motion.gait`, (v, at) => {
-        const gait = requireRecord(v, at)
-        requireNonNegative(gait.phase, `${at}.phase`, true)
-        optional(gait.owner, `${at}.owner`, requireNonEmptyString)
-        if (
-          typeof gait.source !== 'string' ||
-          !['player', 'auto', 'hostile', 'script-chase', 'script'].includes(gait.source)
-        )
-          fail(`${at}.source`, '不是移动来源')
-        if (gait.source === 'auto') requireNonEmptyString(gait.owner, `${at}.owner`)
-      })
-      optional(motion.move, `${q}.motion.move`, (v, at) => {
-        const move = requireRecord(v, at)
-        requireNonEmptyString(move.owner, `${at}.owner`)
-        assertGridPos(move.to, `${at}.to`)
-        if (
-          typeof move.speed !== 'string' ||
-          !['slow', 'normal', 'fast', 'run'].includes(move.speed)
-        )
-          fail(`${at}.speed`, '不是移动速度')
-        for (const key of ['slowRestPending', 'slowCadence'])
-          if (typeof move[key] !== 'boolean') fail(`${at}.${key}`, '必须为布尔值')
-      })
+    const scenePath = `${path}.${scene}`
+    const saved = requireRecord(raw, scenePath)
+    requireNonEmptyString(scene, scenePath)
+    const entities = requireRecord(saved.entities, `${scenePath}.entities`)
+    for (const [id, rawPose] of Object.entries(entities)) {
+      const at = `${scenePath}.entities.${id}`
+      const pose = requireRecord(rawPose, at)
+      requireNonEmptyString(id, at)
+      assertScenePose(pose, at)
     }
-    eachIndex(requireArray(saved.actions, `${p}.actions`), `${p}.actions`, (rawAction, at) => {
-      const action = requireRecord(rawAction, at)
-      requireNonEmptyString(action.entity, `${at}.entity`)
-      const track = (rawTrack: unknown, q: string): void => {
-        const value = requireRecord(rawTrack, q)
-        const binding = requireRecord(value.binding, `${q}.binding`)
-        requireNonEmptyString(binding.sprite, `${q}.binding.sprite`)
-        requireNonEmptyString(binding.action, `${q}.binding.action`)
-        if (typeof binding.loop !== 'boolean') fail(`${q}.binding.loop`, '必须为布尔值')
-        optional(binding.startAtMs, `${q}.binding.startAtMs`, requireNonNegative)
-        if (value.source !== 'automatic' && value.source !== 'script')
-          fail(`${q}.source`, '不是动作来源')
-        optional(value.owner, `${q}.owner`, requireNonEmptyString)
-        requireNonNegative(value.stepIndex, `${q}.stepIndex`, true)
-        requireNonNegative(value.elapsedInStepMs, `${q}.elapsedInStepMs`)
-        for (const key of ['finished', 'awaited'])
-          if (typeof value[key] !== 'boolean') fail(`${q}.${key}`, '必须为布尔值')
-        optional(value.pendingLoopStartAtMs, `${q}.pendingLoopStartAtMs`, requireNonNegative)
-      }
-      optional(action.base, `${at}.base`, track)
-      optional(action.override, `${at}.override`, track)
-      optional(action.completed, `${at}.completed`, (value, q) =>
-        eachIndex(requireArray(value, q), q, track),
-      )
-    })
-    for (const [id, rawAutomatic] of Object.entries(
-      requireRecord(saved.automatic, `${p}.automatic`),
-    )) {
-      const q = `${p}.automatic.${id}`,
-        automatic = requireRecord(rawAutomatic, q)
-      requireNonEmptyString(id, q)
-      // The exact continuation is validated against the canonical world's existing cursor guard.
-      requireRecord(automatic.cursor, `${q}.cursor`)
-      optional(automatic.wait, `${q}.wait`, (v, at) => {
-        const wait = requireRecord(v, at)
-        if (
-          typeof wait.kind !== 'string' ||
-          !['command', 'chase-pacing', 'chase-terminal', 'chase-range', 'chase-hidden'].includes(
-            wait.kind,
-          )
-        )
-          fail(`${at}.kind`, '不是自动等待类型')
-        requireNonNegative(wait.durationMs, `${at}.durationMs`)
-        requireNonNegative(wait.remainingMs, `${at}.remainingMs`)
-        if (Number(wait.remainingMs) > Number(wait.durationMs)) fail(at, '剩余等待不能超过原时长')
-      })
+    const actionsPath = `${scenePath}.actions`
+    eachIndex(requireArray(saved.actions, actionsPath), actionsPath, assertSceneAction)
+    const automatic = requireRecord(saved.automatic, `${scenePath}.automatic`)
+    for (const [id, rawEntry] of Object.entries(automatic)) {
+      const at = `${scenePath}.automatic.${id}`
+      const entry = requireRecord(rawEntry, at)
+      requireNonEmptyString(id, at)
+      // current-codec 将游标逐字段与已核验的世界脚本快照比对。
+      requireRecord(entry.cursor, `${at}.cursor`)
+      optional(entry.wait, `${at}.wait`, assertAutomaticWait)
     }
-    assertAutomaticChaseClaims(saved.chaseClaims, `${p}.chaseClaims`)
+    assertAutomaticChaseClaims(saved.chaseClaims, `${scenePath}.chaseClaims`)
   }
 }
 
@@ -242,17 +242,9 @@ function assertHiddenExp(value: unknown, path: string): void {
 
 function assertAppearance(value: unknown, path: string): void {
   const appearance = requireRecord(value, path)
-  optional(appearance.spriteId, `${path}.spriteId`, (v, p) => {
-    if (typeof v !== 'string') fail(p, '必须为字符串')
-  })
-  optional(appearance.portrait, `${path}.portrait`, (v, p) => {
-    // 类型是 AssetId | undefined（string）；null 不在合同内（audio.currentMusic 的显式静音
-    // 语义不外推到这里）。
-    if (typeof v !== 'string') fail(p, '必须为字符串')
-  })
-  optional(appearance.battleSprite, `${path}.battleSprite`, (v, p) => {
-    if (typeof v !== 'string') fail(p, '必须为字符串')
-  })
+  // 缺席表示沿用角色定义。只有 audio.currentMusic 允许用 null 表示静音。
+  for (const key of ['spriteId', 'portrait', 'battleSprite'])
+    optional(appearance[key], `${path}.${key}`, requireString)
 }
 
 function assertCharacterInstance(value: unknown, path: string): void {
@@ -284,7 +276,7 @@ function assertCharacterInstance(value: unknown, path: string): void {
 
 function assertInstanceList(value: unknown, path: string): void {
   const list = requireArray(value, path)
-  eachIndex(list, path, (entry, p) => assertCharacterInstance(entry, p))
+  eachIndex(list, path, assertCharacterInstance)
 }
 
 function assertInventory(value: unknown, path: string): void {
@@ -331,9 +323,7 @@ function assertWorld(value: unknown, path: string): void {
   assertLearnedSkills(world.learnedSkills, `${path}.learnedSkills`)
   optional(world.skillUseCounts, `${path}.skillUseCounts`, assertSkillUseCounts)
   assertInventory(world.inventory, `${path}.inventory`)
-  optional(world.ambience, `${path}.ambience`, (v, p) => {
-    if (typeof v !== 'string') fail(p, '必须为字符串')
-  })
+  optional(world.ambience, `${path}.ambience`, requireString)
   optional(world.collectValue, `${path}.collectValue`, requireFiniteNumber)
   optional(world.resources, `${path}.resources`, requireFiniteNumberRecord)
   optional(world.audio, `${path}.audio`, assertAudio)
@@ -385,5 +375,3 @@ export function assertCurrentSaveStructure(value: unknown): asserts value is Cur
   assertPosition(payload.position, '载荷.position')
   assertSceneRuntime(payload.sceneRuntime, '载荷.sceneRuntime')
 }
-
-export type { CharacterInstance }

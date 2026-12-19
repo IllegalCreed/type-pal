@@ -149,7 +149,7 @@ describe('current-structure · 合法载荷（正边界）', () => {
     expect(() => assertCurrentSaveStructure(payload)).not.toThrow()
   })
 
-  test('R4：错误携带完整路径 message 与固定短中文 shortMessage（像素宽度回归见 chain 测试）', () => {
+  test('错误携带完整路径和固定短提示，像素宽度由 restore-payload 核验', () => {
     const payload = validPayload()
     payload.world.party[0]!.hiddenExp = { luck: { exp: Number.NaN, level: 1 } }
     expect(() => assertCurrentSaveStructure(payload)).toThrow(
@@ -225,6 +225,47 @@ describe('current-structure · Envelope / world / position（负边界）', () =
         sceneRuntime: { s001: { entities: {}, automatic: {}, chaseClaims, actions: [] } },
       }),
     ).toThrow(expect.objectContaining({ field: `载荷.sceneRuntime.s001.chaseClaims${field}` }))
+  })
+
+  test('格位允许小数，动作帧序号必须是非负安全整数，帧内毫秒可有小数', () => {
+    const payload = validPayload()
+    const track = {
+      binding: { sprite: 'sprite.hero', action: 'idle', loop: true },
+      source: 'automatic' as const,
+      stepIndex: 0,
+      elapsedInStepMs: 0.5,
+      finished: false,
+      awaited: false,
+    }
+    payload.sceneRuntime.s001 = {
+      entities: { npc: { motion: {} } },
+      automatic: {},
+      actions: [{ entity: 'npc', base: track }],
+      chaseClaims: [],
+    }
+    assertCurrentSaveStructure(payload)
+    track.stepIndex = 0.5
+    expect(() => assertCurrentSaveStructure(payload)).toThrow(
+      expect.objectContaining({ field: '载荷.sceneRuntime.s001.actions[0].base.stepIndex' }),
+    )
+  })
+
+  test('自动等待刚开始时可剩全部时长，越界时定位到对应实体的等待', () => {
+    const payload = validPayload()
+    const wait = { kind: 'command' as const, durationMs: 100, remainingMs: 100 }
+    payload.sceneRuntime.s001 = {
+      entities: {},
+      automatic: {
+        npc: { cursor: { behavior: 'patrol', at: { kind: 'stage', stage: 'start' } }, wait },
+      },
+      actions: [],
+      chaseClaims: [],
+    }
+    assertCurrentSaveStructure(payload)
+    wait.remainingMs++
+    expect(() => assertCurrentSaveStructure(payload)).toThrow(
+      expect.objectContaining({ field: '载荷.sceneRuntime.s001.automatic.npc.wait' }),
+    )
   })
 
   test.each([
