@@ -120,27 +120,27 @@ test('hard termination targets only the exact owned process, never an existing b
 test('a real owned Chrome RPC stalled at newContext is terminated and reaped', {
   timeout: 45_000,
 }, async () => {
+  // Reserve time for the stalled RPC, child exit and server cleanup within the test timeout.
+  const setupDeadline = Date.now() + 38_000
   const server = await chromium.launchServer({ channel: 'chrome', headless: true, timeout: 30_000 })
   const child = server.process()
-  let browser
+  const terminate = () => killOwnedBrowser(server)
   try {
-    browser = await chromium.connect(server.wsEndpoint(), { timeout: 5000 })
-    const positive = await browser.newContext()
-    await positive.close()
-    child.kill('SIGSTOP') // Only this freshly spawned, isolated browser; creates a real stalled RPC.
+    const setup = createJourneyWatchdog({ deadline: setupDeadline, terminate })
+    const browser = await chromium.connect(server.wsEndpoint(), { timeout: 5000 })
+    const positive = await setup.run('positive Chrome open', () => browser.newContext(), 5000)
+    await setup.run('positive Chrome close', () => positive.close(), 5000)
+    assert.equal(child.kill('SIGSTOP'), true)
     const exited = once(child, 'exit')
-    const watchdog = createJourneyWatchdog({
-      deadline: Date.now() + 1000,
-      terminate: () => killOwnedBrowser(server),
-    })
+    const watchdog = createJourneyWatchdog({ deadline: Date.now() + 1000, terminate })
     await assert.rejects(
       watchdog.run('real newContext', () => browser.newContext(), 100),
-      (e) => e instanceof JourneyDeadlineError && /real newContext/.test(e.message),
+      (e) => e instanceof JourneyDeadlineError && /real newContext \(100ms\)/.test(e.message),
     )
     assert.equal((await withDeadline('owned Chrome exit', () => exited, 3000))[1], 'SIGKILL')
     assert.equal(killOwnedBrowser(server), false)
   } finally {
-    killOwnedBrowser(server)
+    terminate()
     await withDeadline('owned Chrome cleanup', () => server.close(), 3000)
   }
 })
