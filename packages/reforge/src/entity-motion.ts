@@ -1,26 +1,26 @@
 /**
- * D15 autonomous movement planner.
+ * Autonomous movement planning for a single world tick.
  *
  * This module deliberately owns no scene, runner, promise, trigger, or persistence state. The
  * runtime supplies one immutable snapshot and commits the returned outcomes only after the whole
  * batch has been planned.
  */
 import type { Facing, GridPos } from '@type-pal/content'
+import { WALK_STEP } from './entity-walk.js'
+import {
+  assessMotionSweeps,
+  COLLISION_EPSILON,
+  type FootprintOffset,
+  motionSweepsConflict,
+  motionTerrainSweepBlocked,
+} from './motion-geometry.js'
 
-export const COLLISION_EPSILON = 1e-6
-export const TERRAIN_SAMPLE_STEP = 0.25
-const FOOTPRINT_DISTANCE = 1 - COLLISION_EPSILON
 const SIDE_STICK_TICKS = 4
 
 export type MotionActor = { kind: 'party' } | { kind: 'entity'; id: string }
 
 export type MotionSource = 'player' | 'auto' | 'hostile' | 'script-chase' | 'script'
 export type MotionCollision = 'dynamic' | 'scriptedBypass'
-
-export interface FootprintOffset {
-  dcol: number
-  drow: number
-}
 
 export interface MotionSnapshotActor {
   actor: MotionActor
@@ -74,6 +74,7 @@ export interface MotionPlanInput {
   fairnessTickForGroup?: (
     members: readonly Readonly<{ actor: MotionActor; epoch: number }>[],
   ) => number
+  /** Pure terrain query against the same map for this entire batch. */
   terrainBlocked: (pos: GridPos) => boolean
 }
 
@@ -155,10 +156,8 @@ interface Candidate {
 }
 
 interface Accepted {
-  actor: MotionSnapshotActor
   intent?: MotionIntent
   candidate: Candidate
-  bypass: boolean
 }
 
 export function motionActorKey(actor: MotionActor): string {
@@ -189,133 +188,6 @@ function samePos(a: GridPos, b: GridPos): boolean {
   return a.col === b.col && a.row === b.row && a.height === b.height
 }
 
-function chebyshevDistance(a: GridPos, b: GridPos): number {
-  return Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row))
-}
-
-/** Continuous footpoint overlap. Height is intentionally not part of logical collision. */
-export function motionFootprintsOverlap(a: GridPos, b: GridPos): boolean {
-  return chebyshevDistance(a, b) < FOOTPRINT_DISTANCE
-}
-
-function addOffset(pos: GridPos, offset: FootprintOffset): GridPos {
-  return {
-    col: pos.col + offset.dcol,
-    row: pos.row + offset.drow,
-    height: pos.height,
-  }
-}
-
-function lerpPos(from: GridPos, to: GridPos, t: number): GridPos {
-  return {
-    col: from.col + (to.col - from.col) * t,
-    row: from.row + (to.row - from.row) * t,
-    height: from.height + (to.height - from.height) * t,
-  }
-}
-
-/** Sample terrain at no more than 0.25 grid units, including the endpoint. */
-export function motionTerrainSweepBlocked(
-  from: GridPos,
-  to: GridPos,
-  footprints: readonly FootprintOffset[],
-  terrainBlocked: (pos: GridPos) => boolean,
-): boolean {
-  const distance = chebyshevDistance(from, to)
-  const samples = Math.max(1, Math.ceil(distance / TERRAIN_SAMPLE_STEP))
-  for (let i = 1; i <= samples; i++) {
-    const base = lerpPos(from, to, i / samples)
-    for (const footprint of footprints) {
-      if (terrainBlocked(addOffset(base, footprint))) return true
-    }
-  }
-  return false
-}
-
-function addCandidateTime(times: number[], value: number): void {
-  if (Number.isFinite(value) && value > 0 && value < 1) times.push(value)
-}
-
-/** Exact minimum L-infinity distance of two linearly moving points over one logical subphase. */
-function minimumRelativeDistance(
-  aFrom: GridPos,
-  aTo: GridPos,
-  bFrom: GridPos,
-  bTo: GridPos,
-): number {
-  const x0 = aFrom.col - bFrom.col
-  const y0 = aFrom.row - bFrom.row
-  const vx = aTo.col - aFrom.col - (bTo.col - bFrom.col)
-  const vy = aTo.row - aFrom.row - (bTo.row - bFrom.row)
-  const times = [0, 1]
-  if (vx !== 0) addCandidateTime(times, -x0 / vx)
-  if (vy !== 0) addCandidateTime(times, -y0 / vy)
-  if (vx !== vy) addCandidateTime(times, (y0 - x0) / (vx - vy))
-  if (vx !== -vy) addCandidateTime(times, (-y0 - x0) / (vx + vy))
-  let minimum = Number.POSITIVE_INFINITY
-  for (const t of times) {
-    minimum = Math.min(minimum, Math.max(Math.abs(x0 + vx * t), Math.abs(y0 + vy * t)))
-  }
-  return minimum
-}
-
-interface MotionSweepAssessment {
-  /** A new overlap or a deeper point than the starting penetration is always unsafe. */
-  unsafe: boolean
-  /** At least one compound-footprint pair was already overlapping at the phase start. */
-  hadExistingOverlap: boolean
-  /** At least one existing pair ends strictly farther apart. */
-  improvedExistingOverlap: boolean
-}
-
-/**
- * Exact actor sweep for two compound footprints. Internal compound pairs are never compared;
- * across actors, every existing overlap must be non-worsening and at least one pair must improve.
- */
-function assessMotionSweeps(
-  aFrom: GridPos,
-  aTo: GridPos,
-  aFootprints: readonly FootprintOffset[],
-  bFrom: GridPos,
-  bTo: GridPos,
-  bFootprints: readonly FootprintOffset[],
-): MotionSweepAssessment {
-  let unsafe = false
-  let hadExistingOverlap = false
-  let improvedExistingOverlap = false
-  for (const aOffset of aFootprints) {
-    const af = addOffset(aFrom, aOffset)
-    const at = addOffset(aTo, aOffset)
-    for (const bOffset of bFootprints) {
-      const bf = addOffset(bFrom, bOffset)
-      const bt = addOffset(bTo, bOffset)
-      const startDistance = chebyshevDistance(af, bf)
-      const endDistance = chebyshevDistance(at, bt)
-      const minimum = minimumRelativeDistance(af, at, bf, bt)
-      if (startDistance < FOOTPRINT_DISTANCE) {
-        hadExistingOverlap = true
-        if (minimum + COLLISION_EPSILON < startDistance) unsafe = true
-        if (endDistance > startDistance + COLLISION_EPSILON) improvedExistingOverlap = true
-      } else if (minimum < FOOTPRINT_DISTANCE) {
-        unsafe = true
-      }
-    }
-  }
-  return { unsafe, hadExistingOverlap, improvedExistingOverlap }
-}
-
-export function motionSweepsConflict(
-  aFrom: GridPos,
-  aTo: GridPos,
-  aFootprints: readonly FootprintOffset[],
-  bFrom: GridPos,
-  bTo: GridPos,
-  bFootprints: readonly FootprintOffset[],
-): boolean {
-  const assessment = assessMotionSweeps(aFrom, aTo, aFootprints, bFrom, bTo, bFootprints)
-  return assessment.unsafe || (assessment.hadExistingOverlap && !assessment.improvedExistingOverlap)
-}
-
 function actualDirection(from: GridPos, to: GridPos, fallback: Facing): Facing {
   const dcol = to.col - from.col
   const drow = to.row - from.row
@@ -342,16 +214,16 @@ function sideCandidate(intent: MotionIntent, side: Side): Candidate | null {
   const dcol = intent.desired.col - intent.from.col
   const drow = intent.desired.row - intent.from.row
   const length = Math.max(Math.abs(dcol), Math.abs(drow))
-  if (length <= COLLISION_EPSILON || intent.quantum <= 0) return null
+  if (length <= COLLISION_EPSILON) return null
   const amount = Math.min(intent.quantum, length)
   const sign = side === 'negative' ? -1 : 1
   let scol: number
   let srow: number
   if (Math.abs(dcol) >= Math.abs(drow)) {
     scol = 0
-    srow = Math.sign(dcol || 1) * sign * amount
+    srow = Math.sign(dcol) * sign * amount
   } else {
-    scol = -Math.sign(drow || 1) * sign * amount
+    scol = -Math.sign(drow) * sign * amount
     srow = 0
   }
   const to = {
@@ -371,16 +243,11 @@ function sideCandidate(intent: MotionIntent, side: Side): Candidate | null {
 }
 
 function candidatesFor(
+  primary: Candidate,
   intent: MotionIntent,
   actorKey: string,
   stick: SideStick | undefined,
 ): Candidate[] {
-  const primary: Candidate = {
-    kind: 'primary',
-    to: clonePos(intent.desired),
-    facing: intent.desiredFacing,
-    actualDirection: actualDirection(intent.from, intent.desired, intent.desiredFacing),
-  }
   if (!intent.allowSidestep) return [primary]
   const held =
     stick?.epoch === intent.epoch && stick.remainingEligibleTicks > 0 ? stick.side : undefined
@@ -508,7 +375,6 @@ interface DynamicSolveResult {
   phases: readonly (readonly string[])[]
   sideAttempted: ReadonlySet<string>
   priority: readonly string[]
-  priorityRank: ReadonlyMap<string, number>
 }
 
 function candidateTerrainBlocked(
@@ -537,7 +403,7 @@ function conflictReason(other: MotionSnapshotActor, reservation: boolean): Motio
 function priorityOrderForCandidates(
   input: MotionPlanInput,
   keys: readonly string[],
-  candidateLists: ReadonlyMap<string, readonly Candidate[]>,
+  terrainClear: ReadonlyMap<string, readonly Candidate[]>,
   actorsByKey: ReadonlyMap<string, MotionSnapshotActor>,
   intentsByKey: ReadonlyMap<string, MotionIntent>,
   basePositions: ReadonlyMap<string, GridPos>,
@@ -545,14 +411,6 @@ function priorityOrderForCandidates(
   const worldKeys = keys.filter((key) => key !== '0:party')
   const sets = new DisjointSets()
   for (const key of worldKeys) sets.add(key)
-
-  const validEnvelope = (key: string): readonly Candidate[] => {
-    const actor = requiredMapValue(actorsByKey, key, `actor ${key}`)
-    const intent = requiredMapValue(intentsByKey, key, `intent ${key}`)
-    return (candidateLists.get(key) ?? []).filter(
-      (candidate) => !candidateTerrainBlocked(input, actor, intent, candidate),
-    )
-  }
 
   for (let i = 0; i < worldKeys.length; i++) {
     const aKey = requiredArrayValue(worldKeys, i, `world actor at ${i}`)
@@ -566,8 +424,10 @@ function priorityOrderForCandidates(
       if (!bActor.hasBody) continue
       const aBase = requiredMapValue(basePositions, aKey, `base position ${aKey}`)
       const bBase = requiredMapValue(basePositions, bKey, `base position ${bKey}`)
+      const aMoves = requiredMapValue(terrainClear, aKey, `candidates for ${aKey}`)
+      const bMoves = requiredMapValue(terrainClear, bKey, `candidates for ${bKey}`)
       let related = false
-      for (const aCandidate of validEnvelope(aKey)) {
+      for (const aCandidate of aMoves) {
         const againstBStart = assessMotionSweeps(
           aIntent.from,
           aCandidate.to,
@@ -580,7 +440,7 @@ function priorityOrderForCandidates(
           related = true
           break
         }
-        for (const bCandidate of validEnvelope(bKey)) {
+        for (const bCandidate of bMoves) {
           const synchronous = assessMotionSweeps(
             aIntent.from,
             aCandidate.to,
@@ -597,7 +457,7 @@ function priorityOrderForCandidates(
         if (related) break
       }
       if (!related) {
-        for (const bCandidate of validEnvelope(bKey)) {
+        for (const bCandidate of bMoves) {
           const againstAStart = assessMotionSweeps(
             bIntent.from,
             bCandidate.to,
@@ -893,14 +753,18 @@ function solveDynamicAssignment(
   intentsByKey: ReadonlyMap<string, MotionIntent>,
   sticksByKey: ReadonlyMap<string, SideStick>,
   basePositions: ReadonlyMap<string, GridPos>,
-  modes: ReadonlyMap<string, CandidateMode> = new Map(),
-  excluded: ReadonlySet<string> = new Set(),
+  modes: ReadonlyMap<string, CandidateMode>,
+  excluded: ReadonlySet<string>,
 ): DynamicSolveResult {
   const keys = [...intentsByKey]
     .filter(([key, intent]) => intent.collision === 'dynamic' && !excluded.has(key))
     .map(([key]) => key)
     .sort(stableCompare)
   const candidateLists = new Map<string, Candidate[]>()
+  // A blocked side still consumes a side-stick attempt. Exclude it from contention geometry,
+  // but keep its place in the retry order.
+  const terrainClear = new Map<string, Candidate[]>()
+  const blockedSides = new Set<Candidate>()
   const blocked = new Map<string, MotionBlockReason>()
   for (const key of keys) {
     const actor = requiredMapValue(actorsByKey, key, `actor ${key}`)
@@ -912,7 +776,7 @@ function solveDynamicAssignment(
       candidateLists.set(key, [])
       continue
     }
-    const all = candidatesFor(intent, key, sticksByKey.get(key))
+    const all = candidatesFor(primary, intent, key, sticksByKey.get(key))
     const mode = modes.get(key) ?? 'normal'
     const list =
       mode === 'side-only'
@@ -920,6 +784,14 @@ function solveDynamicAssignment(
         : mode === 'primary-only'
           ? all.filter((candidate) => candidate.kind === 'primary')
           : all
+    for (const candidate of list) {
+      if (candidate.kind === 'side' && candidateTerrainBlocked(input, actor, intent, candidate))
+        blockedSides.add(candidate)
+    }
+    terrainClear.set(
+      key,
+      list.filter((candidate) => !blockedSides.has(candidate)),
+    )
     candidateLists.set(key, list)
     if (!list.length) blocked.set(key, { kind: 'actor', actor: cloneActor(actor.actor) })
   }
@@ -927,7 +799,7 @@ function solveDynamicAssignment(
   const { priority, priorityRank } = priorityOrderForCandidates(
     input,
     activeKeys,
-    candidateLists,
+    terrainClear,
     actorsByKey,
     intentsByKey,
     basePositions,
@@ -955,9 +827,7 @@ function solveDynamicAssignment(
       const candidate = candidateLists.get(key)?.[cursor.get(key) ?? 0]
       if (!candidate) continue
       if (candidate.kind === 'side') sideAttempted.add(key)
-      const actor = requiredMapValue(actorsByKey, key, `actor ${key}`)
-      const intent = requiredMapValue(intentsByKey, key, `intent ${key}`)
-      if (candidateTerrainBlocked(input, actor, intent, candidate)) {
+      if (blockedSides.has(candidate)) {
         terrainViolation = {
           actors: new Set([key]),
           reasons: new Map([[key, { kind: 'terrain' }]]),
@@ -976,7 +846,6 @@ function solveDynamicAssignment(
         phases: validation.phases,
         sideAttempted,
         priority,
-        priorityRank,
       }
     const violation = validation.violation
     if (!violation) throw new Error('entity-motion: invalid assignment failed without a witness')
@@ -1003,36 +872,54 @@ function solveDynamicAssignment(
   throw new Error('entity-motion: finite candidate solver did not converge')
 }
 
-function passiveMoveIsSafe(
-  input: MotionPlanInput,
-  partyActor: MotionSnapshotActor,
+const partyKey = '0:party'
+
+/** A held overlap only blocks escape if no existing overlap improves. Any new penetration wins. */
+function partyBlockers(
+  actor: MotionSnapshotActor,
   to: GridPos,
   actors: readonly MotionSnapshotActor[],
-  basePositions: ReadonlyMap<string, GridPos>,
-): boolean {
-  if (motionTerrainSweepBlocked(partyActor.pos, to, partyActor.footprints, input.terrainBlocked))
-    return false
-  let hadExisting = false
-  let improvedExisting = false
+  positions: ReadonlyMap<string, GridPos>,
+): MotionSnapshotActor[] {
+  const unsafe: MotionSnapshotActor[] = []
+  const overlaps: MotionSnapshotActor[] = []
+  let improved = false
   for (const other of actors) {
-    const otherKey = motionActorKey(other.actor)
-    if (!other.hasBody || otherKey === '0:party') continue
-    const otherPos = requiredMapValue(basePositions, otherKey, `base position ${otherKey}`)
+    if (!other.hasBody || other.actor.kind === 'party') continue
+    const key = motionActorKey(other.actor)
+    const pos = requiredMapValue(positions, key, `base position ${key}`)
     const assessment = assessMotionSweeps(
-      partyActor.pos,
+      actor.pos,
       to,
-      partyActor.footprints,
-      otherPos,
-      otherPos,
+      actor.footprints,
+      pos,
+      pos,
       other.footprints,
     )
-    if (assessment.unsafe) return false
-    if (assessment.hadExistingOverlap) {
-      hadExisting = true
-      if (assessment.improvedExistingOverlap) improvedExisting = true
-    }
+    if (assessment.unsafe) unsafe.push(other)
+    if (assessment.hadExistingOverlap) overlaps.push(other)
+    if (assessment.improvedExistingOverlap) improved = true
   }
-  return !hadExisting || improvedExisting
+  if (unsafe.length) return unsafe
+  return improved ? [] : overlaps
+}
+
+function canYieldToPlayer(other: MotionSnapshotActor, intent: MotionIntent | undefined): boolean {
+  return (
+    other.yieldable &&
+    intent?.collision === 'dynamic' &&
+    !intent.floating &&
+    intent.source === 'auto' &&
+    intent.allowSidestep
+  )
+}
+
+// Preference is relative to the requester's travel direction: right, forward, left, then back.
+const yieldDirections: Readonly<Record<Facing, readonly Facing[]>> = {
+  up: ['right', 'up', 'left', 'down'],
+  right: ['down', 'right', 'up', 'left'],
+  down: ['left', 'down', 'right', 'up'],
+  left: ['up', 'left', 'down', 'right'],
 }
 
 /** Plan one deterministic autonomous movement batch. */
@@ -1045,6 +932,7 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
   const intentsByKey = new Map(intents.map((intent) => [motionActorKey(intent.actor), intent]))
   const sticksByKey = normalizedSideSticks(input, actorsByKey)
   const accepted = new Map<string, Accepted>()
+  const bypassKeys = new Set<string>()
   const basePositions = new Map(
     actors.map((actor) => [motionActorKey(actor.actor), clonePos(actor.pos)]),
   )
@@ -1055,151 +943,61 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
   for (const intent of intents) {
     if (!intentBypassesCollision(intent)) continue
     const key = motionActorKey(intent.actor)
-    const value: Accepted = {
-      actor: requiredMapValue(actorsByKey, key, `bypass actor ${key}`),
-      intent,
-      candidate: primaryCandidate(intent),
-      bypass: true,
-    }
+    const value = { intent, candidate: primaryCandidate(intent) }
     accepted.set(key, value)
+    bypassKeys.add(key)
     basePositions.set(key, clonePos(value.candidate.to))
   }
 
-  const partyKey = '0:party'
   const partyActor = actorsByKey.get(partyKey)
   const partyIntent = intentsByKey.get(partyKey)
-  const dynamicExcluded = new Set(
-    intents.filter(intentBypassesCollision).map((intent) => motionActorKey(intent.actor)),
-  )
-  let manualPartyBlock: MotionBlockReason | undefined
-  let solve: DynamicSolveResult
-
-  if (partyActor && partyIntent?.collision === 'dynamic') {
-    const primary = primaryCandidate(partyIntent)
-    const primaryTerrain = candidateTerrainBlocked(input, partyActor, partyIntent, primary)
-    const primaryAssessments = primaryTerrain
-      ? []
-      : actors.flatMap((other) => {
-          const otherKey = motionActorKey(other.actor)
-          if (!other.hasBody || otherKey === partyKey) return []
-          const otherPos = requiredMapValue(basePositions, otherKey, `base position ${otherKey}`)
-          return [
-            {
-              other,
-              assessment: assessMotionSweeps(
-                partyIntent.from,
-                primary.to,
-                partyActor.footprints,
-                otherPos,
-                otherPos,
-                other.footprints,
-              ),
-            },
-          ]
-        })
-    const unsafePrimaryBlockers = primaryAssessments
-      .filter(({ assessment }) => assessment.unsafe)
-      .map(({ other }) => other)
-    const heldPrimaryOverlaps = primaryAssessments.filter(
-      ({ assessment }) => assessment.hadExistingOverlap,
-    )
-    const primaryImprovesAnyOverlap = heldPrimaryOverlaps.some(
-      ({ assessment }) => assessment.improvedExistingOverlap,
-    )
-    // Compound escape is one proposal against the whole external body set: a held old overlap is
-    // legal when another old pair strictly improves. Only all-held/no-improvement is a blocker.
-    const blockers = unsafePrimaryBlockers.length
-      ? unsafePrimaryBlockers
-      : heldPrimaryOverlaps.length && !primaryImprovesAnyOverlap
-        ? heldPrimaryOverlaps.map(({ other }) => other)
-        : []
-    if (blockers.length) {
-      const allOrdinaryYielders = blockers.every((other) => {
-        const otherIntent = intentsByKey.get(motionActorKey(other.actor))
-        return (
-          other.yieldable &&
-          otherIntent?.collision === 'dynamic' &&
-          !otherIntent.floating &&
-          otherIntent.source === 'auto' &&
-          otherIntent.allowSidestep
-        )
-      })
-      if (allOrdinaryYielders) {
-        const forcedModes = new Map<string, CandidateMode>(
-          blockers.map((other) => [motionActorKey(other.actor), 'side-only']),
-        )
-        const withoutParty = new Set([...dynamicExcluded, partyKey])
-        const yielded = solveDynamicAssignment(
-          input,
-          actors,
-          actorsByKey,
-          intentsByKey,
-          sticksByKey,
-          basePositions,
-          forcedModes,
-          withoutParty,
-        )
-        const everyBlockerYielded = blockers.every(
-          (other) => yielded.selected.get(motionActorKey(other.actor))?.kind === 'side',
-        )
-        if (everyBlockerYielded) {
-          solve = yielded
-          manualPartyBlock = {
-            kind: 'actor',
-            actor: cloneActor(requiredArrayValue(blockers, 0, 'party blocker').actor),
-          }
-        } else {
-          const fallbackModes = new Map<string, CandidateMode>([[partyKey, 'side-only']])
-          solve = solveDynamicAssignment(
-            input,
-            actors,
-            actorsByKey,
-            intentsByKey,
-            sticksByKey,
-            basePositions,
-            fallbackModes,
-            dynamicExcluded,
-          )
-        }
-      } else {
-        solve = solveDynamicAssignment(
-          input,
-          actors,
-          actorsByKey,
-          intentsByKey,
-          sticksByKey,
-          basePositions,
-          new Map(),
-          new Set([...dynamicExcluded, partyKey]),
-        )
-        manualPartyBlock = {
-          kind: 'actor',
-          actor: cloneActor(requiredArrayValue(blockers, 0, 'party blocker').actor),
-        }
-      }
-    } else {
-      solve = solveDynamicAssignment(
-        input,
-        actors,
-        actorsByKey,
-        intentsByKey,
-        sticksByKey,
-        basePositions,
-        new Map(),
-        dynamicExcluded,
-      )
-    }
-  } else {
-    solve = solveDynamicAssignment(
+  const withoutParty = new Set([...bypassKeys, partyKey])
+  const assign = (
+    excluded: ReadonlySet<string>,
+    modes: ReadonlyMap<string, CandidateMode> = new Map(),
+    positions: ReadonlyMap<string, GridPos> = basePositions,
+  ) =>
+    solveDynamicAssignment(
       input,
       actors,
       actorsByKey,
       intentsByKey,
       sticksByKey,
-      basePositions,
-      new Map(),
-      dynamicExcluded,
+      positions,
+      modes,
+      excluded,
     )
+  let manualPartyBlock: MotionBlockReason | undefined
+  let solve: DynamicSolveResult
+  const blockers =
+    partyActor &&
+    partyIntent?.collision === 'dynamic' &&
+    !candidateTerrainBlocked(input, partyActor, partyIntent, primaryCandidate(partyIntent))
+      ? partyBlockers(partyActor, partyIntent.desired, actors, basePositions)
+      : []
+  const first = blockers[0]
+  if (!first) {
+    solve = assign(bypassKeys)
+  } else if (
+    blockers.every((actor) =>
+      canYieldToPlayer(actor, intentsByKey.get(motionActorKey(actor.actor))),
+    )
+  ) {
+    const forceSides = new Map<string, CandidateMode>(
+      blockers.map((actor) => [motionActorKey(actor.actor), 'side-only']),
+    )
+    const yielded = assign(withoutParty, forceSides)
+    if (
+      blockers.every((actor) => yielded.selected.get(motionActorKey(actor.actor))?.kind === 'side')
+    ) {
+      solve = yielded
+      manualPartyBlock = conflictReason(first, false)
+    } else {
+      solve = assign(bypassKeys, new Map([[partyKey, 'side-only']]))
+    }
+  } else {
+    solve = assign(withoutParty)
+    manualPartyBlock = conflictReason(first, false)
   }
 
   let passiveCandidate: Candidate | undefined
@@ -1225,54 +1023,24 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
         partyActor.footprints,
       )
     })
-    const stepForFacing: Record<Facing, { dcol: number; drow: number }> = {
-      up: { dcol: 0, drow: -1 },
-      right: { dcol: 1, drow: 0 },
-      down: { dcol: 0, drow: 1 },
-      left: { dcol: -1, drow: 0 },
-    }
-    const rightOf: Record<Facing, Facing> = {
-      up: 'right',
-      right: 'down',
-      down: 'left',
-      left: 'up',
-    }
-    const leftOf: Record<Facing, Facing> = {
-      up: 'left',
-      right: 'up',
-      down: 'right',
-      left: 'down',
-    }
-    const oppositeOf: Record<Facing, Facing> = {
-      up: 'down',
-      right: 'left',
-      down: 'up',
-      left: 'right',
-    }
     for (const requesterKey of requesters) {
       const requester = requiredMapValue(intentsByKey, requesterKey, `requester ${requesterKey}`)
       const forward = actualDirection(requester.from, requester.desired, requester.desiredFacing)
-      const directions = [rightOf[forward], forward, leftOf[forward], oppositeOf[forward]]
-      for (const direction of directions) {
-        const delta = stepForFacing[direction]
+      for (const direction of yieldDirections[forward]) {
+        const delta = WALK_STEP[direction]
         const to: GridPos = {
           col: partyActor.pos.col + delta.dcol,
           row: partyActor.pos.row + delta.drow,
           height: partyActor.pos.height,
         }
-        if (!passiveMoveIsSafe(input, partyActor, to, actors, basePositions)) continue
+        if (
+          motionTerrainSweepBlocked(partyActor.pos, to, partyActor.footprints, input.terrainBlocked)
+        )
+          continue
+        if (partyBlockers(partyActor, to, actors, basePositions).length) continue
         const passiveBase = new Map(basePositions)
         passiveBase.set(partyKey, clonePos(to))
-        const rerun = solveDynamicAssignment(
-          input,
-          actors,
-          actorsByKey,
-          intentsByKey,
-          sticksByKey,
-          passiveBase,
-          new Map([[requesterKey, 'primary-only']]),
-          new Set([...dynamicExcluded, partyKey]),
-        )
+        const rerun = assign(withoutParty, new Map([[requesterKey, 'primary-only']]), passiveBase)
         if (rerun.selected.get(requesterKey)?.kind !== 'primary') continue
         solve = rerun
         passiveCandidate = {
@@ -1289,20 +1057,9 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
   }
 
   for (const [key, candidate] of solve.selected) {
-    accepted.set(key, {
-      actor: requiredMapValue(actorsByKey, key, `accepted actor ${key}`),
-      intent: intentsByKey.get(key),
-      candidate,
-      bypass: false,
-    })
+    accepted.set(key, { intent: intentsByKey.get(key), candidate })
   }
-  if (passiveCandidate && partyActor) {
-    accepted.set(partyKey, {
-      actor: partyActor,
-      candidate: passiveCandidate,
-      bypass: false,
-    })
-  }
+  if (passiveCandidate) accepted.set(partyKey, { candidate: passiveCandidate })
 
   const blocked = new Map(solve.blocked)
   if (manualPartyBlock) blocked.set(partyKey, manualPartyBlock)
@@ -1378,13 +1135,9 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
   nextSideSticks.sort((a, b) => stableCompare(motionActorKey(a.actor), motionActorKey(b.actor)))
 
   const logicalSubphases: MotionActor[][] = []
-  const bypassKeys = [...accepted]
-    .filter(([, value]) => value.bypass)
-    .map(([key]) => key)
-    .sort(stableCompare)
-  if (bypassKeys.length)
+  if (bypassKeys.size)
     logicalSubphases.push(
-      bypassKeys.map((key) =>
+      [...bypassKeys].map((key) =>
         cloneActor(requiredMapValue(actorsByKey, key, `bypass actor ${key}`).actor),
       ),
     )

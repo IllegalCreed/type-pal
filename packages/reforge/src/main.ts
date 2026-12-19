@@ -141,13 +141,11 @@ import { commitMotionBatch } from './motion-batch.js'
 import {
   autoActivationSafePointOpen,
   commitDurableMotionEndpoint,
-  finishDurableMotionContinuation,
   partyBodyOverlaps,
   runtimeMotionCollision,
   settleDeferredOneShotMotion,
   terminateLifecycleMotion,
   waitForAutoTargetContinuation,
-  wakeDurableMotionEndpoint,
 } from './motion-runtime-wiring.js'
 import {
   type OpeningMenuObservation,
@@ -2007,7 +2005,7 @@ export async function bootGame(
       try {
         await waitForAutoMotionContinuation(id, continuationSceneToken, signal)
       } finally {
-        finishDurableMotionContinuation(motionRuntime, id, ack.commandEpoch)
+        motionRuntime.forgetCommittedAutoContinuation(id, ack.commandEpoch)
       }
     }
     return ack
@@ -3642,7 +3640,7 @@ export async function bootGame(
       try {
         await waitForAutoMotionContinuation(id, continuationSceneToken, ownerSignal)
       } finally {
-        finishDurableMotionContinuation(motionRuntime, id, commandEpoch)
+        motionRuntime.forgetCommittedAutoContinuation(id, commandEpoch)
       }
     },
     stepEntity: (id, dir) => {
@@ -4329,7 +4327,7 @@ export async function bootGame(
         try {
           await waitForAutoMotionContinuation(command.target.entity, continuationSceneToken, signal)
         } finally {
-          finishDurableMotionContinuation(motionRuntime, command.target.entity, commandEpoch)
+          motionRuntime.forgetCommittedAutoContinuation(command.target.entity, commandEpoch)
         }
       }
       return
@@ -5456,13 +5454,12 @@ export async function bootGame(
         // The frame drains the touch runner to its first real wait before waking these owners.
         motionContinuations.push(() => {
           for (const { entity, slot } of validNoOpEndpointSettlements) {
-            wakeDurableMotionEndpoint(motionRuntime, entity.id, slot)
+            slot.resolve()
             clearMotionStick({ kind: 'entity', id: entity.id })
           }
           for (const { meta, reachedEndpoint } of entityOutcomes) {
             if (reachedEndpoint) {
-              if (meta.slot?.kind === 'move')
-                wakeDurableMotionEndpoint(motionRuntime, meta.entity.id, meta.slot)
+              if (meta.slot?.kind === 'move') meta.slot.resolve()
               clearMotionStick({ kind: 'entity', id: meta.entity.id })
             } else if (meta.slot && meta.slot.kind !== 'move') {
               meta.slot.resolve()

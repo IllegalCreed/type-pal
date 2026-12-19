@@ -68,7 +68,9 @@ test('base intro and loop snapshots resume exact phase without repeating histori
 
   const restoredCue = vi.fn()
   const restored = new EntityActionPlayer(restoredCue)
-  restored.restore(original.capture(), resolve)
+  const commit = restored.prepareRestore(original.capture(), resolve)
+  expect(restored.capture()).toEqual([])
+  commit()
   expect(restoredCue).not.toHaveBeenCalled()
   originalCue.mockClear()
   original.advance(70)
@@ -78,7 +80,7 @@ test('base intro and loop snapshots resume exact phase without repeating histori
   expect(restored.capture()[0]?.base).not.toHaveProperty('pendingLoopStartAtMs')
   expect(restoredCue.mock.calls).toEqual(originalCue.mock.calls)
 
-  restored.restore(restored.capture(), resolve)
+  restored.prepareRestore(restored.capture(), resolve)()
   originalCue.mockClear()
   restoredCue.mockClear()
   original.advance(180)
@@ -112,7 +114,9 @@ test('a script override and the base hidden beneath it both resume without reviv
 
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
+  snapshot[0]!.override!.binding.action = 'forge'
+  expect(restored.capture()[0]?.override?.binding).toEqual(once)
   original.clearScene()
   await oldWaiter
   expect(cue).not.toHaveBeenCalled()
@@ -123,7 +127,6 @@ test('a script override and the base hidden beneath it both resume without reviv
   expect(restored.capture()[0]?.base?.elapsedInStepMs).toBe(55)
   expect(cue).not.toHaveBeenCalled()
   snapshot[0]!.base!.elapsedInStepMs = 0
-  snapshot[0]!.override!.binding.action = 'forge'
   expect(restored.capture()[0]?.base?.elapsedInStepMs).toBe(55)
 })
 
@@ -134,7 +137,7 @@ test('an automatic once action waits for the new runner then resumes its exact r
   original.advance(60)
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(original.capture(), resolve)
+  restored.prepareRestore(original.capture(), resolve)()
   const newOwner = new AbortController()
   restored.attachRestoredOwner('npc', newOwner.signal)
   restored.advance(500)
@@ -163,7 +166,7 @@ test('rebinding a restored automatic owner detaches the replaced signal and abor
   const oldWaiter = original.play('npc', resolved(once), undefined, 'automatic')
   original.advance(20)
   const restored = new EntityActionPlayer()
-  restored.restore(original.capture(), resolve)
+  restored.prepareRestore(original.capture(), resolve)()
   const obsolete = new AbortController()
   const owner = new AbortController()
   restored.attachRestoredOwner('npc', obsolete.signal)
@@ -188,7 +191,7 @@ test('a restored looping override advances before runner reentry but belongs to 
   original.advance(40)
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(original.capture(), resolve)
+  restored.prepareRestore(original.capture(), resolve)()
   restored.advance(70)
   expect(restored.frame('npc')).toBe(2)
   const owner = new AbortController()
@@ -209,7 +212,7 @@ test.each([
   const oldWaiter = original.play('npc', resolved(once), undefined, 'automatic')
   original.advance(85)
   const restored = new EntityActionPlayer()
-  restored.restore(original.capture(), resolve)
+  restored.prepareRestore(original.capture(), resolve)()
   const binding = difference === 'binding' ? base : once
   const source = difference === 'source' ? 'script' : 'automatic'
   const replacement = restored.play('npc', resolved(binding), undefined, source)
@@ -220,7 +223,7 @@ test.each([
   await Promise.all([oldWaiter, replacement])
 })
 
-test('preparation resolves and validates every track before commit, freezes inputs, and commits only once', () => {
+test('preparation validates all tracks and snapshots their position before a single commit', () => {
   const current = new EntityActionPlayer()
   current.replaceScene([{ entity: 'old', ...resolved(base) }])
   const source = new EntityActionPlayer()
@@ -246,20 +249,22 @@ test('preparation resolves and validates every track before commit, freezes inpu
 })
 
 test.each([
-  { stepIndex: -1 },
-  { elapsedInStepMs: 100 },
-  { elapsedInStepMs: Number.NaN },
-  { finished: true },
-  { pendingLoopStartAtMs: 12 },
-  { awaited: undefined },
-])('restore rejects an impossible action progress before disturbing active tracks: %j', (patch) => {
+  ['negative index', { stepIndex: -1 }, 'stepIndex 越界'],
+  ['step boundary', { elapsedInStepMs: 100 }, '活动步骤耗时越界'],
+  ['invalid time', { elapsedInStepMs: Number.NaN }, 'elapsedInStepMs 必须为非负有限数'],
+  ['premature finish', { finished: true }, '结束位置不匹配'],
+  ['wrong phase', { pendingLoopStartAtMs: 12 }, '待应用循环相位不匹配'],
+  ['missing await flag', { awaited: undefined }, 'awaited 必须为 boolean'],
+] as const)('restore preserves active tracks when rejecting %s', (_name, patch, reason) => {
   const player = new EntityActionPlayer()
   player.replaceScene([{ entity: 'npc', ...resolved(base) }])
   player.advance(40)
   const before = player.capture()
   const malformed: EntityActionSnapshot[] = structuredClone(before)
   Object.assign(malformed[0]!.base!, patch)
-  expect(() => player.restore(malformed, resolve)).toThrow('sprite action restore:')
+  expect(() => player.prepareRestore(malformed, resolve)).toThrow(
+    `sprite action restore: npc.base: ${reason}`,
+  )
   expect(player.capture()).toEqual(before)
 })
 
@@ -274,7 +279,7 @@ test('a finished base action remains on its final frame and emits no cue on rest
   })
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(original.capture(), resolve)
+  restored.prepareRestore(original.capture(), resolve)()
   restored.advance(1000)
   expect(restored.frame('npc')).toBe(8)
   expect(restored.capture()).toEqual(original.capture())
@@ -313,7 +318,7 @@ test('a synchronously completed automatic action survives save before its awaite
 
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
   restored.advance(10)
   expect(restored.frame('npc')).toBe(0)
   expect(restored.capture()[0]?.base?.elapsedInStepMs).toBe(50)
@@ -377,7 +382,7 @@ test('different automatic owners keep independent fulfilled receipts while a new
 
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
   const nextA = new AbortController()
   const nextB = new AbortController()
   expect(restored.attachRestoredOwner('npc', nextA.signal, 'unrelated')).toBe(false)
@@ -432,7 +437,7 @@ test('restored automatic in-flight tracks attach and resume only through their s
   original.advance(85)
   const snapshot = original.capture()
   const restored = new EntityActionPlayer()
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
   const owner = new AbortController()
   expect(restored.attachRestoredOwner('npc', owner.signal, 'other')).toBe(false)
   expect(restored.attachRestoredOwner('npc', owner.signal, 'owner-a')).toBe(true)
@@ -455,7 +460,7 @@ test('a non-awaited automatic once action resumes in the background without reen
   const snapshot = original.capture()
   const cue = vi.fn()
   const restored = new EntityActionPlayer(cue)
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
   const owner = new AbortController()
   expect(restored.attachRestoredOwner('npc', owner.signal, 'owner')).toBe(true)
   restored.advance(115)
@@ -464,7 +469,7 @@ test('a non-awaited automatic once action resumes in the background without reen
   expect(snapshot[0]?.override?.awaited).toBe(false)
   expect(cue).not.toHaveBeenCalled()
 
-  restored.restore(snapshot, resolve)
+  restored.prepareRestore(snapshot, resolve)()
   const stopped = new AbortController()
   restored.attachRestoredOwner('npc', stopped.signal, 'owner')
   stopped.abort()
@@ -566,8 +571,8 @@ test('读档只恢复页动作进度，额外的同名字段不能让基础轨�
   const actions = original.capture()
   const track = actions[0]?.base
   if (!track) throw new Error('missing base timeline')
-  // Simulate a stray host-only property arriving through structured storage.
   Object.assign(track, { awaitingRestoredPlay: true })
+  Object.assign(track.binding, { signal: 'stale' })
   const payload = buildCurrentSavePayload(
     makeTestWorld(),
     { sceneId: 'room', pos: { col: 1, row: 1, height: 0 }, facing: 'down' },
@@ -576,11 +581,17 @@ test('读档只恢复页动作进度，额外的同名字段不能让基础轨�
   )
   const loaded = normalizeCurrentSave(
     payload,
-    { kind: 'current', projectId: 'demo', contentVersion: CONTENT_VERSION, saveVersion: SAVE_VERSION },
+    {
+      kind: 'current',
+      projectId: 'demo',
+      contentVersion: CONTENT_VERSION,
+      saveVersion: SAVE_VERSION,
+    },
     new Map([['room', new Set(['npc'])]]),
   )
   const restored = new EntityActionPlayer()
   restored.prepareRestore(loaded.sceneRuntime.room!.actions, resolve)()
+  expect(restored.capture()[0]?.base?.binding).toEqual(base)
   restored.advance(60)
   expect(restored.frame('npc')).toBe(2)
 })

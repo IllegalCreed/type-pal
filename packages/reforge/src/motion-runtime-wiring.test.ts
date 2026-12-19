@@ -7,14 +7,12 @@ import {
   commitDurableMotionEndpoint,
   type DeferredOneShotSlot,
   type DurableEndpointSlot,
-  finishDurableMotionContinuation,
   partyBodyContactDistance,
   partyBodyOverlaps,
   runtimeMotionCollision,
   settleDeferredOneShotMotion,
   terminateLifecycleMotion,
   waitForAutoTargetContinuation,
-  wakeDurableMotionEndpoint,
 } from './motion-runtime-wiring.js'
 import { WorldMotionRuntime } from './world-motion-runtime.js'
 
@@ -103,7 +101,7 @@ describe('production motion runtime wiring', () => {
       runPostContact: () => {
         throw new Error('touch takeover must suppress post-contact')
       },
-      queueContinuations: () => wakeDurableMotionEndpoint(runtime, 'target', slot),
+      queueContinuations: () => slot.resolve(),
     })
 
     expect(dialogueStarted).toBe(true)
@@ -133,7 +131,7 @@ describe('production motion runtime wiring', () => {
         return true
       },
       runPostContact: () => undefined,
-      queueContinuations: () => wakeDurableMotionEndpoint(runtime, 'target', slot),
+      queueContinuations: () => slot.resolve(),
     })
 
     expect(canonical).toBe(7)
@@ -161,7 +159,7 @@ describe('production motion runtime wiring', () => {
         return true
       },
       runPostContact: () => undefined,
-      queueContinuations: () => wakeDurableMotionEndpoint(runtime, 'target', slot),
+      queueContinuations: () => slot.resolve(),
     })
     expect({ canonical, live }).toEqual({ canonical: 11, live: 11 })
   })
@@ -183,7 +181,7 @@ describe('production motion runtime wiring', () => {
         hooks,
       }),
     ).toEqual(['owner-a'])
-    wakeDurableMotionEndpoint(runtime, 'target', slot)
+    slot.resolve()
 
     expect(aborted).toEqual(['owner-a@7'])
     expect(runtime.takeHiddenTargetRestartOwners('target', true)).toEqual(['owner-a'])
@@ -197,13 +195,13 @@ describe('production motion runtime wiring', () => {
     commitDurableMotionEndpoint(runtime, 'target', slot)
     // Production MotionCompletionRecord detaches the live slot at durable settlement.
     runtime.autoSlots.delete('target')
-    wakeDurableMotionEndpoint(runtime, 'target', slot)
+    slot.resolve()
     runtime.setAuthority('target', { kind: 'script' })
 
     expect(runtime.autoLineagesForTarget('target')).toMatchObject([
       { activationOwnerId: 'owner-a', activationEpoch: 7, commandEpoch: 12 },
     ])
-    finishDurableMotionContinuation(runtime, 'target', slot.commandEpoch)
+    runtime.forgetCommittedAutoContinuation('target', slot.commandEpoch)
     expect(runtime.autoLineagesForTarget('target')).toEqual([])
   })
 
@@ -240,7 +238,7 @@ describe('production motion runtime wiring', () => {
     expect(aborted).toEqual(['owner-a@7'])
     expect(runtime.takeHiddenTargetRestartOwners('target', false)).toEqual([])
     expect(runtime.takeHiddenTargetRestartOwners('target', true)).toEqual(['owner-a'])
-    finishDurableMotionContinuation(runtime, 'target', step.commandEpoch)
+    runtime.forgetCommittedAutoContinuation('target', step.commandEpoch)
     expect(runtime.autoLineagesForTarget('target')).toEqual([])
   })
 
@@ -352,7 +350,7 @@ describe('production motion runtime wiring', () => {
       beforeReleaseAllAuthority: () => undefined,
       slotMessage: (source, actorId) => `${source}:${actorId}`,
     })
-    wakeDurableMotionEndpoint(runtime, 'target', slot)
+    slot.resolve()
     await expect(settled).resolves.toBe(slot.commandEpoch)
     const obsolete = new Error('obsolete scene continuation')
     await expect(

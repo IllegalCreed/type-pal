@@ -36,7 +36,7 @@ test.each(changed)('$key uses complete source frame intervals through two cycles
   const sprite = sprites.get(row.spriteId)
   if (!sprite) throw new Error(`missing sprite ${row.spriteId}`)
   const player = new EntityActionPlayer()
-  player.setBase('entity', resolveSpriteActionBinding(sprite, value))
+  player.replaceScene([{ entity: 'entity', ...resolveSpriteActionBinding(sprite, value) }])
   const expected = (time: number) => {
     let frame: number | undefined
     for (const point of row.expectedFrameChanges) if (point.at <= time) frame = point.frame
@@ -55,7 +55,12 @@ test('the blacksmith cue remains on its strike frame at the verified 1700ms cycl
   let time = 0
   const cues: { at: number; asset: string }[] = []
   const player = new EntityActionPlayer((_entity, cue) => cues.push({ at: time, asset: cue.asset }))
-  player.setBase('blacksmith', resolveSpriteActionBinding(sprite, binding(action.bindings[0]!.key)))
+  player.replaceScene([
+    {
+      entity: 'blacksmith',
+      ...resolveSpriteActionBinding(sprite, binding(action.bindings[0]!.key)),
+    },
+  ])
   for (time = 100; time <= 4500; time += 100) player.advance(100)
   expect(cues).toEqual([
     { at: 1000, asset: 'sound.pal.135' },
