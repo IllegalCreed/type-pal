@@ -2585,9 +2585,12 @@ export async function bootGame(
       )
       assertRunnerActive(signal, '读取最近存档所属 runner 已取消')
       const latest = [...metas].sort((a, b) => b.savedAt - a.savedAt)[0]
-      if (latest && (await doLoad(latest.slotId, signal))) return
-      assertRunnerActive(signal, '读取最近存档所属 runner 已取消')
-      location.reload() // 无档:重开
+      // 只有列表本身为空才重开。已选槽的加载结果与反馈都归 doLoad。
+      if (!latest) {
+        location.reload()
+        return
+      }
+      await doLoad(latest.slotId, signal)
     },
     gameOver: async (signal) => {
       const owner = signal ?? new AbortController().signal
@@ -6837,7 +6840,6 @@ export async function bootGame(
         return false
       }
       console.warn(`[save] ${where} 场景预检失败:`, error)
-      // R2：晚到的预检失败不覆盖新请求的结果/提示——toast 归最新请求所有。
       if (!loadIntent.isCurrent(token)) return false
       showToast(error instanceof Error ? error.message : '存档场景无法读取')
       return false
@@ -6889,7 +6891,6 @@ export async function bootGame(
       // 存储读取失败（IndexedDB 异常等）与“无存档”不同：保留 AbortError 协议，其余给稳定反馈。
       if (isAbortError(err) || signal?.aborted) throw err
       console.warn(`[save] 槽 ${slotId} 读取失败:`, err)
-      // R2：晚到的旧读取失败不覆盖新请求的结果/提示——toast 归最新请求所有。
       if (!loadIntent.isCurrent(token)) return 'rejected'
       showToast(`存档槽 ${slotId} 读取失败`)
       return 'rejected'
@@ -6910,7 +6911,6 @@ export async function bootGame(
       // 只有调用者取消才结束脚本。存档自身的校验错误仍归当前读档请求。
       assertRunnerActive(signal, `存档槽 ${slotId} 的 runner 已取消`)
       console.warn(`[save] 槽 ${slotId} 归一化拒绝:`, err)
-      // R2：晚到的归一化失败不覆盖新请求；R4：结构错误用短文案保证画布完整可见。
       if (!loadIntent.isCurrent(token)) return 'rejected'
       showToast(
         err instanceof CurrentSaveStructureError
