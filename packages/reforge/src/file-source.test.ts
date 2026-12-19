@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { httpSource } from './file-source.js'
-import { PROJECT_SAVE_STATE_PATH } from './project-save-state.js'
+import { PROJECT_SAVE_STATE_PATH, readProjectSaveState } from './project-save-state.js'
 
 const projectUrl = 'projects/pal'
 const manifestPath = 'manifest.json'
@@ -100,9 +100,26 @@ describe('HTTP status and project save-state', () => {
       },
     )
     expect(reply.mock.calls).toEqual([
-      [`${projectUrl}/.type-pal/save-state.json`, { cache: 'no-store' }],
-      [`${projectUrl}/.type-pal/save-state.json`, { cache: 'no-store', signal: controller.signal }],
+      [`${projectUrl}/.type-pal/save-state.json?optional`, { cache: 'no-store' }],
+      [
+        `${projectUrl}/.type-pal/save-state.json?optional`,
+        { cache: 'no-store', signal: controller.signal },
+      ],
     ])
+  })
+
+  test('an unmarked empty response cannot bypass author-save admission', async () => {
+    const absent = { 'X-Type-Pal-Save-State': 'absent' }
+    const reply = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204, headers: absent }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response('', { status: 200, headers: absent }))
+    vi.stubGlobal('fetch', reply)
+    const source = httpSource(projectUrl)
+    await expect(readProjectSaveState(source)).resolves.toBeNull()
+    await expect(readProjectSaveState(source)).rejects.toThrow('项目保存状态无法读取')
+    await expect(readProjectSaveState(source)).rejects.toThrow('项目保存状态无法读取')
   })
 
   test.each([403, 500])('reports HTTP %i as a read error rather than absence', async (status) => {

@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Connect, Plugin } from 'vite'
 import { pipeFileResponse } from '../../scripts/pipe-file-response.ts'
+import { endMetadataReadError } from '../../scripts/project-metadata-response.ts'
 
 /**
  * 工程化资源映射(跨平台,无 symlink)。
@@ -56,10 +57,7 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       }
     } catch (error) {
       if (saveState) {
-        res.statusCode =
-          error instanceof Error && 'code' in error && error.code === 'ENOENT' ? 404 : 500
-        res.setHeader('Cache-Control', 'no-store')
-        res.end()
+        endMetadataReadError(res, rel, url, error)
         return
       }
       next()

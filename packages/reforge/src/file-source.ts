@@ -25,12 +25,16 @@ function joinUrl(base: string, rel: string): string {
 export function httpSource(baseUrl: string): FileSource {
   const get = async (rel: string, signal?: AbortSignal): Promise<Response> => {
     const url = joinUrl(baseUrl, rel)
-    const res =
-      rel === PROJECT_SAVE_STATE_PATH
-        ? await fetch(url, { cache: 'no-store', ...(signal ? { signal } : {}) })
-        : signal
-          ? await fetch(url, { signal })
-          : await fetch(url)
+    const saveState = rel === PROJECT_SAVE_STATE_PATH
+    const res = saveState
+      ? await fetch(`${url}?optional`, { cache: 'no-store', ...(signal ? { signal } : {}) })
+      : signal
+        ? await fetch(url, { signal })
+        : await fetch(url)
+    // A generic 204 (or empty 200) must still fail parsing. Only local servers
+    // that observed ENOENT can explicitly report this optional file absent.
+    if (saveState && res.status === 204 && res.headers.get('X-Type-Pal-Save-State') === 'absent')
+      throw new DOMException(`httpSource ${url} -> absent`, 'NotFoundError')
     if (res.status === 404) throw new DOMException(`httpSource ${url} -> 404`, 'NotFoundError')
     if (!res.ok) throw new Error(`httpSource ${url} -> ${res.status}`)
     return res
