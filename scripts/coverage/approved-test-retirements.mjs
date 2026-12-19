@@ -7,6 +7,53 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Quality review QUALITY-REFORGE-EXECUTION-1. Per the user’s runner retirement
+    // and responsibility-based test migration, pin only these exact before/after identities.
+    // Geometry and input validation have dedicated suites. Round-robin turns and exact obstruction checks stay in the planner.
+    {
+      file: 'packages/reforge/src/entity-motion.test.ts',
+      previous: 45,
+      current: 37,
+      previousIdentityDigest: '7db71044396e9f01d932c57a9e19a0c06c8cd76c72a19594ac3fea4771362650',
+      currentIdentityDigest: '1dd4adcdc151b510a5668b70ebe7c654a737247eae0ce4b65e1f69c61ab10b39',
+      fileSha256: 'db26299754f5d5e62e53015055297207918c419f6c748f0a2b7772f61dd82470',
+    },
+    // Actual submitted fade and landing frames moved to the screen transition and touch suites.
+    {
+      file: 'packages/reforge/src/main.presentation-clock.test.ts',
+      previous: 18,
+      current: 11,
+      previousIdentityDigest: 'ef94204905aceef1d3107ee72ff75c64e1fbd8f14fac452ec53490442a9b1ea3',
+      currentIdentityDigest: '37dec85b17346b98471eff8f73f85335fd0f0ee8d69de0dbe82aa7242b7f2f21',
+      fileSha256: '3045b13277ee6394f9054bce55b7cac3c41d8c1ba2f77b1ca73b4730fa9948e7',
+    },
+    // Separate live progress from saved command preflight, including the world-step chase boundary.
+    {
+      file: 'packages/reforge/src/runtime-auto-checkpoint.test.ts',
+      previous: 37,
+      current: 15,
+      previousIdentityDigest: 'd983cbe94616618631a629dbf4a30cefab1de88b3f4d8f72df459a522403a3f6',
+      currentIdentityDigest: 'b3ae96f9aabd4cb2e055919f318b5266d27dde1af86bee486be8b40b65ee37ee',
+      fileSha256: '2fc7b2d89deac0f9cc80231824f19cfaf36691d6dbe387c8b4ff3ebaed2bfa80',
+    },
+    // The retired base scheduler barrier is exercised through the current runtime, including an entity child call.
+    {
+      file: 'packages/reforge/src/runtime-save-lineage.test.ts',
+      previous: 22,
+      current: 20,
+      previousIdentityDigest: '2548112834e7d909169dc5153f8cfab24bbd323a12191865d73c2988a290e629',
+      currentIdentityDigest: '7162c982f8455307895bf9f688095e17479864c6c22e4976e4ccd085e65e0a99',
+      fileSha256: '46e5adf6cbb61911008cad36b7298ff080958d668b27f737ed9b7ec0a00dbd8c',
+    },
+    // The sprite projection suite owns frame priority and ordering. The compositor checks pixels and error cleanup.
+    {
+      file: 'packages/reforge/src/world-scene-presentation.test.ts',
+      previous: 6,
+      current: 3,
+      previousIdentityDigest: '14e0e6f81e430946d92db7b3801b33ffdf2a5abe6ae5d689a97479e20a32ce4d',
+      currentIdentityDigest: '9184d8f53a3859f200cfa45045b407b527c5d115d03f59c583cb285fa4e57248',
+      fileSha256: 'c5b4c05d42c5809889b36d0e5ec9fda92a4c55f4ee3761e23b9cd73d8f0cc3ac',
+    },
     // 2026-12-19, QUALITY-E2E-SUZHOU-1. User retired the world-copy adapter
     // and its single test. The live projection still checks reset-address isolation.
     {

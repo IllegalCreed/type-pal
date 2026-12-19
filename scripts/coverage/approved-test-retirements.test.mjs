@@ -185,11 +185,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Chapter one also retires five labels on removed inn auto behaviors.
   // Runtime governance adds three snapshots and rebinds the runner and author script snapshots.
   // The retired lifecycle adapter had a single whole-world copy contract.
-  assert.equal(historical.length, 173)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 173)
+  // Reforge entity, script and presentation contracts moved across 5 retained test files.
+  assert.equal(historical.length, 178)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 178)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    892,
+    934,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {
