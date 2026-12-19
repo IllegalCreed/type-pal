@@ -9,6 +9,7 @@ import {
   loadProjectMapById,
   loadStampTemplates,
 } from '@type-pal/reforge/author-io'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 import { EditSession } from '../src/core/edit-session.js'
 import { collectEditorAssetReferences } from '../src/core/editor-asset-references.js'
 import type { EditorDerivedRequest } from '../src/core/editor-derived-contract.js'
@@ -48,7 +49,6 @@ import {
   type ScriptEditorState,
 } from '../src/core/script-editor.js'
 import { collectWorldVariableReferencesV1FromVisits } from '../src/core/world-variable-references.js'
-import { authorProjectSource } from '../../../scripts/author-project-source.js'
 
 const percentile = (values: readonly number[], p: number): number => {
   const sorted = [...values].sort((left, right) => left - right)

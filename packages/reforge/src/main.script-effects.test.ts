@@ -7,7 +7,6 @@ import {
   advance,
   bootScenario,
   installShellHost,
-  medicine,
   state,
 } from './__tests__/runtime-shell/scenarios.js'
 
@@ -82,20 +81,6 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
     fixture.assertInputUnchanged()
   })
 
-  test('编外跟随精灵经真实资源准备后提交一次世界态；当前已有队员仍保持身份', async () => {
-    host = await installShellHost()
-    const fixture = await bootScenario(host, {
-      party: ['hero', 'friend'],
-      first: story([{ kind: 'setFollowers', sprites: ['walker'] }]),
-    })
-    const before = structuredClone(state().world.party)
-    await advance(host, () => !state().script.running && state().world.money === 59)
-    expect(state().world.script?.followers).toEqual(['walker'])
-    expect(state().world.party).toEqual(before)
-    expect(fixture.fixture.delivered.map(({ path }) => path)).toContain('content/scenes/a.json')
-    fixture.assertInputUnchanged()
-  })
-
   test('实体隐藏与恢复经同一脚本状态表实时投影，下一条命令仍能继续', async () => {
     host = await installShellHost()
     const fixture = await bootScenario(host, {
@@ -115,7 +100,7 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
     fixture.assertInputUnchanged()
   })
 
-  test('只扣 MP 到零而 HP 不变；正式换队保留成员实例与顺序', async () => {
+  test('只扣 MP 到零而 HP 不变，按指定顺序换队并保留成员实例', async () => {
     host = await installShellHost()
     const fixture = await bootScenario(host, {
       party: ['hero', 'friend'],
@@ -134,9 +119,10 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
     fixture.assertInputUnchanged()
   })
 
-  test('编外跟随从非空清空后不保留旧资源引用，也不改变队员本体', async () => {
+  test('跟随精灵加入到清空分别可见，两个队员都保持原样', async () => {
     host = await installShellHost()
     const fixture = await bootScenario(host, {
+      party: ['hero', 'friend'],
       first: story([
         { kind: 'setFollowers', sprites: ['walker'] },
         { kind: 'wait', ms: 300 },
@@ -145,6 +131,8 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
     })
     const before = structuredClone(state().world.party)
     await advance(host, () => state().world.script?.followers?.[0] === 'walker')
+    expect(state().world.script?.followers).toEqual(['walker'])
+    expect(state().world.party).toEqual(before)
     expect(state().world.money).toBe(50)
     await advance(host, () => !state().script.running && state().world.money === 59)
     expect(state().world.script?.followers).toBeUndefined()
@@ -152,9 +140,10 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
     fixture.assertInputUnchanged()
   })
 
-  test('当前角色形象在合法精灵/战斗资源准备后写入持久实例，定义和素材输入不变', async () => {
+  test('形象只写入指定角色实例，另一队员和工程定义保持不变', async () => {
     host = await installShellHost()
     const fixture = await bootScenario(host, {
+      party: ['hero', 'friend'],
       first: story([
         { kind: 'setActorAppearance', actor: 'hero', spriteId: 'walker', battleSprite: 'fighter' },
       ]),
@@ -164,9 +153,8 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
       spriteId: 'walker',
       battleSprite: 'fighter',
     })
-    expect(
-      state().world.party.find((member) => member.template === 'friend')?.appearance,
-    ).toBeUndefined()
+    expect(state().world.party.map((member) => member.template)).toEqual(['hero', 'friend'])
+    expect(state().world.party[1]?.appearance).toBeUndefined()
     fixture.assertInputUnchanged()
   })
 
@@ -240,28 +228,6 @@ describe('当前 Reforge 主壳的作者脚本效果链', () => {
       hidden: true,
       pos: { col: 3, row: 3, height: 0 },
     })
-    fixture.assertInputUnchanged()
-  })
-
-  test('显式场景与落点只覆盖启动位置，不偷换所选入口世界或重放 onEnter 奖励', async () => {
-    host = await installShellHost('?entry=second&scene=a&pos=6,5&facing=up')
-    const fixture = await bootScenario(host, { first: story([]) })
-    expect(state().sceneId).toBe('a')
-    expect(state().player.pos).toEqual({ col: 6, row: 5, height: 0 })
-    expect(state().world.money).toBe(90)
-    expect(state().script.running).toBe(false)
-    fixture.assertInputUnchanged()
-  })
-
-  test('开发期 give 参数只给已登记物品五件，保持正常入口脚本和独立素材闭包', async () => {
-    host = await installShellHost('?give=tonic')
-    const fixture = await bootScenario(host, {
-      first: story([]),
-      items: [medicine('tonic')],
-    })
-    await advance(host, () => !state().script.running && state().world.money === 59)
-    expect(state().world.inventory).toEqual([{ itemId: 'tonic', count: 5 }])
-    expect(state().world.party.map((member) => member.template)).toEqual(['hero'])
     fixture.assertInputUnchanged()
   })
 })

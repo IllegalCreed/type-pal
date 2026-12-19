@@ -44,10 +44,8 @@ import { applyWorldActorCondition, clearWorldActorCondition } from './actor-cond
 import { compositeAmbienceTint } from './ambience-compositor.js'
 import {
   type LoadedSprite,
-  loadBattleBgFull,
   loadBattleSpriteDefinition,
   loadEffectSprite,
-  loadSpriteAsset,
   loadStandardPalette,
   SpriteAssetCache,
 } from './assets.js'
@@ -60,10 +58,8 @@ import { curePoisons } from './battle/battle-core.js'
 import { BattleEntryPresentation } from './battle/battle-entry-presentation.js'
 import { BattleHost } from './battle/battle-host.js'
 import { BattleLaunchPreparation } from './battle/battle-launch-preparation.js'
-import { getEnemyBasePos, getPlayerBasePos } from './battle/battle-positions.js'
 import type { BattleResult } from './battle/battle-result.js'
 import { finishBattleWorldState, settleBattleVictory } from './battle/battle-world-result.js'
-import { type BattleSpriteDraw, renderBattleScene } from './battle/present-battle.js'
 import { isBlockedAt, sameGrid } from './collision.js'
 import { CutsceneController, type CutsceneExecutor } from './cutscene-controller.js'
 import { DeferredTouchTrigger, watchTouchReplacement } from './deferred-trigger.js'
@@ -228,11 +224,11 @@ import {
 import { parseShopTrialParameters, runShopTrial } from './shop-trial.js'
 import { settleWalkAnimation } from './sprite-anim.js'
 import {
-  requireDefaultEntry,
   resolveInitialSceneId,
   resolveStartupEntry,
   shouldShowOpeningMenu,
 } from './startup-entry.js'
+import { renderBattlePreview, renderSpriteGallery } from './static-previews.js'
 import { loadGlyphs } from './text/glyph.js'
 import { renderSpans } from './text/text-render.js'
 import type { UseExecutionRequest } from './use-menu-state.js'
@@ -386,16 +382,14 @@ export async function bootGame(
   /** RLE 索引帧组缓存；AssetId 共享解码，record 签名变化自动失效。 */
   const spriteCache = new SpriteAssetCache(96)
 
-  // 调试：?gallery 渲染精灵速查图（按 SpriteDef/AssetId 确认人物与物件），不进场景。
+  // 静态预览绘制完成即返回，不创建世界态或安排主循环。
   if (params.has('gallery')) {
-    await renderSpriteGallery(project, await getStandardPalette())
+    await renderSpriteGallery(ctx, project, await getStandardPalette())
     return
   }
 
-  // M4b-1:?battle-preview=<field>&enemies=1,2,3 战斗**静态摆位**预览(不进主循环)。
-  // ! 原参数名 ?battle 已让位给「真战斗直开」(编辑器 ⚔ 试打,main 内处理)。
   if (params.has('battle-preview')) {
-    await renderBattlePreview(project, params)
+    await renderBattlePreview(ctx, project, params)
     return
   }
 
@@ -7995,123 +7989,6 @@ export async function bootGame(
     // Finish the native autosave when this arrival trigger has released the foreground.
     return true
   }
-}
-
-/**
- * M4b-1 战斗场景预览:?battle-preview=<field>&enemies=1,2,3 → 加载背景 + 敌队 + 队员战斗精灵,
- * 摆位渲染一帧。验证 loader + battle-positions + renderBattleScene(不进主循环/回合)。
- */
-async function renderBattlePreview(
-  project: RuntimeProjectView,
-  params: URLSearchParams,
-): Promise<void> {
-  const WORLD_SCALE = 4
-  canvas.width = 320 * WORLD_SCALE
-  canvas.height = 200 * WORLD_SCALE
-  const palette = await loadStandardPalette(project.assetBase)
-  // 真实战斗 field(场景 setBattleField 用 24/12/10/7…;field 2 是主菜单背景,勿用)。
-  const field =
-    params.get('battle-preview') && Number(params.get('battle-preview')) > 0
-      ? Number(params.get('battle-preview'))
-      : 24
-  const fieldDef = project.battleFields.find((candidate) => Number(candidate.id) === field)
-  const bg = fieldDef?.background
-    ? await loadBattleBgFull(project.assetBase, fieldDef.background, palette).then(
-        (loaded) => loaded.canvas,
-      )
-    : undefined
-  const enemyIds = (params.get('enemies') ?? Object.keys(project.enemiesById).slice(0, 3).join(','))
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean)
-  const enemies: BattleSpriteDraw[] = []
-  for (const [i, enemyId] of enemyIds.entries()) {
-    const enemy = readOwnEntry(project.enemiesById, enemyId)
-    const definitionId = enemy?.battleSprite ?? enemyId
-    const definition = readOwnEntry(project.battleSpritesById, definitionId)
-    if (!definition) throw new Error(`battle preview 敌人/战斗精灵定义 "${enemyId}" 不存在`)
-    const loaded = await loadBattleSpriteDefinition(
-      project.battleSpriteCache,
-      project.assetResolver,
-      definition,
-      'enemy',
-    )
-    if (loaded.definition.profile.kind !== 'enemy') throw new Error('enemy preview profile 漂移')
-    const pos = getEnemyBasePos(enemyIds.length, i, enemy?.yPosOffset ?? 0) ?? { x: 160, y: 80 }
-    enemies.push({
-      sprite: loaded.sprite,
-      x: pos.x,
-      y: pos.y,
-      frame: loaded.definition.profile.idle.start,
-    })
-  }
-
-  const party = requireDefaultEntry(project.manifest).startWorld.party.slice(0, 3)
-  const players: BattleSpriteDraw[] = []
-  for (const [i, aid] of party.entries()) {
-    const definitionId = readOwnEntry(project.actorsById, aid)?.battler?.battleSprite
-    if (!definitionId) throw new Error(`battle preview 队员 "${aid}" 没有 battleSprite`)
-    const definition = readOwnEntry(project.battleSpritesById, definitionId)
-    if (!definition) throw new Error(`battle preview 战斗精灵定义 "${definitionId}" 不存在`)
-    const loaded = await loadBattleSpriteDefinition(
-      project.battleSpriteCache,
-      project.assetResolver,
-      definition,
-      'player-fighter',
-    )
-    if (loaded.definition.profile.kind !== 'player-fighter')
-      throw new Error('player preview profile 漂移')
-    const pos = getPlayerBasePos(party.length, i) ?? { x: 240, y: 170 }
-    players.push({
-      sprite: loaded.sprite,
-      x: pos.x,
-      y: pos.y,
-      frame: loaded.definition.profile.frames.idle,
-    })
-  }
-
-  renderBattleScene(ctx, { bg, enemies, players, palette }, WORLD_SCALE)
-  console.log(
-    `[reforge] battle preview: field ${field}, ${enemies.length} 敌 / ${players.length} 队员`,
-  )
-}
-
-/** 调试速查：按 catalog 的 sprite AssetId 浏览全部一等资源，不猜编号或物理路径。 */
-async function renderSpriteGallery(project: RuntimeProjectView, palette: Palette): Promise<void> {
-  const COLS = 8
-  const CELL = 80
-  const assets = Object.entries(project.assetCatalog.assets)
-    .filter(([, record]) => record.kind === 'sprite')
-    .sort(([left], [right]) => left.localeCompare(right))
-  canvas.width = COLS * CELL
-  canvas.height = Math.max(CELL, Math.ceil(assets.length / COLS) * CELL)
-  const renderer = new Canvas2DRenderer(ctx, palette, new Map())
-  renderer.clear()
-  for (const [index, [asset, record]] of assets.entries()) {
-    let sp: LoadedSprite | undefined
-    try {
-      sp = await loadSpriteAsset(project.assetResolver, asset)
-    } catch {
-      sp = undefined
-    }
-    const col = index % COLS
-    const rowI = Math.floor(index / COLS)
-    ctx.fillStyle = '#7a9'
-    ctx.font = '10px monospace'
-    ctx.fillText(asset, col * CELL + 4, rowI * CELL + 12, CELL - 8)
-    ctx.fillText(record.label ?? '', col * CELL + 4, rowI * CELL + 23, CELL - 8)
-    const f = sp?.frames[0]
-    if (sp && f)
-      renderer.drawSprite(
-        f,
-        col * CELL + CELL / 2,
-        rowI * CELL + CELL - 14,
-        sp.anchorX,
-        sp.anchorY,
-        { x: 0, y: 0 },
-      )
-  }
-  console.log(`[reforge] sprite gallery ${assets.length} catalog assets rendered`)
 }
 
 // 页面入口壳(loadProject + bootGame + 错误画屏)在 boot.ts —— 本模块只导出可复用启动函数。
