@@ -49,78 +49,67 @@ export function createContinuousPreflightGate(send) {
   }
 }
 
-/** The parent owns peer failure/termination. Offline work has no story deadline;
- * disconnect rejects this wait rather than leaving an orphan waiting for input.
- */
-export function waitContinuousPreflightRelease(channel = process, recording) {
-  if (!channel.send) return Promise.resolve()
-  return new Promise((resolve, reject) => {
-    const cleanup = () => {
-      channel.removeListener('message', onMessage)
-      channel.removeListener('disconnect', onDisconnect)
-    }
-    const onDisconnect = () => {
-      cleanup()
-      reject(new Error('continuous preflight parent disconnected'))
-    }
-    const onMessage = (message) => {
-      if (!Object.hasOwn(message ?? {}, 'release')) return
-      cleanup()
-      if (message.release !== release)
-        reject(new Error(`unexpected preflight release ${message.release}`))
-      else resolve()
-    }
-    channel.on('message', onMessage)
-    channel.once('disconnect', onDisconnect)
-    const fail = (error) => {
-      cleanup()
-      reject(error)
-    }
-    try {
-      channel.send({ preflightReady: true, ...(recording && { recording }) }, (error) => {
-        if (error) fail(error)
-      })
-    } catch (error) {
-      // IPC serialization can fail before the completion callback is registered.
-      fail(error)
-    }
-  })
-}
-
-function waitRelease(channel, fragment, hold) {
-  return new Promise((resolveRelease, reject) => {
-    const timer = setTimeout(
-      () => finish(new Error(`barrier release timeout ${fragment}`)),
-      hold ? 12 * 60 * 60 * 1000 : 180000,
-    )
-    const interrupted = () => finish(new Error(`continuous runner interrupted at ${fragment}`))
-    const onMessage = (message) =>
-      finish(
-        message?.release === fragment
-          ? null
-          : new Error(`unexpected barrier release ${message?.release}`),
-      )
-    const finish = (error) => {
-      clearTimeout(timer)
-      channel.removeListener('message', onMessage)
-      channel.removeListener('disconnect', interrupted)
-      channel.removeListener('SIGTERM', interrupted)
-      channel.removeListener('SIGINT', interrupted)
-      if (error) reject(error)
-      else resolveRelease()
-    }
-    channel.once('message', onMessage)
-    channel.once('disconnect', interrupted)
-    channel.once('SIGTERM', interrupted)
-    channel.once('SIGINT', interrupted)
-  })
-}
-
-export async function waitContinuousFragmentRelease(channel, { fragment, receipt, hold, terminal }) {
+// Subscribe before announcing readiness. The IPC send can throw during serialization
+// or fail asynchronously after the parent has already disconnected.
+async function sendAndWaitForRelease(channel, message, expected, timeoutMs) {
   if (!channel.send) return
-  const pending = waitRelease(channel, hold && terminal ? 'finish' : fragment, hold)
-  channel.send({ checkpoint: fragment, receipt })
-  await pending
+  const preflight = expected === release
+  const { promise, resolve, reject } = Promise.withResolvers()
+  const interrupt = () =>
+    reject(
+      new Error(
+        preflight
+          ? 'continuous preflight interrupted'
+          : `continuous runner interrupted at ${expected}`,
+      ),
+    )
+  const disconnect = () => reject(new Error(`continuous ${expected} parent disconnected`))
+  const receive = (reply) => {
+    if (preflight && !Object.hasOwn(reply ?? {}, 'release')) return
+    if (reply?.release === expected) resolve()
+    else
+      reject(
+        new Error(`unexpected ${preflight ? 'preflight' : 'barrier'} release ${reply?.release}`),
+      )
+  }
+  const timer =
+    timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => reject(new Error(`barrier release timeout ${expected}`)), timeoutMs)
+  channel.on('message', receive)
+  channel.once('disconnect', disconnect)
+  channel.once('SIGTERM', interrupt)
+  channel.once('SIGINT', interrupt)
+  try {
+    channel.send(message, (error) => {
+      if (error) reject(error)
+    })
+    await promise
+  } finally {
+    clearTimeout(timer)
+    channel.off('message', receive)
+    channel.off('disconnect', disconnect)
+    channel.off('SIGTERM', interrupt)
+    channel.off('SIGINT', interrupt)
+  }
+}
+
+// Offline verification shares the journey deadline but has no fragment timer.
+export function waitContinuousPreflightRelease(channel = process, recording) {
+  return sendAndWaitForRelease(
+    channel,
+    { preflightReady: true, ...(recording && { recording }) },
+    release,
+  )
+}
+
+export function waitContinuousFragmentRelease(channel, { fragment, receipt, hold, terminal }) {
+  return sendAndWaitForRelease(
+    channel,
+    { checkpoint: fragment, receipt },
+    hold && terminal ? 'finish' : fragment,
+    hold ? 12 * 60 * 60 * 1000 : 180000,
+  )
 }
 
 /** Both engines wait here after writing their raw evidence and before accepting the next input. */

@@ -170,6 +170,7 @@ await runBrowserJourney({
     ...hillsideVisualPaths,
   ],
   journey: async ({ newPage, baseURL, out, until, health, report: browser }) => {
+    health()
     await waitContinuousPreflightRelease(process, {
       directory: out,
       revision: browser.revision,
@@ -187,6 +188,8 @@ await runBrowserJourney({
       fragments: [],
       actions: [],
     }
+    const publish = () =>
+      writeFile(resolve(out, 'continuous-report.json'), `${JSON.stringify(report, null, 2)}\n`)
     try {
       await withRecordedInputSession({
         keyboard: page.keyboard,
@@ -248,12 +251,14 @@ await runBrowserJourney({
       await recording?.abort().catch((cleanup) => {
         report.recordingCleanupError = String(cleanup)
       })
+      try {
+        await publish()
+      } catch (diagnostic) {
+        // Preserve the original error for the outer browser report.
+        console.error('could not retain failed continuous report', diagnostic)
+      }
       throw error
-    } finally {
-      await writeFile(
-        resolve(out, 'continuous-report.json'),
-        `${JSON.stringify(report, null, 2)}\n`,
-      )
     }
+    await publish()
   },
 })

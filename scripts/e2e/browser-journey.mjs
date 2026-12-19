@@ -339,9 +339,18 @@ export async function runBrowserJourney({
       process.exitCode = 1
       await cleanup('failed capture cleanup', () => capture.cleanup(true))
     }
-    await writeFile(resolve(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-    if (report.status === 'passed') console.log(`[${name}] PASS\n${out}`)
+    const path = resolve(out, 'report.json')
+    await writeFile(path, `${JSON.stringify(report, null, 2)}\n`)
     for (const issue of report.cleanupErrors ?? []) console.error(issue)
-    process.send?.({ report: resolve(out, 'report.json') })
+    await notifyJourneyParent(path)
+    if (report.status === 'passed') console.log(`[${name}] PASS\n${out}`)
   }
+}
+
+async function notifyJourneyParent(path) {
+  if (!process.send || !process.connected) return
+  // A disconnect racing the final notification must not raise an unhandled error event.
+  await new Promise((done, reject) => {
+    process.send({ report: path }, (error) => (error ? reject(error) : done()))
+  })
 }
