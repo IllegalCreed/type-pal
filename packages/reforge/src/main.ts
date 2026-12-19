@@ -267,8 +267,11 @@ const ORIGINAL_ROLE_TEMPLATES = [
 
 // 移动手感（port sdlpal）。帧下标计算已数据化 → sprite-anim.ts(读 SpriteDef.layout,C0)。
 const STEP_MS = 100 // 探索步进 ~10fps = 仙剑「卡顿感」（不是 60fps 平滑滑行）
-function get2dContext(c: HTMLCanvasElement): CanvasRenderingContext2D {
-  const context = c.getContext('2d')
+function get2dContext(
+  c: HTMLCanvasElement,
+  options?: CanvasRenderingContext2DSettings,
+): CanvasRenderingContext2D {
+  const context = c.getContext('2d', options)
   if (!context) throw new Error('reforge: 2d context 不可用')
   return context
 }
@@ -312,7 +315,9 @@ export async function bootGame(
   } satisfies EquipDescribeCtx
   canvas = document.getElementById('screen') as HTMLCanvasElement
   if (!canvas) throw new Error('bootGame: 页面缺 <canvas id="screen">')
-  ctx = get2dContext(canvas)
+  // Fades and battle transitions repeatedly read the screen. Canvas settings
+  // take effect on first acquisition, before the initial world draw.
+  ctx = get2dContext(canvas, { willReadFrequently: true })
   assertEngineChromeComplete()
   // 调试:?collision 把障碍格(0x2000)染色盖在画面上,肉眼比对禁入格 vs 视觉墙。
   // D13-1:debugLayers 供 ?debug overlay 动态开关(collision / triggers 触发区叠加层)。
