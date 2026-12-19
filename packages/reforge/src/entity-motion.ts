@@ -122,7 +122,8 @@ export class MotionFairnessClock {
 
   tickForGroup(members: readonly Readonly<{ actor: MotionActor; epoch: number }>[]): number {
     const memberKeys = members.map(({ actor }) => motionActorKey(actor)).sort(stableCompare)
-    const key = memberKeys.join('|')
+    // Entity IDs can contain any separator. Keep the sorted member boundaries in the key.
+    const key = JSON.stringify(memberKeys)
     this.activeThisBatch.add(key)
     const record = this.records.get(key) ?? { nextEligibleTick: 0, members: memberKeys }
     this.records.set(key, record)
@@ -821,7 +822,7 @@ function validateAssignment(
   const solidActors = actors.filter((actor) => actor.hasBody)
   for (const phase of phases) {
     const phaseSet = new Set(phase)
-    const hadExisting = new Set<string>()
+    const overlapPartners = new Map<string, MotionSnapshotActor>()
     const improvedExisting = new Set<string>()
     const reasons = new Map<string, MotionBlockReason>()
     const unsafeActors = new Set<string>()
@@ -857,8 +858,8 @@ function validateAssignment(
           }
         }
         if (assessment.hadExistingOverlap) {
-          if (aMoves) hadExisting.add(aKey)
-          if (bMoves) hadExisting.add(bKey)
+          if (aMoves && !overlapPartners.has(aKey)) overlapPartners.set(aKey, bActor)
+          if (bMoves && !overlapPartners.has(bKey)) overlapPartners.set(bKey, aActor)
           if (assessment.improvedExistingOverlap) {
             if (aMoves) improvedExisting.add(aKey)
             if (bMoves) improvedExisting.add(bKey)
@@ -866,12 +867,10 @@ function validateAssignment(
         }
       }
     }
-    for (const key of hadExisting) {
+    for (const [key, other] of overlapPartners) {
       if (improvedExisting.has(key)) continue
       unsafeActors.add(key)
       if (!reasons.has(key)) {
-        const other = solidActors.find((actor) => motionActorKey(actor.actor) !== key)
-        if (!other) throw new Error(`entity-motion: overlap actor ${key} has no counterpart`)
         reasons.set(key, conflictReason(other, selected.has(motionActorKey(other.actor))))
       }
     }

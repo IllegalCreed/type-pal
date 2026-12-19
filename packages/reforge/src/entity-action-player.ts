@@ -4,6 +4,7 @@ import type {
   SpriteActionDef,
   SpriteDef,
 } from '@type-pal/content'
+import { readOwnEntry } from './scene-entity-values.js'
 
 export interface ResolvedEntityAction {
   binding: SpriteActionBinding
@@ -144,7 +145,7 @@ export function resolveSpriteActionBinding(
 ): ResolvedEntityAction {
   if (sprite.id !== binding.sprite)
     throw new Error(`${where}: 实体精灵为 "${sprite.id}"，动作声明却引用 "${binding.sprite}"`)
-  const action = sprite.poses?.[binding.action]
+  const action = readOwnEntry(sprite.poses, binding.action)
   if (!action) throw new Error(`${where}: 动作 "${binding.sprite}/${binding.action}" 不存在`)
   assertAction(action)
   if (actualFrameCount !== undefined) {
@@ -270,9 +271,11 @@ function sameBinding(left: SpriteActionBinding, right: SpriteActionBinding): boo
   )
 }
 
-function captureTrack(track: ActionTrack): EntityActionTrackSnapshot {
+/** Persist and restore only timeline data. Waiters and abort hooks belong to the current host. */
+function captureTrack(track: EntityActionTrackSnapshot): EntityActionTrackSnapshot {
+  const { sprite, action, loop, startAtMs } = track.binding
   return {
-    binding: { ...track.binding },
+    binding: { sprite, action, loop, ...(startAtMs !== undefined ? { startAtMs } : {}) },
     source: track.source,
     awaited: track.awaited,
     ...(track.owner !== undefined ? { owner: track.owner } : {}),
@@ -291,7 +294,7 @@ function prepareRestoredTrack(
   input: EntityActionTrackSnapshot,
   resolve: EntityActionRestoreResolver,
 ): ActionTrack {
-  const snapshot = { ...input, binding: { ...input.binding } }
+  const snapshot = captureTrack(input)
   const resolved = resolve(entity, { ...snapshot.binding }, slot)
   const fail = (message: string): never => {
     throw new Error(`sprite action restore: ${entity}.${slot}: ${message}`)

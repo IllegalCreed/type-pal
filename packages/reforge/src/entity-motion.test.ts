@@ -1,4 +1,4 @@
-import type { GridPos } from '@type-pal/content'
+import { type GridPos, validateAuthorScenes } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   COLLISION_EPSILON,
@@ -13,6 +13,8 @@ import {
   planEntityMotion,
   type SideStick,
 } from './entity-motion.js'
+
+import { WorldMotionRuntime } from './world-motion-runtime.js'
 
 const foot = [{ dcol: 0, drow: 0 }] as const
 const open = () => false
@@ -810,5 +812,58 @@ describe('entity motion input contracts', () => {
       terrainBlocked: open,
     })
     expect(outcomeKinds(plan)).toEqual({ '1:z': 'moved', '1:ä': 'blocked' })
+  })
+})
+
+test('独立争用组的轮次不因成员 ID 含分隔符而串用', () => {
+  const first: [string, string] = ['a', 'b|1:c']
+  const second: [string, string] = ['a|1:b', 'c']
+  const actors = [
+    body(first[0], pos(0)),
+    body(first[1], pos(2)),
+    body(second[0], pos(10)),
+    body(second[1], pos(12)),
+  ]
+  validateAuthorScenes([
+    {
+      id: 'hall',
+      mapId: 'hall-map',
+      entry: { pos: pos(5), facing: 'down' },
+      entities: actors.map(({ actor, pos }) => {
+        if (actor.kind !== 'entity') throw new Error('expected entity')
+        return { id: actor.id, sprite: 'guard', pos, collide: true }
+      }),
+    },
+  ])
+  const runtime = new WorldMotionRuntime(100)
+  const liveActors = new Set(actors.map(({ actor }) => motionActorKey(actor)))
+  function round(ids: readonly [string, string], dest: number) {
+    return outcomeKinds(
+      runtime.plan({
+        actors,
+        liveActors,
+        terrainBlocked: open,
+        intents: [
+          intent(ids[0], pos(dest - 1), pos(dest)),
+          intent(ids[1], pos(dest + 1), pos(dest)),
+        ],
+      }).plan,
+    )
+  }
+  expect(round(first, 1)).toEqual({ '1:a': 'moved', '1:b|1:c': 'blocked' })
+  expect(round(second, 11)).toEqual({ '1:a|1:b': 'moved', '1:c': 'blocked' })
+  expect(round(first, 1)).toEqual({ '1:a': 'blocked', '1:b|1:c': 'moved' })
+})
+
+test('重叠未缓解时，阻挡记录指向实际接触者而非远处的队伍', () => {
+  const plan = planEntityMotion({
+    tick: 0,
+    terrainBlocked: open,
+    actors: [party(pos(20)), body('walker', pos(0)), body('wall', pos(0.5))],
+    intents: [intent('walker', pos(0), pos(0, 0.25))],
+  })
+  expect(plan.outcomes[0]).toMatchObject({
+    kind: 'blocked',
+    reason: { kind: 'actor', actor: entity('wall') },
   })
 })

@@ -85,6 +85,15 @@ describe('resolveSpriteActionBinding', () => {
     poses: { forge },
   }
 
+  it('只解析本精灵实际定义的动作，包括与内置属性同名的动作', () => {
+    const binding = { sprite: sprite.id, action: 'constructor', loop: true }
+    expect(() => resolveSpriteActionBinding(sprite, binding, 3)).toThrow(
+      '动作 "sprite-96/constructor" 不存在',
+    )
+    const defined = { ...sprite, poses: { constructor: forge } }
+    expect(resolveSpriteActionBinding(defined, binding, 3).action).toBe(forge)
+  })
+
   it('对精灵不匹配、动作缺失和真实帧越界 fail-loud', () => {
     expect(() =>
       resolveSpriteActionBinding(sprite, {

@@ -1,10 +1,15 @@
-import type { SpriteActionBinding, SpriteDef } from '@type-pal/content'
+import { CONTENT_VERSION, type SpriteActionBinding, type SpriteDef } from '@type-pal/content'
 import { expect, test, vi } from 'vitest'
 import {
   EntityActionPlayer,
   type EntityActionSnapshot,
   resolveSpriteActionBinding,
 } from './entity-action-player.js'
+
+import { normalizeCurrentSave } from './save/current-codec.js'
+import { buildCurrentSavePayload } from './save/ops.js'
+import { SAVE_VERSION } from './save/types.js'
+import { makeTestWorld } from './test-fixtures.js'
 
 const sprite: SpriteDef = {
   id: 'walker',
@@ -552,4 +557,30 @@ test('syncing changed, added and removed bases touches only those bases and emit
   expect(player.capture(all)).toEqual(stable)
   expect(cue).not.toHaveBeenCalled()
   player.clearScene()
+})
+
+test('读档只恢复页动作进度，额外的同名字段不能让基础轨等待脚本重入', () => {
+  const original = new EntityActionPlayer()
+  original.replaceScene([{ entity: 'npc', ...resolved(base) }])
+  original.advance(40)
+  const actions = original.capture()
+  const track = actions[0]?.base
+  if (!track) throw new Error('missing base timeline')
+  // Simulate a stray host-only property arriving through structured storage.
+  Object.assign(track, { awaitingRestoredPlay: true })
+  const payload = buildCurrentSavePayload(
+    makeTestWorld(),
+    { sceneId: 'room', pos: { col: 1, row: 1, height: 0 }, facing: 'down' },
+    'demo',
+    { room: { entities: {}, automatic: {}, chaseClaims: [], actions } },
+  )
+  const loaded = normalizeCurrentSave(
+    payload,
+    { kind: 'current', projectId: 'demo', contentVersion: CONTENT_VERSION, saveVersion: SAVE_VERSION },
+    new Map([['room', new Set(['npc'])]]),
+  )
+  const restored = new EntityActionPlayer()
+  restored.prepareRestore(loaded.sceneRuntime.room!.actions, resolve)()
+  restored.advance(60)
+  expect(restored.frame('npc')).toBe(2)
 })
