@@ -29,7 +29,9 @@ function bindSession(actions, inputs, holds) {
         edge.wallAtMs <= action.execution.completedAtMs + 1,
       `native ${edge.key} ${edge.type} outside dispatch for ${action.routeId}`,
     )
-    holds.get(action.routeId).push(edge)
+    // A stationary turn or collision probe still needs both native edges,
+    // but cannot supply a walking step.
+    if (action.routeId !== undefined) holds.get(action.routeId).push(edge)
   }
   assert.equal(i, inputs.length, 'unbound physical input')
   for (const [j, edge] of inputs.entries()) {
@@ -44,8 +46,8 @@ export function verifyHeldLeg(engine, leg, spec, edges, restore) {
   const plan = fixedRoutePlan(engine, spec)
   assert.deepEqual(leg.inputPlan, plan, `input plan for ${spec.id}`)
   assert.deepEqual(
-    [leg.phase, leg.scene, leg.context, leg.moveSources],
-    [spec.id, spec.scene, context(spec, restore), [plan.steps[0].source]],
+    [leg.phase, replay.id, leg.scene, leg.context, leg.moveSources],
+    [spec.id, spec.id, spec.scene, context(spec, restore), [plan.steps[0].source]],
     `route metadata for ${spec.id}`,
   )
   assert.deepEqual(
@@ -104,10 +106,18 @@ export function assertFixedSchedule({ actions, route }, specs, restore) {
 
 // Recorded story and restored-page intervals have independent browser clocks.
 // The caller verifies scene handoff and any route-specific cadence rules.
-export function bindFixedInputs({ report, routeSpecs, restore, inputs, restoredInputs }) {
+export function bindFixedInputs({
+  report,
+  routeSpecs,
+  restore,
+  inputs,
+  restoredInputs,
+  stationary = new Set(),
+}) {
   const { engine, route, actions } = report
   const specs = [...routeSpecs, restore]
-  assertFixedSchedule(report, specs, restore)
+  const walking = actions.filter((a) => !stationary.has(a))
+  assertFixedSchedule({ actions: walking, route }, specs, restore)
   const held = new Map(specs.map((s) => [s.id, []]))
   const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
   const delivered = bindSession(body, inputs, held)

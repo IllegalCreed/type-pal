@@ -174,8 +174,11 @@ export const sideStories = {
     start: { scene: 's004', position: [140, 31], facing: 'down' },
     fresh: local('fresh-move-away-from-the-carpenter', 's004', [102, 79], [['R', 1]], [103, 79]),
     walks: Object.values(paths.fence),
-    async play({ walk, interact, blockFence, waitForActor }) {
-      await walk(paths.fence.lane)
+    async play({ engine, walk, interact, blockFence, waitForActor }) {
+      // After the news, Xianglan walks alongside column 140 and stops at
+      // [140,44]. Reforge needs a full cell of clearance before our long hold.
+      const departure = engine === 'reforge' ? { meet: [83, ([col]) => col >= 141] } : undefined
+      await walk(paths.fence.lane, departure)
       await walk(paths.fence.openStep)
       await blockFence('westward-step-is-blocked-before-speaking')
       // Observe the preceding pose so the interaction uses a fresh frame 4.
