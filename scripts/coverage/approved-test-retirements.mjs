@@ -7,6 +7,16 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // 2026-12-19, QUALITY-E2E-SUZHOU-1. User retired the world-copy adapter
+    // and its single test. The live projection still checks reset-address isolation.
+    {
+      file: 'packages/reforge/src/entity-lifecycle-command.test.ts',
+      previous: 6,
+      current: 5,
+      previousIdentityDigest: '5ad1de72b19eb1387a490d499fe54633b54ade7672c48d9f08ad2267b4c28086',
+      currentIdentityDigest: 'f678af60eb167a06c802791b0e43bbd6d23db801e709b2bdc2fe9c53169446c3',
+      fileSha256: 'ba25f19d497d800e81b120830730d61266c5defcace20274f82793dafa6f34b1',
+    },
     // 2026-12-13, standing test-quality contract. Effective assertions move to the
     // battle queue/status, equipment, dialogue cue, script flow and world state suites
     // in QUALITY-DOC-SOURCE-ADMISSION-1, Coverage attribution.

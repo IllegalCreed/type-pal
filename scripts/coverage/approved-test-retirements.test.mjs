@@ -184,11 +184,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Project and script sessions add four snapshots and rebind an author-save snapshot to the current baseline.
   // Chapter one also retires five labels on removed inn auto behaviors.
   // Runtime governance adds three snapshots and rebinds the runner and author script snapshots.
-  assert.equal(historical.length, 172)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 172)
+  // The retired lifecycle adapter had a single whole-world copy contract.
+  assert.equal(historical.length, 173)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 173)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    891,
+    892,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

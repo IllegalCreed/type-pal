@@ -21,7 +21,7 @@ import {
 import type { BattleResult } from './battle/battle-result.js'
 import type { EntityActionTrackSnapshot } from './entity-action-player.js'
 import {
-  commitEntityEntityLifecycleCommand,
+  commitEntityLifecycleCommand,
   type EntityLifecycleCommandCommit,
 } from './entity-lifecycle-command.js'
 import type { LoadedCurrentProjectCore } from './project-loader.js'
@@ -223,7 +223,7 @@ export class ProjectScriptRuntimeHost implements ScriptRuntimeHost {
       await this.retainedHost.execute(retainedBaseCommand(command), context, signal)
       return
     }
-    const committed = commitEntityEntityLifecycleCommand(
+    const committed = commitEntityLifecycleCommand(
       this.world.entityLifecycles,
       command,
       this.options.lifecycleReferences,

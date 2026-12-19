@@ -13,7 +13,6 @@ import {
   worldFixture,
 } from './__tests__/script-world-fixture.js'
 import { expectDefined } from './defined.js'
-import { commitWorldEntityEntityLifecycleCommand } from './entity-lifecycle-command.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 
 const source = sceneFixture('village')
@@ -33,6 +32,9 @@ function lifecycleRuntime() {
       currentSceneId: () => source.id,
       lifecycleReferences: references,
       worldChanged: (command, _context, commit) => {
+        // A projection may keep the reset address after the command has returned.
+        if (command.kind === 'restoreEntity')
+          expect(commit?.resetFrameTarget).not.toBe(command.target)
         observed.push({
           kind: command.kind,
           table: structuredClone(world.entityLifecycles),
@@ -135,20 +137,5 @@ describe('current lifecycle command adapter', () => {
     ).rejects.toThrow(reason)
     expect(world).toEqual(before)
     expect(observed).toEqual([])
-  })
-
-  test('the exported world-copy adapter returns a separately mutable world', () => {
-    const world = worldFixture()
-    world.entityLifecycles = { forest: { entity: { phase: 'awaitingExit' } } }
-    const before = structuredClone(world)
-    const result = commitWorldEntityEntityLifecycleCommand(
-      world,
-      { kind: 'restoreEntity', target: { scene: 'forest', entity: 'entity' } },
-      references,
-    )
-    expect(result.world.entityLifecycles).toEqual({})
-    expect(result.resetFrameTarget).toEqual({ scene: 'forest', entity: 'entity' })
-    expectDefined(result.world.script).flags.preview = true
-    expect(world).toEqual(before)
   })
 })
