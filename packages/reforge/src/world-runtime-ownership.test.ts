@@ -4,43 +4,75 @@ import mainSource from './main.ts?raw'
 import motionSource from './world-motion-runtime.ts?raw'
 import presentationSource from './world-scene-presentation.ts?raw'
 
-const mainAst = ts.createSourceFile('main.ts', mainSource, ts.ScriptTarget.Latest, true)
+const main = ts.createSourceFile('main.ts', mainSource, ts.ScriptTarget.Latest, true)
+const motion = ts.createSourceFile(
+  'world-motion-runtime.ts',
+  motionSource,
+  ts.ScriptTarget.Latest,
+  true,
+)
+const drawing = ts.createSourceFile(
+  'world-scene-presentation.ts',
+  presentationSource,
+  ts.ScriptTarget.Latest,
+  true,
+)
 
-function nodes(predicate: (node: ts.Node) => boolean): ts.Node[] {
-  const found: ts.Node[] = []
-  const visit = (node: ts.Node): void => {
-    if (predicate(node)) found.push(node)
+function nodes<T extends ts.Node>(root: ts.Node, isMatch: (node: ts.Node) => node is T): T[] {
+  const found: T[] = []
+  function visit(node: ts.Node) {
+    if (isMatch(node)) found.push(node)
     ts.forEachChild(node, visit)
   }
-  visit(mainAst)
+  visit(root)
   return found
 }
 
-function body(name: string): string {
-  const matches = nodes(
-    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
-  ) as ts.FunctionDeclaration[]
-  expect(matches, `unique function ${name}`).toHaveLength(1)
-  return matches[0]!.body!.getText(mainAst)
+function constructions(root: ts.Node, name: string) {
+  return nodes(root, ts.isNewExpression).filter((node) => node.expression.getText() === name)
 }
 
-function expectOrder(source: string, needles: readonly string[]): void {
+function body(name: string): ts.Block {
+  const matches = nodes(main, ts.isFunctionDeclaration).filter((fn) => fn.name?.text === name)
+  expect(matches, `unique function ${name}`).toHaveLength(1)
+  const block = matches[0]?.body
+  if (!block) throw new Error(`missing body of ${name}`)
+  return block
+}
+
+// Only structural wiring is checked here. The callbacks' execution order and
+// effects are exercised through commitMotionBatch and the main host tests.
+function expectOrder(block: ts.Block, steps: readonly string[]): void {
+  const seen: string[] = []
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node)) {
+      seen.push(node.expression.getText(), node.getText())
+    } else if (ts.isVariableDeclaration(node)) {
+      const value = node.initializer
+      const rhs =
+        value && ts.isCallExpression(value) ? value.expression.getText() : value?.getText()
+      seen.push(`${node.name.getText()} = ${rhs}`)
+    } else if (ts.isIfStatement(node)) seen.push(`if (${node.expression.getText()})`)
+    else if (ts.isReturnStatement(node) && !node.expression) seen.push('return')
+    else if (ts.isPropertyAssignment(node) && ts.isArrowFunction(node.initializer))
+      seen.push(`${node.name.getText()}:`)
+    ts.forEachChild(node, visit)
+  }
+  visit(block)
   let cursor = -1
-  for (const needle of needles) {
-    const next = source.indexOf(needle, cursor + 1)
-    expect(next, `missing ${needle}`).toBeGreaterThan(cursor)
+  for (const step of steps) {
+    const next = seen.indexOf(step, cursor + 1)
+    expect(next, `missing or out of order: ${step}`).toBeGreaterThan(cursor)
     cursor = next
   }
 }
 
-describe('A3 world runtime ownership', () => {
+describe('world runtime ownership', () => {
   test('main constructs one motion and one drawing owner without retaining the displaced state cells', () => {
-    expect(mainSource.match(/new WorldMotionRuntime\(/g)).toHaveLength(1)
-    expect(mainSource.match(/new WorldScenePresentation\(/g)).toHaveLength(1)
+    expect(constructions(main, 'WorldMotionRuntime')).toHaveLength(1)
+    expect(constructions(main, 'WorldScenePresentation')).toHaveLength(1)
     const declarations = new Set(
-      nodes((node) => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)).map((node) =>
-        (node as ts.VariableDeclaration).name.getText(mainAst),
-      ),
+      nodes(main, ts.isVariableDeclaration).map((node) => node.name.getText()),
     )
     for (const stale of [
       'worldMoveAcc',
@@ -65,26 +97,37 @@ describe('A3 world runtime ownership', () => {
   })
 
   test('the existing coordinator remains the sole slot/authority owner under the aggregate runtime', () => {
-    expect(mainSource).not.toContain('new MotionRuntimeCoordinator')
-    expect(motionSource.match(/new MotionRuntimeCoordinator</g)).toHaveLength(1)
-    expect(motionSource).toContain('readonly coordinator: MotionRuntimeCoordinator')
-    expect(mainSource).toContain('const motionRuntime = motion.coordinator')
-    expect(mainSource).toContain('const scriptMotionSlots = motionRuntime.scriptSlots')
-    expect(mainSource).toContain('const autoMotionSlots = motionRuntime.autoSlots')
-    expect(motionSource).not.toContain('RuntimeContext')
-    expect(presentationSource).not.toContain('RuntimeContext')
+    expect(constructions(main, 'MotionRuntimeCoordinator')).toHaveLength(0)
+    expect(constructions(motion, 'MotionRuntimeCoordinator')).toHaveLength(1)
+    const owner = nodes(motion, ts.isPropertyDeclaration).find(
+      (prop) => prop.name.getText() === 'coordinator',
+    )
+    expect(owner?.modifiers?.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword)).toBe(true)
+    expect(owner?.type?.getText()).toMatch(/^MotionRuntimeCoordinator</)
+    const aliases = nodes(main, ts.isVariableDeclaration)
+      .filter(
+        (node) =>
+          ts.isVariableDeclarationList(node.parent) &&
+          (node.parent.flags & ts.NodeFlags.Const) !== 0,
+      )
+      .map((node) => node.getText())
+    expect(aliases).toContain('motionRuntime = motion.coordinator')
+    expect(aliases).toContain('scriptMotionSlots = motionRuntime.scriptSlots')
+    expect(aliases).toContain('autoMotionSlots = motionRuntime.autoSlots')
+    for (const root of [motion, drawing])
+      expect(nodes(root, ts.isIdentifier).map((node) => node.text)).not.toContain('RuntimeContext')
   })
 
-  test('advanceMoves retains sample, plan, atomic commit and queued continuation order', () => {
+  test('advanceMoves wires sampling and planning before the batch and queues its continuation', () => {
     const source = body('advanceMoves')
     expectOrder(source, [
       'cameraSession.advance(dt)',
       'drainPendingTouchTrigger()',
       'heldDir()',
       'motion.advanceCadence(dt, locomotionFrozen)',
-      'const partyBypassOwnedTick = motion.partyMove !== null',
-      'const partyMove = motion.partyMove',
-      'const { plan, previousSideSticks } = motion.plan',
+      'partyBypassOwnedTick = motion.partyMove !== null',
+      'partyMove = motion.partyMove',
+      '{ plan, previousSideSticks } = motion.plan',
       'motion.recordTrace',
       'commitMotionBatch',
       'commitCanonicalEndpoints:',
@@ -99,8 +142,8 @@ describe('A3 world runtime ownership', () => {
   test('render keeps world sampling before overlays and output effects', () => {
     const source = body('render')
     expectOrder(source, [
-      'const scriptConfirm = scriptConfirmModal.view',
-      'const heldFrame = sceneEntrySession.heldFrame ?? fadingSourceFrame',
+      'scriptConfirm = scriptConfirmModal.view',
+      'heldFrame = sceneEntrySession.heldFrame ?? fadingSourceFrame',
       'if (heldFrame)',
       'ctx.putImageData(heldFrame, 0, 0)',
       'drawFadeCurtain()',
@@ -117,7 +160,7 @@ describe('A3 world runtime ownership', () => {
       'if (dialogBox.visible)',
       'if (menus.active)',
       'applyAmbienceTint()',
-      'const dither = ditherTransition.active',
+      'dither = ditherTransition.active',
       'syncDitherDebugDataset()',
     ])
   })

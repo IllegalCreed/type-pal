@@ -1,28 +1,32 @@
-import type { BaseSceneDef, WorldScriptState } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { deferred } from './__tests__/deferred.js'
 import { confirm, firstAndRepeat, fixture, flag, stage } from './__tests__/save-lineage-fixture.js'
-import { BaseScriptProjectRuntime } from './script-project-core.js'
 
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
-describe('SAVE-BARRIER-LINEAGE-1 current runtime', () => {
+describe('保存等待正在运行的脚本及其子调用', () => {
   test.each([
     'battle',
     'exit',
+    'entity',
   ] as const)('confirm → save → %s → tail completes before the snapshot', async (kind) => {
     vi.useFakeTimers()
     const entered = deferred(),
       answer = deferred<boolean>()
     const f = fixture({
+      teleportOut: (signal) =>
+        kind === 'entity'
+          ? f.runtime.runEntityBehavior(f.scene, 'e', 'trigger', { signal })
+          : f.runtime.runSceneHook(f.scene, 'onTeleport', { signal }),
       confirm: async () => {
         entered.resolve()
         return answer.promise
       },
     })
+    if (kind === 'entity') f.scene.entities[0]!.behaviors!.trigger!.b!.flow = firstAndRepeat()
     const running = f.runtime.runCommands(
       [
         confirm,
@@ -45,6 +49,11 @@ describe('SAVE-BARRIER-LINEAGE-1 current runtime', () => {
       'value.flags',
       kind === 'battle' ? { parentEnd: true } : { first: true, childEnd: true, parentEnd: true },
     )
+    if (kind === 'entity')
+      expect(f.world.script?.behaviors.entities?.s?.e?.trigger?.cursor?.at).toEqual({
+        kind: 'stage',
+        stage: 'last',
+      })
     expect(snapshot).toHaveBeenCalledTimes(1)
     expect(f.runtime.coordinator.gateClosed()).toBe(false)
   })
@@ -320,58 +329,8 @@ describe('SAVE-BARRIER-LINEAGE-1 current runtime', () => {
     ).rejects.toThrow('snapshot failed')
     // Deliberately untyped caller: runtime must reject an async snapshot, not serialize a promise.
     await expect(
-      f.runtime.withSaveBarrier(() => Promise.resolve('async') as unknown as string),
+      f.runtime.withSaveBarrier((): unknown => Promise.resolve('async')),
     ).rejects.toThrow('只允许同步快照')
     await expect(f.runtime.withSaveBarrier(() => 'retry')).resolves.toBe('retry')
-  })
-
-  test.each([
-    'battle',
-    'entity',
-    'hook',
-  ] as const)('the current shared base helper preserves %s family membership', async (entry) => {
-    vi.useFakeTimers()
-    const entered = deferred(),
-      answer = deferred<boolean>(),
-      f = fixture()
-    const scene = f.scene as unknown as BaseSceneDef
-    scene.entities[0]!.behaviors!.trigger!.b!.flow = scene.hooks!.onTeleport!.variants.exit!.flow
-    const base: BaseScriptProjectRuntime = new BaseScriptProjectRuntime(
-      { sharedScripts: {} },
-      f.world.script!,
-      'c'.repeat(64),
-      {
-        ...f.options,
-        scene: () => scene,
-        executeEffect() {},
-        worldChanged() {},
-        confirm: async () => {
-          entered.resolve()
-          return answer.promise
-        },
-        teleportOut: (signal) =>
-          entry === 'entity'
-            ? base.runEntityBehavior(scene, 'e', 'trigger', { signal })
-            : base.runSceneHook(scene, 'onTeleport', { signal }),
-      },
-    )
-    const running = base.runCommands(
-      [
-        confirm,
-        entry === 'battle' ? { kind: 'startBattle', enemyTeamId: 't' } : { kind: 'teleportOut' },
-        flag('parentEnd'),
-      ],
-      { signal: f.signal },
-    )
-    await entered.promise
-    const saving = base
-      .withSaveBarrier(() => structuredClone(f.world.script))
-      .catch((error: unknown) => error)
-    answer.resolve(true)
-    await vi.advanceTimersByTimeAsync(10_000)
-    await running
-    expect(((await saving) as WorldScriptState).flags).toEqual(
-      entry === 'battle' ? { parentEnd: true } : { first: true, childEnd: true, parentEnd: true },
-    )
   })
 })

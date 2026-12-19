@@ -8,7 +8,7 @@ import { advance, installShellHost, state } from './__tests__/runtime-shell/scen
 import { sha256Bytes } from './hash.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
 import { IndexedDbSaveStore } from './save/store.js'
-import type { ScriptHost } from './script-runner.js'
+import type { ScriptHost } from './script-host.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {

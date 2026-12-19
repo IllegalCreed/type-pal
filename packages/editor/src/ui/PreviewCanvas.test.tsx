@@ -98,7 +98,7 @@ describe('PreviewCanvas confirm controls', () => {
       speed: 1,
       pause: vi.fn(),
       resume: vi.fn(),
-      play: vi.fn(),
+      playEmpty: vi.fn(),
       step: vi.fn(),
       stop: vi.fn(),
       confirmDialog: vi.fn(),
@@ -113,8 +113,6 @@ describe('PreviewCanvas confirm controls', () => {
     const preview = (
       <PreviewCanvas
         scene={previewScene}
-        stages={[]}
-        sourceKey="scene:preview-confirm:onEnter:default"
         playIdentity={{
           projectId: 'demo',
           workspaceId: '11111111-1111-4111-8111-111111111111',
@@ -251,7 +249,7 @@ describe('PreviewCanvas confirm controls', () => {
       answerConfirm,
       pause: vi.fn(),
       resume: vi.fn(),
-      play: vi.fn(),
+      playEmpty: vi.fn(),
       step: vi.fn(),
       stop: vi.fn(),
       confirmDialog: vi.fn(),
@@ -261,8 +259,6 @@ describe('PreviewCanvas confirm controls', () => {
       root.render(
         <PreviewCanvas
           scene={scene}
-          stages={[]}
-          sourceKey="scene:preview-confirm:onEnter:default"
           playIdentity={{
             projectId: 'demo',
             workspaceId: '11111111-1111-4111-8111-111111111111',

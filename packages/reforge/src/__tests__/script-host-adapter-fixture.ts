@@ -1,6 +1,6 @@
 import type { RuntimeCommand } from '@type-pal/content'
 import { executeScriptHostEffect, type ScriptHostAdapterOptions } from '../script-host-adapter.js'
-import type { ScriptHost } from '../script-runner.js'
+import type { ScriptHost } from '../script-host.js'
 import type { ScriptRuntimeContext } from '../script-runner-core.js'
 import { compileAdapterLeaves } from './script-host-adapter-input.js'
 

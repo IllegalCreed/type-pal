@@ -118,7 +118,7 @@ test('a saved initial entity frame survives reload, seeds playback and returns o
   expect(restored).toEqual(snapshot)
   const projected = applySceneInitialState(scene, restored)
   expect(projected.entities).toEqual(scene.entities)
-  const playback = new Playback(projected, undefined, undefined, undefined, undefined, restored)
+  const playback = new Playback(projected, { initialState: restored })
   expect(playback.presentation.view.entity.get('a')?.frame).toBe(1)
 
   playback.playCanonical(

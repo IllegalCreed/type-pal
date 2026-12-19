@@ -1,7 +1,7 @@
 import type { EntityAddress, EntityPoseTarget, SceneSpawn } from '@type-pal/content'
 import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
 import type { ScriptEffectCommitControl } from './script-project-core.js'
-import type { ScriptHost } from './script-runner.js'
+import type { ScriptHost } from './script-host.js'
 import type { ScriptRuntimeContext } from './script-runner-core.js'
 import { scriptWorkWait } from './script-work-queue.js'
 

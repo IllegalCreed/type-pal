@@ -242,6 +242,17 @@ import {
   walkFrameIndex,
 } from './sprite-anim.js'
 
+export * from './item-use-executor.js'
+export * from './project-save-state.js'
+export * from './runtime-script-compiler.js'
+export * from './runtime-script-project.js'
+export * from './runtime-script-runner.js'
+export * from './script-compiler-core.js'
+export type { ScriptHost } from './script-host.js'
+export * from './script-host-adapter.js'
+export * from './script-project-core.js'
+export * from './script-runner-core.js'
+export * from './script-world.js'
 export {
   actualFrameIndex,
   deriveStepCycle,
@@ -251,23 +262,6 @@ export {
   settleWalkAnimation,
   walkFrameIndex,
 }
-
-import type { ResolvedScript, ScriptHost, ScriptResolver, StepEvent } from './script-runner.js'
-// 脚本解释器(编辑器演出预览:注入画布 host 播演出;onStep/gate = 高亮/单步钩子)
-import { evalCondition, ScriptRunner } from './script-runner.js'
-
-export * from './item-use-executor.js'
-export * from './project-save-state.js'
-export * from './runtime-script-compiler.js'
-export * from './runtime-script-project.js'
-export * from './runtime-script-runner.js'
-export * from './script-compiler-core.js'
-export * from './script-host-adapter.js'
-export * from './script-project-core.js'
-export * from './script-runner-core.js'
-export * from './script-world.js'
-export type { ResolvedScript, ScriptHost, ScriptResolver, StepEvent }
-export { evalCondition, ScriptRunner }
 
 import type { AudioAssetReader, BgmPlayer } from './audio/bgm.js'
 // BGM 播放器(W5:编辑器试听复用;引擎 main.ts 自用同款)

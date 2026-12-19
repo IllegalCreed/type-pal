@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
 
-import type {
-  AuthorSceneDef,
-  AuthorScriptFlow,
-  FlowCursor,
-  SceneDef,
-  ScriptStage,
-} from '@type-pal/content'
+import type { AuthorSceneDef, AuthorScriptFlow, FlowCursor, SceneDef } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -25,18 +19,38 @@ import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 type PreviewProbeProps = {
   scene: SceneDef
-  stages: readonly ScriptStage[]
   canonicalFlow?: AuthorScriptFlow
   canonicalCursor?: FlowCursor
   startPlayback?: (paused: boolean) => void
   playback: Playback
-  sourceKey: string
   focusEntityId?: string
   focusTriggerActivation?: { on: 'interact' | 'touch'; range?: number }
   sceneFraming?: boolean
 }
 
-const previewRender = vi.hoisted(() => vi.fn())
+const previewRender = vi.hoisted(() => vi.fn<(props: PreviewProbeProps) => void>())
+
+function currentPreview(): PreviewProbeProps {
+  const call = previewRender.mock.calls.at(-1)
+  if (!call) throw new Error('workspace did not present a preview')
+  return call[0]
+}
+
+function expectPreviewSource(key: string): void {
+  const preview = currentPreview()
+  if (!preview.startPlayback) throw new Error('missing authored preview')
+  const start = vi.spyOn(preview.playback, 'playCanonical').mockImplementation(() => {})
+  try {
+    preview.startPlayback(false)
+    expect(start).toHaveBeenCalledExactlyOnceWith(
+      key,
+      preview.canonicalFlow,
+      expect.objectContaining({ cursor: preview.canonicalCursor }),
+    )
+  } finally {
+    start.mockRestore()
+  }
+}
 const sceneCanvasRender = vi.hoisted(() => vi.fn())
 vi.mock('./SceneCanvas.js', () => ({
   SceneCanvas: (props: Parameters<typeof SceneCanvas>[0]) => {
@@ -48,13 +62,7 @@ vi.mock('./SceneCanvas.js', () => ({
 vi.mock('./PreviewCanvas.js', () => ({
   PreviewCanvas: (props: PreviewProbeProps) => {
     previewRender(props)
-    return (
-      <div
-        data-testid="preview"
-        data-focus={props.focusEntityId ?? ''}
-        data-source={props.sourceKey}
-      />
-    )
+    return <div data-testid="preview" data-focus={props.focusEntityId ?? ''} />
   },
 }))
 
@@ -270,7 +278,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     await renderWorkspace(sceneA, 'e1', { state: selectedState })
     const button = host.querySelector<HTMLButtonElement>('[aria-label^="步骤 2，"]')!
     await act(async () => button.click())
-    const preview = previewRender.mock.calls.at(-1)![0] as PreviewProbeProps
+    const preview = currentPreview()
     expect(preview.canonicalCursor).toEqual({ kind: 'stage', stage: 'second' })
     expect(host.querySelector('.canonical-script-tree')?.textContent).toContain('7')
     await act(async () => {
@@ -294,7 +302,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
 
     behavior.flow = { ...flow, stages: [{ id: 'first', body: flow.stages[0]!.body }] }
     await renderWorkspace(sceneA, 'e1', { state: selectedState })
-    const afterDelete = previewRender.mock.calls.at(-1)![0] as PreviewProbeProps
+    const afterDelete = currentPreview()
     expect(afterDelete.canonicalCursor).toEqual({ kind: 'stage', stage: 'first' })
     expect(host.querySelector('.canonical-stage-card.active')?.textContent).toContain('步骤 1')
     await act(async () => {
@@ -346,7 +354,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
       ],
     }
     await renderWorkspace(sceneA, 'e1', { state: author, initialStates: library })
-    const preview = () => previewRender.mock.calls.at(-1)![0] as PreviewProbeProps
+    const preview = currentPreview
     expect(preview().scene.entities[0]!.pos.row).toBe(76)
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label^="步骤 2，"]')!.click(),
@@ -379,18 +387,18 @@ describe('CanonicalSceneScriptWorkspace', () => {
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label^="步骤 2，"]')!.click(),
     )
-    expect((previewRender.mock.calls.at(-1)![0] as PreviewProbeProps).canonicalCursor).toEqual({
+    expect(currentPreview().canonicalCursor).toEqual({
       kind: 'stage',
       stage: 'second',
     })
     await renderWorkspace(sceneA, 'e2', { state: ownState })
-    expect((previewRender.mock.calls.at(-1)![0] as PreviewProbeProps).canonicalCursor).toEqual({
+    expect(currentPreview().canonicalCursor).toEqual({
       kind: 'stage',
       stage: 'start',
     })
     expect(host.querySelector('.canonical-stage-card.active')?.textContent).toContain('步骤 1')
     await renderWorkspace(sceneB, 'e1', { state: ownState })
-    expect((previewRender.mock.calls.at(-1)![0] as PreviewProbeProps).canonicalCursor).toEqual({
+    expect(currentPreview().canonicalCursor).toEqual({
       kind: 'stage',
       stage: 'start',
     })
@@ -413,13 +421,14 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.textContent).not.toContain('B 进场方案')
     expect(host.textContent).not.toContain('A 交互方案')
 
-    const preview = previewRender.mock.calls.at(-1)?.[0] as PreviewProbeProps
+    const preview = currentPreview()
     expect(preview).toMatchObject({
       focusEntityId: 'e1',
       sceneFraming: false,
-      sourceKey: 'canonical:entity:sB:e1:trigger:legacy-001:{"kind":"stage","stage":"start"}',
     })
-    expect(preview.stages).toEqual([])
+    expectPreviewSource(
+      'canonical:entity:sB:e1:trigger:legacy-001:{"kind":"stage","stage":"start"}',
+    )
     expect(preview.canonicalFlow).toMatchObject({
       kind: 'stages',
       stages: [
@@ -468,14 +477,10 @@ describe('CanonicalSceneScriptWorkspace', () => {
     ]
 
     await renderWorkspace(sceneA, 'e1', { state: next, selectedPageId: 'alternate' })
-    expect(
-      (previewRender.mock.calls.at(-1)?.[0] as PreviewProbeProps).focusTriggerActivation,
-    ).toEqual({ on: 'touch', range: 2 })
+    expect(currentPreview().focusTriggerActivation).toEqual({ on: 'touch', range: 2 })
 
     await renderWorkspace(sceneA, 'e1', { state: next, selectedPageId: 'inactive' })
-    expect(
-      (previewRender.mock.calls.at(-1)?.[0] as PreviewProbeProps).focusTriggerActivation,
-    ).toBeUndefined()
+    expect(currentPreview().focusTriggerActivation).toBeUndefined()
   })
 
   test('only exposes entity script tabs while an entity is selected', async () => {
@@ -602,9 +607,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector<HTMLElement>('.script-scheme-card.active strong')?.textContent).toBe(
       '目标交互方案',
     )
-    expect((previewRender.mock.calls.at(-1)?.[0] as PreviewProbeProps).sourceKey).toBe(
-      'canonical:entity:sB:e1:trigger:target:{"kind":"stage","stage":"start"}',
-    )
+    expectPreviewSource('canonical:entity:sB:e1:trigger:target:{"kind":"stage","stage":"start"}')
 
     await renderWorkspace(sceneB, null, {
       state: focusState,
@@ -621,8 +624,6 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector<HTMLElement>('.script-scheme-card.active strong')?.textContent).toBe(
       '目标进场方案',
     )
-    expect((previewRender.mock.calls.at(-1)?.[0] as PreviewProbeProps).sourceKey).toBe(
-      's:sB:canonical:target:{"kind":"stage","stage":"start"}',
-    )
+    expectPreviewSource('s:sB:canonical:target:{"kind":"stage","stage":"start"}')
   })
 })

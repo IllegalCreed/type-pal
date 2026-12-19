@@ -1,8 +1,6 @@
 import type {
-  BaseAuthorCommand,
   BaseSceneDef,
   BaseSceneEntity,
-  BaseScriptLibrary,
   EntityAddress,
   GridPos,
   TeleportOutPresentation,
@@ -14,23 +12,11 @@ import {
   writeSceneEntityValue as writeEntityValue,
   writeOwnEntry,
 } from './scene-entity-values.js'
-import {
-  registeredScriptActivityLease,
-  withRegisteredScriptActivityLineage,
-  withScriptActivityLineage,
-} from './script-activity-lineage.js'
+import { withScriptActivityLineage } from './script-activity-lineage.js'
 import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
-import {
-  BaseSharedScriptResolver,
-  compileBaseCommandRoot,
-  compileBaseScriptFlow,
-} from './script-compiler-core.js'
 import { evalAuthorCondition } from './script-conditions.js'
-import { ScriptExecutionBudgets } from './script-execution-budget.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
 import {
-  resolveEntityBehavior,
-  resolveSceneHook,
   selectBaseEntityPage,
   selectBaseSceneHooks,
   selectEntityBehavior,
@@ -41,8 +27,8 @@ import type {
   ScriptGateBoundary,
   ScriptRuntimeContext,
 } from './script-runner-core.js'
-import { ScriptRunnerCore } from './script-runner-core.js'
-import { FlowRuntimeCoordinator, type PersistentFlowOwner } from './script-world.js'
+import { scriptWorkIO } from './script-work-queue.js'
+import type { FlowRuntimeCoordinator, PersistentFlowOwner } from './script-world.js'
 
 type RuntimeHostServices = Omit<BaseScriptRuntimeHost, 'execute' | 'evalCondition'>
 
@@ -125,8 +111,8 @@ function entityAt(scene: BaseSceneDef, target: EntityAddress): BaseSceneEntity {
 }
 
 /**
- * Canonical world-state authority. ScriptRunnerCore only负责控制流；所有持久 script 字段都在这里写，
- * 普通叶先提交；需要准备资源的操作由宿主在同步安装现场时调用本层的窄提交控制。
+ * 普通指令在通知画面前提交脚本状态。移动端点与当前场景换图须等宿主完成准备，
+ * 由宿主在安装现场的同一调用栈里提交。实体生命周期和执行游标各有独立写入方。
  */
 export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
   constructor(
@@ -405,228 +391,3 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
     return this.options.yieldMacroTask(signal)
   }
 }
-
-export interface RunBaseProjectFlowOptions {
-  signal: AbortSignal
-  runSceneEntry?: boolean
-}
-
-export interface RunBaseProjectCommandsOptions {
-  signal: AbortSignal
-  self?: EntityAddress
-  timing?: 'auto' | 'interactive'
-}
-
-type SynchronousSnapshot<T> = T extends PromiseLike<unknown> ? never : T
-
-export class BaseScriptProjectRuntime {
-  private readonly executionBudgets = new ScriptExecutionBudgets()
-  readonly coordinator: FlowRuntimeCoordinator
-  readonly host: BaseProjectScriptRuntimeHost
-  private readonly shared: BaseSharedScriptResolver
-
-  constructor(
-    readonly project: { sharedScripts: BaseScriptLibrary },
-    readonly world: WorldScriptState,
-    readonly canonicalContentDigest: string,
-    host: BaseProjectScriptHostOptions,
-  ) {
-    if (!/^[a-f0-9]{64}$/.test(canonicalContentDigest))
-      throw new Error('BaseScriptProjectRuntime: canonicalContentDigest 非法')
-    this.coordinator = new FlowRuntimeCoordinator(host.flowCompleted)
-    this.host = new BaseProjectScriptRuntimeHost(world, this.coordinator, host)
-    this.shared = new BaseSharedScriptResolver(project.sharedScripts, canonicalContentDigest)
-  }
-
-  async runEntityBehavior(
-    scene: BaseSceneDef,
-    entityId: string,
-    channel: 'trigger' | 'auto',
-    options: RunBaseProjectFlowOptions,
-  ): Promise<boolean> {
-    options.signal.throwIfAborted()
-    const target = { scene: scene.id, entity: entityId }
-    const entity = entityAt(scene, target)
-    const sceneSessionId = this.host.currentSceneSessionId()
-    if (this.host.currentSceneId() !== scene.id) return false
-    const resolved = resolveEntityBehavior(entity, this.world, target, channel)
-    if (!resolved || resolved.cursor.kind === 'completed') return false
-    const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
-    let active = this.coordinator.beginEntityBehavior(this.world, entity, target, channel, parent)
-    while (!active && !parent && this.coordinator.gateClosed()) {
-      await this.coordinator.waitForActivationGate(options.signal)
-      options.signal.throwIfAborted()
-      if (
-        this.host.currentSceneId() !== scene.id ||
-        this.host.currentSceneSessionId() !== sceneSessionId
-      )
-        return false
-      active = this.coordinator.beginEntityBehavior(this.world, entity, target, channel)
-    }
-    if (!active) return false
-    const runner = new ScriptRunnerCore(
-      this.host,
-      options.signal,
-      this.shared,
-      channel === 'auto'
-        ? this.executionBudgets.forAutomatic(sceneSessionId, scene.id, entityId, options.signal)
-        : this.executionBudgets.forSignal(options.signal),
-    )
-    try {
-      await withRegisteredScriptActivityLineage(
-        this.host,
-        this.coordinator,
-        options.signal,
-        active.lease,
-        () =>
-          runner.runFlow(
-            compileBaseScriptFlow(active.behavior.flow, {
-              canonicalContentDigest: this.canonicalContentDigest,
-              timing: channel === 'auto' ? 'auto' : 'interactive',
-            }),
-            {
-              cursor: active.cursor,
-              ...(active.resume ? { resume: active.resume } : {}),
-              cursorController: active.lease,
-              self: target,
-            },
-          ),
-      )
-      active.lease.discardContinuation()
-      return true
-    } finally {
-      active.lease.close()
-    }
-  }
-
-  async runSceneHook(
-    scene: BaseSceneDef,
-    slot: 'onEnter' | 'onTeleport',
-    options: RunBaseProjectFlowOptions,
-  ): Promise<boolean> {
-    options.signal.throwIfAborted()
-    const sceneSessionId = this.host.currentSceneSessionId()
-    if (this.host.currentSceneId() !== scene.id) return false
-    const resolved = resolveSceneHook(scene, this.world, slot)
-    if (!resolved || resolved.cursor.kind === 'completed') return false
-    const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
-    let active = this.coordinator.beginSceneHook(this.world, scene, slot, parent)
-    while (!active && !parent && this.coordinator.gateClosed()) {
-      await this.coordinator.waitForActivationGate(options.signal)
-      options.signal.throwIfAborted()
-      if (
-        this.host.currentSceneId() !== scene.id ||
-        this.host.currentSceneSessionId() !== sceneSessionId
-      )
-        return false
-      active = this.coordinator.beginSceneHook(this.world, scene, slot)
-    }
-    if (!active) return false
-    const runner = new ScriptRunnerCore(
-      this.host,
-      options.signal,
-      this.shared,
-      this.executionBudgets.forSignal(options.signal),
-    )
-    try {
-      await withRegisteredScriptActivityLineage(
-        this.host,
-        this.coordinator,
-        options.signal,
-        active.lease,
-        () =>
-          runner.runFlow(
-            compileBaseScriptFlow(active.hook.flow, {
-              canonicalContentDigest: this.canonicalContentDigest,
-              timing: 'interactive',
-              allowSceneEntry: slot === 'onEnter',
-            }),
-            {
-              cursor: active.cursor,
-              cursorController: active.lease,
-              allowSceneEntry: slot === 'onEnter',
-              runSceneEntry: options.runSceneEntry ?? slot === 'onEnter',
-            },
-          ),
-      )
-      return true
-    } finally {
-      active.lease.close()
-    }
-  }
-
-  async runCommands(
-    commands: readonly BaseAuthorCommand[],
-    options: RunBaseProjectCommandsOptions,
-  ): Promise<void> {
-    await withScriptActivityLineage(this.host, this.coordinator, options.signal, async () => {
-      const runner = new ScriptRunnerCore(
-        this.host,
-        options.signal,
-        this.shared,
-        this.executionBudgets.forSignal(options.signal),
-      )
-      await runner.runFlow(
-        compileBaseCommandRoot(commands, {
-          canonicalContentDigest: this.canonicalContentDigest,
-          timing: options.timing ?? 'interactive',
-        }),
-        {
-          cursor: { kind: 'stage', stage: '__script' },
-          cursorController: { reachSafePoint: () => 'continue' },
-          ...(options.self ? { self: structuredClone(options.self) } : {}),
-        },
-      )
-    })
-  }
-
-  async runSharedScript(script: string, options: RunBaseProjectCommandsOptions): Promise<void> {
-    await this.runCommands(
-      [
-        {
-          kind: 'callScript',
-          script,
-          ...(options.self ? { self: structuredClone(options.self) } : {}),
-        },
-      ],
-      options,
-    )
-  }
-
-  async withSaveBarrier<T>(snapshot: () => SynchronousSnapshot<T>, timeoutMs = 10_000): Promise<T> {
-    const barrier = this.coordinator.requestSaveBarrier()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    try {
-      await Promise.race([
-        barrier.ready,
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error(`script save barrier 超时 ${timeoutMs}ms`)),
-            timeoutMs,
-          )
-        }),
-      ])
-      const value = snapshot()
-      if (
-        typeof value === 'object' &&
-        value !== null &&
-        'then' in value &&
-        typeof value.then === 'function'
-      )
-        throw new Error('script save barrier 只允许同步快照，异步持久化必须在 release 后执行')
-      return value as T
-    } catch (error) {
-      barrier.cancel(error)
-      throw error
-    } finally {
-      if (timer !== undefined) clearTimeout(timer)
-      try {
-        barrier.release()
-      } catch {
-        // cancel/timeout 后 handle 已失效；成功路径才需要 release。
-      }
-    }
-  }
-}
-
-import { scriptWorkIO } from './script-work-queue.js'

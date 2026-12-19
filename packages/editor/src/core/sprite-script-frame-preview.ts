@@ -395,7 +395,7 @@ function runVisualSampleBody(
       try {
         runVisualSampleBoundary(body, context, callDepth + 1)
       } catch (error) {
-        // 与 ScriptRunner.callScript 一致：callee 的 stop 只结束 callee，caller 从调用点继续。
+        // 共享脚本提前结束时，只结束当前调用，外层仍从调用点继续。
         if (!(error instanceof VisualScriptStopped)) throw error
       }
     }

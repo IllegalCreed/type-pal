@@ -209,9 +209,9 @@ import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
 import { ScriptConfirmModalQueue } from './script-confirm-modal.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
 import { resolveBaseEntityPage } from './script-flow-bindings.js'
+import type { ScriptHost } from './script-host.js'
 import { executeScriptHostEffect, resolveEntityPoseTarget } from './script-host-adapter.js'
 import type { MoveEntityCommitControl, ScriptEffectCommitControl } from './script-project-core.js'
-import type { ScriptHost, ScriptRunner } from './script-runner.js'
 import type { ScriptGateBoundary, ScriptRuntimeContext } from './script-runner-core.js'
 import { ScriptWakeGate } from './script-wake-gate.js'
 import {
@@ -413,7 +413,7 @@ export async function bootGame(
   })
   const entityStaticBaseline = activeScene.entityStaticBaseline
   const entityActions = activeScene.actions
-  type ActiveScriptRunner = ScriptRunner | { running: boolean }
+  type ActiveScriptRunner = { running: boolean }
   const player: { pos: GridPos } = { pos: { ...project.entryScene.entry.pos } }
   let facing: Facing = project.entryScene.entry.facing
   let authoredPartyFacing: { owner: ActiveScriptRunner; facing: Facing } | null = null
@@ -1090,10 +1090,7 @@ export async function bootGame(
   // of trying to acquire the same coordinator lease recursively.
   let runnerTriggerOwnerId: string | null = null
   const inlineTriggerOwners = new Set<string>()
-  const pendingTouchTrigger = new DeferredTouchTrigger<{
-    pos: GridPos
-    triggerRevision: number
-  }>()
+  const pendingTouchTrigger = new DeferredTouchTrigger()
   const entityTriggerRevision = new Map<string, number>()
   const bumpEntityTriggerRevision = (entityId: string): void => {
     entityTriggerRevision.set(entityId, (entityTriggerRevision.get(entityId) ?? 0) + 1)
@@ -6335,14 +6332,8 @@ export async function bootGame(
     pendingTouchTrigger.enqueue({
       sceneSessionId: currentMotionSceneSessionId(),
       entityId: e.id,
-      landingTick: motion.worldTick,
-      // The touch was already selected against this committed landing. Freeze that binding fact:
-      // later NPC/player movement cannot erase the event or silently retarget it to a newly selected
-      // page. Scene/lifecycle replacement may still hold or cancel delivery below.
-      landing: {
-        pos: { ...player.pos },
-        triggerRevision: entityTriggerRevision.get(e.id) ?? 0,
-      },
+      // The landing has already picked its actor. Later movement is allowed, rebinding is not.
+      triggerRevision: entityTriggerRevision.get(e.id) ?? 0,
     })
   }
 
@@ -6355,8 +6346,7 @@ export async function bootGame(
           (candidate) => candidate.id === pending.entityId,
         )
         if (!entity || entityMotionPermanentlyRemoved(entity.id)) return 'drop'
-        if ((entityTriggerRevision.get(entity.id) ?? 0) !== pending.landing.triggerRevision)
-          return 'drop'
+        if ((entityTriggerRevision.get(entity.id) ?? 0) !== pending.triggerRevision) return 'drop'
         if (lifecycleEntryFor(entity.id)?.phase === 'suspended') return 'hold'
         return entityLifecycleGates(entity).visible ? 'ready' : 'drop'
       },

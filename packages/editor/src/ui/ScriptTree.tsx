@@ -99,7 +99,7 @@ export interface ScriptCommandDescription {
   label: string
   /** 灰色副文本(坐标/id 等）。 */
   detail?: string
-  /** 嵌套子块（分支臂/战斗臂）。seg = 运行时路径段名(与 ScriptRunner onStep 对齐,预览高亮)。 */
+  /** 嵌套子块（分支臂/战斗臂）。seg = 运行时路径段名(与运行时 onStep 对齐,预览高亮)。 */
   blocks?: { title: string; seg: string; body: readonly Command[] }[]
   /** 未翻译（逃生口）高亮。 */
   warn?: boolean

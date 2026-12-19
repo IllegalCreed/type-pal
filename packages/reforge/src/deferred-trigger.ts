@@ -33,11 +33,10 @@ export function watchTouchReplacement(
 }
 
 /** A same-scene touch landing that could not acquire the single interactive runner immediately. */
-export interface DeferredTouchTriggerClaim<TPosition> {
+export interface DeferredTouchTriggerClaim {
   sceneSessionId: string
   entityId: string
-  landingTick: number
-  landing: TPosition
+  triggerRevision: number
 }
 
 interface TouchDelivery {
@@ -56,11 +55,11 @@ export type DeferredTouchClaimDisposition = 'ready' | 'hold' | 'drop'
  * this as a separate state machine makes "landing committed now, trigger delivered later" explicit
  * without coupling NPC world motion to dialogue time.
  */
-export class DeferredTouchTrigger<TPosition> {
-  private claim: DeferredTouchTriggerClaim<TPosition> | null = null
+export class DeferredTouchTrigger {
+  private claim: DeferredTouchTriggerClaim | null = null
   private deliveryFence: TouchDelivery | null = null
 
-  enqueue(claim: DeferredTouchTriggerClaim<TPosition>): boolean {
+  enqueue(claim: DeferredTouchTriggerClaim): boolean {
     if (this.claim) return false
     this.claim = claim
     return true
@@ -93,8 +92,8 @@ export class DeferredTouchTrigger<TPosition> {
   drain(options: {
     sceneSessionId: string
     busy: boolean
-    disposition: (claim: DeferredTouchTriggerClaim<TPosition>) => DeferredTouchClaimDisposition
-    fire: (claim: DeferredTouchTriggerClaim<TPosition>) => boolean
+    disposition: (claim: DeferredTouchTriggerClaim) => DeferredTouchClaimDisposition
+    fire: (claim: DeferredTouchTriggerClaim) => boolean
   }): DeferredTouchDrainResult {
     const claim = this.claim
     if (!claim) return 'empty'
@@ -107,8 +106,7 @@ export class DeferredTouchTrigger<TPosition> {
       this.claim = null
       return 'dropped'
     }
-    if (disposition === 'hold') return 'held'
-    if (options.busy) return 'held'
+    if (disposition === 'hold' || options.busy) return 'held'
     this.claim = null
     if (!options.fire(claim)) return 'dropped'
     // The timeout may outlive a scene or even a second visit to the same entity.

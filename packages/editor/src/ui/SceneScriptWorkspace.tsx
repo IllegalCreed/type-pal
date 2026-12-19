@@ -5,7 +5,6 @@ import type {
   Locale,
   MapIndexV1,
   SceneDef,
-  ScriptStage,
   SpriteDef,
 } from '@type-pal/content'
 import type { AssetBase, ProjectMap } from '@type-pal/reforge'
@@ -56,7 +55,6 @@ import {
   previewEntryLabel,
 } from './script-preview-navigation.js'
 
-const EMPTY_STAGES: readonly ScriptStage[] = []
 const DRAWER_DEFAULT_HEIGHT = 420
 const DRAWER_MIN_HEIGHT = 220
 const PREVIEW_MIN_HEIGHT = 140
@@ -292,14 +290,12 @@ export function CanonicalSceneScriptWorkspace(props: {
   ])
   const playback = useMemo(
     () =>
-      new Playback(
-        projection.scene ?? props.scene,
-        undefined,
-        new Map(props.state.items.map((item) => [item.id, item.name])),
-        props.locale,
-        projection.player,
-        projection.scene ? initialState : undefined,
-      ),
+      new Playback(projection.scene ?? props.scene, {
+        itemNames: new Map(props.state.items.map((item) => [item.id, item.name])),
+        locale: props.locale,
+        initialPlayer: projection.player,
+        initialState: projection.scene ? initialState : undefined,
+      }),
     [
       projection.scene,
       projection.player,
@@ -572,8 +568,6 @@ export function CanonicalSceneScriptWorkspace(props: {
           <PreviewCanvas
             scene={projection.scene!}
             sceneIndex={props.editorContext?.sceneIndex}
-            stages={EMPTY_STAGES}
-            sourceKey={previewSelectionKey}
             playIdentity={props.playIdentity}
             focusEntityId={owner === 'entity' ? (props.selectedEntityId ?? undefined) : undefined}
             focusTriggerActivation={owner === 'entity' ? triggerActivation : undefined}

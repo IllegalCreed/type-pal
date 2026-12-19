@@ -1,10 +1,6 @@
 /**
- * 演出预览控制器(v0:播放 / 单步 / 高亮 / 日志桩,从头播)。
- *
- * 复用不重写:直接实例化 @type-pal/reforge 的 ScriptRunner,注入**画布 host**——
- * 走位/显隐/朝向/定帧/换装/对话/淡幕做真可视化,音乐/战斗/商店等落日志桩；canonical 场景切换由资源宿主准备并提交。
- * 演出态全部写进 overlay(PlaybackView),**不触碰编辑器场景数据**;重置即丢弃。
- * 走位步进逻辑与引擎同源语义(半格步 + 像素轴朝向,见 reforge main.ts)。
+ * 编辑器通过 ScriptProjectRuntime 运行作者脚本。画布只读取本次播放的临时世界和显示状态，
+ * 切场先准备资源再提交。音乐、战斗和商店等未实演的操作写入预览日志。
  */
 import type {
   ActorDef,
@@ -22,25 +18,18 @@ import type {
   RuntimeScriptFlow,
   RuntimeScriptLibrary,
   SceneDef,
-  ScriptStage,
   SpriteLayout,
   WorldState,
 } from '@type-pal/content'
 import {
   type AcquisitionItems,
   buildEntityLifecycleReferenceIndex,
-  emptyProjectedWorldScriptState,
   emptyWorldScriptState,
   pixelDeltaToGridDelta,
   resolveAuthorDialogueTree,
   resolveDialogueRowText,
 } from '@type-pal/content'
-import type {
-  BaseRuntimeLeafCommand,
-  ScriptHost,
-  ScriptResolver,
-  StepEvent,
-} from '@type-pal/reforge'
+import type { BaseRuntimeLeafCommand, ScriptHost } from '@type-pal/reforge'
 import {
   areEntityPositionsNear,
   deriveStepCycle,
@@ -51,7 +40,6 @@ import {
   resolveSceneSpawn,
   runtimeSceneView,
   ScriptProjectRuntime,
-  ScriptRunner,
   sameGrid,
   settleWalkAnimation,
 } from '@type-pal/reforge'
@@ -129,6 +117,13 @@ function stepToward(
 /** 相机兴趣点:预览镜头该看谁。 */
 export type Poi = { kind: 'player' } | { kind: 'entity'; id: string }
 
+interface PlaybackOptions {
+  itemNames?: ReadonlyMap<string, string>
+  locale?: Locale
+  initialPlayer?: PreviewPlayerStart
+  initialState?: ScriptPreviewState
+}
+
 export class Playback {
   view: PlaybackView
   mode: Mode = 'idle'
@@ -191,14 +186,15 @@ export class Playback {
   private gameplayTime = 0
   private partyStep = 0
 
-  constructor(
-    scene: SceneDef,
-    private readonly resolver?: ScriptResolver,
-    private readonly itemNames: ReadonlyMap<string, string> = new Map(),
-    private readonly locale: Locale = {},
-    initialPlayer?: PreviewPlayerStart,
-    private readonly initialState?: ScriptPreviewState,
-  ) {
+  private readonly itemNames: ReadonlyMap<string, string>
+  private readonly locale: Locale
+  private readonly initialState?: ScriptPreviewState
+
+  constructor(scene: SceneDef, options: PlaybackOptions = {}) {
+    const { initialPlayer, initialState, itemNames, locale } = options
+    this.itemNames = itemNames ?? new Map()
+    this.locale = locale ?? {}
+    this.initialState = initialState
     this.initialScene = scene
     this.activeScene = scene
     this.initialPlayer = initialPlayer && { ...initialPlayer, pos: { ...initialPlayer.pos } }
@@ -296,62 +292,24 @@ export class Playback {
     return this.view.player.pos
   }
 
-  /** 从头播一个脚本源。paused=true 起手即暂停;ownerId = 触发实体(初始镜头对准它)。 */
-  play(
-    key: string,
-    stages: readonly ScriptStage[],
-    opts?: { paused?: boolean; ownerId?: string },
-  ): void {
+  private begin(options: { paused?: boolean; ownerId?: string }): AbortController {
     this.stop()
-    this.mode = opts?.paused ? 'paused' : 'running'
-    this.view = this.freshView()
-    this.activePath = null
+    this.mode = options.paused ? 'paused' : 'running'
     this.poi =
-      opts?.ownerId && !this.initialPlayer
-        ? { kind: 'entity', id: opts.ownerId }
+      options.ownerId && !this.initialPlayer
+        ? { kind: 'entity', id: options.ownerId }
         : { kind: 'player' }
     const ac = new AbortController()
     this.abort = ac
-    const runner = new ScriptRunner(
-      this.host,
-      emptyProjectedWorldScriptState(),
-      ac.signal,
-      Math.random,
-      this.resolver,
-    )
-    runner.onStep = (ev: StepEvent) => {
-      this.stepNumber++
-      this.activePath = ev.path.join('/')
-      const p = this.poiOf(ev.cmd as { kind: string; entity?: string })
-      if (p) this.poi = p
-      this.onUi?.()
-    }
-    runner.gate = () => this.waitForCommandGate(ac)
-    void runner
-      .runStages(key, stages, {
-        allowSceneEntry: key === '__onEnter__' || key.startsWith('s:'),
-      })
-      .then(() => {
-        if (this.abort === ac) {
-          this.finish()
-        }
-      })
-      .catch((error: unknown) => {
-        if (
-          ac.signal.aborted ||
-          (typeof error === 'object' &&
-            error !== null &&
-            'name' in error &&
-            error.name === 'AbortError')
-        )
-          return
-        if (this.abort === ac) {
-          this.finalizeScreenHold()
-          this.log(`⚠ 预览中断：${error instanceof Error ? error.message : String(error)}`)
-          this.error = error instanceof Error ? error.message : String(error)
-          this.finish()
-        }
-      })
+    return ac
+  }
+
+  /** 没有作者流程时仍完成一次空预览。重置或换源后原来的完成通知失效。 */
+  playEmpty(paused: boolean, ownerId?: string): void {
+    const ac = this.begin({ paused, ownerId })
+    queueMicrotask(() => {
+      if (this.abort === ac) this.finish()
+    })
     this.onUi?.()
   }
 
@@ -372,7 +330,7 @@ export class Playback {
   }
 
   /**
-   * Canonical Script 预览：直接编译/运行作者 flow，不经过渲染宿主的空 stages 投影。
+   * 从选定入口执行作者流程，单步门与画布都绑定本次播放。
    * 所有 world 写入只落到每次播放新建的 scratch world。
    */
   playCanonical(
@@ -395,16 +353,7 @@ export class Playback {
       touchLanding?: { position: GridPos; layout: SpriteLayout }
     },
   ): void {
-    this.stop()
-    this.mode = options.paused ? 'paused' : 'running'
-    this.view = this.freshView()
-    this.activePath = null
-    this.poi =
-      options.ownerId && !this.initialPlayer
-        ? { kind: 'entity', id: options.ownerId }
-        : { kind: 'player' }
-    const ac = new AbortController()
-    this.abort = ac
+    const ac = this.begin(options)
     const digest = 'e'.repeat(64)
     const runtimeFlow = resolveAuthorDialogueTree(flow, options.actorsById, 'preview.flow', {
       items: options.items,
