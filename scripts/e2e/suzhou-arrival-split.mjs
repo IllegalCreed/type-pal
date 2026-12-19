@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { sha256 } from './browser-journey.mjs'
+import { bindDialoguePictures } from './dialogue-capture.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
-import { returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
+import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
+import { bindSceneHandoffVideo, decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
 import { compareSuzhouArrival } from './suzhou-arrival-compare.mjs'
 import { SUZHOU_END, SUZHOU_SCENES, SUZHOU_START } from './suzhou-arrival-route.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
@@ -24,9 +25,6 @@ assert.equal(verify.kind, 'verify')
 assert.equal(comparison.kind, 'capture')
 
 const owners = new Map()
-const distance = (first, second) =>
-  first.reduce((sum, value, index) => sum + Math.abs(value - second[index]), 0) / first.length
-
 function verifyEncodedFrames(decoded, owner, trim = 0) {
   const { native, captureSamples, windows, witnesses, startedAt } = owner
   const results = windows.map(({ id, start, end }) => ({
@@ -39,15 +37,15 @@ function verifyEncodedFrames(decoded, owner, trim = 0) {
       trim,
     ),
   }))
-  for (const { id, frame } of witnesses) {
+  const pictures = witnesses.map(({ id, frame }) => {
     const submission = native.frames[frame]
-    const seconds = (submission.atMs - startedAt) / 1000 - trim
-    const expected = Buffer.from(native.pixels[submission.pixels], 'base64')
-    const error = decoded
-      .filter((row) => Math.abs(seconds - row.seconds) <= 0.085)
-      .reduce((best, row) => Math.min(best, distance(expected, row.luma)), Infinity)
-    results.push({ id, seconds, error, status: error <= 8 ? 'passed' : 'missing-native-witness' })
-  }
+    return {
+      id,
+      seconds: (submission.atMs - startedAt) / 1000,
+      pixels: native.pixels[submission.pixels],
+    }
+  })
+  results.push(...bindDialoguePictures(decoded, pictures, trim))
   const lastSample = captureSamples.at(-1)
   const finalSeconds = (lastSample.atMs - startedAt) / 1000 - trim
   const lastFrame = Buffer.from(lastSample.luma, 'base64')
@@ -56,7 +54,7 @@ function verifyEncodedFrames(decoded, owner, trim = 0) {
     id: 'final-capture-hold',
     frames: tail.length,
     status:
-      tail.length > 0 && tail.every(({ luma }) => distance(lastFrame, luma) <= 8)
+      tail.length > 0 && tail.every(({ luma }) => lumaDistance(lastFrame, luma) <= 8)
         ? 'passed'
         : 'wrong-terminal-hold',
   })
@@ -82,18 +80,9 @@ for (const [index, side] of comparison.recordings.entries()) {
   }
   const { value: native, binding } = await readEvidenceArtifact(directory, report.presentation)
   assert.equal(binding.status, 'verified')
-  for (const [index, sample] of native.media.entries()) {
-    if (index === 0) continue
-    const previous = native.media[index - 1]
-    assert.equal(sample.captureFrame, previous.captureFrame + 1)
-    assert(sample.native >= previous.native)
-    const skipped = native.frames
-      .slice(previous.native + 1, sample.native)
-      .find(({ pixels }) => pixels !== previous.pixels && pixels !== sample.pixels)
-    assert(!skipped, `native composite ${skipped?.id} was lost in capture`)
-  }
   const cadence = returnCaptureCadence(native, SUZHOU_SCENES)
   assert.equal(cadence.status, 'passed', JSON.stringify(cadence.findings))
+  inspectCaptureHolds(native)
   const recording = resolve(directory, basename(report.media.video.path))
   const recordingSha256 = report.media.video.sha256
   assert.equal(sha256(await readFile(recording)), recordingSha256)

@@ -43,7 +43,7 @@ import { directStoryCommand, runStoryJourney } from '../story-journey.mjs'
 import { readTravelKit } from '../suzhou-arrival-menu.mjs'
 import { observeSideStoryUi } from './choices.mjs'
 import { verifyFenceHold } from './fence-collision.mjs'
-import { createPharmacyObservation } from './pharmacy.mjs'
+import { createPharmacyObservation } from './pharmacy-observation.mjs'
 import { sideStories } from './routes.mjs'
 import { suzhouSources } from './suzhou-sources.mjs'
 
@@ -194,6 +194,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
       ...(fragment === '024-pharmacy'
         ? [
             'scripts/e2e/side-stories/pharmacy.mjs',
+            'scripts/e2e/side-stories/pharmacy-observation.mjs',
             ...['001', '004', '014'].map((id) => `projects/pal/content/maps/map-${id}.json`),
             ...[1, 4, 14].map((id) => `data/extracted/data/tilemap/${id}.json`),
           ]

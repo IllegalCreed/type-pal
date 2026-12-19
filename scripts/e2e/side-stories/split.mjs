@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { sha256 } from '../browser-journey.mjs'
+import { bindDialoguePictures } from '../dialogue-capture.mjs'
 import { readEvidenceArtifact } from '../evidence-artifact.mjs'
 import { decodeSceneHandoff } from '../scene-handoff.mjs'
 import { publishWorldDialogueSplit } from '../world-dialogue-review.mjs'
@@ -22,19 +23,6 @@ assert.equal(capture.kind, 'capture')
 for (const result of [verify, capture]) {
   assert.deepEqual(result.sourceChanges, [])
   assert.equal(result.status, 'passed', JSON.stringify(result.comparison.findings))
-}
-
-const meanError = (a, b) =>
-  a.reduce((sum, value, index) => sum + Math.abs(value - b[index]), 0) / a.length
-
-function bindPictures(decoded, witnesses, trim) {
-  return witnesses.map(({ id, seconds, pixels }) => {
-    const expected = Buffer.from(pixels, 'base64')
-    const error = decoded
-      .filter((row) => Math.abs(row.seconds - seconds + trim) <= 0.085)
-      .reduce((best, row) => Math.min(best, meanError(expected, row.luma)), Infinity)
-    return { id, seconds, error, status: error <= 8 ? 'passed' : 'missing-native-witness' }
-  })
 }
 
 const clips = new Map()
@@ -98,7 +86,7 @@ for (const [index, side] of capture.recordings.entries()) {
   const recordingSha256 = report.media.video.sha256
   assert.equal(sha256(await readFile(recording)), recordingSha256)
   const decoded = await decodeSceneHandoff(recording)
-  const checked = bindPictures(decoded, witnesses, 0)
+  const checked = bindDialoguePictures(decoded, witnesses, 0)
   assert(
     checked.every(({ status }) => status === 'passed'),
     JSON.stringify(checked),
@@ -123,6 +111,6 @@ await publishWorldDialogueSplit(
   resolve(mp4),
   resolve(receipt),
   async (side, video, trim, panel) =>
-    bindPictures(await decodeSceneHandoff(video, panel), clips.get(side.engine), trim),
+    bindDialoguePictures(await decodeSceneHandoff(video, panel), clips.get(side.engine), trim),
   { frameRate: 120 },
 )
