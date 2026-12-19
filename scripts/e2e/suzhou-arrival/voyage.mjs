@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from '../continuous-route.mjs'
+import { verifyMotionSlotLifetimes } from '../motion-slot-contract.mjs'
 import { inspectArrivalFade } from './boarding-fades.mjs'
 import { sourceLeaf } from './script-source.mjs'
 import {
@@ -132,6 +133,31 @@ export function inspectPaintedSuzhouRide(rows, draws, source, issue, reforgeTrac
   return { berth, goal, points, adjustedPaints }
 }
 
+// The ride is a scripted move. Unlike an automatic one-step attempt it
+// has no outcome flag. Its position must commit before the caller resumes.
+function settledRide(causes, ride, board, depart) {
+  if (!board || !ride || !depart) return false
+  const events = causes.filter(
+    (e) => e.phase.startsWith('motion-slot-') && e.slotId === board.slotId,
+  )
+  const receipt = verifyMotionSlotLifetimes(events).slots.get(board.slotId)
+  if (receipt?.registration !== board || receipt.phase !== 'settled') return false
+  const [, commit, end] = receipt.events
+  return (
+    board.slot.kind === 'move' &&
+    board.runnerId === ride.runnerId &&
+    board.activityId === ride.activityId &&
+    board.sceneVisit === ride.sceneVisit &&
+    equal(board.occurrence, ride.occurrence) &&
+    commit?.phase === 'motion-slot-committed' &&
+    board.order < commit.order &&
+    end?.phase === 'motion-slot-settled' &&
+    commit.order < end.order &&
+    end.order < depart.order &&
+    end.outcome === undefined
+  )
+}
+
 export function inspectBoatNative(rows, draws, trace, calls, keys, engine, source, issue) {
   const vessel = inspectPaintedSuzhouRide(
     rows,
@@ -222,14 +248,7 @@ export function inspectBoatNative(rows, draws, trace, calls, keys, engine, sourc
       ]
     : [
         board?.order > ride?.order,
-        native.some(
-          ({ phase, runId, slotId, order, outcome }) =>
-            phase === 'motion-slot-settled' &&
-            runId === ride?.runId &&
-            slotId === board?.slotId &&
-            order < depart?.order &&
-            outcome !== 'droppedByAuthority',
-        ),
+        settledRide(trace.causes, ride, board, depart),
         !!closeOut?.darkImage &&
           terminal[0]?.source === 'commit:nudgeParty' &&
           terminal[1]?.source === 'commit:e.pos',

@@ -4,10 +4,10 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { assertDiagnosticPair, continuousGrid } from './continuous-route.mjs'
+import { assertDialogueCapture } from './dialogue-capture.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { fixedRoutePlan } from './fixed-route-plan.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
+import { assertFixedSchedule, verifyHeldLeg } from './fixed-route-receipts.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { inspectOrdinaryPlayerStride } from './ordinary-player-stride.mjs'
@@ -49,26 +49,26 @@ import {
   TRAVEL_GOODS,
 } from './suzhou-arrival-route.mjs'
 
-function verifyRoutes(report, story, fresh) {
+function verifyRoutes(report, story, fresh, keys) {
   const { engine, route } = report
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assertInputLedger(route.inputs, { requireReceipts: true })
   const legs = Object.values(SUZHOU_ROUTE).filter((leg) => fresh || leg !== SUZHOU_ROUTE.fresh)
-  assert.equal(route.legs.length, legs.length)
+  assertFixedSchedule(report, legs, SUZHOU_ROUTE.fresh)
   return legs.map((leg, index) => {
     const recorded = route.legs[index]
-    const plan = fixedRoutePlan(engine, leg)
     const onFreshContext = leg === SUZHOU_ROUTE.fresh
+    // The new page starts its own input order. Exclude title and load interactions.
+    const edges = onFreshContext
+      ? fresh.inputs.filter((event) => event.order > recorded.startOrder)
+      : keys.filter((event) => event.routeId === leg.id)
+    const plan = verifyHeldLeg(engine, recorded, leg, edges, SUZHOU_ROUTE.fresh)
     const dialogue = plan.completion.mode === 'dialogue'
-    assert.equal(recorded.context, onFreshContext ? 'terminal-restore' : 'story')
-    assert.deepEqual(recorded.inputPlan, plan)
     const witness = committedRouteReceipt({
       ...recorded,
       id: leg.id,
       engine,
       trace: onFreshContext ? fresh : story,
       ready: !dialogue,
-      inputCount: plan.steps.length,
+      inputCount: edges.length,
       end: {
         scene: engineScene(plan.completion.scene, engine),
         position: plan.completion.position,
@@ -76,10 +76,6 @@ function verifyRoutes(report, story, fresh) {
       },
     })
     assert.deepEqual(witness, recorded.replay)
-    assert.deepEqual(
-      witness.steps.map(({ order: _order, ...step }) => step),
-      plan.steps,
-    )
     return {
       id: leg.id,
       steps: witness.steps.map(({ key, to }) => [key, continuousGrid(to, engine)]),
@@ -105,7 +101,15 @@ function bindStoryKeys(report, trace, issue) {
       (action.kind === 'press'
         ? action.execution.dispatches.filter(({ retry }) => !retry)
         : [action]
-      ).map(({ kind, key }) => ({ kind, key, phase: action.phase, reason: action.reason })),
+      ).map(({ kind, key }) => ({
+        kind,
+        key,
+        phase: action.phase,
+        scene: action.scene,
+        scope: action.scope,
+        routeId: action.routeId,
+        reason: action.reason,
+      })),
     )
   const native = trace.inputs.filter(
     ({ atMs, repeat }) => !repeat && atMs >= startAtMs && atMs <= endAtMs,
@@ -125,39 +129,31 @@ function bindStoryKeys(report, trace, issue) {
   return native.map((event, index) => ({
     ...event,
     phase: ledger[index].phase,
+    routeId: ledger[index].routeId,
+    scene: ledger[index].scene,
+    scope: ledger[index].scope,
     reason: ledger[index].reason,
   }))
 }
 
 function captureFrames(report, presentation, issue) {
   if (report.profile !== 'capture') return null
-  const { media, frames } = presentation
-  const bad = media.find((point, index) => {
-    const frame = frames[point.native]
-    const previous = media[index - 1]
-    return (
-      point.captureFrame !== index ||
-      !frame ||
-      point.atMs < frame.atMs ||
-      point.pixels !== frame.pixels ||
-      (previous && (point.atMs <= previous.atMs || point.native < previous.native))
-    )
-  })
+  const { media } = presentation
   const endpoint = media.at(-1)
-  if (
-    !endpoint ||
-    bad ||
-    endpoint.native < report.markers.end.frameId ||
-    report.media?.status !== 'passed' ||
-    report.media.browser.canvasFrames !== media.length
-  )
+  try {
+    assert.equal(report.media?.status, 'passed', 'incomplete arrival recording')
+    assertDialogueCapture(presentation, report.media.browser.canvasFrames)
+    assert(endpoint.native >= report.markers.end.frameId, 'capture missed pier control')
+  } catch (error) {
+    if (!(error instanceof assert.AssertionError)) throw error
     issue('encoded-frames-detached-from-native-story-capture', {
-      bad,
+      reason: error.message,
       count: media.length,
       endpoint,
       marked: report.markers.end,
       recorded: report.media?.browser.canvasFrames,
     })
+  }
   return media.length ? media : null
 }
 
@@ -396,7 +392,7 @@ async function inspectSuzhouJourney({
     boardingFade,
     boardedReveal,
     end,
-    route: verifyRoutes(report, story, fresh),
+    route: verifyRoutes(report, story, fresh, keys),
     nativeDraws: {
       story: nativeDraws.size,
       sprites,

@@ -1,7 +1,62 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { readCarriedActionBase } from '../continuous-action-origin.mjs'
+import { readPageLoop } from '../page-loop-receipt.mjs'
 import { assetId, visibleWorld, worldPx } from './world-paint.mjs'
+
+// Track preparation can precede the scene change. Bind each action to the
+// installed frame, not to the visit number of the preparation event.
+function harborAdvances(causes, track, steps) {
+  const events = causes.filter(
+    (event) =>
+      event.trackId === track.trackId &&
+      (event.phase === 'action-gate' || event.phase.startsWith('action-advance-')),
+  )
+  const ends = [0]
+  for (const step of steps) ends.push(ends.at(-1) + step.durationMs)
+  const clock = (state) => ends[state.stepIndex] + state.elapsedInStepMs
+  const completions = []
+  let cursor = 0
+  let prior = track.state
+  let lastAdvance = 0
+  let lastFrame = -1
+  for (const frame of causes) {
+    if (frame.phase !== 'action-frame-start') continue
+    const entry = frame.installed.find((e) => e.base?.trackId === track.trackId)
+    if (!entry) continue
+    assert.equal(entry.entity, 'e116', 'harbor track moved to another entity')
+    assert.deepEqual(entry.base.state, prior, 'harbor frame lost its previous phase')
+    assert(frame.clock.frameId > lastFrame, 'harbor action frame repeated')
+    lastFrame = frame.clock.frameId
+    assert(frame.dtMs >= 0 && frame.dtMs <= 100, 'harbor frame time range')
+    if (!frame.dtMs) continue
+    let order = frame.order
+    const pair = readPageLoop(entry, (phase) => {
+      const event = events[cursor++]
+      assert.equal(event?.phase, phase, 'harbor action receipt sequence')
+      assert(event.order > order, 'harbor action receipt order')
+      order = event.order
+      assert.equal(event.scene, frame.scene)
+      assert.equal(event.sceneVisit, frame.sceneVisit)
+      assert.deepEqual(event.clock, frame.clock, 'harbor action clock')
+      assert.equal(event.dtMs, frame.dtMs, 'harbor action duration')
+      return event
+    })
+    if (!pair) continue
+    const { end } = pair
+    assert(
+      Number.isSafeInteger(end.advanceId) && end.advanceId > lastAdvance,
+      'harbor advance identity',
+    )
+    lastAdvance = end.advanceId
+    const elapsed = (clock(prior) + end.dtMs) % ends.at(-1)
+    assert(Math.abs(clock(end.state) - elapsed) < 0.0001, 'harbor loop phase')
+    completions.push(end)
+    prior = end.state
+  }
+  assert.equal(cursor, events.length, 'unbound harbor action receipts')
+  return completions
+}
 
 export function inspectAmbientBoat(
   rows,
@@ -91,48 +146,13 @@ export function inspectAmbientBoat(
       origin = handoff?.base
     } else
       origin = predecessor.sceneRuntime?.s005?.actions.find(({ entity }) => entity === 'e116')?.base
-    const native = trace.causes.filter(
-      ({ phase, trackId }) => phase.startsWith('action-') && track && trackId === track.trackId,
-    )
-    const ends = [0]
-    for (const step of steps) ends.push(ends.at(-1) + step.durationMs)
-    const clock = (state) => ends[state.stepIndex] + state.elapsedInStepMs
-    const starts = new Map(
-      native
-        .filter(({ phase }) => phase === 'action-advance-start')
-        .map((event) => [event.advanceId, event]),
-    )
-    const completions = native.filter(({ phase }) => phase === 'action-advance-end')
-    const byFrame = new Map(completions.map((event) => [event.clock.frameId, event]))
-    const gates = native.filter(({ phase }) => phase === 'action-gate')
-    const previousGates = new Map(gates.map((event) => [event.clock.frameId, event]))
+    const completions = track ? harborAdvances(trace.causes, track, steps) : []
     passed &&=
       !!origin &&
       !!track &&
       equal(track.origin.input, origin) &&
       equal(track.definition.steps, steps) &&
-      completions.length === starts.size &&
-      completions.length > 40 &&
-      gates.length > 40 &&
-      gates.every(({ paused, clock }) => paused !== byFrame.has(clock.frameId)) &&
-      completions.every((end, index) => {
-        const start = starts.get(end.advanceId)
-        const gate = previousGates.get(end.clock.frameId)
-        const prior = completions[index - 1]?.state ?? track.state
-        const elapsed = (clock(prior) + end.dtMs) % ends.at(-1)
-        return (
-          start &&
-          gate &&
-          !gate.paused &&
-          gate.order < start.order &&
-          start.order < end.order &&
-          equal(start.state, prior) &&
-          start.dtMs === end.dtMs &&
-          end.dtMs === gate.dtMs &&
-          end.failed === false &&
-          Math.abs(clock(end.state) - elapsed) < 0.0001
-        )
-      })
+      completions.length > 40
     frameAt = (order) =>
       steps[
         (completions.findLast((event) => event.order < order)?.state ?? track?.state)?.stepIndex

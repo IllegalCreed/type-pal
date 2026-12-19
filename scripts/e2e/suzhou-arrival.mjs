@@ -100,7 +100,7 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
           prior.contextTraces[1],
         )
         verifyTempleRestore(engine, priorFresh, payload)
-        return { predecessor, original, payload }
+        return { predecessor, original }
       })()
 
   const scenes = SUZHOU_SCENES

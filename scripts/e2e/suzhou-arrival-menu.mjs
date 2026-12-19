@@ -78,37 +78,39 @@ export async function readTravelKit(page, engine) {
   }
 }
 
+// Menu IDs differ by engine. The parent opens the item category, then
+// the child chooses between using an item and changing equipment.
+function itemMenuKey(level, engine, panel) {
+  assert(level, 'menu did not expose native selection')
+  const category = engine === 'game' ? '5' : 'item'
+  const operation = engine === 'game' ? (panel === 'use' ? '23' : '22') : panel
+  const target = level.ids.includes(category) ? category : operation
+  assert(level.ids.includes(target), `menu lacks ${target}`)
+  return level.ids[level.cursor] === target ? 'Enter' : 'ArrowDown'
+}
+
+function navigationKey(menu, engine, panel, item) {
+  if (!menu.active) return 'Escape'
+  if (menu.panel !== panel) {
+    assert.equal(menu.panel, null, 'unexpected native item panel')
+    return itemMenuKey(menu.levels.at(-1), engine, panel)
+  }
+  assert.equal(menu.phase, 'list')
+  const target = menu.items.indexOf(item)
+  assert(target >= 0, `item ${item} absent from the native ${panel} panel`)
+  const distance = target - menu.cursor
+  if (distance === 0) return null
+  if (distance >= 3) return 'ArrowDown'
+  if (distance <= -3) return 'ArrowUp'
+  return distance > 0 ? 'ArrowRight' : 'ArrowLeft'
+}
+
 export async function selectTravelItem({ page, engine, press, until, panel, item, record }) {
   const read = () => readTravelMenu(page, engine)
   for (let inputs = 0; inputs < 80; inputs++) {
     const before = await read()
-    let key = 'Escape'
-    if (before.panel === panel) {
-      assert.equal(before.phase, 'list')
-      const target = before.items.indexOf(item)
-      assert(target >= 0, `item ${item} absent from the native ${panel} panel`)
-      const distance = target - before.cursor
-      if (distance === 0) return before
-      if (distance >= 3) key = 'ArrowDown'
-      else if (distance <= -3) key = 'ArrowUp'
-      else key = distance > 0 ? 'ArrowRight' : 'ArrowLeft'
-    } else if (before.active) {
-      assert.equal(before.panel, null, 'unexpected native item panel')
-      const level = before.levels.at(-1)
-      assert(level, 'menu did not expose native selection')
-      const wanted =
-        engine === 'game'
-          ? level.ids.includes('5')
-            ? '5'
-            : panel === 'use'
-              ? '23'
-              : '22'
-          : level.ids.includes('item')
-            ? 'item'
-            : panel
-      assert(level.ids.includes(wanted), `menu lacks ${wanted}`)
-      key = level.ids[level.cursor] === wanted ? 'Enter' : 'ArrowDown'
-    }
+    const key = navigationKey(before, engine, panel, item)
+    if (key === null) return before
     const dispatchedAtMs = await page.evaluate(() => performance.now())
     await press(key, `navigate to ${item} in the native ${panel} panel`)
     const after = await until(read, (next) => !equal(before, next), `menu accepts ${key}`, 5000)

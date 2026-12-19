@@ -90,6 +90,7 @@ function inspectMenuEvidence(report, step, panel, inputs, frames, issue) {
   const first = navigated[0]
   const sameStep = (event, index) =>
     event.key === dispatched[index]?.key &&
+    event.dispatchedAtMs >= report.storyBounds.startAtMs &&
     event.dispatchedAtMs <= dispatched[index].atMs &&
     dispatched[index].atMs < (navigated[index + 1]?.dispatchedAtMs ?? selectedFrame.atMs) &&
     !equal(event.before, event.after) &&
@@ -187,6 +188,11 @@ export function inspectItems(report, origin, terminal, keys, frames, issue) {
     ['learn-scroll', SCROLL, 'use', bag, scroll],
     ['equip-iron-sword', IRON_SWORD, 'equip', scroll, sword],
   ]
+  const navigation = report.menuInputs ?? []
+  const ordered = edges.flatMap(([, item, panel]) =>
+    navigation.filter((event) => event.item === item && event.panel === panel),
+  )
+  if (!equal(navigation, ordered)) issue('unbound-travel-menu-input', {})
   if (gear.length !== edges.length)
     issue('missing-item-operation-records', { recorded: gear.length })
   for (const [index, [id, item, panel, start, end]] of edges.entries()) {
@@ -199,6 +205,8 @@ export function inspectItems(report, origin, terminal, keys, frames, issue) {
     const actualInputs = keys.filter(
       ({ type, phase }) => type === 'keydown' && phase === selectPhase,
     )
+    if (actualInputs.some((event) => event.scene !== 's002' || event.scope !== 'story'))
+      issue('item-input-outside-aunt-room', { id, actualInputs }, id)
     const selection = step.selected
     const useKey = actualInputs.find(({ reason }) => reason === `use item ${item}`)
     const previewKey = actualInputs.find(

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
 
-const context = (spec, restore) => (spec === restore ? 'terminal-restore' : 'story')
+const context = (spec, restore) =>
+  spec === restore ? 'terminal-restore' : (spec.context ?? 'story')
 
 // Route holds and menu presses can share arrow keys. Bind them in receiver order on
 // each document, before separating movement from dialogue and battle commands.
@@ -26,6 +27,7 @@ function bindSession(actions, inputs, holds) {
       Number.isSafeInteger(edge.wallAtMs) &&
         edge.wallAtMs >= action.atMs - 1 &&
         edge.wallAtMs <= action.execution.completedAtMs + 1,
+      `native ${edge.key} ${edge.type} outside dispatch for ${action.routeId}`,
     )
     holds.get(action.routeId).push(edge)
   }
@@ -37,7 +39,7 @@ function bindSession(actions, inputs, holds) {
   return bindStoryPresses(actions, presses)
 }
 
-function checkPlan(engine, leg, spec, edges, restore) {
+export function verifyHeldLeg(engine, leg, spec, edges, restore) {
   const { replay } = leg
   const plan = fixedRoutePlan(engine, spec)
   assert.deepEqual(leg.inputPlan, plan, `input plan for ${spec.id}`)
@@ -51,10 +53,16 @@ function checkPlan(engine, leg, spec, edges, restore) {
     plan.steps,
   )
   assert.deepEqual(replay.completion, plan.completion)
+  assert.equal(edges.length, spec.holds.length * 2, 'missing or extra native hold edge')
   let cursor = 0
   for (const [i, [key, count]] of spec.holds.entries()) {
     const down = edges[2 * i],
       up = edges[2 * i + 1]
+    assert.deepEqual(
+      [down.type, down.key, down.repeat, up.type, up.key, up.repeat],
+      ['keydown', key, false, 'keyup', key, false],
+      `native hold for ${spec.id}`,
+    )
     const steps = replay.steps.slice(cursor, cursor + count)
     assert(
       steps.every((s) => s.key === key && down.order < s.order && s.order < up.order),
@@ -62,18 +70,18 @@ function checkPlan(engine, leg, spec, edges, restore) {
     )
     cursor += count
   }
+  return plan
 }
 
-// Recorded story and restored-page intervals have independent browser clocks.
-// The caller verifies scene handoff and any route-specific cadence rules.
-export function bindFixedInputs({ report, routeSpecs, restore, inputs, restoredInputs }) {
-  const { engine, route, actions } = report
-  const specs = [...routeSpecs, restore]
+// A continuous chapter has no terminal reload. In both modes the actions
+// and the route projection must cover all declared holds in the same order.
+export function assertFixedSchedule({ actions, route }, specs, restore) {
   for (const list of [actions, route.inputs]) assertInputLedger(list, { requireReceipts: true })
   assert.equal(route.legs.length, specs.length)
   assert.deepEqual(
     route.inputs,
     actions.filter((a) => a.kind !== 'press'),
+    'route inputs differ from actions',
   )
   assert.deepEqual(
     route.inputs.map((a) => [a.routeId, a.phase, a.scene, a.context, a.scope, a.kind, a.key]),
@@ -90,15 +98,34 @@ export function bindFixedInputs({ report, routeSpecs, restore, inputs, restoredI
         ]),
       ),
     ),
+    'wrong fixed hold schedule',
   )
+}
+
+// Recorded story and restored-page intervals have independent browser clocks.
+// The caller verifies scene handoff and any route-specific cadence rules.
+export function bindFixedInputs({ report, routeSpecs, restore, inputs, restoredInputs }) {
+  const { engine, route, actions } = report
+  const specs = [...routeSpecs, restore]
+  assertFixedSchedule(report, specs, restore)
   const held = new Map(specs.map((s) => [s.id, []]))
   const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
   const delivered = bindSession(body, inputs, held)
   const restored = actions.filter((a) => a.context === 'terminal-restore')
   assert.equal(bindSession(restored, restoredInputs, held).size, 0)
   for (const [i, spec] of specs.entries())
-    checkPlan(engine, route.legs[i], spec, held.get(spec.id), restore)
+    verifyHeldLeg(engine, route.legs[i], spec, held.get(spec.id), restore)
   return delivered
+}
+
+// A calibration loads a checkpoint, then records one uninterrupted detour.
+// Its title-menu presses precede the contact and are outside the detour.
+export function verifyCalibrationInputs(report, detour, inputs) {
+  const spec = { ...detour, context: 'calibration' }
+  assertFixedSchedule(report, [spec])
+  const held = new Map([[spec.id, []]])
+  bindSession(report.route.inputs, inputs, held)
+  verifyHeldLeg(report.engine, report.route.legs[0], spec, held.get(spec.id))
 }
 
 // Side stories begin at the initial paint. Other journeys have their own

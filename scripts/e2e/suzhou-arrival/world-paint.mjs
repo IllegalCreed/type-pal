@@ -8,8 +8,11 @@ export const assetId = (id) => (typeof id === 'string' ? Number(id.split('.').at
 
 export const compactText = (text) => text.replace(/\s/gu, '')
 
-export const speakerName = (speaker, locale = {}) =>
-  (locale[speaker] ?? speaker)?.replace(/[∶：:]$/u, '').trim() ?? null
+export function speakerName(speaker, locale = {}) {
+  if (speaker == null) return null
+  const title = Object.hasOwn(locale, speaker) ? locale[speaker] : speaker
+  return title.replace(/[∶：:]$/u, '').trim()
+}
 
 export const worldPx = ([col, row]) => [16 * (col - row), 8 * (col + row)]
 

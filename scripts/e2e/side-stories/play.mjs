@@ -70,7 +70,7 @@ function storyObserver(fragment, game, recordVideo) {
   const observer = islandEntranceObserverScript(spec.scenes, {
     compactReforgeScenes: game ? [] : spec.scenes,
     recordSpace: game && Boolean(spec.suzhou || spec.city),
-    recordDispatchClock: Boolean(spec.suzhou || spec.city || fragment === '024-pharmacy'),
+    recordDispatchClock: true,
   })
   if (game || !recordVideo || !(spec.patrolMap || spec.suzhou || spec.city)) return observer
   const factory = createEvidenceRecorder.toString()

@@ -8,6 +8,7 @@ import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput } from './evidence-artifact.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
+import { verifyCalibrationInputs } from './fixed-route-receipts.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArchive } from './long-evidence.mjs'
@@ -179,10 +180,7 @@ await runBrowserJourney({
       moves.map((e) => e.order),
       [event.order, ...report.route.legs[0].replay.steps.map((e) => e.order)],
     )
-    assert.deepEqual(
-      inputs.map((e) => [e.type, e.key, e.trusted, e.repeat]),
-      report.route.inputs.map((e) => [`key${e.kind}`, e.key, true, false]),
-    )
+    verifyCalibrationInputs(report, leg, inputs)
     assert.deepEqual(complete.final.actors.party.position, end.position)
     assert.equal(complete.final.actors.party.facing, end.facing)
     assert.throws(() => assertNoUnplannedYield(complete, engine), /s022 visit .*\be411\b/)
