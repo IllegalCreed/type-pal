@@ -14,6 +14,7 @@ import {
 } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
+import { verifyInnBattleRecording } from './inn-battle-recording.mjs'
 import { patrolEffects, patrolFoot } from './inn-door-patrol.mjs'
 import {
   INN_RESCUE_END,
@@ -289,20 +290,11 @@ function visiblePose(pose, engine) {
 
 function inspectBattle(report, trace, source, incoming, inputs) {
   const game = report.engine === 'game'
-  assert.equal(trace.engine, report.engine)
-  assert.equal(trace.overflow, false)
-  assert.deepEqual(trace.errors, [])
-  const events = trace.events
-  assert(
-    events.length &&
-      events.every((event, index) => !index || event.order > events[index - 1].order),
+  const { byKind, one, menu, ready, entrySource, bands } = verifyInnBattleRecording(
+    trace,
+    report.engine,
+    1824,
   )
-  const byKind = (kind) => events.filter((event) => event.kind === kind)
-  const one = (kind) => {
-    const matching = byKind(kind)
-    assert.equal(matching.length, 1, `expected one native ${kind} event`)
-    return matching[0]
-  }
   const contact = one('trigger')
   assert.deepEqual(
     [contact.scene, contact.owner, contact.position.slice(0, 2)],
@@ -348,21 +340,6 @@ function inspectBattle(report, trace, source, incoming, inputs) {
       prepared.slots.filter(Boolean).map(({ id, hp }) => [id, hp]),
       initialEnemies.map(({ id, hp }) => [id, hp]),
     )
-  const ready = one('entry-complete')
-  const menu = one('command-menu-drawn')
-  const entrySource = one('entry-source')
-  const bands = byKind('entry-band')
-  assert.deepEqual(
-    bands.map(({ band }) => band),
-    [0, 1, 2, 3, 4, 5, 6],
-  )
-  assert(bands.every(({ pixels }) => pixels.length === 6))
-  assert.deepEqual(entrySource.pixels, bands[0].pixels)
-  assert.deepEqual(ready.pixels, bands.at(-1).pixels)
-  assert(
-    entrySource.pixels.every((lane, index) => lane !== ready.pixels[index]),
-    'the completed reveal must replace every lane of the previous world image',
-  )
   const { victory } = report.battle
   assert.deepEqual([report.battle.rounds, report.battle.commands], [0, []])
   assert.deepEqual(byKind('command'), [], 'story quick victory must not commit an order')
@@ -410,6 +387,19 @@ function inspectBattle(report, trace, source, incoming, inputs) {
       track === music && context === 'running' && order > ready.order && order < reward.order,
   )
   const finished = one('battle-finished')
+  // The 017 leader gains a level in this zero-action victory. Only the
+  // six primary stat rolls per level occur between application and payout.
+  const initialLevel = game
+    ? incoming.gs.PlayerRolesRuntime.rgwLevel[0]
+    : incoming.world.party[0].level
+  const gained = finished.party[0].level - initialLevel
+  const rolls = byKind('rng')
+  assert(Number.isSafeInteger(gained) && gained > 0, 'missing rescue level gain')
+  assert.equal(rolls.length, 6 * gained, 'missing or extra rescue growth draw')
+  assert(
+    rolls.every(({ order }) => applied.order < order && order < reward.order),
+    'growth draw outside quick victory settlement',
+  )
   const control = one('world-control')
   assert(
     [contact, prepared, ready, menu, requested, applied, reward, finished, control].every(
