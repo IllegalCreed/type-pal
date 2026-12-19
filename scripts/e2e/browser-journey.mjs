@@ -18,6 +18,19 @@ import { assertInputLedger } from './input-ledger.mjs'
 export const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
+export function browserJourneySources(sources) {
+  return [
+    ...new Set([
+      ...sources,
+      'biome.json',
+      ...CAPTURE_SOURCES,
+      'scripts/e2e/browser-watchdog.mjs',
+      'scripts/e2e/input-ledger.mjs',
+      'scripts/e2e/evidence-recorder.mjs',
+    ]),
+  ]
+}
+
 /** Own only a temporary browser/server; no connection to a user profile or existing dev server. */
 export async function runBrowserJourney({
   name,
@@ -67,21 +80,11 @@ export async function runBrowserJourney({
     hashes: {},
     profile: args.has('--capture') ? 'capture' : 'verify',
   }
-  const declaredSources = [
-    ...new Set([
-      ...sources,
-      'biome.json',
-      ...CAPTURE_SOURCES,
-      'scripts/e2e/browser-watchdog.mjs',
-      'scripts/e2e/input-ledger.mjs',
-      'scripts/e2e/evidence-recorder.mjs',
-    ]),
-  ]
   report.dependencies = await recordingDependencies(repoRoot, {
     entry: relative(repoRoot, resolve(process.argv[1])),
     traceConfig,
     packageName: packageName.replace('@type-pal/', ''),
-    declared: declaredSources,
+    declared: browserJourneySources(sources),
   })
   report.hashes = { ...report.dependencies.hashes }
   const probe = createServer()
