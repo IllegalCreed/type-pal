@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { actorRenderPasses } from '../native-actor-passes.mjs'
 import { readWorldSpritePose } from '../world-dialogue-review.mjs'
 
 export const canonicalAsset = (value) =>
@@ -127,15 +128,27 @@ function validCoverOwners(tile, world, engine) {
   return true
 }
 
-export function inspectComposites(rendered, trace) {
+// Validate even the native passes between two composite submissions. A
+// compressed run cannot cross a visit or extend beyond the recorded world.
+function indexDraws(trace) {
+  const views = new Map(trace.worldRenders.map((v) => [v.renderId, v]))
   const actors = new Map()
-  for (const event of trace.events) {
-    if (event.kind !== 'actor-render' || event.state.drawStatus !== 'drawn') continue
-    for (let id = event.renderId; id <= event.throughRenderId; id++) {
-      if (!actors.has(id)) actors.set(id, [])
-      actors.get(id).push(event)
-    }
+  for (const [id, event] of actorRenderPasses(trace)) {
+    const view = views.get(id)
+    assert(
+      event.sceneVisit === view.sceneVisit && event.scene === view.scene,
+      `actor draw visit mismatch at ${id}`,
+    )
+    if (event.state.drawStatus !== 'drawn') continue
+    assert(validRect(event.state.geometry?.worldRect), `invalid draw geometry at ${id}`)
+    if (!actors.has(id)) actors.set(id, [])
+    actors.get(id).push(event)
   }
+  return actors
+}
+
+export function inspectComposites(rendered, trace) {
+  const actors = indexDraws(trace)
   const draws = trace.worldRenders
   const findings = new Map()
   const issue = (name, frame, detail) => {

@@ -1,4 +1,6 @@
 function coverCell([tileId, [left, top, width, height], depth], [cameraX, cameraY], map) {
+  // All four PAL tilesets used for this exception have 32 × 15 bitmaps.
+  // Shifting the top and changing the height can otherwise fake the same foot.
   const x = left + cameraX + 16
   const y = top + cameraY + height - 7
   const row = y / 8
@@ -8,6 +10,7 @@ function coverCell([tileId, [left, top, width, height], depth], [cameraX, camera
   const tileHeight = map.layers[layer]?.heights?.[row]?.[col]
   if (
     width !== 32 ||
+    height !== 15 ||
     !Number.isInteger(row) ||
     !Number.isInteger(col) ||
     tileHeight < 1 ||

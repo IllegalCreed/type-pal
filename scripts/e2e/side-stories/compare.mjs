@@ -587,6 +587,13 @@ async function readSide(path, engine, fragment, source, locale, village) {
       : inspectVillagePatrol(engine, start.value, village.commands, village.actors[76])
     : null
   if (patrol) {
+    // The source comparison below checks the digest of every recorded
+    // file. Missing keys would otherwise escape that comparison entirely.
+    for (const id of sideStories[fragment].patrolSprites) {
+      const path = `data/extracted/data/sprite/${id}.rle`
+      if (!Object.hasOwn(report.hashes, path))
+        patrol.findings.push({ engine, issue: 'village-patrol-unbound-sprite', path })
+    }
     const recordedMap = report.hashes[village.mapPath]
     if (recordedMap !== village.mapSha256)
       patrol.findings.push({
