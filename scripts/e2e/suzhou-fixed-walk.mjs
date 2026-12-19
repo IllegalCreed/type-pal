@@ -19,9 +19,11 @@ function bindSession(actions, inputs, holds) {
       continue
     }
     const edge = inputs[i++]
+    assert(edge, `missing native input edge for ${action.routeId}`)
     assert.deepEqual(
       [edge.type, edge.key, edge.repeat, edge.trusted],
       [`key${action.kind}`, action.key, false, true],
+      `wrong native input edge for ${action.routeId}`,
     )
     assert(
       Number.isSafeInteger(edge.wallAtMs) &&
@@ -40,7 +42,7 @@ function bindSession(actions, inputs, holds) {
 
 function verifyLeg(engine, leg, spec, trace, edges, restore, readBoundary) {
   const plan = fixedRoutePlan(engine, spec)
-  assert.deepEqual(leg.inputPlan, plan)
+  assert.deepEqual(leg.inputPlan, plan, `input plan for ${spec.id}`)
   assert.deepEqual(
     [leg.phase, leg.scene, leg.context, leg.moveSources],
     [spec.id, spec.scene, context(spec, restore), [plan.steps[0].source]],

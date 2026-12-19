@@ -8,6 +8,8 @@ import { displayRows, inspectDraws } from '../inn-ambush-compare.mjs'
 import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from '../ordinary-player-stride.mjs'
 import { assertNoUnplannedYield } from '../route-yield.mjs'
 import { inspectStoryActorDraws } from '../story-actor-draws.mjs'
+import { branchInputs } from './suzhou-branch-inputs.mjs'
+import { suzhouSources } from './suzhou-sources.mjs'
 
 export function resources(payload) {
   const state = payload.gs ?? payload.world
@@ -19,12 +21,15 @@ export function resources(payload) {
   }
 }
 
-export async function inspectBranchEvidence(record, story, fresh, ids, findings) {
+export async function inspectBranchEvidence(record, story, fresh, spec, findings) {
   const { report, engine, rendered } = record
   const { dependencies } = report
   assert.equal(dependencies.definition.entry, 'scripts/e2e/side-stories/play.mjs')
   assert.equal(dependencies.definition.traceConfig, `scripts/e2e/side-stories/${engine}.config.mts`)
+  assert.equal(dependencies.definition.packageName, engine, 'wrong recording runtime')
   assert.deepEqual(report.hashes, dependencies.hashes)
+  for (const path of suzhouSources(spec))
+    assert(Object.hasOwn(report.hashes, path), `unbound Suzhou source ${path}`)
   assertDependencyClosure(
     dependencies,
     await recordingDependencies(repoRoot, dependencies.definition),
@@ -44,10 +49,9 @@ export async function inspectBranchEvidence(record, story, fresh, ids, findings)
     for (const f of inspect(report, story, rendered).findings) findings.push({ engine, ...f })
   }
   const scenes = {}
-  for (const id of ids) {
-    const path = `data/extracted/data/scene/${id}.json`
-    assert(report.hashes[path])
-    scenes[`s0${id}`] = JSON.parse(await readFile(resolve(repoRoot, path)))
+  for (const id of spec.scenes) {
+    const path = `data/extracted/data/scene/${Number(id.slice(1))}.json`
+    scenes[id] = JSON.parse(await readFile(resolve(repoRoot, path)))
   }
   const maps = Object.fromEntries(
     Object.entries(scenes).map(([id, scene]) => [
@@ -56,14 +60,5 @@ export async function inspectBranchEvidence(record, story, fresh, ids, findings)
     ]),
   )
   await inspectDraws(rows, story, new Map(), issue, maps)
-  const keys = story.inputs
-    .filter((e) => e.atMs >= report.storyStart && e.atMs <= report.storyEnd && e.type === 'keydown')
-    .map((e) => e.key)
-  assert.deepEqual(
-    keys,
-    report.actions
-      .filter((a) => a.scope === 'story' && a.context !== 'terminal-restore' && a.kind !== 'up')
-      .map((a) => a.key),
-  )
-  return { rows, scenes, keys }
+  return { rows, scenes, ...branchInputs(report, story, fresh, spec) }
 }

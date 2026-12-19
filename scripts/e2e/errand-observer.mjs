@@ -346,7 +346,8 @@ export function installErrandObserver(
   for (const type of ['keydown', 'keyup'])
     globalThis.addEventListener(type, (event) => {
       const wallAtMs = recordDispatchClock && Date.now()
-      const menuKey = recordDispatchClock && event.code === 'KeyW'
+      // Match the physical shortcuts sent by pressRecordedKey, regardless of layout or case.
+      const menuKey = recordDispatchClock && ['KeyW', 'KeyD', 'KeyQ'].includes(event.code)
       const key = menuKey || (recordSpace && event.code === 'Space') ? event.code : event.key
       if (
         ['Enter', 'Escape', 'F5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(

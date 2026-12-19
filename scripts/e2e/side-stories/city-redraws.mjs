@@ -75,13 +75,23 @@ function inspectGap(
   )
   assert.equal(waits.length, 1, `${id} redraw wait`)
   const start = waits[0]
-  const end = events.find((e) => e.phase === 'wait-end' && e.waitId === start.waitId)
+  const ends = events.filter((e) => e.phase === 'wait-end' && e.waitId === start.waitId)
+  assert(
+    Number.isSafeInteger(start.waitId) && start.waitId > 0 && ends.length === 1,
+    `${id} redraw wait identity`,
+  )
+  const [end] = ends
   assert(end && start.order < end.order && end.order < right.order && from.atMs < start.atMs, id)
   assert(
-    end.reason === 'deadline' && start.scene === phase.scene && end.sceneVisit === start.sceneVisit,
+    end.reason === 'deadline' &&
+      start.scene === phase.scene &&
+      end.scene === phase.scene &&
+      end.sceneVisit === start.sceneVisit,
     id,
   )
   if (game) {
+    // The Game cursor closes the redraw through the generic delay path.
+    assert.deepEqual([end.type, end.ip], ['delay', ip], `${id} redraw completion`)
     assert.deepEqual(
       [start.ip, start.occurrence.command.opcode, start.ms, end.tick - start.tick],
       [ip, 5, 60, 1],

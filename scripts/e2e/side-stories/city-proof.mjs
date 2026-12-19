@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { repoRoot } from '../browser-journey.mjs'
-import { fixedRoutePlan } from '../fixed-route-plan.mjs'
 import { arenaSource, inspectArenaRecording } from '../suzhou-arena-compare.mjs'
 import { readArenaStart } from '../suzhou-arena-route.mjs'
 import { inspectCityDraws } from '../suzhou-city-draws.mjs'
@@ -12,7 +11,9 @@ import { cityCommands, cityPages } from './city-dialogue.mjs'
 import { assertPromptFrames } from './city-prompt.mjs'
 import { inspectCityRedraws } from './city-redraws.mjs'
 import { sideStories } from './routes.mjs'
+import { checkPromptInputs, checkShopInputs } from './suzhou-branch-inputs.mjs'
 import { inspectBranchEvidence, resources } from './suzhou-branch-proof.mjs'
+import { cityShops } from './suzhou-sources.mjs'
 
 const parse = (file) => readFile(resolve(repoRoot, file), 'utf8').then(JSON.parse)
 const moneyByOwner = new Map([
@@ -43,7 +44,7 @@ const same = (left, right, id) => assert.deepEqual(left, right, id)
 
 // Every turn binds to one native runner. Compare the actual executed path,
 // including jump targets and repeats, independently of what remained on screen.
-function inspectRunner(turn, phase, story, game, commands, seen) {
+function inspectRunner(turn, phase, story, game, groups, seen) {
   const { id, scene, owner } = turn
   const events = story.causes.filter(
     (c) =>
@@ -72,7 +73,7 @@ function inspectRunner(turn, phase, story, game, commands, seen) {
   const pages = leaves
     .filter((c) => c.kind === 'dialog')
     .flatMap((c) => c.cue.rows.map((row) => row.text))
-  const rows = cityPages(commands, turn).flatMap((g) => g.rows.map((row) => row.id))
+  const rows = groups.flatMap((g) => g.rows.map((row) => row.id))
   same(pages, rows, id)
   same(
     leaves.filter((c) => c.kind === 'openShop').map((c) => [c.mode, c.shop]),
@@ -93,28 +94,27 @@ function inspectRunner(turn, phase, story, game, commands, seen) {
   return { id, run, stage, pages, effects }
 }
 
-function choice(turn, phase, record, answer, index, pages) {
+function choice({ turn, phase, record, index, pages, inputs }) {
+  const answer = record.report.choices[index]
   const { id, owner, variant } = turn
   const { engine } = record
   const yes = variant !== 'refuse'
-  same(
-    [
-      answer.id,
-      answer.default.id,
-      answer.default.selectedYes,
-      answer.selected.id,
-      answer.selected.selectedYes,
-    ],
-    [id, index + 1, false, index + 1, yes],
-    id,
-  )
-  assert.equal(answer.default.owner, answer.selected.owner, id)
-  if (engine === 'game') assert.equal(answer.default.owner, owner === 536 ? 7484 : 7452, id)
+  assert(answer?.selected && answer.default, `missing prompt for ${id}`)
+  same([answer.id, answer.selected.selectedYes], [id, yes], id)
+  const submit = checkPromptInputs({
+    engine,
+    ip: owner === 536 ? 7484 : 7452,
+    index,
+    initial: answer.default,
+    selected: answer.selected,
+    inputs,
+  })
   assert(
     answer.default.atMs >= phase.startedAt &&
       answer.selected.atMs <= answer.atMs &&
-      answer.atMs < phase.endedAt,
-    id,
+      answer.atMs <= submit.atMs &&
+      submit.atMs < phase.endedAt,
+    `prompt time for ${id}`,
   )
   if (yes) assert(answer.selected.atMs > answer.default.atMs, id)
   assertPromptFrames(record, phase, answer, pages)
@@ -184,9 +184,9 @@ function shop(turn, phase, entry, products, items, game) {
   return { id, mode: sell ? 'sell' : 'buy', products, quantity, keys: [...keys, 'Escape'], game }
 }
 
-function notice(turn, phase, record, commands, story) {
+function notice(turn, phase, record, pages, story) {
   const { rendered } = record
-  const text = cityPages(commands, turn)[0].rows[0].text
+  const text = pages[0].rows[0].text
   // Original scroll centre is x=160 with an 8 px inset and half-cell alignment.
   const units = Array.from(text).reduce((n, ch) => n + (ch.charCodeAt(0) < 128 ? 1 : 2), 0)
   const x = 160 - units * 4 + 8 + 4 * (units % 2)
@@ -223,24 +223,46 @@ function notice(turn, phase, record, commands, story) {
   return { id: turn.id, text, x, ms, start: first.id, cleared: next.id }
 }
 
-export async function inspectCityVisits(record, story, fresh, opening, terminal, commands) {
+function dialogueInputs({ turn, phase, record, story, pages, inputs, index }) {
+  const keys = turn.auto ? [] : ['Enter']
+  if (timed(turn)) {
+    if (turn.variant === 'again') keys.push('Enter')
+    return { keys, notice: notice(turn, phase, record, pages, story) }
+  }
+  let answer
+  for (const [i] of pages.entries()) {
+    if (hasPrompt(turn) && i === (turn.owner === 540 ? 1 : 0)) {
+      // The last Enter opened the question. Its next key either changes
+      // the selection or submits No, without a separate acknowledgement.
+      const yes = choice({
+        turn,
+        phase,
+        record,
+        index,
+        pages: pages.slice(0, i + 1),
+        inputs: inputs.slice(keys.length - 1),
+      })
+      if (yes) keys.push('ArrowRight')
+      answer = [turn.id, yes]
+    }
+    keys.push('Enter')
+  }
+  return { keys, answer }
+}
+
+export async function inspectCityVisits({
+  record,
+  story,
+  fresh,
+  opening,
+  terminal,
+  commands,
+  presses,
+}) {
   const { report, engine } = record
   const game = engine === 'game'
   const spec = sideStories[report.fragment]
   const turns = spec.itinerary.filter((a) => a.owner)
-  const legs = report.route.legs.filter((l) => l.context === 'story')
-  const plans = spec.itinerary.filter((a) => a.step).map((a) => a.step)
-  same(
-    legs.map((l) => l.phase),
-    plans.map((p) => p.id),
-    'itinerary',
-  )
-  for (const [i, leg] of legs.entries())
-    same(
-      leg.replay.steps.map(({ order: _order, ...step }) => step),
-      fixedRoutePlan(engine, plans[i]).steps,
-      leg.phase,
-    )
   const { visits, shops } = report.city
   const expectedTurns = turns.map((t) => [t.id, t.owner, t.variant])
   same(
@@ -256,11 +278,11 @@ export async function inspectCityVisits(record, story, fresh, opening, terminal,
   const [stores, catalog, authored] = await Promise.all([
     parse('data/extracted/data/stores.json'),
     parse('data/extracted/data/items.json'),
-    parse('projects/pal/content/shops.json'),
+    parse(cityShops),
   ])
   const items = new Map(catalog.map((it) => [String(it.id), it]))
   const state = resources(opening)
-  const raw = (opening.gs ?? opening.world).inventory.map((o) => String(o.itemId))
+  const itemOrder = (opening.gs ?? opening.world).inventory.map((o) => String(o.itemId))
   const balances = [state.money]
   const changes = [],
     choices = [],
@@ -275,7 +297,7 @@ export async function inspectCityVisits(record, story, fresh, opening, terminal,
   )
   const give = (id, delta) => {
     const key = String(id)
-    if (!raw.includes(key)) raw.push(key)
+    if (!itemOrder.includes(key)) itemOrder.push(key)
     state.inventory[key] = (state.inventory[key] ?? 0) + delta
     changes.push([key, delta])
   }
@@ -293,34 +315,27 @@ export async function inspectCityVisits(record, story, fresh, opening, terminal,
         visit.atMs >= phase.endedAt,
       id,
     )
-    runs.push(inspectRunner(turn, phase, story, game, commands, seen))
     const pages = cityPages(commands, turn)
-    const presses = report.actions
-      .filter((a) => a.scope === 'story' && a.phase === id && a.kind === 'press')
-      .map((a) => a.key)
-    const keys = turn.auto ? [] : ['Enter']
-    if (timed(turn)) {
-      notices.push(notice(turn, phase, record, commands, story))
-      if (variant === 'again') keys.push('Enter')
-    } else
-      for (const [j] of pages.entries()) {
-        if (hasPrompt(turn) && j === (owner === 540 ? 1 : 0)) {
-          const yes = choice(
-            turn,
-            phase,
-            record,
-            report.choices[choices.length],
-            choices.length,
-            pages.slice(0, j + 1),
-          )
-          if (yes) keys.push('ArrowRight')
-          choices.push([id, yes])
-        }
-        keys.push('Enter')
-      }
+    runs.push(inspectRunner(turn, phase, story, game, pages, seen))
+    const inputs = presses.get(id)
+    const interaction = dialogueInputs({
+      turn,
+      phase,
+      record,
+      story,
+      pages,
+      inputs,
+      index: choices.length,
+    })
+    if (interaction.notice) notices.push(interaction.notice)
+    if (interaction.answer) choices.push(interaction.answer)
+    const keys = interaction.keys
     if (isShop(turn)) {
-      const products = owner === 535 ? [...raw] : buyStock(owner, stores, authored, game)
-      const receipt = shop(turn, phase, shops[menus.length], products, items, game)
+      const products = owner === 535 ? [...itemOrder] : buyStock(owner, stores, authored, game)
+      const entry = shops[menus.length]
+      assert(entry, `missing shop for ${id}`)
+      const receipt = shop(turn, phase, entry, products, items, game)
+      checkShopInputs(entry, inputs)
       menus.push(receipt)
       keys.push(...receipt.keys)
       for (let j = 0; j < receipt.quantity; j++) {
@@ -329,7 +344,11 @@ export async function inspectCityVisits(record, story, fresh, opening, terminal,
         give(173, buying ? 1 : -1)
       }
     }
-    same(presses, keys, id)
+    same(
+      inputs.map((e) => e.key),
+      keys,
+      id,
+    )
     if (variant === 'call') {
       if (moneyByOwner.has(owner)) pay(moneyByOwner.get(owner))
       if (owner === 433) give(199, 1)
@@ -406,14 +425,16 @@ export async function inspectCityBranch(
       'gate',
     )
   }
-  const { scenes } = await inspectBranchEvidence(
+  const { scenes, presses } = await inspectBranchEvidence(record, story, fresh, spec, findings)
+  const receipt = await inspectCityVisits({
     record,
     story,
     fresh,
-    spec.scenes.map((id) => Number(id.slice(1))),
-    findings,
-  )
-  const receipt = await inspectCityVisits(record, story, fresh, opening, terminal, commands)
+    opening,
+    terminal,
+    commands,
+    presses,
+  })
   const actors = inspectCityDraws({ report, rendered, story, fresh, commands, scenes })
   return {
     ...receipt,

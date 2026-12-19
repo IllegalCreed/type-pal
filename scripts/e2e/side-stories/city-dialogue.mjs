@@ -72,9 +72,8 @@ const paths = {
 }
 function intervals({ owner, variant }) {
   const key = variant === 'call' ? String(owner) : `${owner}-${variant}`
-  const ips = paths[key]
-  assert(ips, `Unknown visit ${key}`)
-  return ips
+  assert(Object.hasOwn(paths, key), `Unknown visit ${key}`)
+  return paths[key]
 }
 
 export function cityCommands(turn) {

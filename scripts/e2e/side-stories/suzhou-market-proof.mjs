@@ -6,7 +6,10 @@ import { parsePalSpriteChunk } from '../../../packages/shared/src/rle.ts'
 import { repoRoot } from '../browser-journey.mjs'
 import { readJinyuanStart } from '../suzhou-jinyuan-route.mjs'
 import { inspectMarketDraws } from '../suzhou-market-draws.mjs'
+import { sideStories } from './routes.mjs'
+import { checkPromptInputs, checkShopInputs } from './suzhou-branch-inputs.mjs'
 import { inspectBranchEvidence, resources } from './suzhou-branch-proof.mjs'
+import { streetTilesets } from './suzhou-sources.mjs'
 
 const span = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i)
 const errand = [
@@ -26,10 +29,9 @@ const script = (fragment) => (fragment === '027-market' ? food : errand)
 export const marketPageCounts = (fragment) => script(fragment).map((row) => row[4])
 
 export async function marketTiles() {
-  const [original, migrated] = await Promise.all([
-    readFile(resolve(repoRoot, 'data/extracted/data/tileset/23.rle')),
-    readFile(resolve(repoRoot, 'projects/pal/assets/migrated/tilesets/023.rle')),
-  ])
+  const [original, migrated] = await Promise.all(
+    streetTilesets.map((path) => readFile(resolve(repoRoot, path))),
+  )
   assert(original.equals(migrated), 'market tilesets differ')
   return parsePalSpriteChunk(gunzipSync(original))
 }
@@ -101,7 +103,7 @@ function checkRuns(report, story, commands) {
   return runs
 }
 
-function checkReceipts(report, story, rows, opening, terminal, fresh) {
+function checkReceipts({ report, story, rows, opening, terminal, fresh, presses }) {
   const start = resources(opening)
   const end = resources(terminal)
   const buying = report.fragment === '027-market'
@@ -145,6 +147,12 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     assert(!report.shop && !report.choices.length)
     return
   }
+  checkFoodInventory(report.market, start.inventory)
+  checkFoodStall(report, rows, presses.get('food-stall'))
+  checkFruitVendor(report, presses.get('candied-fruit'))
+}
+
+function checkFoodInventory(market, inventory) {
   const history = [
     ['start', 2083, 0, 0, 0],
     ['empty-bag', 2083, 0, 0, 0],
@@ -157,16 +165,31 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     ['still-hungry', 1923, 0, 0, 0],
   ]
   assert.deepEqual(
-    report.market.map((r) => [r.phase, r.money, ...r.food]),
+    market.map((r) => [r.phase, r.money, ...r.food]),
     history,
   )
-  for (const [i, r] of report.market.entries()) {
-    const wanted = { ...start.inventory }
+  for (const [i, r] of market.entries()) {
+    const wanted = { ...inventory }
     for (const [j, id] of [76, 80, 78].entries()) if (r.food[j]) wanted[id] = r.food[j]
     assert.deepEqual(r.inventory, wanted, r.phase)
-    if (i) assert(r.atMs > report.market[i - 1].atMs)
+    if (i) assert(r.atMs > market[i - 1].atMs)
   }
-  const { shop, purchases, choices } = report
+}
+
+function checkFoodStall(report, rows, inputs) {
+  const { shop, purchases } = report
+  assert.deepEqual([shop?.mode, shop?.cursor, shop?.phase], ['buy', 0, 'list'], 'food shop opening')
+  // Interact and advance four dialogue pages before buying the egg and cake.
+  assert.deepEqual(
+    inputs.map((e) => e.key),
+    [
+      ...Array(5).fill('Enter'),
+      ...[2, 4].flatMap(() => ['ArrowDown', 'ArrowDown', 'Enter', 'ArrowRight', 'Enter']),
+      'Escape',
+    ],
+    'food shop purchases',
+  )
+  checkShopInputs({ draws: [shop, ...purchases], closedAt: report.shopClosedAt }, inputs)
   assert.deepEqual(
     purchases.map((p) => [p.phase, p.cursor, p.phase === 'confirm' && p.confirmYes]),
     [2, 4].flatMap((n) => [
@@ -178,26 +201,37 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     ]),
   )
   for (const [i, p] of purchases.entries()) {
+    assert.equal(p.mode, 'buy', 'food purchase mode')
     assert.deepEqual(p.products, shop.products)
     assert.deepEqual(p.prices, shop.prices)
     assert(p.atMs > (purchases[i - 1] ?? shop).atMs && p.atMs < report.shopClosedAt)
   }
-  const exitKey = story.inputs.find(
-    (e) => e.type === 'keydown' && e.key === 'Escape' && e.atMs >= shop.atMs,
-  )
-  assert(exitKey && purchases.at(-1).atMs < exitKey.atMs && exitKey.atMs <= report.shopClosedAt)
+  const exitKey = inputs.at(-1)
   const open = rows.filter((r) => r.atMs >= shop.atMs && r.atMs < exitKey.atMs)
   assert(
     open.length && open.every((row) => row.lit && !row.slots.length),
     'dialogue or black frame over food stall',
   )
+}
+
+function checkFruitVendor(report, prompt) {
+  const { choices } = report
   const [choice] = choices
   assert.equal(choices.length, 1)
   assert.deepEqual(
     [choice.questionAck, choice.default.selectedYes, choice.yes.selectedYes],
     [false, false, true],
   )
-  assert.equal(choice.default.id, choice.yes.id)
+  assert.equal(choice.scene, 's023', 'choice scene')
+  assert.equal(prompt.length, 3, 'extra choice acknowledgement')
+  checkPromptInputs({
+    engine: report.engine,
+    ip: 7568,
+    index: 0,
+    initial: choice.default,
+    selected: choice.yes,
+    inputs: prompt,
+  })
   assert(choice.default.atMs < choice.yes.atMs && choice.yes.atMs < report.market[4].atMs)
 }
 
@@ -214,15 +248,15 @@ export async function inspectStreetBranch(
   const { predecessor } = await readJinyuanStart(engine, report.predecessor.report)
   assert.equal(report.predecessor.sha256, predecessor.sha256)
   assert.equal(report.predecessor.reportSha256, predecessor.reportSha256)
-  const { rows, scenes, keys } = await inspectBranchEvidence(
+  const { rows, scenes, keys, presses } = await inspectBranchEvidence(
     record,
     story,
     fresh,
-    [22, 23],
+    sideStories[report.fragment],
     findings,
   )
   const runs = checkRuns(report, story, commands)
-  checkReceipts(report, story, rows, opening, terminal, fresh)
+  checkReceipts({ report, story, rows, opening, terminal, fresh, presses })
   const proof = inspectMarketDraws({ report, rendered, story, fresh, commands, scenes })
   return { ...proof, runs, shared: { ...proof.shared, keys } }
 }

@@ -45,6 +45,7 @@ import { observeSideStoryUi } from './choices.mjs'
 import { verifyFenceHold } from './fence-collision.mjs'
 import { createPharmacyObservation } from './pharmacy.mjs'
 import { sideStories } from './routes.mjs'
+import { suzhouSources } from './suzhou-sources.mjs'
 
 const compactText = (text) => text.replace(/\s/gu, '')
 
@@ -166,17 +167,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
       palacePresentationObserver(engine, spec.scenes, !game),
     ],
     sources: [
-      ...(spec.city
-        ? spec.scenes.flatMap((id) => {
-            const scene = Number(id.slice(1))
-            const map = [18, 23, 23, 38, 26, 36, 37, 27, 28, 29, 30, 31][scene - 21]
-            return [
-              `data/extracted/data/scene/${scene}.json`,
-              `data/extracted/data/tilemap/${map}.json`,
-              `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
-            ]
-          })
-        : []),
+      ...suzhouSources(spec),
       'data/extracted/events/all.json',
       'data/extracted/data/event-objects.json',
       'projects/pal/content/locale.json',
@@ -186,7 +177,7 @@ export async function runSideStory(args = process.argv.slice(2)) {
       'projects/pal/content/ambiences.json',
       'projects/pal/assets/index.json',
       ...spec.scenes.map((id) => `projects/pal/content/scenes/${id}.json`),
-      ...(spec.shopId || spec.city
+      ...(spec.shopId && !spec.suzhou
         ? ['data/extracted/data/stores.json', 'data/extracted/data/items.json']
         : []),
       ...(fragment === '005-fence-day'
@@ -211,14 +202,6 @@ export async function runSideStory(args = process.argv.slice(2)) {
         ? [
             spec.patrolMap,
             ...spec.patrolSprites.map((id) => `data/extracted/data/sprite/${id}.rle`),
-          ]
-        : []),
-      ...(spec.suzhou
-        ? [
-            'data/extracted/data/scene/22.json',
-            'data/extracted/data/scene/23.json',
-            'data/extracted/data/tilemap/23.json',
-            'projects/pal/content/maps/map-023.json',
           ]
         : []),
       ...(game ? PALACE_RENDER_SOURCES : []),
