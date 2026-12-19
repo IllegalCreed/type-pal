@@ -32,6 +32,19 @@ test('all real source modules match exact trace anchors, source drift fails clos
   assert.equal(openingTracePlugin().transform('', '/other/main.ts'), null)
 })
 
+test('a dialogue clear guard must still own the close call after tracing', () => {
+  const file = 'packages/reforge/src/main.ts'
+  const body = source(file)
+  // An equivalent unbraced if would guard only the inserted hook, leaving close unconditional.
+  const condition = 'if (scripted && !dialogBox.active && dialogBox.visible)'
+  const unbraced = body.replace(
+    `${condition} {\n          dialogBox.close()\n        }`,
+    `${condition} dialogBox.close()`,
+  )
+  assert.notEqual(unbraced, body)
+  assert.throws(() => instrumentOpeningTrace(unbraced, file), /dialogue clear requires a block/)
+})
+
 // Keep the reviewed sites intact. An additional writer must not slip past the census.
 for (const [file, site, extra] of [
   [gameFile, 'npc.x = tx', 'npc.x++'],

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import vm from 'node:vm'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import village from '../../projects/pal/content/scenes/s004.json' with { type: 'json' }
+import { errandCausalObserverScript } from './errand-observer.mjs'
 import { patrolEffects } from './inn-door-patrol.mjs'
+import { extendDoorRecording } from './temple-return-inn-door-patrol.mjs'
 
 const { commands } = original.segments.find((s) => s.name === 'all')
 const { flow } = village.entities.find((e) => e.id === 'e93').behaviors.auto.default
@@ -79,4 +82,83 @@ test('an eastward step must settle the slot actually committed for that instruct
   assert.equal(effects({ ...commit, entity: 'e94' }, settled), null)
   assert.equal(effects(commit, { ...settled, worldTick: 9422 }), null)
   assert.equal(effects(commit, settled, { ...settled, order: 4 }), null)
+})
+
+test('017 to 018 retains held patrol draws and newly decoded frames across the live comparison', () => {
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const render = (tick, x, frame, pixel) => {
+    const frameResourceId = host.__e2eRecordSpriteFrame({
+      width: 1,
+      height: 1,
+      pixels: [pixel],
+      opaque: [1],
+    })
+    const actor = { position: [x, 952 + (x - 1104) / 2], facing: 'right', visible: true }
+    host.__errandPoint('commit:applyRawOpcode', {
+      scene: 's004',
+      tick,
+      control: true,
+      actors: { e93: actor },
+    })
+    host.__errandPoint('render:world', {
+      scene: 's004',
+      tick,
+      control: true,
+      actors: { e93: actor },
+      renderEvidence: {
+        engine: 'game',
+        atMs: tick * 100,
+        view: {
+          camera: { x: 1104, y: 788 },
+          canvasSize: [320, 200],
+          transform: [1, 0, 0, 1, 0, 0],
+          pixelRounding: 'unrounded',
+        },
+        actors: {
+          e93: {
+            ...actor,
+            frame,
+            frameResourceId,
+            assetId: 47,
+            geometry: { worldRect: [x, actor.position[1] + 6, 1, 1] },
+          },
+        },
+      },
+    })
+  }
+  render(1, 1104, 7, 1)
+  const previous = host.__readErrandEvidence()
+  render(2, 1104, 7, 1)
+  render(3, 1108, 6, 2)
+  render(4, 1112, 7, 1)
+  const bridge = {
+    from: '017',
+    to: '018',
+    afterOrder: previous.order,
+    ...host.__readErrandWorldTail(previous.order),
+  }
+  const full = host.__readErrandEvidence()
+  assert.deepEqual(full.errors, [])
+  const extended = extendDoorRecording(previous, bridge)
+  for (const field of ['events', 'causes', 'worldRenders', 'resources'])
+    assert.deepEqual(extended[field], full[field], field)
+  assert.equal(bridge.heldDraws.length, 1)
+  assert.equal(bridge.resources.length, 1)
+  const cut = bridge.worldRenders.slice(1)
+  assert.throws(
+    () => extendDoorRecording(previous, { ...bridge, worldRenders: cut }),
+    /gap in native/u,
+  )
+  const held = structuredClone(bridge.heldDraws)
+  held[0].state.facing = 'left'
+  assert.throws(
+    () => extendDoorRecording(previous, { ...bridge, heldDraws: held }),
+    /held pose changed/u,
+  )
 })
