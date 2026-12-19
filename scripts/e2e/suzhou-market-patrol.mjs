@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { destination, quadrant } from './suzhou-city-paths.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
 import { streetCommands, streetTurns } from './suzhou-street-gestures.mjs'
 import { activeWorldTicks, directions, pixel } from './suzhou-world-draws.mjs'
 
-const cycle = [0, 1, 0, 2]
 const stepsOf = (story, id) =>
   story.events.filter(
     (e) =>
       e.kind === 'actor' && e.id === id && e.before && !equal(e.state.position, e.before.position),
   )
-const heading = (dx, dy) => (dy < 0 ? (dx < 0 ? 1 : 2) : dx < 0 ? 0 : 3)
-
 // Check idle beats too. A missing L_7038 roll or suspended timer
 // cannot be detected by matching the visible walking steps alone.
 function gameClock({ story, commands, beats }, id, actor) {
@@ -35,10 +34,11 @@ function gameClock({ story, commands, beats }, id, actor) {
     beat++
     if (op.opcode === 9 && ++hold < op.operands[0]) continue
     hold = 0
-    if (op.opcode === 16 || op.opcode === 17) {
-      const [x, y, h] = op.operands
-      if (!equal(moves.get(c.tick), [32 * x + 16 * h, 16 * y + 8 * h])) continue
-    }
+    if (
+      (op.opcode === 16 || op.opcode === 17) &&
+      !equal(moves.get(c.tick), destination(op.operands))
+    )
+      continue
     ip = op.resetTo ?? ip + 1
   }
   assert.equal(beat, beats.size, `missing final ${id} update`)
@@ -232,10 +232,7 @@ function errandClock({ story, game, beats }, calls, moves, path) {
 function errand({ story, commands, game, beats }, meetings) {
   const path = commands.slice(7245, 7264).flatMap(({ opcode, operands }, index) => {
     if (opcode !== 16 && opcode !== 17) return []
-    const [x, y, h] = operands
-    return [
-      { ip: 7245 + index, to: [32 * x + 16 * h, 16 * y + 8 * h], speed: opcode === 16 ? 3 : 2 },
-    ]
+    return [{ ip: 7245 + index, to: destination(operands), speed: opcode === 16 ? 3 : 2 }]
   })
   const calls = streetCommands(story, 'e429', game)
   const moves = stepsOf(story, 'e429')
@@ -250,7 +247,7 @@ function errand({ story, commands, game, beats }, meetings) {
     const { to, speed, ip } = path[leg % path.length]
     if (game) assert.equal(m.state.autoIp, ip, 'e429 waypoint order')
     const [dx, dy] = to.map((v, i) => v - point[i])
-    const dir = heading(dx, dy)
+    const dir = quadrant(dx, dy)
     const met = meetings.some((c) => c.at > previous?.atMs && c.at <= m.atMs)
     assert.deepEqual(pixel(m.before.position, game), point, 'e429 discontinuity')
     const atTarget = Math.abs(dx) <= 2 * speed && Math.abs(dy) <= speed

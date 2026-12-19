@@ -5,8 +5,9 @@ import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { cityRoutes } from './side-stories/city-routes.mjs'
 import { cityCover } from './suzhou-city-cover.mjs'
 import { waitRefresh } from './suzhou-city-exits.mjs'
-import { cityMotion, cityRestore, nativePoseFrame } from './suzhou-city-motion.mjs'
+import { cityMotion, cityRestore } from './suzhou-city-motion.mjs'
 import { cityPatrol } from './suzhou-city-patrol.mjs'
+import { nativePoseFrame } from './suzhou-street-poses.mjs'
 import {
   directions,
   escort,

@@ -4,6 +4,7 @@ import { displayRows } from './inn-ambush-compare.mjs'
 import { inspectJinyuanApproach } from './suzhou-jinyuan-draws.mjs'
 import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
 import { inspectMarketPatrol, marketActors } from './suzhou-market-patrol.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -22,7 +23,6 @@ import {
 
 const gateActors = new Set(['e407', 'e408', 'e409'])
 const moving = new Set(['e408', 'e425', 'e429'])
-const cycle = [0, 1, 0, 2]
 const cast = (row, id) => row.cast.find((a) => a.id === id)
 const crew = (row) =>
   [leader(row), cast(row, escort)].map((a) => [...a.position, a.facing, a.frame])
@@ -76,17 +76,17 @@ function meetings({ story, game, report }, street) {
     const actor = cast(first, id)
     assert(actor, `invisible ${id} meeting`)
     const party = crew(first)
+    assert.deepEqual(
+      party.map((a) => a.slice(2)),
+      [
+        [hero.facing, face * 3],
+        [hero.facing, face * 3],
+      ],
+      `party search pose at ${first.id}`,
+    )
     for (const { row } of views) {
       const npc = cast(row, id)
       assert.deepEqual(crew(row), party, `party moved while talking to ${id}`)
-      assert.deepEqual(
-        party.map((a) => a.slice(2)),
-        [
-          [hero.facing, face * 3],
-          [hero.facing, face * 3],
-        ],
-        `party search pose at ${row.id}`,
-      )
       assert.deepEqual(
         [npc?.position, npc?.facing],
         [actor.position, directions[dir]],

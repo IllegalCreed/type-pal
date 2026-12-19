@@ -1,37 +1,11 @@
 import assert from 'node:assert/strict'
-import { isDeepStrictEqual as equal } from 'node:util'
+import { destination, quadrant, walkEvents } from './suzhou-city-paths.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
 import { streetCommands } from './suzhou-street-gestures.mjs'
-import { directions, pixel } from './suzhou-world-draws.mjs'
+import { checkPose } from './suzhou-street-poses.mjs'
+import { pixel } from './suzhou-world-draws.mjs'
 
 const routes = { e466: [7541, 7552, 4], e467: [7554, 7564, 5], e536: [7492, 7495, 0] }
-const stride = [0, 1, 0, 2]
-export const destination = ([x, y, h]) => [32 * x + 16 * h, 16 * y + 8 * h]
-export const quadrant = (dx, dy) => (dy < 0 ? (dx < 0 ? 1 : 2) : dx < 0 ? 0 : 3)
-export const walkEvents = (story, id) =>
-  story.events.filter(
-    (e) =>
-      e.id === id &&
-      e.kind === 'actor' &&
-      e.before &&
-      e.source !== 'commit:entity.pos' &&
-      !equal(e.before.position, e.state.position),
-  )
-
-export function checkPose({ row, pass }, game, id, point, dir, frame) {
-  const s = pass.actors.get(id),
-    key = `${id} beat ${pass.tick} at frame ${row.id}`
-  assert(s.visible, `early exit ${key}`)
-  assert.deepEqual([pixel(s.position, game), s.facing], [point, directions[dir]], key)
-  if (s.frame != null || !game) assert.equal(s.frame ?? s.viewportCull?.frame, frame, key)
-  const paint = row.cast.find((a) => a.id === id)
-  if (paint)
-    assert.deepEqual(
-      [paint.position, paint.facing, paint.frame],
-      [point, directions[dir], frame],
-      key,
-    )
-}
-
 // On these diamond axes PAL folds a sub-step remainder into the preceding
 // landing (script.c:80). Reforge's speed cap requires one last, shorter beat.
 // Neither an arbitrary pause nor a delayed turn can account for that beat.
@@ -80,7 +54,7 @@ function path(commands, id, game, initial) {
         i === count ? to : [point[0] + 2 * speed * Math.sign(dx), point[1] + speed * Math.sign(dy)]
       steps.push([timeline.length + 1, point, next])
       point = next
-      timeline.push({ point, dir, frame: 3 * dir + (i === count ? 0 : stride[i % 4]) })
+      timeline.push({ point, dir, frame: 3 * dir + (i === count ? 0 : cycle[i % 4]) })
       calls.push(ip)
     }
     projected.push([ip, point, dir])
