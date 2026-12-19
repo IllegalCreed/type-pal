@@ -414,17 +414,18 @@ function inspectPresentation(of, game, actions, beforeGate, { requests, sounds }
     music.map((t) => t.track),
     [...(game ? [4] : []), 71, 37, 2, 71, ...(beforeGate ? [] : [50])],
   )
-  assert([...sounds, ...music].every((t) => t.context === 'running'))
+  assert(music.every((t) => t.context === 'running'))
   assert.deepEqual(
     sounds.slice(-4).map((t) => t.asset),
     [43, 14, 93, 263],
   )
-  // The second consecutive 409 call reuses the playing clip.
+  // This route expects the second consecutive 409 request while the
+  // previous clip is still playing. A late replay must remain a mismatch.
   assert.deepEqual(
-    sounds.map((t) => [t.cue, t.asset]),
+    sounds.map((t) => t.cue),
     requests
       .filter((t, i) => !(t.asset === 409 && requests[i - 1]?.asset === 409))
-      .map((t) => [t.cue, t.asset]),
+      .map((t) => t.cue),
   )
   const point = (t) => [t.frame, t.x, t.y]
   const samples = {

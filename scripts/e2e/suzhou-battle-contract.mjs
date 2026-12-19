@@ -130,9 +130,42 @@ export function verifyEntryBands(of, one, menu) {
   return source
 }
 
+// The observer numbers every request after contact, before the mixer can
+// suppress a repeat. A cold Game buffer may start later, so bind by cue
+// rather than by adjacency. Each route checks which requests must play.
 export function bindBattleSounds(events) {
-  return {
-    requests: events.filter((event) => event.kind === 'sfx-request'),
-    sounds: events.filter((event) => event.kind === 'sfx-start'),
+  const requests = []
+  const sounds = []
+  const started = new Set()
+  let lastOrder = -1
+  let lastTime = 0
+  for (const event of events) {
+    const { kind, cue, asset, order, atMs } = event
+    if (kind !== 'sfx-request' && kind !== 'sfx-start') continue
+    assert(Number.isSafeInteger(order) && order > lastOrder, 'invalid sound event order')
+    assert(Number.isFinite(atMs) && atMs >= lastTime, 'invalid sound event time')
+    lastOrder = order
+    lastTime = atMs
+    if (kind === 'sfx-request') {
+      const number = requests.length + 1
+      assert.equal(cue, number, `expected sound request ${number}`)
+      assert(Number.isSafeInteger(asset) && asset > 0, `invalid sound asset for cue ${cue}`)
+      requests.push(event)
+      continue
+    }
+    assert(
+      Number.isSafeInteger(cue) && cue > 0 && cue <= requests.length,
+      `sound start before request ${cue}`,
+    )
+    assert(!started.has(cue), `duplicate sound start ${cue}`)
+    assert.equal(asset, requests[cue - 1].asset, `wrong sound asset for cue ${cue}`)
+    assert.equal(event.context, 'running', `inactive sound context for cue ${cue}`)
+    assert(
+      Number.isSafeInteger(event.frames) && event.frames > 0,
+      `empty sound buffer for cue ${cue}`,
+    )
+    started.add(cue)
+    sounds.push(event)
   }
+  return { requests, sounds }
 }

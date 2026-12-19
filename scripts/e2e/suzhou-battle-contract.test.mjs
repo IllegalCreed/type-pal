@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { verifyEntryBands } from './suzhou-battle-contract.mjs'
+import { bindBattleSounds, verifyEntryBands } from './suzhou-battle-contract.mjs'
 
 test('each of the six reveal bands belongs to the transition before the command menu', () => {
   const source = { order: 1, atMs: 10, pixels: [10, 11, 12, 13, 14, 15] }
@@ -28,4 +28,45 @@ test('each of the six reveal bands belongs to the transition before the command 
   assert.throws(() => check(rows.with(4, { ...rows[4], atMs: 199 })), /battle reveal order/)
   assert.throws(() => check(rows, { ...end, pixels: [...end.pixels, 26] }), /six lanes/)
   assert.throws(() => check(rows.with(2, { ...rows[2], pixels: rows[1].pixels })), /reveal band 2/)
+})
+
+// The visit starts at contact. Even a replay skipped by the mixer has its own cue.
+const request = { kind: 'sfx-request', cue: 1, asset: 409, order: 1, atMs: 100 }
+const start = {
+  kind: 'sfx-start',
+  cue: 1,
+  asset: 409,
+  order: 2,
+  atMs: 100,
+  context: 'running',
+  frames: 39510,
+}
+
+test('a suppressed repeat keeps its own request number without a second start', () => {
+  const repeat = { ...request, cue: 2, order: 3, atMs: 850 }
+  const { requests, sounds } = bindBattleSounds([request, start, repeat])
+  assert.deepEqual(
+    requests.map((event) => event.cue),
+    [1, 2],
+  )
+  assert.deepEqual(
+    sounds.map((event) => event.cue),
+    [1],
+  )
+  assert.throws(() => bindBattleSounds([request, start, { ...repeat, cue: 1 }]), /sound request 2/)
+})
+
+test('a native start must follow its request in the stream and on the clock', () => {
+  const early = { ...start, order: 0 }
+  assert.throws(() => bindBattleSounds([early, request]), /sound start before request 1/)
+  assert.throws(() => bindBattleSounds([request, early]), /sound event order/)
+  assert.throws(() => bindBattleSounds([request, { ...start, atMs: 99 }]), /sound event time/)
+})
+
+test('the same cue cannot start a different sound or play twice', () => {
+  assert.throws(() => bindBattleSounds([request, { ...start, asset: 16 }]), /sound asset for cue 1/)
+  assert.throws(
+    () => bindBattleSounds([request, start, { ...start, order: 3 }]),
+    /duplicate sound start 1/,
+  )
 })

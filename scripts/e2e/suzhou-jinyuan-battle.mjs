@@ -250,16 +250,16 @@ export function verifyGamblingBattle(
     music.map((t) => t.track),
     game ? [4, 50, 37, 2, 71] : [50, 37, 2, 71],
   )
-  assert([...music, ...sounds].every((t) => t.context === 'running'))
+  assert(music.every((t) => t.context === 'running'))
   assert.deepEqual(
     sounds.map((t) => t.asset),
     [189, 187, 242],
   )
   assert.deepEqual(
-    sounds.map((t) => [t.asset, t.cue]),
-    requests.map((t) => [t.asset, t.cue]),
+    sounds.map((t) => t.cue),
+    requests.map((t) => t.cue),
   )
-  assert(sounds.every((t) => t.order > applied.order && t.order < reward.order && t.frames > 0))
+  assert(sounds.every((t) => t.order > applied.order && t.order < reward.order))
   const { opening, fade } = fighters(events, game, menu, applied, reward)
   const battle = rows.filter((f) => f.effects.battle)
   assert(battle.length > 0 && battle.at(-1).id - battle[0].id === battle.length - 1)

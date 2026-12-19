@@ -415,8 +415,12 @@ function verifyBattle(r, recording, save, story, original, facts, inherited) {
     music.map((t) => t.track),
     game ? [4, 71, 37, 2, 71] : [71, 37, 2, 71],
   )
-  const { sounds } = bindBattleSounds(recording.events)
-  assert([...music, ...sounds].every((t) => t.context === 'running'))
+  const { requests, sounds } = bindBattleSounds(recording.events)
+  assert.deepEqual(
+    sounds.map((t) => t.cue),
+    requests.map((t) => t.cue),
+  )
+  assert(music.every((t) => t.context === 'running'))
   const point = (t) => [t.frame, t.x, t.y]
   const samples = {
     rng: of('rng').map((t) => t.value),
