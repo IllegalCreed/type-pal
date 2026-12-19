@@ -3,12 +3,14 @@ import { type AuthorSceneDef, gridToPixel, spriteScreenY } from '@type-pal/conte
 import { afterEach, expect, test, vi } from 'vitest'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { installShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { drain, key } from './__tests__/runtime-shell/driver.js'
+import { key } from './__tests__/runtime-shell/driver.js'
 import { projectData, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
+import {
+  bootForQuickRestore,
+  quickRestoreAfterStep,
+} from './__tests__/runtime-shell/quick-restore.js'
 import { advance, state } from './__tests__/runtime-shell/scenarios.js'
-import { loadCurrentProjectFrom } from './project-loader.js'
 import type { SpriteDraw } from './render.js'
-import { IndexedDbSaveStore } from './save/store.js'
 import type { WorldSpriteInput } from './world-scene-presentation.js'
 
 let host: ShellHost | undefined
@@ -111,16 +113,7 @@ async function bootStone() {
       poses: { open: { label: '已打开', steps: [{ frame: 3, durationMs: 100 }] } },
     },
   ]
-  const project = await loadCurrentProjectFrom(fixture.source)
-  const pristine = structuredClone(projectData(project))
-  await (await import('./main.js')).bootGame(project, {
-    kind: 'project',
-    projectId: 'shell-project',
-  })
-  if (!host) throw new Error('host missing')
-  await advance(host, () => !state().script.running)
-  await host.frame(100)
-  await drain()
+  const { project, pristine } = await bootForQuickRestore(host, fixture.source)
   return { project, pristine, render }
 }
 
@@ -143,33 +136,21 @@ function renderedStoneFrame(render: ReturnType<typeof vi.spyOn>): number | undef
   return draw ? loaded.frames.indexOf(draw.frame) : undefined
 }
 
-test('s047/e757真实Main：石门三段帧→open页，F5/F9恢复帧3且不回默认页', async () => {
+test('简化石门场景经 Main：石门三段帧→open页，F5/F9恢复帧3且不回默认页', async () => {
   const { project, pristine, render } = await bootStone()
   if (!host) throw new Error('host missing')
   await key(host, 'Enter')
-  await advance(host, () => !state().script.running)
-  await host.frame(100)
-  await drain()
-  expect(renderedStoneFrame(render)).toBe(3)
+  const frames: number[] = []
+  await advance(host, () => {
+    const frame = renderedStoneFrame(render)
+    if (frame !== undefined && frame !== frames.at(-1)) frames.push(frame)
+    return !state().script.running && frame === 3
+  })
+  expect(frames).toEqual([1, 2, 3])
   expect(state().world.script?.entityState.a?.e757).toBe(1)
   expect(state().world.script?.behaviors.entities?.a?.e757?.page).toBe('open')
 
-  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
-  await key(host, 'F5')
-  for (let i = 0; i < 40 && !(await store.getPayload('quick')); i++) {
-    await host.frame(100)
-    await drain()
-    await host.settleIO()
-  }
-  const payload = await store.getPayload('quick')
-  expect(payload).not.toBeNull()
-  await key(host, 'F9')
-  for (let i = 0; i < 12; i++) {
-    await host.frame(100)
-    await drain()
-    await host.settleIO()
-  }
-  expect(state().world.script).toStrictEqual(payload?.world.script)
+  await quickRestoreAfterStep(host)
   expect(renderedStoneFrame(render)).toBe(3)
   expect(state().world.script?.behaviors.entities?.a?.e757?.page).toBe('open')
   expect(projectData(project)).toEqual(pristine)

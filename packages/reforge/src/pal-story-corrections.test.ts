@@ -1,14 +1,6 @@
 import { expect, test } from 'vitest'
 import locale from '../../../projects/pal/content/locale.json' with { type: 'json' }
-import { correctionRuntime } from './__tests__/pal-corrections-harness.js'
-
-function dialogueTexts(run: ReturnType<typeof correctionRuntime>) {
-  return run.effects.flatMap((command) =>
-    command.kind === 'dialog'
-      ? command.cue.rows.map((row) => ('text' in row ? row.text : undefined))
-      : [],
-  )
-}
+import { correctionRuntime, dialogueTexts } from './__tests__/pal-corrections-harness.js'
 
 test('鬼阴坛告别只演一次，离场回访及正式保存恢复都不重演', async () => {
   const run = correctionRuntime('s077')
@@ -27,9 +19,10 @@ test('鬼阴坛告别只演一次，离场回访及正式保存恢复都不重�
 test.each([true, false])('剑圣离场：实际雇用秀才=%s 才能触发随队告别', async (hired) => {
   const run = correctionRuntime('s102')
   run.answers.push(hired)
-  await run.activate('e1882')
+  expect(await run.activate('e1882')).toBe(true)
+  expect(run.answers).toEqual([])
   run.effects.length = 0
-  await run.activate('e1883')
+  expect(await run.activate('e1883')).toBe(true)
   expect(dialogueTexts(run).includes('dlg.5714')).toBe(hired)
   expect(
     run.effects.some((command) => command.kind === 'setFollowers' && command.sprites.length === 0),
@@ -65,19 +58,19 @@ test.each([
 ])('提前交虫 %i 只：不足不清场，交足后盖罗娇全队离开且读档不复现', async (count) => {
   const run = correctionRuntime('s172')
   run.world.inventory.push({ itemId: '152', count })
-  await run.activate('e2862')
+  expect(await run.activate('e2862')).toBe(true)
   const group = Array.from({ length: 7 }, (_, index) => ({
     scene: 's215',
     entity: `e${3657 + index}`,
   }))
-  expect(run.world.inventory.find((item) => item.itemId === '152')?.count).toBe(
-    count < 36 ? count : 0,
-  )
+  const remaining = count < 36 ? [{ itemId: '152', count }] : []
+  expect(run.world.inventory).toEqual(remaining)
   expect(group.map((target) => run.gates(target).visible)).toEqual(Array(7).fill(count < 36))
   expect(
     run.effects.some((command) => command.kind === 'loadScene' && command.scene === 's174'),
   ).toBe(count === 36)
   const restored = await run.restore()
+  expect(restored.world.inventory).toEqual(remaining)
   expect(group.map((target) => restored.gates(target).visible)).toEqual(Array(7).fill(count < 36))
 })
 

@@ -1,13 +1,14 @@
 import { expect, test } from 'vitest'
-import { gov3Body, gov3Runtime } from './pal-gov3-content-harness.js'
+import { palPresentationHost } from './pal-presentation-host.js'
+import { palStageBody } from './pal-scene-fixture.js'
 
 test('灵儿父母往事的完整六帧段经真实compiler/runtime携带揭幕与保持合同，声音边界未移动', async () => {
-  const body = gov3Body('s011', 'e195', 'default', 'initial')
+  const body = palStageBody('s011', 'e195', 'default', 'initial')
   const first = body.findIndex((command) => command.kind === 'playFrameAnimation')
   const end = body.findIndex((command) => command.kind === 'clearFrameAnimation')
   expect(first).toBeGreaterThan(0)
   expect(end).toBeGreaterThan(first)
-  const run = gov3Runtime('s011')
+  const run = palPresentationHost('s011')
   await run.runtime.runCommands(body.slice(first, end + 1), { signal: run.controller.signal })
   const frames = run.effects
     .filter((effect) => effect.command.kind === 'playFrameAnimation')
@@ -87,12 +88,14 @@ test('灵儿父母往事的完整六帧段经真实compiler/runtime携带揭幕�
       asset: `sound.pal.${String(id).padStart(3, '0')}`,
     })),
   )
-  // First-frame fade and normal frame timing are owned by the actual playback API,
-  // tested independently by Core. This is canonical compiler-to-host integration.
-  const returning = body.slice(end, end + 14)
-  expect(returning[0]?.kind).toBe('clearFrameAnimation')
-  const reveal = returning.findIndex((command) => command.kind === 'fade' && command.dir === 'in')
-  const place = returning.findIndex((command) => command.kind === 'teleportParty')
-  expect(place).toBeGreaterThan(0)
-  expect(reveal).toBeGreaterThan(place)
+  // Compiler handoff only. The frame player owns actual decode and first-frame timing.
+  expect(run.effects.at(-2)).toEqual({ command: { kind: 'fade', dir: 'out', ms: 600 }, opacity: 0 })
+  expect(run.effects.at(-1)).toEqual({ command: { kind: 'clearFrameAnimation' }, opacity: 1 })
+  const returning = body.slice(end + 1)
+  const reveal = returning.findIndex((command) => command.kind === 'fade')
+  expect(returning[reveal]).toEqual({ kind: 'fade', dir: 'in', ms: 600 })
+  expect(returning.slice(0, reveal)).toContainEqual({
+    kind: 'teleportParty',
+    pos: { col: 46, height: 0, row: 4 },
+  })
 })

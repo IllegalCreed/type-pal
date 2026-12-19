@@ -1,0 +1,405 @@
+[
+  {
+    "key": "s001/e7/default/initial",
+    "sourceFadeIp": 166,
+    "sourceFirstPresentationIp": 172,
+    "outMs": 600,
+    "path": "21",
+    "anchor": {
+      "kind": "repeat",
+      "count": 4,
+      "body": [
+        {
+          "kind": "clearDialog"
+        },
+        {
+          "dx": -4,
+          "dy": -2,
+          "kind": "nudgeEntity",
+          "target": {
+            "scene": "s001",
+            "entity": "e8"
+          }
+        },
+        {
+          "kind": "animEntity",
+          "target": {
+            "scene": "s001",
+            "entity": "e8"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "s001/e7/legacy-001/initial",
+    "sourceFadeIp": 166,
+    "sourceFirstPresentationIp": 172,
+    "outMs": 600,
+    "path": "21",
+    "anchor": {
+      "kind": "repeat",
+      "count": 4,
+      "body": [
+        {
+          "kind": "clearDialog"
+        },
+        {
+          "dx": -4,
+          "dy": -2,
+          "kind": "nudgeEntity",
+          "target": {
+            "scene": "s001",
+            "entity": "e8"
+          }
+        },
+        {
+          "kind": "animEntity",
+          "target": {
+            "scene": "s001",
+            "entity": "e8"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "s001/e27/default/initial",
+    "sourceFadeIp": 2507,
+    "sourceFirstPresentationIp": 2513,
+    "outMs": 600,
+    "path": "6",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s002/e35/default/initial",
+    "sourceFadeIp": 1064,
+    "sourceFirstPresentationIp": 1067,
+    "outMs": 600,
+    "path": "20",
+    "anchor": {
+      "kind": "wait",
+      "ms": 120
+    }
+  },
+  {
+    "key": "s005/e125/legacy-001/initial",
+    "sourceFadeIp": 3500,
+    "sourceFirstPresentationIp": 3507,
+    "outMs": 600,
+    "path": "12",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s008/hook/legacy-001/initial",
+    "sourceFadeIp": 2134,
+    "sourceFirstPresentationIp": 2138,
+    "outMs": 1200,
+    "path": "8",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s019/hook/legacy-001/initial",
+    "sourceFadeIp": 4924,
+    "sourceFirstPresentationIp": 4930,
+    "outMs": 600,
+    "path": "4",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s011/e195/default/initial",
+    "sourceFadeIp": 2249,
+    "sourceFirstPresentationIp": 2260,
+    "outMs": 600,
+    "path": "25",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s021/e396/default/initial",
+    "sourceFadeIp": 6105,
+    "sourceFirstPresentationIp": 6107,
+    "outMs": 1800,
+    "path": "124",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s026/hook/legacy-001/initial",
+    "sourceFadeIp": 6811,
+    "sourceFirstPresentationIp": 6815,
+    "outMs": 1200,
+    "path": "14",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s026/hook/legacy-001/initial",
+    "sourceFadeIp": 6821,
+    "sourceFirstPresentationIp": 6839,
+    "outMs": 600,
+    "path": "22",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s034/e573/legacy-001/initial",
+    "sourceFadeIp": 8712,
+    "sourceFirstPresentationIp": 8718,
+    "outMs": 600,
+    "path": "43",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s048/e796/legacy-001/initial",
+    "sourceFadeIp": 10439,
+    "sourceFirstPresentationIp": 10442,
+    "outMs": 600,
+    "path": "2",
+    "anchor": {
+      "kind": "wait",
+      "ms": 480
+    }
+  },
+  {
+    "key": "s049/e830/c8-399fa4daabe1/main",
+    "sourceFadeIp": 9951,
+    "sourceFirstPresentationIp": 9956,
+    "outMs": 600,
+    "path": "0",
+    "anchor": {
+      "kind": "wait",
+      "ms": 700
+    }
+  },
+  {
+    "key": "s049/e830/c8-399fa4daabe1/main",
+    "sourceFadeIp": 10024,
+    "sourceFirstPresentationIp": 10031,
+    "outMs": 600,
+    "path": "66",
+    "anchor": null
+  },
+  {
+    "key": "s052/e897/legacy-001/phase-002",
+    "sourceFadeIp": 10291,
+    "sourceFirstPresentationIp": 10292,
+    "outMs": 600,
+    "path": "2/else/0/else/0/else/1",
+    "anchor": {
+      "kind": "wait",
+      "ms": 40
+    }
+  },
+  {
+    "key": "s052/e897/legacy-001/phase-003",
+    "sourceFadeIp": 10291,
+    "sourceFirstPresentationIp": 10292,
+    "outMs": 600,
+    "path": "2/else/0/else/0/else/1",
+    "anchor": {
+      "kind": "wait",
+      "ms": 40
+    }
+  },
+  {
+    "key": "s053/e904/c8-a962aeca50ea/main",
+    "sourceFadeIp": 10461,
+    "sourceFirstPresentationIp": 10465,
+    "outMs": 1800,
+    "path": "3",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s053/e904/c8-a962aeca50ea/main",
+    "sourceFadeIp": 10487,
+    "sourceFirstPresentationIp": 10488,
+    "outMs": 600,
+    "path": "26",
+    "anchor": {
+      "kind": "wait",
+      "ms": 40
+    }
+  },
+  {
+    "key": "s053/e906/default/initial",
+    "sourceFadeIp": 10760,
+    "sourceFirstPresentationIp": 10766,
+    "outMs": 600,
+    "path": "0",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s077/hook/default/initial",
+    "sourceFadeIp": 12845,
+    "sourceFirstPresentationIp": 12854,
+    "outMs": 600,
+    "path": "13",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s077/hook/default/initial",
+    "sourceFadeIp": 12890,
+    "sourceFirstPresentationIp": 12907,
+    "outMs": 600,
+    "path": "42",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s081/hook/legacy-001/initial",
+    "sourceFadeIp": 14869,
+    "sourceFirstPresentationIp": 14871,
+    "outMs": 600,
+    "path": "54",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s081/hook/legacy-001/initial",
+    "sourceFadeIp": 14935,
+    "sourceFirstPresentationIp": 14942,
+    "outMs": 600,
+    "path": "89",
+    "anchor": {
+      "kind": "wait",
+      "ms": 480
+    }
+  },
+  {
+    "key": "s097/e1785/default/initial",
+    "sourceFadeIp": 13679,
+    "sourceFirstPresentationIp": 13690,
+    "outMs": 1200,
+    "path": "61",
+    "anchor": {
+      "kind": "wait",
+      "ms": 500
+    }
+  },
+  {
+    "key": "s100/e1837/default/initial",
+    "sourceFadeIp": 20369,
+    "sourceFirstPresentationIp": 20379,
+    "outMs": 600,
+    "path": "4",
+    "anchor": {
+      "kind": "wait",
+      "ms": 400
+    }
+  },
+  {
+    "key": "s102/e1883/default/initial",
+    "sourceFadeIp": 16503,
+    "sourceFirstPresentationIp": 16504,
+    "outMs": 600,
+    "path": "40/then/14",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s109/e2039/default/initial",
+    "sourceFadeIp": 17020,
+    "sourceFirstPresentationIp": 17026,
+    "outMs": 600,
+    "path": "1",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s109/e2039/default/initial",
+    "sourceFadeIp": 17084,
+    "sourceFirstPresentationIp": 17086,
+    "outMs": 600,
+    "path": "29",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s110/hook/legacy-001/initial",
+    "sourceFadeIp": 16985,
+    "sourceFirstPresentationIp": 16988,
+    "outMs": 600,
+    "path": "5",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s124/e2208/default/initial",
+    "sourceFadeIp": 17380,
+    "sourceFirstPresentationIp": 17381,
+    "outMs": 600,
+    "path": "15",
+    "anchor": {
+      "kind": "wait",
+      "ms": 400
+    }
+  },
+  {
+    "key": "s148/e2433/default/initial",
+    "sourceFadeIp": 23519,
+    "sourceFirstPresentationIp": 23524,
+    "outMs": 600,
+    "path": "4",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s215/e3657/default/initial",
+    "sourceFadeIp": 31243,
+    "sourceFirstPresentationIp": 31244,
+    "outMs": 600,
+    "path": "55",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  },
+  {
+    "key": "s246/e4350/default/initial",
+    "sourceFadeIp": 32662,
+    "sourceFirstPresentationIp": 32667,
+    "outMs": 600,
+    "path": "30",
+    "anchor": {
+      "kind": "wait",
+      "ms": 1760
+    }
+  },
+  {
+    "key": "s246/e4350/default/initial",
+    "sourceFadeIp": 32742,
+    "sourceFirstPresentationIp": 32749,
+    "outMs": 600,
+    "path": "89",
+    "anchor": {
+      "kind": "clearDialog"
+    }
+  }
+]

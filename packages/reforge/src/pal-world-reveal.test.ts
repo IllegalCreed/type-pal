@@ -1,18 +1,28 @@
 import type { RuntimeCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { gov3Body, gov3Runtime, gov3SubBody } from './pal-gov3-content-harness.js'
-import receipts from './pal-gov3-content-world-recovery-receipt.json' with { type: 'json' }
+import rows from './__tests__/pal-world-reveal.json' with { type: 'json' }
+import { palPresentationHost } from './pal-presentation-host.js'
+import { palStageBody } from './pal-scene-fixture.js'
 
-interface RecoveryRow {
-  key: string
-  beforePath: string
-  sourceFadeIp: number
-  sourceFirstPresentationIp: number
-  recoveryBeforeIndex: number
-  anchor: unknown
+// PAL opcode 0x50 holds each unit for 600 ms (zero means one). The fixture
+// pairs the original addresses with the corresponding authored branch, so
+// a move into another arm cannot be mistaken for the same recovery.
+type RecoveryRow = (typeof rows)[number]
+function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
+  if (!/^(?:\d+\/(?:then|else)\/)*\d+$/.test(row.path))
+    throw new Error(`invalid recovery address ${row.path}`)
+  const parts = row.path.split('/')
+  const index = Number(parts.pop())
+  let current = body
+  while (parts.length) {
+    const command = current[Number(parts.shift())]
+    const arm = parts.shift()
+    if (command?.kind !== 'branch' || (arm !== 'then' && arm !== 'else') || !command[arm])
+      throw new Error(`invalid arm ${row.key}/${row.path}`)
+    current = command[arm]
+  }
+  return { parent: current, start: index }
 }
-const rows: RecoveryRow[] = []
-for (const file of receipts.receipts) for (const row of file.rows) rows.push(row)
 
 const boardingRecoveryKey = 's005/e125/legacy-001/initial'
 const revivalRecoveryKey = 's021/e396/default/initial'
@@ -59,109 +69,36 @@ const cellarCover: Extract<RuntimeCommand, { kind: 'repeat' }> = {
   ],
 }
 
-type RecoveryLocator = RecoveryRow & { pageRows?: { text: string }[] }
-
-// A second fade-out supersedes the first curtain before the eventual reveal.
-function matchesRecovery(body: RuntimeCommand[], out: number, locator: RecoveryLocator): boolean {
-  const next = body.findIndex((cmd, index) => index > out && cmd.kind === 'fade')
-  const fade = body[next]
-  const page = body[next + 2]
-  return (
-    fade?.kind === 'fade' &&
-    fade.dir === 'in' &&
-    JSON.stringify(body[next + 1]) === JSON.stringify(locator.anchor) &&
-    (locator.pageRows === undefined ||
-      (page?.kind === 'dialog' &&
-        JSON.stringify(page.cue.rows) === JSON.stringify(locator.pageRows)))
-  )
-}
-
-function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryLocator) {
-  try {
-    return gov3SubBody(body, row.beforePath)
-  } catch {
-    // Author fixes can move the enclosing branch. Preserve the historical receipt;
-    // recover only a unique out/in pair with its independently recorded next action.
-    const candidates: { body: RuntimeCommand[]; index: number }[] = []
-    function visit(commands: RuntimeCommand[]) {
-      for (const [index, command] of commands.entries()) {
-        if (command.kind === 'fade' && command.dir === 'out') {
-          if (matchesRecovery(commands, index, row)) candidates.push({ body: commands, index })
-        }
-        if (command.kind === 'branch') {
-          visit(command.then)
-          visit(command.else ?? [])
-        }
-        if (command.kind === 'confirm') {
-          visit(command.onYes)
-          visit(command.onNo)
-        }
-        if (command.kind === 'loop' || command.kind === 'repeat') visit(command.body)
-      }
-    }
-    visit(body)
-    expect(candidates, `unique relocated recovery parent ${row.key}`).toHaveLength(1)
-    return candidates[0]!
-  }
-}
-
-function segment(row: (typeof rows)[number]) {
+function segment(row: RecoveryRow) {
   const [scene, entity, behavior, stage] = row.key.split('/')
   if (!scene || !entity || !behavior || !stage) throw new Error('invalid receipt key')
   const cellar = cellarRecoveryKeys.has(row.key)
   const overnight = overnightRecovery(row)
   const redraw = row.key === revivalRecoveryKey || overnight !== undefined
-  const locator = {
-    ...row,
-    anchor: cellar ? cellarCover : redraw ? redrawHold : row.anchor,
-    pageRows: overnight?.cue.rows,
-  }
-  const point = locateRecoveryParent(gov3Body(scene, entity, behavior, stage), locator)
-  // Choreography can insert commands before an old receipt's offset. A stale
-  // locator must resolve to one out/in pair with the independently recorded anchor.
-  const parent = point.body
-  const peers =
-    receipts.receipts
-      .find((file) => file.scene === scene)
-      ?.rows.filter(
-        (other) =>
-          other.key === row.key &&
-          other.beforePath.split('/').slice(0, -1).join('/') ===
-            row.beforePath.split('/').slice(0, -1).join('/'),
-      ) ?? []
-  const before = peers.filter(
-    (other) => Number(other.beforePath.split('/').at(-1)) < point.index,
-  ).length
-  let start = point.index + before
-  const located = parent[start]
-  if (cellar || redraw || located?.kind !== 'fade' || located.dir !== 'out') {
-    const candidates = parent.flatMap((command, index) => {
-      if (command.kind !== 'fade' || command.dir !== 'out') return []
-      return matchesRecovery(parent, index, locator) ? [index] : []
-    })
-    expect(candidates, `unique recorded recovery anchor ${row.key}`).toHaveLength(1)
-    start = candidates[0]!
-  }
+  const { parent, start } = locateFade(palStageBody(scene, entity, behavior, stage), row)
   const fade = parent[start]
   if (fade?.kind !== 'fade' || fade.dir !== 'out')
-    throw new Error(`source out shifted ${row.key}/${row.beforePath}`)
-  const recovery = parent.findIndex(
-    (command, index) => index > start && command.kind === 'fade' && command.dir === 'in',
-  )
-  const end = recovery >= 0 ? recovery + (redraw ? 3 : 2) : row.recoveryBeforeIndex + 1
-  return { scene, commands: parent.slice(start, end), recovery, cellar, overnight }
+    throw new Error(`source out shifted ${row.key}/${row.path}`)
+  const recovery = parent.findIndex((command, index) => index > start && command.kind === 'fade')
+  expect(parent[recovery], row.key).toEqual({ kind: 'fade', dir: 'in', ms: 600 })
+  if (row.anchor === null) expect(parent).toHaveLength(recovery + 1)
+  else if (cellar) expect(parent[recovery + 1]).toEqual(cellarCover)
+  const commands = parent.slice(start, recovery + (redraw ? 3 : 2))
+  return { scene, commands, cellar, overnight }
 }
 
-test('Content接收的恢复点为三十五条，Motion四条和RNG首帧依赖不计为本包通过', () =>
-  expect(rows).toHaveLength(35))
+test('35 个恢复位置各有独立的场景步骤与条件臂地址', () => {
+  expect(new Set(rows.map((row) => `${row.key}/${row.path}`)).size).toBe(35)
+  expect(rows).toHaveLength(35)
+})
 
 test.each(
   rows,
-)('$key/$beforePath actual compiler and fade driver uncover before its specific next action', async (row) => {
+)('$key/$path actual compiler and fade driver uncover before its specific next action', async (row) => {
   if (row.key === boardingRecoveryKey) {
-    const run = gov3Runtime('s005')
+    const run = palPresentationHost('s005')
     await run.install('e125', 'legacy-001')
-    await run.activate('e125')
+    expect(await run.activate('e125')).toBe(true)
 
     const firstDialogue = run.effects.findIndex(({ command }) => command.kind === 'dialog')
     expect(firstDialogue).toBeGreaterThan(0)
@@ -197,8 +134,7 @@ test.each(
     return
   }
   const source = segment(row)
-  expect(source.recovery).toBeGreaterThanOrEqual(0)
-  const run = gov3Runtime(source.scene)
+  const run = palPresentationHost(source.scene)
   await run.runtime.runCommands(source.commands, { signal: run.controller.signal })
   expect(
     run.effects.filter((effect) => effect.command.kind === 'fade').map((effect) => effect.command),
@@ -206,7 +142,7 @@ test.each(
     {
       kind: 'fade',
       dir: 'out',
-      ms: source.commands[0]?.kind === 'fade' ? source.commands[0].ms : undefined,
+      ms: row.outMs,
     },
     { kind: 'fade', dir: 'in', ms: 600 },
   ])
@@ -246,21 +182,16 @@ test.each(
     expect(revealed.map((effect) => effect.command)).toEqual(
       Array.from({ length: cellarCover.count }).flatMap(() => cellarCover.body),
     )
-  } else if (
-    row.anchor !== null &&
-    typeof row.anchor === 'object' &&
-    Reflect.get(row.anchor, 'kind') !== 'repeat'
-  )
-    expect(run.effects[after + 1]?.command).toEqual(row.anchor)
+  } else if (row.anchor !== null) expect(run.effects[after + 1]?.command).toEqual(row.anchor)
   for (const effect of revealed) expect(effect.opacity).toBe(0)
   expect(run.fade.value).toBe(0)
 })
 
 test.each(
   rows,
-)('$key/$beforePath aborted blackout cannot execute success recovery or subsequent scene actions', async (row) => {
+)('$key/$path aborted blackout cannot execute success recovery or subsequent scene actions', async (row) => {
   if (row.key === boardingRecoveryKey) {
-    const run = gov3Runtime('s005', {
+    const run = palPresentationHost('s005', {
       beforeEffect: (command, _opacity, controller) => {
         if (command.kind === 'fade' && command.dir === 'out') controller.abort()
       },
@@ -280,7 +211,7 @@ test.each(
     return
   }
   const source = segment(row)
-  const run = gov3Runtime(source.scene, {
+  const run = palPresentationHost(source.scene, {
     beforeEffect: (command, _opacity, controller) => {
       if (command.kind === 'fade' && command.dir === 'out') controller.abort()
     },
@@ -292,7 +223,7 @@ test.each(
 })
 
 test('药材失败与跟随对象仍在场分支不执行成功fade/recovery，恢复仍留在各自条件臂', async () => {
-  const medicine = gov3Runtime('s052', { eligible: false })
+  const medicine = palPresentationHost('s052', { eligible: false })
   await medicine.install('e897', 'legacy-001')
   await medicine.activate('e897')
   for (let i = 0; i < 2; i++) {
@@ -300,7 +231,7 @@ test('药材失败与跟随对象仍在场分支不执行成功fade/recovery，�
     await medicine.activate('e897')
     expect(medicine.effects.some((effect) => effect.command.kind === 'fade')).toBe(false)
   }
-  const followerPresent = gov3Runtime('s102')
+  const followerPresent = palPresentationHost('s102')
   await followerPresent.runtime.runCommands(
     [{ kind: 'setEntityState', target: { scene: 's102', entity: 'e1882' }, state: 1 }],
     { signal: followerPresent.controller.signal },
@@ -308,7 +239,7 @@ test('药材失败与跟随对象仍在场分支不执行成功fade/recovery，�
   followerPresent.effects.length = 0
   // This test isolates fade recovery; the complete hired/unhired route is covered
   // by pal-story-corrections.test.ts. Locate the source condition semantically.
-  const condition = gov3Body('s102', 'e1883', 'default', 'initial').find(
+  const condition = palStageBody('s102', 'e1883', 'default', 'initial').find(
     (command) =>
       command.kind === 'branch' &&
       command.cond.kind === 'entityState' &&
