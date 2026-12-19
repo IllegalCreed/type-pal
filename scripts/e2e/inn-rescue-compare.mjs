@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
-import { repoRoot } from './browser-journey.mjs'
+import { browserJourneySources, repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { assertDiagnosticPair, continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
@@ -23,6 +23,7 @@ import {
   INN_RESCUE_SCENES,
   INN_RESCUE_START,
 } from './inn-rescue-route.mjs'
+import { innRescueSources } from './inn-rescue-sources.mjs'
 import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
@@ -1540,16 +1541,14 @@ async function readSide(path, engine, mode, source) {
   assert.deepEqual(report.errors, [])
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(report.hashes, report.dependencies.hashes)
-  const definition = report.dependencies.definition
-  assert.deepEqual(
-    [definition.entry, definition.traceConfig, definition.packageName],
-    [
-      'scripts/e2e/inn-rescue.mjs',
-      story ? 'scripts/e2e/inn-rescue.config.mts' : `scripts/e2e/night-exit-${engine}.config.mts`,
-      engine,
-    ],
-  )
-  const current = await recordingDependencies(repoRoot, definition)
+  const current = await recordingDependencies(repoRoot, {
+    entry: 'scripts/e2e/inn-rescue.mjs',
+    traceConfig: story
+      ? 'scripts/e2e/inn-rescue.config.mts'
+      : `scripts/e2e/night-exit-${engine}.config.mts`,
+    packageName: engine,
+    declared: browserJourneySources(innRescueSources(engine)),
+  })
   assertDependencyClosure(report.dependencies, current)
   const sourceChanges = Object.entries(report.hashes)
     .filter(([file, hash]) => current.hashes[file] !== hash)

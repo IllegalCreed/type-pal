@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { bindInnAmbushBattleMenu } from './inn-ambush-compare.mjs'
+import { verifyEntryBands } from './story-battle-entry.mjs'
 import {
   battleEvents,
   bindBattleSounds,
   partyStats,
   stock,
-  verifyEntryBands,
   verifyEntryClear,
 } from './suzhou-battle-contract.mjs'
 import { VICTORY_BEATS } from './suzhou-jinyuan-route.mjs'

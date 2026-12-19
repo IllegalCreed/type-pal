@@ -17,6 +17,7 @@ import {
   INN_RESCUE_SCENES,
   INN_RESCUE_START,
 } from './inn-rescue-route.mjs'
+import { innRescueSources } from './inn-rescue-sources.mjs'
 import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey, withRecordedInputSession } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
@@ -28,12 +29,8 @@ import {
   verifyTempleRestore,
 } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import {
-  PALACE_RENDER_SOURCES,
-  palacePresentationObserver,
-} from './palace-overnight-presentation.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { storyEvidenceReader } from './story-failure-evidence.mjs'
-
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
 export async function runInnRescue(args = process.argv.slice(2), live) {
@@ -98,27 +95,7 @@ export async function runInnRescue(args = process.argv.slice(2), live) {
           palacePresentationObserver(engine, INN_RESCUE_SCENES, !game),
         ].join(';'),
       ],
-      sources: [
-        'data/extracted/events/all.json',
-        ...INN_RESCUE_SCENES.flatMap((id) => [
-          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
-          `projects/pal/content/scenes/${id}.json`,
-        ]),
-        ...[1, 10, 12].flatMap((id) => [
-          `data/extracted/data/tilemap/${id}.json`,
-          `projects/pal/content/maps/map-${String(id).padStart(3, '0')}.json`,
-        ]),
-        'projects/pal/content/ambiences.json',
-        'projects/pal/content/locale.json',
-        'projects/pal/content/sprites.json',
-        'projects/pal/content/shared-scripts.json',
-        'projects/pal/content/enemy-teams.json',
-        'projects/pal/content/enemies.json',
-        'projects/pal/content/battle-fields.json',
-        ...(game
-          ? PALACE_RENDER_SOURCES
-          : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
-      ],
+      sources: innRescueSources(engine),
       journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
         Object.assign(report, {
           fragment: '018',
