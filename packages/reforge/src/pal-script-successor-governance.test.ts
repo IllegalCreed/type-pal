@@ -40,13 +40,13 @@ import anuReturnJson from '../../../projects/pal/content/scenes/s188.json' with 
 import templeEntryJson from '../../../projects/pal/content/scenes/s233.json' with { type: 'json' }
 import templeJson from '../../../projects/pal/content/scenes/s234.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import { SupersedingFadeDriver } from './fade-driver.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload, buildMeta } from './save/ops.js'
 import { MemorySaveStore } from './save/store.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 const authorScenes = validateAuthorScenes([
   roomsJson,

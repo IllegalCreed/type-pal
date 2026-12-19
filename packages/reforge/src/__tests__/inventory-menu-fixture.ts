@@ -4,7 +4,6 @@ import {
   type ItemData,
   type ItemDataMap,
   type StartWorld,
-  type WorldItemUseOutcome,
   type WorldState,
 } from '@type-pal/content'
 
@@ -25,7 +24,7 @@ const actorA: ActorDef = {
       speed: 10,
       luck: 5,
     },
-    initialEquipment: { weapon: 'w-old' },
+    initialEquipment: {},
     initialMagic: [],
     battleSprite: 'bs-a',
   },
@@ -74,7 +73,7 @@ const usable = (id: string): ItemData => ({
   use: { target: 'oneAlly', consuming: true, effects: [{ kind: 'healHp', amount: 10 }] },
 })
 
-/** 背包：5 件可装备（hero-a 4 + hero-b 1）+ 5 件可用 + 1 件不可用。 */
+/** 背包：5 件可装备（hero-a 4 + hero-b 1）+ 5 件单体回复 + 1 件场景脚本 + 1 件不可用。 */
 export const inventoryMenuItems = (): ItemDataMap => ({
   'w-1': equippable('w-1', 'weapon', ['hero-a']),
   'w-2': equippable('w-2', 'weapon', ['hero-a']),
@@ -131,14 +130,3 @@ export const inventoryMenuWorld = (): WorldState => {
   }
   return buildWorld(start, { 'hero-a': actorA, 'hero-b': actorB })
 }
-
-/** 构造合法 use 结果（成功 keep/close 或失败）。 */
-export const completedUseOutcome = (world: WorldState): WorldItemUseOutcome => ({
-  status: 'success',
-  world,
-  consumed: false,
-  changed: false,
-  effectResults: [],
-  presentations: [],
-  menu: 'keep',
-})

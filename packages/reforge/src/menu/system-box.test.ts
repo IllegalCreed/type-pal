@@ -1,12 +1,8 @@
+// @vitest-environment jsdom
 import type { Locale } from '@type-pal/content'
 import { lookupText } from '@type-pal/content'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { drawHost, glyphTable, menuAssets } from '../__tests__/menu-draw-fixture.js'
 import {
   openSystemMenu,
   type SystemMenuState,
@@ -30,12 +26,10 @@ vi.mock('../text/text-render.js', async (importOriginal) => {
 beforeEach(() => {
   textCalls.mockClear()
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const locale: Locale = {}
 const host = () => {
   const h = drawHost()
-  stubDocumentCanvas(h)
   return h
 }
 

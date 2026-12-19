@@ -1,31 +1,9 @@
 // @vitest-environment jsdom
-import {
-  type Dialogue,
-  type Locale,
-  resolveAuthorDialogueCue,
-  validateAuthorScenes,
-} from '@type-pal/content'
-import { afterEach, expect, test } from 'vitest'
+import { type Dialogue, resolveAuthorDialogueCue, validateAuthorScenes } from '@type-pal/content'
+import { expect, test } from 'vitest'
 import authorInn from '../../../../projects/pal/content/scenes/s003.json' with { type: 'json' }
-import { installShellHost, type ShellHost } from '../__tests__/runtime-shell/dom-host.js'
-
-let host: ShellHost | undefined
-afterEach(async () => {
-  await host?.close()
-  host = undefined
-})
-
-async function box(locale: Locale = {}) {
-  host = await installShellHost()
-  const { DialogBox } = await import('./dialog-box.js')
-  const { startDialogue } = await import('../dialogue.js')
-  const context = document.querySelector('canvas')?.getContext('2d')
-  if (!context) throw new Error('test canvas unavailable')
-  // Legitimate fixed-width ASCII glyphs; real layout/typewriter/render functions, Canvas IO only is stubbed.
-  const glyph = { width: 8, height: 8, bitmap: new Uint8Array(8).fill(255) }
-  const glyphs = { has: () => true, get: () => glyph }
-  return { ui: new DialogBox(context, glyphs, [], new Map(), locale), startDialogue, h: host }
-}
+import { installDialogRenderer } from '../__tests__/dialog-render-fixture.js'
+import type { ShellHost } from '../__tests__/runtime-shell/dom-host.js'
 
 function renderedGlyphs(h: ShellHost) {
   const glyphDraws = h.draws.flatMap(({ method, args, canvas }) => {
@@ -48,7 +26,7 @@ function renderedGlyphs(h: ShellHost) {
 }
 
 test('observing cannot type, draw, page or mutate the real cue; pagination follows rendered state', async () => {
-  const { ui, startDialogue, h } = await box()
+  const { ui, startDialogue, h } = await installDialogRenderer()
   const dialogue: Dialogue = {
     id: 'pages',
     cues: [{ rows: ['A', 'B', 'C', 'D', 'E'].map((text) => ({ text, speed: 10 })) }],
@@ -71,11 +49,12 @@ test('observing cannot type, draw, page or mutate the real cue; pagination follo
     pageText: 'A\nB\nC\nD',
   })
   const drawCount = h.draws.length
+  if (!initial) throw new Error('missing first page')
   for (let i = 0; i < 20; i++) expect(ui.observe()).toEqual(initial)
   expect(h.draws).toHaveLength(drawCount)
-  expect(Reflect.set(initial!, 'phase', 'waiting-input')).toBe(false)
-  expect(Reflect.set(initial!.rowTextIds, '0', 'changed')).toBe(false)
-  expect(Reflect.set(initial!.pageTextIds, '0', 'changed')).toBe(false)
+  expect(Reflect.set(initial, 'phase', 'waiting-input')).toBe(false)
+  expect(Reflect.set(initial.rowTextIds, '0', 'changed')).toBe(false)
+  expect(Reflect.set(initial.pageTextIds, '0', 'changed')).toBe(false)
   expect(dialogue).toEqual(before)
   ui.render(25)
   expect(ui.observe()?.phase).toBe('typing')
@@ -97,7 +76,7 @@ test('observing cannot type, draw, page or mutate the real cue; pagination follo
 })
 
 test('auto tail is observed but cannot be accelerated; active slot tracks the real next cue', async () => {
-  const { ui, startDialogue } = await box()
+  const { ui, startDialogue } = await installDialogRenderer()
   ui.open(
     startDialogue({
       id: 'auto',
@@ -129,7 +108,7 @@ test('auto tail is observed but cannot be accelerated; active slot tracks the re
 })
 
 test('a timed cue keeps its first page until the player turns it', async () => {
-  const { ui, startDialogue } = await box()
+  const { ui, startDialogue } = await installDialogRenderer()
   ui.open(
     startDialogue({
       id: 'paged-tail',
@@ -161,7 +140,7 @@ test('a timed cue keeps its first page until the player turns it', async () => {
 })
 
 test('world timed narration owns a full visible interval or the next pressed key', async () => {
-  const { ui, startDialogue } = await box()
+  const { ui, startDialogue } = await installDialogRenderer()
   const notice: Dialogue = {
     id: 'timed-notice',
     cues: [{ slot: 'narration', rows: [{ text: 'A' }], autoAdvance: 1400 }],
@@ -199,7 +178,9 @@ test('world timed narration owns a full visible interval or the next pressed key
 
 test('narration becomes input-ready only after its actual render', async () => {
   // Locale 富文本可用于作者旁白，颜色由实际解析器从字符串提取。
-  const { ui, startDialogue, h } = await box({ 'narration.fixture': 'A<yellow>B</yellow>' })
+  const { ui, startDialogue, h } = await installDialogRenderer({
+    'narration.fixture': 'A<yellow>B</yellow>',
+  })
   const cue = resolveAuthorDialogueCue(
     {
       identity: { kind: 'narration' },
@@ -226,7 +207,7 @@ test('narration becomes input-ready only after its actual render', async () => {
 })
 
 test('单行卷轴一次呈现五个源行，确认后直接离开', async () => {
-  const { ui, startDialogue } = await box()
+  const { ui, startDialogue } = await installDialogRenderer()
   const cue = resolveAuthorDialogueCue(
     {
       identity: { kind: 'narration' },
@@ -249,7 +230,7 @@ test('单行卷轴一次呈现五个源行，确认后直接离开', async () =>
 })
 
 test('runtime narration paints literal spans using the supplied colors', async () => {
-  const { ui, h } = await box()
+  const { ui, h } = await installDialogRenderer()
   const name = 'B<yellow>C</yellow>'
   ui.openNarration('stolen-item', [{ text: 'A' }, { text: name, color: 'redAlt' }], 0)
   ui.render(0)
@@ -260,7 +241,7 @@ test('runtime narration paints literal spans using the supplied colors', async (
 })
 
 test('canonical inn reward is fully shown then closes after 1400ms without another confirmation', async () => {
-  const { ui, startDialogue } = await box()
+  const { ui, startDialogue } = await installDialogRenderer()
   const flow = validateAuthorScenes([structuredClone(authorInn)])[0]?.entities.find(
     (entity) => entity.id === 'e56',
   )?.behaviors?.trigger?.default?.flow
@@ -289,7 +270,7 @@ test('canonical inn reward is fully shown then closes after 1400ms without anoth
 
 test('typed reward rows render current item names and amounts without manufactured text IDs', async () => {
   const locale = { 'item.herb': '雪莲子' }
-  const { ui, startDialogue } = await box(locale)
+  const { ui, startDialogue } = await installDialogRenderer(locale)
   const itemCue = {
     slot: 'narration' as const,
     rows: [{ reward: { kind: 'item' as const, itemName: 'item.herb', count: 3 } }],

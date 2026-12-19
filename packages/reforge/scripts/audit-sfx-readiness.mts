@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   type ActivePoison,
@@ -8,6 +7,7 @@ import {
   type ItemData,
   type StartWorld,
 } from '@type-pal/content'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 import { SFX_DECODE_BUDGET } from '../src/audio/sfx.js'
 import {
   collectBattleBaseSounds,
@@ -15,31 +15,18 @@ import {
   collectTurnActionSounds,
 } from '../src/audio/sfx-readiness.js'
 import type { BattleAction } from '../src/battle/battle-core.js'
-import type { FileSource } from '../src/file-source.js'
+import { ORIGINAL_ROLE_TEMPLATES } from '../src/original-role-templates.js'
 import { loadAllScenes, loadCurrentProjectFrom } from '../src/project-loader.js'
+import { withStableProjectRead } from '../src/project-save-state.js'
+import { projectItemsView } from '../src/runtime-project-view.js'
+import { readOwnEntry } from '../src/scene-entity-values.js'
 import { requireDefaultEntry } from '../src/startup-entry.js'
 
 const repo = resolve(import.meta.dirname, '../../..')
 const projectDir = resolve(repo, 'projects/pal')
 
-function localSource(root: string): FileSource {
-  const full = (rel: string): string => resolve(root, rel)
-  const source: FileSource = {
-    async readText(rel) {
-      return readFileSync(full(rel), 'utf8')
-    },
-    async readJson<T>(rel) {
-      return JSON.parse(readFileSync(full(rel), 'utf8')) as T
-    },
-    async readBytes(rel) {
-      const bytes = readFileSync(full(rel))
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-    },
-    async urlFor(rel) {
-      return `file://${full(rel)}`
-    },
-  }
-  return source
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 function visitObjects(value: unknown, visit: (value: Record<string, unknown>) => void): void {
@@ -47,10 +34,9 @@ function visitObjects(value: unknown, visit: (value: Record<string, unknown>) =>
     for (const child of value) visitObjects(child, visit)
     return
   }
-  if (!value || typeof value !== 'object') return
-  const object = value as Record<string, unknown>
-  visit(object)
-  for (const child of Object.values(object)) visitObjects(child, visit)
+  if (!isRecord(value)) return
+  visit(value)
+  for (const child of Object.values(value)) visitObjects(child, visit)
 }
 
 function unique(values: readonly string[]): string[] {
@@ -63,9 +49,19 @@ function mergeSounds(...sets: readonly ReadonlySet<AssetId>[]): Set<AssetId> {
   return merged
 }
 
-const source = localSource(projectDir)
-const project = await loadCurrentProjectFrom(source)
-const scenes = await loadAllScenes(project)
+const source = await authorProjectSource(projectDir)
+const { project, scenes } = await withStableProjectRead(source, async () => {
+  const project = await loadCurrentProjectFrom(source)
+  return { project, scenes: await loadAllScenes(project) }
+})
+// 启动表保留作者指令。和游戏一样，背包传物品投影，私有脚本单独作为可执行根。
+const itemsById = projectItemsView(project.items)
+const itemScripts = Object.values(project.items).flatMap((item) =>
+  (item.use?.effects ?? []).flatMap((effect) =>
+    effect.kind === 'itemPrivateScript' ? [effect.script.body] : [],
+  ),
+)
+
 const signal = new AbortController().signal
 
 let maxScene = { id: '', sounds: 0 }
@@ -79,7 +75,7 @@ for (const scene of scenes) {
   if (sounds.size > maxScene.sounds) maxScene = { id: scene.id, sounds: sounds.size }
 }
 
-const allObjects: unknown[] = [...scenes, ...Object.values(project.sharedScripts)]
+const allObjects: unknown[] = [...scenes, ...Object.values(project.sharedScripts), ...itemScripts]
 const startBattles: Array<{
   teamId: string
   choreography?: unknown[]
@@ -97,10 +93,11 @@ for (const root of allObjects)
       sceneOverrideCommands++
     if (
       object.kind === 'learnSkill' &&
+      typeof object.role === 'number' &&
       Number.isInteger(object.role) &&
       typeof object.skill === 'string'
     ) {
-      const role = object.role as number
+      const role = object.role
       const skills = learnedByRole.get(role) ?? new Set<string>()
       skills.add(object.skill)
       learnedByRole.set(role, skills)
@@ -108,11 +105,11 @@ for (const root of allObjects)
   })
 
 function enemyDefs(teamId: string) {
-  const team = project.enemyTeamsById[teamId]
+  const team = readOwnEntry(project.enemyTeamsById, teamId)
   if (!team) throw new Error(`readiness audit: 敌队不存在 ${teamId}`)
   return team.slots.flatMap((id) => {
     if (id === null) return []
-    const enemy = project.enemiesById[id]
+    const enemy = readOwnEntry(project.enemiesById, id)
     if (!enemy) throw new Error(`readiness audit: ${teamId} 引用缺失敌人 ${id}`)
     return [enemy]
   })
@@ -124,18 +121,19 @@ async function battleBaseSounds(
   choreography: readonly unknown[] = [],
 ): Promise<Set<AssetId>> {
   const world = buildWorld(start, project.actorsById, project.worldVariables, project.poisonsById)
-  const sounds = await collectBattleBaseSounds({
+  return collectBattleBaseSounds({
     playerSounds: world.party.map(
-      (character) => project.actorsById[character.template]?.battler?.sounds,
+      (character) => readOwnEntry(project.actorsById, character.template)?.battler?.sounds,
     ),
     cooperativeSkillIds: world.party.flatMap((character) => {
-      const skill = project.actorsById[character.template]?.battler?.cooperativeMagicSkillId
+      const skill = readOwnEntry(project.actorsById, character.template)?.battler
+        ?.cooperativeMagicSkillId
       return skill ? [skill] : []
     }),
     enemyDefs: enemyDefs(teamId),
     enemiesById: project.enemiesById,
     skills: project.skills,
-    itemsById: project.items,
+    itemsById,
     activePlayerPoisons: world.party.flatMap((character) => character.poisons ?? []),
     poisonDefs: project.poisonsById,
     roles: project.manifest.assets.roles,
@@ -143,7 +141,6 @@ async function battleBaseSounds(
     sharedScripts: project.sharedScripts,
     signal,
   })
-  return sounds
 }
 
 async function teamEnvelope(
@@ -159,13 +156,14 @@ async function teamEnvelope(
 
 const entries = project.manifest.entryPoints
 const defaultStartWorld = requireDefaultEntry(project.manifest).startWorld
-const entryBaseEnvelopes: Record<string, { team: string; sounds: number }> = {}
+const entryBaseEnvelopes = new Map<string, { team: string; sounds: number }>()
 for (const entry of entries) {
-  entryBaseEnvelopes[entry.id] = await teamEnvelope((teamId) =>
-    battleBaseSounds(entry.startWorld, teamId),
+  entryBaseEnvelopes.set(
+    entry.id,
+    await teamEnvelope((teamId) => battleBaseSounds(entry.startWorld, teamId)),
   )
 }
-const entryBaseMaximum = Object.entries(entryBaseEnvelopes).reduce(
+const entryBaseMaximum = [...entryBaseEnvelopes].reduce(
   (maximum, [id, value]) => (value.sounds > maximum.sounds ? { entry: id, ...value } : maximum),
   { entry: '', team: '', sounds: 0 },
 )
@@ -178,52 +176,45 @@ for (const [index, battle] of startBattles.entries()) {
     startBattleBaseMaximum = { index, team, sounds: sounds.size }
 }
 
-const actorOrder = Object.values(project.actorsById)
-const combatActorOrder = actorOrder.filter((actor) => actor.battler)
-const progressionParty = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
-const progressionSkills = Object.fromEntries(
-  progressionParty.map((actorId) => [
-    actorId,
-    unique([
-      ...(project.actorsById[actorId]?.battler?.initialMagic ?? []),
-      ...(project.levelUp[actorId] ?? []).map((entry) => entry.skillId),
-    ]),
-  ]),
+// 脚本中的角色号按 PAL 原始角色表解释，不随作者目录的排列变化。
+const combatActorIds = project.authorContent.actors
+  .filter((actor) => actor.battler)
+  .map((actor) => actor.id)
+if (
+  combatActorIds.length !== ORIGINAL_ROLE_TEMPLATES.length ||
+  ORIGINAL_ROLE_TEMPLATES.some((id) => !combatActorIds.includes(id))
 )
+  throw new Error('readiness audit: PAL 战斗角色集合与原始角色号不符')
+
+function progressionSkills(actorId: string) {
+  const actor = readOwnEntry(project.actorsById, actorId)
+  if (!actor?.battler) throw new Error(`readiness audit: 角色不可参战 ${actorId}`)
+  return unique([
+    ...actor.battler.initialMagic,
+    ...(readOwnEntry(project.levelUp, actorId) ?? []).map((entry) => entry.skillId),
+  ])
+}
+
+function withScriptSkills(actorId: string): string[] {
+  const role = ORIGINAL_ROLE_TEMPLATES.indexOf(actorId)
+  return unique([...progressionSkills(actorId), ...(learnedByRole.get(role) ?? [])])
+}
+
 const progressionStart: StartWorld = {
-  party: progressionParty,
+  party: ['li-xiaoyao', 'zhao-linger', 'lin-yueru'],
   money: 0,
   inventory: [],
 }
-const progressionWithScriptSkills = Object.fromEntries(
-  progressionParty.map((actorId) => {
-    const role = actorOrder.findIndex((actor) => actor.id === actorId)
-    return [
-      actorId,
-      unique([...(progressionSkills[actorId] ?? []), ...(learnedByRole.get(role) ?? [])]),
-    ]
-  }),
-)
 const allSixStart: StartWorld = {
-  party: combatActorOrder.map((actor) => actor.id),
+  party: combatActorIds,
   money: 0,
   inventory: [],
 }
-const allSixSkills = Object.fromEntries(
-  combatActorOrder.map((actor) => [
-    actor.id,
-    unique([
-      ...(actor.battler?.initialMagic ?? []),
-      ...(project.levelUp[actor.id] ?? []).map((entry) => entry.skillId),
-      ...(learnedByRole.get(actorOrder.indexOf(actor)) ?? []),
-    ]),
-  ]),
-)
 
 const authorBattleBaseMaximum = await teamEnvelope((teamId) =>
   battleBaseSounds(allSixStart, teamId),
 )
-const allItems = Object.values(project.items)
+const allItems = Object.values(itemsById)
 const allPoisons = project.poisons.map((poison) => ({ poisonId: poison.id, tickIndex: 0 }))
 
 function turnSounds(
@@ -234,7 +225,7 @@ function turnSounds(
   return collectTurnActionSounds({
     pendingActions,
     skills: project.skills,
-    itemsById: project.items,
+    itemsById,
     poisonDefs: project.poisonsById,
     activePlayerPoisons,
     activeEnemyPoisons,
@@ -250,15 +241,11 @@ function fullLoadActions(skillIds: readonly string[], items: readonly ItemData[]
   return actions
 }
 
-function effectiveSkillIds(start: StartWorld, learnedSkills?: Record<string, string[]>): string[] {
+function effectiveSkillIds(start: StartWorld, learnedSkills: (id: string) => string[]): string[] {
   const world = buildWorld(start, project.actorsById, project.worldVariables, project.poisonsById)
-  if (learnedSkills)
-    world.learnedSkills = Object.fromEntries(
-      Object.entries(learnedSkills).map(([actorId, skillIds]) => [actorId, [...skillIds]]),
-    )
   return unique(
     world.party.flatMap((character) =>
-      effectiveSkills(world.learnedSkills[character.id] ?? [], character, project.items),
+      effectiveSkills(learnedSkills(character.template), character, itemsById),
     ),
   )
 }
@@ -282,14 +269,14 @@ const legacyFullLoadEvidence = {
   'progression-three+script-learn': await legacyFullLoadSounds(
     progressionStart,
     'team-291',
-    effectiveSkillIds(progressionStart, progressionWithScriptSkills),
+    effectiveSkillIds(progressionStart, withScriptSkills),
   ),
   'author-intent-six': await teamEnvelope(async (teamId) => {
     const base = await battleBaseSounds(allSixStart, teamId)
     return mergeSounds(
       base,
       turnSounds(
-        fullLoadActions(unique(Object.values(allSixSkills).flat()), allItems),
+        fullLoadActions(unique(combatActorIds.flatMap(withScriptSkills)), allItems),
         allPoisons,
         allPoisons,
       ),
@@ -320,7 +307,7 @@ const fivePlayerTurnUpper =
 // 当前 runtime 没有玩家人数上限；PAL 作者数据共六角色，额外保留更强的六人包络门禁。
 const authorSixTurnUpper =
   authorBattleBaseMaximum.sounds +
-  combatActorOrder.length * maxSingleAction.sounds +
+  combatActorIds.length * maxSingleAction.sounds +
   activePoisonUpper
 
 let maxSceneWithItems = { id: '', sounds: 0 }
@@ -328,6 +315,7 @@ for (const scene of scenes) {
   const sounds = await collectSceneSoundAssets({
     scene,
     inventoryItems: allItems,
+    additionalRoots: itemScripts,
     sharedScripts: project.sharedScripts,
     spritesById: project.spritesById,
     signal,
@@ -336,20 +324,23 @@ for (const scene of scenes) {
     maxSceneWithItems = { id: scene.id, sounds: sounds.size }
 }
 
+// 计数回归与 64 项硬预算独立核验。现版包含敌方召唤首帧音效。
 const expected = {
-  entryBaseMaximum: 40,
-  startBattleBaseMaximum: 40,
-  authorBattleBaseMaximum: 62,
+  entryBaseMaximum: 41,
+  startBattleBaseMaximum: 41,
+  authorBattleBaseMaximum: 63,
+  maxSceneWithItems: 26,
   maxSingleAction: 2,
   activePoisonUpper: 0,
-  fivePlayerTurnUpper: 72,
-  authorSixTurnUpper: 74,
-  // ActorDef.initialMagic 现由 runtime 真正播种；legacy 全量预载反证必须计入三名角色的出厂仙术。
-  legacyProgressionThree: 77,
-  legacyProgressionThreeWithScripts: 83,
-  legacyAuthorIntentSix: 100,
+  fivePlayerTurnUpper: 73,
+  authorSixTurnUpper: 75,
+  // 全预载反证计入初始技能。脚本组还包含物品私有指令（物品 293 教授两种技能）。
+  legacyProgressionThree: 78,
+  legacyProgressionThreeWithScripts: 85,
+  legacyAuthorIntentSix: 102,
 } as const
 const actual = {
+  maxSceneWithItems: maxSceneWithItems.sounds,
   entryBaseMaximum: entryBaseMaximum.sounds,
   startBattleBaseMaximum: startBattleBaseMaximum.sounds,
   authorBattleBaseMaximum: authorBattleBaseMaximum.sounds,
@@ -360,13 +351,14 @@ const actual = {
   legacyProgressionThree: legacyFullLoadEvidence['progression-three'],
   legacyProgressionThreeWithScripts: legacyFullLoadEvidence['progression-three+script-learn'],
   legacyAuthorIntentSix: legacyFullLoadEvidence['author-intent-six'].sounds,
-} as const
+} satisfies Record<keyof typeof expected, number>
 
 const violations: string[] = []
-for (const key of Object.keys(expected) as Array<keyof typeof expected>)
-  if (actual[key] !== expected[key])
-    violations.push(`${key}: expected=${expected[key]}, actual=${actual[key]}`)
-for (const [id, value] of Object.entries(entryBaseEnvelopes))
+for (const [key, value] of Object.entries(actual)) {
+  const reference = readOwnEntry<number>(expected, key)
+  if (reference !== value) violations.push(`${key}: expected=${reference}, actual=${value}`)
+}
+for (const [id, value] of entryBaseEnvelopes)
   if (value.sounds > SFX_DECODE_BUDGET) violations.push(`entryBase:${id}=${value.sounds}`)
 if (startBattleBaseMaximum.sounds > SFX_DECODE_BUDGET)
   violations.push(`startBattleBase:${startBattleBaseMaximum.team}=${startBattleBaseMaximum.sounds}`)
@@ -392,7 +384,7 @@ const report = {
   sceneOverrideCommands,
   maxScene,
   maxSceneWithItems,
-  entryBaseEnvelopes,
+  entryBaseEnvelopes: Object.fromEntries(entryBaseEnvelopes),
   entryBaseMaximum,
   startBattleBaseMaximum,
   authorBattleBaseMaximum,

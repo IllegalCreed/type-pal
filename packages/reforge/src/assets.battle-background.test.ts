@@ -60,7 +60,7 @@ async function project(bytes: Uint8Array) {
   return { base, readBytes }
 }
 
-/** Node 无浏览器位图接口；只替换宿主，解码输入由同一真实 PNG IDAT 字节独立还原。 */
+/** Node 无浏览器位图接口；只替换宿主，从收到的 PNG 读取像素，按原始索引核对调色结果。 */
 function imageHost() {
   const close = vi.fn()
   const drawImage = vi.fn((bitmap: ImageBitmap) => {
@@ -86,7 +86,7 @@ function imageHost() {
   vi.stubGlobal('document', { createElement })
   const createImageBitmap = vi.fn(async (blob: Blob) => {
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    const bitmap = await readIndexedBackgroundFixture(bytes)
+    const bitmap = readIndexedBackgroundFixture(bytes)
     return { ...bitmap, close }
   })
   vi.stubGlobal('createImageBitmap', createImageBitmap)
@@ -101,7 +101,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     indices[0] = 7
     indices[1] = 233
     indices[indices.length - 1] = 41
-    const bytes = await indexedBackgroundPng(320, 200, indices)
+    const bytes = indexedBackgroundPng(320, 200, indices)
     const { base, readBytes } = await project(bytes)
     const host = imageHost()
     const loaded = await loadBattleBgFull(base, asset, palette)
@@ -126,7 +126,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
   })
 
   test('真实 PNG 尺寸偏差先关闭位图，绝不创建目标 canvas 或发布着色结果', async () => {
-    const { base } = await project(await indexedBackgroundPng(319, 200, []))
+    const { base } = await project(indexedBackgroundPng(319, 200, []))
     const host = imageHost()
     const outcome = await loadBattleBgFull(base, asset, palette).then(
       () => 'resolved',
@@ -139,7 +139,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
   })
 
   test('解码异常保留资源身份与原始原因，不进入 canvas 绘制', async () => {
-    const { base } = await project(await indexedBackgroundPng(320, 200, []))
+    const { base } = await project(indexedBackgroundPng(320, 200, []))
     const host = imageHost()
     host.createImageBitmap.mockRejectedValueOnce(new Error('decoder unavailable'))
     await expect(loadBattleBgFull(base, asset, palette)).rejects.toThrow(
@@ -153,7 +153,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     { name: '2d context 不可用', contextAvailable: false, message: 'reforge: 2d context 不可用' },
     { name: 'drawImage 抛错', contextAvailable: true, message: 'canvas draw failed' },
   ])('$name 时保留原错因并关闭已解码的位图', async ({ contextAvailable, message }) => {
-    const { base } = await project(await indexedBackgroundPng(320, 200, []))
+    const { base } = await project(indexedBackgroundPng(320, 200, []))
     const host = imageHost()
     if (contextAvailable) {
       host.drawImage.mockImplementationOnce(() => {
@@ -174,7 +174,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     { name: 'RGB 非灰度', rgba: [8, 9, 8, 255] as const },
     { name: 'alpha 不透明度不足', rgba: [8, 8, 8, 127] as const },
   ])('$name 的像素在精确索引处拒绝，不写入调色板画布', async ({ rgba }) => {
-    const original = await indexedBackgroundPng(320, 200, [4, 8], { index: 1, rgba })
+    const original = indexedBackgroundPng(320, 200, [4, 8], { index: 1, rgba })
     const { base } = await project(original)
     const host = imageHost()
     const rejected = await loadBattleBgFull(base, asset, palette).then(

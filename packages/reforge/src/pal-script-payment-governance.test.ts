@@ -21,12 +21,12 @@ import gardenJson from '../../../projects/pal/content/scenes/s118.json' with { t
 import tavernJson from '../../../projects/pal/content/scenes/s127.json' with { type: 'json' }
 import xiaolianJson from '../../../projects/pal/content/scenes/s132.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload, buildMeta } from './save/ops.js'
 import { MemorySaveStore } from './save/store.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 const actors = Object.fromEntries(validateActors(actorsJson).map((actor) => [actor.id, actor]))
 const scenes = resolveAuthorDialogueTree(

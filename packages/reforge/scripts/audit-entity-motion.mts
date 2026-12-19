@@ -1,45 +1,39 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { GridPos, ProjectMap, WalkSpeed } from '@type-pal/content'
+import {
+  type AuthorSceneDef,
+  type AuthorStagesFlow,
+  type GridPos,
+  MAP_INDEX_PATH,
+  type ProjectMap,
+  SCENE_INDEX_PATH,
+  validateAuthorScenes,
+  validateMapIndex,
+  validateProjectMap,
+  validateSceneIndex,
+  type WalkSpeed,
+} from '@type-pal/content'
 import { isBlockedAt } from '../src/collision.js'
-import { motionTerrainSweepBlocked } from '../src/entity-motion.js'
 import { walkTick } from '../src/entity-walk.js'
+import { motionFootprintsOverlap, motionTerrainSweepBlocked } from '../src/motion-geometry.js'
 
 type JsonObject = Record<string, unknown>
 
-interface RawScene extends JsonObject {
-  id: string
-  mapId: string
-  entities?: RawEntity[]
-}
-
-interface RawEntity extends JsonObject {
-  id: string
-  pos: GridPos
-  collide?: boolean
-  initialPage?: string
-  pages?: Array<JsonObject & { id?: string; auto?: unknown }>
-  behaviors?: { auto?: Record<string, unknown> }
-}
-
+type Actor = AuthorSceneDef['entities'][number]
 interface CommandHit {
   command: JsonObject
   path: string
 }
 
-const repo = resolve(import.meta.dirname, '../../..')
-const sceneDir = resolve(repo, 'projects/pal/content/scenes')
-const mapDir = resolve(repo, 'projects/pal/content/maps')
+const project = resolve(import.meta.dirname, '../../../projects/pal')
 const motionKinds = new Set(['moveEntity', 'stepEntity', 'nudgeEntity', 'chasePlayer'])
 
-function json<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(resolve(project, path), 'utf8'))
 }
 
-function object(value: unknown): JsonObject | undefined {
+function object(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as JsonObject)
-    : undefined
 }
 
 function visitCommands(value: unknown, path: string, hits: CommandHit[]): void {
@@ -49,35 +43,19 @@ function visitCommands(value: unknown, path: string, hits: CommandHit[]): void {
     })
     return
   }
-  const candidate = object(value)
-  if (!candidate) return
-  if (typeof candidate.kind === 'string') hits.push({ command: candidate, path })
-  for (const [key, child] of Object.entries(candidate)) visitCommands(child, `${path}.${key}`, hits)
-}
-
-function requiredArrayValue<T>(values: readonly T[], index: number, context: string): T {
-  const value = values[index]
-  if (value === undefined) throw new Error(`audit:entity-motion 缺少 ${context}`)
-  return value
-}
-
-function containsMotion(value: unknown): boolean {
-  const hits: CommandHit[] = []
-  visitCommands(value, 'flow', hits)
-  return hits.some(({ command }) => motionKinds.has(String(command.kind)))
-}
-
-function targetEntity(command: JsonObject, fallback: string): string {
-  return String(object(command.target)?.entity ?? command.entity ?? fallback)
+  if (!object(value)) return
+  if (typeof value.kind === 'string') hits.push({ command: value, path })
+  for (const [key, child] of Object.entries(value)) visitCommands(child, `${path}.${key}`, hits)
 }
 
 function commandPos(command: JsonObject): GridPos | undefined {
-  const to = object(command.to)
-  if (!to || typeof to.col !== 'number' || typeof to.row !== 'number') return undefined
+  const to = command.to
+  if (!object(to) || typeof to.col !== 'number' || typeof to.row !== 'number') return undefined
   return { col: to.col, row: to.row, height: typeof to.height === 'number' ? to.height : 0 }
 }
 
-function firstBlockedRuntimeStep(
+// Count walkTick proposals. A slow walk can have rest ticks between them.
+function firstBlockedProposal(
   map: ProjectMap,
   from: GridPos,
   to: GridPos,
@@ -98,33 +76,31 @@ function firstBlockedRuntimeStep(
   throw new Error(`walkTick 未在 100000 tick 内收敛: ${JSON.stringify({ from, to, speed })}`)
 }
 
-function currentAutoBehavior(entity: RawEntity): unknown {
+function currentAutoBehaviorId(entity: Actor) {
   const pages = entity.pages ?? []
-  const page = pages.find((candidate) => candidate.id === entity.initialPage) ?? pages[0]
-  const binding = page?.auto
-  if (typeof binding === 'string') return entity.behaviors?.auto?.[binding]
-  return binding
-}
-
-function currentAutoBehaviorId(entity: RawEntity): string | undefined {
-  const pages = entity.pages ?? []
-  const page = pages.find((candidate) => candidate.id === entity.initialPage) ?? pages[0]
-  return typeof page?.auto === 'string' ? page.auto : undefined
+  return (pages.find((page) => page.id === entity.initialPage) ?? pages[0])?.auto
 }
 
 function stableCompare(first: string, second: string): number {
   return first < second ? -1 : first > second ? 1 : 0
 }
 
-const sceneFiles = readdirSync(sceneDir)
-  .filter((name) => /^s\d{3}\.json$/.test(name))
-  .sort()
-const scenes = sceneFiles.map((name) => json<RawScene>(resolve(sceneDir, name)))
+const sceneIndex = validateSceneIndex(readJson(SCENE_INDEX_PATH))
+const scenes = validateAuthorScenes(sceneIndex.scenes.map(({ path }) => readJson(path)))
+for (const [i, scene] of scenes.entries()) {
+  if (scene.id !== sceneIndex.scenes[i]?.id)
+    throw new Error(`PAL 场景目录与正文 ID 不符: ${scene.id}`)
+}
+const mapPaths = new Map(
+  validateMapIndex(readJson(MAP_INDEX_PATH)).maps.map(({ id, path }) => [id, path]),
+)
 const maps = new Map<string, ProjectMap>()
-const sceneMap = (scene: RawScene): ProjectMap => {
+function sceneMap(scene: AuthorSceneDef): ProjectMap {
   const cached = maps.get(scene.mapId)
   if (cached) return cached
-  const loaded = json<ProjectMap>(resolve(mapDir, `${scene.mapId}.json`))
+  const path = mapPaths.get(scene.mapId)
+  if (!path) throw new Error(`PAL 场景 ${scene.id} 缺少地图 ${scene.mapId}`)
+  const loaded = validateProjectMap(readJson(path))
   maps.set(scene.mapId, loaded)
   return loaded
 }
@@ -136,7 +112,8 @@ let pageEnabledMovers = 0
 let pageEnabledSolidMovers = 0
 let currentMovers = 0
 let currentSolidMovers = 0
-const selectorReferences = new Map<string, JsonObject[]>()
+const selectorReferences = new Map<string, { sourceScene: string; path: string }[]>()
+const motionAddresses = new Map<string, string>()
 const entityKindSets = new Map<string, Set<string>>()
 const entityKindOwners = new Map<string, Set<string>>()
 const solidEntityKindSets = new Map<string, Set<string>>()
@@ -154,180 +131,179 @@ const registryMoverRecords: Array<{
 }> = []
 const unknownOriginMoves: JsonObject[] = []
 
-for (const scene of scenes) {
-  const map = sceneMap(scene)
-  const sceneCommandHits: CommandHit[] = []
-  visitCommands(scene, `scene.${scene.id}`, sceneCommandHits)
-  for (const { command, path } of sceneCommandHits) {
+function indexSelectors(scene: AuthorSceneDef) {
+  const hits: CommandHit[] = []
+  visitCommands(scene, `scene.${scene.id}`, hits)
+  for (const { command, path } of hits) {
     if (command.kind !== 'selectEntityBehavior' || command.channel !== 'auto') continue
-    const selection = object(command.selection)
-    const target = object(command.target)
-    if (selection?.kind !== 'use' || typeof selection.value !== 'string') continue
-    const targetScene = String(target?.scene ?? scene.id)
-    const targetEntityId = String(target?.entity ?? '')
-    if (!targetEntityId) continue
-    const key = `${targetScene}/${targetEntityId}/${selection.value}`
+    const { selection, target } = command
+    if (!object(selection) || selection.kind !== 'use' || !object(target)) continue
+    const key = JSON.stringify([target.scene, target.entity, selection.value])
     const refs = selectorReferences.get(key) ?? []
     refs.push({ sourceScene: scene.id, path })
     selectorReferences.set(key, refs)
   }
-  const solids = (scene.entities ?? []).filter((entity) => entity.collide === true)
-  for (let i = 0; i < solids.length; i++) {
-    for (let j = i + 1; j < solids.length; j++) {
-      const a = requiredArrayValue(solids, i, `${scene.id} solid ${i}`)
-      const b = requiredArrayValue(solids, j, `${scene.id} solid ${j}`)
-      if (Math.max(Math.abs(a.pos.col - b.pos.col), Math.abs(a.pos.row - b.pos.row)) < 1)
+}
+
+function inspectSolids(scene: AuthorSceneDef) {
+  const solids = scene.entities.filter((entity) => entity.collide === true)
+  for (const [i, a] of solids.entries()) {
+    for (const b of solids.slice(i + 1)) {
+      if (motionFootprintsOverlap(a.pos, b.pos))
         initialSolidOverlaps.push({ scene: scene.id, actors: [a.id, b.id], a: a.pos, b: b.pos })
     }
   }
+}
 
-  for (const entity of scene.entities ?? []) {
-    for (const [behaviorId, behavior] of Object.entries(entity.behaviors?.auto ?? {})) {
-      const hits: CommandHit[] = []
-      visitCommands(behavior, `behaviors.auto.${behaviorId}`, hits)
-      for (const { command, path } of hits)
-        if (command.kind === 'chasePlayer')
-          chasePlayerSites.push({
-            scene: scene.id,
-            entity: entity.id,
-            behavior: behaviorId,
-            path,
-            current: currentAutoBehaviorId(entity) === behaviorId,
-            solid: entity.collide === true,
-          })
-    }
-    const pages = entity.pages ?? []
-    const pageEnabled = pages.some((page) => page.auto !== undefined)
-    if (pageEnabled) enabledAutoEntities++
-    const behaviors = entity.behaviors?.auto ?? {}
-    const mover = Object.values(behaviors).some(containsMotion)
-    if (mover) {
-      registryMoverRecords.push({
-        scene: scene.id,
-        entity: entity.id,
-        solid: entity.collide === true,
-        pageEnabled,
-        behaviors: Object.entries(behaviors)
-          .filter(([, behavior]) => containsMotion(behavior))
-          .map(([behaviorId]) => behaviorId)
-          .sort(stableCompare),
-      })
-      registryMovers++
-      if (entity.collide === true) registrySolidMovers++
-      if (pageEnabled) {
-        pageEnabledMovers++
-        if (entity.collide === true) pageEnabledSolidMovers++
-      }
-    }
-    if (containsMotion(currentAutoBehavior(entity))) {
-      currentMovers++
-      if (entity.collide === true) currentSolidMovers++
-    }
-
-    for (const [behaviorId, behavior] of Object.entries(behaviors)) {
-      const hits: CommandHit[] = []
-      visitCommands(behavior, `behaviors.auto.${behaviorId}`, hits)
-      const localKinds = new Set(
-        hits.map(({ command }) => String(command.kind)).filter((kind) => motionKinds.has(kind)),
-      )
-      for (const kind of localKinds) {
-        const key = `${scene.id}/${entity.id}/${behaviorId}`
-        const ownerKey = `${scene.id}/${entity.id}`
-        const all = entityKindSets.get(kind) ?? new Set<string>()
-        all.add(key)
-        entityKindSets.set(kind, all)
-        const owners = entityKindOwners.get(kind) ?? new Set<string>()
-        owners.add(ownerKey)
-        entityKindOwners.set(kind, owners)
-        if (entity.collide === true) {
-          const solid = solidEntityKindSets.get(kind) ?? new Set<string>()
-          solid.add(key)
-          solidEntityKindSets.set(kind, solid)
-        }
-      }
-
-      for (const { command, path } of hits) {
-        const kind = String(command.kind)
-        if (!motionKinds.has(kind)) continue
-        commandCounts.set(kind, (commandCounts.get(kind) ?? 0) + 1)
-        if (kind !== 'moveEntity') continue
-        const to = commandPos(command)
-        if (!to || targetEntity(command, entity.id) !== entity.id) continue
-        if (isBlockedAt(map, to))
-          endpointTerrainBlocked.push({
-            scene: scene.id,
-            map: scene.mapId,
-            entity: entity.id,
-            behavior: behaviorId,
-            current: currentAutoBehaviorId(entity) === behaviorId,
-            solid: entity.collide === true,
-            path,
-            to,
-          })
-      }
-
-      // Runtime-step dry pass for the only path whose origin is proven here: the initial stage's
-      // direct sequential body. Every other branch/state path is reported unresolved below instead
-      // of being treated as a false green.
-      const flow = object(object(behavior)?.flow)
-      const stages = Array.isArray(flow?.stages) ? flow.stages : []
-      const initial = String(flow?.initial ?? object(stages[0])?.id ?? '')
-      const knownOriginPaths = new Set<string>()
-      for (let stageIndex = 0; stageIndex < stages.length; stageIndex++) {
-        const stage = object(stages[stageIndex])
-        if (String(stage?.id ?? '') !== initial) continue
-        const body = Array.isArray(stage?.body) ? stage.body : []
-        let cursor: GridPos = entity.pos
-        for (let commandIndex = 0; commandIndex < body.length; commandIndex++) {
-          const command = object(body[commandIndex])
-          if (!command || command.kind !== 'moveEntity') continue
-          const to = commandPos(command)
-          if (!to || targetEntity(command, entity.id) !== entity.id) continue
-          const path = `behaviors.auto.${behaviorId}.flow.stages.${stageIndex}.body.${commandIndex}`
-          knownOriginPaths.add(path)
-          const speed =
-            command.speed === 'slow' ||
-            command.speed === 'normal' ||
-            command.speed === 'fast' ||
-            command.speed === 'run'
-              ? command.speed
-              : 'normal'
-          const blocked = firstBlockedRuntimeStep(map, cursor, to, speed)
-          if (blocked)
-            segmentTerrainBlocked.push({
-              scene: scene.id,
-              map: scene.mapId,
-              entity: entity.id,
-              behavior: behaviorId,
-              current: currentAutoBehaviorId(entity) === behaviorId,
-              solid: entity.collide === true,
-              path,
-              from: cursor,
-              to,
-              speed,
-              firstBlockedFrom: blocked.from,
-              firstBlockedProposal: blocked.proposed,
-              runtimeTick: blocked.tick,
-            })
-          cursor = to
-        }
-      }
-      for (const { command, path } of hits) {
-        if (command.kind !== 'moveEntity' || !commandPos(command) || knownOriginPaths.has(path))
-          continue
-        unknownOriginMoves.push({
-          scene: scene.id,
-          map: scene.mapId,
-          entity: entity.id,
-          behavior: behaviorId,
-          current: currentAutoBehaviorId(entity) === behaviorId,
-          solid: entity.collide === true,
-          path,
-          target: targetEntity(command, entity.id),
-          to: commandPos(command),
-          reason: '控制流或目标实体的运行时起点未被证明',
+// A geometric dry run starts at the authored spawn. Only an absolute move of
+// this actor re-establishes a known origin after a branch or relative action.
+function sequentialOrigins(flow: AuthorStagesFlow, scene: string, actor: Actor, behavior: string) {
+  const origins = new Map<string, { from: GridPos; speed: WalkSpeed }>()
+  const i = flow.stages.findIndex((stage) => stage.id === flow.initial)
+  const stage = flow.stages[i]
+  if (!stage) return origins
+  let cursor: GridPos | undefined = actor.pos
+  for (const [index, command] of stage.body.entries()) {
+    if (command.kind === 'moveEntity') {
+      if (command.target.scene !== scene || command.target.entity !== actor.id) continue
+      if (cursor)
+        origins.set(`behaviors.auto.${behavior}.flow.stages.${i}.body.${index}`, {
+          from: cursor,
+          speed: command.speed,
         })
+      cursor = command.to
+    } else if (
+      ![
+        'wait',
+        'setEntityFacing',
+        'setEntityFrame',
+        'playSound',
+        'setEntityTriggerActivation',
+        'setEntityState',
+        'selectEntityBehavior',
+      ].includes(command.kind)
+    ) {
+      cursor = undefined
+    }
+  }
+  return origins
+}
+
+interface BehaviorSite {
+  scene: string
+  entity: string
+  behavior: string
+  current: boolean
+  solid: boolean
+}
+
+function inspectMove(
+  scene: AuthorSceneDef,
+  site: BehaviorSite,
+  hit: CommandHit,
+  origin: { from: GridPos; speed: WalkSpeed } | undefined,
+) {
+  const { command, path } = hit
+  const to = commandPos(command)
+  if (!to || !object(command.target)) throw new Error(`PAL 移动缺少终点或目标: ${path}`)
+  const target = command.target
+  const self = target.scene === scene.id && target.entity === site.entity
+  const map = sceneMap(scene)
+  const location = { ...site, map: scene.mapId, path }
+  if (self && isBlockedAt(map, to)) endpointTerrainBlocked.push({ ...location, to })
+  if (!self || !origin) {
+    unknownOriginMoves.push({
+      ...location,
+      target: target.entity,
+      to,
+      reason: '控制流或目标实体的运行时起点未被证明',
+    })
+    return
+  }
+  const { from, speed } = origin
+  const blocked = firstBlockedProposal(map, from, to, speed)
+  if (blocked)
+    segmentTerrainBlocked.push({
+      ...location,
+      from,
+      to,
+      speed,
+      firstBlockedFrom: blocked.from,
+      firstBlockedProposal: blocked.proposed,
+      runtimeTick: blocked.tick,
+    })
+}
+
+function recordKind(index: Map<string, Set<string>>, kind: string, key: string) {
+  const set = index.get(kind) ?? new Set<string>()
+  set.add(key)
+  index.set(kind, set)
+}
+
+function inspectBehavior(
+  scene: AuthorSceneDef,
+  actor: Actor,
+  site: BehaviorSite,
+  flow: AuthorStagesFlow,
+) {
+  const hits: CommandHit[] = []
+  visitCommands(flow, `behaviors.auto.${site.behavior}.flow`, hits)
+  const motion = hits.filter(({ command }) => motionKinds.has(String(command.kind)))
+  if (!motion.length) return false
+  const address = [site.scene, site.entity, site.behavior]
+  const key = JSON.stringify(address)
+  motionAddresses.set(key, address.join('/'))
+  const origins = sequentialOrigins(flow, scene.id, actor, site.behavior)
+  const owner = JSON.stringify([site.scene, site.entity])
+  for (const hit of motion) {
+    const kind = String(hit.command.kind)
+    commandCounts.set(kind, (commandCounts.get(kind) ?? 0) + 1)
+    recordKind(entityKindSets, kind, key)
+    recordKind(entityKindOwners, kind, owner)
+    if (site.solid) recordKind(solidEntityKindSets, kind, key)
+    if (kind === 'chasePlayer') chasePlayerSites.push({ ...site, path: hit.path })
+    if (kind === 'moveEntity') inspectMove(scene, site, hit, origins.get(hit.path))
+  }
+  return true
+}
+
+for (const scene of scenes) {
+  sceneMap(scene)
+  indexSelectors(scene)
+  inspectSolids(scene)
+  for (const actor of scene.entities) {
+    const pageEnabled = actor.pages?.some((page) => page.auto !== undefined) ?? false
+    if (pageEnabled) enabledAutoEntities++
+    const current = currentAutoBehaviorId(actor)
+    const solid = actor.collide === true
+    const behaviors: string[] = []
+    for (const [behavior, { flow }] of Object.entries(actor.behaviors?.auto ?? {})) {
+      const site = {
+        scene: scene.id,
+        entity: actor.id,
+        solid,
+        behavior,
+        current: current === behavior,
       }
+      if (inspectBehavior(scene, actor, site, flow)) behaviors.push(behavior)
+    }
+    if (!behaviors.length) continue
+    registryMoverRecords.push({
+      scene: scene.id,
+      entity: actor.id,
+      solid,
+      pageEnabled,
+      behaviors: behaviors.sort(stableCompare),
+    })
+    registryMovers++
+    if (solid) registrySolidMovers++
+    if (pageEnabled) {
+      pageEnabledMovers++
+      if (solid) pageEnabledSolidMovers++
+    }
+    if (current !== undefined && behaviors.includes(current)) {
+      currentMovers++
+      if (solid) currentSolidMovers++
     }
   }
 }
@@ -336,7 +312,7 @@ const registryOnlyMoverSelectors = registryMoverRecords
   .filter((record) => !record.pageEnabled)
   .map((record) => {
     const selections = record.behaviors.flatMap((behavior) =>
-      (selectorReferences.get(`${record.scene}/${record.entity}/${behavior}`) ?? []).map(
+      (selectorReferences.get(JSON.stringify([record.scene, record.entity, behavior])) ?? []).map(
         (reference) => ({ behavior, ...reference }),
       ),
     )
@@ -388,21 +364,16 @@ const report = {
     (record) => record.selections.length > 0,
   ),
   selectorActivatedMotionBehaviors: [...selectorReferences.entries()]
-    .filter(([key]) => {
-      const [sceneId, entityId, behaviorId] = key.split('/')
-      if (!sceneId || !entityId || !behaviorId) return false
-      const entity = scenes
-        .find((candidate) => candidate.id === sceneId)
-        ?.entities?.find((candidate) => candidate.id === entityId)
-      return containsMotion(entity?.behaviors?.auto?.[behaviorId])
+    .flatMap(([key, references]) => {
+      const behavior = motionAddresses.get(key)
+      return behavior === undefined ? [] : [{ behavior, references }]
     })
-    .map(([behavior, references]) => ({ behavior, references }))
     .sort((a, b) => stableCompare(a.behavior, b.behavior)),
   interpretation: {
     endpointTerrainBlocked:
       '仅表示 authored 路线端点与地图 collision 相交；moveEntity/stepEntity 按原版语义为 scriptedBypass，不是 runtime blocker 或改线依据。',
     sequentialSegmentTerrainBlocked:
-      '仅表示 authored 路线几何上穿过地图 collision；用于演出审计，不得冒充 runtime 阻塞证据或迁移改线依据。',
+      '按初始站位推演，runtimeTick 只计位移尝试，不含慢走休息。仅表示 authored 路线几何上穿过地图 collision；用于演出审计，不得冒充 runtime 阻塞证据或迁移改线依据。',
     nonSolid:
       'dynamic chase 中 collide:false 只是不形成 actor body，仍查 terrain；floating 才跳过 terrain。authored move/step 是否 bypass 与 collide 无关。',
   },
@@ -410,14 +381,14 @@ const report = {
 
 const golden = {
   sceneCount: 294,
-  registryMovers: 426,
-  registrySolidMovers: 117,
-  pageEnabledMovers: 333,
-  pageEnabledSolidMovers: 65,
-  currentMovers: 311,
-  currentSolidMovers: 60,
+  registryMovers: 364,
+  registrySolidMovers: 114,
+  pageEnabledMovers: 276,
+  pageEnabledSolidMovers: 64,
+  currentMovers: 266,
+  currentSolidMovers: 59,
   chasePlayerSites: 7,
-  registryOnlyMovers: 93,
+  registryOnlyMovers: 88,
 } as const
 const actualGolden = {
   sceneCount: report.sceneCount,
@@ -434,8 +405,26 @@ if (JSON.stringify(actualGolden) !== JSON.stringify(golden))
   throw new Error(
     `D15 PAL census golden 漂移: expected=${JSON.stringify(golden)} actual=${JSON.stringify(actualGolden)}`,
   )
-if (!report.registryOnlyMoversAllSelectorReferenced)
-  throw new Error('D15 PAL census: registry-only mover 存在未记录的 auto selector 可达性')
+// Retained plans without a direct scene selector. Compare the full set in both
+// directions: a new selector, a renamed plan and a missing owner all need review.
+const retainedPlans = [
+  ['s021', 'e401', ['legacy-001']],
+  ['s021', 'e402', ['legacy-001']],
+  ['s032', 'e548', ['legacy-001', 'legacy-002', 'legacy-003', 'legacy-004']],
+  ['s181', 'e2981', ['default']],
+  ['s181', 'e2982', ['default', 'legacy-001', 'legacy-002', 'legacy-003']],
+  ['s185', 'e3113', ['default', 'legacy-001', 'legacy-002']],
+  ['s185', 'e3114', ['default', 'legacy-001']],
+  ['s185', 'e3116', ['default', 'legacy-001']],
+  ['s185', 'e3117', ['default']],
+]
+const unselected = registryOnlyMoverSelectors
+  .filter(({ selections }) => selections.length === 0)
+  .map(({ scene, entity, behaviors }) => [scene, entity, behaviors])
+if (JSON.stringify(unselected) !== JSON.stringify(retainedPlans))
+  throw new Error(
+    `PAL 未直接启用的移动方案变化: expected=${JSON.stringify(retainedPlans)} actual=${JSON.stringify(unselected)}`,
+  )
 
 export { report }
 

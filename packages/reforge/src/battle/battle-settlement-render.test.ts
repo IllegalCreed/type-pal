@@ -1,12 +1,7 @@
+// @vitest-environment jsdom
 import type { LevelUpReport } from '@type-pal/content'
-import { afterEach, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  image,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { expect, test, vi } from 'vitest'
+import { drawHost, glyphTable, image, menuAssets } from '../__tests__/menu-draw-fixture.js'
 import { drawSettlementScreen, type SettlementScreen } from './settlement.js'
 
 const renderText = vi.hoisted(() => vi.fn<typeof import('../text/text-render.js').renderSpans>())
@@ -15,11 +10,8 @@ vi.mock('../text/text-render.js', async (importOriginal) => ({
   renderSpans: renderText,
 }))
 
-afterEach(() => vi.unstubAllGlobals())
-
 function render(screen: SettlementScreen) {
   const host = drawHost()
-  stubDocumentCanvas(host)
   renderText.mockClear()
   const menu = menuAssets()
   const columns = [8, 16, 8]

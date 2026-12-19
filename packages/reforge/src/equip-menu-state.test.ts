@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { makeTestItems, makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import {
   closeEquipMenu,
   equipApply,
@@ -7,7 +8,6 @@ import {
   equipMoveCursor,
   openEquipMenu,
 } from './equip-menu-state.js'
-import { makeTestItems, makeTestWorld } from './test-fixtures.js'
 
 describe('装备选择和换装', () => {
   test('只列背包中可穿戴且有库存的物品', () => {

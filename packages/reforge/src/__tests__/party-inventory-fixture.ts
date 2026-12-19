@@ -1,17 +1,13 @@
-// 测试共享 fixture:内联最小 demo 数据(替代已删的 initialWorld/DEMO_ITEMS/DEMO_SKILLS)。
-// state 机测试验"行为"(换装/连用/光标),用等价内联数据即可,不依赖工程 JSON(避免引入 node fs)。
 import {
   type ActorDef,
   buildWorld,
-  type ItemData,
   type ItemDataMap,
-  type SkillData,
   type SkillDataMap,
   type StartWorld,
   type WorldState,
 } from '@type-pal/content'
 
-// C0:CharacterTemplate → ActorDef(battler 包住战斗数据)
+// 单人初始世界。装备和已学法术也必须能在同一份目录解析。
 const hero: ActorDef = {
   id: 'li-xiaoyao',
   name: 'name.li-xiaoyao',
@@ -35,8 +31,16 @@ const hero: ActorDef = {
   },
 }
 
-// 等价 demo items:护腕(起手穿戴 accessory)/土灵珠(背包,可装可用)/观音符(背包,单体回复)/茶叶蛋(背包,HP+MP)
-const testItems: ItemDataMap = {
+export const makeTestItems = (): ItemDataMap => ({
+  '166': {
+    id: '166',
+    name: '木剑',
+    desc: [],
+    buyPrice: 0,
+    sellPrice: 0,
+    sellable: true,
+    equip: { slot: 'weapon', equipableBy: ['li-xiaoyao'], effects: [] },
+  },
   '249': {
     id: '249',
     name: '护腕',
@@ -89,10 +93,9 @@ const testItems: ItemDataMap = {
       ],
     },
   },
-}
+})
 
-// 等价 demo skills:气疗术/凝神归元/元灵归心术(起手习得,outdoor 治疗)
-const testSkills: SkillDataMap = {
+export const makeTestSkills = (): SkillDataMap => ({
   '296': {
     id: '296',
     name: '气疗术',
@@ -123,7 +126,7 @@ const testSkills: SkillDataMap = {
     effects: [{ kind: 'healHp', amount: 500 }],
     animation: { effectSprite: 29 },
   },
-}
+})
 
 const startWorld: StartWorld = {
   party: ['li-xiaoyao'],
@@ -139,11 +142,3 @@ const startWorld: StartWorld = {
 export function makeTestWorld(): WorldState {
   return buildWorld(startWorld, { 'li-xiaoyao': hero })
 }
-export function makeTestItems(): ItemDataMap {
-  return testItems
-}
-export function makeTestSkills(): SkillDataMap {
-  return testSkills
-}
-// 标注抑制"未用 import"告警(ItemData/SkillData/WorldState 是类型,实际被签名用)
-export type { ItemData, SkillData }

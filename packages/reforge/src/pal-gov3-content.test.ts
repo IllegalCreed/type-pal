@@ -17,13 +17,13 @@ import itemsJson from '../../../projects/pal/content/items.json' with { type: 'j
 import skillsJson from '../../../projects/pal/content/skills.json' with { type: 'json' }
 import spritesJson from '../../../projects/pal/content/sprites.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import { resolveSpriteActionPosition } from './entity-action-player.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload, buildMeta } from './save/ops.js'
 import { MemorySaveStore } from './save/store.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 const sceneModules = import.meta.glob<{ default: unknown }>(
   '../../../projects/pal/content/scenes/s*.json',

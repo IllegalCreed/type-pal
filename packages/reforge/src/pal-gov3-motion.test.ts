@@ -21,13 +21,13 @@ import scene193Json from '../../../projects/pal/content/scenes/s193.json' with {
 import scene213Json from '../../../projects/pal/content/scenes/s213.json' with { type: 'json' }
 import spritesJson from '../../../projects/pal/content/sprites.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import { compileRuntimeScriptFlow } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import { RuntimeScriptRunner, type ScriptRuntimeHost } from './runtime-script-runner.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload, buildMeta } from './save/ops.js'
 import { MemorySaveStore } from './save/store.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 const authors = validateAuthorScenes([
   scene16Json,

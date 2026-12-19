@@ -1,6 +1,7 @@
 import { validateAssetCatalog } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { gzipFrames, rleRecord } from './__tests__/asset-rle-fixtures.js'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
 import {
   applyPoisonCommand,
   itemWithUseScript,
@@ -10,7 +11,6 @@ import {
   sceneWithArrivalCommands,
   starterMap,
 } from './__tests__/project-loading-boundaries/project-fixture.js'
-import { observeProjectReads } from './__tests__/project-loading-boundaries/read-observer.js'
 import { baseJsons, manifest } from './__tests__/project-loading-boundaries/startup-fixture.js'
 import {
   assembleCurrentProject,
@@ -33,7 +33,7 @@ describe('场景 mapId 引用接线', () => {
     const marker = 'C2-entry-map-reference'
     const scenes = { s001: { body: sceneWithArrivalCommands('s001', 'map-ghost', []) } }
     const red = await rejectOf(
-      loadCurrentProjectFrom(observeProjectReads(loadingProjectFiles({ scenes }))),
+      loadCurrentProjectFrom(memoryFileSource(loadingProjectFiles({ scenes }))),
     )
     expect(red.kind, marker).toBe('rejected')
     expect(red.message, marker).toContain(
@@ -44,7 +44,7 @@ describe('场景 mapId 引用接线', () => {
       version: 1,
       maps: [{ id: 'map-ghost', name: '登记地图', path: 'content/maps/map-001.json' }],
     }
-    const green = await loadCurrentProjectFrom(observeProjectReads(files))
+    const green = await loadCurrentProjectFrom(memoryFileSource(files))
     expect(green.entryScene.mapId).toBe('map-ghost')
   })
 
@@ -54,7 +54,7 @@ describe('场景 mapId 引用接线', () => {
       extraSceneIds: ['s002'],
       scenes: { s002: { body: sceneWithArrivalCommands('s002', 'map-ghost', []) } },
     })
-    const project = await loadCurrentProjectFrom(observeProjectReads(files))
+    const project = await loadCurrentProjectFrom(memoryFileSource(files))
     const red = await rejectOf(loadAuthorScene(project, 's002'))
     expect(red.kind, marker).toBe('rejected')
     expect(red.message, marker).toContain(
@@ -68,7 +68,7 @@ describe('场景 mapId 引用接线', () => {
       ],
     }
     files['content/maps/map-ghost.json'] = starterMap(1)
-    const restored = await loadCurrentProjectFrom(observeProjectReads(files))
+    const restored = await loadCurrentProjectFrom(memoryFileSource(files))
     await expect(loadAuthorScene(restored, 's002')).resolves.toMatchObject({
       id: 's002',
       mapId: 'map-ghost',
@@ -108,7 +108,7 @@ describe('入口场景条件引用接线', () => {
     })
     const red = await rejectOf(
       loadCurrentProjectFrom(
-        observeProjectReads(
+        memoryFileSource(
           loadingProjectFiles({
             poisons: [poisonDefinition(7)],
             scenes: scene(actor, poison),
@@ -121,7 +121,7 @@ describe('入口场景条件引用接线', () => {
       `manifest.entryPoints[new-game].scene(s001).hooks.onEnter.variants.main.flow.stages[0].body[0]${suffix}`,
     )
     const green = await loadCurrentProjectFrom(
-      observeProjectReads(
+      memoryFileSource(
         loadingProjectFiles({
           poisons: [poisonDefinition(7)],
           scenes: scene('actor.hero', 7),
@@ -143,12 +143,12 @@ describe('item-private 使用脚本条件接线', () => {
         poisons: [poisonDefinition(7)],
         items: [itemWithUseScript('talisman', [applyPoisonCommand(actor, 7)])],
       })
-    const red = await rejectOf(loadCurrentProjectFrom(observeProjectReads(files('actor.ghost'))))
+    const red = await rejectOf(loadCurrentProjectFrom(memoryFileSource(files('actor.ghost'))))
     expect(red.kind, marker).toBe('rejected')
     expect(red.message, marker).toContain(
       'items[0].use.effects[0].script.body[0].actor: 角色 "actor.ghost" 不在 actors',
     )
-    const green = await loadCurrentProjectFrom(observeProjectReads(files('actor.hero')))
+    const green = await loadCurrentProjectFrom(memoryFileSource(files('actor.hero')))
     expect(green.items.talisman?.use?.effects[0]).toEqual({
       kind: 'itemPrivateScript',
       script: { id: 'use', label: '使用', body: [applyPoisonCommand('actor.hero', 7)] },
@@ -175,10 +175,10 @@ describe('sharedScripts 条件接线', () => {
           },
         },
       })
-    const red = await rejectOf(loadCurrentProjectFrom(observeProjectReads(files(actor, poison))))
+    const red = await rejectOf(loadCurrentProjectFrom(memoryFileSource(files(actor, poison))))
     expect(red.kind, marker).toBe('rejected')
     expect(red.message, marker).toContain(`sharedScripts.talisman.body[0]${suffix}`)
-    const green = await loadCurrentProjectFrom(observeProjectReads(files('actor.hero', 7)))
+    const green = await loadCurrentProjectFrom(memoryFileSource(files('actor.hero', 7)))
     expect(green.sharedScripts.talisman?.body[0]).toEqual(applyPoisonCommand('actor.hero', 7))
   })
 })
@@ -215,14 +215,14 @@ describe('装备战斗精灵引用接线', () => {
       return files
     }
     const red = await rejectOf(
-      loadCurrentProjectFrom(observeProjectReads(await filesWithSprites(['bs.hero']))),
+      loadCurrentProjectFrom(memoryFileSource(await filesWithSprites(['bs.hero']))),
     )
     expect(red.kind, marker).toBe('rejected')
     expect(red.message, marker).toContain(
       'items[0](sword-1).equip.effects[0].byActor.actor.hero: 战斗精灵 "bs.ghost" 不在 battleSprites 注册表',
     )
     const green = await loadCurrentProjectFrom(
-      observeProjectReads(await filesWithSprites(['bs.hero', 'bs.ghost'])),
+      memoryFileSource(await filesWithSprites(['bs.hero', 'bs.ghost'])),
     )
     expect(green.battleSpritesById['bs.ghost']).toBeDefined()
     expect(green.items['sword-1']?.equip?.effects[0]).toEqual({

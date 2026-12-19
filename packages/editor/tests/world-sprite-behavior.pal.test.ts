@@ -7,7 +7,7 @@ import {
   loadStampTemplates,
 } from '@type-pal/reforge/author-io'
 import { expect, test } from 'vitest'
-import { authorProjectSource } from '../scripts/author-project-source.js'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 import { toEditorState } from '../src/core/project-io.js'
 import { collectCurrentProjectReferenceIndex } from '../src/core/project-reference-adapters.js'
 import {

@@ -8,10 +8,15 @@ import {
   validateAssetCatalog,
   validateBattleFields,
   validateEnemies,
+  validateEnemyTeams,
   validateItems,
   validateSkills,
 } from '@type-pal/content'
-import { parseBattleTrialConfig, type TrialMember } from '../battle-trial-config.js'
+import {
+  type BattleTrialConfig,
+  parseBattleTrialConfig,
+  type TrialMember,
+} from '../battle-trial-config.js'
 import type { TrialCatalog } from '../battle-trial-prepare.js'
 
 export function trialActor(maxHP = 100, maxMP = 50, initialMagic = ['fire']): ActorDef {
@@ -49,7 +54,10 @@ export function trialMember(overrides: Partial<TrialMember> = {}): TrialMember {
     ...overrides,
   }
 }
-export function trialConfig(members = [trialMember()], extra: Record<string, unknown> = {}) {
+export function trialConfig(
+  members = [trialMember()],
+  extra: Partial<Omit<BattleTrialConfig, 'party'>> = {},
+) {
   return parseBattleTrialConfig({
     party: { members },
     enemies: { kind: 'team', teamId: 'wolves' },
@@ -132,10 +140,10 @@ export function trialCatalogFixture(): TrialCatalog & { items: ItemDataMap } {
   validateActors(Object.values(value.actorsById))
   validateSkills({ skills: Object.values(value.skills), levelUp: {} })
   validateEnemies(Object.values(value.enemiesById))
+  validateEnemyTeams(Object.values(value.enemyTeamsById), new Set(Object.keys(value.enemiesById)))
   validateItems(Object.values(value.items))
   validateBattleFields(value.battleFields)
   validateAssetCatalog(value.assetCatalog)
-  // This partial catalog has no image/manifest tables; its role is pure diagnostics, not resource readiness.
-  // The empty team is available only to tests selecting an invalid encounter.
+  // 全空槽符合目录格式。选中后由试打诊断拒绝开战，资源可用性另走加载夹具。
   return value
 }

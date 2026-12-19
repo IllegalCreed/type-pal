@@ -48,7 +48,7 @@ import {
   type ScriptEditorState,
 } from '../src/core/script-editor.js'
 import { collectWorldVariableReferencesV1FromVisits } from '../src/core/world-variable-references.js'
-import { authorProjectSource } from './author-project-source.js'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 
 const percentile = (values: readonly number[], p: number): number => {
   const sorted = [...values].sort((left, right) => left - right)

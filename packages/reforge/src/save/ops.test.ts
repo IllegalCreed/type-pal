@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { emptyWorldScriptState, type WorldState } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { makeTestWorld } from '../test-fixtures.js'
+import { makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import {
   buildCurrentSavePayload,
   buildMeta,

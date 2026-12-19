@@ -152,6 +152,7 @@ import {
   runOpeningMenu,
   runOpeningMenuWithMusic,
 } from './opening-menu.js'
+import { ORIGINAL_ROLE_TEMPLATES } from './original-role-templates.js'
 import { type LoadedCurrentProject, loadAllScenes, loadScene } from './project-loader.js'
 import { Canvas2DRenderer, eventObjectInViewport, spriteBlitRect } from './render.js'
 import {
@@ -256,17 +257,6 @@ import { WorldScenePresentation } from './world-scene-presentation.js'
 const TILE_W = 32
 const TILE_H = 16
 const _MARGIN = 32
-
-/** 原版角色号 → 模板 id（来源指令 0x55 的 role 操作数 = 原版 PlayerRoles 表序）。
- *  ! 3=巫后、4=阿奴(原版名字指针 3/4 对调是名字层面,角色号本身照表序)。 */
-const ORIGINAL_ROLE_TEMPLATES = [
-  'li-xiaoyao',
-  'zhao-linger',
-  'lin-yueru',
-  'wu-hou',
-  'anu',
-  'gai-luojiao',
-] as const
 
 // 移动手感（port sdlpal）。帧下标计算已数据化 → sprite-anim.ts(读 SpriteDef.layout,C0)。
 function get2dContext(
@@ -3116,7 +3106,7 @@ export async function bootGame(
         if (c.extraStatuses?.length) c.extraStatuses = []
       }
     },
-    // 0x55 学仙术:原版角色号(0李逍遥…4阿奴)→ actors 表序模板 id;离队成员也照学
+    // 0x55 学仙术:原版角色号(0李逍遥…4阿奴)→ 固定模板 id;离队成员也照学
     // (原版 PlayerRoles 全局存活);已会不重复。找不到实例 → 记在模板名下(入队时同键)。
     learnSkill: (roleIdx, skillId) => {
       const tid = ORIGINAL_ROLE_TEMPLATES[roleIdx]

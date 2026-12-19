@@ -9,7 +9,7 @@ import { deriveEntityLifecycleGates } from '../entity-lifecycle.js'
 import { palReferences, palScene, roundTripPalWorld } from '../pal-scene-fixture.js'
 import type { RuntimeLeafCommand } from '../runtime-script-compiler.js'
 import { ScriptProjectRuntime } from '../runtime-script-project.js'
-import { makeTestWorld } from '../test-fixtures.js'
+import { makeTestWorld } from './party-inventory-fixture.js'
 
 /** Headless script boundary: real compiler, conditions, lifecycle and cursors;
  * the host records rendering effects and applies only inventory/money effects. */

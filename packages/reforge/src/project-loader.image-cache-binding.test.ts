@@ -1,6 +1,7 @@
 import { validateAssetCatalog } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
-import { memoryFileSource, projectFixtureFiles } from './__tests__/project-source-fixture.js'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
+import { indexedSceneFiles } from './__tests__/project-loading-boundaries/startup-fixture.js'
 import portraitPng from './engine-chrome/assets/ui/status/slot.png?inline'
 import { sha256Bytes } from './hash.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
@@ -8,7 +9,7 @@ import { loadCurrentProjectFrom } from './project-loader.js'
 afterEach(() => vi.unstubAllGlobals())
 
 test('装配后的图像缓存从同一工程目录读取并传递登记路径的真实 PNG', async () => {
-  const files = projectFixtureFiles()
+  const files = indexedSceneFiles()
   const catalog = validateAssetCatalog(files['assets/index.json'])
   const id = 'portrait.li.default'
   const record = catalog.assets[id]

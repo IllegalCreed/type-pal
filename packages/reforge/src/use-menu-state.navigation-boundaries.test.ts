@@ -1,9 +1,6 @@
+import { completeExternalWorldItemUse, resolveWorldItemUse } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import {
-  completedUseOutcome,
-  inventoryMenuItems,
-  inventoryMenuWorld,
-} from './__tests__/inventory-menu-fixture.js'
+import { inventoryMenuItems, inventoryMenuWorld } from './__tests__/inventory-menu-fixture.js'
 import {
   finishUseExecution,
   openUseMenu,
@@ -68,23 +65,36 @@ describe('使用结束后重建列表', () => {
       origin: 'pick-item',
     })
     expect(confirmed.request.state.cursor).toBe(5)
+    const { itemId, targetCharId } = confirmed.request
+    expect(resolveWorldItemUse(world0, targetCharId, itemId, items).status).toBe('external')
     // 执行归并：outcome 世界里 u-5 已（被其它消耗）移除 → 列表重建、cursor 钳到新末项
     const worldAfter = {
       ...world0,
       inventory: world0.inventory.filter((entry) => entry.itemId !== 'u-5'),
     }
-    const next = finishUseExecution(confirmed.request, completedUseOutcome(worldAfter), items)
+    const next = finishUseExecution(
+      confirmed.request,
+      completeExternalWorldItemUse(worldAfter, itemId, items),
+      items,
+    )
     expect(next.active).toBe(true)
     expect(next.items.map((i) => i.id)).toEqual(['u-1', 'u-2', 'u-3', 'u-4', 'sc-1']) // sc-1 非消耗仍在
     expect(next.cursor).toBe(4) // 原 5 越界 → 钳到新末项
     // 同 fixture 不变对照：世界未变（sc-1 非消耗）→ 列表不变、cursor 保持
-    const keep = finishUseExecution(confirmed.request, completedUseOutcome(world0), items)
+    const keep = finishUseExecution(
+      confirmed.request,
+      completeExternalWorldItemUse(world0, itemId, items),
+      items,
+    )
     expect(keep.items.map((i) => i.id)).toEqual(usableIds())
     expect(keep.cursor).toBe(5)
   })
   test('pick-target：u-2 经 useConfirm→useApply 产请求（itemId↔selectedItemId 一致）；用光重建', () => {
     const world0 = inventoryMenuWorld()
     const items = inventoryMenuItems()
+    const stock = world0.inventory.find((entry) => entry.itemId === 'u-2')
+    if (!stock) throw new Error('missing u-2')
+    stock.count = 2
     const s = useMoveCursor(openUseMenu(world0, items), 'right') // cursor 1 = u-2
     const confirmed = useConfirm(s, world0)
     if (confirmed.kind !== 'pick-target') throw new Error('u-2 是 oneAlly，应进选目标')
@@ -95,15 +105,15 @@ describe('使用结束后重建列表', () => {
     if (!request) throw new Error('选中成员后应产生执行请求')
     expect(request).toMatchObject({ itemId: 'u-2', targetCharId: 'hero-b', origin: 'pick-target' })
     expect(request.state.selectedItemId).toBe('u-2')
-    // The latest inventory still contains u-2.
-    const still = finishUseExecution(request, completedUseOutcome(world0), items)
-    expect(still).toBe(target)
-    // 用光（数量 1）→ 回 pick-item 列表
-    const worldAfter = {
-      ...world0,
-      inventory: world0.inventory.filter((entry) => entry.itemId !== 'u-2'),
-    }
-    const rebuilt = finishUseExecution(request, completedUseOutcome(worldAfter), items)
+    // 同一份请求连续使用两次，剩一件时保留目标，耗尽后再重建列表。
+    const first = resolveWorldItemUse(world0, request.targetCharId, request.itemId, items)
+    expect(first).toMatchObject({ status: 'success', consumed: true })
+    expect(first.world.party[1]?.hp).toBe(50)
+    expect(finishUseExecution(request, first, items)).toBe(target)
+    const last = resolveWorldItemUse(first.world, request.targetCharId, request.itemId, items)
+    expect(last).toMatchObject({ status: 'success', consumed: true })
+    expect(last.world.party[1]?.hp).toBe(60)
+    const rebuilt = finishUseExecution(request, last, items)
     expect(rebuilt.phase).toBe('pick-item')
     expect(rebuilt.items.map((i) => i.id)).toEqual(['u-1', 'u-3', 'u-4', 'u-5', 'sc-1'])
   })

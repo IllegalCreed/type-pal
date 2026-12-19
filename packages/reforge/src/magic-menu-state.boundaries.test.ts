@@ -1,6 +1,7 @@
 import { buildWorld, CONTENT_VERSION, validateActors } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { outdoorParty, outdoorSkill } from './__tests__/outdoor-skill-fixture.js'
+import { makeTestSkills } from './__tests__/party-inventory-fixture.js'
 import { combatActor } from './__tests__/runtime-shell/scenarios.js'
 import { expectDefined } from './defined.js'
 import {
@@ -15,7 +16,6 @@ import {
 } from './magic-menu-state.js'
 import { assertCurrentSaveStructure } from './save/current-structure.js'
 import { SAVE_VERSION } from './save/types.js'
-import { makeTestSkills } from './test-fixtures.js'
 
 test('恢复的队员缺少技能表行时可打开空仙术面板', () => {
   const actor = { ...combatActor(), id: 'constructor' }

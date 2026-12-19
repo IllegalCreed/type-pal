@@ -70,11 +70,63 @@ type WorldPresentationScene = Pick<
   'map' | 'room' | 'palette' | 'tiles' | 'renderer' | 'rendererForWave'
 >
 
+type EntityFrameInput = Pick<
+  WorldSpriteInput,
+  | 'entityGait'
+  | 'entityGaitSource'
+  | 'entityExplicitAnimation'
+  | 'entityActionFrame'
+  | 'entityIdleWalkPhase'
+  | 'now'
+>
+
+function entityFrameIndex(
+  input: EntityFrameInput,
+  entity: EntityDef,
+  layout: SpriteDef['layout'],
+  count: number,
+  fixedOffset: number | undefined,
+): number {
+  const facing = entity.facing ?? 'down'
+  if (fixedOffset !== undefined)
+    return actualFrameIndex(idleFrameIndex(layout, facing, count) + fixedOffset, count)
+  const gait = input.entityGait(entity.id)
+  if (gait !== undefined) {
+    // 静态布局的敌对追逐沿整条帧带走，其余行走只使用方向组。
+    if (layout.kind === 'static' && input.entityGaitSource?.(entity.id) === 'hostile')
+      return animFrameIndex(layout, facing, gait, count)
+    return walkFrameIndex(layout, facing, gait, count)
+  }
+  const explicit = input.entityExplicitAnimation(entity.id)
+  if (explicit !== undefined) return animFrameIndex(layout, facing, explicit, count)
+  const action = input.entityActionFrame(entity.id)
+  if (action !== undefined) return actualFrameIndex(action, count)
+  if (layout.kind === 'loop') return loopFrameIndex(layout, input.now(), count)
+  const idleWalk = input.entityIdleWalkPhase?.(entity)
+  return idleWalk === undefined
+    ? idleFrameIndex(layout, facing, count)
+    : animFrameIndex(layout, facing, idleWalk, count)
+}
+
+function partyFrameIndex(
+  layout: SpriteDef['layout'],
+  count: number,
+  player: WorldSpriteInput['player'],
+  facing: Facing,
+  gesture?: number | null,
+): number {
+  // 脚本指定的姿势覆盖最后一步，直到下一次移动释放它。偏移 0 也算指定。
+  if (gesture != null)
+    return actualFrameIndex(idleFrameIndex(layout, facing, count) + gesture, count)
+  return player.walking
+    ? walkFrameIndex(layout, facing, player.stepFrame, count)
+    : idleFrameIndex(layout, facing, count)
+}
+
 /** World-only drawing owner: visual overrides, wave phase/canvas and sprite assembly. */
 export class WorldScenePresentation {
   private readonly entityFrames = new Map<string, number>()
-  // Last frame index actually selected by the renderer for each visible entity. Transient command
-  // counters (gait/anim/action) are not the rendered sprite frame and must not be E2E evidence.
+  // 这里记录本轮加入绘制队列的实际帧。是否被视口裁掉、最终画到屏幕，由 renderer 判定。
   private readonly renderedEntityFrames = new Map<string, number>()
   private readonly followerPoses = new Map<PartyMember['id'], { facing: Facing; gesture: number }>()
   private gesture: number | null = null
@@ -132,42 +184,29 @@ export class WorldScenePresentation {
     // 呈现采集在两次组帧之间仍读上一帧。重新组帧时一并释放已离场实体的记录。
     this.renderedEntityFrames.clear()
     const sprites: SpriteDraw[] = []
+    this.appendEntities(sprites, input)
+    this.appendLeader(sprites, input)
+    this.appendFollowers(sprites, input)
+    this.appendExtraFollowers(sprites, input)
+    return sprites
+  }
+
+  private appendEntities(sprites: SpriteDraw[], input: WorldSpriteInput): void {
     for (const entity of input.entities) {
       if (!input.visible(entity)) continue
       const definition = input.entitySprite(entity.id)
-      const loaded = definition ? input.loadedSprite(definition) : undefined
-      const facing = entity.facing ?? 'down'
-      const frameCount = loaded?.frames.length
-      const gait = input.entityGait(entity.id)
-      const explicitAnimation = input.entityExplicitAnimation(entity.id)
-      const hasOverride = this.entityFrames.has(entity.id)
-      const actionFrame = input.entityActionFrame(entity.id)
-      const idleWalk = input.entityIdleWalkPhase?.(entity)
-      // A non-directional chase uses the whole decoded strip and retains its phase while paused.
-      const frameIndex = definition
-        ? hasOverride
-          ? actualFrameIndex(
-              idleFrameIndex(definition.layout, facing, frameCount) +
-                (this.entityFrames.get(entity.id) ?? 0),
-              frameCount ?? 0,
-            )
-          : gait !== undefined
-            ? definition.layout.kind === 'static' &&
-              input.entityGaitSource?.(entity.id) === 'hostile'
-              ? animFrameIndex(definition.layout, facing, gait, frameCount ?? 1)
-              : walkFrameIndex(definition.layout, facing, gait, frameCount)
-            : explicitAnimation !== undefined
-              ? animFrameIndex(definition.layout, facing, explicitAnimation, frameCount ?? 1)
-              : actionFrame !== undefined
-                ? actualFrameIndex(actionFrame, frameCount ?? 0)
-                : definition.layout.kind === 'loop'
-                  ? loopFrameIndex(definition.layout, input.now(), frameCount ?? 0)
-                  : idleWalk !== undefined
-                    ? animFrameIndex(definition.layout, facing, idleWalk, frameCount ?? 1)
-                    : idleFrameIndex(definition.layout, facing, frameCount)
-        : 0
-      const frame = definition ? loaded?.frames[frameIndex] : undefined
-      if (!loaded || !frame) continue
+      if (!definition) continue
+      const loaded = input.loadedSprite(definition)
+      if (!loaded) continue
+      const frameIndex = entityFrameIndex(
+        input,
+        entity,
+        definition.layout,
+        loaded.frames.length,
+        this.entityFrames.get(entity.id),
+      )
+      const frame = loaded.frames[frameIndex]
+      if (!frame) continue
       this.renderedEntityFrames.set(entity.id, frameIndex)
       const pixel = gridToPixel(entity.pos)
       // Asset contract: anchor the current frame at its foot centre. Layer affects sort/cover only;
@@ -186,40 +225,29 @@ export class WorldScenePresentation {
         occlusionTrigger: false,
       })
     }
+  }
 
+  private appendLeader(sprites: SpriteDraw[], input: WorldSpriteInput): void {
     const leader = input.party[0]
-    const leaderVisual = leader ? input.partyVisual(leader) : undefined
-    const leaderDefinition = leaderVisual?.def
-    const leaderFrames = leaderVisual?.frames
-    const leaderFrameIndex = leaderDefinition
-      ? this.gesture != null
-        ? actualFrameIndex(
-            idleFrameIndex(
-              leaderDefinition.layout,
-              input.player.facing,
-              leaderFrames?.frames.length,
-            ) + this.gesture,
-            leaderFrames?.frames.length ?? 0,
-          )
-        : input.player.walking
-          ? walkFrameIndex(
-              leaderDefinition.layout,
-              input.player.facing,
-              input.player.stepFrame,
-              leaderFrames?.frames.length,
-            )
-          : idleFrameIndex(
-              leaderDefinition.layout,
-              input.player.facing,
-              leaderFrames?.frames.length,
-            )
-      : 0
-    const leaderFrame = leaderFrames?.frames[leaderFrameIndex]
-    if (leaderDefinition && leaderFrame) {
+    if (!leader) return
+    const leaderVisual = input.partyVisual(leader)
+    if (!leaderVisual) return
+    const { def: leaderDefinition, frames: leaderFrames } = leaderVisual
+    const leaderFrameIndex = partyFrameIndex(
+      leaderDefinition.layout,
+      leaderFrames.frames.length,
+      input.player,
+      input.player.facing,
+      this.gesture,
+    )
+    const leaderFrame = leaderFrames.frames[leaderFrameIndex]
+    if (leaderFrame) {
       const pixel = gridToPixel(input.player.pos)
       sprites.push(partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, 0, true))
     }
+  }
 
+  private appendFollowers(sprites: SpriteDraw[], input: WorldSpriteInput): void {
     for (let partyIndex = 1; partyIndex < input.party.length; partyIndex++) {
       const follower = input.followers[partyIndex]
       const member = input.party[partyIndex]
@@ -227,16 +255,13 @@ export class WorldScenePresentation {
       const visual = input.partyVisual(member)
       if (!visual) continue
       const pose = this.followerPoses.get(member.id)
-      const frameCount = visual.frames.frames.length
-      // A scripted follower pose supersedes the final stride until the next movement.
-      const frameIndex =
-        input.player.walking && !pose
-          ? walkFrameIndex(visual.def.layout, follower.facing, input.player.stepFrame, frameCount)
-          : actualFrameIndex(
-              idleFrameIndex(visual.def.layout, pose?.facing ?? follower.facing, frameCount) +
-                (pose?.gesture ?? 0),
-              frameCount,
-            )
+      const frameIndex = partyFrameIndex(
+        visual.def.layout,
+        visual.frames.frames.length,
+        input.player,
+        pose?.facing ?? follower.facing,
+        pose?.gesture,
+      )
       const frame = visual.frames.frames[frameIndex]
       if (!frame) continue
       sprites.push(
@@ -250,22 +275,23 @@ export class WorldScenePresentation {
         ),
       )
     }
+  }
 
+  private appendExtraFollowers(sprites: SpriteDraw[], input: WorldSpriteInput): void {
     for (let runtimeSlot = 0; runtimeSlot < input.extraFollowerSpriteIds.length; runtimeSlot++) {
       const spriteId = expectDefined(input.extraFollowerSpriteIds[runtimeSlot])
       const definition = input.spriteById(spriteId)
-      const loaded = definition ? input.loadedSprite(definition) : undefined
+      if (!definition) continue
+      const loaded = input.loadedSprite(definition)
+      if (!loaded) continue
       const partyIndex = input.party.length + runtimeSlot
       const follower = input.extraFollowerPosition(partyIndex)
-      if (!definition || !loaded) continue
-      const frameIndex = input.player.walking
-        ? walkFrameIndex(
-            definition.layout,
-            follower.facing,
-            input.player.stepFrame,
-            loaded.frames.length,
-          )
-        : idleFrameIndex(definition.layout, follower.facing, loaded.frames.length)
+      const frameIndex = partyFrameIndex(
+        definition.layout,
+        loaded.frames.length,
+        input.player,
+        follower.facing,
+      )
       const frame = loaded.frames[frameIndex]
       if (!frame) continue
       sprites.push(
@@ -279,7 +305,6 @@ export class WorldScenePresentation {
         ),
       )
     }
-    return sprites
   }
 
   renderWorld(input: {

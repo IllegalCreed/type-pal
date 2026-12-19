@@ -1,15 +1,14 @@
 import { CONTENT_VERSION, type SpriteActionBinding, type SpriteDef } from '@type-pal/content'
 import { expect, test, vi } from 'vitest'
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import {
   EntityActionPlayer,
   type EntityActionSnapshot,
   resolveSpriteActionBinding,
 } from './entity-action-player.js'
-
 import { normalizeCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload } from './save/ops.js'
 import { SAVE_VERSION } from './save/types.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 const sprite: SpriteDef = {
   id: 'walker',

@@ -1,31 +1,15 @@
 // @vitest-environment jsdom
 import type { Dialogue } from '@type-pal/content'
-import { afterEach, expect, test } from 'vitest'
-import { installShellHost, type ShellHost } from '../__tests__/runtime-shell/dom-host.js'
-
-let host: ShellHost | undefined
-afterEach(async () => {
-  await host?.close()
-  host = undefined
-})
-
-async function box() {
-  host = await installShellHost()
-  const { DialogBox } = await import('./dialog-box.js')
-  const { startDialogue } = await import('../dialogue.js')
-  const context = document.querySelector('canvas')?.getContext('2d')
-  if (!context) throw new Error('test canvas unavailable')
-  const glyph = { width: 8, height: 8, bitmap: new Uint8Array(8).fill(255) }
-  const glyphs = { has: () => true, get: () => glyph }
-  return { ui: new DialogBox(context, glyphs, []), startDialogue, h: host }
-}
+import { expect, test } from 'vitest'
+import { installDialogRenderer } from '../__tests__/dialog-render-fixture.js'
+import type { ShellHost } from '../__tests__/runtime-shell/dom-host.js'
 
 function drawnRows(h: ShellHost): unknown[] {
   return h.draws.filter(({ method }) => method === 'drawImage').map(({ args }) => args[2])
 }
 
 test('关闭后两槽清空，重开单槽仅在新正文位置绘制', async () => {
-  const { ui, startDialogue, h } = await box()
+  const { ui, startDialogue, h } = await installDialogRenderer()
   const coexist: Dialogue = {
     id: 'coexist',
     cues: [
@@ -59,7 +43,7 @@ test('关闭后两槽清空，重开单槽仅在新正文位置绘制', async ()
 })
 
 test('关闭后 advance 与 render 是无观察副作用的 noop', async () => {
-  const { ui, startDialogue, h } = await box()
+  const { ui, startDialogue, h } = await installDialogRenderer()
   ui.open(startDialogue({ id: 'gone', cues: [{ rows: [{ text: 'A' }] }] }), 0)
   ui.close()
   ui.close()

@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { boxTiles, drawHost } from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { boxTiles, drawHost } from '../__tests__/menu-draw-fixture.js'
 import { drawScroll, drawSlicedBox } from './menu-box.js'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -43,6 +44,7 @@ describe('九宫格框与卷轴', () => {
     const surface = { width: 0, height: 0, getContext: () => stencil.ctx }
     const createElement = vi.fn(() => surface)
     const fillStencil = vi.fn()
+    const setAlpha = vi.spyOn(host.ctx, 'globalAlpha', 'set')
     const compositeAlpha = vi.fn()
     stencil.fillRect.mockImplementation((...rect: unknown[]) => {
       fillStencil(rect, stencil.ctx.globalCompositeOperation, stencil.ctx.fillStyle)
@@ -54,8 +56,11 @@ describe('九宫格框与卷轴', () => {
     drawSlicedBox(host.ctx, boxTiles(), 10, 20, 61, 94)
     expect(createElement).toHaveBeenCalledExactlyOnceWith('canvas')
     expect([surface.width, surface.height]).toEqual([77, 110])
-    expect(fillStencil).toHaveBeenCalledExactlyOnceWith([0, 0, 77, 110], 'source-in', '#000')
-    expect(compositeAlpha).toHaveBeenCalledExactlyOnceWith(16, 26, 0.35)
+    expect(fillStencil).toHaveBeenCalledExactlyOnceWith([0, 0, 77, 110], 'source-in', '#000000')
+    expect(setAlpha).toHaveBeenCalledWith(0.35)
+    // Canvas 以单精度存储透明度，贴回时核对其实际读值。
+    expect(compositeAlpha).toHaveBeenCalledExactlyOnceWith(16, 26, Math.fround(0.35))
+    expect(host.ctx.globalAlpha).toBe(1)
     expect(host.save.mock.invocationCallOrder[0]).toBeLessThan(
       compositeAlpha.mock.invocationCallOrder[0] ?? 0,
     )

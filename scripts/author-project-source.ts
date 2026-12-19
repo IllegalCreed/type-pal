@@ -2,8 +2,8 @@
 import { lstat, readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { validateProjectRelativePath } from '@type-pal/content'
-import type { FileSource } from '@type-pal/reforge/author-io'
+import { validateProjectRelativePath } from '../packages/content/src/asset.js'
+import type { FileSource } from '../packages/reforge/src/file-source.js'
 
 export async function authorProjectSource(directory: string): Promise<FileSource> {
   const root = await realpath(directory)
