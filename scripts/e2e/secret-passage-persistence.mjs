@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from 'node:util'
-import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { renderedPoseEvidence } from './npc-rendered-poses.mjs'
 
 const bedroom = 's001'
 const cover = 'e8'
@@ -60,6 +60,81 @@ function reentry(trace, visit) {
   return started
     ? { status: 'native-trigger-observed', visit: again.sceneVisit, order: started.order }
     : { status: 'room-reentered-without-trigger', visit: again.sceneVisit, render: again.renderId }
+}
+
+function inspectCoverPaints(trace, presentation, reset, inVisit, issue) {
+  const nativeDraws = renderedPoseEvidence(trace, cover, bedroom).filter(
+    (row) => inVisit(row) && row.drawStatus === 'drawn',
+  )
+  const beforeDraws = compact(
+    nativeDraws
+      .filter(({ order }) => order < reset.order)
+      .map((row) => ({
+        order: row.order,
+        renderId: row.renderId,
+        position: worldPx(row.position),
+      })),
+  )
+  if (
+    !equal(
+      beforeDraws.map((row) => row.position),
+      opening,
+    )
+  )
+    issue('wrong-secret-passage-cover-opening-draws', { actual: beforeDraws })
+  const closedRect = nativeDraws[0]?.geometry?.worldRect
+  let outside = 0
+  let after
+  let missingDraw
+  let worldIndex = 0
+  const actualDraws = new Map(nativeDraws.map((draw) => [draw.renderId, draw]))
+  const visible = []
+  for (const frame of presentation.frames) {
+    const world = presentation.worlds[frame.world]
+    if (!frame.painted || frame.effects.held || frame.effects.blackHold || world?.scene !== bedroom)
+      continue
+    if (!Buffer.from(presentation.pixels[frame.pixels], 'base64').some((value) => value > 7))
+      continue
+    while (trace.worldRenders[worldIndex + 1]?.atMs <= frame.atMs) worldIndex++
+    const native = trace.worldRenders[worldIndex]
+    if (!native || native.atMs > frame.atMs || !inVisit(native)) continue
+    const [cx, cy] = world.camera
+    if (!equal([cx, cy], [native.view?.camera?.x, native.view?.camera?.y])) continue
+    const drawn = actualDraws.get(native.renderId)
+    const pose = world.cast.find(({ id }) => id === cover)
+    if (frame.atMs < reset.atMs) {
+      if (pose && drawn && equal(pose.position, worldPx(drawn.position)))
+        visible.push({ frame: frame.id, position: pose.position })
+      continue
+    }
+    if (native.order <= reset.order || !closedRect) continue
+    const [x, y, width, height] = closedRect
+    if (x + width <= cx || x >= cx + 320 || y + height <= cy || y >= cy + 200) {
+      outside++
+      continue
+    }
+    if (
+      !drawn ||
+      !pose ||
+      !equal(pose.position, closed) ||
+      !equal(worldPx(drawn.position), closed)
+    ) {
+      missingDraw ??= { frame: frame.id, renderId: native.renderId, actual: pose?.position }
+    } else {
+      after ??= { frame: frame.id, renderId: native.renderId, position: pose.position }
+    }
+  }
+  const poses = compact(visible)
+  if (
+    !equal(
+      poses.map((row) => row.position),
+      opening,
+    )
+  )
+    issue('wrong-secret-passage-cover-visible-opening', { actual: poses })
+  if (missingDraw) issue('wrong-secret-passage-cover-visible-reset', missingDraw)
+  if (!after && !outside && !missingDraw) issue('missing-secret-passage-post-reset-viewport')
+  return { opening: poses, after, outside }
 }
 
 export function checkSecretPassagePersistence({ engine, trace, terminal, fresh, presentation }) {
@@ -144,81 +219,12 @@ export function checkSecretPassagePersistence({ engine, trace, terminal, fresh, 
       order: movedTrigger?.order,
       actual: movedTrigger && position(movedTrigger.state.position, engine),
     })
-  const nativeDraws = renderedPoseEvidence(trace, cover, bedroom).filter(
-    (row) => inVisit(row) && row.drawStatus === 'drawn',
-  )
-  const beforeDraws = compact(
-    nativeDraws
-      .filter(({ order }) => order < reset.order)
-      .map((row) => ({
-        order: row.order,
-        renderId: row.renderId,
-        position: worldPx(row.position),
-      })),
-  )
-  if (
-    !equal(
-      beforeDraws.map((row) => row.position),
-      opening,
-    )
-  )
-    issue('wrong-secret-passage-cover-opening-draws', { actual: beforeDraws })
-  const closedRect = nativeDraws[0]?.geometry?.worldRect
-  let outside = 0
-  let after
-  let missingDraw
-  let worldIndex = 0
-  const actualDraws = new Map(nativeDraws.map((draw) => [draw.renderId, draw]))
-  const visible = []
-  for (const frame of presentation.frames) {
-    const world = presentation.worlds[frame.world]
-    if (!frame.painted || frame.effects.held || frame.effects.blackHold || world?.scene !== bedroom)
-      continue
-    if (!Buffer.from(presentation.pixels[frame.pixels], 'base64').some((value) => value > 7))
-      continue
-    while (trace.worldRenders[worldIndex + 1]?.atMs <= frame.atMs) worldIndex++
-    const native = trace.worldRenders[worldIndex]
-    if (!native || native.atMs > frame.atMs || !inVisit(native)) continue
-    const [cx, cy] = world.camera
-    if (!equal([cx, cy], [native.view?.camera?.x, native.view?.camera?.y])) continue
-    const drawn = actualDraws.get(native.renderId)
-    const pose = world.cast.find(({ id }) => id === cover)
-    if (frame.atMs < reset.atMs) {
-      if (pose && drawn && equal(pose.position, worldPx(drawn.position)))
-        visible.push({ frame: frame.id, position: pose.position })
-      continue
-    }
-    if (native.order <= reset.order || !closedRect) continue
-    const [x, y, width, height] = closedRect
-    if (x + width <= cx || x >= cx + 320 || y + height <= cy || y >= cy + 200) {
-      outside++
-      continue
-    }
-    if (
-      !drawn ||
-      !pose ||
-      !equal(pose.position, closed) ||
-      !equal(worldPx(drawn.position), closed)
-    ) {
-      missingDraw ??= { frame: frame.id, renderId: native.renderId, actual: pose?.position }
-    } else {
-      after ??= { frame: frame.id, renderId: native.renderId, position: pose.position }
-    }
-  }
-  if (
-    !equal(
-      compact(visible).map((row) => row.position),
-      opening,
-    )
-  )
-    issue('wrong-secret-passage-cover-visible-opening', { actual: compact(visible) })
-  if (missingDraw) issue('wrong-secret-passage-cover-visible-reset', missingDraw)
-  if (!after && !outside && !missingDraw) issue('missing-secret-passage-post-reset-viewport')
+  const visible = inspectCoverPaints(trace, presentation, reset, inVisit, issue)
   return {
     reset: { command: reset.order, target, commit: firstClosed?.order },
     saved,
     restored,
-    visible: { opening: compact(visible), after, outside },
+    visible,
     reentry: reentry(trace, reset.sceneVisit),
     findings,
   }

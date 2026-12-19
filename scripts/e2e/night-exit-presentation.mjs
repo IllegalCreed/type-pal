@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { NIGHT_CASES } from './night-exit-route.mjs'
+import { inspectStairContacts, inspectStairMotion } from './night-exit-stairs.mjs'
 import {
   assertDialogueCursors,
   compareRenderedDialogue,
@@ -16,11 +17,6 @@ const pos = ([col, row]) => [16 * (col - row), 8 * (col + row)]
 const assetNumber = (value) => (typeof value === 'string' ? Number(value.split('.').at(-1)) : value)
 const hasInk = (slots) =>
   slots.some(({ speaker, portrait, lines }) => speaker || portrait || lines.some(Boolean))
-const steps = {
-  downstairs: { delta: [10, 6], count: 12, prefix: [1168, 1368], facing: 'right' },
-  upstairs: { delta: [-10, -6], count: 12, prefix: [1248, 1456], facing: 'left' },
-  lowerStair: { delta: [10, 6], count: 8, prefix: [672, 624], facing: 'right' },
-}
 const transitions = [
   { id: 'bedroomDoor', scene: 's003', from: [60, -13], to: [143, 45] },
   { id: 'lowerRoomDoor', scene: 's003', from: [66, 33], to: [141, 51] },
@@ -70,20 +66,10 @@ function layoutForCue(ink, group) {
     .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
 }
 
-export function inspectNightExitPresentation(
-  presentation,
-  groups,
-  locale,
-  anchors,
-  mode,
-  nightTint,
-  stairContacts,
-) {
-  const { engine, frames, worlds, dialogues, ink, pixels, errors, overflow } = presentation
+function nightFrames(presentation) {
+  const { engine, frames, worlds, dialogues, pixels, errors, overflow } = presentation
   assertDialogueCursors(presentation)
   const game = engine === 'game'
-  const branch = mode === 'stairs'
-  const journey = NIGHT_CASES[mode]
   assert(engine === 'game' || engine === 'reforge')
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
@@ -91,9 +77,12 @@ export function inspectNightExitPresentation(
   assert.equal(presentation.width, 64)
   assert.equal(presentation.height, 40)
   const luminance = pixels.map((value) => {
-    const rgba = Buffer.from(value, 'base64')
-    assert.equal(rgba.length, 2560)
-    return { mean: rgba.reduce((sum, x) => sum + x, 0) / 2560, black: rgba.every((x) => x <= 7) }
+    const samples = Buffer.from(value, 'base64')
+    assert.equal(samples.length, 2560)
+    return {
+      mean: samples.reduce((sum, x) => sum + x, 0) / 2560,
+      black: samples.every((x) => x <= 7),
+    }
   })
   const rows = frames.map((frame, index) => {
     assert.equal(frame.id, index)
@@ -114,14 +103,10 @@ export function inspectNightExitPresentation(
         (game ? frame.effects.paletteFade != null : frame.effects.paletteFade > 0),
     }
   })
-  const issues = new Map()
-  const issue = (kind, row, detail = {}) => {
-    const key = JSON.stringify([kind, row?.world?.scene, detail.cue, detail.id, detail.actor])
-    if (!issues.has(key))
-      issues.set(key, { issue: kind, frame: row?.id, atMs: row?.atMs, ...detail })
-  }
-  const coverage = requireSceneTransferCoverage(rows, journey.sceneVisits)
-  if (coverage) issue(coverage.issue, rows[0], coverage)
+  return { rows, luminance }
+}
+
+function inspectNightWorld(rows, game, nightTint, issue) {
   for (const row of rows) {
     const { world, party, slots, image, effect, painted } = row
     if (row.effects.battle || row.cinematic) issue('unexpected-battle-or-video', row)
@@ -172,28 +157,9 @@ export function inspectNightExitPresentation(
         issue('incomplete-actual-sprite-pose', row, { actor: id })
     }
   }
-  const painted = rows.filter((row) => row.painted && !row.image.black && row.world && row.party)
-  const stable = painted.filter((row) => !row.effect)
-  const range = (begin, end) => stable.filter((row) => row.atMs >= begin && row.atMs < end)
-  for (const { to, start, end, independent } of stairContacts) {
-    const last = range(start, end).at(-1)
-    const [foot, facing, frame] =
-      to === 'aunt' ? [[1264, 1464], 'right', 9] : [[1248, 1456], 'left', 3]
-    if (!independent)
-      issue('next-stair-trigger-before-field-control-returned', last, { id: to, start, end })
-    if (
-      last?.world.scene !== 's003' ||
-      !equal(last.party.position, foot) ||
-      last.party.facing !== facing ||
-      last.party.frame !== frame
-    )
-      issue('missing-standing-field-paint-before-next-stair-trigger', last, {
-        id: to,
-        start,
-        end,
-        actual: last?.party,
-      })
-  }
+}
+
+function inspectNightTransfers(rows, stable, range, anchors, branch, engine, issue) {
   const blackoutWindows = []
 
   const cuts = transitions
@@ -344,75 +310,11 @@ export function inspectNightExitPresentation(
   for (const row of rows)
     if (row.image.black && !blackoutWindows.some(([start, end]) => row.id >= start && row.id < end))
       issue('unexpected-black-world-frame', row)
+  return { cuts, passage }
+}
 
-  const motion = []
-  for (const [name, { delta, prefix, count, facing }] of Object.entries(steps)) {
-    if (!anchors[name]) continue
-    const until = { downstairs: 'aunt', lowerStair: 'lowerRoomDoor' }[name]
-    const segment = range(anchors[name].atMs, anchors[until]?.atMs ?? Infinity)
-    let step = prefix
-    const expected = Array.from({ length: count }, (_, index) => {
-      step = step.map((axis) => axis + delta[index % delta.length])
-      return step
-    })
-    const nudges = expected.map((foot) => segment.find(({ party }) => equal(party.position, foot)))
-    const signature = nudges.map(
-      (row) => row && [row.party.position, row.party.facing, row.party.frame],
-    )
-    const firstNudge = nudges[0]
-    const landing = stable.findLast(
-      ({ party, atMs, world }) =>
-        firstNudge &&
-        world.scene === firstNudge.world.scene &&
-        atMs >= anchors[name].atMs - 300 &&
-        atMs < firstNudge.atMs &&
-        equal(party.position, prefix),
-    )
-    const last = signature.filter(Boolean).map(([, , frame]) => frame)
-    const base = facing === 'left' ? 3 : 9
-    // The lower stair starts one rightward move from standing phase zero.
-    // The eight scripted nudges continue that same cycle after the touch.
-    if (name === 'lowerStair') {
-      const actual = [landing?.party.frame, ...last]
-      const expectedFrames = [10, 9, 11, 9, 10, 9, 11, 9, 10]
-      if (!equal(actual, expectedFrames))
-        issue('wrong-stair-walk-cycle', landing, { id: name, actual, expectedFrames })
-    }
-    if (
-      !landing ||
-      landing.party.facing !== facing ||
-      ![base, base + 1, base + 2].includes(landing.party.frame)
-    )
-      issue('stair-started-before-landing-was-drawn', landing ?? firstNudge, {
-        id: name,
-        prefix,
-        before: landing?.party,
-      })
-    if (
-      signature.some((pose) => !pose || pose[1] !== facing) ||
-      ![base, base + 1, base + 2].every((frame) => last.includes(frame))
-    )
-      issue('wrong-stair-path-or-walk-frames', segment[0], { id: name, signature, expected })
-    motion.push({
-      id: name,
-      landing: landing && [
-        landing.id,
-        landing.atMs,
-        prefix,
-        landing.party.facing,
-        landing.party.frame,
-      ],
-      steps: signature,
-      beatOffsets: nudges.map((row) => (row && firstNudge ? row.atMs - firstNudge.atMs : null)),
-    })
-  }
-
-  const dialogue = compareRenderedDialogue(
-    rows.map(({ world, slots, atMs, id }) => ({ scene: world?.scene, slots, atMs, id })),
-    groups,
-    game ? {} : locale,
-  )
-  const cues = groups.map((group, index) => {
+function nightDialogueCues(groups, stable, ink, luminance, engine, issue) {
+  return groups.map((group, index) => {
     const { rows: text, scene, slot } = group
     const id = text[0].id
     const full = stable.filter(
@@ -467,49 +369,95 @@ export function inspectNightExitPresentation(
       cast,
     }
   })
+}
 
+function miaoMovements(groups, cues, stable, range, engine, issue) {
   const pacing = []
-  if (!branch) {
-    const cast = (row) =>
-      actorView(
-        row.world.cast.filter(({ id }) => actorIds.includes(id)),
-        engine,
-      )
-    const sets = Object.fromEntries(cues.map((cue) => [cue.id, cue]))
-    for (const [id, from, to] of [
-      ['miao-start-walking', 'dlg.668', 'dlg.672'],
-      ['miao-walk-out', 'dlg.677', 'dlg.681'],
-    ]) {
-      const segment = range(sets[from].firstAtMs, sets[to].firstAtMs + 1)
-      const advances = segment
-        .map((row) => ({ row, pose: cast(row) }))
-        .filter(({ pose }, i, samples) => i === 0 || !equal(pose, samples[i - 1].pose))
-      const movements = advances.map(({ pose }) => pose)
-      const changed = advances[1]?.row
-      const previousPage = groups.find(({ rows }) => rows[0].id === from).rows[0].text
-      const oldInk =
-        changed &&
-        segment
-          .slice(segment.indexOf(changed))
-          .find((row) =>
-            row.slots.some(({ lines }) =>
-              lines.some((line) => line && fold(previousPage).startsWith(fold(line))),
-            ),
-          )
-      if (!changed || oldInk)
-        issue('missing-miao-motion-or-old-dialogue', oldInk ?? changed, { id })
-      pacing.push({
-        id,
-        movements,
-        beatOffsets: advances.slice(1).map(({ row }) => row.atMs - changed.atMs),
-      })
-    }
-    const finalMiao = stable.find((row) => row.id === sets['dlg.681'].frame)
-    if (!finalMiao || cast(finalMiao).length || finalMiao.world.cast.some(({ id }) => id === 'e62'))
-      issue('leftover-npc-by-the-inn-door', finalMiao)
-    const staticWait = range(sets['dlg.672'].firstAtMs, sets['dlg.677'].lastAtMs)
-    if (distinct(staticWait.map(cast)).length !== 1) issue('miao-moved-during-reply', staticWait[0])
+  const cast = (row) =>
+    actorView(
+      row.world.cast.filter(({ id }) => actorIds.includes(id)),
+      engine,
+    )
+  const sets = Object.fromEntries(cues.map((cue) => [cue.id, cue]))
+  for (const [id, from, to] of [
+    ['miao-start-walking', 'dlg.668', 'dlg.672'],
+    ['miao-walk-out', 'dlg.677', 'dlg.681'],
+  ]) {
+    const segment = range(sets[from].firstAtMs, sets[to].firstAtMs + 1)
+    const advances = segment
+      .map((row) => ({ row, pose: cast(row) }))
+      .filter(({ pose }, i, samples) => i === 0 || !equal(pose, samples[i - 1].pose))
+    const movements = advances.map(({ pose }) => pose)
+    const changed = advances[1]?.row
+    const previousPage = groups.find(({ rows }) => rows[0].id === from).rows[0].text
+    const oldInk =
+      changed &&
+      segment
+        .slice(segment.indexOf(changed))
+        .find((row) =>
+          row.slots.some(({ lines }) =>
+            lines.some((line) => line && fold(previousPage).startsWith(fold(line))),
+          ),
+        )
+    if (!changed || oldInk) issue('missing-miao-motion-or-old-dialogue', oldInk ?? changed, { id })
+    pacing.push({
+      id,
+      movements,
+      beatOffsets: advances.slice(1).map(({ row }) => row.atMs - changed.atMs),
+    })
   }
+  const finalMiao = stable.find((row) => row.id === sets['dlg.681'].frame)
+  if (!finalMiao || cast(finalMiao).length || finalMiao.world.cast.some(({ id }) => id === 'e62'))
+    issue('leftover-npc-by-the-inn-door', finalMiao)
+  const staticWait = range(sets['dlg.672'].firstAtMs, sets['dlg.677'].lastAtMs)
+  if (distinct(staticWait.map(cast)).length !== 1) issue('miao-moved-during-reply', staticWait[0])
+  return pacing
+}
+
+export function inspectNightExitPresentation(
+  presentation,
+  groups,
+  locale,
+  anchors,
+  mode,
+  nightTint,
+  stairContacts,
+) {
+  const { engine, ink } = presentation
+  const game = engine === 'game'
+  const branch = mode === 'stairs'
+  const journey = NIGHT_CASES[mode]
+  const { rows, luminance } = nightFrames(presentation)
+  const issues = new Map()
+  const issue = (kind, row, detail = {}) => {
+    const key = JSON.stringify([kind, row?.world?.scene, detail.cue, detail.id, detail.actor])
+    if (!issues.has(key))
+      issues.set(key, { issue: kind, frame: row?.id, atMs: row?.atMs, ...detail })
+  }
+  const coverage = requireSceneTransferCoverage(rows, journey.sceneVisits)
+  if (coverage) issue(coverage.issue, rows[0], coverage)
+  inspectNightWorld(rows, game, nightTint, issue)
+  const painted = rows.filter((row) => row.painted && !row.image.black && row.world && row.party)
+  const stable = painted.filter((row) => !row.effect)
+  const range = (begin, end) => stable.filter((row) => row.atMs >= begin && row.atMs < end)
+  inspectStairContacts(stairContacts, range, issue)
+  const { cuts, passage } = inspectNightTransfers(
+    rows,
+    stable,
+    range,
+    anchors,
+    branch,
+    engine,
+    issue,
+  )
+  const motion = inspectStairMotion(anchors, range, issue)
+  const dialogue = compareRenderedDialogue(
+    rows.map(({ world, slots, atMs, id }) => ({ scene: world?.scene, slots, atMs, id })),
+    groups,
+    game ? {} : locale,
+  )
+  const cues = nightDialogueCues(groups, stable, ink, luminance, engine, issue)
+  const pacing = branch ? [] : miaoMovements(groups, cues, stable, range, engine, issue)
   const music = distinct(
     rows.filter(({ world }) => world).map(({ effects }) => assetNumber(effects.music)),
   )
