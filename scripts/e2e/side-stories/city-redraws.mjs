@@ -154,7 +154,7 @@ function inspectGap(
   }
 }
 
-export function inspectCityRedraws(record, story, _fresh, _opening, _terminal, commands) {
+export function inspectCityRedraws(record, story, commands) {
   const { engine, report, rendered } = record
   const game = engine === 'game'
   const turns = sideStories[report.fragment].itinerary.filter((a) => a.owner)

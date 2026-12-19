@@ -6,8 +6,9 @@ import { checkPose } from './suzhou-street-poses.mjs'
 import { pixel } from './suzhou-world-draws.mjs'
 
 const routes = { e466: [7541, 7552, 4], e467: [7554, 7564, 5], e536: [7492, 7495, 0] }
-// On these diamond axes PAL folds a sub-step remainder into the preceding
-// landing (script.c:80). Reforge's speed cap requires one last, shorter beat.
+
+// PAL_NPCWalkTo snaps to the target when either remaining offset is
+// below twice the speed. On a diagonal Reforge needs one more short beat.
 // Neither an arbitrary pause nor a delayed turn can account for that beat.
 function path(commands, id, game, initial) {
   const [first, last, extra] = routes[id]

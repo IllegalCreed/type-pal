@@ -72,73 +72,80 @@ export function suzhouBranches(leg) {
   const start = { scene: 's022', position: [95, 67], facing: 'up' }
   const cross = leg('cross-city', start.scene, start.position, [['U', 26]], street, entrance)
   const local = (id, from, holds, to) => leg(id, street, from, holds, street, to)
+  const findHungryChild = local(
+    'find-hungry-child',
+    entrance,
+    [
+      ['U', 16],
+      ['L', 7],
+    ],
+    child,
+  )
+  const approachFoodStall = local(
+    'approach-food-stall',
+    child,
+    [
+      ['U', 1],
+      ['L', 1],
+      ['U', 1],
+    ],
+    stall,
+  )
+  const approachFruitVendor = local(
+    'approach-fruit-vendor',
+    stall,
+    [
+      ['D', 1],
+      ['R', 4],
+      ['D', 5],
+      ['L', 1],
+    ],
+    sweets,
+  )
+  const returnToChild = local(
+    'return-to-child',
+    sweets,
+    [
+      ['U', 4],
+      ['L', 2],
+    ],
+    child,
+  )
+  const waitAtCorner = local(
+    'wait-at-corner',
+    entrance,
+    [
+      ['U', 13],
+      ['L', 6],
+      ['U', 6],
+    ],
+    corner,
+  )
   const base = { preceding: '026', scenes: [start.scene, street], suzhou: true, start }
   return {
     '027-market': {
       ...base,
       shopId: 4,
+      walks: [cross, findHungryChild, approachFoodStall, approachFruitVendor, returnToChild],
       async play(api) {
         const { walk, interact, shop, speak } = api
         const { record, purchase, accept } = transactions(api)
         await record('start', 2083, 0, 0, 0)
         await walk(cross)
-        await walk(
-          local(
-            'find-hungry-child',
-            entrance,
-            [
-              ['U', 16],
-              ['L', 7],
-            ],
-            child,
-          ),
-        )
+        await walk(findHungryChild)
         await interact('empty-bag', 427, ['肚子好饿'])
         await record('empty-bag', 2083, 0, 0, 0)
-        await walk(
-          local(
-            'approach-food-stall',
-            child,
-            [
-              ['U', 1],
-              ['L', 1],
-              ['U', 1],
-            ],
-            stall,
-          ),
-        )
+        await walk(approachFoodStall)
         await shop(
           'food-stall',
           426,
           ['最近咱们', '说起上回', '我不该说这些的', '俩位要买什么吗'],
           purchase,
         )
-        await walk(
-          local(
-            'approach-fruit-vendor',
-            stall,
-            [
-              ['D', 1],
-              ['R', 4],
-              ['D', 5],
-              ['L', 1],
-            ],
-            sweets,
-          ),
-        )
+        await walk(approachFruitVendor)
         await speak('candied-fruit', 437, [], { start: true, finish: accept })
         await record('candied-fruit', 1923, 1, 1, 1)
-        await walk(
-          local(
-            'return-to-child',
-            sweets,
-            [
-              ['U', 4],
-              ['L', 2],
-            ],
-            child,
-          ),
-        )
+        await walk(returnToChild)
         await interact('give-cake', 427, ['姊姊', '真的那么饿啊'])
         await record('give-cake', 1923, 0, 1, 1)
         await interact('give-fruit', 427, ['好想吃糖葫芦', '还不够'])
@@ -152,20 +159,10 @@ export function suzhouBranches(leg) {
     },
     '027-errand': {
       ...base,
+      walks: [cross, waitAtCorner],
       async play({ walk, interact }) {
         await walk(cross)
-        await walk(
-          local(
-            'wait-at-corner',
-            entrance,
-            [
-              ['U', 13],
-              ['L', 6],
-              ['U', 6],
-            ],
-            corner,
-          ),
-        )
+        await walk(waitAtCorner)
         await interact(
           'grocery-list',
           429,

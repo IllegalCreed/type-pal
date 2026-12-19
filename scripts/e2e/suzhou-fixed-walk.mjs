@@ -9,8 +9,7 @@ const context = (spec, restore) => (spec === restore ? 'terminal-restore' : 'sto
 
 // Route holds and menu presses can share arrow keys. Bind them in receiver order on
 // each document, before separating movement from dialogue and battle commands.
-function bindSession(actions, trace, start, holds) {
-  const inputs = trace.inputs.filter((edge) => edge.atMs >= start.atMs)
+function bindSession(actions, inputs, holds) {
   const presses = []
   let i = 0
   for (const action of actions) {
@@ -113,8 +112,17 @@ export function interactiveRuns(trace, game) {
   return interactive.filter((c, i) => !i || interactive[i - 1].runId !== c.runId)
 }
 
-export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, readBoundary) {
-  const { engine, route, actions, markers } = report
+export function verifySuzhouLegs({
+  report,
+  story,
+  fresh,
+  routeSpecs,
+  restore,
+  readBoundary,
+  inputs,
+  restoredInputs,
+}) {
+  const { engine, route, actions } = report
   const specs = [...routeSpecs, restore]
   for (const list of [actions, route.inputs]) assertInputLedger(list, { requireReceipts: true })
   assert.equal(route.legs.length, specs.length)
@@ -140,9 +148,9 @@ export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, read
   )
   const held = new Map(specs.map((s) => [s.id, []]))
   const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
-  const delivered = bindSession(body, story, markers.start, held)
+  const delivered = bindSession(body, inputs, held)
   const restored = actions.filter((a) => a.context === 'terminal-restore')
-  assert.equal(bindSession(restored, fresh, markers.freshStart, held).size, 0)
+  assert.equal(bindSession(restored, restoredInputs, held).size, 0)
   const walks = specs.map((spec, i) =>
     verifyLeg(
       engine,
@@ -154,6 +162,21 @@ export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, read
       readBoundary,
     ),
   )
+  return { walks, delivered }
+}
+
+export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, readBoundary) {
+  const { markers } = report
+  const { walks, delivered } = verifySuzhouLegs({
+    report,
+    story,
+    fresh,
+    routeSpecs,
+    restore,
+    readBoundary,
+    inputs: story.inputs.filter((edge) => edge.atMs >= markers.start.atMs),
+    restoredInputs: fresh.inputs.filter((edge) => edge.atMs >= markers.freshStart.atMs),
+  })
   checkAllMoves(story, walks.slice(0, -1).flat())
   checkAllMoves(fresh, walks.at(-1))
   return { walks, delivered }

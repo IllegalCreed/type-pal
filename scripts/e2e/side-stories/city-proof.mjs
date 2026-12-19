@@ -12,7 +12,7 @@ import { cityCommands, cityPages } from './city-dialogue.mjs'
 import { assertPromptFrames } from './city-prompt.mjs'
 import { inspectCityRedraws } from './city-redraws.mjs'
 import { sideStories } from './routes.mjs'
-import { inspectBranchEvidence, resources } from './suzhou-market-proof.mjs'
+import { inspectBranchEvidence, resources } from './suzhou-branch-proof.mjs'
 
 const parse = (file) => readFile(resolve(repoRoot, file), 'utf8').then(JSON.parse)
 const moneyByOwner = new Map([
@@ -354,7 +354,7 @@ export async function inspectCityVisits(record, story, fresh, opening, terminal,
     [state.money, state.money, state.money, state.inventory],
     'terminal readback',
   )
-  const redraws = inspectCityRedraws(record, story, fresh, opening, terminal, commands)
+  const redraws = inspectCityRedraws(record, story, commands)
   return {
     runs,
     menus,

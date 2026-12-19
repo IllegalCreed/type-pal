@@ -52,7 +52,7 @@ function scriptPlan(ctx) {
       if (c.opcode === 21) facing = directions[c.operands[0]]
       if (c.opcode === 110) {
         assert.equal(commands[i + 1].opcode, 9, 'missing step hold')
-        plan.push({ start, index: index++, facing, vector: c.operands.slice(0, 2).map(signed) })
+        plan.push({ index: index++, facing, vector: c.operands.slice(0, 2).map(signed) })
       }
     }
     assert.equal(index, start === 6961 ? 2 : 12)

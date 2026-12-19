@@ -73,6 +73,7 @@ export function cityBranches(leg) {
           start,
           fresh,
           itinerary,
+          walks: itinerary.filter((turn) => turn.step).map((turn) => turn.step),
           play: (api) => play(api, itinerary),
         },
       ]

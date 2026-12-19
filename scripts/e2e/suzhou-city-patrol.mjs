@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { inspectArenaDuel } from './suzhou-arena-duel.mjs'
 import { checkAmbientAction, hasAmbientAction } from './suzhou-city-ambient.mjs'
-import { arenaCursors, arenaRefreshes } from './suzhou-city-arena.mjs'
+import { inspectArenaDeparture } from './suzhou-city-arena.mjs'
 import { cityCycles } from './suzhou-city-cycles.mjs'
 import { cityExit } from './suzhou-city-exits.mjs'
 import { originalClock, pathEvents } from './suzhou-city-paths.mjs'
@@ -112,58 +111,11 @@ function traceActor(ctx, id, actor, views, talks) {
   return result
 }
 
-// The contact scan blocks automatic scripts on the landing frame. The next
-// two world updates still paint the source while e545 starts the transfer.
-function arenaExit(story, ringside, commands) {
-  const party = story.events.filter((e) => e.scene === 's032')
-  const landing = party.findLast(
-    (e) => e.id === 'party' && e.kind === 'actor' && e.source === 'commit:player.input',
-  )
-  const lock = party.find((e) => e.kind === 'control' && e.order > landing.order && !e.state)
-  const gate = story.causes.find(
-    (c) => c.occurrence?.self?.entity === 'e547' && c.phase === 'gate-wait' && c.order > lock.order,
-  )
-  const end = story.causes.find((c) => c.phase === 'gate-rejected' && c.gateId === gate?.gateId)
-  const exit = story.causes.find(
-    (c) => c.phase === 'run-started' && c.timing === 'interactive' && c.author?.entity === 'e545',
-  )
-  assert.deepEqual(landing.state.position, [102, 11, 0], 'arena exit footprint')
-  assert(
-    gate &&
-      end &&
-      exit &&
-      gate.order < exit.order &&
-      exit.order < end.order &&
-      landing.tick === lock.tick &&
-      gate.tick === lock.tick,
-    'arena exit gate',
-  )
-  assert(
-    !story.causes.some(
-      (c) => c.order > gate.order && c.phase === 'command' && c.occurrence?.self?.entity === 'e547',
-    ),
-    'arena activity after exit gate',
-  )
-  return arenaRefreshes(story, ringside, commands)
-}
-
 export function cityPatrol(ctx, audit, sources, visits, advances) {
   const result = { exits: {} }
   const { report, game, commands, story } = ctx
-  if (report.fragment === '028-morning') {
-    const ringside = new Map(
-      audit.frames.filter((o) => o.pass.scene === 's032').map((v) => [v.row, v.pass]),
-    )
-    if (game) arenaCursors(ctx)
-    result.duel = inspectArenaDuel(
-      ringside,
-      story,
-      commands,
-      game,
-      true,
-      game ? undefined : arenaExit(story, ringside, commands),
-    )
-  }
+  if (report.fragment === '028-morning')
+    result.duel = inspectArenaDeparture(story, commands, game, audit.frames)
   const actors =
     report.fragment === '027-dog'
       ? ['e466', 'e467']

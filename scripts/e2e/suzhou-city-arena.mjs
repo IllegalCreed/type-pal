@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 import { firstReforgeTimerEpoch } from './runtime-handoff-contract.mjs'
-
+import { inspectArenaDuel } from './suzhou-arena-duel.mjs'
 import { originalClock } from './suzhou-city-paths.mjs'
 import { streetCommands } from './suzhou-street-gestures.mjs'
 
 // The second actor has a separate cursor. A 0x24 command on e547 replaces
 // it before e549 executes in the same tick, even after several exchanges.
-export function arenaCursors(ctx) {
-  const { story, commands } = ctx
+function arenaCursors(story, commands) {
   const saved = story.gameRestores[0].payload.gs.allEventObjects
   const lin = streetCommands(story, 'e547', true)
   const opponent = streetCommands(story, 'e549', true)
-  originalClock({ ...ctx, scene: 's032' }, 'e547', lin, saved[547])
+  originalClock({ story, commands, scene: 's032' }, 'e547', lin, saved[547])
   let ip = saved[549].autoCursor?.ip ?? Number(saved[549].autoLabel.slice(2))
   const turns = Map.groupBy(lin, (c) => c.tick)
   assert.equal(opponent.length, turns.size, 'missing arena opponent')
@@ -61,7 +60,7 @@ function rolls(actor, commands) {
 // On leaving the arena, the automatic actor resumes in a saved wait.
 // Its clock and world movement can advance on different refreshes. Bind
 // the remaining wait and each subsequent exchange to native submissions.
-export function arenaRefreshes(story, ringside, commands) {
+function arenaRefreshes(story, ringside, commands) {
   const clocks = story.causes.filter((c) => c.phase === 'clock' && c.scene === 's032')
   const presented = new Map([...ringside.values()].map((p) => [p.causalFrame.frameId, p]))
   const first = presented.keys().next().value
@@ -191,4 +190,54 @@ export function arenaRefreshes(story, ringside, commands) {
   )
   assert.deepEqual(ready, gate.clock, 'arena loop held after last wait')
   return rounds
+}
+
+// The contact scan blocks automatic scripts on the landing frame. The next
+// two world updates still paint the source while e545 starts the transfer.
+function arenaExit(story, ringside, commands) {
+  const party = story.events.filter((e) => e.scene === 's032')
+  const landing = party.findLast(
+    (e) => e.id === 'party' && e.kind === 'actor' && e.source === 'commit:player.input',
+  )
+  const lock = party.find((e) => e.kind === 'control' && e.order > landing.order && !e.state)
+  const gate = story.causes.find(
+    (c) => c.occurrence?.self?.entity === 'e547' && c.phase === 'gate-wait' && c.order > lock.order,
+  )
+  const end = story.causes.find((c) => c.phase === 'gate-rejected' && c.gateId === gate?.gateId)
+  const exit = story.causes.find(
+    (c) => c.phase === 'run-started' && c.timing === 'interactive' && c.author?.entity === 'e545',
+  )
+  assert.deepEqual(landing.state.position, [102, 11, 0], 'arena exit footprint')
+  assert(
+    gate &&
+      end &&
+      exit &&
+      gate.order < exit.order &&
+      exit.order < end.order &&
+      landing.tick === lock.tick &&
+      gate.tick === lock.tick,
+    'arena exit gate',
+  )
+  assert(
+    !story.causes.some(
+      (c) => c.order > gate.order && c.phase === 'command' && c.occurrence?.self?.entity === 'e547',
+    ),
+    'arena activity after exit gate',
+  )
+  return arenaRefreshes(story, ringside, commands)
+}
+
+export function inspectArenaDeparture(story, commands, game, frames) {
+  const ringside = new Map(
+    frames.filter((o) => o.pass.scene === 's032').map((v) => [v.row, v.pass]),
+  )
+  if (game) arenaCursors(story, commands)
+  return inspectArenaDuel(
+    ringside,
+    story,
+    commands,
+    game,
+    true,
+    game ? undefined : arenaExit(story, ringside, commands),
+  )
 }
