@@ -129,12 +129,11 @@ export class WorldScenePresentation {
   }
 
   sprites(input: WorldSpriteInput): SpriteDraw[] {
+    // 呈现采集在两次组帧之间仍读上一帧。重新组帧时一并释放已离场实体的记录。
+    this.renderedEntityFrames.clear()
     const sprites: SpriteDraw[] = []
     for (const entity of input.entities) {
-      if (!input.visible(entity)) {
-        this.renderedEntityFrames.delete(entity.id)
-        continue
-      }
+      if (!input.visible(entity)) continue
       const definition = input.entitySprite(entity.id)
       const loaded = definition ? input.loadedSprite(definition) : undefined
       const facing = entity.facing ?? 'down'
@@ -168,10 +167,7 @@ export class WorldScenePresentation {
                     : idleFrameIndex(definition.layout, facing, frameCount)
         : 0
       const frame = definition ? loaded?.frames[frameIndex] : undefined
-      if (!loaded || !frame) {
-        this.renderedEntityFrames.delete(entity.id)
-        continue
-      }
+      if (!loaded || !frame) continue
       this.renderedEntityFrames.set(entity.id, frameIndex)
       const pixel = gridToPixel(entity.pos)
       // Asset contract: anchor the current frame at its foot centre. Layer affects sort/cover only;
@@ -321,13 +317,16 @@ export class WorldScenePresentation {
         input.advanceWaveFrame,
       )
       this.host.context.save()
-      this.host.context.scale(this.host.worldScale, this.host.worldScale)
-      this.host.context.imageSmoothingEnabled = false
-      input.scene.renderer.renderScene(input.scene.map, input.scene.room, camera, input.sprites, {
-        skipBase: true,
-        eventViewport,
-      })
-      this.host.context.restore()
+      try {
+        this.host.context.scale(this.host.worldScale, this.host.worldScale)
+        this.host.context.imageSmoothingEnabled = false
+        input.scene.renderer.renderScene(input.scene.map, input.scene.room, camera, input.sprites, {
+          skipBase: true,
+          eventViewport,
+        })
+      } finally {
+        this.host.context.restore()
+      }
     } else {
       renderSceneFrame(this.host.context, input.scene.renderer, {
         map: input.scene.map,
