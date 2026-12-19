@@ -30,13 +30,13 @@ test('native press receipts stay one-to-one after the page clock drifts from wal
   const dispatch = (type) => (code) =>
     listeners[type]({
       code,
-      key: { Space: ' ', KeyW: 'w' }[code] ?? code,
+      key: { Space: ' ', KeyW: 'w', KeyD: 'd', KeyQ: 'q' }[code] ?? code,
       isTrusted: true,
       repeat: false,
     })
   const keyboard = { down: dispatch('keydown'), up: dispatch('keyup') }
   const actions = []
-  for (const key of ['Space', 'KeyW', 'ArrowRight', 'Space']) {
+  for (const key of ['Space', 'KeyW', 'ArrowRight', 'Space', 'KeyD', 'KeyQ']) {
     await pressRecordedKey({
       keyboard,
       action: { key, phase: 'story-battle' },

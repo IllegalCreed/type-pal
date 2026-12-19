@@ -2,6 +2,7 @@ import { type RuntimeCommand, validateRuntimeScenes, type WorldState } from '@ty
 import { expect, test } from 'vitest'
 import { deferred } from './__tests__/deferred.js'
 import { fixture, flag, stage } from './__tests__/save-lineage-fixture.js'
+import { stepEntityPos } from './entity-walk.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import type { ScriptRuntimeContext } from './script-runner-core.js'
@@ -17,9 +18,10 @@ function commitStep(
   if (command.kind !== 'stepEntity') return false
   const script = world.script
   if (!script) throw new Error('running project has no script world')
-  const col = (script.entityPos?.s?.e?.col ?? 0) + 1
+  expect(command.target).toEqual(target)
+  const from = script.entityPos?.s?.e ?? { col: 0, row: 0, height: 0 }
   script.entityPos ??= {}
-  script.entityPos.s = { e: { col, row: 0, height: 0 } }
+  script.entityPos.s = { e: stepEntityPos(from, command.dir) }
   const checkpoint = context.autoMotionCheckpoint
   if (!checkpoint) throw new Error('automatic step has no native commit receipt')
   checkpoint.settle('done')
@@ -84,14 +86,26 @@ test.each(
   }
   validateRuntimeScenes([f.scene])
   const work = f.runtime.runEntityBehavior(f.scene, target.entity, 'auto', { signal: f.signal })
-  await arrived.promise
-  const saved = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
-  f.controller.abort()
-  resumeSettlement.resolve()
-  await work.catch((error: unknown) => {
-    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
-  })
-  expect(saved.script?.entityPos?.s?.e?.col).toBe(cut.before)
+  const stopped = work.then(
+    () => {
+      throw new Error('runner finished before saving')
+    },
+    (error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+    },
+  )
+  let saved: WorldState
+  try {
+    await Promise.race([arrived.promise, stopped])
+    saved = await f.runtime.withSaveBarrier(() => structuredClone(f.world))
+  } finally {
+    f.controller.abort()
+    resumeSettlement.resolve()
+    await stopped
+  }
+  // Main moves one quarter of a tile per up step. Observe the saved position,
+  // not just how many times the host's callback ran.
+  expect(saved.script?.entityPos?.s?.e).toEqual({ col: 0, row: -cut.before / 4, height: 0 })
   expect(saved.script?.flags.afterRepeat).toBeUndefined()
   if (cut.legacy) {
     // A parent-only cursor has always meant that its selected body is about to begin.
@@ -111,11 +125,11 @@ test.each(
     signal: new AbortController().signal,
   })
   expect({
-    col: saved.script?.entityPos?.s?.e?.col,
+    position: saved.script?.entityPos?.s?.e,
     after: saved.script?.flags.afterRepeat,
     skipped: saved.script?.flags.skipped,
   }).toEqual({
-    col: cut.after,
+    position: { col: 0, row: -cut.after / 4, height: 0 },
     after: true,
     skipped: undefined,
   })

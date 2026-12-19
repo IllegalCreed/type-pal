@@ -95,6 +95,50 @@ function verifyLeg(leg, spec, trace, engine) {
   }
 }
 
+function verifyInnGreetingWait(run) {
+  // The previous scene ends at the door. Only e56's own trigger can supply
+  // this pause, even when other actors are waiting in the same scene.
+  const commands = run.filter((row) => row.phase === 'command')
+  const speech = commands.findIndex((row) => leaf(row)?.kind === 'dialog')
+  assert(speech >= 3, 'inn-host-turn missing first line')
+  const target = { scene: 's003', entity: 'e56' }
+  assert.deepEqual(
+    commands.slice(speech - 3, speech).map(leaf),
+    [
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+      { kind: 'wait', ms: 200 },
+    ],
+    'inn-host-turn sequence',
+  )
+  const wait = commands[speech - 1]
+  const events = run.filter((row) => row.occurrence?.id === wait.occurrence.id)
+  assert.deepEqual(
+    events.map((row) => row.phase),
+    ['command', 'wait-start', 'wait-end', 'leaf-completed'],
+    'inn-host-turn wait lifecycle',
+  )
+  const [, start, end, done] = events
+  assert(
+    Number.isSafeInteger(start.waitId) &&
+      start.waitId === end.waitId &&
+      start.ms === leaf(wait).ms &&
+      end.reason === 'deadline' &&
+      wait.order < start.order &&
+      start.order < end.order &&
+      end.order < done.order &&
+      done.order < commands[speech].order,
+    'inn-host-turn wait ownership',
+  )
+  const elapsed = end.clock.now - start.clock.now
+  assert(
+    Number.isFinite(elapsed) &&
+      elapsed + 0.25 >= start.ms &&
+      end.clock.now <= commands[speech].clock.now,
+    'inn-host-turn ended before its deadline',
+  )
+}
+
 function verifyCalls(trace, route, engine, commands, { fresh = false, continuous = false } = {}) {
   const game = engine === 'game'
   const calls = trace.causes.filter((row) =>
@@ -157,11 +201,11 @@ function verifyCalls(trace, route, engine, commands, { fresh = false, continuous
     assert(!triggers.some((row) => row.scene === 's003'), '017 ran the inn greeting before 018')
   } else {
     const aunt = entry('s003', 'e56', 2369)
-    const show = triggers.filter((r) => r.runId === aunt.runId)
     if (game) {
+      const show = triggers.filter((r) => r.runId === aunt.runId)
       assert(show.some((r) => r.ip === 2375))
       assert(!show.some((r) => r.ip > 2376), 'arrival advanced beyond the first inn page')
-    }
+    } else verifyInnGreetingWait(trace.causes.filter((row) => row.runId === aunt.runId))
   }
   if (fresh) return cuts
   const envoys = entry('s007', 'e171', 3930)
@@ -323,6 +367,7 @@ async function readSide(
     ...report.contextTraces.map((ref) => readLongEvidenceArtifact(dir, ref)),
   ])
   assert([presentation, terminal, story, fresh].every((r) => r.binding.status === 'verified'))
+  assert.equal(presentation.value.engine, engine, 'wrong presentation engine')
   assert.deepEqual(
     report.checks.predecessorRestore,
     verifyTempleRestore(engine, story.value, prior.payload),
@@ -432,6 +477,7 @@ async function readSide(
   )
   const restored = await readEvidenceArtifact(dir, report.freshPresentation)
   assert.equal(restored.binding.status, 'verified')
+  assert.equal(restored.value.engine, engine, 'wrong restored presentation engine')
   const freshArrival = inspectRestoredArrival(
     restored.value,
     arrivalCut,

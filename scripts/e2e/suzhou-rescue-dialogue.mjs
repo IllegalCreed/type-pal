@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import {
-  bindInnAmbushBattleMenu,
-  inspectInnAmbushDialogue,
-  presses,
-  witness,
-} from './inn-ambush-compare.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { bindBattleMenu } from './story-battle-menu.mjs'
+import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
+import { witness } from './story-world-frames.mjs'
 import { RESCUE_BEATS } from './suzhou-rescue-route.mjs'
 
 const hasInk = (row) =>
@@ -101,12 +98,12 @@ export function inspectRescueDialogue(report, rows, source, delivered, menu, won
     [41, 41, 4, 4],
   )
   const fight = rows.filter((r) => r.effects.battle)
-  const firstMenu = bindInnAmbushBattleMenu(menu, fight).frame
+  const firstMenu = bindBattleMenu(menu, fight).frame
   const entryLeak = fight.find((r) => r.effects.battleEntry && hasInk(r))
   if (entryLeak) issue('field-ink-in-battle-entry-target', entryLeak)
   const late = fight.find((r) => r.id >= firstMenu.id && hasInk(r))
   if (late) issue('battle-dialogue-at-command-or-later', late)
-  const opening = inspectInnAmbushDialogue(
+  const opening = inspectStoryDialogue(
     fight.filter((r) => r.id < firstMenu.id),
     battlePages,
     opener,
@@ -136,7 +133,7 @@ export function inspectRescueDialogue(report, rows, source, delivered, menu, won
     // the actual confirm with this group, including the two retained slots.
     const lower = confirms[offset - 1]?.atMs ?? -1
     const upper = confirms[offset + n - 1].atMs
-    return inspectInnAmbushDialogue(
+    return inspectStoryDialogue(
       window.filter(
         (r) =>
           r.atMs >= lower &&

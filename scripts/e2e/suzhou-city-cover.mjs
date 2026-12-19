@@ -1,22 +1,24 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { canCover } from './side-stories/village-patrol.mjs'
+import { canCover } from './patrol-cover.mjs'
 import { member, pixel } from './suzhou-world-draws.mjs'
 
-// Compare the physical layer set, not repeated emissions of the same PAL blit.
-// Both engines can collect a cover outside the screen when a walker enters.
-const terrain = new Map()
+// A route may revisit the same terrain for collision and drawing. Keep decoded
+// cells only for that report, and verify the next report against its own files.
+const terrainByReport = new WeakMap()
 function terrainFor(mapNum, hashes) {
   const map = `map-${String(mapNum).padStart(3, '0')}`
   const path = `projects/pal/content/maps/${map}.json`
   const original = `data/extracted/data/tilemap/${mapNum}.json`
   const load = (file) => {
-    const bytes = readFileSync(file)
+    const bytes = readFileSync(new URL(`../../${file}`, import.meta.url))
     assert.equal(createHash('sha256').update(bytes).digest('hex'), hashes[file], file)
     return JSON.parse(bytes)
   }
   const key = [map, hashes[path], hashes[original]].join('/')
+  if (!terrainByReport.has(hashes)) terrainByReport.set(hashes, new Map())
+  const terrain = terrainByReport.get(hashes)
   if (terrain.has(key)) return terrain.get(key)
   const { layers, collision } = load(path),
     { cells } = load(original)
@@ -85,6 +87,8 @@ export function streetFormation(hashes, scene, story) {
   return { placement, offsets }
 }
 
+// Compare the physical layer set, not repeated emissions of the same PAL blit.
+// Both engines can collect a cover outside the screen when a walker enters.
 export function cityCover(scene, hashes, game) {
   const { map, foreground } = terrainFor(scene.mapNum, hashes)
   const source = Object.fromEntries(scene.eventObjects.map((o) => [o.id, o]))

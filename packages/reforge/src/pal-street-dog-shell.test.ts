@@ -16,9 +16,12 @@ const { readFile } = await vi.importActual<{ readFile(path: URL): Promise<Uint8A
 )
 let host: ShellHost | undefined
 afterEach(async () => {
-  await host?.close()
-  host = undefined
-  vi.restoreAllMocks()
+  try {
+    await host?.close()
+  } finally {
+    host = undefined
+    vi.restoreAllMocks()
+  }
 })
 
 async function street() {
@@ -53,6 +56,7 @@ async function street() {
 
 async function restoreDuringBark(h: ShellHost, projectId: string) {
   const store = new IndexedDbSaveStore({ kind: 'project', projectId })
+  expect(await store.getPayload('quick')).toBeNull()
   await key(h, 'F5', 1)
   await h.settleIO()
   const payload = await store.getPayload('quick')
@@ -74,9 +78,27 @@ async function restoreDuringBark(h: ShellHost, projectId: string) {
   await h.settleIO()
 }
 
+function contactKeys(route: string) {
+  const commands = new Map<number, string>([[0, 'ArrowDown']])
+  if (route === 'confirm') commands.set(4, 'Enter')
+  if (route === 'leave and return') {
+    commands.set(4, 'ArrowUp')
+    commands.set(20, 'ArrowDown')
+  }
+  return commands
+}
+
+async function streetTick(h: ShellHost, press: string | undefined) {
+  if (press) await key(h, press)
+  else {
+    await h.frame(100)
+    await drain()
+  }
+}
+
 // Frame digits start at contact. Right idle = 9, up idle = 6 and up animation = 7/8.
 // Native L_7343/4 changes touch to manual and barks. L_36488 restores touch once
-// per loop. Miss both chance branches so all three routes share the same cycle.
+// per loop. Miss both chance branches to isolate input and quick restore on the same cycle.
 const stationary = { barks: [2, 14, 28], frames: '9667776768888666677767688886666777' }
 test.each([
   { route: 'stay', ...stationary },
@@ -104,21 +126,12 @@ test.each([
   await drain()
   for (let i = 0; i < 12; i++) await key(h, i < 6 ? 'ArrowUp' : 'ArrowLeft')
   expect(sounds.mock.calls).not.toContainEqual(['sound.pal.054'])
-  const commands = new Map<number, string>([[0, 'ArrowDown']])
-  if (route === 'confirm') commands.set(4, 'Enter')
-  if (route === 'leave and return') {
-    commands.set(4, 'ArrowUp')
-    commands.set(20, 'ArrowDown')
-  }
-  const calls: number[] = []
+  const commands = contactKeys(route)
+  const barkTicks: number[] = []
   const poses: number[] = []
   for (let tick = 0; tick < frames.length; tick++) {
-    const press = commands.get(tick)
-    if (press) await key(h, press)
-    else {
-      await h.frame(100)
-      await drain()
-    }
+    paint.mockClear()
+    await streetTick(h, commands.get(tick))
     if (tick === 0) expect(observation().player.pos).toMatchObject({ col: 60, row: 33 })
     const renderer = paint.mock.contexts.at(-1)
     if (!(renderer instanceof WorldScenePresentation)) throw new Error('missing world paint')
@@ -126,9 +139,9 @@ test.each([
     if (frame === undefined) throw new Error('dog missing')
     poses.push(frame)
     if (route === 'restore' && tick === 4) await restoreDuringBark(h, project.manifest.id)
-    for (const [id] of sounds.mock.calls) if (id === 'sound.pal.054') calls.push(tick)
+    for (const [id] of sounds.mock.calls) if (id === 'sound.pal.054') barkTicks.push(tick)
     sounds.mockClear()
   }
-  expect(calls).toEqual(barks)
+  expect(barkTicks).toEqual(barks)
   expect(poses).toEqual([...frames].map(Number))
 })

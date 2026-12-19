@@ -611,7 +611,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           path === 'packages/reforge/src/world-motion-runtime.test.ts'
         )
           return readFixed(path)
-        return rebindings?.priorBattleTool(path) ?? readCurrentSource(path)
+        return rebindings?.priorSource(path) ?? readCurrentSource(path)
       }),
     restoreSource(path, current, readFixed, readSource) {
       const previousCaller = readBeforeContinuation(path, current, readSource)

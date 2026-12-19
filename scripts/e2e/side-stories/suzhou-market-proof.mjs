@@ -3,15 +3,13 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { parsePalSpriteChunk } from '../../../packages/shared/src/rle.ts'
-import { assertActorRecording } from '../actor-recording-contract.mjs'
 import { repoRoot } from '../browser-journey.mjs'
-import { assertDependencyClosure, recordingDependencies } from '../evidence-dependencies.mjs'
-import { displayRows, inspectDraws } from '../inn-ambush-compare.mjs'
-import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from '../ordinary-player-stride.mjs'
-import { assertNoUnplannedYield } from '../route-yield.mjs'
-import { inspectStoryActorDraws } from '../story-actor-draws.mjs'
 import { readJinyuanStart } from '../suzhou-jinyuan-route.mjs'
 import { inspectMarketDraws } from '../suzhou-market-draws.mjs'
+import { sideStories } from './routes.mjs'
+import { checkPromptInputs, checkShopInputs } from './suzhou-branch-inputs.mjs'
+import { inspectBranchEvidence, resources } from './suzhou-branch-proof.mjs'
+import { streetTilesets } from './suzhou-sources.mjs'
 
 const span = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i)
 const errand = [
@@ -31,10 +29,9 @@ const script = (fragment) => (fragment === '027-market' ? food : errand)
 export const marketPageCounts = (fragment) => script(fragment).map((row) => row[4])
 
 export async function marketTiles() {
-  const [original, migrated] = await Promise.all([
-    readFile(resolve(repoRoot, 'data/extracted/data/tileset/23.rle')),
-    readFile(resolve(repoRoot, 'projects/pal/assets/migrated/tilesets/023.rle')),
-  ])
+  const [original, migrated] = await Promise.all(
+    streetTilesets.map((path) => readFile(resolve(repoRoot, path))),
+  )
   assert(original.equals(migrated), 'market tilesets differ')
   return parsePalSpriteChunk(gunzipSync(original))
 }
@@ -106,17 +103,7 @@ function checkRuns(report, story, commands) {
   return runs
 }
 
-export function resources(payload) {
-  const state = payload.gs ?? payload.world
-  return {
-    money: state.dwCash ?? state.money,
-    inventory: Object.fromEntries(
-      state.inventory.filter((x) => x.count > 0).map((x) => [String(x.itemId), x.count]),
-    ),
-  }
-}
-
-function checkReceipts(report, story, rows, opening, terminal, fresh) {
+function checkReceipts({ report, story, rows, opening, terminal, fresh, presses }) {
   const start = resources(opening)
   const end = resources(terminal)
   const buying = report.fragment === '027-market'
@@ -160,6 +147,12 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     assert(!report.shop && !report.choices.length)
     return
   }
+  checkFoodInventory(report.market, start.inventory)
+  checkFoodStall(report, rows, presses.get('food-stall'))
+  checkFruitVendor(report, presses.get('candied-fruit'))
+}
+
+function checkFoodInventory(market, inventory) {
   const history = [
     ['start', 2083, 0, 0, 0],
     ['empty-bag', 2083, 0, 0, 0],
@@ -172,16 +165,31 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     ['still-hungry', 1923, 0, 0, 0],
   ]
   assert.deepEqual(
-    report.market.map((r) => [r.phase, r.money, ...r.food]),
+    market.map((r) => [r.phase, r.money, ...r.food]),
     history,
   )
-  for (const [i, r] of report.market.entries()) {
-    const wanted = { ...start.inventory }
+  for (const [i, r] of market.entries()) {
+    const wanted = { ...inventory }
     for (const [j, id] of [76, 80, 78].entries()) if (r.food[j]) wanted[id] = r.food[j]
     assert.deepEqual(r.inventory, wanted, r.phase)
-    if (i) assert(r.atMs > report.market[i - 1].atMs)
+    if (i) assert(r.atMs > market[i - 1].atMs)
   }
-  const { shop, purchases, choices } = report
+}
+
+function checkFoodStall(report, rows, inputs) {
+  const { shop, purchases } = report
+  assert.deepEqual([shop?.mode, shop?.cursor, shop?.phase], ['buy', 0, 'list'], 'food shop opening')
+  // Interact and advance four dialogue pages before buying the egg and cake.
+  assert.deepEqual(
+    inputs.map((e) => e.key),
+    [
+      ...Array(5).fill('Enter'),
+      ...[2, 4].flatMap(() => ['ArrowDown', 'ArrowDown', 'Enter', 'ArrowRight', 'Enter']),
+      'Escape',
+    ],
+    'food shop purchases',
+  )
+  checkShopInputs({ draws: [shop, ...purchases], closedAt: report.shopClosedAt }, inputs)
   assert.deepEqual(
     purchases.map((p) => [p.phase, p.cursor, p.phase === 'confirm' && p.confirmYes]),
     [2, 4].flatMap((n) => [
@@ -193,26 +201,37 @@ function checkReceipts(report, story, rows, opening, terminal, fresh) {
     ]),
   )
   for (const [i, p] of purchases.entries()) {
+    assert.equal(p.mode, 'buy', 'food purchase mode')
     assert.deepEqual(p.products, shop.products)
     assert.deepEqual(p.prices, shop.prices)
     assert(p.atMs > (purchases[i - 1] ?? shop).atMs && p.atMs < report.shopClosedAt)
   }
-  const exitKey = story.inputs.find(
-    (e) => e.type === 'keydown' && e.key === 'Escape' && e.atMs >= shop.atMs,
-  )
-  assert(exitKey && purchases.at(-1).atMs < exitKey.atMs && exitKey.atMs <= report.shopClosedAt)
+  const exitKey = inputs.at(-1)
   const open = rows.filter((r) => r.atMs >= shop.atMs && r.atMs < exitKey.atMs)
   assert(
     open.length && open.every((row) => row.lit && !row.slots.length),
     'dialogue or black frame over food stall',
   )
+}
+
+function checkFruitVendor(report, prompt) {
+  const { choices } = report
   const [choice] = choices
   assert.equal(choices.length, 1)
   assert.deepEqual(
     [choice.questionAck, choice.default.selectedYes, choice.yes.selectedYes],
     [false, false, true],
   )
-  assert.equal(choice.default.id, choice.yes.id)
+  assert.equal(choice.scene, 's023', 'choice scene')
+  assert.equal(prompt.length, 3, 'extra choice acknowledgement')
+  checkPromptInputs({
+    engine: report.engine,
+    ip: 7568,
+    index: 0,
+    initial: choice.default,
+    selected: choice.yes,
+    inputs: prompt,
+  })
   assert(choice.default.atMs < choice.yes.atMs && choice.yes.atMs < report.market[4].atMs)
 }
 
@@ -229,64 +248,15 @@ export async function inspectStreetBranch(
   const { predecessor } = await readJinyuanStart(engine, report.predecessor.report)
   assert.equal(report.predecessor.sha256, predecessor.sha256)
   assert.equal(report.predecessor.reportSha256, predecessor.reportSha256)
-  const { rows, scenes, keys } = await inspectBranchEvidence(
+  const { rows, scenes, keys, presses } = await inspectBranchEvidence(
     record,
     story,
     fresh,
-    [22, 23],
+    sideStories[report.fragment],
     findings,
   )
   const runs = checkRuns(report, story, commands)
-  checkReceipts(report, story, rows, opening, terminal, fresh)
+  checkReceipts({ report, story, rows, opening, terminal, fresh, presses })
   const proof = inspectMarketDraws({ report, rendered, story, fresh, commands, scenes })
   return { ...proof, runs, shared: { ...proof.shared, keys } }
-}
-
-export async function inspectBranchEvidence(record, story, fresh, ids, findings) {
-  const { report, engine, rendered } = record
-  const { dependencies } = report
-  assert.equal(dependencies.definition.entry, 'scripts/e2e/side-stories/play.mjs')
-  assert.equal(dependencies.definition.traceConfig, `scripts/e2e/side-stories/${engine}.config.mts`)
-  assert.deepEqual(report.hashes, dependencies.hashes)
-  assertDependencyClosure(
-    dependencies,
-    await recordingDependencies(repoRoot, dependencies.definition),
-  )
-  for (const trace of [story, fresh]) {
-    assertActorRecording(trace, engine)
-    assertNoUnplannedYield(trace, engine)
-  }
-  const rows = displayRows(rendered, {
-    startAtMs: report.storyStart,
-    endAtMs: rendered.frames.at(-1).atMs,
-  })
-  const issue = (name, row, detail = {}) =>
-    findings.push({ engine, issue: name, frame: row?.id, ...detail })
-  inspectStoryActorDraws(rows, story, engine, issue)
-  for (const inspect of [inspectStoryWalkCycle, inspectOrdinaryPlayerStride]) {
-    for (const f of inspect(report, story, rendered).findings) findings.push({ engine, ...f })
-  }
-  const scenes = {}
-  for (const id of ids) {
-    const path = `data/extracted/data/scene/${id}.json`
-    assert(report.hashes[path])
-    scenes[`s0${id}`] = JSON.parse(await readFile(resolve(repoRoot, path)))
-  }
-  const maps = Object.fromEntries(
-    Object.entries(scenes).map(([id, scene]) => [
-      id,
-      `map-${String(scene.mapNum).padStart(3, '0')}`,
-    ]),
-  )
-  await inspectDraws(rows, story, new Map(), issue, maps)
-  const keys = story.inputs
-    .filter((e) => e.atMs >= report.storyStart && e.atMs <= report.storyEnd && e.type === 'keydown')
-    .map((e) => e.key)
-  assert.deepEqual(
-    keys,
-    report.actions
-      .filter((a) => a.scope === 'story' && a.context !== 'terminal-restore' && a.kind !== 'up')
-      .map((a) => a.key),
-  )
-  return { rows, scenes, keys }
 }

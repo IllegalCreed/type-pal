@@ -9,9 +9,14 @@ const { Canvas } = createRequire(new URL('../../packages/game/package.json', imp
   'canvas',
 )
 
-function samplingHost() {
+function presentationHost(engine) {
   const host = { OffscreenCanvas: Canvas, btoa, performance }
-  runInNewContext(palacePresentationObserver('reforge', ['s020'], true), host)
+  runInNewContext(palacePresentationObserver(engine, ['s020'], true), host)
+  return host
+}
+
+function samplingHost() {
+  const host = presentationHost('reforge')
   const canvas = new Canvas(320, 200)
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#fff'
@@ -41,4 +46,76 @@ test('the after-tint sample is independent of the before-tint surface', () => {
   const { tintAudit } = tap.read().frames[0]
   assert.deepEqual([...tintAudit.before], [255, 255, 255])
   assert.deepEqual([...tintAudit.after], [0, 0, 0])
+})
+
+test('an unchanged Reforge caption can start waiting, freeze, then lose its cursor on release', () => {
+  const host = presentationHost('reforge')
+  host.__rfScene = { id: 's020' }
+  const tap = host.__palacePresentation
+  const canvas = new Canvas(64, 40)
+  const slot = {
+    slot: 'top',
+    active: true,
+    phase: 'typing',
+    visibleText: '好',
+    portraitAsset: null,
+  }
+  tap.arm()
+  const paint = () => {
+    host.__openingCauseDialogueDraw('reforge', [slot])
+    tap.ink('text', '好', 44, 26)
+    if (slot.active && slot.phase === 'waiting-input') tap.ink('cursor', 0, 60, 26)
+    tap.commit(canvas, {})
+  }
+  paint()
+  slot.phase = 'waiting-input'
+  paint()
+  tap.commit(canvas, { held: true })
+  slot.active = false
+  slot.phase = 'retained'
+  paint()
+  const { frames, dialogues } = tap.read()
+  assert.equal(dialogues.length, 1)
+  assert.deepEqual(
+    Array.from(frames, (f) => f.dialogueWait),
+    [null, 'top', 'top', null],
+  )
+  assert.equal(frames[1].ink, frames[2].ink)
+  assert.equal(frames[0].ink, frames[3].ink)
+  assert.notEqual(frames[0].ink, frames[1].ink)
+})
+
+test('indexed backdrop, final composite and recorded surface retain separate exact luminance bytes', () => {
+  const host = presentationHost('game')
+  const tap = host.__palacePresentation
+  const canvas = new Canvas(64, 40)
+  tap.arm()
+  tap.indexedBackdrop({ width: 2, height: 1, indices: [0, 1] }, [[255, 0, 0]])
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#00ff00'
+  ctx.fillRect(0, 0, 1, 1)
+  tap.commit(canvas, {})
+  ctx.fillStyle = '#0000ff'
+  ctx.fillRect(0, 0, 1, 1)
+  host.__e2eSceneHandoff.sample(canvas, 18, 200)
+  tap.canvasBackdrop(canvas, false)
+  ctx.clearRect(0, 0, 64, 40)
+  tap.commit(canvas, {})
+  const { pixels, frames, media } = tap.read()
+  assert.equal(pixels.length, 4)
+  assert.equal(media[0].native, frames[0].id)
+  assert.equal(media[0].pixels, frames[1].backdrop)
+  const bytes = (id) => Buffer.from(pixels[id], 'base64')
+  const expected = Buffer.alloc(64 * 40)
+  for (let y = 0; y < 40; y++) expected.fill(76, y * 64, y * 64 + 32)
+  assert.deepEqual(bytes(frames[0].backdrop), expected)
+  for (const [id, first] of [
+    [frames[0].pixels, 150],
+    [media[0].pixels, 29],
+    [frames[1].pixels, 0],
+  ]) {
+    expected.fill(0)
+    expected[0] = first
+    assert.deepEqual(bytes(id), expected)
+  }
 })

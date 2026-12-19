@@ -1,51 +1,12 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { committedRouteReceipt } from './committed-route.mjs'
-import { assertConsecutiveRouteSteps, fixedRoutePlan } from './fixed-route-plan.mjs'
-import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
+import { assertConsecutiveRouteSteps } from './fixed-route-plan.mjs'
+import { bindFixedInputs } from './fixed-route-receipts.mjs'
 
 const party = (event) => event.kind === 'actor' && event.id === 'party'
-const context = (spec, restore) => (spec === restore ? 'terminal-restore' : 'story')
 
-// Route holds and menu presses can share arrow keys. Bind them in receiver order on
-// each document, before separating movement from dialogue and battle commands.
-function bindSession(actions, trace, start, holds) {
-  const inputs = trace.inputs.filter((edge) => edge.atMs >= start.atMs)
-  const presses = []
-  let i = 0
-  for (const action of actions) {
-    if (action.kind === 'press') {
-      presses.push(...inputs.slice(i, i + 2))
-      i += 2
-      continue
-    }
-    const edge = inputs[i++]
-    assert.deepEqual(
-      [edge.type, edge.key, edge.repeat, edge.trusted],
-      [`key${action.kind}`, action.key, false, true],
-    )
-    assert(
-      Number.isSafeInteger(edge.wallAtMs) &&
-        edge.wallAtMs >= action.atMs - 1 &&
-        edge.wallAtMs <= action.execution.completedAtMs + 1,
-    )
-    holds.get(action.routeId).push(edge)
-  }
-  assert.equal(i, inputs.length, 'unbound physical input')
-  for (const [j, edge] of inputs.entries()) {
-    assert(Number.isSafeInteger(edge.order) && Number.isFinite(edge.atMs))
-    if (j) assert(edge.order > inputs[j - 1].order && edge.atMs >= inputs[j - 1].atMs)
-  }
-  return bindStoryPresses(actions, presses)
-}
-
-function verifyLeg(engine, leg, spec, trace, edges, restore, readBoundary) {
-  const plan = fixedRoutePlan(engine, spec)
-  assert.deepEqual(leg.inputPlan, plan)
-  assert.deepEqual(
-    [leg.phase, leg.scene, leg.context, leg.moveSources],
-    [spec.id, spec.scene, context(spec, restore), [plan.steps[0].source]],
-  )
+function verifyLeg(engine, leg, spec, trace, readBoundary) {
   const { scene, position, ready, dialogue } = readBoundary(trace, leg, spec)
   const replay = committedRouteReceipt({
     ...leg,
@@ -54,7 +15,7 @@ function verifyLeg(engine, leg, spec, trace, edges, restore, readBoundary) {
     trace,
     scene: spec.scene,
     ready,
-    inputCount: edges.length,
+    inputCount: spec.holds.length * 2,
     end: {
       scene: engine === 'game' ? Number(scene.slice(1)) + 1 : scene,
       position,
@@ -63,23 +24,7 @@ function verifyLeg(engine, leg, spec, trace, edges, restore, readBoundary) {
     },
   })
   assert.deepEqual(replay, leg.replay)
-  assert.deepEqual(
-    replay.steps.map(({ order: _order, ...step }) => step),
-    plan.steps,
-  )
-  assert.deepEqual(replay.completion, plan.completion)
   assertConsecutiveRouteSteps(trace, replay.steps)
-  let cursor = 0
-  for (const [i, [key, count]] of spec.holds.entries()) {
-    const down = edges[2 * i],
-      up = edges[2 * i + 1]
-    const steps = replay.steps.slice(cursor, cursor + count)
-    assert(
-      steps.every((s) => s.key === key && down.order < s.order && s.order < up.order),
-      `${spec.id} movement outside native ${key} hold`,
-    )
-    cursor += count
-  }
   return replay.steps
 }
 
@@ -113,47 +58,41 @@ export function interactiveRuns(trace, game) {
   return interactive.filter((c, i) => !i || interactive[i - 1].runId !== c.runId)
 }
 
-export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, readBoundary) {
-  const { engine, route, actions, markers } = report
-  const specs = [...routeSpecs, restore]
-  for (const list of [actions, route.inputs]) assertInputLedger(list, { requireReceipts: true })
-  assert.equal(route.legs.length, specs.length)
-  assert.deepEqual(
-    route.inputs,
-    actions.filter((a) => a.kind !== 'press'),
-  )
-  assert.deepEqual(
-    route.inputs.map((a) => [a.routeId, a.phase, a.scene, a.context, a.scope, a.kind, a.key]),
-    specs.flatMap((s) =>
-      s.holds.flatMap(([key]) =>
-        ['down', 'up'].map((kind) => [
-          s.id,
-          s.id,
-          s.scene,
-          context(s, restore),
-          'story',
-          kind,
-          key,
-        ]),
-      ),
-    ),
-  )
-  const held = new Map(specs.map((s) => [s.id, []]))
-  const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
-  const delivered = bindSession(body, story, markers.start, held)
-  const restored = actions.filter((a) => a.context === 'terminal-restore')
-  assert.equal(bindSession(restored, fresh, markers.freshStart, held).size, 0)
-  const walks = specs.map((spec, i) =>
+export function verifySuzhouLegs({
+  report,
+  story,
+  fresh,
+  routeSpecs,
+  restore,
+  readBoundary,
+  inputs,
+  restoredInputs,
+}) {
+  const delivered = bindFixedInputs({ report, routeSpecs, restore, inputs, restoredInputs })
+  const walks = [...routeSpecs, restore].map((spec, i) =>
     verifyLeg(
-      engine,
-      route.legs[i],
+      report.engine,
+      report.route.legs[i],
       spec,
       spec === restore ? fresh : story,
-      held.get(spec.id),
-      restore,
       readBoundary,
     ),
   )
+  return { walks, delivered }
+}
+
+export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, readBoundary) {
+  const { markers } = report
+  const { walks, delivered } = verifySuzhouLegs({
+    report,
+    story,
+    fresh,
+    routeSpecs,
+    restore,
+    readBoundary,
+    inputs: story.inputs.filter((edge) => edge.atMs >= markers.start.atMs),
+    restoredInputs: fresh.inputs.filter((edge) => edge.atMs >= markers.freshStart.atMs),
+  })
   checkAllMoves(story, walks.slice(0, -1).flat())
   checkAllMoves(fresh, walks.at(-1))
   return { walks, delivered }

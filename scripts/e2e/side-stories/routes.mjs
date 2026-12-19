@@ -1,92 +1,34 @@
-import { NIGHT_CASES, NIGHT_START } from '../night-exit-route.mjs'
-import { SUZHOU_ROUTE, SUZHOU_START } from '../suzhou-arrival-route.mjs'
+import { NIGHT_START } from '../night-exit-route.mjs'
+import { SUZHOU_START } from '../suzhou-arrival-route.mjs'
 import { departurePharmacyRoute } from './pharmacy.mjs'
 import { cityBranches } from './suzhou-city.mjs'
 import { suzhouBranches } from './suzhou-market.mjs'
+import * as paths from './village-walks.mjs'
 
-const keys = { L: 'ArrowLeft', R: 'ArrowRight', U: 'ArrowUp', D: 'ArrowDown' }
+const { sideLeg, local } = paths
 
-export function sideLeg(id, scene, start, holds, to, position, mode = 'ready') {
-  return {
-    id,
-    scene,
-    start,
-    holds: holds.map(([direction, steps]) => [keys[direction], steps]),
-    completion: { scene: to, position, mode },
-  }
-}
+export { sideLeg }
 
 const island = 's014'
 const sailorStart = { scene: island, position: [74, 27], facing: 'down' }
 const sailorApproach = sideLeg('approach-zhang-si', island, [74, 27], [['D', 2]], island, [74, 29])
 const afterWine = { scene: 's003', position: [137, 72], facing: 'left' }
 
-function local(id, scene, start, holds, position) {
-  return sideLeg(id, scene, start, holds, scene, position)
-}
-
-async function firstVillage({ engine, follow, face, interact }) {
-  await follow('005', 'kitchen-entry')
-  await follow('005', 'aunt')
+async function firstVillage({ walk, face, interact }) {
+  await walk(paths.morningErrand.kitchen)
+  await walk(paths.morningErrand.aunt)
   await face('ArrowUp', 'up')
   await interact('buy-shrimp-errand', 19, [
     '船家们问看看',
-    ...(engine === 'reforge' ? ['得到五十文钱'] : []),
+    '得到五十文钱',
     '还好',
     '你在嘀咕什么',
     '我马上就去',
     '要新鲜的才买',
   ])
-  await follow('005', 'kitchen-exit')
-  await follow('005', 'inn-exit')
+  await walk(paths.morningErrand.kitchenExit)
+  await walk(paths.morningErrand.innExit)
 }
-
-const dingEntry = sideLeg(
-  'enter-ding-house',
-  's004',
-  [95, 17],
-  [
-    ['D', 20],
-    ['R', 16],
-    ['D', 15],
-    ['R', 24],
-    ['D', 1],
-    ['R', 9],
-    ['D', 4],
-    ['R', 6],
-    ['U', 1],
-  ],
-  's008',
-  [52, 11],
-)
-const reachXianglan = local(
-  'reach-ding-xianglan',
-  's008',
-  [52, 11],
-  [
-    ['R', 1],
-    ['U', 19],
-    ['R', 4],
-    ['U', 6],
-    ['R', 3],
-    ['U', 1],
-  ],
-  [60, -15],
-)
-const dingExitApproach = local(
-  'reach-ding-house-exit',
-  's008',
-  [60, -15],
-  [
-    ['D', 1],
-    ['L', 5],
-    ['D', 24],
-    ['L', 2],
-    ['D', 1],
-  ],
-  [53, 11],
-)
-const leaveDing = sideLeg('leave-ding-house', 's008', [53, 11], [['D', 1]], 's004', [151, 58])
 
 const miaoNightPages = [
   '求得灵药了吧',
@@ -113,7 +55,7 @@ const diagnoseAuntPages = [
 ]
 
 async function leaveInnAtNight({ walk, press, control, speak }) {
-  for (const leg of NIGHT_CASES.story.route.slice(0, 6)) {
+  for (const leg of paths.nightDeparture) {
     await walk(leg)
     if (leg.id === 'approach-secret-passage') {
       await press('Enter', 'open the genuine secret-passage cover')
@@ -130,34 +72,26 @@ export const sideStories = {
     preceding: '004',
     scenes: ['s001', 's003', 's004'],
     patrolMap: 'projects/pal/content/maps/map-001.json',
+    patrolSprites: [32],
     start: afterWine,
     fresh: local('boot-reward-fresh-control', 's004', [137, 44], [['U', 1]], [137, 43]),
+    walks: Object.values(paths.boots),
     async play(api) {
       const { walk, face, waitForActor, waitForActors, speak, interact, countItem, expectGain } =
         api
       await firstVillage(api)
       const previous = await countItem('237')
-      await walk(
-        local(
-          'first-meeting-with-xiulan',
-          's004',
-          [95, 17],
-          [
-            ['D', 18],
-            ['R', 12],
-            ['D', 1],
-          ],
-          [107, 36],
-        ),
-      )
+      await walk(paths.boots.firstMeeting)
       await waitForActor(84, [106, 36])
       await face('ArrowLeft', 'left')
-      await interact('xiulan-promises-a-gift', 84, [
-        '今天怎么起的这么早啊',
-        '帮丁伯伯挑水浇菜',
-        '弄给谁吃的',
-        '你等会再来找我拿',
-      ])
+      // Turning and speaking consume separate inputs. In both recordings
+      // Xiulan took her first southbound step before accepting the greeting.
+      await interact(
+        'xiulan-promises-a-gift',
+        84,
+        ['今天怎么起的这么早啊', '帮丁伯伯挑水浇菜', '弄给谁吃的', '你等会再来找我拿'],
+        [[106, 36.25], 'down'],
+      )
       await expectGain('237', previous, 0)
       if (!api.recording) {
         await interact(
@@ -169,33 +103,15 @@ export const sideStories = {
         await expectGain('237', previous, 0)
       }
       await walk(
-        local(
-          'follow-village-road-to-xianglan',
-          's004',
-          [107, 36],
-          [
-            ['D', 16],
-            ['R', 13],
-            ['D', 1],
-            ['R', 17],
-            ['D', 3],
-          ],
-          [137, 56],
-        ),
+        paths.boots.road,
+        // The road crosses e76's southbound patrol at [122,53]. Let him
+        // clear the two-cell touch range, including on a slower capture
+        // where he may already be on the return path along row 68.
+        { meet: [76, ([col, row]) => (col === 122 && row >= 56) || row >= 68] },
       )
-      await walk(
-        local(
-          'wait-outside-xianglan-touch-range',
-          's004',
-          [137, 56],
-          [
-            ['D', 3],
-            ['R', 2],
-          ],
-          [139, 59],
-        ),
-        { meet: [83, ([col, row]) => col === 142 && row >= 52 && row <= 58.5, 'down'] },
-      )
+      await walk(paths.boots.waitingPoint, {
+        meet: [83, ([col, row]) => col === 142 && row >= 52 && row <= 58.5, 'down'],
+      })
       // Xiulan's route phase must match while Xianglan briefly pauses next to the lane.
       await waitForActors(
         [
@@ -212,30 +128,9 @@ export const sideStories = {
         ],
         8000,
       )
-      await walk(
-        sideLeg(
-          'approach-xianglan-as-she-pauses',
-          's004',
-          [139, 59],
-          [['R', 1]],
-          's004',
-          [140, 59],
-          'dialogue',
-        ),
-      )
+      await walk(paths.boots.invitation)
       await speak('xianglan-invitation', 83, ['尝尝我的手艺', '嘴巴直甜到现在呢'])
-      await walk(
-        local(
-          'meet-xiulan-on-her-way-home',
-          's004',
-          [140, 59],
-          [
-            ['U', 15],
-            ['L', 3],
-          ],
-          [137, 44],
-        ),
-      )
+      await walk(paths.boots.receiveBoots)
       await face('ArrowLeft', 'left')
       await interact('xiulan-gives-boots', 84, ['你的脚', '谢谢'], [[136, 44], 'right'])
       await expectGain('237', previous, 1)
@@ -252,30 +147,24 @@ export const sideStories = {
     preceding: '005-shoes',
     scenes: ['s004'],
     patrolMap: 'projects/pal/content/maps/map-001.json',
+    patrolSprites: [32, 35, 4],
     start: { scene: 's004', position: [137, 44], facing: 'left' },
     fresh: local('revisit-fresh-control', 's004', [149, 60], [['U', 1]], [149, 59]),
+    walks: Object.values(paths.reminder),
     async play({ walk, interact, expectGain }) {
       await expectGain('237', 1, 0)
-      await walk(
-        local(
-          'return-to-xianglan-village-lane',
-          's004',
-          [137, 44],
-          [
-            ['R', 7],
-            ['D', 13],
-            ['R', 4],
-            ['D', 3],
-            ['R', 1],
-          ],
-          [149, 60],
-        ),
-      )
-      const meeting = [[151, 60]]
-      await interact('xianglan-notices-missing-sack', 83, ['麻布袋怎么少了一个'], meeting)
+      await walk(paths.reminder.lane)
+      await interact('xianglan-notices-missing-sack', 83, ['麻布袋怎么少了一个'], [[151, 60], 'up'])
       await expectGain('237', 1, 0)
-      await interact('xianglan-reminds-about-invitation', 83, ['一定要来喔'], meeting)
-      await interact('xianglan-repeats-the-invitation-reminder', 83, ['一定要来喔'], meeting)
+      // The two identical reminders belong to different passes. Wait for
+      // the next northbound step, then the return from the west.
+      await interact('xianglan-reminds-about-invitation', 83, ['一定要来喔'], [[151, 59.75], 'up'])
+      await interact(
+        'xianglan-repeats-the-invitation-reminder',
+        83,
+        ['一定要来喔'],
+        [[151, 60], 'right'],
+      )
       await expectGain('237', 1, 0)
     },
   },
@@ -284,20 +173,13 @@ export const sideStories = {
     scenes: ['s004'],
     start: { scene: 's004', position: [140, 31], facing: 'down' },
     fresh: local('fresh-move-away-from-the-carpenter', 's004', [102, 79], [['R', 1]], [103, 79]),
-    async play({ walk, interact, blockFence, waitForActor }) {
-      await walk(
-        local(
-          'follow-the-village-fence',
-          's004',
-          [140, 31],
-          [
-            ['D', 48],
-            ['L', 37],
-          ],
-          [103, 79],
-        ),
-      )
-      await walk(local('last-open-step-left', 's004', [103, 79], [['L', 1]], [102, 79]))
+    walks: Object.values(paths.fence),
+    async play({ engine, walk, interact, blockFence, waitForActor }) {
+      // After the news, Xianglan walks alongside column 140 and stops at
+      // [140,44]. Reforge needs a full cell of clearance before our long hold.
+      const departure = engine === 'reforge' ? { meet: [83, ([col]) => col >= 141] } : undefined
+      await walk(paths.fence.lane, departure)
+      await walk(paths.fence.openStep)
       await blockFence('westward-step-is-blocked-before-speaking')
       // Observe the preceding pose so the interaction uses a fresh frame 4.
       await waitForActor(112, [101, 79], 'down', 5)
@@ -319,40 +201,18 @@ export const sideStories = {
     shopId: 2,
     start: afterWine,
     fresh: local('fresh-step-away-from-zeng', 's012', [63, 10], [['D', 1]], [63, 11]),
+    walks: Object.values(paths.blacksmith),
     async play(api) {
-      const { follow, face, interact, walk, waitHidden, shop } = api
+      const { face, interact, walk, waitHidden, shop } = api
       await firstVillage(api)
-      await follow('005', 'dock-entry')
-      await walk(
-        local(
-          'walk-the-market-lane-to-the-smith',
-          's005',
-          [111, 95],
-          [
-            ['U', 37],
-            ['L', 13],
-          ],
-          [98, 58],
-        ),
-      )
+      await walk(paths.blacksmith.dock)
+      await walk(paths.blacksmith.lane)
       await face('ArrowUp', 'up')
       await interact('open-the-smith-door', 137, [])
       await waitHidden(137)
       await waitHidden(138)
-      await walk(sideLeg('enter-zeng-smithy', 's005', [98, 58], [['U', 1]], 's012', [59, 16]))
-      await walk(
-        local(
-          'approach-zeng',
-          's012',
-          [59, 16],
-          [
-            ['U', 5],
-            ['R', 4],
-            ['U', 1],
-          ],
-          [63, 10],
-        ),
-      )
+      await walk(paths.blacksmith.enter)
+      await walk(paths.blacksmith.counter)
       await shop('talk-to-zeng-and-open-buy-list', 197, ['要买什么就自个儿挑吧．．'])
     },
   },
@@ -361,37 +221,13 @@ export const sideStories = {
     scenes: ['s001', 's003', 's004', 's005', 's009'],
     start: afterWine,
     fresh: local('huangfu-fresh-control', 's009', [82, 49], [['D', 1]], [82, 50]),
+    walks: Object.values(paths.huangfu),
     async play(api) {
-      const { follow, walk, tellHuangfu } = api
+      const { walk, tellHuangfu } = api
       await firstVillage(api)
-      await follow('005', 'dock-entry')
-      await walk(
-        sideLeg(
-          'enter-huangfu-house',
-          's005',
-          [111, 95],
-          [
-            ['R', 2],
-            ['U', 2],
-            ['R', 12],
-            ['U', 7],
-          ],
-          's009',
-          [94, 56],
-        ),
-      )
-      await walk(
-        local(
-          'approach-huangfu',
-          's009',
-          [94, 56],
-          [
-            ['L', 12],
-            ['U', 7],
-          ],
-          [82, 49],
-        ),
-      )
+      await walk(paths.huangfu.dock)
+      await walk(paths.huangfu.enter)
+      await walk(paths.huangfu.approach)
       await tellHuangfu()
     },
   },
@@ -400,77 +236,21 @@ export const sideStories = {
     scenes: ['s002', 's003', 's004', 's010'],
     start: { scene: 's004', position: [140, 31], facing: 'down' },
     fresh: local('ganoderma-fresh-control', 's010', [115, 66], [['D', 1]], [115, 67]),
-    async play({ follow, walk, speak, press, waitHidden, interact, shop, countItem, expectGain }) {
-      await follow('006', 's004/e94')
-      await follow('006', 's003/e49')
-      await follow('006', 's002/e35')
+    walks: Object.values(paths.medicine),
+    async play({ walk, speak, press, waitHidden, interact, shop, countItem, expectGain }) {
+      await walk(paths.medicine.inn)
+      await walk(paths.medicine.stairs)
+      await walk(paths.medicine.aunt)
       await speak('aunt-diagnosis', 35, diagnoseAuntPages)
-      await walk(
-        sideLeg(
-          'leave-aunt-for-the-pharmacy',
-          's002',
-          [88, 3],
-          [
-            ['D', 6],
-            ['L', 1],
-            ['D', 2],
-          ],
-          's003',
-          [132, 51],
-        ),
-      )
-      await follow('006', 'miao-leader-approach')
-      await walk(
-        sideLeg(
-          'leave-through-the-inn-front',
-          's003',
-          [134, 72],
-          [
-            ['R', 2],
-            ['D', 2],
-          ],
-          's004',
-          [95, 17],
-        ),
-      )
-      await walk(
-        local(
-          'reach-the-pharmacy-door',
-          's004',
-          [95, 17],
-          [
-            ['R', 15],
-            ['D', 1],
-            ['R', 9],
-            ['D', 6],
-            ['R', 13],
-            ['D', 17],
-            ['R', 6],
-            ['D', 18],
-            ['L', 1],
-          ],
-          [137, 59],
-        ),
-      )
+      await walk(paths.medicine.exitRoom)
+      await walk(paths.medicine.miaoLeader)
+      await walk(paths.medicine.leaveInn)
+      await walk(paths.medicine.door)
       await press('Enter', 'open the two-part pharmacy door')
       await waitHidden(103)
       await waitHidden(104)
-      await walk(sideLeg('enter-pharmacy', 's004', [137, 59], [['L', 1]], 's010', [127, 65]))
-      await walk(
-        local(
-          'approach-doctor-hong',
-          's010',
-          [127, 65],
-          [
-            ['D', 1],
-            ['L', 1],
-            ['D', 1],
-            ['L', 11],
-            ['U', 1],
-          ],
-          [115, 66],
-        ),
-      )
+      await walk(paths.medicine.enter)
+      await walk(paths.medicine.counter)
       const previous = await countItem('107')
       await interact('doctor-gives-ganoderma', 191, ['娘的病，恕我爱莫能助'])
       await expectGain('107', previous, 1)
@@ -483,6 +263,7 @@ export const sideStories = {
     scenes: [island],
     start: sailorStart,
     fresh: sideLeg('read-back-control', island, [74, 29], [['U', 1]], island, [74, 28]),
+    walks: [sailorApproach],
     async play({ walk, interact, countItem, expectGain }) {
       const previous = await countItem('100')
       await walk(sailorApproach)
@@ -499,43 +280,22 @@ export const sideStories = {
     scenes: ['s001', 's003', 's004', 's008'],
     start: { ...NIGHT_START, facing: 'down' },
     fresh: local('ding-house-fresh-control', 's008', [57, -17], [['U', 1]], [57, -18]),
+    walks: [...paths.nightDeparture, ...Object.values(paths.physician)],
     async play(api) {
       const { walk, interact, waitForActor, waitForActors, knock } = api
       await leaveInnAtNight(api)
-      await walk(dingEntry)
-      await walk(reachXianglan)
+      await walk(paths.physician.dingEntry)
+      await walk(paths.physician.reachXianglan)
       // Observe a whole ordinary patrol before opening the request dialogue.
       await waitForActor(177, [56, -17], 'right')
       await waitForActors([[177, [56, -16], 'down']], 12_000)
       await waitForActor(177, [56, -17], 'right')
       await interact('xianglan-asks-for-a-doctor', 176, ['帮我们把洪大夫请过来'])
-      await walk(dingExitApproach)
-      await walk(leaveDing, { meet: [177, [56, -17], 'right'] })
-      await walk(
-        local(
-          'reach-the-closed-pharmacy',
-          's004',
-          [151, 58],
-          [
-            ['D', 2],
-            ['L', 14],
-          ],
-          [137, 60],
-        ),
-      )
+      await walk(paths.physician.dingExitApproach)
+      await walk(paths.physician.leaveDing, { meet: [177, [56, -17], 'right'] })
+      await walk(paths.physician.pharmacy)
       await knock()
-      await walk(
-        local(
-          'visit-xiulan-after-treatment',
-          's008',
-          [58, -16],
-          [
-            ['U', 1],
-            ['L', 1],
-          ],
-          [57, -17],
-        ),
-      )
+      await walk(paths.physician.xiulan)
       await interact('xiulan-after-treatment', 177, [
         '你留下来陪我们好不好',
         '山神庙走一趟',
@@ -551,38 +311,12 @@ export const sideStories = {
     scenes: ['s001', 's003', 's004', 's005'],
     start: { ...NIGHT_START, facing: 'down' },
     fresh: local('market-closure-fresh-control', 's004', [139, 31], [['D', 1]], [139, 32]),
+    walks: [...paths.nightDeparture, ...Object.values(paths.nightMarket)],
     async play(api) {
       const { walk, speak } = api
       await leaveInnAtNight(api)
-      await walk(
-        local(
-          'approach-the-market-at-night',
-          's004',
-          [95, 17],
-          [
-            ['R', 5],
-            ['D', 20],
-            ['D', 1],
-            ['R', 1],
-            ['D', 3],
-            ['R', 38],
-            ['U', 11],
-          ],
-          [139, 30],
-        ),
-      )
-      await walk(
-        sideLeg(
-          'step-into-the-market-closure',
-          's004',
-          [139, 30],
-          [['U', 1]],
-          's004',
-          [139, 29],
-          'dialogue',
-        ),
-        { standingGait: 2 },
-      )
+      await walk(paths.nightMarket.approach)
+      await walk(paths.nightMarket.enter, { standingGait: 2 })
       await speak('market-closed-at-night', 95, ['半夜三更的，菜市场早打烊了'])
     },
   },
@@ -592,51 +326,17 @@ export const sideStories = {
     scenes: ['s004', 's005', 's013'],
     start: { scene: 's004', position: [95, 16], facing: 'up' },
     fresh: local('woodshop-fresh-control', 's013', [76, 23], [['D', 1]], [76, 24]),
+    walks: Object.values(paths.carpenter),
     async play({ walk, interact, shop, waitForActor, waitHidden }) {
       await waitHidden(112)
-      await walk(
-        sideLeg(
-          'enter-the-daytime-market',
-          's004',
-          [95, 16],
-          [
-            ['D', 21],
-            ['R', 5],
-            ['D', 1],
-            ['R', 1],
-            ['D', 3],
-            ['R', 10],
-            ['U', 2],
-            ['R', 6],
-            ['D', 2],
-            ['R', 22],
-            ['U', 12],
-          ],
-          's005',
-          [111, 95],
-        ),
-      )
-      await walk(
-        local(
-          'approach-the-carpenter-door',
-          's005',
-          [111, 95],
-          [
-            ['U', 20],
-            ['L', 7],
-            ['U', 2],
-            ['L', 8],
-            ['U', 1],
-          ],
-          [96, 72],
-        ),
-      )
+      await walk(paths.carpenter.market)
+      await walk(paths.carpenter.door)
       await interact('open-the-carpenter-door', 134, [])
       await waitHidden(134)
       await waitHidden(135)
-      await walk(sideLeg('enter-the-woodshop', 's005', [96, 72], [['U', 1]], 's013', [76, 34]))
+      await walk(paths.carpenter.enter)
       await waitForActor(199, [76, 21], 'right')
-      await walk(local('approach-lin-the-carpenter', 's013', [76, 34], [['U', 11]], [76, 23]))
+      await walk(paths.carpenter.counter)
       await interact('carpenter-remembers-the-fence', 199, ['材料不够', '捕蝉找鸟窝'])
       await shop('open-lin-carpenters-shop', 199, ['你要买啥'])
     },
@@ -647,75 +347,23 @@ export const sideStories = {
     scenes: ['s002', 's003', 's004', 's008'],
     start: SUZHOU_START,
     fresh: local('farewell-fresh-control', 's008', [60, -15], [['D', 1]], [60, -14]),
+    walks: Object.values(paths.farewell),
     async play({ engine, walk, speak, interact, face }) {
-      await walk(SUZHOU_ROUTE.approachLinger)
+      await walk(paths.farewell.approachLinger)
       await interact('depart-with-linger', 37, ['咱们走吧', '嗯'])
-      await walk(SUZHOU_ROUTE.leaveRoom)
-      const village = SUZHOU_ROUTE.village
-      const approach = [136, 73]
-      await walk({
-        ...village,
-        id: 'approach-inn-door',
-        holds: village.holds.slice(0, -2),
-        completion: { scene: village.scene, position: approach, mode: 'ready' },
-      })
+      await walk(paths.farewell.leaveRoom)
+      await walk(paths.farewell.doorway)
       // Game carries this walking phase through the door into the first scripted step.
-      await walk(
-        { ...village, start: approach, holds: village.holds.slice(-2) },
-        engine === 'game' ? { standingGait: 2 } : undefined,
-      )
+      await walk(paths.farewell.leaveInn, engine === 'game' ? { standingGait: 2 } : undefined)
       await speak('leave-inn-for-good', null, ['我自由了'])
-      await walk(
-        local(
-          'visit-wang-xiaohu',
-          's004',
-          [95, 19],
-          [
-            ['R', 7],
-            ['U', 1],
-          ],
-          [102, 18],
-        ),
-      )
+      await walk(paths.farewell.xiaohu)
       await interact('xiaohu-farewell', 76, ['我要跟你去'])
       await interact('xiaohu-farewell-repeat', 76, ['逍遥哥哥都不理人家了'])
-      await walk(
-        local(
-          'visit-ding-xiulan',
-          's004',
-          [102, 18],
-          [
-            ['R', 2],
-            ['U', 3],
-            ['L', 2],
-          ],
-          [102, 15],
-        ),
-      )
+      await walk(paths.farewell.xiulan)
       await face('ArrowDown', 'down')
       await interact('xiulan-farewell', 84, ['人家会想你呢'])
-      await walk(
-        sideLeg(
-          'visit-ding-house-before-sailing',
-          's004',
-          [102, 15],
-          [
-            ['R', 1],
-            ['D', 1],
-            ['R', 16],
-            ['D', 8],
-            ['R', 13],
-            ['D', 17],
-            ['R', 12],
-            ['D', 16],
-            ['R', 6],
-            ['U', 1],
-          ],
-          's008',
-          [52, 11],
-        ),
-      )
-      await walk(reachXianglan)
+      await walk(paths.farewell.dingHouse)
+      await walk(paths.farewell.reachXianglan)
       await interact('xianglan-farewell', 176, ['听说．．你要远行吗'])
       await interact('xianglan-farewell-repeat', 176, ['要记得我喔'])
     },

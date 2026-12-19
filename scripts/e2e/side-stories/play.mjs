@@ -34,17 +34,14 @@ import {
   verifyTempleRestore,
 } from '../mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from '../opening-frame.mjs'
-import {
-  PALACE_RENDER_SOURCES,
-  palacePresentationObserver,
-} from '../palace-overnight-presentation.mjs'
-import { storyInputPlan } from '../story-input-plans.mjs'
+import { palacePresentationObserver } from '../palace-overnight-presentation.mjs'
 import { directStoryCommand, runStoryJourney } from '../story-journey.mjs'
 import { readTravelKit } from '../suzhou-arrival-menu.mjs'
 import { observeSideStoryUi } from './choices.mjs'
 import { verifyFenceHold } from './fence-collision.mjs'
-import { createPharmacyObservation } from './pharmacy.mjs'
+import { createPharmacyObservation } from './pharmacy-observation.mjs'
 import { sideStories } from './routes.mjs'
+import { sideStorySources } from './sources.mjs'
 
 const compactText = (text) => text.replace(/\s/gu, '')
 
@@ -64,10 +61,12 @@ function recordVillagePatrol(createRecorder) {
   }
 }
 
-function storyObserver(spec, game, recordVideo) {
+function storyObserver(fragment, game, recordVideo) {
+  const spec = sideStories[fragment]
   const observer = islandEntranceObserverScript(spec.scenes, {
     compactReforgeScenes: game ? [] : spec.scenes,
-    ...(spec.suzhou || spec.city ? { recordSpace: game, recordDispatchClock: true } : {}),
+    recordSpace: game && Boolean(spec.suzhou || spec.city),
+    recordDispatchClock: true,
   })
   if (game || !recordVideo || !(spec.patrolMap || spec.suzhou || spec.city)) return observer
   const factory = createEvidenceRecorder.toString()
@@ -162,62 +161,10 @@ export async function runSideStory(args = process.argv.slice(2)) {
     initScripts: [
       installCommittedRoutePlayback,
       observeSideStoryUi,
-      storyObserver(spec, game, options.capture),
+      storyObserver(fragment, game, options.capture),
       palacePresentationObserver(engine, spec.scenes, !game),
     ],
-    sources: [
-      ...(spec.city
-        ? spec.scenes.flatMap((id) => {
-            const scene = Number(id.slice(1))
-            const map = [18, 23, 23, 38, 26, 36, 37, 27, 28, 29, 30, 31][scene - 21]
-            return [
-              `data/extracted/data/scene/${scene}.json`,
-              `data/extracted/data/tilemap/${map}.json`,
-              `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
-            ]
-          })
-        : []),
-      'data/extracted/events/all.json',
-      'data/extracted/data/event-objects.json',
-      'projects/pal/content/locale.json',
-      'projects/pal/content/items.json',
-      'projects/pal/content/actors.json',
-      'projects/pal/content/sprites.json',
-      'projects/pal/content/ambiences.json',
-      'projects/pal/assets/index.json',
-      ...spec.scenes.map((id) => `projects/pal/content/scenes/${id}.json`),
-      ...(spec.shopId || spec.city
-        ? ['data/extracted/data/stores.json', 'data/extracted/data/items.json']
-        : []),
-      ...(fragment === '005-fence-day'
-        ? [
-            'data/extracted/data/scene/4.json',
-            'data/extracted/data/tilemap/1.json',
-            'projects/pal/content/maps/map-001.json',
-            'packages/game/src/core/scene-system.ts',
-            'packages/game/src/core/scene-collision.ts',
-            'packages/reforge/src/world-motion-runtime.ts',
-            'scripts/e2e/side-stories/fence-collision.mjs',
-          ]
-        : []),
-      ...(fragment === '024-pharmacy'
-        ? [
-            'scripts/e2e/side-stories/pharmacy.mjs',
-            ...['001', '004', '014'].map((id) => `projects/pal/content/maps/map-${id}.json`),
-            ...[1, 4, 14].map((id) => `data/extracted/data/tilemap/${id}.json`),
-          ]
-        : []),
-      ...(spec.patrolMap ? [spec.patrolMap] : []),
-      ...(spec.suzhou
-        ? [
-            'data/extracted/data/scene/22.json',
-            'data/extracted/data/scene/23.json',
-            'data/extracted/data/tilemap/23.json',
-            'projects/pal/content/maps/map-023.json',
-          ]
-        : []),
-      ...(game ? PALACE_RENDER_SOURCES : []),
-    ],
+    sources: sideStorySources(fragment, engine, spec),
     journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
       Object.assign(report, {
         engine,
@@ -268,10 +215,8 @@ export async function runSideStory(args = process.argv.slice(2)) {
         await waitForOpeningFrame(page, until)
         return verifyTempleRestore(engine, await archive(), JSON.parse(bytes))
       }
-      const walk = async (
-        leg,
-        { context = 'story', plan = fixedRoutePlan(engine, leg), meet, standingGait } = {},
-      ) => {
+      const walk = async (leg, { context = 'story', meet, standingGait } = {}) => {
+        const plan = fixedRoutePlan(engine, leg)
         phase = leg.id
         scene = leg.scene
         assert(at(await control(), { scene, position: leg.start }), `${leg.id}: wrong start grid`)
@@ -322,22 +267,6 @@ export async function runSideStory(args = process.argv.slice(2)) {
         })
         scene = leg.completion.scene
         console.log(`[${engine}/${fragment}] ${leg.id} → ${scene} ${grid(end)}`)
-      }
-      const follow = (main, id) => {
-        const plan = storyInputPlan(main, engine, id)
-        const start = plan.steps[0]
-        return walk(
-          {
-            id: plan.id,
-            scene: start.scene,
-            start: continuousGrid(start.from, engine),
-            completion: {
-              ...plan.completion,
-              position: continuousGrid(plan.completion.position, engine),
-            },
-          },
-          { plan },
-        )
       }
       const readPage = async () => {
         if (game) return page.evaluate(gamePage)
@@ -665,7 +594,6 @@ export async function runSideStory(args = process.argv.slice(2)) {
           until,
           now,
           walk,
-          follow,
           interact,
           speak,
           shop,

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
-import { repoRoot } from './browser-journey.mjs'
+import { browserJourneySources, repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
@@ -18,6 +18,7 @@ import {
   nightExitDialogueGroups,
 } from './night-exit-presentation.mjs'
 import { NIGHT_CASES, NIGHT_START } from './night-exit-route.mjs'
+import { nightExitSources } from './night-exit-sources.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { checkSecretPassagePersistence } from './secret-passage-persistence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
@@ -285,11 +286,12 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   assert.equal(report.checks.terminalRestore, 'passed')
   assert.deepEqual(report.errors, [])
   assertStoryRecordingContexts(report)
-  const def = report.dependencies.definition
-  assert.equal(def.entry, 'scripts/e2e/night-exit.mjs')
-  assert.equal(def.traceConfig, `scripts/e2e/night-exit-${engine}.config.mts`)
-  assert.equal(def.packageName, engine)
-  const current = await recordingDependencies(repoRoot, def)
+  const current = await recordingDependencies(repoRoot, {
+    entry: 'scripts/e2e/night-exit.mjs',
+    traceConfig: `scripts/e2e/night-exit-${engine}.config.mts`,
+    packageName: engine,
+    declared: browserJourneySources(nightExitSources(engine)),
+  })
   assertDependencyClosure(report.dependencies, current)
   assert.deepEqual(report.hashes, report.dependencies.hashes)
   const sourceChanges = Object.entries(report.hashes)

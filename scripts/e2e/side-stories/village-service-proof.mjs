@@ -69,6 +69,44 @@ function dialogueWindow(frames, start, endAtMs) {
   }
 }
 
+// The report uses wall time, while the native trace uses performance.now().
+// Bind the two holds by phase and key, and compare times only within a clock.
+const beforeTalk = 'westward-step-is-blocked-before-speaking'
+const afterTalk = 'westward-step-is-blocked-after-speaking'
+const talk = 'speak-to-lin-repairing-the-fence'
+
+function matchesFenceActions(actions) {
+  const sequence = actions.filter((a) => [beforeTalk, talk, afterTalk].includes(a.phase))
+  if (!sequence.every((a) => a.scene === fence.scene && a.scope === 'story')) return false
+  // Open the conversation, then confirm both pages before testing the fence again.
+  return equal(
+    sequence.map((a) => [a.phase, a.kind, a.key]),
+    [
+      [beforeTalk, 'down', 'ArrowLeft'],
+      [beforeTalk, 'up', 'ArrowLeft'],
+      [talk, 'press', 'Enter'],
+      [talk, 'press', 'Enter'],
+      [talk, 'press', 'Enter'],
+      [afterTalk, 'down', 'ArrowLeft'],
+      [afterTalk, 'up', 'ArrowLeft'],
+    ],
+  )
+}
+
+function matchesFenceWorld(sample, trace, visit) {
+  const world = trace.worldRenders.findLast((r) => r.order <= sample.order)
+  return world?.scene === fence.scene && world.sceneVisit === visit && equal(sample.world, world)
+}
+
+function carpenterPresent(engine, { collider }) {
+  return engine === 'game'
+    ? collider?.id === 112 && collider.state === 2 && equal(collider.point, [352, 1440])
+    : collider?.id === 'e112' &&
+        collider.hidden === false &&
+        collider.collide === true &&
+        equal(collider.point, [101, 79, 0])
+}
+
 function inspectFenceInputs(record, trace, frames, window, start, fail) {
   const { engine, report } = record
   const receipts = report.fence
@@ -76,6 +114,7 @@ function inspectFenceInputs(record, trace, frames, window, start, fail) {
     fail('fence-needs-two-native-blocked-holds', { actual: receipts?.length ?? 0 })
     return
   }
+  if (!matchesFenceActions(report.actions)) fail('fence-input-sequence', {})
   for (const [index, { input, from, to, attemptRows, stillInControl }] of receipts.entries()) {
     if (!from || !to) {
       fail('fence-blocked-hold-is-not-bound-to-native-input', { index, input })
@@ -90,25 +129,16 @@ function inspectFenceInputs(record, trace, frames, window, start, fail) {
       keyEvents.map(({ type, key }) => [type, key]),
       expectedKeys,
     )
-    const positioned =
-      from.world?.scene === fence.scene &&
-      to.world?.scene === fence.scene &&
-      from.world.sceneVisit === start.sceneVisit &&
-      to.world.sceneVisit === start.sceneVisit
-    const collider = ({ collider }) =>
-      engine === 'game'
-        ? collider?.id === 112 && collider.state === 2 && equal(collider.point, [352, 1440])
-        : collider?.id === 'e112' &&
-          collider.hidden === false &&
-          collider.collide === true &&
-          equal(collider.point, [101, 79, 0])
     const native =
-      input?.scene === fence.scene &&
+      input?.phase === (index === 0 ? beforeTalk : afterTalk) &&
+      input.scope === 'story' &&
+      input.scene === fence.scene &&
       input.key === 'ArrowLeft' &&
       stillInControl === true &&
-      positioned &&
-      collider(from) &&
-      collider(to) &&
+      matchesFenceWorld(from, trace, start.sceneVisit) &&
+      matchesFenceWorld(to, trace, start.sceneVisit) &&
+      carpenterPresent(engine, from) &&
+      carpenterPresent(engine, to) &&
       hasRealKey &&
       hasFenceRejections(engine, attemptRows) &&
       attemptRows.every(({ atMs }) => between(atMs, keyEvents[0].atMs, keyEvents[1].atMs))

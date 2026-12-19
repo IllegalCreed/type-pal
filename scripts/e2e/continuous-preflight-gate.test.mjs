@@ -6,6 +6,7 @@ import {
   continuousRunProgress,
   createContinuousFragmentGate,
   createContinuousPreflightGate,
+  waitContinuousFragmentRelease,
   waitContinuousPreflightRelease,
 } from './continuous-preflight-gate.mjs'
 
@@ -27,6 +28,38 @@ test('a failed preflight send discards only its own listeners and preserves the 
     for (const event of ['disconnect', 'message'])
       assert.deepEqual(channel.listeners(event), [unrelated], mode)
   }
+})
+
+test('a peer shutdown before preflight release prevents story input', async () => {
+  const channel = new EventEmitter()
+  channel.send = () => {
+    channel.emit('SIGTERM')
+    channel.emit('message', { release: 'preflight' })
+  }
+  await assert.rejects(waitContinuousPreflightRelease(channel), /preflight interrupted/)
+  assert.deepEqual(channel.eventNames(), [])
+})
+
+test('a failed checkpoint send rejects before any later release and removes only its waiters', async () => {
+  const channel = new EventEmitter()
+  const events = ['message', 'disconnect', 'SIGTERM', 'SIGINT']
+  const unrelated = () => {}
+  for (const event of events) channel.on(event, unrelated)
+  const cause = new Error('checkpoint channel closed')
+  channel.send = (_message, callback) => {
+    queueMicrotask(() => {
+      callback?.(cause)
+      channel.emit('message', { release: '001' })
+    })
+  }
+  await assert.rejects(
+    waitContinuousFragmentRelease(channel, {
+      fragment: '001',
+      receipt: { path: 'continuous-001-live.json' },
+    }),
+    (error) => error === cause,
+  )
+  for (const event of events) assert.deepEqual(channel.listeners(event), [unrelated], event)
 })
 
 const worker = `

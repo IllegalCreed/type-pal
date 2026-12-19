@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { inspectInnAmbushDialogue } from './inn-ambush-compare.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { inspectStoryDialogue } from './story-dialogue-paint.mjs'
 
 const { segments } = JSON.parse(
   readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
@@ -76,7 +76,7 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
   ]
   const run = (recording, samples = pages) => {
     const findings = []
-    inspectInnAmbushDialogue(
+    inspectStoryDialogue(
       recording.map((row) => ({
         ...row,
         cast: [],
@@ -145,7 +145,7 @@ test('028 switching the fortune teller script clears the prior speaker even with
   }))
   function run(rows) {
     const found = []
-    inspectInnAmbushDialogue(
+    inspectStoryDialogue(
       rows,
       pages,
       groups,

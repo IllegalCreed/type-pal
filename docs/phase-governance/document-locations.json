@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "1564e9bbfd30d07f9ad42183efa9473498faeb281ccefe3ca0f17de009bce32a",
+      "afterSha256": "e99d0c120e9994da76c9dfe99642cb6a9b8f9283fb0d71de9e2f296b82e00212",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-18",
+        "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3990,
-        "acceptanceScope": "沿用本次路线表、迁移关系与机器计数复核，正文不变。"
+        "reviewedLines": 4200,
+        "acceptanceScope": "仅核browser-watchdog.test.mjs旧条目追加的正常对照受限及进程回收证据链接；其余账本沿用已接受结论。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "1d0836ff097d50a9654cbb00f4b2518aee9819a8d58add6fba4599d2aa05867c",
+      "afterSha256": "5832e399edc68af6a4c798dc1e7ea3e74b806e844427744253ac52abb8760d27",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-18",
+        "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 721,
-        "acceptanceScope": "核本卡终态与重生成索引。"
+        "reviewedLines": 722,
+        "acceptanceScope": "核本卡从review区移至done区，入口唯一且与卡面一致。"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "08aeee6e4af4c2375efd2f611c218ec61a5096ef9a770944fe6cfa2a3de1477c",
+      "afterSha256": "27a8ccf27faae9134ad4f5ab499ecfa419fb5a635e49bc43ddd8ac9ee001b120",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "/root/q2_status_rules",
-        "date": "2026-11-20",
-        "conclusion": "按双端原件、同局比较、码流和现行原文核本轮增量。",
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-19",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 111,
-        "acceptanceScope": "保留各执行候选、结果和原范围。核本轮回归、来源引用和音画回执。"
+        "acceptanceScope": "核同一来源回绑、previousSourceRefs和历史保全；testing-meta外字节不变。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "0bd851f8ff12a051b843f55603531532bbcf5ae053e4f81f635583d06a87b3e4",
+      "afterSha256": "e8b2af622e725113e1c859f07a3adddc05833ac0925962a553651fbfb536a948",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-17",
+        "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 13110,
-        "acceptanceScope": "复核战斗工具 40 处来源的原文和当前锚点。38 处变动，原执行和验收范围保留。"
+        "reviewedLines": 13126,
+        "acceptanceScope": "仅核game-script-corrections的告别专测来源SHA和13→5行回绑及追加历史；反向恢复后完整对象等于基点。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "2952a1b8eeccbc3e9be339b47b643fcf7727be408730bc22cdecaf3404f83147",
+      "afterSha256": "7caf1b5ee0ac3b3407917d0c372dda56e2b0b490177627c2993b6f344ba8176b",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "/root/q2_status_rules",
-        "date": "2026-11-15",
-        "conclusion": "按双端原件、同局比较、码流和现行原文核本轮增量。",
-        "reviewedLines": 640,
-        "acceptanceScope": "保留各执行候选、结果和原范围。核本轮回归、来源引用和音画回执。"
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-19",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 656,
+        "acceptanceScope": "核与catalog/report配对的唯一来源更新；原状态、执行、附件、claims及历史前缀不变。"
       }
     },
     {
@@ -7710,6 +7710,19 @@
         "reviewedLines": 122,
         "acceptanceScope": "核集中验收回执和结案范围，未授远端结果或体验评价。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-SUZHOU-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "acbaf52e92fb19fb6405e8d0551cd8b72764a4017887d5a93567b383042df5df",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-19",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 281,
+        "acceptanceScope": "核Chrome监督反例、原失败与取消披露、同码分段续跑、正式ratchet/protected报告及有限收口边界。"
+      }
     }
   ],
   "retired": [
@@ -9804,6 +9817,12 @@
       "sha256": "8c4fe5f40a665d19ea33d54b945a3386953bf531ffae9e81b2001b61f949f926",
       "bytes": 479891,
       "purpose": "服药、返航及相邻路线的逐文件八维复核、实走与原件反控。按摘要复用前片，不重复保存画面。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-SUZHOU-1.tar.gz",
+      "sha256": "d3f671ba8587bae1d02ef57113705090dda9c1f8c3232cdaa2b2a38607f0d02b",
+      "bytes": 2825805,
+      "purpose": "苏州、第一章相邻路线采集与 Reforge 剧情命令的八维核验、迁移对照、执行原件与只读复核。"
     }
   ],
   "artifactAliases": [],

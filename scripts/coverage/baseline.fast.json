@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-18T01:17:52.946Z",
+  "generatedAt": "2026-12-19T09:14:09.179Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 907,
-  "testCount": 19841,
+  "sourceFileCount": 908,
+  "testCount": 19855,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -2020,7 +2020,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 173,
+      "sourceFileCount": 174,
       "sourceFiles": [
         "packages/reforge/src/active-scene.ts",
         "packages/reforge/src/actor-condition-lifecycle.ts",
@@ -2130,7 +2130,8 @@
         "packages/reforge/src/motion-runtime-wiring.ts",
         "packages/reforge/src/opening-menu.ts",
         "packages/reforge/src/outdoor-skill-execution.ts",
-        "packages/reforge/src/pal-gov3-content-harness.ts",
+        "packages/reforge/src/pal-presentation-host.ts",
+        "packages/reforge/src/pal-scene-fixture.ts",
         "packages/reforge/src/presentation-intent.ts",
         "packages/reforge/src/project-image-cache.ts",
         "packages/reforge/src/project-loader.ts",
@@ -2196,10 +2197,10 @@
         "packages/reforge/src/world-motion-runtime.ts",
         "packages/reforge/src/world-scene-presentation.ts"
       ],
-      "scopeDigest": "6d12636ab02ce83cdaf6e087a7779b2ca1231b0514b874ae355acb65bb2da6c7",
+      "scopeDigest": "f14798628be1aebff062ca17ea2457ac4202130212a5083d97502edb79e1e994",
       "fastTests": {
-        "testCount": 8864,
-        "testFileCount": 370,
+        "testCount": 8870,
+        "testFileCount": 369,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
           "packages/reforge/scripts/battle-trial-host.test.ts",
@@ -2392,6 +2393,7 @@
           "packages/reforge/src/main.host-lifecycle-1.test.ts",
           "packages/reforge/src/main.item-acquisition.test.ts",
           "packages/reforge/src/main.item-flows.test.ts",
+          "packages/reforge/src/main.long-frame-presentation.test.ts",
           "packages/reforge/src/main.map-override-commit.test.ts",
           "packages/reforge/src/main.menu-flows.test.ts",
           "packages/reforge/src/main.menu-storage-flows.test.ts",
@@ -2399,7 +2401,6 @@
           "packages/reforge/src/main.pal-palace-exit.test.ts",
           "packages/reforge/src/main.party-nudge-flows.test.ts",
           "packages/reforge/src/main.party-pose.test.ts",
-          "packages/reforge/src/main.presentation-clock-root.test.ts",
           "packages/reforge/src/main.presentation-clock.test.ts",
           "packages/reforge/src/main.ride-presentation.test.ts",
           "packages/reforge/src/main.save-flows.test.ts",
@@ -2435,16 +2436,10 @@
           "packages/reforge/src/outdoor-skill-execution.test.ts",
           "packages/reforge/src/pal-confirm-script-governance.test.ts",
           "packages/reforge/src/pal-court-corrections.test.ts",
+          "packages/reforge/src/pal-deer-trap.test.ts",
+          "packages/reforge/src/pal-encounter-outcomes.test.ts",
           "packages/reforge/src/pal-errand-author.test.ts",
-          "packages/reforge/src/pal-gov3-content-caught.test.ts",
-          "packages/reforge/src/pal-gov3-content-cinematic.test.ts",
-          "packages/reforge/src/pal-gov3-content-door-shell.test.ts",
-          "packages/reforge/src/pal-gov3-content-doors.test.ts",
-          "packages/reforge/src/pal-gov3-content-portal-shell.test.ts",
-          "packages/reforge/src/pal-gov3-content-presentation.test.ts",
-          "packages/reforge/src/pal-gov3-content-proximity.test.ts",
-          "packages/reforge/src/pal-gov3-content-swimming.test.ts",
-          "packages/reforge/src/pal-gov3-content-world-recovery.test.ts",
+          "packages/reforge/src/pal-frame-animation-return.test.ts",
           "packages/reforge/src/pal-gov3-content-world-wait.test.ts",
           "packages/reforge/src/pal-gov3-content.test.ts",
           "packages/reforge/src/pal-gov3-motion-actions.test.ts",
@@ -2459,13 +2454,18 @@
           "packages/reforge/src/pal-meal-shell.test.ts",
           "packages/reforge/src/pal-opening-choreography.test.ts",
           "packages/reforge/src/pal-palace-corrections.test.ts",
+          "packages/reforge/src/pal-portal-shell.test.ts",
+          "packages/reforge/src/pal-scene-page-save.test.ts",
           "packages/reforge/src/pal-script-names.test.ts",
           "packages/reforge/src/pal-script-payment-governance.test.ts",
           "packages/reforge/src/pal-script-successor-governance.test.ts",
+          "packages/reforge/src/pal-stone-door-shell.test.ts",
           "packages/reforge/src/pal-story-corrections.test.ts",
           "packages/reforge/src/pal-street-dog-shell.test.ts",
+          "packages/reforge/src/pal-swimming-save.test.ts",
           "packages/reforge/src/pal-trial-portals-corrections.test.ts",
           "packages/reforge/src/pal-unified-steps-content.test.ts",
+          "packages/reforge/src/pal-world-reveal.test.ts",
           "packages/reforge/src/project-image-cache.test.ts",
           "packages/reforge/src/project-loader.admission.test.ts",
           "packages/reforge/src/project-loader.image-cache-binding.test.ts",
@@ -3315,8 +3315,8 @@
           },
           {
             "file": "packages/reforge/src/entity-lifecycle-command.test.ts",
-            "testCount": 6,
-            "identityDigest": "5ad1de72b19eb1387a490d499fe54633b54ade7672c48d9f08ad2267b4c28086"
+            "testCount": 5,
+            "identityDigest": "f678af60eb167a06c802791b0e43bbd6d23db801e709b2bdc2fe9c53169446c3"
           },
           {
             "file": "packages/reforge/src/entity-lifecycle.test.ts",
@@ -3365,8 +3365,8 @@
           },
           {
             "file": "packages/reforge/src/file-source.test.ts",
-            "testCount": 9,
-            "identityDigest": "b4b981d8105b271f2e9c6ada9602606e4db2d2c35b5b6ad1a4006550c0fac56f"
+            "testCount": 10,
+            "identityDigest": "d6e6e8dcd899aa7daa2a4a8011477db7667511e3e283ba84f9efa41ce0c0cb57"
           },
           {
             "file": "packages/reforge/src/follower.test.ts",
@@ -3476,7 +3476,7 @@
           {
             "file": "packages/reforge/src/main.dialog-flows.test.ts",
             "testCount": 8,
-            "identityDigest": "cc43a4c61bfe040d4750c729cfcd90f562ada55100d5e73998407603991efa8c"
+            "identityDigest": "eea590610acb918cfffdf3531189d2265602deb32a4bca796a72a9ed01a3cc76"
           },
           {
             "file": "packages/reforge/src/main.effect-flows.residual.test.ts",
@@ -3529,6 +3529,11 @@
             "identityDigest": "f1a69c45698fec4cedffd93c97e2ca4fabe4c5e60bdf91fa6cbcd4699b9a9ba7"
           },
           {
+            "file": "packages/reforge/src/main.long-frame-presentation.test.ts",
+            "testCount": 2,
+            "identityDigest": "2233ae7301c1ca214484aa01076249c8980abe4596ba639ed9d0a861374ada66"
+          },
+          {
             "file": "packages/reforge/src/main.map-override-commit.test.ts",
             "testCount": 17,
             "identityDigest": "4034c690cef40efc38583328c5e7449dd14a6088e4e72dfb4040494edd2fc4f8"
@@ -3562,11 +3567,6 @@
             "file": "packages/reforge/src/main.party-pose.test.ts",
             "testCount": 2,
             "identityDigest": "08f66ccda6ea0c18c13dd97eea35aed83d131bd7bf8167aab27d9d88d53224f5"
-          },
-          {
-            "file": "packages/reforge/src/main.presentation-clock-root.test.ts",
-            "testCount": 2,
-            "identityDigest": "12826e9ccbd4aae1adb28404e7f3ec2fe9e0c671d285f16dec1f4bff2e776295"
           },
           {
             "file": "packages/reforge/src/main.presentation-clock.test.ts",
@@ -3744,54 +3744,24 @@
             "identityDigest": "9f2094204e4632621884d638083d010f875b5cd08757bd8c59edd1bbb1b26637"
           },
           {
+            "file": "packages/reforge/src/pal-deer-trap.test.ts",
+            "testCount": 2,
+            "identityDigest": "70168a420b89c44713042aa74084b9b191d31531f44f881075b3fdb81c4eb8de"
+          },
+          {
+            "file": "packages/reforge/src/pal-encounter-outcomes.test.ts",
+            "testCount": 280,
+            "identityDigest": "a6028c9f0cde3583aa8ef49469a1fb36856e146506bdb0bad84fd638dfc7adca"
+          },
+          {
             "file": "packages/reforge/src/pal-errand-author.test.ts",
             "testCount": 15,
             "identityDigest": "0df2709a079ec0c82c1938d007e32a9eb3d4890d4e862383b0742886cba57c3b"
           },
           {
-            "file": "packages/reforge/src/pal-gov3-content-caught.test.ts",
+            "file": "packages/reforge/src/pal-frame-animation-return.test.ts",
             "testCount": 1,
-            "identityDigest": "25dc5625de710f5dc43053d8e06dbf81850f4dff97e25dc2a328811943bf9fcd"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-cinematic.test.ts",
-            "testCount": 1,
-            "identityDigest": "57bfd49d5a82a6fb98e86f809f1f4c2b7f8b41552ecbc826dbee48f9eaa6472d"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-door-shell.test.ts",
-            "testCount": 1,
-            "identityDigest": "32b6d4907f9d843623f830c7aebc63613cf47cf849f8085afba5035a21603f55"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-doors.test.ts",
-            "testCount": 11,
-            "identityDigest": "034d557262122323f71462bfff6014c61cd71108257bc83b08065c97302b018f"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-portal-shell.test.ts",
-            "testCount": 35,
-            "identityDigest": "1acde4132409ceffc418e2e90bf896ec9d54968ec9bc74de1fc7b1ef0be56466"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-presentation.test.ts",
-            "testCount": 280,
-            "identityDigest": "f3a4865e3ffa05bc8c55b4b5b6bd73ac7edb72730ae4ee5e1fa30e132f6a58b2"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-proximity.test.ts",
-            "testCount": 2,
-            "identityDigest": "c1c8317894fd0ed0be016ee8ca90d62e8606f82a37bc494b2c75da457476a557"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-swimming.test.ts",
-            "testCount": 4,
-            "identityDigest": "a8865dd96f33bdf7dd2d471f2c75de21a59232ff8d00364b68b874821c903295"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-world-recovery.test.ts",
-            "testCount": 72,
-            "identityDigest": "6921b415291a8f4cc80b7d626eb6e7cf63057c2460e4a18253307e5c12be4f10"
+            "identityDigest": "686fbceb8de534714d9c1a7d22fa0ee8cb531618b267b2ea21e258a96d61385d"
           },
           {
             "file": "packages/reforge/src/pal-gov3-content-world-wait.test.ts",
@@ -3831,12 +3801,12 @@
           {
             "file": "packages/reforge/src/pal-inn-kitchen.test.ts",
             "testCount": 9,
-            "identityDigest": "5c657d46e2a2bbe16aaf8e3f07034016565f1598ccd272bb268987c37ee1ab45"
+            "identityDigest": "50aa6299e16203deee6dbffbac420b6e7927d4c4511c59603874073f290f5e06"
           },
           {
             "file": "packages/reforge/src/pal-inn-stairs-target.test.ts",
             "testCount": 13,
-            "identityDigest": "4c2a233777536ca677d4fccd12ec1aeb73cca27dc0ebe4f39c2b8bb24feeb91b"
+            "identityDigest": "289839d2228840bb28e8b9e66dec163754a5f30a5281a71e9d14210ec827d06b"
           },
           {
             "file": "packages/reforge/src/pal-linear-script-governance.test.ts",
@@ -3864,9 +3834,19 @@
             "identityDigest": "557dbd1bdef6d1c31eeddb37355f5ab746c6483d329b3fa96c1b8a32882029f9"
           },
           {
+            "file": "packages/reforge/src/pal-portal-shell.test.ts",
+            "testCount": 35,
+            "identityDigest": "a56193ad8eaa121837444cbf520f192d837f62e8212171bcccd4e0a6789faf57"
+          },
+          {
+            "file": "packages/reforge/src/pal-scene-page-save.test.ts",
+            "testCount": 12,
+            "identityDigest": "d3652a9d63512b15eadc495204d7dd181007068d25a9f845a33915785eb6785f"
+          },
+          {
             "file": "packages/reforge/src/pal-script-names.test.ts",
-            "testCount": 4,
-            "identityDigest": "b0ca8176c04d367011f03b233c1b20c323ad84851b4786d49c542440341bbe06"
+            "testCount": 10,
+            "identityDigest": "4325f0d179908d18eee560d10ab481826b2e43d5cb18cadb4bdd917b35caa5ca"
           },
           {
             "file": "packages/reforge/src/pal-script-payment-governance.test.ts",
@@ -3879,6 +3859,11 @@
             "identityDigest": "ae5bc2a438b4d90266cb77cf41e549adc52fab7ab6549a8d7c98eafbd8e143a1"
           },
           {
+            "file": "packages/reforge/src/pal-stone-door-shell.test.ts",
+            "testCount": 1,
+            "identityDigest": "7eac40e1c676150f6b37e77b97f61d632f4d3280dab9f5278a66934ec9f1c39f"
+          },
+          {
             "file": "packages/reforge/src/pal-story-corrections.test.ts",
             "testCount": 8,
             "identityDigest": "ecaedf7342c360b5799a06e3b9e9af557cc4a199e9a6972ae01bb47fc426f3dd"
@@ -3889,6 +3874,11 @@
             "identityDigest": "f9538dd69adbad5c4f1d1d3a3a039f35aed531954e15e063dc13249bab7e2d8c"
           },
           {
+            "file": "packages/reforge/src/pal-swimming-save.test.ts",
+            "testCount": 4,
+            "identityDigest": "ea209f1bbad244af1811e6e357d5b45ccddd678a1f2ffbd8b20e8227e87bbb9e"
+          },
+          {
             "file": "packages/reforge/src/pal-trial-portals-corrections.test.ts",
             "testCount": 3,
             "identityDigest": "a7d55e27843132c1f085a81ce15122b46437a06fd161737171d42923d3ac829c"
@@ -3897,6 +3887,11 @@
             "file": "packages/reforge/src/pal-unified-steps-content.test.ts",
             "testCount": 5085,
             "identityDigest": "9f3e26e04c0cf472298b352813ff53ea307e4c7a0870538e87e65b084472818a"
+          },
+          {
+            "file": "packages/reforge/src/pal-world-reveal.test.ts",
+            "testCount": 72,
+            "identityDigest": "42788028aa32b2230dc4d8b8fd0ce264ee9d07298dd07f3472f09716d92de665"
           },
           {
             "file": "packages/reforge/src/project-image-cache.test.ts",
@@ -4256,7 +4251,7 @@
           {
             "file": "packages/reforge/src/script-runner-debugger.test.ts",
             "testCount": 4,
-            "identityDigest": "ff7a7c4e1babeb83124e998b831174cb624e4781b8555b1dd4256655fa4ca7ac"
+            "identityDigest": "70af4336e593158f385d344b075d0b391bed71772dedb60e86845e584ba93025"
           },
           {
             "file": "packages/reforge/src/script-runner.c85-arms.test.ts",
@@ -4424,26 +4419,26 @@
             "identityDigest": "84b0a7c0a3bbb970f8c7d88fa20f5149eef224fe37c3023bb8a0c2e1dd72eef2"
           }
         ],
-        "identityDigest": "3948ec9779c18211e3d798c6eea9a672dacc81404d86460d1c89a297459523e0",
+        "identityDigest": "2d6f8451dab3fe26340b43ba080d80d9fd5c5e6d35a876b4eac9c397d5abd289",
         "duplicateIdentityCount": 1,
-        "executionDigest": "e35f6df69909e9e86de70e2080c70e77efed4b7c600b6a3983d688c2c6a74242"
+        "executionDigest": "f6b8bd1827caa3b6250c7e23322bc3a56b1b40576d6d9fdf979b12a367f97561"
       },
       "metrics": {
         "statements": {
-          "covered": 19266,
-          "total": 20985
+          "covered": 19264,
+          "total": 20977
         },
         "branches": {
-          "covered": 13024,
-          "total": 15242
+          "covered": 13017,
+          "total": 15228
         },
         "functions": {
-          "covered": 3105,
-          "total": 3376
+          "covered": 3106,
+          "total": 3374
         },
         "lines": {
-          "covered": 17248,
-          "total": 18327
+          "covered": 17247,
+          "total": 18322
         }
       }
     },
@@ -7144,7 +7139,7 @@
       ],
       "scopeDigest": "b08d88127a8814d37f52db154dfed0d476ed12d80c74188e5449aeb6b906af40",
       "fastTests": {
-        "testCount": 4279,
+        "testCount": 4287,
         "testFileCount": 538,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
@@ -10374,13 +10369,13 @@
           },
           {
             "file": "packages/editor/tests/project-save-state-route.test.ts",
-            "testCount": 48,
-            "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
+            "testCount": 56,
+            "identityDigest": "115e1d92e4f07e1e545b0cae726f9b82c067dbd636791ec0b1fc10c3c01f1f80"
           }
         ],
-        "identityDigest": "467a7f9c66d1f4ca4d2dbf1b6f9efca162b79289e8b83a4dfa135785786fafe6",
+        "identityDigest": "9a6c43eeda034f36caa98a8d5bf28211e86907d30f20246ab184561c36dc45b2",
         "duplicateIdentityCount": 8,
-        "executionDigest": "eb11ed9351c2abbf7ee79d65d1dfa38543fbde13195b1590f257327f019eefd4"
+        "executionDigest": "fbecd40c2da700dba80670751b77122b6399e5eeef36ad86d00def2c0d252243"
       },
       "metrics": {
         "statements": {
@@ -10404,20 +10399,20 @@
   },
   "total": {
     "statements": {
-      "covered": 77174,
-      "total": 84307
+      "covered": 77172,
+      "total": 84299
     },
     "branches": {
-      "covered": 56783,
-      "total": 66638
+      "covered": 56776,
+      "total": 66624
     },
     "functions": {
-      "covered": 14513,
-      "total": 15936
+      "covered": 14514,
+      "total": 15934
     },
     "lines": {
-      "covered": 68972,
-      "total": 73759
+      "covered": 68971,
+      "total": 73754
     }
   }
 }

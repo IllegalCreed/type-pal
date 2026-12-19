@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { correctionRuntime } from './__tests__/pal-corrections-harness.js'
-import { gov3Scene } from './pal-gov3-content-harness.js'
+import { palScene } from './pal-scene-fixture.js'
 
 test.each([
   { scene: 's226', entity: 'e3969', col: 128, row: 59 },
@@ -19,6 +19,6 @@ test.each([
   const request = requests[0]!
   expect(request.scene).toBe('s226')
   if (!request.entryId) throw new Error('portal must name its arrival point')
-  expect(gov3Scene(request.scene).entries?.[request.entryId]?.pos).toEqual({ col, row, height: 0 })
+  expect(palScene(request.scene).entries?.[request.entryId]?.pos).toEqual({ col, row, height: 0 })
   expect(request.transition).toMatchObject({ kind: 'source', outMs: 600, inMs: 600 })
 })

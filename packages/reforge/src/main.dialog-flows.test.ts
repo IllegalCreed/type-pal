@@ -2,6 +2,7 @@
 import { afterEach, expect, test } from 'vitest'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { key, observation, until } from './__tests__/runtime-shell/driver.js'
+import { presentedDialogue } from './__tests__/runtime-shell/presented-dialogue.js'
 import { projectData, sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
 
 let host: ShellHost | undefined
@@ -15,7 +16,7 @@ test.each([
   'bottom',
   'narration',
   'center',
-] as const)('H4 %s author dialogue blocks menu, then closes before its next real command', async (slot) => {
+] as const)('%s author dialogue blocks menu, then closes before its next real command', async (slot) => {
   host = await installShellHost()
   const scene = sceneWithCommands('a', [
     {
@@ -39,6 +40,8 @@ test.each([
     projectId: 'shell-project',
   })
   await until(host, () => observation().dialogue)
+  await host.frame(0)
+  expect(presentedDialogue()).toMatchObject({ slot, pageTextIds: ['line.one', 'line.two'] })
   expect(observation().world.money).toBe(50)
   await key(host, 'Escape')
   expect(observation().dialogue).toBe(true)
@@ -54,6 +57,7 @@ test.each([
   expect(observation().renderDebug.menuActive).toBe(true)
 })
 
+// The runtime frame and shell mutation tools select the two H4 cases by their exact titles.
 test('H4 wait resumes from gameplay frames and ignored menu input cannot bypass the wait', async () => {
   host = await installShellHost()
   const fixture = await shellProject({
@@ -95,7 +99,9 @@ test('H4 multi-page dialogue retains its real runner until the last displayed pa
   })
   await until(host, () => observation().dialogue)
   await host.frame(1000)
+  expect(presentedDialogue()).toMatchObject({ pageIndex: 0, pageCount: 2 })
   await key(host, 'Enter')
+  expect(presentedDialogue()).toMatchObject({ pageIndex: 1, pageCount: 2 })
   expect(observation().dialogue).toBe(true)
   expect(observation().world.money).toBe(50)
   expect(observation().script.running).toBe(true)
@@ -107,7 +113,7 @@ test('H4 multi-page dialogue retains its real runner until the last displayed pa
 test.each([
   'yes',
   'no',
-] as const)('H4 confirm %s consumes keyboard and resumes exactly its current branch', async (choice) => {
+] as const)('confirm %s consumes keyboard and resumes exactly its current branch', async (choice) => {
   host = await installShellHost()
   const fixture = await shellProject({
     first: sceneWithCommands('a', [

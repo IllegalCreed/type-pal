@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { checkPose } from './suzhou-city-exits.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
+import { checkPose } from './suzhou-street-poses.mjs'
 
 // L7102 and L7162 replay an idle beat on a hit. The retry count is local
 // to each engine. Keep it separate from authored holds and stair steps.
@@ -148,7 +149,7 @@ function stairs(game, trace, moves, views) {
     assert.equal(m.ip, start + (down && j === 23 ? 47 : 2 * (j + 1)), 'wrong e480 stair order')
     const phase = (j + 1) % 4
     const dir = down ? 3 : 1
-    const pose = 3 * dir + [0, 1, 0, 2][phase]
+    const pose = 3 * dir + cycle[phase]
     const key = `e480 split stair L_${m.ip}`
     const view = views.find((v) => v.pass.order > m.order)
     if (!game) {

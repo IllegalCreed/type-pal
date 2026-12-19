@@ -14,7 +14,6 @@ import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { playInnAmbush } from './inn-ambush-battle.mjs'
-import { inspectInnAmbushApproachRecording } from './inn-ambush-compare.mjs'
 import {
   INN_AMBUSH_CONTACT,
   INN_AMBUSH_END,
@@ -23,6 +22,8 @@ import {
   INN_AMBUSH_SCENES,
   INN_AMBUSH_START,
 } from './inn-ambush-route.mjs'
+import { inspectInnAmbushApproachRecording } from './inn-ambush-route-evidence.mjs'
+import { innAmbushSources, readInnAmbushSource } from './inn-ambush-sources.mjs'
 import { readInnStoryCheckpoint } from './inn-story-checkpoint.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
@@ -33,7 +34,6 @@ import {
   verifyTempleRestore,
 } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { PALACE_RENDER_SOURCES } from './palace-overnight-presentation.mjs'
 import { observeStoryBattle } from './story-battle-observation.mjs'
 import {
   readPresentedPage,
@@ -70,7 +70,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
     ? {}
     : await readInnStoryCheckpoint(from, engine, '021', INN_AMBUSH_START)
 
-  const scenes = INN_AMBUSH_SCENES
+  const source = await readInnAmbushSource()
   const ready = (state) =>
     kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
   const at = (state, point) =>
@@ -90,34 +90,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
       arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
       journeyTimeoutMs: 300_000,
       initScripts: [installCommittedRoutePlayback, innAmbushObservation(engine)],
-      sources: [
-        'data/extracted/events/all.json',
-        'data/extracted/lookup/strings.json',
-        'data/extracted/lookup/words.json',
-        'data/extracted/data/event-objects.json',
-        ...scenes.flatMap((id) => [
-          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
-          `projects/pal/content/scenes/${id}.json`,
-        ]),
-        ...[1, 10, 12].flatMap((map) => [
-          `data/extracted/data/tilemap/${map}.json`,
-          `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
-        ]),
-        ...[
-          'ambiences',
-          'locale',
-          'sprites',
-          'shared-scripts',
-          'enemy-teams',
-          'enemies',
-          'battle-fields',
-          'items',
-          'skills',
-        ].map((name) => `projects/pal/content/${name}.json`),
-        ...(game
-          ? PALACE_RENDER_SOURCES
-          : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
-      ],
+      sources: innAmbushSources(engine, source),
       async journey({ newPage, baseURL, report, out, health, until, capture }) {
         Object.assign(report, {
           engine,
@@ -441,6 +414,7 @@ export async function runInnAmbush(args = process.argv.slice(2), live) {
               await writeLongEvidenceArtifact(out, '022-live-trace.json', story),
             ]
             report.hallApproach = await inspectInnAmbushApproachRecording({
+              source,
               report,
               story,
               presentation: recorded,

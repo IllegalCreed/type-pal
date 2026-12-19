@@ -15,6 +15,7 @@ import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   assertDialogueCursors,
   compareRenderedDialogue,
+  renderedLabel,
   sourceDialogueGroups,
 } from './rendered-dialogue-comparison.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
@@ -22,6 +23,7 @@ import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { RETURN_ROUTE, RETURN_SCENES, returnLegCompletion } from './return-to-inn-route.mjs'
 import { compareVillageAutomaticPaint, insidePanel } from './return-to-inn-village.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
+import { compositeSamples, foot } from './story-world-frames.mjs'
 
 const mapNumbers = [9, 8, 119, 25, 7, 3, 2, 1, 10, 12]
 const room = RETURN_ROUTE.at(-1)
@@ -35,8 +37,6 @@ const sceneMaps = new Map(
 )
 const normalize = (text) => (text ?? '').replace(/\s/gu, '').replace(/[∶：:]$/u, '')
 const asset = (name) => (typeof name === 'string' ? Number(/\.(\d+)$/u.exec(name)?.[1]) : name)
-const foot = ([col, row], engine) =>
-  engine === 'game' ? [col, row] : [16 * (col - row), 8 * (col + row)]
 const read = async (name) => JSON.parse(await readFile(resolve(repoRoot, name), 'utf8'))
 
 function checkRestore(trace, payload, engine) {
@@ -113,6 +113,7 @@ export async function readReturnToInn(path, engine) {
     traces.push(await readLongEvidenceArtifact(directory, reference))
   const originals = [presented, terminal, ...traces]
   assert(originals.every(({ binding }) => binding.status === 'verified'))
+  assert.equal(presented.value.engine, engine, 'wrong presentation engine')
   const [story, fresh] = traces.map(({ value }) => value)
   assert.equal(traces.length, 2)
   assertErrandCollector(story, '012 story')
@@ -261,8 +262,25 @@ function verifyFerryFade(rows, pixels, issue) {
   return { source: source.id, arrival, faded }
 }
 
-export function inspectReturnPresentation(recording, groups, locale, autonomous) {
-  const { frames, worlds, dialogues, pixels, ink, errors, overflow, width, height } = recording
+// A layout match can only validate marks that were actually submitted.
+// Check the retained and active slots against this same composite first.
+function verifyFerryInk(frame, marks, locale, issue) {
+  const portraits = []
+  const titles = []
+  const lines = []
+  for (const slot of frame.slots) {
+    if (slot.portrait != null) portraits.push(slot.portrait)
+    if (slot.speaker) titles.push(normalize(renderedLabel(locale, slot.speaker)))
+    lines.push(...slot.lines.filter(Boolean))
+  }
+  const drawn = (kind) => marks.filter(([type]) => type === kind).map(([, value]) => value)
+  if (!equal(drawn('portrait').map(asset), portraits)) issue('wrong-ferry-portrait', frame)
+  if (!equal(drawn('title').map(normalize), titles)) issue('wrong-ferry-title', frame)
+  if (!equal(drawn('text'), lines)) issue('wrong-ferry-text', frame)
+}
+
+function returnFrames(recording) {
+  const { frames, pixels, errors, overflow, width, height } = recording
   assertDialogueCursors(recording)
   assert.equal(overflow, false)
   assert.deepEqual(errors, [])
@@ -275,25 +293,15 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
       black: raw.every((value) => value <= 3),
     }
   })
-  const rows = frames.map((frame, index) => {
+  return frames.map((frame, index) => {
     assert(frame.id === index && (!index || frame.atMs >= frames[index - 1].atMs))
-    assert(luminance[frame.pixels] && typeof frame.effects.battle === 'boolean')
-    return {
-      ...frame,
-      world: worlds[frame.world],
-      slots: dialogues[frame.dialogue] ?? [],
-      image: luminance[frame.pixels],
-    }
+    assert(typeof frame.effects.battle === 'boolean')
+    const { world, slots, marks, image } = compositeSamples(frame, recording, luminance)
+    return { ...frame, world, slots, marks, image }
   })
-  const findings = new Map()
-  const issue = (type, frame, details = {}) => {
-    const scene = frame.world?.scene ?? null
-    const key = JSON.stringify([type, scene, details.id])
-    if (!findings.has(key))
-      findings.set(key, { issue: type, frame: frame.id, atMs: frame.atMs, scene, ...details })
-  }
-  const traversal = requireSceneTransferCoverage(rows, RETURN_SCENES)
-  if (traversal) issue(traversal.issue, rows[0], { route: traversal.route })
+}
+
+function inspectFieldDraws(rows, { engine }, locale, issue) {
   const moves = new Map()
   const firstLit = new Set()
   let battleFrameHeld = false
@@ -315,8 +323,9 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
     if (map !== sceneMaps.get(scene))
       issue('wrong-rendered-map', frame, { map, expected: sceneMaps.get(scene) })
     if (frame.painted && frame.dialogue == null) issue('missing-overlay-observation', frame)
+    if (scene === 's014') verifyFerryInk(frame, frame.marks, locale, issue)
     if (scene === 's014' && frame.slots.some(({ lines, speaker }) => lines.length || speaker)) {
-      const principal = activeCast(world, recording.engine, new Set())
+      const principal = activeCast(world, engine, new Set())
         .filter(({ id }) => id === 'party' || id === 'e201')
         .map(({ id, position, facing, asset, frame }) => [id, position, facing, asset, frame])
       const expected = [
@@ -360,11 +369,15 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
     }
   }
 
-  const visible = RETURN_SCENES.map((scene, index) => {
+  return moves
+}
+
+function visibleEntries(rows, engine, autonomous, issue) {
+  return RETURN_SCENES.map((scene, index) => {
     const painted = rows.find((row) => row.world?.scene === scene && row.painted)
     const first = rows.find((row) => row.world?.scene === scene && row.image.mean >= 6)
     assert(painted && first, `missing painted/visible visit ${scene}`)
-    const entry = foot(RETURN_ROUTE[index].start, 'reforge')
+    const entry = foot(RETURN_ROUTE[index].start)
     const start = index ? rows.slice(0, painted.id).findLast((row) => row.image.mean >= 6) : rows[0]
     const settled = rows
       .slice(first.id)
@@ -391,11 +404,26 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
       atMs: first.atMs,
       camera: first.world.camera,
       ambience: first.world.ambience,
-      cast: activeCast(first.world, recording.engine, new Set([...autonomous.get(scene), 'party'])),
+      cast: activeCast(first.world, engine, new Set([...autonomous.get(scene), 'party'])),
       party: first.world.cast.find(({ id }) => id === 'party')?.facing,
     }
   })
+}
 
+export function inspectReturnPresentation(recording, groups, locale, autonomous) {
+  const { pixels, ink } = recording
+  const rows = returnFrames(recording)
+  const findings = new Map()
+  const issue = (type, frame, details = {}) => {
+    const scene = frame.world?.scene ?? null
+    const key = JSON.stringify([type, scene, details.id])
+    if (!findings.has(key))
+      findings.set(key, { issue: type, frame: frame.id, atMs: frame.atMs, scene, ...details })
+  }
+  const traversal = requireSceneTransferCoverage(rows, RETURN_SCENES)
+  if (traversal) issue(traversal.issue, rows[0], { route: traversal.route })
+  const moves = inspectFieldDraws(rows, recording, locale, issue)
+  const visible = visibleEntries(rows, recording.engine, autonomous, issue)
   const ferryFade = verifyFerryFade(rows, pixels, issue)
   const dialogue = compareRenderedDialogue(
     rows.map(({ world, slots, atMs, id }) => ({ scene: world?.scene, slots, atMs, id })),
@@ -410,7 +438,7 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
     if (!full.length) return { id: text[0].id, frames: [], start: null, firstAtMs: null }
     return {
       id: text[0].id,
-      frames: full.map((row) => [row.id, inkView(ink[row.ink] ?? [])]),
+      frames: full.map((row) => [row.id, inkView(row.marks)]),
       start: full[0].id,
       firstAtMs: full[0].atMs,
     }
@@ -506,6 +534,64 @@ export async function compareDiagnosticReturnToInn(gamePath, side) {
   return compareReturnJourneys([game, observedReturnSide(side, 'continuous-diagnostic')])
 }
 
+function verifySettlements(report, findings) {
+  const { engine } = report
+  for (const { entityId, status, screens, before, after } of report.encounters) {
+    const { exp: beforeExp, hidden: wasHidden, ...prior } = before
+    const { exp: afterExp, hidden, ...settled } = after
+    if (
+      status !== 'passed' ||
+      !Array.isArray(screens) ||
+      !screens.length ||
+      screens.some((page) => typeof page !== 'string' || !page) ||
+      new Set(screens).size !== screens.length ||
+      !equal(before.party, engine === 'game' ? [0] : ['li-xiaoyao']) ||
+      wasHidden !== false ||
+      !Number.isSafeInteger(beforeExp) ||
+      !Number.isSafeInteger(afterExp) ||
+      hidden !== true ||
+      !equal(prior, settled)
+    )
+      findings.push({ issue: 'incomplete-native-settlement', engine, entityId })
+  }
+}
+
+function compareDialogueLayout(game, reforge) {
+  const allReferenceInk = new Map()
+  for (const { ink: index } of game.rows) {
+    for (const [kind, value, ...position] of inkView(game.dialogueInk[index] ?? [])) {
+      if (!allReferenceInk.has(kind)) allReferenceInk.set(kind, new Map())
+      const entries = allReferenceInk.get(kind)
+      const key = JSON.stringify([value, position])
+      entries.set(key, { value, position })
+    }
+  }
+  const layoutFindings = new Map()
+  for (const { id, ink: index, world } of reforge.rows) {
+    if (world?.scene !== 's014') continue
+    for (const [kind, value, ...position] of inkView(reforge.dialogueInk[index] ?? [])) {
+      const candidates = [...(allReferenceInk.get(kind)?.values() ?? [])]
+      const exists = candidates.some(
+        (expected) =>
+          (kind === 'text' ? expected.value.startsWith(value) : expected.value === value) &&
+          equal(expected.position, position),
+      )
+      if (!exists) {
+        const key = JSON.stringify([kind, value, position])
+        if (!layoutFindings.has(key))
+          layoutFindings.set(key, {
+            issue: 'different-drawn-dialogue-layout',
+            frame: id,
+            kind,
+            value,
+            position,
+          })
+      }
+    }
+  }
+  return [...layoutFindings.values()]
+}
+
 async function compareReturnJourneys(sides) {
   const expected = await read(returnSources.commands)
   const commands = expected.segments[0].commands
@@ -539,6 +625,7 @@ async function compareReturnJourneys(sides) {
       autonomous,
     )
     findings.push(...inspection.findings.map((finding) => ({ engine, ...finding })))
+    verifySettlements(side.report, findings)
     const actual = side.report.encounters.map(({ entityId, teamId, position, before, after }) => [
       entityId,
       teamId,
@@ -605,40 +692,7 @@ async function compareReturnJourneys(sides) {
       findings.push({ issue: 'different-first-visible-scene', game: expected, reforge: observed })
   }
 
-  const allReferenceInk = new Map()
-  for (const { ink: index } of game.rows) {
-    for (const [kind, value, ...position] of inkView(game.dialogueInk[index] ?? [])) {
-      if (!allReferenceInk.has(kind)) allReferenceInk.set(kind, new Map())
-      const entries = allReferenceInk.get(kind)
-      const key = JSON.stringify([value, position])
-      entries.set(key, { value, position })
-    }
-  }
-  const layoutFindings = new Map()
-  for (const { id, ink: index, world } of reforge.rows) {
-    if (world?.scene !== 's014') continue
-    for (const [kind, value, ...position] of inkView(reforge.dialogueInk[index] ?? [])) {
-      const candidates = [...(allReferenceInk.get(kind)?.values() ?? [])]
-      const exists = candidates.some(
-        (expected) =>
-          (kind === 'text' ? expected.value.startsWith(value) : expected.value === value) &&
-          equal(expected.position, position),
-      )
-      if (!exists) {
-        const key = JSON.stringify([kind, value, position])
-        if (!layoutFindings.has(key))
-          layoutFindings.set(key, {
-            issue: 'different-drawn-dialogue-layout',
-            frame: id,
-            kind,
-            value,
-            position,
-          })
-      }
-    }
-  }
-  findings.push(...layoutFindings.values())
-
+  findings.push(...compareDialogueLayout(game, reforge))
   for (const [key, frames] of game.moves) {
     if (!reforge.moves.has(key))
       findings.push({ issue: 'missing-reforge-world-footpoint-paint', key, frame: frames[0].id })

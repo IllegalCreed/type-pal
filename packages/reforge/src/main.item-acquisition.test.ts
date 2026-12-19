@@ -3,7 +3,9 @@ import type { AuthorAcquisitionFlow, AuthorSceneDef } from '@type-pal/content'
 import { afterEach, expect, test } from 'vitest'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key } from './__tests__/runtime-shell/driver.js'
+import { presentedDialogue } from './__tests__/runtime-shell/presented-dialogue.js'
 import { shellScene } from './__tests__/runtime-shell/project.js'
+import { quickRestoreAfterStep } from './__tests__/runtime-shell/quick-restore.js'
 import {
   advance,
   bootScenario,
@@ -11,7 +13,6 @@ import {
   medicine,
   state,
 } from './__tests__/runtime-shell/scenarios.js'
-import { IndexedDbSaveStore } from './save/store.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {
@@ -72,10 +73,14 @@ test('ordinary chest grants ordered rewards once; empty reply and saved owner cu
   })
   await key(host, 'Enter')
   await advance(host, () => state().dialogue)
+  await host.frame(100)
+  expect(presentedDialogue()).toMatchObject({ pageText: '获得tonic × 2' })
   expect(state().world.inventory).toEqual([])
   expect(state().world.money).toBe(50)
   await key(host, 'Enter')
   await advance(host, () => state().dialogue)
+  await host.frame(100)
+  expect(presentedDialogue()).toMatchObject({ pageText: '获得7文钱' })
   expect(state().world.money).toBe(50)
   await key(host, 'Enter')
   await advance(host, () => !state().script.running)
@@ -85,21 +90,16 @@ test('ordinary chest grants ordered rewards once; empty reply and saved owner cu
     kind: 'stage',
     stage: 'empty',
   })
-  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
-  await key(host, 'F5')
-  for (let index = 0; index < 40 && !(await store.getPayload('quick')); index++) {
-    await host.frame(100)
-    await drain()
-    await host.settleIO()
-  }
-  const saved = await store.getPayload('quick')
-  expect(saved?.version).toBe(12)
-  expect(saved?.world.inventory).toEqual([{ itemId: 'tonic', count: 2 }])
-  await key(host, 'F9')
-  await host.settleIO()
-  await advance(host, () => !state().script.running)
+  const saved = await quickRestoreAfterStep(host)
+  expect(saved.world.inventory).toEqual([{ itemId: 'tonic', count: 2 }])
+  expect(state().world.script?.behaviors.entities?.a?.box?.trigger?.cursor?.at).toEqual({
+    kind: 'stage',
+    stage: 'empty',
+  })
   await key(host, 'Enter')
   await advance(host, () => state().dialogue)
+  await host.frame(100)
+  expect(presentedDialogue()).toMatchObject({ pageText: 'Second' })
   expect(state().world.inventory).toEqual([{ itemId: 'tonic', count: 2 }])
   expect(state().world.money).toBe(57)
   await key(host, 'Enter')
@@ -139,6 +139,8 @@ test.each([
   const booted = await bootScenario(host, { first: withRecipe(flow), items: [medicine()] })
   await key(host, 'Enter')
   await advance(host, () => state().dialogue)
+  await host.frame(100)
+  expect(presentedDialogue()).toMatchObject({ pageText: 'First' })
   expect(state().world.inventory).toEqual([])
   expect(state().world.script?.entityState.a?.box).toBe(kind === 'pickup' ? 0 : undefined)
   await key(host, 'Enter')
@@ -149,6 +151,11 @@ test.each([
   await host.frame(100)
   await drain()
   expect(state().dialogue).toBe(kind === 'repeat-search')
+  if (kind === 'repeat-search') {
+    expect(presentedDialogue()).toMatchObject({ pageText: 'Second' })
+    await key(host, 'Enter')
+  }
+  await advance(host, () => !state().script.running)
   expect(state().world.inventory).toEqual([{ itemId: 'tonic', count: 2 }])
   booted.assertInputUnchanged()
 })

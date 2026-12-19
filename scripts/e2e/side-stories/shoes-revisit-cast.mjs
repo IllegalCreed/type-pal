@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from '../continuous-route.mjs'
-import { readWorldSpritePose } from '../world-dialogue-review.mjs'
+import { villageDraws } from './village-actor-draws.mjs'
 
 const village = 's004'
 const patrols = { e76: [872, 883], e84: [1350, 1386] }
@@ -91,13 +91,10 @@ function inspectWalk(engine, rows, legs, phases, fail) {
 export async function inspectRevisitAmbient(record, trace, source) {
   const { engine, report } = record
   const game = engine === 'game'
-  const views = new Map(
-    trace.worldRenders
-      .filter(({ scene, atMs }) => scene === village && atMs <= report.storyEnd)
-      .map((view) => [view.renderId, view]),
-  )
+  const expectedDraws = trace.worldRenders.filter(
+    (v) => v.scene === village && v.atMs <= report.storyEnd,
+  ).length
   const findings = new Map()
-  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
   const evidence = {}
   for (const id of revisitAmbientActors) {
     const original = source.actors[Number(id.slice(1))]
@@ -105,8 +102,6 @@ export async function inspectRevisitAmbient(record, trace, source) {
       (row) => row.scene === village && row.id === id && row.atMs <= report.storyEnd,
     )
     const byRender = new Set()
-    const poses = new Map()
-    const matchedResources = new Map()
     const frames = new Set()
     let visible = 0
     let previousIdle
@@ -127,107 +122,58 @@ export async function inspectRevisitAmbient(record, trace, source) {
         ).includes(cause),
     )
     let cursor = -1
-    for (const row of rows) {
-      if (row.kind !== 'actor-render') continue
-      const { state, renderId, throughRenderId } = row
-      for (let paint = renderId; paint <= throughRenderId; paint++) {
-        const view = views.get(paint)
-        if (!view) continue
-        const { camera } = view.view
-        const [left, top, width, height] = state.geometry.worldRect
-        const x = left - camera.x
-        const y = top - camera.y + 4
-        const drawn = state.drawStatus === 'drawn'
-        const inView = x < 320 && x >= -width && y < 200 && y >= -height
-        if (byRender.has(paint) || !state.visible || inView !== drawn)
-          fail('patrol-render-admission', {
-            renderId: paint,
-            drawn,
-            inView,
-            visible: state.visible,
-          })
-        byRender.add(paint)
-        while (commits[cursor + 1]?.order < view.order) cursor++
-        const position = continuousGrid(state.position, engine)
-        if (legs && cursor >= 0 && !equal(state.position, commits[cursor].state.position))
-          fail('patrol-draw-at-uncommitted-position', {
-            renderId: paint,
-            position,
-            commit: commits[cursor].order,
-          })
-        if (!legs && !equal(position, continuousGrid(motion.fixedAt, 'game')))
-          fail('idle-actor-displaced', { renderId: paint, position })
-        if (!drawn) continue
-        visible++
-        frames.add(state.frame)
-        if (!legs) {
-          if (
-            previousIdle?.paint === paint - 1 &&
-            previousIdle.frame !== state.frame &&
-            state.frame !== 4 &&
-            state.frame !== (previousIdle.frame === 4 ? 0 : (previousIdle.frame + 1) % 4)
-          )
-            fail('idle-animation-order', {
-              renderId: paint,
-              previous: previousIdle.frame,
-              frame: state.frame,
-            })
-          previousIdle = { paint, frame: state.frame }
-        }
-        const direction = directions.indexOf(state.facing)
+    for (const { renderId: paint, state, view } of villageDraws(
+      { trace, rows, storyEnd: report.storyEnd, engine, original },
+      fail,
+    )) {
+      if (byRender.has(paint)) fail('patrol-render-admission', { renderId: paint, duplicate: true })
+      byRender.add(paint)
+      while (commits[cursor + 1]?.order < view.order) cursor++
+      const position = continuousGrid(state.position, engine)
+      if (legs && cursor >= 0 && !equal(state.position, commits[cursor].state.position))
+        fail('patrol-draw-at-uncommitted-position', {
+          renderId: paint,
+          position,
+          commit: commits[cursor].order,
+        })
+      if (!legs && !equal(position, continuousGrid(motion.fixedAt, 'game')))
+        fail('idle-actor-displaced', { renderId: paint, position })
+      if (state.drawStatus !== 'drawn') continue
+      visible++
+      frames.add(state.frame)
+      if (!legs) {
         if (
-          state.assetId !== (game ? original.spriteNum : `sprite-${original.spriteNum}`) ||
-          (legs && (direction < 0 || Math.floor(state.frame / 3) !== direction)) ||
-          (!legs && (state.facing !== 'down' || state.frame < 0 || state.frame > 4))
-        ) {
-          fail('patrol-draw-pose', {
+          previousIdle?.paint === paint - 1 &&
+          previousIdle.frame !== state.frame &&
+          state.frame !== 4 &&
+          state.frame !== (previousIdle.frame === 4 ? 0 : (previousIdle.frame + 1) % 4)
+        )
+          fail('idle-animation-order', {
             renderId: paint,
-            asset: state.assetId,
-            frame: state.frame,
-            facing: state.facing,
-          })
-          continue
-        }
-        if (!poses.has(state.frame))
-          poses.set(state.frame, await readWorldSpritePose(original.spriteNum, state.frame))
-        const shape = poses.get(state.frame)
-        const resourceKey = `${state.frameResourceId}/${state.frame}`
-        if (!matchedResources.has(resourceKey)) {
-          const resource = resources.get(state.frameResourceId)
-          matchedResources.set(
-            resourceKey,
-            resource &&
-              equal([resource.width, resource.height], [shape.width, shape.height]) &&
-              equal(resource.pixels, [...shape.pixels]) &&
-              equal(resource.opaque, [...shape.opaque]),
-          )
-        }
-        if (!matchedResources.get(resourceKey))
-          fail('patrol-draw-resource', {
-            renderId: paint,
-            resource: state.frameResourceId,
+            previous: previousIdle.frame,
             frame: state.frame,
           })
-        const [col, row] = position
-        const expected = [
-          16 * (col - row) - Math.floor(shape.width / 2),
-          8 * (col + row) + 7 - shape.height,
-          shape.width,
-          shape.height,
-        ]
-        if (!equal(state.geometry.worldRect, expected))
-          fail('patrol-draw-origin', {
-            renderId: paint,
-            actual: state.geometry.worldRect,
-            expected,
-          })
+        previousIdle = { paint, frame: state.frame }
+      }
+      const direction = directions.indexOf(state.facing)
+      if (
+        !Number.isSafeInteger(state.frame) ||
+        (legs && (direction < 0 || Math.floor(state.frame / 3) !== direction)) ||
+        (!legs && (state.facing !== 'down' || state.frame < 0 || state.frame > 4))
+      ) {
+        fail('patrol-draw-pose', {
+          renderId: paint,
+          asset: state.assetId,
+          frame: state.frame,
+          facing: state.facing,
+        })
       }
     }
     const missingCycle = !legs && [0, 1, 2, 3].some((frame) => !frames.has(frame))
-    if (byRender.size !== views.size || visible < 1 || frames.size < 2 || missingCycle)
+    if (byRender.size !== expectedDraws || visible < 1 || frames.size < 2 || missingCycle)
       fail('missing-ambient-draw-or-animation', {
         processed: byRender.size,
-        expected: views.size,
+        expected: expectedDraws,
         visible,
         frames: [...frames],
       })

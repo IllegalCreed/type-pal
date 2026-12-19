@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
-import { bindInnAmbushBattleMenu } from './inn-ambush-compare.mjs'
-import { partyStats, stock, verifyEntryBands, verifyEntryClear } from './suzhou-battle-contract.mjs'
+import { verifyEntryBands } from './story-battle-entry.mjs'
+import { bindBattleMenu } from './story-battle-menu.mjs'
+import {
+  battleEvents,
+  bindBattleSounds,
+  partyStats,
+  stock,
+  verifyEntryClear,
+} from './suzhou-battle-contract.mjs'
 import { VICTORY_BEATS } from './suzhou-jinyuan-route.mjs'
 
 const actors = ['li-xiaoyao', 'zhao-linger']
@@ -125,15 +132,9 @@ export function verifyGamblingBattle(
   battleIndex,
 ) {
   const game = r.engine === 'game'
-  const { events, errors, overflow } = recording
-  assert.equal(overflow, false)
-  assert.deepEqual(errors, [])
-  const of = (kind) => events.filter((e) => e.kind === kind)
-  const one = (kind) => {
-    const all = of(kind)
-    assert.equal(all.length, 1, `exactly one ${kind}`)
-    return all[0]
-  }
+  const { events } = recording
+  const { of, one } = battleEvents(recording, r.engine)
+  assert.equal(of('rng').length, 0, 'quick victory expected 0 battle draws')
   const contacts = of('scene-route-trigger').map((t) => [t.scene, t.owner, t.position])
   assert.deepEqual(contacts, [
     ['s022', 'e414', [95, 41, 0]],
@@ -238,22 +239,22 @@ export function verifyGamblingBattle(
     assert(request.atMs >= r.markers.start.atMs + 100 * VICTORY_BEATS[r.engine])
     assert(confirm.atMs >= r.markers.start.atMs + 100 * VICTORY_BEATS.reward)
   }
-  const music = of('music-start'),
-    sounds = of('sfx-start')
+  const music = of('music-start')
+  const { requests, sounds } = bindBattleSounds(events)
   assert.deepEqual(
     music.map((t) => t.track),
     game ? [4, 50, 37, 2, 71] : [50, 37, 2, 71],
   )
-  assert([...music, ...sounds].every((t) => t.context === 'running'))
+  assert(music.every((t) => t.context === 'running'))
   assert.deepEqual(
     sounds.map((t) => t.asset),
     [189, 187, 242],
   )
   assert.deepEqual(
-    sounds.map((t) => [t.asset, t.cue]),
-    of('sfx-request').map((t) => [t.asset, t.cue]),
+    sounds.map((t) => t.cue),
+    requests.map((t) => t.cue),
   )
-  assert(sounds.every((t) => t.order > applied.order && t.order < reward.order && t.frames > 0))
+  assert(sounds.every((t) => t.order > applied.order && t.order < reward.order))
   const { opening, fade } = fighters(events, game, menu, applied, reward)
   const battle = rows.filter((f) => f.effects.battle)
   assert(battle.length > 0 && battle.at(-1).id - battle[0].id === battle.length - 1)
@@ -261,7 +262,7 @@ export function verifyGamblingBattle(
     battle.every((f) => !f.black && !f.marks.length && !f.slots.length),
     'dialogue residue or black battle frame',
   )
-  const { frame } = bindInnAmbushBattleMenu(menu, battle)
+  const { frame } = bindBattleMenu(menu, battle)
   const rewardFrame = battle.find((f) => f.atMs >= reward.atMs)
   assert(frame.atMs <= request.atMs && rewardFrame && rewardFrame.atMs <= confirm.atMs)
   const selectionCleared = verifySelectionCleared(battle, frame, applied, rewardFrame)

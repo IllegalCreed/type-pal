@@ -7,7 +7,6 @@ import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { openIslandGameSlot } from './fairy-island-game-slot.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
@@ -16,11 +15,9 @@ import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { NIGHT_CASES, NIGHT_SCENES, NIGHT_START } from './night-exit-route.mjs'
+import { nightExitSources } from './night-exit-sources.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import {
-  PALACE_RENDER_SOURCES,
-  palacePresentationObserver,
-} from './palace-overnight-presentation.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
@@ -90,25 +87,7 @@ export async function runNightExit(args = process.argv.slice(2), live) {
         installCommittedRoutePlayback,
         `${islandEntranceObserverScript(NIGHT_SCENES, { compactReforgeScenes: options.capture ? ['s004'] : [] })};${palacePresentationObserver(engine, NIGHT_SCENES, !game)}`,
       ],
-      sources: [
-        ...ERRAND_TRACE_TARGETS.filter((name) => name.startsWith(`packages/${engine}/`)),
-        'data/extracted/events/all.json',
-        'data/extracted/data/event-objects.json',
-        ...[12, 10, 1, 4].flatMap((id) => [
-          `data/extracted/data/tilemap/${id}.json`,
-          `projects/pal/content/maps/map-${String(id).padStart(3, '0')}.json`,
-        ]),
-        ...NIGHT_SCENES.flatMap((id) => [
-          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
-          `projects/pal/content/scenes/${id}.json`,
-        ]),
-        'projects/pal/content/locale.json',
-        'projects/pal/content/ambiences.json',
-        'projects/pal/content/sprites.json',
-        ...(game
-          ? PALACE_RENDER_SOURCES
-          : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
-      ],
+      sources: nightExitSources(engine),
       journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
         Object.assign(report, {
           engine,

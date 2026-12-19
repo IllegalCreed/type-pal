@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { inspectInnAmbushDialogue, presses, witness } from './inn-ambush-compare.mjs'
 import { compareRenderedDialogue } from './rendered-dialogue-comparison.mjs'
+import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
+import { witness } from './story-world-frames.mjs'
 import { JINYUAN_BEATS } from './suzhou-jinyuan-route.mjs'
 import { blackoutWindows } from './suzhou-world-draws.mjs'
 
@@ -123,7 +124,7 @@ export function inspectJinyuanDialogue({ r, rows, issue, steps: { delivered } },
       { finding },
     )
   const inspect = (from, to) =>
-    inspectInnAmbushDialogue(
+    inspectStoryDialogue(
       field.filter(
         (f) =>
           f.atMs > (confirms[from - 1]?.atMs ?? -1) &&

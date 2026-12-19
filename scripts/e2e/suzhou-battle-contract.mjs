@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict'
+import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
 
 const partyIds = ['li-xiaoyao', 'zhao-linger']
+
+export function battleEvents({ events, engine, seed, errors, overflow }, expectedEngine) {
+  assert.deepEqual([engine, overflow, errors], [expectedEngine, false, []])
+  const of = (kind) => events.filter((event) => event.kind === kind)
+  const one = (kind) => {
+    const matches = of(kind)
+    assert.equal(matches.length, 1, `exactly one ${kind}`)
+    return matches[0]
+  }
+  // A rebuilt checkpoint can be used without a paired recording. Replay
+  // observeSuzhouBattle's seed here. Each route specifies its own draw count.
+  assert.equal(seed, 4, 'unexpected Suzhou battle seed')
+  const rng = createSeedableRng(seed)
+  for (const [index, draw] of of('rng').entries()) {
+    assert.equal(draw.value, rng.next(), `battle draw ${index + 1}`)
+  }
+  return { of, one }
+}
 
 export function verifyEntryClear(causes, source, path, slots, precedingClear) {
   const commands = causes.filter(
@@ -97,35 +116,42 @@ export function stock(save) {
 }
 
 // Six disjoint bands must each flip once from the outgoing image to the battle.
-export function verifyEntryBands(of, one, menu) {
-  const bands = of('entry-band')
-  assert.deepEqual(
-    bands.map((t) => [t.band, t.pixels.length]),
-    Array.from({ length: 7 }, (_, i) => [i, 6]),
-  )
-  const source = one('entry-source')
-  const destination = one('entry-complete')
-  assert(
-    source.pixels.length === 6 && destination.pixels.length === 6,
-    'expected six lanes at both battle reveal endpoints',
-  )
-  const draws = [source, ...bands, destination, menu]
-  for (const [i, draw] of draws.entries()) {
+// The observer numbers every request after contact, before the mixer can
+// suppress a repeat. A cold Game buffer may start later, so bind by cue
+// rather than by adjacency. Each route checks which requests must play.
+export function bindBattleSounds(events) {
+  const requests = []
+  const sounds = []
+  const started = new Set()
+  let lastOrder = -1
+  let lastTime = 0
+  for (const event of events) {
+    const { kind, cue, asset, order, atMs } = event
+    if (kind !== 'sfx-request' && kind !== 'sfx-start') continue
+    assert(Number.isSafeInteger(order) && order > lastOrder, 'invalid sound event order')
+    assert(Number.isFinite(atMs) && atMs >= lastTime, 'invalid sound event time')
+    lastOrder = order
+    lastTime = atMs
+    if (kind === 'sfx-request') {
+      const number = requests.length + 1
+      assert.equal(cue, number, `expected sound request ${number}`)
+      assert(Number.isSafeInteger(asset) && asset > 0, `invalid sound asset for cue ${cue}`)
+      requests.push(event)
+      continue
+    }
     assert(
-      Number.isSafeInteger(draw.order) &&
-        Number.isFinite(draw.atMs) &&
-        (!i || (draws[i - 1].order < draw.order && draws[i - 1].atMs <= draw.atMs)),
-      'invalid battle reveal order',
+      Number.isSafeInteger(cue) && cue > 0 && cue <= requests.length,
+      `sound start before request ${cue}`,
     )
-  }
-  assert(source.pixels.every((p, i) => p !== destination.pixels[i]))
-  for (const { band, pixels } of bands) {
-    const changed = [0, 3, 1, 5, 2, 4].slice(0, band)
-    assert.deepEqual(
-      pixels,
-      source.pixels.map((p, i) => (changed.includes(i) ? destination.pixels[i] : p)),
-      `wrong reveal band ${band}`,
+    assert(!started.has(cue), `duplicate sound start ${cue}`)
+    assert.equal(asset, requests[cue - 1].asset, `wrong sound asset for cue ${cue}`)
+    assert.equal(event.context, 'running', `inactive sound context for cue ${cue}`)
+    assert(
+      Number.isSafeInteger(event.frames) && event.frames > 0,
+      `empty sound buffer for cue ${cue}`,
     )
+    started.add(cue)
+    sounds.push(event)
   }
-  return source
+  return { requests, sounds }
 }

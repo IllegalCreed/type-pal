@@ -37,7 +37,7 @@ const cases = [
 
 for (const { config, plugins, path } of cases) {
   for (const phase of ['configureServer', 'configurePreviewServer'] as const) {
-    const run = async (initialHeaders: Record<string, string> = {}) => {
+    const run = async (initialHeaders: Record<string, string> = {}, query = 'probe=1') => {
       const plugin = plugins
         .flat()
         .find((entry) => entry && 'name' in entry && entry.name === 'serve-projects')
@@ -72,7 +72,7 @@ for (const { config, plugins, path } of cases) {
         const address = server.address()
         if (!address || typeof address === 'string') throw new Error('Missing fixture listener')
         const response = await fetch(
-          `http://127.0.0.1:${address.port}/projects/${fileBoundary.projectDirectory}/${path}?probe=1`,
+          `http://127.0.0.1:${address.port}/projects/${fileBoundary.projectDirectory}/${path}?${query}`,
         )
         const body = await response.text()
         expect(fileBoundary.stat).toHaveBeenCalledExactlyOnceWith(
@@ -98,6 +98,29 @@ for (const { config, plugins, path } of cases) {
       expect(body).toBe('')
       expect(fileBoundary.read).not.toHaveBeenCalled()
     })
+
+    if (path === '.type-pal/save-state.json') {
+      test(`${config} ${phase}: only a missing optional save marker gets a tagged empty response`, async () => {
+        fileBoundary.stat.mockImplementation(() => {
+          throw Object.assign(new Error('missing'), { code: 'ENOENT' })
+        })
+        const { headers, status, body } = await run({}, 'optional')
+        expect(status).toBe(204)
+        expect(headers.get('X-Type-Pal-Save-State')).toBe('absent')
+        expect(headers.get('Cache-Control')).toBe('no-store')
+        expect(body).toBe('')
+        expect(fileBoundary.read).not.toHaveBeenCalled()
+      })
+
+      test(`${config} ${phase}: optional save probes still report a denied read`, async () => {
+        fileBoundary.stat.mockImplementation(() => {
+          throw Object.assign(new Error('denied'), { code: 'EACCES' })
+        })
+        const { headers, status } = await run({}, 'optional')
+        expect(status).toBe(500)
+        expect(headers.has('X-Type-Pal-Save-State')).toBe(false)
+      })
+    }
 
     test(`${config} ${phase} ${path}: present metadata uses JSON with no caching`, async () => {
       const bytes = '{"fixture":"exact UTF-8 素材"}\n'

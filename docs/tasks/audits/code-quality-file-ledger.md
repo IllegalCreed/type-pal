@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-19
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,54 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,418。
-当前已闭合核验：3,776；已读但待审：2；尚未逐文件核验：640；合计未闭合：642。
+起始基点机器清单：2,962。当前 tracked 清单：4,484。
+当前已闭合核验：3,942；已读但待审：0；尚未逐文件核验：542；合计未闭合：542。
+
+2026-12-19，[脚本与主壳](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳)核验 18 个现行路径。另按[用户裁定](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实)闭合生命周期命令，原专测只计增量。E2E 待核为零。
+
+2026-12-19，[剧情专测](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测)核验 21 个路径，E2E 剩 0 个待核。
+
+2026-12-19，[授剑与返店](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店)核验 11 个路径，E2E 剩 0 个待核。
+
+2026-12-19，[采集器与画面证据](../cards/QUALITY-E2E-SUZHOU-1.md#采集器与画面证据)核验 3 个路径，E2E 剩 6 个待核。
+
+2026-12-19，[卧房隐藏物品与资源缓存](../cards/QUALITY-E2E-SUZHOU-1.md#卧房隐藏物品与资源缓存)核验 2 个路径，E2E 剩 8 个待核。
+
+2026-12-19，[浏览器启动诊断](../cards/QUALITY-E2E-SUZHOU-1.md#浏览器启动诊断)核验 1 个路径，E2E 剩 10 个待核。
+
+2026-12-19，[伏击战与三段移动](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动)核验 9 个路径，E2E 剩 10 个待核。
+
+2026-12-19，[同队普通遭遇](../cards/QUALITY-E2E-SUZHOU-1.md#同队普通遭遇)核验 1 个路径，E2E 剩 11 个待核。
+
+2026-12-19，[卧房救人与战斗证据](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据)核验 9 个路径，E2E 剩 12 个待核。
+
+2026-12-19，[迎客计时与门前巡逻](../cards/QUALITY-E2E-SUZHOU-1.md#迎客计时与门前巡逻)核验 2 个路径，E2E 剩 13 个待核。
+
+2026-12-19，[连续回放的进程交接](../cards/QUALITY-E2E-SUZHOU-1.md#连续回放的进程交接)核验 1 个路径，E2E 剩 14 个待核。
+
+2026-12-19，[两次乘船的画面与来源](../cards/QUALITY-E2E-SUZHOU-1.md#两次乘船的画面与来源)核验 3 个路径，E2E 剩 15 个待核。
+
+2026-12-19，[夜出客栈与楼梯](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯)核验 5 个路径，E2E 剩 16 个待核。
+
+2026-12-19，[支线行走与录制来源](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源)核验 8 个路径，E2E 剩 18 个待核。
+
+2026-12-19，[路人让路](../cards/QUALITY-E2E-SUZHOU-1.md#路人让路)核验 1 个路径，E2E 剩 21 个待核。
+
+2026-12-19，[余杭乘船至苏州](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州)核验 20 个路径，E2E 剩 22 个待核。
+
+2026-12-19，[药铺受伤与复诊](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊)核验 5 个路径，E2E 剩 27 个待核。
+
+2026-12-19，[分屏复验](../cards/QUALITY-E2E-SUZHOU-1.md#分屏复验)核验 4 个路径，E2E 剩 30 个待核。
+
+2026-12-19，[苏州交谈与商店](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店)核验 12 个路径，E2E 剩 31 个待核。
+
+2026-12-19，[村路与布靴回访](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访)核验 7 个路径，E2E 剩 39 个待核。
+
+2026-12-19，[苏州城内与市集](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集)闭合 11 个原待核和 6 个独立核验的新增路径。原生提交工具为复核，不重复计数。E2E 剩 43 个待核。
+
+2026-12-18，[苏州码头初战](../cards/QUALITY-E2E-SUZHOU-1.md#码头初战与随机记录)闭合一个原待核路径和两个拆出的新文件。E2E 剩 54 个待核。旧实录的家丁姿势差异继续按原判据报告。
+
+2026-12-18，[苏州营救战斗](../cards/QUALITY-E2E-SUZHOU-1.md#营救与相邻战斗音效)收口两项工具留审。旧实录两次差异与本轮原件分开保存，三份相邻复查不增加原待核关闭数。
 
 2026-12-18，[服药、返航与相邻路线](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验)接上片 14 个原待核路径，另核 88 个，其中 1 个迁往共用观察模块。再核 24 个新路径和已闭合的返航驱动。窗口合计 102 个原待核路径，闭合 100 个，026 战斗与整段比较两项留审。E2E 尚有 55 个待核，含只改导入的四个苏州支线文件。
 
@@ -3011,7 +3057,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/dialogue.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#活动场景和对白游标) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/dialogue.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#活动场景和对白游标) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/dither-transition.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-抖动溶解) | 依据本窗口现行调用、版本锚及逐文件证据。 |
-| `packages/reforge/src/entity-lifecycle-command.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/entity-lifecycle-command.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | [苏州表第 205 行](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实)核旧副本退役和恢复地址隔离。 |
 | `packages/reforge/src/entity-lifecycle.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/entity-lifecycle.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/hash.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
@@ -3149,7 +3195,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/boat-observations.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 第二项瞬态、相同相对位移但终点错、三项同时改变均由专测区分。 |
 | `scripts/e2e/boat-observations.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 固定偏移 [-2,-4]、[-2,2.25]，验证恢复原位、三项发现身份与仅终点错。 |
 | `scripts/e2e/browser-watchdog.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 Chrome 暂停后 newContext 被中断并回收，隔离子进程活着，已死和本进程不杀。 |
-| `scripts/e2e/browser-watchdog.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 收紧总超时到 10ms 的预算裁剪与 0ms 未启动断言；内核信号和 unrelated 存活分辨误杀。 |
+| `scripts/e2e/browser-watchdog.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 收紧总超时到 10ms 的预算裁剪与 0ms 未启动断言；内核信号和 unrelated 存活分辨误杀。[正常对照也受限](../cards/QUALITY-E2E-SUZHOU-1.md#chrome-对照测试)，卡住时回收本次进程。 |
 | `scripts/e2e/browser-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 受控拒绝原报 TypeError，修后 report.status=failed 保留 null 字符串、退出 1，两个信号监听数量复原。 |
 | `scripts/e2e/errand-boundary.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 延后或删除 draw、换访、迟到清除、未归还控制都命中 control-ready draw；未清对白不能作终点。 |
 | `scripts/e2e/errand-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 RF 第三步前态充作起点、第一步后态充作终点原放行；修后拒绝，合法一或多步都保留。 |
@@ -3960,13 +4006,13 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/suzhou-arena.mjs` | tool | 已验证 | [路线表第 84 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 唤醒到擂台的交互。 |
 | `scripts/e2e/suzhou-arena-route.mjs` | tool | 已验证 | [路线表第 85 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 停在招呼前，读回撞触发。 |
 | `scripts/e2e/suzhou-story.mjs` | tool | 已验证 | [路线表第 86 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 分段驱动和当前页取证。 |
-| `scripts/e2e/suzhou-rescue-compare.mjs` | tool | review | [路线表第 87 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 城门整段的双端比较被战斗差异拦下。 |
+| `scripts/e2e/suzhou-rescue-compare.mjs` | tool | 已验证 | [营救战斗](../cards/QUALITY-E2E-SUZHOU-1.md#营救与相邻战斗音效) | 双端原件与五次反控按对应判据复验。 |
 | `scripts/e2e/suzhou-battle-contract.mjs` | tool | 已验证 | [路线表第 88 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 战场六带与菜单次序。 |
 | `scripts/e2e/suzhou-battle-contract.test.mjs` | test | 已验证 | [路线表第 89 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 错时、越带、漏画独立反例。 |
 | `scripts/e2e/suzhou-world-draws.mjs` | tool | 已验证 | [路线表第 90 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 场景分窗、绘制层与原行时间。 |
 | `scripts/e2e/suzhou-party-clock.mjs` | tool | 已验证 | [路线表第 91 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 控制拍和停步相位。 |
 | `scripts/e2e/suzhou-rescue-dialogue.mjs` | tool | 已验证 | [路线表第 92 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 呼救旁白与法术字幕。 |
-| `scripts/e2e/suzhou-rescue-battle.mjs` | tool | review | [路线表第 93 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 一趟多启动音效，另一趟少画一个位置。 |
+| `scripts/e2e/suzhou-rescue-battle.mjs` | tool | 已验证 | [营救战斗](../cards/QUALITY-E2E-SUZHOU-1.md#营救与相邻战斗音效) | 核施法、人物坐标与46次音效请求的播放归属。 |
 | `scripts/e2e/suzhou-rescue-hits.mjs` | tool | 已验证 | [路线表第 94 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 逐击数值及随机流。 |
 | `scripts/e2e/suzhou-rescue-draws.mjs` | tool | 已验证 | [路线表第 95 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 复活动作和进城步相。 |
 | `scripts/e2e/suzhou-jinyuan-compare.mjs` | tool | 已验证 | [路线表第 96 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 送别后释放与离场。 |
@@ -3987,3 +4033,167 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/suzhou-arena-motion.mjs` | tool | 已验证 | [路线表第 111 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 市场脚步、转身和控制交接。 |
 | `scripts/e2e/suzhou-arena-street.mjs` | tool | 已验证 | [路线表第 112 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 店小二续走与算命转向。 |
 | `scripts/e2e/story-video-windows.test.mjs` | test | 已验证 | [路线表第 113 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#服药与返航复验) | 独立采样、短尾和错末帧。 |
+| `scripts/e2e/suzhou-encounter-compare.mjs` | tool | 已验证 | [苏州表第 7 行](../cards/QUALITY-E2E-SUZHOU-1.md#码头初战与随机记录) | 码头前件、行走与对白，两组配对分别保真。 |
+| `scripts/e2e/suzhou-encounter-battle.mjs` | tool | 已验证 | [苏州表第 8 行](../cards/QUALITY-E2E-SUZHOU-1.md#码头初战与随机记录) | 21 队时序、行动与奖励，单端逐次核 72 次抽样。 |
+| `scripts/e2e/suzhou-encounter-draws.mjs` | tool | 已验证 | [苏州表第 9 行](../cards/QUALITY-E2E-SUZHOU-1.md#码头初战与随机记录) | 介入、退场、读回，双端十处画面反例。 |
+| `scripts/e2e/suzhou-city-arena.mjs` | tool | 已验证 | [苏州表第 10 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 擂台游标覆写、退出锁与时序。 |
+| `scripts/e2e/suzhou-city-cover.mjs` | tool | 已验证 | [苏州表第 11 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 按报告核地形来源、前景归属及跟队避让。 |
+| `scripts/e2e/suzhou-city-cycles.mjs` | tool | 已验证 | [苏州表第 12 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 狗叫、饮酒与路点计时。 |
+| `scripts/e2e/suzhou-city-draws.mjs` | tool | 已验证 | [苏州表第 13 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 分开实绘提交、在场角色和触碰。 |
+| `scripts/e2e/suzhou-city-exits.mjs` | tool | 已验证 | [苏州表第 14 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 离场短步、刷新与隐藏。 |
+| `scripts/e2e/suzhou-city-motion.mjs` | tool | 已验证 | [苏州表第 15 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 脚本位移、手动足迹与恢复步。 |
+| `scripts/e2e/suzhou-city-paths.mjs` | tool | 已验证 | [苏州表第 16 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 七组路点及重入游标。 |
+| `scripts/e2e/suzhou-city-patrol.mjs` | tool | 已验证 | [苏州表第 17 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 按场景区分巡逻、接触与页面动画。 |
+| `scripts/e2e/suzhou-city-porter.mjs` | tool | 已验证 | [苏州表第 18 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 搬运路线、重试与楼梯同拍。 |
+| `scripts/e2e/suzhou-market-draws.mjs` | tool | 已验证 | [苏州表第 19 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 市集交谈、控制归还与全段重开。 |
+| `scripts/e2e/suzhou-market-patrol.mjs` | tool | 已验证 | [苏州表第 20 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 算命、跑腿、转身及采集时钟。 |
+| `scripts/e2e/suzhou-city-ambient.mjs` | tool | 已验证 | [苏州表第 21 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 四组页面动作的相位与实绘。 |
+| `scripts/e2e/suzhou-city-visits.mjs` | tool | 已验证 | [苏州表第 22 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 问候时窗、门前触碰与拾剑。 |
+| `scripts/e2e/suzhou-street-poses.mjs` | tool | 已验证 | [苏州表第 23 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 控制恢复范围、末帧与原生提交。 |
+| `scripts/e2e/suzhou-street-poses.test.mjs` | test | 已验证 | [苏州表第 24 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 重开跨访问、过长段与视口贴边。 |
+| `scripts/e2e/suzhou-street-receipts.mjs` | tool | 已验证 | [苏州表第 25 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 交谈时窗、运动登记及实际推进身份。 |
+| `scripts/e2e/suzhou-street-receipts.test.mjs` | test | 已验证 | [苏州表第 26 行](../cards/QUALITY-E2E-SUZHOU-1.md#城内与市集) | 实测分数时长、停播和错轨。 |
+| `scripts/e2e/side-stories/village-patrol.mjs` | tool | 已验证 | [苏州表第 28 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 初访整圈和帧序。 |
+| `scripts/e2e/side-stories/shoes-revisit-cast.mjs` | tool | 已验证 | [苏州表第 29 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 回访巡逻与故事截止。 |
+| `scripts/e2e/side-stories/village-service-proof.mjs` | tool | 已验证 | [苏州表第 30 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 交谈、开店与原生输入。 |
+| `scripts/e2e/village-route.test.mjs` | test | 已验证 | [苏州表第 31 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 首次受阻、超时及去返全路。 |
+| `scripts/e2e/side-stories/village-actor-draws.mjs` | tool | 已验证 | [苏州表第 32 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 原盘帧和绘制归属。 |
+| `scripts/e2e/patrol-cover.mjs` | tool | 已验证 | [苏州表第 33 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 遮盖几何和唯一来源。 |
+| `scripts/e2e/side-stories/scene-composition.mjs` | tool | 已验证 | [苏州表第 34 行](../cards/QUALITY-E2E-SUZHOU-1.md#村路与布靴回访) | 场景合成与访问边界。 |
+| `scripts/e2e/side-stories/city-dialogue.mjs` | tool | 已验证 | [苏州表第 35 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 触发分支绑定原盘跳转与标题分组 |
+| `scripts/e2e/side-stories/city-prompt.mjs` | tool | 已验证 | [苏州表第 36 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 确认框底图来源与选项阴影 |
+| `scripts/e2e/side-stories/city-redraws.mjs` | tool | 已验证 | [苏州表第 37 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 重绘起止与清屏实绘绑定 |
+| `scripts/e2e/side-stories/city-routes.mjs` | tool | 已验证 | [苏州表第 38 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 分路段核主动及抵达触发 |
+| `scripts/e2e/side-stories/city-proof.mjs` | tool | 已验证 | [苏州表第 39 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 问答输入与店铺交易分别验证 |
+| `scripts/e2e/side-stories/suzhou-city.mjs` | tool | 已验证 | [苏州表第 40 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 当铺连续拒绝和支付各有回执 |
+| `scripts/e2e/side-stories/suzhou-market.mjs` | tool | 已验证 | [苏州表第 41 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 食品摊位与直接提问各核按键 |
+| `scripts/e2e/side-stories/suzhou-market-proof.mjs` | tool | 已验证 | [苏州表第 42 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 分开食物库存、购物与果摊问答 |
+| `scripts/e2e/side-stories/suzhou-sources.mjs` | tool | 已验证 | [苏州表第 43 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 按路线要求商店与图块来源 |
+| `scripts/e2e/side-stories/suzhou-branch-proof.mjs` | tool | 已验证 | [苏州表第 44 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 城内和市集共用的现场及恢复检查 |
+| `scripts/e2e/side-stories/suzhou-branch-inputs.mjs` | tool | 已验证 | [苏州表第 45 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 派发、确认及购买逐键核时序 |
+| `scripts/e2e/suzhou-branch-inputs.test.mjs` | test | 已验证 | [苏州表第 46 行](../cards/QUALITY-E2E-SUZHOU-1.md#苏州交谈与商店) | 分别反控令牌复用和提前画单 |
+| `scripts/e2e/side-stories/split.mjs` | tool | 已验证 | [苏州表第 48 行](../cards/QUALITY-E2E-SUZHOU-1.md#分屏复验) | 录屏标记、报告字节与分屏画面 |
+| `scripts/e2e/suzhou-arrival-split.mjs` | tool | 已验证 | [苏州表第 49 行](../cards/QUALITY-E2E-SUZHOU-1.md#分屏复验) | 复读两套报告并核裁切后的航行画面 |
+| `scripts/e2e/dialogue-capture.mjs` | tool | 已验证 | [苏州表第 50 行](../cards/QUALITY-E2E-SUZHOU-1.md#分屏复验) | 首尾提交、绘制区间与单帧亮度 |
+| `scripts/e2e/dialogue-capture.test.mjs` | test | 已验证 | [苏州表第 51 行](../cards/QUALITY-E2E-SUZHOU-1.md#分屏复验) | 重复采样、时间裁切和明度边界 |
+| `scripts/e2e/side-stories/pharmacy.mjs` | tool | 已验证 | [苏州表第 52 行](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊) | 声明路线与实际276步及终档重开对应 |
+| `scripts/e2e/side-stories/pharmacy-observation.mjs` | tool | 已验证 | [苏州表第 53 行](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊) | 交齐指令后空槽不能继续按键 |
+| `scripts/e2e/side-stories/pharmacy-encounter.mjs` | tool | 已验证 | [苏州表第 54 行](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊) | 双人防御和整队逃跑后带伤离场 |
+| `scripts/e2e/side-stories/pharmacy-proof.mjs` | tool | 已验证 | [苏州表第 55 行](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊) | 同次来访两次脚本分别治疗与开店 |
+| `scripts/e2e/fixed-route-receipts.mjs` | tool | 已验证 | [苏州表第 56 行](../cards/QUALITY-E2E-SUZHOU-1.md#药铺受伤与复诊) | 逐文档绑定方向边沿与每步后果 |
+| `scripts/e2e/suzhou-arrival-route.mjs` | tool | 已验证 | [苏州表第 61 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 五段180步与重开一步 |
+| `scripts/e2e/suzhou-arrival-menu.mjs` | tool | 已验证 | [苏州表第 62 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 实际分层菜单和选中格 |
+| `scripts/e2e/suzhou-arrival.mjs` | tool | 已验证 | [苏州表第 63 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 两端旅程与连续页生命周期 |
+| `scripts/e2e/suzhou-arrival-compare.mjs` | tool | 已验证 | [苏州表第 64 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 依赖闭合和单步输入及录像首尾 |
+| `scripts/e2e/suzhou-arrival-compare.test.mjs` | test | 已验证 | [苏州表第 65 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 座位时序与称谓逐例判别 |
+| `scripts/e2e/suzhou-arrival/script-source.mjs` | tool | 已验证 | [苏州表第 66 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 六段原盘指令映射14页 |
+| `scripts/e2e/suzhou-arrival/world-paint.mjs` | tool | 已验证 | [苏州表第 67 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 原生绘制及称谓实际查表 |
+| `scripts/e2e/suzhou-arrival/travel-kit.mjs` | tool | 已验证 | [苏州表第 68 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 物品导航和存档终态逐项核 |
+| `scripts/e2e/suzhou-arrival/dialogue.mjs` | tool | 已验证 | [苏州表第 69 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 清键与实际确认页归属 |
+| `scripts/e2e/suzhou-arrival/scene-visits.mjs` | tool | 已验证 | [苏州表第 70 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 来访及实绘镜头音乐 |
+| `scripts/e2e/suzhou-arrival/field-gait.mjs` | tool | 已验证 | [苏州表第 71 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 合法步态差异与位置分开判 |
+| `scripts/e2e/suzhou-arrival/village-crossing.mjs` | tool | 已验证 | [苏州表第 72 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 双时钟首亮和过场交接 |
+| `scripts/e2e/suzhou-arrival/boat-owner.mjs` | tool | 已验证 | [苏州表第 73 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 船家着地转身与问候 |
+| `scripts/e2e/suzhou-arrival/harbor-cycle.mjs` | tool | 已验证 | [苏州表第 74 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 背景船门控逐个消费 |
+| `scripts/e2e/suzhou-arrival/voyage.mjs` | tool | 已验证 | [苏州表第 75 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 航行及实际移动提交 |
+| `scripts/e2e/suzhou-arrival/boarding-fades.mjs` | tool | 已验证 | [苏州表第 76 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 暗转首亮及准备时钟 |
+| `scripts/e2e/suzhou-arrival/pier-control.mjs` | tool | 已验证 | [苏州表第 77 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 抵港状态与守卫和重开 |
+| `scripts/e2e/suzhou-village-crossing.test.mjs` | test | 已验证 | [苏州表第 78 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 村口交接微光与时钟反例 |
+| `scripts/e2e/suzhou-boat-owner.test.mjs` | test | 已验证 | [苏州表第 79 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 船家姿势与转身反控 |
+| `scripts/e2e/page-loop-receipt.mjs` | tool | 已验证 | [苏州表第 80 行](../cards/QUALITY-E2E-SUZHOU-1.md#余杭乘船至苏州) | 共享页面循环一次推进证据 |
+| `scripts/e2e/suzhou-yield.mjs` | tool | 已验证 | [苏州表第 83 行](../cards/QUALITY-E2E-SUZHOU-1.md#路人让路) | 双端核e411接触与绕行，未在原生持键内移动和迟到收键均拒绝。 |
+| `scripts/e2e/side-stories/play.mjs` | tool | 已验证 | [苏州表第 85 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 按两次会话收件并留派发墙钟。 |
+| `scripts/e2e/side-stories/routes.mjs` | tool | 已验证 | [苏州表第 86 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 围栏先等丁香兰让出整格，原路线不变。 |
+| `scripts/e2e/side-stories/village-walks.mjs` | tool | 已验证 | [苏州表第 87 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 11条早期路线核声明与实际调度的步序。 |
+| `scripts/e2e/side-stories/terminal.mjs` | tool | 已验证 | [苏州表第 89 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 重开、存档与物理输入分侧绑定。 |
+| `scripts/e2e/fixed-route-receipts.test.mjs` | test | 已验证 | [苏州表第 91 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 两例分别拦住提前位移和迟到松键。 |
+| `scripts/e2e/side-stories/sources.mjs` | tool | 已验证 | [苏州表第 93 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 按登记路线构建场景、地图和精灵来源。 |
+| `scripts/e2e/side-stories/compare.mjs` | tool | 已验证 | [苏州表第 95 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 依赖缺项拒绝，完整异版逐路径留审。 |
+| `scripts/e2e/side-stories/night-proof.mjs` | tool | 已验证 | [苏州表第 96 行](../cards/QUALITY-E2E-SUZHOU-1.md#支线行走与录制来源) | 夜市与夜诊按姿势、节拍和交接分核。 |
+| `scripts/e2e/secret-passage-persistence.mjs` | tool | 已验证 | [苏州表第 97 行](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯) | 六组双端密道录像核开盖、复位、终存与读回。48个错例均拒。 |
+| `scripts/e2e/night-exit-presentation.mjs` | tool | 已验证 | [苏州表第 98 行](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯) | 两条实走复比世界、交接和对白，楼梯改帧可逐帧定位。 |
+| `scripts/e2e/night-exit-stairs.mjs` | tool | 已验证 | [苏州表第 99 行](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯) | 连续核三处梯段的脚相和位置，抵达末步后允许站立。 |
+| `scripts/e2e/night-exit-stairs.test.mjs` | test | 已验证 | [苏州表第 100 行](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯) | 低梯复绘回闪和换脚两例分别通过单点反控。 |
+| `scripts/e2e/night-exit-sources.mjs` | tool | 已验证 | [苏州表第 101 行](../cards/QUALITY-E2E-SUZHOU-1.md#夜出客栈与楼梯) | 两端来源顺序对旧录制不变，删场景、夜色或地形均拒。 |
+| `scripts/e2e/suzhou-arrival/recording-inputs.mjs` | tool | 已验证 | [苏州表第 104 行](../cards/QUALITY-E2E-SUZHOU-1.md#两次乘船的画面与来源) | 四份旧清单逐项一致，双端六份缺项报告均拒绝。 |
+| `scripts/e2e/boat-recording-contract.mjs` | tool | 已验证 | [苏州表第 105 行](../cards/QUALITY-E2E-SUZHOU-1.md#两次乘船的画面与来源) | 72步核终点和最后可见位置。终点提交间隙复亮、错位首帧均拒。 |
+| `scripts/e2e/boat-collector-test-fixture.mjs` | fixture | 已验证 | [苏州表第 106 行](../cards/QUALITY-E2E-SUZHOU-1.md#两次乘船的画面与来源) | 采集与绘制共用逻辑时钟，常规与中途离位两组轨迹复验。 |
+| `scripts/e2e/continuous-story-replay-engine.mjs` | tool | 已验证 | [苏州表第 108 行](../cards/QUALITY-E2E-SUZHOU-1.md#连续回放的进程交接) | 父端提前断开曾使001交付崩溃并遗留服务。修后保留原错且清理成功，双端001实走及独立复比通过。 |
+| `scripts/e2e/inn-door-patrol.mjs` | tool | 已验证 | [苏州表第 114 行](../cards/QUALITY-E2E-SUZHOU-1.md#迎客计时与门前巡逻) | 指令和带类型的动作地址逐个对应，移动提交与结算同属一次活动。 |
+| `scripts/e2e/inn-door-patrol.test.mjs` | test | 已验证 | [苏州表第 115 行](../cards/QUALITY-E2E-SUZHOU-1.md#迎客计时与门前巡逻) | 定帧与步进各自核真实动作，重放错误槽位和路径各红一例。 |
+| `scripts/e2e/inn-rescue-sources.mjs` | tool | 已验证 | [苏州表第 117 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 依路线复建输入并核对两端两条路径的清单。 |
+| `scripts/e2e/story-battle-entry.mjs` | tool | 已验证 | [苏州表第 118 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 按六道顺序和时钟逐步核首尾图与菜单。 |
+| `scripts/e2e/story-battle-entry.test.mjs` | test | 已验证 | [苏州表第 119 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 以手列中间帧区分坏过渡和正确末帧。 |
+| `scripts/e2e/inn-battle-recording.mjs` | tool | 已验证 | [苏州表第 120 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 核脚本单次启动、事件次序、种子与实绘终帧。 |
+| `scripts/e2e/inn-rescue-victory.mjs` | tool | 已验证 | [苏州表第 121 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 绑定营救速胜、六次成长抽样、奖励与归还控制。 |
+| `scripts/e2e/inn-rescue-frames.mjs` | tool | 已验证 | [苏州表第 122 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 逐帧区分缺行、持帧复用和显式空层。 |
+| `scripts/e2e/inn-rescue-frames.test.mjs` | test | 已验证 | [苏州表第 123 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 持帧下标与越界对白各有独立反控。 |
+| `scripts/e2e/inn-rescue-patrol.mjs` | tool | 已验证 | [苏州表第 124 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 核保存与连续访问的巡逻来源、轨迹和可见范围。 |
+| `scripts/e2e/inn-rescue-compare.mjs` | tool | 已验证 | [苏州表第 125 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房救人与战斗证据) | 核营救和受阻路线的来源、战斗、复归及画面。 |
+| `scripts/e2e/inn-ambush-replay-guard.mjs` | tool | 已验证 | [苏州表第 126 行](../cards/QUALITY-E2E-SUZHOU-1.md#同队普通遭遇) | 核对普通遭遇中苗人头领的行动和对应绘制，拦截客栈对白泄入。 |
+| `scripts/e2e/inn-ambush-compare.mjs` | tool | 已验证 | [苏州表第 127 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 从021存档、原盘脚本和实绘逐步核接触、伏击及复档，双端同错不能互证。 |
+| `scripts/e2e/inn-ambush-sources.mjs` | tool | 已验证 | [苏州表第 128 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 依遭遇和实绘来源重建清单，核原盘字模、调色板与精灵。 |
+| `scripts/e2e/inn-ambush-route-evidence.mjs` | tool | 已验证 | [苏州表第 129 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 按页绑定原生按键、进门、接敌、卧房渐变和恢复后的第一步。 |
+| `scripts/e2e/inn-ambush-battle-evidence.mjs` | tool | 已验证 | [苏州表第 130 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 核揭幕、护卫受击、反击、投掷、随机序列和战后成长抽样。 |
+| `scripts/e2e/inn-ambush-aftermath.mjs` | tool | 已验证 | [苏州表第 131 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 按原生等待、掌风和脚步核对演员演出。 |
+| `scripts/e2e/story-world-frames.mjs` | tool | 已验证 | [苏州表第 132 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 区分缺原图与宽高、像素或遮罩错误，按数值下标还原每次提交。 |
+| `scripts/e2e/story-world-frames.test.mjs` | test | 已验证 | [苏州表第 133 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 验证同面积错行宽与原图读取失败，两个反控各只影响目标例。 |
+| `scripts/e2e/story-battle-menu.mjs` | tool | 已验证 | [苏州表第 134 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 按本段队伍投影指令，菜单首绘以合成帧为准。 |
+| `scripts/e2e/story-dialogue-paint.mjs` | tool | 已验证 | [苏州表第 135 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 从原盘命令和实际绘制确认保留栏、确认键和切页。 |
+| `scripts/project-metadata-response.ts` | tool | 已验证 | [苏州表第 139 行](../cards/QUALITY-E2E-SUZHOU-1.md#浏览器启动诊断) | 可选保存标记仅在确实缺失时返回带标记的空响应。 |
+| `scripts/e2e/bedroom-hidden-item.mjs` | tool | 已验证 | [苏州表第 145 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房隐藏物品与资源缓存) | 001双端来源、限领一份、按键与自动旁白、保存重开。 |
+| `scripts/e2e/sw-cache.test.mjs` | test | 已验证 | [苏州表第 146 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房隐藏物品与资源缓存) | 命中不重下，等待写入，隔离版本和暂停轮次。 |
+| `scripts/e2e/opening-causal-instrumentation.mjs` | tool | 已验证 | [苏州表第 147 行](../cards/QUALITY-E2E-SUZHOU-1.md#采集器与画面证据) | 变换按调用职责选取观察点，保护条件范围，22份实际结果逐字节核对。 |
+| `scripts/e2e/render-evidence-observer.test.mjs` | test | 已验证 | [苏州表第 149 行](../cards/QUALITY-E2E-SUZHOU-1.md#采集器与画面证据) | 五端矩阵保留，绘制边界时钟、重访和缺帧反例。 |
+| `scripts/e2e/errand-projection.test.mjs` | test | 已验证 | [苏州表第 150 行](../cards/QUALITY-E2E-SUZHOU-1.md#采集器与画面证据) | 投影快照、前驱、稀疏动作与朝向提交。 |
+| `scripts/e2e/palace-overnight-compare.mjs` | tool | 已验证 | [苏州表第 153 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 011婚礼首步与晨档实走。 |
+| `scripts/e2e/return-to-inn-compare.mjs` | tool | 已验证 | [苏州表第 154 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 012码头对白及两场结算重放。 |
+| `scripts/e2e/jiu-jianxian-presentation.mjs` | tool | 已验证 | [苏州表第 155 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 016实画、影像提交及淡入。 |
+| `scripts/e2e/temple-return-presentation.mjs` | tool | 已验证 | [苏州表第 156 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 017日色与两次客栈转身等待。 |
+| `scripts/e2e/island-return-compare.mjs` | tool | 已验证 | [苏州表第 157 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 019航程、前件与独立恢复。 |
+| `scripts/e2e/island-return-frames.mjs` | tool | 已验证 | [苏州表第 158 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 019剧情取样与原生画次。 |
+| `scripts/e2e/island-return-ambient.mjs` | tool | 已验证 | [苏州表第 159 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 019自动活动恢复与补偿。 |
+| `scripts/e2e/island-return-escape.mjs` | tool | 已验证 | [苏州表第 160 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 019逃走战和对白实绘。 |
+| `scripts/e2e/palace-farewell-compare.mjs` | tool | 已验证 | [苏州表第 161 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 020入宫交接、告别与恢复。 |
+| `scripts/e2e/palace-farewell-frames.mjs` | tool | 已验证 | [苏州表第 162 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 020遮挡顺序和资源绑定。 |
+| `scripts/e2e/palace-farewell-aftermath.mjs` | tool | 已验证 | [苏州表第 163 行](../cards/QUALITY-E2E-SUZHOU-1.md#授剑与返店) | 020事后脚步、改向与队形。 |
+| `packages/reforge/src/__tests__/pal-corrections-harness.ts` | test | 已验证 | [苏州表第 165 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 交虫扣物与触发口径 |
+| `packages/reforge/src/pal-scene-fixture.ts` | fixture | 已验证 | [苏州表第 166 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 校验场景与独立槽恢复 |
+| `packages/reforge/src/pal-presentation-host.ts` | product | 已验证 | [苏州表第 167 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 演出时钟与可中止宿主 |
+| `packages/reforge/src/pal-court-corrections.test.ts` | test | 已验证 | [苏州表第 168 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 审讯分支与三守卫续接 |
+| `packages/reforge/src/pal-palace-corrections.test.ts` | test | 已验证 | [苏州表第 169 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 双时代落点与墙格 |
+| `packages/reforge/src/main.pal-palace-exit.test.ts` | test | 已验证 | [苏州表第 170 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 宫殿实际触碰往返 |
+| `packages/reforge/src/pal-trial-portals-corrections.test.ts` | test | 已验证 | [苏州表第 171 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 试炼窟三条到达路径 |
+| `packages/reforge/src/pal-story-corrections.test.ts` | test | 已验证 | [苏州表第 172 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 交虫持有量与读档后可见性 |
+| `packages/reforge/src/pal-script-names.test.ts` | test | 已验证 | [苏州表第 173 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 剧情步骤名称与顺序 |
+| `packages/reforge/src/pal-scene-page-save.test.ts` | test | 已验证 | [苏州表第 174 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 门页与鹿页实投影 |
+| `packages/reforge/src/__tests__/runtime-shell/quick-restore.ts` | test | 已验证 | [苏州表第 175 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 快存后移步再读档 |
+| `packages/reforge/src/pal-stone-door-shell.test.ts` | test | 已验证 | [苏州表第 176 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 石门实绘帧次序 |
+| `packages/reforge/src/pal-swimming-save.test.ts` | test | 已验证 | [苏州表第 177 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 游泳形象的临时与持久边界 |
+| `packages/reforge/src/pal-deer-trap.test.ts` | test | 已验证 | [苏州表第 178 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 陷阱判近与隐藏时点 |
+| `packages/reforge/src/__tests__/pal-deer-trap-ticks.json` | generated | 已验证 | [苏州表第 179 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 第一阶段捕鹿时间证据 |
+| `packages/reforge/src/pal-frame-animation-return.test.ts` | test | 已验证 | [苏州表第 180 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 往事六段动画和返回次序 |
+| `packages/reforge/src/pal-world-reveal.test.ts` | test | 已验证 | [苏州表第 181 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 遮幕恢复定位和取消 |
+| `packages/reforge/src/__tests__/pal-world-reveal.json` | generated | 已验证 | [苏州表第 182 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 原盘淡出时长与作者臂地址 |
+| `packages/reforge/src/pal-encounter-outcomes.test.ts` | test | 已验证 | [苏州表第 183 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 遭遇战三结局与持久状态 |
+| `packages/reforge/src/__tests__/pal-monster-bindings.json` | generated | 已验证 | [苏州表第 184 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 遭遇实体预期集合 |
+| `packages/reforge/src/pal-portal-shell.test.ts` | test | 已验证 | [苏州表第 185 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 切场的独立目标与单次提交 |
+| `packages/reforge/src/__tests__/script-command-host.ts` | test | 已验证 | [苏州表第 186 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 实际命令、跨场与会话所有权 |
+| `packages/reforge/src/__tests__/script-runner-probe.ts` | test | 已验证 | [苏州表第 187 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 基础解释器编译及游标观察 |
+| `packages/reforge/src/repeat-resume.test.ts` | test | 已验证 | [苏州表第 188 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 循环存档断点和真实方向 |
+| `packages/reforge/src/script-entity-movement-commit.test.ts` | test | 已验证 | [苏州表第 189 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 触点前后提交时序 |
+| `packages/reforge/src/script-runner-debugger.test.ts` | test | 已验证 | [苏州表第 190 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 调试步进与提交时机 |
+| `packages/reforge/src/script-shared-call-boundaries.test.ts` | test | 已验证 | [苏州表第 191 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 共享脚本解析与真实深度 |
+| `packages/reforge/src/script-timeline-execution.test.ts` | test | 已验证 | [苏州表第 192 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 并发轨与渐变时钟 |
+| `packages/reforge/src/main.dialog-flows.test.ts` | test | 已验证 | [苏州表第 193 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 对白槽位、菜单门与翻页 |
+| `packages/reforge/src/main.item-acquisition.test.ts` | test | 已验证 | [苏州表第 194 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 宝箱奖励顺序与读档重搜 |
+| `packages/reforge/src/__tests__/runtime-shell/presented-dialogue.ts` | test | 已验证 | [苏州表第 195 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 只读已提交对白页 |
+| `packages/reforge/src/main.long-frame-presentation.test.ts` | test | 已验证 | [苏州表第 196 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 长帧后首个演出与打字时钟 |
+| `packages/reforge/src/__tests__/inn-script.ts` | test | 已验证 | [苏州表第 197 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 客栈线性叶指令观察 |
+| `packages/reforge/src/pal-inn-kitchen.test.ts` | test | 已验证 | [苏州表第 198 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 问候、取菜与厨房移交 |
+| `packages/reforge/src/pal-inn-stairs-target.test.ts` | test | 已验证 | [苏州表第 199 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 楼梯路径与终点对话交接 |
+| `packages/reforge/src/pal-meal-author.test.ts` | test | 已验证 | [苏州表第 200 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 酒与餐食的作者合同 |
+| `packages/reforge/src/pal-opening-choreography.test.ts` | test | 已验证 | [苏州表第 201 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 开场姿势顺序及停顿 |
+| `packages/reforge/src/pal-street-dog-shell.test.ts` | test | 已验证 | [苏州表第 202 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 狗叫、姿态与中途存读 |
+| `packages/reforge/src/script-world-mutations.test.ts` | test | 已验证 | [苏州表第 203 行](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳) | 世界写入快照及绘制屏障 |
+| `packages/reforge/src/entity-lifecycle-command.ts` | product | 已验证 | [苏州表第 204 行](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实) | 单一表提交入口与独立恢复通知。 |

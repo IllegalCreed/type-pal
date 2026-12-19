@@ -5,6 +5,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { pipeFileResponse } from '../../scripts/pipe-file-response.ts'
+import { endMetadataReadError } from '../../scripts/project-metadata-response.ts'
 
 /**
  * 编辑器和同源试玩从仓库根读取工程与原盘提取资源。映射无需为包创建额外链接。
@@ -56,10 +57,7 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
     } catch (error) {
       // Optional recovery/editor metadata must not fall through to the SPA's 200 HTML response.
       if (projectMetadata) {
-        res.statusCode =
-          error instanceof Error && 'code' in error && error.code === 'ENOENT' ? 404 : 500
-        res.setHeader('Cache-Control', 'no-store')
-        res.end()
+        endMetadataReadError(res, rel, url, error)
         return
       }
       next()

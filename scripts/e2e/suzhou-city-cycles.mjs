@@ -207,7 +207,7 @@ function verifyTimers(story, id, trace) {
   }
 }
 
-function waypoint(ctx, id, calls) {
+function waypoint(ctx, id, calls, trace) {
   const first = id === 'e410' ? 7267 : id === 'e411' ? 7284 : 7106
   const n = ctx.commands[first].operands[0]
   const delay = 100 * (n + (n % 2 === 0 ? 1 : 0))
@@ -235,9 +235,6 @@ function waypoint(ctx, id, calls) {
     assert.equal(op.tick, t, `wrong waypoint clock ${id}`)
     if (typeof value === 'number' && value > 0) {
       t += value / 100
-      const trace = ctx.story.causes.filter(
-        (c) => c.occurrence?.self?.entity === id && c.occurrence?.timing === 'auto',
-      )
       const start = trace.find(
         (c) =>
           c.phase === 'wait-start' &&
@@ -382,7 +379,7 @@ export function cityCycles(ctx, id, calls) {
   )
   verifyTimers(story, id, trace)
   if (id === 'e482') return drink(commands, trace)
-  if (id !== 'e460') return waypoint(ctx, id, calls)
+  if (id !== 'e460') return waypoint(ctx, id, calls, trace)
   const groups = Map.groupBy(
     trace.filter((c) => c.phase === 'command'),
     (c) => c.sceneVisit,

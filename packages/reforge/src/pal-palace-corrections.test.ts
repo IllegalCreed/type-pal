@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import map204Json from '../../../projects/pal/content/maps/map-204.json' with { type: 'json' }
 import { correctionRuntime } from './__tests__/pal-corrections-harness.js'
 import { isBlockedAt } from './collision.js'
-import { gov3Scene } from './pal-gov3-content-harness.js'
+import { palScene } from './pal-scene-fixture.js'
 
 const room = validateProjectMap(map204Json)
 
@@ -27,12 +27,12 @@ test.each([
   const load = loads[0]!
   expect(load.scene).toBe(target)
   if (!load.entryId) throw new Error('arrival point missing')
-  expect(gov3Scene(target).entries?.[load.entryId]?.pos).toEqual({ col, row, height: 0 })
+  expect(palScene(target).entries?.[load.entryId]?.pos).toEqual({ col, row, height: 0 })
 })
 
 test('现世独立房间出口可从邻格触发，不要求踩进墙格或与敌人战斗', async () => {
   const run = correctionRuntime('s286')
-  const exit = gov3Scene('s286').entities.find((entity) => entity.id === 'palace-isolated-exit')!
+  const exit = palScene('s286').entities.find((entity) => entity.id === 'palace-isolated-exit')!
   expect(exit.pages?.[0]?.triggerActivation).toEqual({ on: 'touch', range: 1 })
   expect(exit.pos).toEqual({ col: 80, row: 25, height: 0 })
   expect(exit.hostile).toBeUndefined()

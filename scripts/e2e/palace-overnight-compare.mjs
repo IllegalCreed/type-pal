@@ -3,9 +3,13 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { bindPresentationRecording, recompareBoundStory } from './bound-story-comparison.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { assertConsecutiveRouteSteps, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { assertIslandGameTrace } from './island-game-observer.mjs'
+import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import {
   blackoutNarrationIp,
   blackoutNarrationWindow,
@@ -16,7 +20,9 @@ import {
   compareRenderedDialogue,
   sourceDialogueGroups,
 } from './rendered-dialogue-comparison.mjs'
+import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
+import { compositeSamples } from './story-world-frames.mjs'
 
 const scene = 's020'
 const map = 'map-009'
@@ -29,6 +35,70 @@ function drawChanges(rows, project) {
   return observations.filter(
     (row, i) => !i || !isDeepStrictEqual(row.value, observations[i - 1].value),
   )
+}
+
+function verifyPalaceRestore(engine, trace, payload) {
+  if (engine === 'game') {
+    assertIslandGameTrace(trace, '011')
+    assert.equal(trace.gameRestores.length, 1)
+    const [restore] = trace.gameRestores
+    assert.equal(restore.source, 'commit:loadGameFromSlot')
+    return assertBoatGameRestore(payload, restore.payload)
+  }
+  assert.equal(trace.overflow, false)
+  assert.deepEqual(trace.errors, [])
+  return assertReforgeRestoreInput(trace, payload)
+}
+
+// Standalone 011 leaves the story at morning control. Its proof step belongs
+// to a second context with its own event orders, never to the wedding trace.
+function verifyPalaceCheckpoints(report, input, terminal, story, fresh) {
+  const { engine } = report
+  assert.equal(report.checks.terminalSave, 'passed', '011 terminal save failed')
+  assert.deepEqual(verifyPalaceRestore(engine, story, input), report.checks.predecessorRestore)
+  if (engine === 'game') {
+    const save = story.saveCaptures.at(-1)
+    const done = story.saveCompletions.at(-1)
+    assert(
+      save && done?.captureSeq === save.seq && done.order > save.order,
+      '011 terminal save acknowledgement missing',
+    )
+    assert.deepEqual(report.checkpoint.captureProof, {
+      inputOrder: save.order,
+      acknowledgementOrder: done.order,
+    })
+    assertBoatGameSaveCapture(terminal, save.payload)
+  }
+  const restored = verifyPalaceRestore(engine, fresh, terminal)
+  assert.deepEqual(report.persistence, { ...restored, freshContext: true })
+  const [approach, leg, extra] = report.route.legs
+  assert(
+    approach?.phase === 'approach' && leg?.phase === 'fresh-morning-control' && !extra,
+    '011 route legs differ',
+  )
+  const plan = fixedRoutePlan(engine, {
+    id: 'morning-control',
+    scene,
+    start: [111, 78],
+    holds: [['ArrowDown', 1]],
+    completion: { scene, position: [111, 79], mode: 'ready' },
+  })
+  assert.deepEqual(leg.inputPlan, plan, '011 morning step plan differs')
+  const { steps } = leg.replay
+  const restoreOrder = engine === 'game' ? fresh.gameRestores[0].order : restored.order
+  assert(
+    steps.length === 1 &&
+      restoreOrder < steps[0].order &&
+      leg.startOrder < steps[0].order &&
+      steps[0].order <= leg.endOrder,
+    '011 morning step outside restored context',
+  )
+  assert.deepEqual(
+    { ...leg.replay, steps: steps.map(({ order: _, ...step }) => step) },
+    plan,
+    '011 morning step differs',
+  )
+  assertConsecutiveRouteSteps(fresh, steps)
 }
 
 export async function readPalacePresentation(path, engine) {
@@ -49,14 +119,19 @@ export async function readPalacePresentation(path, engine) {
     ...traces
   ] = await Promise.all([
     readCheckpointInput(report.predecessor, engine, '010'),
-    ...[report.presentation, report.checkpoint, ...report.contextTraces].map((reference) =>
-      readEvidenceArtifact(directory, reference),
+    readEvidenceArtifact(directory, report.presentation),
+    readEvidenceArtifact(directory, report.checkpoint),
+    ...report.contextTraces.map((reference) =>
+      engine === 'game'
+        ? readEvidenceArtifact(directory, reference)
+        : readLongEvidenceArtifact(directory, reference),
     ),
   ])
   assert.equal(predecessor.sha256, report.predecessor.reportSha256)
   const bound = [input, presentation, terminal, ...traces]
   for (const artifact of bound) assert.equal(artifact.binding.status, 'verified')
   assert.equal(presentation.value.engine, engine)
+  verifyPalaceCheckpoints(report, input.value, terminal.value, traces[0].value, traces[1].value)
   return {
     report,
     presentation: presentation.value,
@@ -171,7 +246,8 @@ function layoutInk(ink) {
 }
 
 export function inspectPalacePresentation(archive, groups, locale) {
-  const { frames, worlds, dialogues, ink, media, pixels, errors, width, height } = archive
+  const { frames, media, pixels, errors, width, height } = archive
+  assert.deepEqual([width, height], [64, 40], 'invalid palace sample dimensions')
   assertDialogueCursors(archive)
   const issues = [...errors]
   const add = (issue, details = {}) => issues.push({ issue, ...details })
@@ -193,11 +269,13 @@ export function inspectPalacePresentation(archive, groups, locale) {
   const rows = frames.map((row, i) => {
     const previous = frames[i - 1]
     assert(row.id === i && Number.isFinite(row.atMs) && (!previous || row.atMs >= previous.atMs))
-    const world = worlds[row.world] ?? null
-    const slots = dialogues[row.dialogue] ?? []
-    const image = palette[row.pixels]
-    const backdrop = palette[row.backdrop]
-    assert(image, 'no composite pixels for native submission')
+    const {
+      world = null,
+      slots,
+      marks,
+      image,
+      backdropImage: backdrop,
+    } = compositeSamples(row, archive, palette)
     const intentionalMatte =
       row.effects.blackHold &&
       !!backdrop?.black &&
@@ -207,7 +285,7 @@ export function inspectPalacePresentation(archive, groups, locale) {
       engine: archive.engine,
       world,
       slots,
-      ink: ink?.[row.ink] ?? [],
+      ink: marks,
       image,
       backdrop,
       intentionalMatte,
@@ -266,7 +344,7 @@ export function inspectPalacePresentation(archive, groups, locale) {
     rows: [cue],
   } of cues) {
     if (start < 0) continue
-    if (ink && !rows[start].ink.some(([kind]) => kind === 'text'))
+    if (!rows[start].ink.some(([kind]) => kind === 'text'))
       add('missing-native-dialogue-geometry', { cue: cue.id, frame: start })
     const blank = rows.slice(start, end).find(({ backdrop, world, effects, intentionalMatte }) => {
       if (intentionalMatte) return false
@@ -448,30 +526,7 @@ function weddingSpriteResource(trace, row) {
   return [resource.pixels, resource.opaque]
 }
 
-export function proveWeddingReveal(
-  game,
-  reforge,
-  gameTrace,
-  reforgeTrace,
-  commands,
-  originalActor,
-) {
-  const same = isDeepStrictEqual
-  assert.deepEqual(
-    [
-      originalActor.id,
-      originalActor.autoLabel,
-      originalActor.x,
-      originalActor.y,
-      originalActor.spriteNum,
-      originalActor.direction,
-      originalActor.currentFrameNum,
-      commands[5604].opcode,
-      ...commands[5604].operands,
-    ],
-    [344, 'L_5604', 1184, 1184, 2, 3, 0, 0x11, 38, 73, 0],
-    'original wedding setup or slow-step source changed',
-  )
+function gameWeddingOpening(game, gameTrace, commands) {
   const gameCall = (ip) =>
     gameTrace.events.filter(
       (event) =>
@@ -480,7 +535,7 @@ export function proveWeddingReveal(
         event.channel === 'trigger' &&
         event.actor === 348 &&
         event.ip === ip &&
-        same(event.command, commands[ip]),
+        isDeepStrictEqual(event.command, commands[ip]),
     )
   const arms = gameCall(4616)
   const fades = gameCall(4621)
@@ -489,10 +544,10 @@ export function proveWeddingReveal(
   assert(
     arms.length === 1 &&
       fades.length === 1 &&
-      same(arm.command.operands, [344, 1, 0]) &&
+      isDeepStrictEqual(arm.command.operands, [344, 1, 0]) &&
       arm.command.opcode === 0x49 &&
       fade.command.opcode === 0x93 &&
-      same(fade.command.operands, [1, 0, 0]) &&
+      isDeepStrictEqual(fade.command.operands, [1, 0, 0]) &&
       arm.order < fade.order &&
       arm.sceneVisit === fade.sceneVisit &&
       arm.tick === fade.tick &&
@@ -518,12 +573,12 @@ export function proveWeddingReveal(
     g.move.id + 1 === g.light.id &&
     g.move.backdrop?.maximum === 0 &&
     g.move.image.maximum === 0 &&
-    same(weddingPose(g.light), firstWeddingStep)
+    isDeepStrictEqual(weddingPose(g.light), firstWeddingStep)
   assert(
     nativeGame &&
       g.first.atMs >= nativeGame.atMs &&
       g.early.every((row) => row.atMs <= nativeGame.throughAtMs && row.effects.caller === 4621) &&
-      same([nativeGame.camera.x, nativeGame.camera.y], weddingCamera) &&
+      isDeepStrictEqual([nativeGame.camera.x, nativeGame.camera.y], weddingCamera) &&
       g.first.atMs - fade.atMs <= 36 &&
       Math.abs(g.light.atMs - fade.atMs - 100) <= 36 &&
       Math.abs(g.move.atMs - fade.atMs - nominalStep) <= 36 &&
@@ -534,6 +589,10 @@ export function proveWeddingReveal(
     'Game first visible pose contradicts the original slow-step tick parity',
   )
 
+  return { opening: g, fade, lateStep }
+}
+
+function reforgeWeddingOpening(reforge, reforgeTrace, composition) {
   const root = reforgeTrace.causes.find(
     (row) =>
       row.phase === 'run-started' &&
@@ -550,7 +609,7 @@ export function proveWeddingReveal(
       row.occurrence?.command?.kind === 'sceneTimeline' &&
       row.occurrence.path.length === 2 &&
       row.occurrence.path[0] === 'initial' &&
-      same(
+      isDeepStrictEqual(
         row.occurrence.command.cues.slice(0, 2).map(({ track, atMs }) => [track, atMs]),
         [
           ['xiaoyao', 100],
@@ -565,7 +624,7 @@ export function proveWeddingReveal(
     (row) =>
       owns(row) &&
       row.phase === 'leaf-completed' &&
-      same(row.occurrence?.path, [
+      isDeepStrictEqual(row.occurrence?.path, [
         ...cue.occurrence.path,
         'tracks',
         'xiaoyao',
@@ -586,15 +645,15 @@ export function proveWeddingReveal(
       startStep.order > cue.order &&
       stepCue?.atMs === 100 &&
       fadeCue?.atMs === 100 &&
-      same(
+      isDeepStrictEqual(
         stepCue.body.map(({ command }) => command),
         expected,
       ) &&
-      same(
+      isDeepStrictEqual(
         fadeCue.body.map(({ command }) => command),
         [{ kind: 'fade', dir: 'in', ms: 6300 }],
       ) &&
-      same(startStep.occurrence.command.command, expected[1]) &&
+      isDeepStrictEqual(startStep.occurrence.command.command, expected[1]) &&
       startStep.clock.now >= cue.clock.now + 100 &&
       startStep.clock.now <= cue.clock.now + 135 &&
       !reforgeTrace.causes.some(
@@ -619,7 +678,7 @@ export function proveWeddingReveal(
       r.light.effects.paletteFade > 0 &&
       r.light.effects.paletteFade < 1 &&
       nativeStep?.order > startStep.order &&
-      same(nativeStep.causalFrame, startStep.clock) &&
+      isDeepStrictEqual(nativeStep.causalFrame, startStep.clock) &&
       nativeLight?.causalFrame?.frameId === nativeStep.causalFrame.frameId + 1 &&
       r.early
         .map(draw)
@@ -627,11 +686,39 @@ export function proveWeddingReveal(
           (event) =>
             event?.scene === scene &&
             event.sceneVisit === root.sceneVisit &&
-            same([event.view.camera.x, event.view.camera.y], weddingCamera),
+            isDeepStrictEqual([event.view.camera.x, event.view.camera.y], weddingCamera),
         ) &&
-      same(g.composition, r.composition),
+      isDeepStrictEqual(composition, r.composition),
     'wedding reveal not bound to its first actual frame and complete paired composition',
   )
+  return { opening: r, cue, startStep }
+}
+
+export function proveWeddingReveal(
+  game,
+  reforge,
+  gameTrace,
+  reforgeTrace,
+  commands,
+  originalActor,
+) {
+  assert.deepEqual(
+    [
+      originalActor.id,
+      originalActor.autoLabel,
+      originalActor.x,
+      originalActor.y,
+      originalActor.spriteNum,
+      originalActor.direction,
+      originalActor.currentFrameNum,
+      commands[5604].opcode,
+      ...commands[5604].operands,
+    ],
+    [344, 'L_5604', 1184, 1184, 2, 3, 0, 0x11, 38, 73, 0],
+    'original wedding setup or slow-step source changed',
+  )
+  const { opening: g, fade, lateStep } = gameWeddingOpening(game, gameTrace, commands)
+  const { opening: r, cue, startStep } = reforgeWeddingOpening(reforge, reforgeTrace, g.composition)
   const originalFrames = {
     9: weddingSpriteResource(gameTrace, g.first),
     7: weddingSpriteResource(gameTrace, g.move),
@@ -642,7 +729,10 @@ export function proveWeddingReveal(
   ])
     assert(
       opening.early.every((row) =>
-        same(weddingSpriteResource(trace, row), originalFrames[weddingPose(row).frame]),
+        isDeepStrictEqual(
+          weddingSpriteResource(trace, row),
+          originalFrames[weddingPose(row).frame],
+        ),
       ),
       'wrong actual e344 sprite resource on the first wedding beats',
     )
@@ -812,30 +902,9 @@ export async function compareDiagnosticPalaceOvernight(gamePath, side) {
     readPalacePresentation(gamePath, 'game'),
   ])
   assert.equal(side.report.engine, 'reforge')
-  const [approach, restoreWalk, extra] = game.report.route.legs
-  assert(
-    approach.phase === 'approach' &&
-      restoreWalk?.phase === 'fresh-morning-control' &&
-      restoreWalk.replay.id === 'morning-control' &&
-      !extra,
-    'Game 011 has an unclassified route leg',
-  )
-  const [step, extraStep] = restoreWalk.replay.steps
-  const [restore, extraRestore] = game.fresh.gameRestores
-  const move = game.fresh.events.find(
-    (row) => row.order === step?.order && row.id === 'party' && row.scene === step.scene,
-  )
-  assert(
-    step &&
-      !extraStep &&
-      restore &&
-      !extraRestore &&
-      restore.order < step.order &&
-      move?.source === step.source &&
-      move.kind === 'actor',
-    'Game morning control step is not in its fresh restore trace',
-  )
-  assert.deepEqual([move.before.position, move.state.position], [step.from, step.to])
+  // readPalacePresentation already bound the separate morning step to its restore.
+  // Only the approach belongs to the uninterrupted diagnostic route.
+  const [approach] = game.report.route.legs
   const story = {
     ...game,
     report: { ...game.report, route: { ...game.report.route, legs: [approach] } },

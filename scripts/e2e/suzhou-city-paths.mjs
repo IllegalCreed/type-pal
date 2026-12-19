@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { destination, quadrant, walkEvents } from './suzhou-city-exits.mjs'
 import { activeWorldTicks, directions, pixel } from './suzhou-world-draws.mjs'
+
+export const destination = ([x, y, h]) => [32 * x + 16 * h, 16 * y + 8 * h]
+export const quadrant = (dx, dy) => (dy < 0 ? (dx < 0 ? 1 : 2) : dx < 0 ? 0 : 3)
+export const walkEvents = (story, id) =>
+  story.events.filter(
+    (e) =>
+      e.id === id &&
+      e.kind === 'actor' &&
+      e.before &&
+      e.source !== 'commit:entity.pos' &&
+      !equal(e.before.position, e.state.position),
+  )
 
 // All waypoint walks in these visits are diamond-axis walks. Verify the
 // authored sequence even for the portion preceding an actor's first paint.

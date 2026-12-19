@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { displayRows } from './inn-ambush-compare.mjs'
+import { displayRows } from './story-world-frames.mjs'
 import { inspectJinyuanApproach } from './suzhou-jinyuan-draws.mjs'
 import { inspectJinyuanGate } from './suzhou-jinyuan-street.mjs'
 import { inspectMarketPatrol, marketActors } from './suzhou-market-patrol.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
+import { restoreSpans } from './suzhou-street-poses.mjs'
+import {
+  interactionClock,
+  streetTriggers,
+  verifyStreetReceipts,
+} from './suzhou-street-receipts.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -22,7 +29,6 @@ import {
 
 const gateActors = new Set(['e407', 'e408', 'e409'])
 const moving = new Set(['e408', 'e425', 'e429'])
-const cycle = [0, 1, 0, 2]
 const cast = (row, id) => row.cast.find((a) => a.id === id)
 const crew = (row) =>
   [leader(row), cast(row, escort)].map((a) => [...a.position, a.facing, a.frame])
@@ -31,35 +37,15 @@ const market = 's023'
 // Search turns the party as a group. The addressed directional sprite
 // faces the opposite direction and returns to the standing frame.
 function meetings({ story, game, report }, street) {
-  const seen = new Set()
   const talks = []
-  for (const c of story.causes) {
-    if (c.scene !== market || seen.has(c.runId)) continue
-    if (
-      game
-        ? c.phase !== 'command' || c.channel !== 'trigger'
-        : c.phase !== 'run-started' || c.timing !== 'interactive' || c.author?.channel !== 'trigger'
-    )
-      continue
-    const id = game ? `e${c.actor}` : c.author.entity
-    seen.add(c.runId)
+  const windowFor = interactionClock(story, game)
+  for (const { trigger: c, id } of streetTriggers(story, game, market)) {
     if (game && id === 'e414') {
       assert.equal(c.ip, 5625, 'unexpected market entry')
       continue
     }
     assert(['e426', 'e427', 'e429', 'e437'].includes(id), `unexpected market interaction ${id}`)
-    const start = game
-      ? story.events.findLast(
-          (e) => e.order < c.order && e.kind === 'control' && e.scene === market && !e.state,
-        )
-      : c
-    const stop = story.events.find(
-      (e) => e.order > c.order && e.kind === 'control' && e.scene === market && e.state,
-    )
-    const end = game
-      ? stop
-      : story.causes.find((v) => v.phase === 'run-ended' && v.runId === c.runId)
-    assert(end && stop && end.order <= stop.order, `${id} did not return control`)
+    const { start, end } = windowFor(c, id)
     const views = street.filter(({ pass }) => pass.order > start.order && pass.order < end.order)
     assert(views.length, `missing ${id} meeting`)
     const first = views[0].row
@@ -76,17 +62,17 @@ function meetings({ story, game, report }, street) {
     const actor = cast(first, id)
     assert(actor, `invisible ${id} meeting`)
     const party = crew(first)
+    assert.deepEqual(
+      party.map((a) => a.slice(2)),
+      [
+        [hero.facing, face * 3],
+        [hero.facing, face * 3],
+      ],
+      `party search pose at ${first.id}`,
+    )
     for (const { row } of views) {
       const npc = cast(row, id)
       assert.deepEqual(crew(row), party, `party moved while talking to ${id}`)
-      assert.deepEqual(
-        party.map((a) => a.slice(2)),
-        [
-          [hero.facing, face * 3],
-          [hero.facing, face * 3],
-        ],
-        `party search pose at ${row.id}`,
-      )
       assert.deepEqual(
         [npc?.position, npc?.facing],
         [actor.position, directions[dir]],
@@ -265,6 +251,7 @@ function restore({ fresh, report, game }, source) {
       )
     }
   }
+  restoreSpans(fresh, source, game, market, rows)
   return [start, target, after.state.facing]
 }
 
@@ -324,6 +311,10 @@ function marketViews(rows, ctx) {
 
 export function inspectMarketDraws({ report, rendered, story, fresh, commands, scenes }) {
   const game = report.engine === 'game'
+  if (!game) {
+    verifyStreetReceipts(story)
+    verifyStreetReceipts(fresh)
+  }
   const ctx = { report, story, fresh, commands, game }
   const rows = displayRows(rendered, {
     startAtMs: report.storyStart,

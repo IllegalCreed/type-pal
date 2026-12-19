@@ -2,30 +2,44 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { assertBoatGameSaveCapture } from '../boat-game-save-domain.mjs'
-import { repoRoot, sha256 } from '../browser-journey.mjs'
+import { browserJourneySources, repoRoot, sha256 } from '../browser-journey.mjs'
 import { continuousGrid } from '../continuous-route.mjs'
 import { verifyDialoguePresentation } from '../dialogue-presentation-contract.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from '../evidence-artifact.mjs'
-import { fixedRoutePlan } from '../fixed-route-plan.mjs'
+import { assertDependencyClosure, recordingDependencies } from '../evidence-dependencies.mjs'
 import { assertInputLedger } from '../input-ledger.mjs'
 import { readLongEvidenceArtifact } from '../long-evidence.mjs'
 import { verifyTempleRestore } from '../mountain-temple-checkpoint.mjs'
+import { comparePatrolCover } from '../patrol-cover.mjs'
 import {
   assertDialogueCursors,
   compareRenderedDialogue,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
-import { compareSceneHandoff } from '../scene-handoff.mjs'
 import { checkSecretPassagePersistence } from '../secret-passage-persistence.mjs'
-import { readWorldSpritePose } from '../world-dialogue-review.mjs'
 import { cityPages } from './city-dialogue.mjs'
 import { inspectCityBranch } from './city-proof.mjs'
+import {
+  inspectDingHouseFade,
+  inspectDingHousePatrol,
+  inspectMarketClosure,
+  inspectPharmacyKnocks,
+} from './night-proof.mjs'
 import { inspectDeparturePharmacy } from './pharmacy-proof.mjs'
 import { sideStories } from './routes.mjs'
+import {
+  canonicalAsset,
+  completePageFrame,
+  inspectComposites,
+  inspectFollowerDraws,
+  outsideStreetCamera,
+  physicalCast,
+} from './scene-composition.mjs'
 import { inspectRevisitAmbient, revisitAmbientActors } from './shoes-revisit-cast.mjs'
+import { sideStorySources } from './sources.mjs'
 import { inspectStreetBranch, marketPageCounts, marketTiles } from './suzhou-market-proof.mjs'
-import { comparePatrolCover, inspectVillagePatrol } from './village-patrol.mjs'
+import { verifyTerminal } from './terminal.mjs'
+import { inspectVillagePatrol } from './village-patrol.mjs'
 import { inspectVillageService } from './village-service-proof.mjs'
 
 const villageErrand = ['s001', 741, 767]
@@ -105,589 +119,20 @@ const sourceWindows = {
   ],
 }
 
-const canonicalAsset = (value) =>
-  typeof value === 'string' && value.startsWith('sprite.pal.')
-    ? Number(value.slice('sprite.pal.'.length))
-    : value
-
-const byValue = (a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))
-const dark = (sample) => Buffer.from(sample, 'base64').every((channel) => channel <= 7)
-const isFollower = ({ id }) => id.startsWith('party-member-')
-
-function physicalCast(world, engine) {
-  return [...world.cast]
-    .sort((a, b) => a.drawOrder - b.drawOrder)
-    .map(({ id, asset, position, facing, frame, rect }) => ({
-      id,
-      asset: canonicalAsset(asset),
-      position,
-      facing,
-      frame,
-      // Apply the same party draw-origin conversion used for the two engines in 021.
-      rect:
-        engine === 'reforge' && /^(party|party-member-\d+)$/u.test(id)
-          ? [rect[0], rect[1] - 3, rect[2], rect[3]]
-          : rect,
-    }))
-}
-
-function physicalCover(cover) {
-  // Game records repeated copies of the same cover blit.
-  const unique = new Map()
-  for (const { tile, rect, depth } of cover) {
-    const layer = [tile, rect, depth]
-    unique.set(JSON.stringify(layer), layer)
-  }
-  return [...unique.values()].sort(byValue)
-}
-
-function completePageFrame(record, expectation) {
-  const frame = record.rendered.frames.find(
-    (entry) => entry.atMs === expectation.firstComplete.atMs,
-  )
-  const world = record.rendered.worlds[frame?.world]
-  const pixels = record.rendered.pixels[frame?.pixels]
-  const backdrop = record.rendered.pixels[frame?.backdrop]
-  assert(
-    frame?.painted && world && pixels && backdrop,
-    'page requires the matching native composite and backdrop',
-  )
-  const spriteGeometry = physicalCast(world, record.engine)
-  const cover = physicalCover(world.cover)
-  const ink = record.rendered.ink[frame.ink]
-    .filter(([kind]) => kind !== 'cursor')
-    .map(([kind, value, x, y]) => {
-      // The integer Game copy and centered Reforge portrait both occupy the
-      // same raster origin after the existing PAL portrait draw conversion.
-      if (kind === 'portrait')
-        return [
-          kind,
-          Number(String(value).replace(/^portrait\.pal\./u, '')),
-          Math.ceil(x),
-          Math.ceil(y),
-        ]
-      return [kind, typeof value === 'string' ? value.replace(/∶/gu, '：').trimEnd() : value, x, y]
-    })
-    .sort(byValue)
-  return {
-    id: frame.id,
-    scene: world.scene,
-    map: world.map,
-    camera: world.camera,
-    cover:
-      record.report.fragment === '005-shoes-revisit'
-        ? cover.filter(([, rect]) => intersect(rect, [0, 0, 320, 200]))
-        : cover,
-    cast: spriteGeometry,
-    ink,
-    black: [pixels, backdrop].map(dark),
-  }
-}
-
-function intersect([ax, ay, aw, ah], [bx, by, bw, bh]) {
-  return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
-}
-
-const validRect = (rect) =>
-  Array.isArray(rect) &&
-  rect.length === 4 &&
-  rect.every(Number.isFinite) &&
-  rect[2] > 0 &&
-  rect[3] > 0
-
-function validCoverOwners(tile, world, engine) {
-  if (
-    engine !== 'reforge' ||
-    !Array.isArray(tile.owners) ||
-    tile.owners.length !== tile.revealedParty ||
-    !validRect(tile.rect) ||
-    !Number.isFinite(tile.depth) ||
-    !Number.isFinite(world.partyLayer)
-  )
-    return false
-  const [cx, cy] = world.camera
-  const actors = new Set()
-  for (const { actor, rect, depth } of tile.owners) {
-    const actual = world.coverOwners?.[actor]
-    if (
-      (actor !== 'party' && !/^party-member-[1-9][0-9]*$/u.test(actor)) ||
-      actors.has(actor) ||
-      !validRect(actual?.rect) ||
-      !Number.isFinite(actual.groundY) ||
-      !validRect(rect) ||
-      !Number.isFinite(depth) ||
-      depth > tile.depth ||
-      !intersect(tile.rect, rect)
-    )
-      return false
-    actors.add(actor)
-    const slot = actor === 'party' ? 0 : Number(actor.slice('party-member-'.length))
-    const expectedDepth = actual.groundY + 10 + 8 * (world.partyLayer - 0.01 * slot)
-    if (Math.abs(expectedDepth - depth) > 1e-6) return false
-    const [x, y, width, height] = actual.rect
-    if (!equal(rect, [Math.round(x - cx), Math.round(y - cy), width, height])) return false
-  }
-  return true
-}
-
-function inspectComposites(rendered, trace) {
-  const actors = new Map()
-  for (const event of trace.events) {
-    if (event.kind !== 'actor-render' || event.state.drawStatus !== 'drawn') continue
-    for (let id = event.renderId; id <= event.throughRenderId; id++) {
-      if (!actors.has(id)) actors.set(id, [])
-      actors.get(id).push(event)
-    }
-  }
-  const draws = trace.worldRenders
-  const findings = new Map()
-  const issue = (name, frame, detail) => {
-    if (!findings.has(name)) findings.set(name, { issue: name, frame: frame.id, ...detail })
-  }
-  let cursor = 0
-  let playerRevealFrames = 0
-  const binds = new Set()
-  const visits = []
-  for (const frame of rendered.frames) {
-    if (!frame.painted || frame.effects.held) continue
-    const world = rendered.worlds[frame.world]
-    while (draws[cursor + 1]?.atMs <= frame.atMs) cursor++
-    const native = draws[cursor]
-    if (
-      !native ||
-      native.atMs > frame.atMs ||
-      native.scene !== world?.scene ||
-      !native.view?.camera
-    ) {
-      issue('missing-matching-native-world', frame, { scene: world?.scene })
-      continue
-    }
-    binds.add(native.renderId)
-    const [cx, cy] = world.camera
-    if (!equal([cx, cy], [native.view.camera.x, native.view.camera.y]))
-      issue('composite-camera-differs-from-world-pass', frame, {
-        camera: world.camera,
-        raw: native.view.camera,
-      })
-    const inView = ([x, y, w, h]) => x + w > cx && y + h > cy && x < cx + 320 && y < cy + 200
-    const observed = (actors.get(native.renderId) ?? [])
-      .flatMap(({ id, state }) => {
-        const rect = state.geometry.worldRect
-        return inView(rect)
-          ? [[id, rect, state.facing, state.frame, state.drawOrder, state.frameResourceId]]
-          : []
-      })
-      .sort(byValue)
-    const shown = world.cast
-      .filter((pose) => !isFollower(pose))
-      .map(({ id, rect, facing, frame, drawOrder, frameResourceId }) => [
-        id,
-        rect,
-        facing,
-        frame,
-        drawOrder,
-        frameResourceId,
-      ])
-      .sort(byValue)
-    if (!equal(observed, shown))
-      issue('composite-cast-differs-from-world-pass', frame, { observed, shown })
-    const revealed = world.cover.filter(({ revealedParty }) => revealedParty > 0)
-    if (revealed.length) {
-      playerRevealFrames++
-      const missing = revealed.filter(({ owners }) => owners === undefined)
-      if (rendered.engine === 'reforge' && missing.length)
-        issue('missing-cover-owner-evidence', frame, { tiles: missing })
-      const unsupported = revealed.filter(
-        (tile) =>
-          (rendered.engine !== 'reforge' || tile.owners !== undefined) &&
-          !validCoverOwners(tile, world, rendered.engine),
-      )
-      if (unsupported.length)
-        issue('unauthorized-cover-transparency', frame, { revealed: unsupported, cast: world.cast })
-    }
-    if (visits.at(-1)?.sceneVisit !== native.sceneVisit)
-      visits.push({ sceneVisit: native.sceneVisit, scene: world.scene })
-    const visit = visits.at(-1)
-    if (!visit.firstLit && frame.backdrop !== null && !dark(rendered.pixels[frame.backdrop])) {
-      visit.firstLit = {
-        frame: frame.id,
-        map: world.map,
-        camera: world.camera,
-        party: physicalCast(world, rendered.engine).find(({ id }) => id === 'party'),
-      }
-    }
-  }
-  assert(binds.size, 'cannot bind any composite to the original world render')
-  for (const visit of visits)
-    if (!visit.firstLit)
-      findings.set(`black-visit-${visit.sceneVisit}`, { issue: 'no-visible-scene-frame', visit })
-  return { worldDraws: binds.size, playerRevealFrames, visits, findings: [...findings.values()] }
-}
-
-function inspectMarketClosure(record, trace) {
-  const { rendered, report } = record
-  const phaseId = 'market-closed-at-night'
-  const phase = report.phases.find(({ id }) => id === phaseId)
-  const page = report.pages.find(({ id }) => id === phaseId)
-  assert(phase && page, 'missing native market closure')
-  const released = trace.events.find(
-    ({ kind, scene, atMs, state }) =>
-      kind === 'control' &&
-      scene === 's004' &&
-      state === true &&
-      atMs >= page.atMs &&
-      atMs <= phase.endedAt,
-  )
-  const findings = []
-  const poses = []
-  for (const frame of rendered.frames) {
-    if (frame.atMs < page.atMs || frame.atMs > phase.endedAt || !frame.painted) continue
-    const world = rendered.worlds[frame.world]
-    const party = world.cast.find(({ id }) => id === 'party')
-    if (world.scene !== 's004' || !party)
-      findings.push({ issue: 'market-closure-lost-world', frame: frame.id, scene: world.scene })
-    if (!party || party.facing === 'up') continue
-    if (rendered.dialogues[frame.dialogue].length || rendered.ink[frame.ink].length)
-      findings.push({ issue: 'market-closure-dialogue-over-motion', frame: frame.id })
-    if (released && frame.atMs >= released.atMs) continue
-    const pose = [party.position, party.facing, party.frame]
-    if (!equal(pose, poses.at(-1)?.pose)) poses.push({ frame: frame.id, atMs: frame.atMs, pose })
-  }
-  const expected = [
-    [[1760, 1344], 'right', 9],
-    ...[0, 0, 1, 0, 2].map((frame, step) => [[1760 - 8 * step, 1344 + 4 * step], 'down', frame]),
-  ]
-  if (
-    !equal(
-      poses.map(({ pose }) => pose),
-      expected,
-    )
-  )
-    findings.push({ issue: 'market-closure-poses', expected, poses })
-  const oneTick = (ms) => ms >= 75 && ms <= 135
-  for (let index = 1; index < poses.length; index++) {
-    const elapsedMs = poses[index].atMs - poses[index - 1].atMs
-    if (!oneTick(elapsedMs))
-      findings.push({ issue: 'market-closure-world-tick', pose: poses[index], elapsedMs })
-  }
-  const finalStepSource = record.engine === 'game' ? 'commit:applyRawOpcode' : 'commit:nudgeParty'
-  const finalStep = trace.events.find(
-    ({ kind, id, scene, atMs, source, state }) =>
-      kind === 'actor' &&
-      id === 'party' &&
-      scene === 's004' &&
-      source === finalStepSource &&
-      atMs >= page.atMs &&
-      atMs <= released?.atMs &&
-      equal(continuousGrid(state.position, record.engine), [139, 31]),
-  )
-  const controlledPaint = rendered.frames.find(
-    ({ painted, atMs, world }) =>
-      painted && atMs >= released?.atMs && rendered.worlds[world]?.scene === 's004',
-  )
-  // Compare the native commits on the world clock and the visible hold on the paint clock.
-  const last = poses.at(-1)
-  const nativeHoldMs = released?.atMs - finalStep?.atMs
-  const finalHoldMs = controlledPaint?.atMs - last?.atMs
-  if (!oneTick(finalHoldMs) || !oneTick(nativeHoldMs))
-    findings.push({
-      issue: 'market-closure-final-world-tick',
-      finalStepOrder: finalStep?.order,
-      controlOrder: released?.order,
-      controlledFrame: controlledPaint?.id,
-      nativeHoldMs,
-      finalHoldMs,
-    })
-  return {
-    poses,
-    control: released,
-    finalStep,
-    controlledFrame: controlledPaint?.id,
-    nativeHoldMs,
-    finalHoldMs,
-    findings,
-  }
-}
-
-function inspectDingHousePatrol(record, trace) {
-  const { engine, rendered, report } = record
-  const meetings =
-    report.actorMeetings?.filter(
-      ({ phase, scene, id }) => phase === 'reach-ding-xianglan' && scene === 's008' && id === 177,
-    ) ?? []
-  const phase = report.phases.find(({ id }) => id === 'xianglan-asks-for-a-doctor')
-  const [start, turn, finish] = meetings
-  const standing = [[1168, 312], 'right', 9]
-  const findings = []
-  if (
-    meetings.length !== 3 ||
-    !equal(
-      meetings.map(({ position, facing }) => [position, facing]),
-      [
-        [[56, -17], 'right'],
-        [[56, -16], 'down'],
-        [[56, -17], 'right'],
-      ],
-    ) ||
-    !(start.atMs < turn.atMs && turn.atMs < finish.atMs && finish.atMs <= phase?.startedAt)
-  ) {
-    return { meetings, findings: [{ issue: 'missing-ding-house-patrol-window' }] }
-  }
-
-  // Original L_2041–L_2051, with the actual 0/1/0/2 sprite walk cycle.
-  const expected = [
-    ...[1, 0, 2, 0].map((frame, index) => [[1164 - 4 * index, 314 + 2 * index], 'down', frame]),
-    ...[7, 6, 8, 6].map((frame, index) => [[1156 + 4 * index, 318 - 2 * index], 'up', frame]),
-    standing,
-  ]
-  const paints = []
-  for (const frame of rendered.frames) {
-    if (!frame.painted || frame.atMs < start.atMs || frame.atMs > finish.atMs + 55) continue
-    const world = rendered.worlds[frame.world]
-    const actor = world?.scene === 's008' && world.cast.find(({ id }) => id === 'e177')
-    if (!actor) {
-      findings.push({ issue: 'ding-house-patrol-actor-not-painted', frame: frame.id })
-      continue
-    }
-    const pose = [actor.position, actor.facing, actor.frame]
-    if ((!paints.length && equal(pose, standing)) || equal(pose, paints.at(-1)?.pose)) continue
-    paints.push({ frame: frame.id, atMs: frame.atMs, pose })
-    if (equal(pose, standing)) break
-  }
-  if (
-    !equal(
-      paints.map(({ pose }) => pose),
-      expected,
-    )
-  ) {
-    findings.push({ issue: 'ding-house-patrol-paint-poses', expected, paints })
-  }
-
-  const commits = []
-  for (const [[x, y], facing] of expected) {
-    const position = [(x / 16 + y / 8) / 2, (y / 8 - x / 16) / 2]
-    const event = trace.events.find(
-      (event) =>
-        event.kind === 'actor' &&
-        event.scene === 's008' &&
-        event.id === 'e177' &&
-        event.source.startsWith('commit:') &&
-        event.atMs >= start.atMs &&
-        event.atMs <= finish.atMs &&
-        event.order > (commits.at(-1)?.order ?? -1) &&
-        event.state?.visible &&
-        event.state.facing === facing &&
-        equal(continuousGrid(event.state.position, engine), position),
-    )
-    if (!event) {
-      findings.push({ issue: 'ding-house-patrol-missing-commit', position, facing })
-      break
-    }
-    commits.push({ order: event.order, atMs: event.atMs, position, facing })
-  }
-  for (const [clock, entries] of [
-    ['native', commits],
-    ['paint', paints],
-  ]) {
-    for (const [index, ticks] of [1, 1, 1, 5, 1, 1, 1, 4].entries()) {
-      const elapsedMs = entries[index + 1]?.atMs - entries[index]?.atMs
-      if (!(Math.abs(elapsedMs - ticks * 100) <= 35)) {
-        findings.push({ issue: 'ding-house-patrol-timing', clock, index, ticks, elapsedMs })
-      }
-    }
-  }
-  return { meetings, commits, paints, findings }
-}
-
-async function inspectFollowerDraws(rendered, trace) {
-  const resources = new Map(trace.resources.map((entry) => [entry.order, entry]))
-  const decoded = new Map()
-  const findings = new Map()
-  let draws = 0
-  // The composite taps the true sprite draw for followers. The generic
-  // actor-render stream only includes NPCs and the controlled party member.
-  for (const frame of rendered.frames) {
-    if (!frame.painted || frame.effects.held) continue
-    const world = rendered.worlds[frame.world]
-    for (const pose of world.cast.filter(isFollower)) {
-      const { id, rect, position, frame: spriteFrame, frameResourceId } = pose
-      const asset = canonicalAsset(pose.asset)
-      const key = `${asset}/${spriteFrame}/${frameResourceId}`
-      const resource = resources.get(frameResourceId)
-      if (!decoded.has(key)) {
-        decoded.set(key, await readWorldSpritePose(asset, spriteFrame).catch(() => null))
-      }
-      const expected = decoded.get(key)
-      const [x, y, width, height] = rect
-      const origin = rendered.engine === 'game' ? 4 : 7
-      const valid =
-        expected &&
-        resource &&
-        equal([width, height], [resource.width, resource.height]) &&
-        equal(resource.pixels, [...expected.pixels]) &&
-        equal(resource.opaque, [...expected.opaque]) &&
-        equal([x, y], [position[0] - Math.floor(width / 2), position[1] + origin - height])
-      if (!valid && !findings.has(id))
-        findings.set(id, { issue: 'unbound-follower-draw', frame: frame.id, pose })
-      draws++
-    }
-  }
-  return { draws, resources: decoded.size, findings: [...findings.values()] }
-}
-
-function inspectPharmacyKnocks(report, trace) {
-  const phase = report.phases.find(({ id }) => id === 'knock-for-doctor-hong')
-  assert(phase, 'missing night pharmacy scene')
-  const knocks = trace.causes.flatMap((event) => {
-    if (
-      event.phase !== 'command' ||
-      event.scene !== 's004' ||
-      event.atMs < phase.startedAt ||
-      event.atMs > phase.endedAt
-    )
-      return []
-    const command = event.command ?? event.occurrence?.command?.command
-    const heard =
-      report.engine === 'game'
-        ? command?.opcode === 0x47 && command.operands[0] === 93
-        : command?.kind === 'playSound' && command.asset === 'sound.pal.093'
-    return heard ? [{ atMs: event.atMs, order: event.order }] : []
+async function recordingSourceChanges(report, engine, fragment) {
+  assert.deepEqual(report.hashes, report.dependencies?.hashes, 'source hashes differ from manifest')
+  const current = await recordingDependencies(repoRoot, {
+    entry: 'scripts/e2e/side-stories/play.mjs',
+    traceConfig: `scripts/e2e/side-stories/${engine}.config.mts`,
+    packageName: engine,
+    declared: browserJourneySources(sideStorySources(fragment, engine, sideStories[fragment])),
   })
-  const firstBeats = knocks.slice(1, 3).map(({ atMs }, index) => atMs - knocks[index].atMs)
-  // Source L_2076 and L_2078 each wait three 100 ms world ticks.
-  const findings =
-    knocks.length === 6 && firstBeats.every((duration) => Math.abs(duration - 300) <= 70)
-      ? []
-      : [{ issue: 'wrong-pharmacy-knocking-cadence', knocks, firstBeats }]
-  return { knocks, firstBeats, findings }
-}
-
-function inspectDingHouseFade(rendered, trace) {
-  const { engine } = rendered
-  const commands = trace.causes.filter(({ scene, phase, ip, occurrence }) => {
-    if (scene !== 's008' || phase !== 'command') return false
-    if (engine === 'game') return ip === 2134
-    const command = occurrence?.command?.command
-    return (
-      command?.kind === 'fade' && command.dir === 'out' && equal(occurrence.path, ['initial', 8])
-    )
-  })
-  const submitted = rendered.frames.map((frame) => {
-    const world = rendered.worlds[frame.world]
-    const leader = world?.cast.find(({ id }) => id === 'party')
-    return {
-      id: frame.id,
-      captureFrame: frame.id,
-      atMs: frame.atMs,
-      held: frame.effects.held,
-      effect: engine === 'game' ? frame.effects.paletteFade : frame.effects.paletteFade > 0,
-      world: world && {
-        scene: world.scene,
-        map: world.map,
-        camera: world.camera,
-        position: leader?.position,
-        facing: leader?.facing,
-        frame: leader?.frame,
-        physician: world.cast.some(({ id }) => id === 'e178'),
-      },
-      dialogue: rendered.dialogues[frame.dialogue]?.flatMap(({ lines }) => lines) ?? [],
-      luma: rendered.pixels[frame.pixels],
-    }
-  })
-  const proof = compareSceneHandoff(submitted, {
-    source: 's008',
-    sourceCue: '你们可以放心',
-    targetCue: '李家哥哥．．我．．我们',
-    target: {
-      scene: 's008',
-      map: 'map-011',
-      camera: [1024, 224],
-      position: [1184, 336],
-      facing: 'down',
-      frame: 0,
-      physician: false,
-    },
-    fadeBands: { background: [18, 37], dialogue: [5, 16] },
-  })
-  const confirmed = commands.filter(
-    ({ atMs }) => atMs >= proof.source.atMs - 35 && atMs < proof.firstTargetDialogue.atMs,
-  )
-  assert(
-    confirmed.length > 0 && new Set(confirmed.map(({ runId }) => runId)).size === 1,
-    'missing the confirmed physician departure fade run',
-  )
-  if (engine === 'reforge') assert.equal(confirmed.length, 1)
-  const command = confirmed.at(-1)
-  return { command, proof }
-}
-
-function cachedTerminalPosition(payload, engine) {
-  if (engine === 'game')
-    return {
-      scene: `s${String(payload.gs.wNumScene - 1).padStart(3, '0')}`,
-      position: continuousGrid([payload.gs.party.x, payload.gs.party.y], engine),
-      facing: payload.gs.party.facing,
-      controlReturned: true,
-    }
-  const { sceneId, pos, facing } = payload.position
-  return { scene: sceneId, position: [pos.col, pos.row], facing, controlReturned: true }
-}
-
-function verifyTerminal(report, terminal, start, fresh, engine, spec) {
-  assert.equal(report.checks.terminalSave, 'passed')
-  assert.equal(report.checks.terminalRestore, 'passed')
-  assert.equal(report.persistence.freshContext, true)
-  assert.deepEqual(report.contexts, [
-    { label: 'formal-predecessor', initialDatabases: [] },
-    { label: 'fresh-terminal', initialDatabases: [] },
-  ])
-  assert.deepEqual(report.checkpointWorld, cachedTerminalPosition(terminal, engine))
-  if (engine === 'game') {
-    const afterRestore = start.gameRestores[0].order
-    const saves = start.saveCaptures.filter(({ order }) => order > afterRestore)
-    const commits = start.saveCompletions.filter(({ order }) => order > afterRestore)
-    assert.equal(saves.length, 1)
-    assert.equal(commits.length, 1)
-    assert.equal(commits[0].captureSeq, saves[0].seq)
-    assertBoatGameSaveCapture(terminal, saves[0].payload)
-  }
-  for (const [context, trace] of [
-    ['story', start],
-    ['terminal-restore', fresh],
-  ]) {
-    const source = engine === 'game' ? 'commit:tickSceneInput' : 'commit:player.input'
-    const native = trace.events.filter(
-      ({ source: origin, kind, id, before, state }) =>
-        origin === source &&
-        kind === 'actor' &&
-        id === 'party' &&
-        before &&
-        !equal(before.position, state.position),
-    )
-    const recorded = report.route.legs
-      .filter((leg) => (leg.context ?? 'story') === context)
-      .flatMap(({ replay }) => replay.steps)
-    assert.deepEqual(
-      native.map(({ order, scene, before, state }) => [
-        order,
-        scene,
-        before.position,
-        state.position,
-      ]),
-      recorded.map(({ order, scene, from, to }) => [order, scene, from, to]),
-      'the input itinerary differs from the native move ledger',
-    )
-    if (context === 'terminal-restore') {
-      const expected = fixedRoutePlan(engine, spec.fresh)
-      assert.deepEqual(
-        recorded.map(({ order: _order, ...step }) => step),
-        expected.steps,
-      )
-      assert.equal(fresh.final.scene, expected.completion.scene)
-      assert.deepEqual(fresh.final.actors.party.position, expected.completion.position)
-      assert.equal(fresh.final.control, true)
-    }
-  }
+  // Incomplete receipts are invalid. A complete recording of a different
+  // revision stays inspectable, with each changed input attributed to its side.
+  assertDependencyClosure(report.dependencies, current)
+  return Object.entries(current.hashes)
+    .filter(([path, digest]) => report.hashes[path] !== digest)
+    .map(([path]) => ({ engine, path }))
 }
 
 async function readSide(path, engine, fragment, source, locale, village) {
@@ -700,6 +145,7 @@ async function readSide(path, engine, fragment, source, locale, village) {
     [fragment, engine, 'passed', 'passed'],
   )
   assert(['verify', 'capture'].includes(report.profile))
+  const sourceChanges = await recordingSourceChanges(report, engine, fragment)
   const cityTurns = sideStories[fragment].city
     ? sideStories[fragment].itinerary
         .filter((act) => act.owner)
@@ -847,7 +293,14 @@ async function readSide(path, engine, fragment, source, locale, village) {
   const farewellFade =
     fragment === '014-doctor' ? inspectDingHouseFade(rendered, start.value) : null
   const pharmacy =
-    fragment === '024-pharmacy' ? inspectDeparturePharmacy(record, start.value) : null
+    fragment === '024-pharmacy'
+      ? inspectDeparturePharmacy(record, {
+          trace: start.value,
+          fresh: fresh.value,
+          source,
+          spec: sideStories[fragment],
+        })
+      : null
   if (pharmacy) findings.push(...pharmacy.findings)
   // L_2134 and L_3326 keep their dialogue visible during the fade.
   // Each original transition has its own frame-by-frame proof.
@@ -928,6 +381,7 @@ async function readSide(path, engine, fragment, source, locale, village) {
     findings.push(...inspectVillageService(record, start.value))
   return {
     ...record,
+    sourceChanges,
     city,
     market,
     pages,
@@ -1089,16 +543,6 @@ function pageVisit(counts, index) {
     cumulative += count
     return cumulative > index
   })
-}
-
-function outsideStreetCamera([id, rect], tiles) {
-  const tile = tiles[id]
-  return (
-    validRect(rect) &&
-    tile?.width === rect[2] &&
-    tile.height === rect[3] &&
-    !intersect(rect, [0, 0, 320, 200])
-  )
 }
 
 function pickupPose(engine, pose) {
@@ -1393,18 +837,7 @@ export async function compareSideStory(fragment, gamePath, reforgePath) {
     }
     match(`page-${index + 1}-presentation`, page('game', left, right), page('reforge', right, left))
   }
-  const sourceChanges = (
-    await Promise.all(
-      [game, reforge].map(async ({ engine, report }) => {
-        const changes = []
-        for (const [path, expected] of Object.entries(report.hashes)) {
-          const bytes = await readFile(resolve(repoRoot, path)).catch(() => null)
-          if (!bytes || sha256(bytes) !== expected) changes.push({ engine, path })
-        }
-        return changes
-      }),
-    )
-  ).flat()
+  const sourceChanges = [...game.sourceChanges, ...reforge.sourceChanges]
   assert.equal(game.report.profile, reforge.report.profile)
   return {
     kind: game.report.profile,

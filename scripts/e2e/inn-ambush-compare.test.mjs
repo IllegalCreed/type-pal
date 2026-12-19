@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  inspectInnAmbushBedroomFadeClock,
   inspectInnAmbushPalmWindup,
   inspectInnAmbushPartyWalks,
-  inspectInnAmbushReveal,
   proveInnAmbushAuntFirstBeat,
-} from './inn-ambush-compare.mjs'
+} from './inn-ambush-aftermath.mjs'
+import {
+  inspectInnAmbushBedroomFadeClock,
+  inspectInnAmbushReveal,
+} from './inn-ambush-route-evidence.mjs'
 
 test('022 requires the aunt’s opening pose and first step on the compositions bound to the authored wait', () => {
   const owner = { runId: 78, sceneVisit: 5, scene: 's003' }

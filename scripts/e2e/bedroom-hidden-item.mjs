@@ -12,13 +12,19 @@ import {
   readErrandReforge,
 } from './errand-observer.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
-import { hashRepositoryFiles } from './evidence-dependencies.mjs'
+import {
+  assertDependencyClosure,
+  hashRepositoryFiles,
+  recordingDependencies,
+} from './evidence-dependencies.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
-import { readPredecessor } from './inn-contract.mjs'
+import { validatePredecessor } from './inn-contract.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenGrid, kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
+import { assertDeclaredInputs } from './producer-inputs.mjs'
+import { readStoryContract, STORY_PRODUCERS } from './recorded-story-contract.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 
 const { values: options } = parseArgs({
@@ -35,16 +41,38 @@ assert(options.from, 'hidden room item requires a genuine formal 001 --from repo
 assert(!(options.headed && options.headless), 'choose one browser mode')
 const game = engine === 'game'
 const reportPath = resolve(options.from)
-const predecessor = await readPredecessor(reportPath, engine)
-const predecessorBytes = await readFile(reportPath)
-const predecessorReport = JSON.parse(predecessorBytes)
-assert.equal(predecessorReport.profile, 'verify')
-assert.equal(predecessorReport.matrixVerdict?.status, 'passed')
-assert.deepEqual(
-  await hashRepositoryFiles(repoRoot, Object.keys(predecessorReport.hashes)),
-  predecessorReport.hashes,
-  '001 source candidate changed before optional room guard',
-)
+// Rebuild the opening producer graph before trusting the path list in the report.
+async function readRoomStart() {
+  const reportBytes = await readFile(reportPath)
+  const report = JSON.parse(reportBytes)
+  const bytes = await readFile(resolve(dirname(reportPath), '001.end.save.json'), 'utf8')
+  const payload = JSON.parse(bytes)
+  const predecessor = validatePredecessor(report, payload, engine, bytes)
+  const contract = await readStoryContract('001', repoRoot)
+  const recorded = report.dependencies
+  assert(recorded, '001 dependency manifest required')
+  assertDeclaredInputs(recorded, Object.keys(contract.hashes), '001', engine)
+  assert.deepEqual(report.hashes, recorded.hashes, 'producer hashes differ from 001 receipt')
+  const current = await recordingDependencies(repoRoot, {
+    ...STORY_PRODUCERS['001'](engine),
+    packageName: engine,
+    declared: recorded.definition.declared,
+  })
+  assertDependencyClosure(recorded, current)
+  assert.deepEqual(
+    current.hashes,
+    report.hashes,
+    '001 source candidate changed before optional room guard',
+  )
+  return {
+    bytes,
+    payload,
+    sha256: predecessor.sha256,
+    reportHash: sha256(reportBytes),
+    checkpoint: report.checkpoint,
+  }
+}
+const predecessor = await readRoomStart()
 const scene = game ? 2 : 's001'
 const plan = fixedRoutePlan(engine, {
   id: 'bedroom-to-hidden-herb',
@@ -96,7 +124,7 @@ await runBrowserJourney({
       case: 'hidden-item',
       predecessor: {
         report: reportPath,
-        reportSha256: sha256(predecessorBytes),
+        reportSha256: predecessor.reportHash,
         sha256: predecessor.sha256,
       },
       route: { status: 'running', inputs: [], legs: [] },
@@ -308,30 +336,35 @@ await runBrowserJourney({
       const start = await drive()
       await press('Enter', 'search the hidden bedroom herb')
       await until(snapshot, (state) => !ready(state), 'actual room search started')
-      for (let i = 0; i < 4; i++) {
-        const state = await until(
-          snapshot,
-          (state) =>
-            ready(state) ||
-            (game
-              ? ['waiting-page-key', 'waiting-end-key'].includes(state.dialog?.phase)
-              : state.runtime?.dialogue?.phase === 'waiting-input'),
-          'hidden herb prompt or restored control',
-        )
-        if (ready(state)) break
+      // Game can dismiss the timed narration without a key. Both paths must paint it before the grant.
+      const prompt = await until(
+        snapshot,
+        (state) =>
+          ready(state) ||
+          (game
+            ? ['waiting-page-key', 'waiting-end-key'].includes(state.dialog?.phase)
+            : state.runtime?.dialogue?.phase === 'waiting-input'),
+        'hidden herb prompt or restored control',
+      )
+      if (!ready(prompt)) {
         await waitForOpeningFrame(page, until)
-        await page.screenshot({ path: resolve(out, `hidden-herb-prompt-${i}.png`) })
+        await page.screenshot({ path: resolve(out, 'hidden-herb-prompt-0.png') })
         await press('Enter', 'confirm fully displayed hidden herb prompt')
         await until(snapshot, ready, 'hidden herb grants and disables')
       }
       const after = await itemState()
       assert(after.hidden && after.count === 1)
       assert.equal(after.money, before.money)
-      const counts = (inventory) =>
-        Object.fromEntries(inventory.map(({ itemId, count }) => [String(itemId), count]))
+      const herb = ({ itemId }) => String(itemId) === '99'
+      assert.equal(
+        after.inventory.filter(herb).length,
+        1,
+        'room search changed other rewards: duplicate herb stacks',
+      )
+      const otherItems = (inventory) => inventory.filter((entry) => !herb(entry))
       assert.deepEqual(
-        counts(after.inventory),
-        { ...counts(before.inventory), 99: 1 },
+        otherItems(after.inventory),
+        otherItems(before.inventory),
         'room search changed other rewards',
       )
       const actual = await readLongEvidenceArchive(page)
@@ -426,8 +459,8 @@ await runBrowserJourney({
         await hashRepositoryFiles(repoRoot, Object.keys(report.hashes)),
         report.hashes,
       )
-      assert.equal(sha256(await readFile(reportPath)), sha256(predecessorBytes))
-      await readEvidenceArtifact(dirname(reportPath), predecessorReport.checkpoint)
+      assert.equal(sha256(await readFile(reportPath)), predecessor.reportHash)
+      await readEvidenceArtifact(dirname(reportPath), predecessor.checkpoint)
       report.sourceHashesStable = true
     } catch (error) {
       if (page && !page.isClosed())

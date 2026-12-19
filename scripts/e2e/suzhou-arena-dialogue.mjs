@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { inspectInnAmbushDialogue, presses } from './inn-ambush-compare.mjs'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
+import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
 import { ARENA_BEATS } from './suzhou-arena-route.mjs'
 import { blackoutWindows } from './suzhou-world-draws.mjs'
 
@@ -140,7 +140,7 @@ export function inspectArenaDialogue({ r, rows, issue, steps: { delivered } }, s
   const { groups, commands, locale } = source
   const confirms = presses(r, delivered, 'confirm the fully drawn story page')
   assert.deepEqual([confirms.length, r.pages.length, groups.length], [19, 19, 19])
-  const pages = inspectInnAmbushDialogue(
+  const pages = inspectStoryDialogue(
     rows,
     r.pages,
     groups,

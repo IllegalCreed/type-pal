@@ -189,8 +189,7 @@ const boat = {
       ['L', 37],
       ['U', 3],
       ['L', 1],
-      ['U', 1],
-      ['U', 20],
+      ['U', 21],
       ['L', 5],
       ['U', 2],
     ],
@@ -281,7 +280,7 @@ const boat = {
   's005/e116': route('s005', [121, 50], [['R', 3]], 's014', [74, 27], 'dialogue'),
 }
 
-export function storyInputPlan(fragment, engine, id, caseName = 'story') {
+export function storyLeg(fragment, id, caseName = 'story') {
   assert(['story', 'items', 'saves', 'guards'].includes(caseName), 'unknown input-plan case')
   const plans = { '004': meal, '005': errand, '006': boat }
   const routes = Object.hasOwn(plans, fragment) && plans[fragment]
@@ -307,5 +306,10 @@ export function storyInputPlan(fragment, engine, id, caseName = 'story') {
     )
   }
   assert(plan, `missing fixed ${fragment} input plan: ${id}`)
-  return fixedRoutePlan(engine, { ...plan, id: `${fragment}:${id}` })
+  // Side routes can now retain an unexpanded leg. Keep the original tables private.
+  return structuredClone({ ...plan, id: `${fragment}:${id}` })
+}
+
+export function storyInputPlan(fragment, engine, id, caseName = 'story') {
+  return fixedRoutePlan(engine, storyLeg(fragment, id, caseName))
 }

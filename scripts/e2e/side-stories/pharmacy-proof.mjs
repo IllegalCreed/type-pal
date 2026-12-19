@@ -1,6 +1,8 @@
 import { isDeepStrictEqual as equal } from 'node:util'
 import { continuousGrid } from '../continuous-route.mjs'
+import { bindFixedInputs, sideStoryInputWindows } from '../fixed-route-receipts.mjs'
 import { compareSceneHandoff } from '../scene-handoff.mjs'
+import { inspectInjury } from './pharmacy-encounter.mjs'
 
 const pharmacy = 's010'
 const hillside = 's006'
@@ -8,17 +10,153 @@ const counter = [115, 66]
 const doctor = [[800, 1440], 'down', 0]
 const medicine = 'hong-treats-the-wounded-party'
 const shopping = 'hong-opens-shop-when-both-are-healthy'
+const invitation = 'invite-linger-normally'
+const departure = 'departure-on-the-village-road'
 const injury = 'natural-hillside-encounter-to-produce-injury'
-const postDeparture = 'after-the-authored-departure-heal'
-const postEncounter = 'after-fleeing-a-real-hillside-encounter'
-const beforeTreatment = 'at-hong-before-first-interaction'
-const afterTreatment = 'after-hong-treatment-before-repeat-interaction'
-const afterShop = 'after-closing-the-native-shop'
+const snapshots = [
+  ['023-native-terminal-reopened', 's002'],
+  ['after-linger-has-actually-joined', 's002'],
+  ['after-the-authored-departure-heal', 's004'],
+  ['after-fleeing-a-real-hillside-encounter', hillside],
+  ['at-hong-before-first-interaction', pharmacy],
+  ['after-hong-treatment-before-repeat-interaction', pharmacy],
+  ['after-closing-the-native-shop', pharmacy],
+]
+
+function validMember({ hp, maxHP, mp, maxMP }) {
+  return (
+    [hp, maxHP, mp, maxMP].every(Number.isSafeInteger) &&
+    hp > 0 &&
+    hp <= maxHP &&
+    mp >= 0 &&
+    mp <= maxMP
+  )
+}
+
+function inspectParty(report, check) {
+  const states = report.partyHealth ?? []
+  const [origin, joined, rested, wound, arrived, healed, closed] = states
+  const selection = report.engine === 'game' ? 'L_3308' : 'legacy-003'
+  const reserve = { id: 'zhao-linger', hp: 185, maxHP: 240 }
+  const [invite, leave, treatment, shop] = report.phases
+  const times = [
+    report.storyStart,
+    origin?.atMs,
+    invite?.startedAt,
+    invite?.endedAt,
+    joined?.atMs,
+    leave?.startedAt,
+    leave?.endedAt,
+    rested?.atMs,
+    report.injuryBattle?.start?.atMs,
+    report.injuryBattle?.end?.atMs,
+    wound?.atMs,
+    arrived?.atMs,
+    treatment?.startedAt,
+    treatment?.endedAt,
+    healed?.atMs,
+    shop?.startedAt,
+    report.shop?.atMs,
+    shop?.endedAt,
+    report.shopClosedAt,
+    closed?.atMs,
+    report.storyEnd,
+  ]
+  check(
+    equal(
+      states.map(({ label, scene }) => [label, scene]),
+      snapshots,
+    ) &&
+      times.every((time, i) => Number.isFinite(time) && (!i || times[i - 1] <= time)) &&
+      states.every(
+        (state, i) =>
+          state.doctorTrigger === selection &&
+          Number.isSafeInteger(state.cash) &&
+          state.cash >= 0 &&
+          state.cash === origin.cash &&
+          Array.isArray(state.items) &&
+          equal(state.items, origin.items) &&
+          equal(state.lingerOutsideParty, i === 0 ? reserve : null) &&
+          equal(
+            state.active.map((a) => a.id),
+            i === 0 ? ['li-xiaoyao'] : ['li-xiaoyao', reserve.id],
+          ) &&
+          state.active.every(validMember),
+      ) &&
+      origin.active.every(full) &&
+      equal(origin.active[0], joined.active[0]) &&
+      joined.active[1].hp === reserve.hp &&
+      joined.active[1].maxHP === reserve.maxHP &&
+      rested.active.every(full) &&
+      arrived.active.some(injured) &&
+      equal(wound.active, arrived.active) &&
+      equal(healed.active, rested.active) &&
+      equal(closed.active, healed.active),
+    'pharmacy-wrong-party-transition',
+    { states, times },
+  )
+  return { rested, wound }
+}
+
+// Each conversation has one interaction and two page confirmations.
+// The departure page opens by script. Escape comes after the shop draw.
+function inspectPresses(report, { trace, fresh, spec }, check) {
+  const [invite, leave, treat, buy] = report.phases
+  let delivered
+  try {
+    delivered = bindFixedInputs({
+      report,
+      routeSpecs: spec.walks,
+      restore: spec.fresh,
+      ...sideStoryInputWindows(report, trace, fresh),
+    })
+  } catch (error) {
+    if (error.code !== 'ERR_ASSERTION') throw error
+    check(false, 'pharmacy-physical-input', { message: error.message })
+    return []
+  }
+  const presses = Array.from(delivered, ([action, event]) => ({
+    phase: action.phase,
+    scene: action.scene,
+    key: event.key,
+    atMs: event.atMs,
+  }))
+  const combat = presses.slice(4, -7)
+  const close = presses.at(-1)
+  const confirms = (keys, phase, count, until = phase.endedAt) =>
+    keys.length === count &&
+    keys.every(
+      (p) =>
+        p.phase === phase.id &&
+        p.scene === phase.scene &&
+        p.key === 'Enter' &&
+        phase.startedAt <= p.atMs &&
+        p.atMs <= until,
+    )
+  check(
+    confirms(presses.slice(0, 3), invite, 3) &&
+      confirms(presses.slice(3, 4), leave, 1) &&
+      combat.every((p) => p.phase === injury),
+    'pharmacy-wrong-departure-input',
+    { presses },
+  )
+  check(
+    confirms(presses.slice(-7, -4), treat, 3) &&
+      confirms(presses.slice(-4, -1), buy, 3, report.shop?.atMs) &&
+      close.phase === shopping &&
+      close.scene === pharmacy &&
+      close.key === 'Escape' &&
+      buy.endedAt <= close.atMs &&
+      close.atMs <= report.shopClosedAt,
+    'pharmacy-wrong-treatment-input',
+    { presses },
+  )
+  return combat
+}
 
 const dark = (pixels) => Buffer.from(pixels, 'base64').every((value) => value <= 7)
 const full = ({ hp, maxHP }) => hp > 0 && hp === maxHP
 const injured = ({ hp, maxHP }) => hp > 0 && hp < maxHP
-const hpPair = ({ hp, maxHP }) => [hp, maxHP]
 const commands = {
   [medicine]: {
     first: 3320,
@@ -53,91 +191,8 @@ const commands = {
   },
 }
 
-function inspectInjury(record, trace, health, check) {
-  const { engine, report, rendered } = record
-  const { start, actions = [], end } = report.injuryBattle ?? {}
-  const field = engine === 'game' ? [399] : ['enemy-399']
-  const startingHealth = health.get(postDeparture)?.active?.map(hpPair)
-  const afterBattle = health.get(postEncounter)?.active
-  const started =
-    start?.battle?.menu &&
-    equal(start.battle.enemies, field) &&
-    equal(start.battle.hp, startingHealth) &&
-    startingHealth?.length === 2
-  check(started, 'pharmacy-encounter-start', { actual: start, field, startingHealth })
-
-  const keyLog = report.actions.filter(({ phase, kind }) => phase === injury && kind === 'press')
-  const menuKeys = actions.map(({ key }) => key)
-  const firstFlee = actions.find(({ key }) => key === 'KeyQ')
-  const selected = firstFlee?.battle?.hp?.map(([hp, maxHP]) => ({ hp, maxHP }))
-  check(
-    menuKeys[0] === 'KeyD' &&
-      selected?.some(injured) &&
-      menuKeys.every((key) => key === 'KeyD' || key === 'KeyQ') &&
-      equal(
-        keyLog.map(({ key }) => key),
-        menuKeys,
-      ) &&
-      actions.every(({ battle }) => battle?.menu && equal(battle.enemies, field)),
-    'pharmacy-missing-physical-injury-input',
-    { menuKeys, firstFlee },
-  )
-
-  const active = afterBattle?.map(
-    ({ hp, maxHP }, index) =>
-      hp > 0 && hp <= (selected?.[index]?.hp ?? -1) && maxHP === selected[index].maxHP,
-  )
-  const cooldown = engine === 'game' ? -end?.cooldown : end?.cooldown
-  check(
-    end?.ready &&
-      cooldown > 0 &&
-      cooldown <= 15 &&
-      active?.length === 2 &&
-      active.every(Boolean) &&
-      afterBattle.some(injured) &&
-      end.atMs <= health.get(postEncounter)?.atMs,
-    'pharmacy-injury-not-carried-out-of-battle',
-    { end, afterBattle },
-  )
-
-  const presented = rendered.frames.find(
-    ({ atMs, effects }) => atMs >= start?.atMs && atMs <= end?.atMs && effects.battle,
-  )
-  check(presented, 'pharmacy-missing-rendered-battle')
-  const native = trace.causes.filter(
-    ({ scene, phase, channel, actor }) =>
-      scene === hillside && phase === 'command' && channel === 'trigger' && actor === 150,
-  )
-  if (engine === 'game') {
-    check(
-      equal([start?.starts, start?.team, start?.owner, end?.starts], [1, 1, 150, 1]) &&
-        equal(
-          native.map(({ ip }) => ip),
-          [41133, 41073, 41074],
-        ) &&
-        equal(native[0]?.command?.operands, [1, 41075, 41073]),
-      'pharmacy-wrong-native-encounter',
-      { orders: native.map(({ order, ip }) => [order, ip]) },
-    )
-  } else {
-    // Reforge dispatches the normal hostile directly. The actual encounter contains object 399
-    // and its retreat puts the live e150 in cooldown, independently of the menu key log.
-    const liveHostile = trace.events.find(
-      ({ scene, kind, id, state }) =>
-        scene === hillside && kind === 'actor' && id === 'e150' && state?.visible,
-    )
-    check(liveHostile && cooldown > 0, 'pharmacy-wrong-native-encounter', { cooldown })
-  }
-  return {
-    start,
-    end,
-    incoming: afterBattle,
-    renderedFrame: presented?.id,
-    nativeOrders: native.map(({ order }) => order),
-  }
-}
-
-function inspectCall(engine, id, phase, endAt, trace, check) {
+function inspectCall(engine, phase, endAt, trace, source, check) {
+  const { id } = phase
   const expected = commands[id]
   const run = trace.causes.filter((event) => {
     if (
@@ -150,28 +205,48 @@ function inspectCall(engine, id, phase, endAt, trace, check) {
     if (engine === 'game') return event.channel === 'trigger' && event.actor === 191
     return event.occurrence?.self?.entity === 'e191' && event.occurrence?.timing === 'interactive'
   })
+  const runId = run[0]?.runId
+  const visit = run[0]?.sceneVisit
+  check(
+    Number.isSafeInteger(runId) &&
+      Number.isSafeInteger(visit) &&
+      run.every(
+        (event, i) =>
+          event.runId === runId &&
+          event.sceneVisit === visit &&
+          Number.isFinite(event.atMs) &&
+          (!i || (event.order > run[i - 1].order && event.atMs >= run[i - 1].atMs)),
+      ),
+    'pharmacy-mixed-branch-run',
+    { id, runId, visit },
+  )
   if (engine === 'game') {
-    const ips = [...new Set(run.map(({ ip }) => ip))]
-    const verified = [
-      3308,
-      ...Array.from({ length: expected.last - expected.first + 1 }, (_, i) => expected.first + i),
-    ]
+    // The observer sees the next IP before the dialogue wait and again after
+    // confirmation. Only those four boundaries are read twice.
+    const waits = new Set([3324, 3331, 3313, 3317])
+    const ips = run.map(({ ip }) => ip)
+    const verified = [3308]
+    for (let ip = expected.first; ip <= expected.last; ip++) {
+      verified.push(ip)
+      if (waits.has(ip)) verified.push(ip)
+    }
     const raw = [[3308, 116, [3320, 0, 0]], ...expected.game]
     check(
       equal(ips, verified) &&
-        new Set(run.map(({ runId }) => runId)).size === 1 &&
-        raw.every(([ip, opcode, operands]) =>
-          run.some(
-            (event) =>
-              event.ip === ip &&
-              event.command?.opcode === opcode &&
-              equal(event.command.operands, operands),
-          ),
+        run.every(
+          (event, i) =>
+            equal(event.command, source[event.ip]) &&
+            (event.ip !== ips[i - 1] ||
+              (run[i - 1].dialogue?.phase === 'line-done' && event.tick > run[i - 1].tick)),
+        ) &&
+        raw.every(
+          ([ip, opcode, operands]) =>
+            source[ip].opcode === opcode && equal(source[ip].operands, operands),
         ),
       'pharmacy-wrong-original-branch',
       { id, expected: verified, actual: ips },
     )
-    return { commands: run.map(({ ip, order }) => ({ ip, order })), fadeOut: null }
+    return { runId, visit, commands: run.map(({ ip, order }) => ({ ip, order })), fadeOut: null }
   }
 
   const steps = run.map(({ occurrence: { command } }) => command.command ?? command)
@@ -207,6 +282,8 @@ function inspectCall(engine, id, phase, endAt, trace, check) {
     { id, expected: expectedSequence, actual: actualSequence },
   )
   return {
+    runId,
+    visit,
     commands: run.map(({ order, occurrence }, index) => ({
       order,
       path: occurrence.path,
@@ -310,64 +387,47 @@ function inspectFrames(record, treatment, shoppingPhase, shopClosedAt, check) {
   return { doctorFrames, fade, firstShopFrame: shop[0]?.id }
 }
 
-export function inspectDeparturePharmacy(record, trace) {
+export function inspectDeparturePharmacy(record, evidence) {
+  const { trace, source } = evidence
   const { engine, report } = record
   const findings = []
   const check = (condition, issue, detail) => {
     if (!condition) findings.push({ issue, ...detail })
   }
-  const health = new Map(report.partyHealth?.map((snapshot) => [snapshot.label, snapshot]))
-  const rested = health.get(postDeparture)
-  const wound = health.get(postEncounter)
-  const arrived = health.get(beforeTreatment)
-  const healed = health.get(afterTreatment)
-  const closed = health.get(afterShop)
-  const savedSelection = engine === 'game' ? 'L_3308' : 'legacy-003'
-  check(
-    rested?.active?.length === 2 &&
-      rested.active.every(full) &&
-      wound?.scene === hillside &&
-      arrived?.scene === pharmacy &&
-      arrived.active.some(injured) &&
-      equal(wound.active, arrived.active) &&
-      equal(healed?.active, rested.active) &&
-      equal(closed?.active, healed.active) &&
-      [wound, arrived, healed, closed].every(
-        (state) =>
-          state.scene &&
-          state.doctorTrigger === savedSelection &&
-          state.cash === rested.cash &&
-          equal(state.items, rested.items),
-      ),
-    'pharmacy-wrong-treatment-transition',
-    { rested, wound, arrived, healed, closed },
-  )
-  const encounter = inspectInjury(record, trace, health, check)
-  const treatment = report.phases.find(({ id }) => id === medicine)
-  const after = report.phases.find(({ id }) => id === shopping)
-  if (!treatment || !after) {
+  if (
+    !equal(
+      report.phases.map((p) => [p.id, p.scene, p.owner]),
+      [
+        [invitation, 's002', 37],
+        [departure, 's004', null],
+        [medicine, pharmacy, 191],
+        [shopping, pharmacy, 191],
+      ],
+    )
+  ) {
     check(false, 'pharmacy-missing-treatment-or-repeat-call')
-    return { findings, encounter, carriedFade: null }
+    return { findings, carriedFade: null }
   }
-  const shopClosedAt = report.shopClosedAt ?? closed?.atMs
-  const treatmentRun = inspectCall(engine, medicine, treatment, treatment.endedAt, trace, check)
-  const shopRun = inspectCall(engine, shopping, after, shopClosedAt, trace, check)
+  const { rested, wound } = inspectParty(report, check)
+  const presses = inspectPresses(report, evidence, check)
+  const encounter = inspectInjury(record, trace, rested?.active, wound, presses, check)
+  const [, , treatment, after] = report.phases
+  const { shopClosedAt } = report
+  const treatmentRun = inspectCall(engine, treatment, treatment.endedAt, trace, source, check)
+  const shopRun = inspectCall(engine, after, shopClosedAt, trace, source, check)
+  check(
+    treatmentRun.runId !== shopRun.runId && treatmentRun.visit === shopRun.visit,
+    'pharmacy-wrong-repeat-branch',
+  )
   check(
     [treatment, after].every(
-      ({ owner, scene, position, end, facing }) =>
-        owner === 191 &&
-        scene === pharmacy &&
-        equal(position, counter) &&
-        equal(end, counter) &&
-        facing === 'up',
+      ({ position, end, facing }) =>
+        equal(position, counter) && equal(end, counter) && facing === 'up',
     ) &&
-      arrived?.atMs <= treatment.startedAt &&
-      treatment.endedAt <= healed?.atMs &&
-      healed.atMs <= after.startedAt &&
       after.startedAt < report.shop?.atMs &&
-      report.shop.atMs <= after.endedAt &&
-      after.endedAt <= shopClosedAt &&
-      report.shop.mode === 'buy',
+      report.shop.mode === 'buy' &&
+      report.shop.phase === 'list' &&
+      report.shop.cursor === 0,
     'pharmacy-wrong-repeat-shop',
     { treatment, after, shop: report.shop, shopClosedAt },
   )

@@ -1,52 +1,35 @@
-import type { RuntimeCommand, RuntimeScriptFlow } from '@type-pal/content'
-import { resolveAuthorDialogueTree, validateActors, validateAuthorScenes } from '@type-pal/content'
+import type { FlowCursor, RuntimeCommand } from '@type-pal/content'
+import { resolveAuthorDialogueTree, validateActors } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import actorsJson from '../../../projects/pal/content/actors.json' with { type: 'json' }
 import locale from '../../../projects/pal/content/locale.json' with { type: 'json' }
-import roomsJson from '../../../projects/pal/content/scenes/s001.json' with { type: 'json' }
-import innJson from '../../../projects/pal/content/scenes/s003.json' with { type: 'json' }
+import { innEntity as entity, innCommandHost } from './__tests__/inn-script.js'
 import { compileRuntimeScriptFlow } from './runtime-script-compiler.js'
-import type { ScriptRuntimeHost } from './runtime-script-runner.js'
 import { RuntimeScriptRunner } from './runtime-script-runner.js'
 
-const scenes = validateAuthorScenes([roomsJson, innJson])
 const actors = Object.fromEntries(validateActors(actorsJson).map((actor) => [actor.id, actor]))
-function entity(sceneId: string, id: string) {
-  const found = scenes.find((scene) => scene.id === sceneId)?.entities.find((e) => e.id === id)
-  if (!found) throw new Error(`missing canonical ${sceneId}/${id}`)
-  return found
-}
 function flow(sceneId: string, id: string, channel: 'trigger' | 'auto', behavior: string) {
   const found = entity(sceneId, id).behaviors?.[channel]?.[behavior]?.flow
   if (!found) throw new Error(`missing canonical ${sceneId}/${id}/${channel}/${behavior}`)
-  return resolveAuthorDialogueTree(found, actors)
+  return {
+    source: resolveAuthorDialogueTree(found, actors),
+    channel,
+    self: { scene: sceneId, entity: id },
+  }
 }
-async function run(source: RuntimeScriptFlow, stage?: string) {
+async function run({ source, channel, self }: ReturnType<typeof flow>, stage?: string) {
   const commands: RuntimeCommand[] = []
-  const cursors: unknown[] = []
-  const unexpected = (): never => {
-    throw new Error('unexpected kitchen control command')
-  }
-  const host: ScriptRuntimeHost = {
-    execute: (command) => {
-      commands.push(command)
-    },
-    wait: async (ms) => {
-      commands.push({ kind: 'wait', ms })
-    },
-    waitWorldTick: async () => unexpected(),
-    yieldMacroTask: async () => unexpected(),
-    evalCondition: unexpected,
-    confirm: async () => unexpected(),
-    startBattle: async () => unexpected(),
-    teleportOut: async () => unexpected(),
-  }
+  const cursors: FlowCursor[] = []
+  const host = innCommandHost((command) => {
+    commands.push(command)
+  })
   await new RuntimeScriptRunner(host, new AbortController().signal).runFlow(
     compileRuntimeScriptFlow(source, {
       canonicalContentDigest: 'a'.repeat(64),
-      timing: 'interactive',
+      timing: channel === 'auto' ? 'auto' : 'interactive',
     }),
     {
+      self,
       ...(stage ? { cursor: { kind: 'stage', stage } as const } : {}),
       cursorController: {
         reachSafePoint(cursor) {
@@ -56,37 +39,15 @@ async function run(source: RuntimeScriptFlow, stage?: string) {
       },
     },
   )
-  return {
-    commands,
-    cursors,
-    rows: commands.flatMap((command) =>
-      command.kind === 'dialog'
-        ? command.cue.rows.map((r) => ('text' in r ? r.text : undefined))
-        : [],
-    ),
-  }
+  const rows = commands.flatMap((command) =>
+    command.kind === 'dialog'
+      ? command.cue.rows.map((r) => ('text' in r ? r.text : undefined))
+      : [],
+  )
+  for (const id of rows)
+    if (id !== undefined) expect(Reflect.get(locale, id), id).toEqual(expect.any(String))
+  return { commands, cursors, rows }
 }
-
-test('hall arrival selects the first-day greeting for the next interaction', () => {
-  const arrival = flow('s003', 'e56', 'auto', 'legacy-006')
-  if (arrival.kind !== 'stages') throw new Error('arrival route missing')
-  expect(
-    arrival.stages
-      .at(-1)
-      ?.body.filter((command) => command.kind !== 'wait')
-      .at(-2),
-  ).toEqual({
-    kind: 'selectEntityBehavior',
-    target: { scene: 's003', entity: 'e56' },
-    channel: 'trigger',
-    selection: { kind: 'use', value: 'greet-after-guests' },
-  })
-  expect(arrival.stages.at(-1)?.body.at(-1)).toEqual({
-    kind: 'finishStep',
-    next: { kind: 'complete' },
-  })
-  expect(arrival.stages.at(-1)?.next).toEqual({ kind: 'complete' })
-})
 
 test('after the sword lesson the hostess faces the party for 200 ms before speaking', async () => {
   const { commands, rows } = await run(flow('s003', 'e56', 'trigger', 'legacy-001'))
@@ -158,7 +119,7 @@ test.each([
   expect(result.commands).toEqual(moves)
 })
 
-test('the downstairs landing and the return stairs each have a reachable field trigger', async () => {
+test('the downstairs landing and the return stairs configure the touch ranges for the return route', async () => {
   for (const [id, range] of [
     ['e48', 1],
     ['e46', 0],
@@ -213,9 +174,13 @@ test('first beggar conversation arms serving and dishes between refusal and fina
   )
   expect(arm).toBeGreaterThan(refusal)
   expect(arm).toBeLessThan(pleading)
-  expect(commands[arm]).toMatchObject({
+  expect(commands.filter((c) => c.kind === 'selectEntityBehavior')).toHaveLength(1)
+  expect(commands.filter((c) => c.kind === 'setEntityState')).toHaveLength(1)
+  expect(commands[arm]).toEqual({
+    kind: 'selectEntityBehavior',
+    channel: 'trigger',
     target: { scene: 's001', entity: 'e19' },
-    selection: { value: 'serve-guests' },
+    selection: { kind: 'use', value: 'serve-guests' },
   })
   expect(commands[arm + 1]).toEqual({
     kind: 'setEntityState',
@@ -229,7 +194,7 @@ test('first beggar conversation arms serving and dishes between refusal and fina
   ).toBe(false)
 })
 
-test('003 serving instruction arms an executable 004 handoff, but never activates it or grants wine', async () => {
+test('the aunt arms the tray without picking it up or granting wine', async () => {
   const result = await run(flow('s001', 'e19', 'trigger', 'serve-guests'))
   expect(result.rows).toEqual(['dlg.126', 'dlg.127'])
   expect(result.commands.filter((command) => command.kind === 'selectEntityBehavior')).toEqual([
@@ -245,6 +210,9 @@ test('003 serving instruction arms an executable 004 handoff, but never activate
       ['giveItem', 'setActorAppearance', 'setEntityState'].includes(c.kind),
     ),
   ).toBe(false)
+})
+
+test('picking up the tray starts the carrying pose and selects existing behaviors', async () => {
   const take = await run(flow('s001', 'e20', 'trigger', 'take-dishes'))
   expect(take.rows).toEqual(['dlg.141', 'dlg.142'])
   expect(take.commands).toContainEqual({
@@ -252,14 +220,17 @@ test('003 serving instruction arms an executable 004 handoff, but never activate
     actor: 'li-xiaoyao',
     spriteId: 'sprite-208',
   })
-  for (const command of take.commands) {
-    if (command.kind === 'selectEntityBehavior' && command.selection.kind === 'use')
-      expect(
-        entity(command.target.scene, command.target.entity).behaviors?.[command.channel]?.[
-          command.selection.value
-        ],
-      ).toBeDefined()
-  }
-  for (const id of [56, 57, 58, 126, 127, 145, 146, 148, 149, 150, 152, 153, 155, 156])
-    expect(Reflect.get(locale, `dlg.${id}`)).toEqual(expect.any(String))
+  const armed = take.commands.flatMap((command) => {
+    if (command.kind !== 'selectEntityBehavior' || command.selection.kind !== 'use') return []
+    const { scene, entity: id } = command.target
+    expect(entity(scene, id).behaviors?.[command.channel]?.[command.selection.value]).toBeDefined()
+    return [[scene, id, command.channel, command.selection.value]]
+  })
+  expect(armed).toEqual([
+    ['s001', 'e19', 'trigger', 'busy-in-kitchen'],
+    ['s001', 'e24', 'trigger', 'decline-meal'],
+    ['s003', 'e62', 'trigger', 'beg-for-guest-wine'],
+    ['s001', 'e9', 'trigger', 'carrying-dishes-blocked'],
+    ['s001', 'e7', 'trigger', 'carrying-dishes-blocked'],
+  ])
 })
