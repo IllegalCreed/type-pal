@@ -54,9 +54,9 @@ async function enemyFormation(project: BattlePreviewProject, enemyIds: readonly 
 async function playerFormation(project: BattlePreviewProject) {
   const party = requireDefaultEntry(project.manifest).startWorld.party.slice(0, 3)
   const players: BattleSpriteDraw[] = []
-  for (const [i, aid] of party.entries()) {
-    const definitionId = readOwnEntry(project.actorsById, aid)?.battler?.battleSprite
-    if (!definitionId) throw new Error(`battle preview 队员 "${aid}" 没有 battleSprite`)
+  for (const [i, actorId] of party.entries()) {
+    const definitionId = readOwnEntry(project.actorsById, actorId)?.battler?.battleSprite
+    if (!definitionId) throw new Error(`battle preview 队员 "${actorId}" 没有 battleSprite`)
     const definition = readOwnEntry(project.battleSpritesById, definitionId)
     if (!definition) throw new Error(`battle preview 战斗精灵定义 "${definitionId}" 不存在`)
     const loaded = await loadBattleSpriteDefinition(
@@ -90,8 +90,8 @@ export async function renderBattlePreview(
   canvas.width = 320 * WORLD_SCALE
   canvas.height = 200 * WORLD_SCALE
   const palette = await loadStandardPalette(project.assetBase)
-  const requested = Number(params.get('battle-preview'))
-  const field = requested > 0 ? requested : 24
+  const requestedField = Number(params.get('battle-preview'))
+  const field = requestedField > 0 ? requestedField : 24
   const fieldDef = project.battleFields.find((candidate) => Number(candidate.id) === field)
   const bg = fieldDef?.background
     ? await loadBattleBgFull(project.assetBase, fieldDef.background, palette).then(
@@ -127,26 +127,27 @@ export async function renderSpriteGallery(
   const renderer = new Canvas2DRenderer(ctx, palette, new Map())
   renderer.clear()
   for (const [index, [asset, record]] of assets.entries()) {
-    let sp: LoadedSprite | undefined
+    let sprite: LoadedSprite | undefined
     try {
-      sp = await loadSpriteAsset(project.assetResolver, asset)
+      sprite = await loadSpriteAsset(project.assetResolver, asset)
     } catch {
-      sp = undefined
+      // 损坏的素材只保留标签，后续素材仍在各自的格子里。
+      sprite = undefined
     }
     const col = index % COLS
-    const rowI = Math.floor(index / COLS)
+    const row = Math.floor(index / COLS)
     ctx.fillStyle = '#7a9'
     ctx.font = '10px monospace'
-    ctx.fillText(asset, col * CELL + 4, rowI * CELL + 12, CELL - 8)
-    ctx.fillText(record.label ?? '', col * CELL + 4, rowI * CELL + 23, CELL - 8)
-    const f = sp?.frames[0]
-    if (sp && f)
+    ctx.fillText(asset, col * CELL + 4, row * CELL + 12, CELL - 8)
+    ctx.fillText(record.label ?? '', col * CELL + 4, row * CELL + 23, CELL - 8)
+    const frame = sprite?.frames[0]
+    if (sprite && frame)
       renderer.drawSprite(
-        f,
+        frame,
         col * CELL + CELL / 2,
-        rowI * CELL + CELL - 14,
-        sp.anchorX,
-        sp.anchorY,
+        row * CELL + CELL - 14,
+        sprite.anchorX,
+        sprite.anchorY,
         { x: 0, y: 0 },
       )
   }

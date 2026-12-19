@@ -18,8 +18,9 @@ import itemsJson from '../../../projects/pal/content/items.json' with { type: 'j
 import indexJson from '../../../projects/pal/content/scenes/index.json' with { type: 'json' }
 import sharedJson from '../../../projects/pal/content/shared-scripts.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import motionTransitions from './__tests__/pal-auto-transitions.json' with { type: 'json' }
+import { expectDefined } from './defined.js'
 import { sha256Bytes } from './hash.js'
-import motionTransitionLedger from './pal-gov3-motion-transition-ledger.json' with { type: 'json' }
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
 import ambientOracle from './pal-unified-steps-ambient-oracle.json' with { type: 'json' }
 import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
@@ -102,7 +103,7 @@ const openingLakeAutos = new Map<
 )
 const governedAutoKeys = new Set([
   ...openingForegroundAutos,
-  ...motionTransitionLedger.rows.map((row) => row.key),
+  ...motionTransitions.map((row) => row.key),
   // The original chance gate and patrol ticks supersede the migrated trace.
   dingXiulanPatrol,
   // E2E006: the boat's retired auto is now exercised by main.ride-presentation.test.ts.
@@ -110,7 +111,7 @@ const governedAutoKeys = new Set([
   's016/e218/auto/default',
   's016/e218/auto/legacy-001',
   's048/e797/auto/default',
-  // E2E010: pal-gov3-content-world-wait.test.ts checks the foreground guide movement.
+  // E2E010: pal-world-waits.test.ts checks the foreground guide movement.
   retiredPalaceGuideAuto,
   // Q2 scripted defeat: actual flight now belongs to the e1759 trigger.
   retiredYangzhouThiefAuto,
@@ -1086,10 +1087,19 @@ test('Q2 keeps one-time choreography out of recurring behavior registrations', a
   }
 })
 
-test('governed auto transitions retain their original oracle evidence while using dedicated GOV3 proofs', () => {
-  for (const row of motionTransitionLedger.rows) {
-    expect(row.oldOracleHashes.length).toBe(4)
-    expect(row.oldOracleHashes.every((hash) => /^[a-f0-9]{64}$/.test(hash))).toBe(true)
+test('转入专门演出的自动动作逐项核旧采样与现行归属', async () => {
+  expect(new Set(motionTransitions.map((row) => row.key)).size).toBe(13)
+  for (const row of motionTransitions) {
+    const previous = oracle.cases.find((entry) => entry.key === row.key)
+    expect(row.oldOracleHashes, row.key).toHaveLength(oracle.scenarios.length)
+    expect(
+      row.oldOracleHashes.every((value) => /^[a-f0-9]{64}$/.test(value)),
+      row.key,
+    ).toBe(true)
+    expect(previous?.hashes, row.key).toEqual(row.oldOracleHashes)
+    const current = autos.get(row.key)
+    if (row.currentFlowHash === null) expect(current, row.key).toBeUndefined()
+    else expect(await hash(expectDefined(current)), row.key).toBe(row.currentFlowHash)
   }
   for (const key of [
     retiredPalaceGuideAuto,

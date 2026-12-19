@@ -1,0 +1,100 @@
+import { validateSprites } from '@type-pal/content'
+import { expect, test } from 'vitest'
+import spritesJson from '../../../projects/pal/content/sprites.json' with { type: 'json' }
+import samples from './__tests__/pal-page-animation.json' with { type: 'json' }
+import { expectDefined } from './defined.js'
+import { EntityActionPlayer, resolveSpriteActionBinding } from './entity-action-player.js'
+import { palScene } from './pal-scene-fixture.js'
+
+const sprites = new Map(validateSprites(spritesJson).map((sprite) => [sprite.id, sprite]))
+
+function page(key: string) {
+  const [sceneId, entityId, pageId] = key.split('/')
+  const entity = palScene(expectDefined(sceneId)).entities.find((item) => item.id === entityId)
+  const animation = entity?.pages?.find((candidate) => candidate.id === pageId)?.animation
+  if (!animation) throw new Error(`missing animation ${key}`)
+  return animation
+}
+
+// 99 页中有相同的动作与起始相位。共用原盘采样序列，每个地址仍从工程取自己的绑定。
+// 其余 286 页只冻结绑定，不把它们声明为逐帧比对。
+test('每个原页面地址都有独立的精灵、动作、循环与起始相位', () => {
+  const seen = new Set<string>()
+  for (const group of [...samples.traces, ...samples.bindings]) {
+    for (const key of group.pages) {
+      expect(seen.has(key), key).toBe(false)
+      seen.add(key)
+      expect(page(key), key).toEqual(group.binding)
+    }
+  }
+  expect(seen.size).toBe(385)
+  expect(samples.traces.flatMap((group) => group.pages)).toHaveLength(99)
+})
+
+test.each(samples.traces)('$binding.sprite $source 逐拍核对循环或最终停帧', (row) => {
+  const sprite = expectDefined(sprites.get(row.binding.sprite))
+  const tracks = row.pages.map((entity) => ({
+    entity,
+    ...resolveSpriteActionBinding(sprite, page(entity)),
+  }))
+  const { action } = expectDefined(tracks[0])
+  if (row.periodMs !== null) {
+    const loopStart = expectDefined(action.loopFrom)
+    expect(action.steps.slice(loopStart).reduce((ms, step) => ms + step.durationMs, 0)).toBe(
+      row.periodMs,
+    )
+    expect(row.horizon).toBeGreaterThanOrEqual(row.periodMs * 2)
+  } else {
+    expect(row.binding.loop).toBe(false)
+    expect(action.loopFrom).toBeUndefined()
+  }
+  const player = new EntityActionPlayer()
+  player.replaceScene(tracks)
+  const changes = tracks.map(({ entity }): { entity: string; frames: number[][] } => ({
+    entity,
+    frames: [],
+  }))
+  for (let time = 0; time <= row.horizon; time += 100) {
+    if (time > 0) player.advance(100)
+    for (const { entity, frames } of changes) {
+      const frame = expectDefined(player.frame(entity))
+      if (frames.at(-1)?.[1] !== frame) frames.push([time, frame])
+    }
+  }
+  for (const { entity, frames } of changes) expect(frames, entity).toEqual(row.frames)
+})
+
+test('场景 s005 的两页从第一步开始，满 200 ms 才换帧', () => {
+  for (const key of ['s005/e118/default', 's005/e120/default']) {
+    const binding = page(key)
+    const sprite = expectDefined(sprites.get(binding.sprite))
+    const track = resolveSpriteActionBinding(sprite, binding)
+    expect(sprite.layout.kind).toBe('static')
+    expect(track.action.steps.every((step) => step.cues === undefined)).toBe(true)
+    const player = new EntityActionPlayer()
+    player.replaceScene([{ entity: key, ...track }])
+    expect(player.frame(key)).toBe(1)
+    player.advance(199)
+    expect(player.frame(key)).toBe(1)
+    player.advance(1)
+    expect(player.frame(key)).toBe(2)
+  }
+})
+
+test('铁匠击打音效随动作每 1700 ms 再次触发', () => {
+  const key = 's275/e4732/default'
+  const track = resolveSpriteActionBinding(expectDefined(sprites.get('sprite-96')), page(key))
+  let time = 0
+  const cues: { at: number; asset: string }[] = []
+  const player = new EntityActionPlayer((entity, cue) => {
+    expect(entity).toBe(key)
+    cues.push({ at: time, asset: cue.asset })
+  })
+  player.replaceScene([{ entity: key, ...track }])
+  for (time = 100; time <= 4500; time += 100) player.advance(100)
+  expect(cues).toEqual([
+    { at: 1000, asset: 'sound.pal.135' },
+    { at: 2700, asset: 'sound.pal.135' },
+    { at: 4400, asset: 'sound.pal.135' },
+  ])
+})

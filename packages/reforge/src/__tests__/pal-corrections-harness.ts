@@ -22,6 +22,7 @@ export function correctionRuntime(sceneId: string, savedWorld?: WorldState) {
     script: emptyWorldScriptState(),
   }
   const effects: RuntimeLeafCommand[] = []
+  const order: string[] = []
   const answers: boolean[] = []
   const reveals: Record<string, boolean>[] = []
   const signal = new AbortController().signal
@@ -42,13 +43,8 @@ export function correctionRuntime(sceneId: string, savedWorld?: WorldState) {
     scene: palScene,
     executeEffect(command) {
       effects.push(command)
-      if (command.kind === 'giveMoney') world.money = Math.max(0, world.money + command.delta)
-      if (command.kind === 'loseItem') removeOwnedItems(world, command.itemId, command.count ?? 1)
-      if (command.kind === 'giveItem') {
-        const item = world.inventory.find((entry) => entry.itemId === command.itemId)
-        if (item) item.count += command.count ?? 1
-        else world.inventory.push({ itemId: command.itemId, count: command.count ?? 1 })
-      }
+      order.push(command.kind)
+      applyPalInventoryEffect(world, command)
     },
     query: {
       hasItem: (id, count) =>
@@ -81,6 +77,7 @@ export function correctionRuntime(sceneId: string, savedWorld?: WorldState) {
       )
     },
     confirm: async () => {
+      order.push('confirm')
       const answer = answers.shift()
       if (answer === undefined) throw new Error('unexpected confirmation')
       return answer
@@ -95,6 +92,7 @@ export function correctionRuntime(sceneId: string, savedWorld?: WorldState) {
     world,
     runtime,
     effects,
+    order,
     answers,
     signal,
     reveals,
@@ -121,4 +119,16 @@ export function dialogueTexts(run: ReturnType<typeof correctionRuntime>) {
       ? command.cue.rows.flatMap((row) => ('text' in row ? [row.text] : []))
       : [],
   )
+}
+
+// 只处理同步的金额与物品增减，异步素材和弹窗不在此宿主中模拟。
+export function applyPalInventoryEffect(world: WorldState, command: RuntimeLeafCommand) {
+  if (command.kind === 'halveMoney') world.money = Math.floor(world.money / 2)
+  if (command.kind === 'giveMoney') world.money = Math.max(0, world.money + command.delta)
+  if (command.kind === 'loseItem') removeOwnedItems(world, command.itemId, command.count ?? 1)
+  if (command.kind === 'giveItem') {
+    const item = world.inventory.find((entry) => entry.itemId === command.itemId)
+    if (item) item.count += command.count ?? 1
+    else world.inventory.push({ itemId: command.itemId, count: command.count ?? 1 })
+  }
 }

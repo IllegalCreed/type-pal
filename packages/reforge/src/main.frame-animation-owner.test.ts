@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import { type AuthorCommand, type AuthorSceneDef, encodeFrameSequence } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
+import { deferred } from './__tests__/deferred.js'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key } from './__tests__/runtime-shell/driver.js'
-import { sceneWithCommands, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
+import {
+  projectData,
+  sceneWithCommands,
+  shellProject,
+  shellScene,
+} from './__tests__/runtime-shell/project.js'
 import { advance, installShellHost, state } from './__tests__/runtime-shell/scenarios.js'
+import { expectDefined } from './defined.js'
 import { sha256Bytes } from './hash.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
 import { IndexedDbSaveStore } from './save/store.js'
@@ -52,8 +59,8 @@ function movie() {
 
 async function boot(body: AuthorCommand[] = [], second?: AuthorSceneDef) {
   host = await installShellHost()
-  const f = await shellProject(second ? { second } : {})
-  const catalog = structuredClone(f.project.assetCatalog)
+  const fixture = await shellProject({ second })
+  const catalog = structuredClone(fixture.project.assetCatalog)
   for (const [asset, value] of [
     ['movie-a', 17],
     ['movie-b', 29],
@@ -76,7 +83,7 @@ async function boot(body: AuthorCommand[] = [], second?: AuthorSceneDef) {
         ),
     )
     const path = `assets/generated/${asset}.tpfs`
-    f.binaries.set(path, bytes)
+    fixture.binaries.set(path, bytes)
     catalog.assets[asset] = {
       kind: 'frame-animation',
       path,
@@ -86,20 +93,28 @@ async function boot(body: AuthorCommand[] = [], second?: AuthorSceneDef) {
       origin: { kind: 'generated' },
     }
   }
-  f.files['assets/index.json'] = catalog
-  f.files['content/scenes/a.json'] = sceneWithCommands('a', body)
-  const before = structuredClone(f.files)
-  const project = await loadCurrentProjectFrom(f.source)
+  fixture.files['assets/index.json'] = catalog
+  fixture.files['content/scenes/a.json'] = sceneWithCommands('a', body)
+  const before = structuredClone(fixture.files)
+  const project = await loadCurrentProjectFrom(fixture.source)
+  const input = structuredClone(projectData(project))
   await (await import('./main.js')).bootGame(project, {
     kind: 'project',
     projectId: 'shell-project',
   })
   await host.frame(100)
   await drain()
-  return { h: host, f, unchanged: () => expect(f.files).toEqual(before) }
+  return {
+    h: host,
+    fixture,
+    unchanged() {
+      expect(fixture.files).toEqual(before)
+      expect(projectData(project)).toEqual(input)
+    },
+  }
 }
 
-test('explicit initial reveal owns black from alpha0, presents first frame, completes600 before normal62.5ms and holds until clear', async () => {
+test('the 600 ms reveal precedes the first 62.5 ms frame interval and the last frame holds until clear', async () => {
   const { h, unchanged } = await boot()
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   const { FrameAnimationPresentationState } = await import('./frame-animation-presentation.js')
@@ -137,58 +152,70 @@ test('explicit initial reveal owns black from alpha0, presents first frame, comp
   unchanged()
 })
 
-test('a delayed old decode and its finally cannot repaint or hide a superseding held request', async () => {
-  const { h, f, unchanged } = await boot()
-  let entered = false,
-    release!: () => void
-  const stalled = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  f.hooks.read = async (path) => {
+// 中止播放会先拒绝播放器的 Promise，底层 TPFS 容器读取仍会继续。
+// 取回真实 sequence Promise，放行后等解析和后续微任务完成再核画面。
+async function holdMovieRead(fixture: Awaited<ReturnType<typeof shellProject>>) {
+  const { FrameSequenceReader } = await import('./frame-animation-player.js')
+  const { FrameAnimationPresentationState } = await import('./frame-animation-presentation.js')
+  const sequences = vi.spyOn(FrameSequenceReader.prototype, 'sequence')
+  const presented = vi.spyOn(FrameAnimationPresentationState.prototype, 'present')
+  const gate = deferred()
+  let entered = false
+  fixture.hooks.read = (path) => {
     if (path.endsWith('movie-a.tpfs')) {
       entered = true
-      await stalled
+      return gate.promise
     }
   }
-  const old = movie().play('movie-a', { holdLastFrame: true })
-  const rejected = expect(old).rejects.toMatchObject({ name: 'AbortError' })
-  await drain()
-  expect(entered).toBe(true)
-  const next = movie().play('movie-b', { holdLastFrame: true })
-  await rejected
-  for (let turn = 0; turn < 20 && movie().mode !== 'held'; turn++) {
-    await h.frame(100)
-    await h.settleIO()
-    await new Promise((resolve) => setTimeout(resolve, 15))
-    await drain()
+  return {
+    waitForRead: () => vi.waitFor(() => expect(entered).toBe(true)),
+    samples: () => presented.mock.calls.map(([frame]) => frame.rgba[0]),
+    async finish() {
+      gate.resolve()
+      const request = expectDefined(sequences.mock.results[0])
+      if (request.type !== 'return') throw new Error('TPFS 读取没有返回 Promise')
+      await request.value
+      await drain()
+    },
   }
-  await next
-  expect(movie().mode).toBe('held')
-  release()
-  await h.settleIO()
-  await drain()
+}
+
+test('a late container read cannot repaint or hide the newer held frame', async () => {
+  const { fixture, unchanged } = await boot()
+  const oldRead = await holdMovieRead(fixture)
+  try {
+    const old = movie().play('movie-a', { holdLastFrame: true })
+    const rejected = expect(old).rejects.toMatchObject({ name: 'AbortError' })
+    await oldRead.waitForRead()
+    const next = movie().play('movie-b', { holdLastFrame: true })
+    await rejected
+    await next
+    expect(movie().mode).toBe('held')
+    expect(oldRead.samples()).toEqual([29, 30])
+  } finally {
+    await oldRead.finish()
+  }
   expect(movie().mode).toBe('held')
   expect(movie().visible).toBe(true)
+  expect(oldRead.samples()).toEqual([29, 30])
   unchanged()
 })
 
-test('clear during slow first decode releases its owned black and prevents resurrection', async () => {
-  const { h, f, unchanged } = await boot()
-  let release!: () => void
-  const stalled = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  f.hooks.read = (path) => (path.endsWith('movie-a.tpfs') ? stalled : undefined)
-  const old = movie().play('movie-a', { initialFadeInMs: 600, holdLastFrame: true })
-  const rejected = expect(old).rejects.toMatchObject({ name: 'AbortError' })
-  await drain()
-  expect(movie().black).toBe(1)
-  movie().clear()
-  await rejected
-  expect(movie().black).toBe(0)
-  release()
-  await h.settleIO()
-  await drain()
+test('clear during a pending container read releases its black and discards the late result', async () => {
+  const { fixture, unchanged } = await boot()
+  const oldRead = await holdMovieRead(fixture)
+  try {
+    const old = movie().play('movie-a', { initialFadeInMs: 600, holdLastFrame: true })
+    const rejected = expect(old).rejects.toMatchObject({ name: 'AbortError' })
+    await oldRead.waitForRead()
+    expect(movie().black).toBe(1)
+    movie().clear()
+    await rejected
+    expect(movie().black).toBe(0)
+  } finally {
+    await oldRead.finish()
+  }
+  expect(oldRead.samples()).toEqual([])
   expect(movie().mode).toBe('idle')
   expect(movie().visible).toBe(false)
   unchanged()
@@ -250,11 +277,14 @@ test('real author clear between movie and world does not leave a held layer thro
   unchanged()
 })
 
-test('a legal SAVE12 restore resets held cinematic state rather than replaying its pixels', async () => {
+test('a SAVE12 restore clears the held cinematic layer', async () => {
   const { h, unchanged } = await boot()
   const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
   await key(h, 'F5')
   await vi.waitFor(async () => expect(await store.getPayload('quick')).not.toBeNull())
+  const start = structuredClone(state().player.pos)
+  await key(h, 'ArrowRight')
+  await advance(h, () => state().player.pos.col !== start.col)
   const playing = movie().play('movie-a', { holdLastFrame: true })
   await playing
   expect(movie().mode).toBe('held')
@@ -266,6 +296,7 @@ test('a legal SAVE12 restore resets held cinematic state rather than replaying i
     expect(movie().mode).toBe('idle')
   })
   expect(movie().visible).toBe(false)
+  expect(state().player.pos).toStrictEqual(start)
   expect((await store.getPayload('quick'))?.version).toBe(12)
   unchanged()
 })
@@ -341,7 +372,7 @@ test('movie fades on the last image and reveals only the prepared destination', 
         }
       }
       if (state().sceneId === 'b' && opacity < 1 && sprites.mock.calls.length > spriteStart)
-        visibleTargetPositions.push(sprites.mock.lastCall?.[0].player.pos)
+        visibleTargetPositions.push(structuredClone(sprites.mock.lastCall?.[0].player.pos))
       await h.settleIO()
       await drain()
       expect(state().sceneId).toBe('b')

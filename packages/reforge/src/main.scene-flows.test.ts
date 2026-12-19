@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { key, observation } from './__tests__/runtime-shell/driver.js'
-import { shellProject } from './__tests__/runtime-shell/project.js'
+import { shellProject, shellScene } from './__tests__/runtime-shell/project.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {
@@ -119,4 +119,24 @@ test('old in-flight scene response cannot overwrite a newer complete round trip'
     await originalRead
     await h.settleIO()
   }
+})
+
+test.each([
+  null,
+  'battle-music',
+])('场景音乐先写入 %s，目的场景省略 music 时保留来源值', async (music) => {
+  host = await installShellHost()
+  const fixture = await shellProject({
+    first: { ...shellScene('a'), music },
+    withBattleMusic: true,
+  })
+  await (await import('./main.js')).bootGame(fixture.project, {
+    kind: 'project',
+    projectId: fixture.project.manifest.id,
+  })
+  await host.frame()
+  expect(observation().world.audio).toEqual({ currentMusic: music })
+  await key(host, ']')
+  await vi.waitFor(() => expect(observation().sceneId).toBe('b'))
+  expect(observation().world.audio).toEqual({ currentMusic: music })
 })

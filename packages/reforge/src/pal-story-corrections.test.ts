@@ -71,6 +71,25 @@ test.each([
   ).toBe(count === 36)
   const restored = await run.restore()
   expect(restored.world.inventory).toEqual(remaining)
+  if (count === 36) {
+    expect(run.effects.filter((c) => c.kind === 'loseItem')).toEqual([
+      { kind: 'loseItem', itemId: '152', count: 36 },
+    ])
+  } else {
+    const original = run.effects.slice()
+    expect(
+      original.filter((c) =>
+        ['giveItem', 'loseItem', 'loadScene', 'setEntityState'].includes(c.kind),
+      ),
+    ).toEqual([])
+    expect(restored.world.script?.behaviors.entities?.s172?.e2862?.trigger?.cursor?.at).toEqual({
+      kind: 'stage',
+      stage: 'initial',
+    })
+    expect(await restored.activate('e2862')).toBe(true)
+    expect(restored.effects).toEqual(original)
+    expect(restored.world.inventory).toEqual(remaining)
+  }
   expect(group.map((target) => restored.gates(target).visible)).toEqual(Array(7).fill(count < 36))
 })
 

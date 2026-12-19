@@ -245,7 +245,7 @@ test('一槽有图一槽无图：无图占位可渲染可选档，选档独立�
       },
     }),
   })
-  // IndexedDB 链跨宏任务：有界推进须带宿主 IO 冲刷（同 main.host-lifecycle-1 的 advance）。
+  // IndexedDB 链跨宏任务：有界推进须带宿主 IO 冲刷。
   const advanceUntil = async (predicate: () => boolean): Promise<void> => {
     for (let i = 0; i < 120 && !predicate(); i++) {
       await o.h.frame(100)

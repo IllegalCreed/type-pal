@@ -83,9 +83,14 @@ const verifierGraph = await localDependencyGraph(repoRoot, [
 // clock breaks another caller. Exercise both kinds of touch entry, late
 // frames and actor cadence before starting the continuous browsers.
 const timingTests = [
-  'main.host-boundaries-1',
+  'main.scene-entry',
+  'main.battle-launch',
+  'main.save-flows',
+  'main.touch-landing',
+  'main.party-nudge-flows',
   'main.auto-pose-authority',
   'main.presentation-clock',
+  'main.screen-transitions',
   'world-motion-runtime',
 ].map((name) => `packages/reforge/src/${name}.test.ts`)
 
@@ -131,6 +136,10 @@ const verifierPaths = [
   ...(tests.length
     ? [
         ...timingTests,
+        'packages/reforge/src/__tests__/runtime-shell/scene-entry.ts',
+        'packages/reforge/src/__tests__/runtime-shell/presentation-clock.ts',
+        'packages/reforge/src/__tests__/runtime-shell/presented-dialogue.ts',
+        'packages/reforge/src/__tests__/runtime-shell/driver.ts',
         'packages/reforge/src/main.ts',
         'packages/reforge/src/world-motion-runtime.ts',
       ]

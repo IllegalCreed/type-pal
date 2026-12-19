@@ -7,7 +7,7 @@ export interface ShellObservation {
   readonly sceneId: string
   readonly dialogue: boolean
   readonly script: { running: boolean }
-  readonly renderDebug: { menuActive: boolean; inBattle: boolean }
+  readonly renderDebug: { menuActive: boolean; inBattle: boolean; fadeBlack: number }
   readonly player: { pos: { col: number; row: number; height: number } }
 }
 export function observation(): ShellObservation {
@@ -39,4 +39,8 @@ export async function until(host: ShellHost, condition: () => boolean, limit = 8
     await drain()
   }
   expect(condition()).toBe(true)
+}
+
+export function paintedText(host: ShellHost, matches: (text: string) => boolean): boolean {
+  return host.text.mock.calls.some(([, spans]) => spans.some(({ text }) => matches(text)))
 }
