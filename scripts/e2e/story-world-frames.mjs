@@ -17,6 +17,17 @@ export const caption = (slot) =>
   slot.lines.some(Boolean) || slot.speaker !== null || slot.portrait !== null
 export const hasInk = (row) => row.marks.length > 0 || row.slots.some(caption)
 export const crew = (id) => id === 'party' || /^(party-member|follower)-\d+$/u.test(id)
+// Tables are populated by the native capture's interning step. A string
+// such as "0" can index an array in JS but is never a recorded table ID.
+export function frameSample(frame, field, table, source = 'story') {
+  const index = frame[field]
+  assert(
+    Number.isSafeInteger(index) && Object.hasOwn(table, index) && table[index] != null,
+    `unbound ${source} ${field} at frame ${frame.id}`,
+  )
+  return table[index]
+}
+
 export function displayRows(presentation, bounds) {
   const { engine, width, height, frames, worlds, dialogues, ink, pixels } = presentation
   assertDialogueCursors(presentation)
@@ -29,12 +40,14 @@ export function displayRows(presentation, bounds) {
   const rows = frames.map((frame, index) => {
     assert.equal(frame.id, index, 'missing native submission')
     assert(Number.isFinite(frame.atMs) && (index === 0 || frame.atMs > frames[index - 1].atMs))
-    assert(images[frame.pixels] && frame.effects, 'missing final composite submission')
-    const world = worlds[frame.world]
-    assert(frame.world === null || world, 'unbound world composition')
-    assert(frame.dialogue === null || dialogues[frame.dialogue], 'unbound painted dialogue')
-    assert(frame.ink === null || ink[frame.ink], 'unbound painted ink')
-    assert(frame.backdrop === null || images[frame.backdrop], 'unbound native backdrop')
+    assert(frame.effects, 'missing final composite effects')
+    const world =
+      !frame.painted && frame.world === null ? undefined : frameSample(frame, 'world', worlds)
+    const slots = frame.dialogue === null ? [] : frameSample(frame, 'dialogue', dialogues)
+    const marks = frame.effects.held && frame.ink === null ? [] : frameSample(frame, 'ink', ink)
+    const image = frameSample(frame, 'pixels', images)
+    const backdropImage =
+      frame.backdrop === null ? undefined : frameSample(frame, 'backdrop', images)
     const cast = (world?.cast ?? []).map(({ asset: source, rect, ...pose }) => ({
       ...pose,
       asset: asset(source),
@@ -43,7 +56,7 @@ export function displayRows(presentation, bounds) {
           ? [rect[0], rect[1] - 3, rect[2], rect[3]]
           : rect,
     }))
-    const black = images[frame.pixels].black
+    const { black } = image
     const fading =
       frame.effects.held ||
       frame.effects.blackHold ||
@@ -54,11 +67,11 @@ export function displayRows(presentation, bounds) {
       cast,
       black,
       fading,
-      image: images[frame.pixels],
-      backdropImage: images[frame.backdrop],
-      slots: dialogues[frame.dialogue] ?? [],
-      marks: ink[frame.ink] ?? [],
-      backdropBlack: images[frame.backdrop]?.black,
+      image,
+      backdropImage,
+      slots,
+      marks,
+      backdropBlack: backdropImage?.black,
       lit: Boolean(frame.painted && world && !black && !frame.effects.battle),
     }
   })
@@ -151,14 +164,23 @@ export async function inspectDraws(rows, story, atlas, issue, sceneMaps) {
       const pair = `${lookup}/${frameResourceId}`
       if (checked.has(pair)) continue
       checked.add(pair)
-      if (!atlas.has(lookup))
-        atlas.set(
-          lookup,
-          readWorldSpritePose(asset, frame).catch(() => null),
-        )
-      const original = await atlas.get(lookup)
+      if (!atlas.has(lookup)) atlas.set(lookup, readWorldSpritePose(asset, frame))
+      let original
+      try {
+        original = await atlas.get(lookup)
+      } catch (error) {
+        issue('unavailable-original-sprite-resource', row, {
+          id,
+          asset,
+          frame,
+          frameResourceId,
+          reason: error.code ?? error.name,
+        })
+        continue
+      }
       if (
-        !original ||
+        actual.width !== original.width ||
+        actual.height !== original.height ||
         !equal(actual.pixels, [...original.pixels]) ||
         !equal(actual.opaque, [...original.opaque])
       )

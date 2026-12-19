@@ -7,7 +7,7 @@ const context = (spec, restore) =>
 
 // Route holds and menu presses can share arrow keys. Bind them in receiver order on
 // each document, before separating movement from dialogue and battle commands.
-function bindSession(actions, inputs, holds) {
+export function bindRouteSession(actions, inputs, holds) {
   const presses = []
   let i = 0
   for (const action of actions) {
@@ -120,9 +120,9 @@ export function bindFixedInputs({
   assertFixedSchedule({ actions: walking, route }, specs, restore)
   const held = new Map(specs.map((s) => [s.id, []]))
   const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
-  const delivered = bindSession(body, inputs, held)
+  const delivered = bindRouteSession(body, inputs, held)
   const restored = actions.filter((a) => a.context === 'terminal-restore')
-  assert.equal(bindSession(restored, restoredInputs, held).size, 0)
+  assert.equal(bindRouteSession(restored, restoredInputs, held).size, 0)
   for (const [i, spec] of specs.entries())
     verifyHeldLeg(engine, route.legs[i], spec, held.get(spec.id), restore)
   return delivered
@@ -134,7 +134,7 @@ export function verifyCalibrationInputs(report, detour, inputs) {
   const spec = { ...detour, context: 'calibration' }
   assertFixedSchedule(report, [spec])
   const held = new Map([[spec.id, []]])
-  bindSession(report.route.inputs, inputs, held)
+  bindRouteSession(report.route.inputs, inputs, held)
   verifyHeldLeg(report.engine, report.route.legs[0], spec, held.get(spec.id))
 }
 

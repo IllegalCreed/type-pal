@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { bindBattleMenu, names, unitCommand } from './story-battle-menu.mjs'
+import { verifyInnBattleRecording } from './inn-battle-recording.mjs'
+import { bindBattleMenu, storyPartyIds, unitCommand } from './story-battle-menu.mjs'
 import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
 import {
   actorPose,
@@ -19,7 +20,7 @@ function savedEscortTarget(prior, engine, itemDefense) {
   const parts = ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory']
   const game = engine === 'game'
   const saved = game ? prior.gs.PlayerRolesRuntime : prior.world.party[0]
-  assert.equal(game ? names[prior.gs.partyMembers[0]] : saved.id, 'li-xiaoyao')
+  assert.equal(game ? storyPartyIds[prior.gs.partyMembers[0]] : saved.id, 'li-xiaoyao')
   const level = game ? saved.rgwLevel[0] : saved.level
   const hp = game ? saved.rgwHP[0] : saved.hp
   const base = game ? saved.rgwDefense[0] : saved.defense
@@ -435,23 +436,12 @@ export function nativeBattle(
 ) {
   const { engine, events, timeOrigin } = recording
   const game = engine === 'game'
-  assert.deepEqual(
-    [engine, recording.seed, recording.overflow, recording.errors],
-    [report.engine, 4, false, []],
-  )
-  assert(
-    events.every(
-      (event, i) =>
-        Number.isFinite(event.atMs) &&
-        (i === 0 || (event.order > events[i - 1].order && event.atMs >= events[i - 1].atMs)),
-    ),
-  )
-  const kind = (name) => events.filter((event) => event.kind === name)
-  function once(name) {
-    const actual = kind(name)
-    assert.equal(actual.length, 1, `expected one native ${name}`)
-    return actual[0]
-  }
+  const {
+    byKind: kind,
+    one: once,
+    ready: entry,
+    menu,
+  } = verifyInnBattleRecording(recording, report.engine, 4)
   const trigger = once('trigger')
   const prepare = once('prepared')
   assert.deepEqual([trigger.scene, trigger.owner, trigger.position], ['s003', 'e59', [137, 68, 0]])
@@ -470,7 +460,7 @@ export function nativeBattle(
   )
   const incomingParty = game
     ? prior.gs.partyMembers.map((role) => [
-        names[role],
+        storyPartyIds[role],
         prior.gs.PlayerRolesRuntime.rgwHP[role],
         prior.gs.PlayerRolesRuntime.rgwMP[role],
       ])
@@ -493,21 +483,6 @@ export function nativeBattle(
       slots.filter(Boolean).map(({ hp }) => hp),
       [350, 800, 350],
     )
-  const start = once('entry-source'),
-    entry = once('entry-complete'),
-    menu = once('command-menu-drawn')
-  const bands = kind('entry-band')
-  assert.deepEqual(
-    bands.map(({ band }) => band),
-    [0, 1, 2, 3, 4, 5, 6],
-  )
-  assert(bands.every(({ pixels }) => pixels.length === 6))
-  assert.deepEqual(start.pixels, bands[0].pixels)
-  assert.deepEqual(entry.pixels, bands.at(-1).pixels)
-  assert(
-    start.pixels.every((lane, i) => lane !== entry.pixels[i]),
-    'battle must reveal every lane',
-  )
   const skirmish = rows.filter((row) => row.effects.battle)
   const menuPaint = bindBattleMenu(menu, skirmish)
   const firstFight = skirmish.find((row) => row.atMs >= entry.atMs && !row.black)
@@ -568,7 +543,7 @@ export function nativeBattle(
           ? null
           : targetSide === 'enemy'
             ? Number(targetId.split('@').at(-1))
-            : names.indexOf(targetId),
+            : storyPartyIds.indexOf(targetId),
     }),
   )
   assert.deepEqual(
@@ -615,6 +590,32 @@ export function nativeBattle(
     ),
   )
 
+  // The two- and three-turn routes have different combat draw counts.
+  // Only stat growth draws follow the last blow in this encounter.
+  const lastBlow = actions.at(-1).order
+  const growth = kind('rng').filter(({ order }) => order > lastBlow)
+  const levels = game
+    ? prior.gs.partyMembers.map((role) => prior.gs.PlayerRolesRuntime.rgwLevel[role])
+    : prior.world.party.map((member) => member.level)
+  assert.deepEqual(
+    won.party.map(({ id }) => id),
+    incomingParty.map(([id]) => id),
+  )
+  const gains = won.party.map(({ level }, index) => level - levels[index])
+  assert(
+    gains.every((gain) => Number.isSafeInteger(gain) && gain >= 0),
+    'invalid ambush level gain',
+  )
+  assert.equal(
+    growth.length,
+    6 * gains.reduce((sum, gain) => sum + gain, 0),
+    'missing or extra ambush random draw',
+  )
+  assert(
+    growth.every(({ order }) => order < reward.order),
+    'growth draw after ambush reward',
+  )
+
   const incoming = game ? prior.gs : prior.world
   assert.equal(won.cash, (game ? incoming.dwCash : incoming.money) + reward.cash)
   const inventory = new Map(incoming.inventory.map(({ itemId, count }) => [String(itemId), count]))
@@ -656,12 +657,13 @@ export function nativeBattle(
     const { action } = event
     const enemy = game ? event.actor.isEnemy : action.side === 'enemy'
     const slot = game ? event.actor.idx : action.idx
+    const { kind: command, target } = unitCommand(event.turn, slot, action, game)
     return {
       turn: event.turn,
       slot,
       side: enemy ? 'enemy' : 'player',
-      command: unitCommand(event.turn, slot, action, game).kind,
-      target: unitCommand(event.turn, slot, action, game).target,
+      command,
+      target,
       enemies: event.slots.filter(Boolean).map(({ hp }) => hp),
       deltas,
     }

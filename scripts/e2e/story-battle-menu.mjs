@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 
-export const names = ['li-xiaoyao', 'zhao-linger']
+// The inn and early Suzhou recordings use the same two allies in slot order.
+// A slot here identifies a combatant in these encounters, not a global role.
+export const storyPartyIds = ['li-xiaoyao', 'zhao-linger']
 export function unitCommand(turn, slot, action, game) {
   const kind = game
     ? ({ magic: 'cast', 'throw-item': 'throw' }[action.type] ?? action.type)
     : action.kind
   return {
     turn,
-    actorId: names[slot],
+    actorId: storyPartyIds[slot],
     kind,
     itemId: kind === 'throw' ? String(game ? action.actionId : action.itemId) : null,
     skillId: kind === 'cast' ? String(game ? action.actionId : action.skillId) : null,

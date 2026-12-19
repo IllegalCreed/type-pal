@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertActorRecording } from './actor-recording-contract.mjs'
-import { readSources, scenarios } from './boss-entrances/scenarios.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
+import { assertFixedSchedule, bindRouteSession, verifyHeldLeg } from './fixed-route-receipts.mjs'
 import {
   INN_AMBUSH_CONTACT,
   INN_AMBUSH_END,
@@ -46,18 +46,47 @@ export function collect(engine) {
   }
 }
 
-export function verifyRoute(report, story, fresh) {
-  const { engine, route, contact, actions } = report
+function bindAmbushInputs(report, story, fresh) {
+  const { actions, route, contact } = report
+  const restore = fresh && INN_AMBUSH_FRESH
+  const specs = [...INN_AMBUSH_ROUTES, INN_AMBUSH_CONTACT]
+  // Contact ends in a battle request, so its actual movement is stored
+  // beside the launch instead of among the freely walking route legs.
+  const legs = [...route.legs]
+  legs.splice(INN_AMBUSH_ROUTES.length, 0, contact)
+  if (restore) specs.push(restore)
+  assertFixedSchedule({ actions, route: { ...route, legs } }, specs, restore)
+
+  const held = new Map(specs.map(({ id }) => [id, []]))
+  // Game's F5 belongs to this document even though it follows the end
+  // marker. Only title-page inputs before the first paint are outside it.
+  const delivered = bindRouteSession(
+    actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore'),
+    story.inputs.filter((e) => e.atMs >= report.storyBounds.startAtMs),
+    held,
+  )
+  if (fresh) {
+    const { startOrder } = route.legs.at(-1)
+    const extra = bindRouteSession(
+      actions.filter((a) => a.context === 'terminal-restore'),
+      fresh.inputs.filter((edge) => edge.order > startOrder),
+      held,
+    )
+    assert.equal(extra.size, 0)
+  }
+  return { delivered, held }
+}
+
+export function verifyRoute(report, story, fresh, battle) {
+  const { engine, route, contact } = report
   const game = engine === 'game'
-  assertInputLedger(actions, { requireReceipts: true })
-  assertInputLedger(route.inputs, { requireReceipts: true })
+  const { delivered, held } = bindAmbushInputs(report, story, fresh)
+  verifyInnAmbushApproachInputs(report, story, battle)
   const legs = fresh ? [...INN_AMBUSH_ROUTES, INN_AMBUSH_FRESH] : INN_AMBUSH_ROUTES
-  assert.equal(route.legs.length, legs.length)
   const out = legs.map((spec, index) => {
     const leg = route.legs[index]
     const trace = index < INN_AMBUSH_ROUTES.length ? story : fresh
-    const plan = fixedRoutePlan(engine, spec)
-    assert.deepEqual(leg.inputPlan, plan)
+    const plan = verifyHeldLeg(engine, leg, spec, held.get(spec.id), INN_AMBUSH_FRESH)
     const receipt = committedRouteReceipt({
       ...leg,
       id: spec.id,
@@ -72,14 +101,9 @@ export function verifyRoute(report, story, fresh) {
       },
     })
     assert.deepEqual(receipt, leg.replay)
-    assert.deepEqual(
-      receipt.steps.map(({ order: _order, ...step }) => step),
-      plan.steps,
-    )
     return receipt
   })
-  const plan = fixedRoutePlan(engine, INN_AMBUSH_CONTACT)
-  assert.deepEqual(contact.inputPlan, plan)
+  const plan = contact.inputPlan
   // The native hostile caller is proved separately from the movement commits.
   const approach = committedRouteReceipt({
     ...contact,
@@ -95,12 +119,10 @@ export function verifyRoute(report, story, fresh) {
     approach.steps.map(({ order: _order, ...step }) => step),
     plan.steps,
   )
-  const keydown = story.inputs.filter(
-    ({ atMs, type, repeat, key }) =>
-      type === 'keydown' && !repeat && key === 'ArrowUp' && atMs <= contact.contacts[0].atMs,
-  )
-  assert(keydown.length >= 2, 'missing native approach keys')
-  return fresh ? [...out.slice(0, -1), approach, out.at(-1)] : [...out, approach]
+  return {
+    route: fresh ? [...out.slice(0, -1), approach, out.at(-1)] : [...out, approach],
+    delivered,
+  }
 }
 
 export function inspectCalls(trace, engine, commands, issue) {
@@ -506,7 +528,6 @@ function inspectHallApproach(rows, source, battle, calls, issue) {
 }
 
 function verifyInnAmbushApproachInputs(report, story, battle) {
-  assertInputLedger(report.actions, { requireReceipts: true })
   const { engine, contact } = report
   const enter = report.route.legs.find(({ inputPlan }) => inputPlan.id === INN_AMBUSH_ROUTES[1].id)
   assert(enter, 'missing inn-door movement receipt')
@@ -557,6 +578,7 @@ function verifyInnAmbushApproachInputs(report, story, battle) {
     ],
     'the door and encounter must have distinct real ArrowUp holds',
   )
+  assert(keys[2].atMs <= triggers[0].atMs, 'encounter triggered before the approach keydown')
   for (const [index, move] of moves.entries()) {
     const [down, up] = index === 0 ? keys.slice(0, 2) : keys.slice(2, 4)
     assert(
@@ -566,15 +588,19 @@ function verifyInnAmbushApproachInputs(report, story, battle) {
   }
 }
 
-export async function inspectInnAmbushApproachRecording({ report, story, presentation, battle }) {
+export async function inspectInnAmbushApproachRecording({
+  source,
+  report,
+  story,
+  presentation,
+  battle,
+}) {
   assertActorRecording(story, report.engine)
   assert.equal(presentation.engine, report.engine)
+  assertInputLedger(report.actions, { requireReceipts: true })
   verifyInnAmbushApproachInputs(report, story, battle)
   const { findings, issue } = collect(report.engine)
-  const [source, disk] = await Promise.all([
-    readSources(scenarios['inn-leader']),
-    read('data/extracted/events/all.json'),
-  ])
+  const disk = await read('data/extracted/events/all.json')
   const { commands } = disk.segments.find(({ name }) => name === 'all')
   const calls = inspectCalls(story, report.engine, commands, issue)
   const rows = displayRows(presentation, report.storyBounds)

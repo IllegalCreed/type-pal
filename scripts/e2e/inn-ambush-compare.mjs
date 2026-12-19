@@ -6,8 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { parseIndexedRleChunk } from '../../packages/shared/src/rle.ts'
 import { assertActorRecording } from './actor-recording-contract.mjs'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
-import { readSources, scenarios } from './boss-entrances/scenarios.mjs'
-import { repoRoot, sha256 } from './browser-journey.mjs'
+import { browserJourneySources, repoRoot, sha256 } from './browser-journey.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { inspectAftermath } from './inn-ambush-aftermath.mjs'
@@ -21,7 +20,7 @@ import {
   read,
   verifyRoute,
 } from './inn-ambush-route-evidence.mjs'
-import { bindStoryPresses } from './input-ledger.mjs'
+import { innAmbushSources, readInnAmbushSource } from './inn-ambush-sources.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
@@ -42,7 +41,7 @@ const pin = ({ path, sha256, byteLength }) => ({ path, sha256, byteLength })
 async function sourceFacts() {
   const [source, disk, locale, { assets }, items, enemies, magicObjects, magicTable, { skills }] =
     await Promise.all([
-      readSources(scenarios['inn-leader']),
+      readInnAmbushSource(),
       read('data/extracted/events/all.json'),
       read('projects/pal/content/locale.json'),
       read('projects/pal/assets/index.json'),
@@ -239,12 +238,13 @@ async function inspectRecording(path, engine, source) {
   assert.deepEqual(storyBounds, { startAtMs: markers.start.atMs, endAtMs: markers.end.atMs })
   const { findings, issue } = collect(engine)
   const { dependencies } = report
-  assert.deepEqual(
-    [dependencies.definition.entry, dependencies.definition.packageName],
-    ['scripts/e2e/inn-ambush.mjs', engine],
-  )
   assert.deepEqual(report.hashes, dependencies.hashes)
-  const current = await recordingDependencies(repoRoot, dependencies.definition)
+  const current = await recordingDependencies(repoRoot, {
+    entry: 'scripts/e2e/inn-ambush.mjs',
+    traceConfig: 'scripts/e2e/inn-ambush.config.mts',
+    packageName: engine,
+    declared: browserJourneySources(innAmbushSources(engine, source)),
+  })
   try {
     assertDependencyClosure(dependencies, current)
   } catch (error) {
@@ -279,6 +279,14 @@ async function inspectRecording(path, engine, source) {
   )
   assert.deepEqual(boot.value.checkpointWorld, { ...INN_AMBUSH_START, controlReturned: true })
   assert.deepEqual([presentation.value.engine, freshPresentation.value.engine], [engine, engine])
+  for (const { value } of [presentation, freshPresentation]) {
+    for (const world of value.worlds) {
+      for (const pose of world.cast) {
+        const sprite = `data/extracted/data/sprite/${asset(pose.asset)}.rle`
+        assert(Object.hasOwn(current.hashes, sprite), `undeclared inn sprite: ${sprite}`)
+      }
+    }
+  }
   assertActorRecording(story.value, engine)
   assertActorRecording(fresh.value, engine)
   assert.deepEqual(
@@ -357,7 +365,12 @@ async function inspectInnAmbushJourney({
   assert.deepEqual(storyBounds, { startAtMs: markers.start.atMs, endAtMs: markers.end.atMs })
   assert.equal(presentation.value.engine, engine)
   assertActorRecording(story.value, engine)
-  const route = verifyRoute(report, story.value, fresh?.trace.value)
+  const { route, delivered } = verifyRoute(
+    report,
+    story.value,
+    fresh?.trace.value,
+    battleArtifact.value,
+  )
   const rows = displayRows(presentation.value, storyBounds)
   const starting = standing(rows, markers.start, INN_AMBUSH_START, issue, 'start')
   const terminal = standing(rows, markers.end, INN_AMBUSH_END, issue, 'end')
@@ -392,7 +405,6 @@ async function inspectInnAmbushJourney({
   const calls = inspectCalls(story.value, engine, source.commands, issue)
   assert(Number.isFinite(battleArtifact.value.timeOrigin), 'missing original browser clock origin')
   if (report.first) assert.equal(battleArtifact.value.timeOrigin, report.first.document)
-  const delivered = bindStoryPresses(report.actions, story.value.inputs)
   const battle = nativeBattle(
     report,
     delivered,
