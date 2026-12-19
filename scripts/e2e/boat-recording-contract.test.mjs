@@ -27,24 +27,89 @@ import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
-function recordedComposites(terminal) {
-  const old = (row) => ({ scene: 's005', cast: [{ id: 'e116', position: [126, row, 0] }] })
+function boatComposites(engine, frames) {
+  // The collector stores e116's painted feet in pixels on both engines.
+  const harbor = (x, y) => ({ scene: 's005', cast: [{ id: 'e116', position: [x, y] }] })
   return {
-    engine: 'reforge',
+    engine,
     width: 64,
     height: 40,
     errors: [],
     overflow: false,
-    worlds: [old(34.25), old(34), { scene: 's014', cast: [] }],
+    worlds: [harbor(1468, 1282), harbor(1472, 1280), { scene: 's014', cast: [] }],
     pixels: [Buffer.alloc(2560, 88).toString('base64'), Buffer.alloc(2560).toString('base64')],
-    frames: [
-      { id: 0, atMs: terminal.steps.at(-2).draw.atMs, painted: true, world: 0, pixels: 0 },
-      { id: 1, atMs: terminal.fadeEnd.atMs, painted: true, world: 0, pixels: 1 },
-      { id: 2, atMs: terminal.settlementAtMs, painted: true, world: 1, pixels: 1 },
-      { id: 3, atMs: terminal.settlementAtMs + 17, painted: true, world: 2, pixels: 0 },
-    ],
+    frames: frames.map(([atMs, painted, world, pixels], id) => ({
+      id,
+      atMs,
+      painted,
+      world,
+      pixels,
+    })),
   }
 }
+
+function recordedComposites(terminal) {
+  return boatComposites('reforge', [
+    [terminal.steps.at(-2).draw.atMs, true, 0, 0],
+    [terminal.fadeEnd.atMs, true, 0, 1],
+    [terminal.settlementAtMs, true, 1, 1],
+    [terminal.settlementAtMs + 17, true, 2, 0],
+  ])
+}
+
+// Condensed Game transition, in milliseconds from the last visible native draw.
+function gameCrossing() {
+  const terminal = {
+    position: [126, 34],
+    steps: [{ position: [126, 34.25], draw: { atMs: 0 } }, { atMs: 96 }],
+    settlementAtMs: 96,
+  }
+  const composite = boatComposites('game', [
+    [1, true, 0, 0],
+    [97, false, 0, 0],
+    [694, false, 0, 1],
+    [710, false, 0, 1],
+    [882, true, 2, 1],
+    [895, true, 2, 0],
+    [912, true, 2, 0],
+  ])
+  return { composite, check: () => assertBoatPresentation(composite, 'game', terminal) }
+}
+
+test('Game can fade the held boat after settlement but cannot relight it after blackout', () => {
+  const { composite, check } = gameCrossing()
+  assert.deepEqual(check().dark, [2, 3, 4])
+  composite.frames[3].pixels = 0
+  assert.throws(check, /boat revealed the harbor again after blackout/)
+})
+
+test('a later island paint cannot replace an unbound first lit world', () => {
+  const { composite, check } = gameCrossing()
+  assert.equal(check().arrival, 5)
+  composite.frames[5].world = composite.worlds.length
+  assert.throws(check, /boat composite frame 5 lacks its recorded world/)
+})
+
+test('Reforge keeps the curtain opaque between the last commit and slot settlement', () => {
+  const terminal = {
+    position: [126, 34],
+    steps: [{ position: [126, 34.25], draw: { atMs: 0 } }, { atMs: 792 }],
+    fadeEnd: { atMs: 691 },
+    settlementAtMs: 803,
+  }
+  const composite = boatComposites('reforge', [
+    [4, true, 0, 0],
+    [708, true, 0, 1],
+    // Insert one held paint inside the observed 11 ms gap.
+    [797, false, 0, 1],
+    [813, true, 1, 1],
+    [939, true, 2, 0],
+  ])
+  const check = () => assertBoatPresentation(composite, 'reforge', terminal)
+  assert.equal(check().curtain, 1)
+  composite.frames[2].pixels = 0
+  assert.throws(check, /boat final move lacks a real opaque composite/)
+})
 
 test('006 departure needs the original route and the actual ride and boarding completions', async (t) => {
   const { raw, startOrder } = collectBoat(await readBoatContract())

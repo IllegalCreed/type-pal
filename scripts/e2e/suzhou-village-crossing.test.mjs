@@ -153,19 +153,44 @@ function gameVillage(endedAt, mutate) {
     frames: 1,
     occurrence: { command: { op: 'raw', opcode: 9, operands: [0, 0, 0] } },
   })
-  const dark = { order: causes.length, sceneVisit: 5, tick: entry.tick, causalFrame: entry.clock }
+  const dark = {
+    order: causes.length,
+    scene: 's004',
+    sceneVisit: 5,
+    tick: entry.tick,
+    causalFrame: entry.clock,
+  }
   emit({ phase: 'dialogue-presentation', slots: [] })
   const light = clock(ticks + 2)
   const village = { scene: 's004', camera: [1080, 788], cast: [] }
-  const black = { id: 0, atMs: 601, imageSample: [0], world: { scene: 's003' }, slots: [], ink: [] }
-  const rows = [
-    black,
-    { ...black, id: 1, atMs: endedAt + 102, world: village },
-    { ...black, id: 2, atMs: endedAt + 204, world: village },
-  ]
-  const draws = new Map([[1, dark]])
+  const black = {
+    id: 0,
+    atMs: 601,
+    imageSample: [0],
+    world: { scene: 's003' },
+    slots: [],
+    ink: [],
+    painted: false,
+    effects: { held: true, paletteFade: ticks === 6 ? null : 'out' },
+  }
+  // Only a pending fade keeps producing frames between the two logic ticks.
+  const rows = [black]
+  if (ticks === 7)
+    rows.push({ ...black, id: 1, atMs: endedAt + 1, effects: { held: true, paletteFade: null } })
+  const frozen = rows.at(-1)
+  const incoming = {
+    ...black,
+    id: rows.length,
+    atMs: endedAt + 102,
+    world: village,
+    painted: true,
+    effects: { held: false, paletteFade: null },
+  }
+  rows.push(incoming)
+  const draws = new Map([[incoming.id, dark]])
+  const firstLight = rows.length
   for (let i = 0; i <= 35; i++) {
-    const id = i + 3
+    const id = i + firstLight
     rows.push({
       ...black,
       id,
@@ -179,16 +204,17 @@ function gameVillage(endedAt, mutate) {
     })
     draws.set(id, {
       order: causes.length + i,
+      scene: 's004',
       sceneVisit: 5,
       tick: light.tick,
       causalFrame: light.clock,
     })
   }
-  mutate?.({ fade, end, black, prep, draws, causes })
+  mutate?.({ fade, end, black, frozen, incoming, firstLight, prep, draws, causes })
   const issues = []
   const proof = inspectVillageTransfer(
     rows,
-    rows[4],
+    rows[firstLight + 1],
     black,
     draws,
     transfer,
@@ -219,11 +245,11 @@ test('village light needs the native two-tick handoff, even when fade and script
       ({ prep }) => {
         prep.frames = 2
       },
-      ({ draws }) => {
-        draws.delete(1)
+      ({ draws, incoming }) => {
+        draws.delete(incoming.id)
       },
-      ({ draws }) => {
-        draws.get(3).tick++
+      ({ draws, firstLight }) => {
+        draws.get(firstLight).tick++
       },
       ({ causes }) => {
         causes.splice(3, 1)
@@ -233,6 +259,23 @@ test('village light needs the native two-tick handoff, even when fade and script
         'wrong-village-reveal-pixels-or-native-clocks',
       ])
   }
+})
+
+test('black samples cannot replace the frozen inn and the native village preparation', () => {
+  for (const corrupt of [
+    ({ black }) => {
+      black.world = { scene: 's002' }
+    },
+    ({ frozen }) => {
+      frozen.effects.paletteFade = 'out'
+    },
+    ({ incoming, black }) => {
+      incoming.world = black.world
+    },
+  ])
+    assert.deepEqual(gameVillage(700, corrupt).issues, [
+      'wrong-village-reveal-pixels-or-native-clocks',
+    ])
 })
 
 test('measure the village black hold on its bound native clock and keep the first nonzero frame', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { basename, dirname } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { repoRoot } from './browser-journey.mjs'
+import { browserJourneySources, repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { assertDiagnosticPair, continuousGrid } from './continuous-route.mjs'
 import { assertDialogueCapture } from './dialogue-capture.mjs'
@@ -24,6 +24,7 @@ import {
 } from './suzhou-arrival/field-gait.mjs'
 import { inspectAmbientBoat } from './suzhou-arrival/harbor-cycle.mjs'
 import { inspectControl, inspectSavedHarbor } from './suzhou-arrival/pier-control.mjs'
+import { arrivalRecordingInputs } from './suzhou-arrival/recording-inputs.mjs'
 import {
   inspectNativeCauses,
   inspectVisits,
@@ -185,14 +186,14 @@ async function inspect(path, engine, contract) {
   assert(['verify', 'capture'].includes(report.profile))
   assert.deepEqual(report.checkpointWorld, { ...SUZHOU_END, controlReturned: true })
   assert.deepEqual(report.errors, [])
-  const definition = report.dependencies.definition
-  assert.deepEqual(
-    [definition.entry, definition.traceConfig, definition.packageName],
-    ['scripts/e2e/suzhou-arrival.mjs', 'scripts/e2e/suzhou-arrival.config.mts', engine],
-  )
   assert.equal(report.contextTraces.length, 2)
   const [current, prior, presentation, restored, story, fresh, terminal] = await Promise.all([
-    recordingDependencies(repoRoot, definition),
+    recordingDependencies(repoRoot, {
+      entry: 'scripts/e2e/suzhou-arrival.mjs',
+      traceConfig: 'scripts/e2e/suzhou-arrival.config.mts',
+      packageName: engine,
+      declared: browserJourneySources(arrivalRecordingInputs(engine)),
+    }),
     readCheckpointInput(report.predecessor, engine, '023'),
     bound(readEvidenceArtifact, directory, report.presentation),
     bound(readEvidenceArtifact, directory, report.freshPresentation),

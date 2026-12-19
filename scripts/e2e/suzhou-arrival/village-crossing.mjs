@@ -3,10 +3,29 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { sourceLeaf } from './script-source.mjs'
 import { actorPx, orderedCast, visibleWorld, worldPx } from './world-paint.mjs'
 
+// Once Game finishes the fade it stops repainting between ticks. The last
+// frozen inn and the first village draw can be the only two black frames.
+function villagePreparationDraw(curtain, draws, end) {
+  const entering = curtain.findIndex((row) => row.world?.scene === 's004')
+  if (entering < 1) return null
+  const inn = curtain.slice(0, entering)
+  const frozen = inn.at(-1)
+  if (
+    inn.some((row) => row.world?.scene !== 's003' || !row.effects.held || row.painted) ||
+    frozen.effects.paletteFade !== null ||
+    frozen.atMs < end.atMs
+  )
+    return null
+  const village = curtain.slice(entering)
+  if (village.some((row) => row.world?.scene !== 's004' || !draws.has(row.id))) return null
+  return draws.get(village[0].id)
+}
+
 // Game evaluates the 600 ms wall-clock fade before presenting a 100 ms world
 // tick. The cursor can end on the first black paint or one tick later. In
 // both cases the entrance runs on the next tick and lights on the tick after.
-function villageGameHandoff(causes, draws, command, call, prep, black, firstLight) {
+function villageGameHandoff(causes, draws, command, call, prep, curtain, firstLight) {
+  const black = curtain[0]
   if (!command || !call || !prep || !black || !firstLight) return null
   const route = causes.filter(
     (event) =>
@@ -38,10 +57,11 @@ function villageGameHandoff(causes, draws, command, call, prep, black, firstLigh
   const holdMs = firstLight.atMs - black.atMs
   const handoffMs = firstLight.atMs - end.atMs
   const light = draws.get(firstLight.id)
-  const dark = [...draws.values()].find((draw) => draw.order > prep.order)
+  const dark = villagePreparationDraw(curtain, draws, end)
   if (
     !dark ||
     !light ||
+    dark !== [...draws.values()].find((draw) => draw.order > prep.order) ||
     dark.sceneVisit !== call.sceneVisit ||
     light.sceneVisit !== call.sceneVisit ||
     dark.tick !== call.tick ||
@@ -169,7 +189,7 @@ export function inspectVillageTransfer(
   // and the draw that actually produced the first nonzero target pixels.
   const holdClockMs = game ? null : lightClock?.now - completedRamp?.clock?.now
   const handoff =
-    game && villageGameHandoff(trace.causes, draws, command, call, prep, black, firstLight)
+    game && villageGameHandoff(trace.causes, draws, command, call, prep, curtain, firstLight)
   const clocks = game
     ? prep?.order < draws.get(firstLight?.id)?.order && revealMs >= 550 && revealMs <= 635
     : startRamp?.presentation?.ms === 600 &&
@@ -227,7 +247,7 @@ export function inspectVillageTransfer(
     (game ? !handoff : !(holdClockMs >= 255 && holdClockMs <= 370)) ||
     !(firstLevel > 0) ||
     (game && firstLevel > 0.05) ||
-    curtain.length < 3 ||
+    (!game && curtain.length < 3) ||
     curtain.some((row) => !darkFrame(row) || row.ink.length || row.slots.length) ||
     reveal.length < 18 ||
     !equal(referenceCast, firstLitCast) ||

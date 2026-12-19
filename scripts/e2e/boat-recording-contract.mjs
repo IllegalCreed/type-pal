@@ -45,7 +45,14 @@ function compositeFrames(presentation, engine) {
     )
     const black = blackPixels[frame.pixels]
     assert.equal(typeof black, 'boolean', 'boat composite frame lacks actual pixels')
-    return { ...frame, world: worlds[frame.world], black }
+    // The recorder can be armed before either monitored scene is drawn.
+    const world = worlds[frame.world]
+    if (frame.painted || frame.world != null)
+      assert(
+        Number.isSafeInteger(frame.world) && Array.isArray(world?.cast),
+        `boat composite frame ${index} lacks its recorded world`,
+      )
+    return { ...frame, world, black }
   })
 }
 
@@ -78,28 +85,33 @@ export function assertBoatPresentation(presentation, engine, terminal) {
   const hidden = departure.filter((row) => row.atMs >= terminal.settlementAtMs)
   let curtain = null
   if (engine === 'reforge') {
-    const beforeFinalCommit = departure.filter(
-      (row) => row.atMs >= terminal.fadeEnd?.atMs && row.atMs < terminal.steps.at(-1).atMs,
-    )
-    curtain = beforeFinalCommit.find(
-      (row) => row.painted && row.world?.scene === 's005' && equal(footprint(row), lastVisible),
+    // The carrier commits before the motion slot settles. No paint in
+    // between may reveal the old scene, even if it still holds step 71.
+    const covered = departure.filter((row) => row.atMs >= terminal.fadeEnd?.atMs)
+    curtain = covered.find(
+      (row) =>
+        row.atMs < terminal.steps.at(-1).atMs &&
+        row.painted &&
+        row.world?.scene === 's005' &&
+        equal(footprint(row), lastVisible),
     )
     assert(
-      curtain && beforeFinalCommit.every((row) => row.black),
+      curtain && covered.every((row) => row.black),
       'boat final move lacks a real opaque composite of the outgoing scene',
     )
-    assert(
-      hidden.length && hidden.every((row) => row.black),
-      'boat revealed old world after its final hidden step',
-    )
+    assert(hidden.length, 'boat lacks a composite after its final hidden step')
     if (finalDraw) {
       const composite = hidden.find((row) => row.atMs >= finalDraw.atMs && row.painted)
       assert(composite?.black, 'boat final native draw lacks a black composite')
     }
   } else {
+    // L_1517 fades the held image after the last move. The first lit
+    // composite following full black must belong to the island.
+    const blackout = hidden.findIndex((row) => row.black)
+    assert(blackout >= 0, 'boat primary handoff lacks a real blackout')
     assert(
-      hidden.some((row) => row.black),
-      'boat primary handoff lacks a real blackout',
+      hidden.slice(blackout).every((row) => row.black),
+      'boat revealed the harbor again after blackout',
     )
   }
   return {
