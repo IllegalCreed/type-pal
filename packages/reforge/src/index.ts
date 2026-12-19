@@ -1,94 +1,7 @@
 /**
- * @type-pal/reforge 包出口(barrel)—— 供 editor(及将来的工具)复用。
- *
- * 只导出 editor 复用所需的:渲染器 / 资产加载 / 工程 loader / 碰撞判定 / 画一帧场景。
- * reforge 内部模块(dialog/menu/save/input 等)不在此导出 —— 那是游戏 shell 专属,编辑器不需要。
- *
- * 见 docs/phase2/archive/designs/editor-design.md §3(渲染复用)。
+ * 编辑器的工程读写、场景预览和试玩共用此入口。
+ * 各模块自行管理运行态，导入时不创建试玩宿主。
  */
-
-import type {
-  Camera,
-  CellRect,
-  Renderer,
-  RenderLayerOpts,
-  SpriteDraw,
-  TilesetFrameRegistry,
-} from './render.js'
-// 渲染器(D10:Canvas2D blitter + Y 深度遮挡)
-import { bakeFrame, Canvas2DRenderer, spriteBlitRect } from './render.js'
-
-export {
-  EntityActionPlayer,
-  type EntityActionSeed,
-  type ResolvedEntityAction,
-  resolveSpriteActionBinding,
-  resolveSpriteActionPosition,
-  type SpriteActionPosition,
-} from './entity-action-player.js'
-export { areEntityPositionsNear } from './entity-proximity.js'
-export { facingToward, interactionFacingToward } from './entity-walk.js'
-export type { Camera, CellRect, Renderer, RenderLayerOpts, SpriteDraw, TilesetFrameRegistry }
-export { bakeFrame, Canvas2DRenderer, spriteBlitRect }
-
-import type {
-  AssetBase,
-  BattleSpriteAssetReader,
-  LoadedBattleSprite,
-  LoadedBattleSpriteDefinition,
-  LoadedSprite,
-  LoadedWorldSprite,
-  SpriteAssetReader,
-} from './assets.js'
-// 资产加载(ProjectMap/工程标准色彩/tileset/sprite + gzip 解压)
-import {
-  BattleSpriteAssetCache,
-  compressGzip,
-  decodeBattleSpriteAssetBytes,
-  decodeWorldSpriteAssetBytes,
-  decompressGzip,
-  loadBattleBg,
-  loadBattleSpriteAsset,
-  loadBattleSpriteDefinition,
-  loadFireSprite,
-  loadProjectMap,
-  loadSpriteAsset,
-  loadStandardPalette,
-  loadTileset,
-  loadTilesetAsset,
-  SpriteAssetCache,
-} from './assets.js'
-
-export type {
-  AssetBase,
-  BattleSpriteAssetReader,
-  LoadedBattleSprite,
-  LoadedBattleSpriteDefinition,
-  LoadedSprite,
-  LoadedWorldSprite,
-  SpriteAssetReader,
-}
-export {
-  BattleSpriteAssetCache,
-  compressGzip,
-  decodeBattleSpriteAssetBytes,
-  decodeWorldSpriteAssetBytes,
-  decompressGzip,
-  loadBattleBg,
-  loadBattleSpriteAsset,
-  loadBattleSpriteDefinition,
-  loadFireSprite,
-  loadProjectMap,
-  loadSpriteAsset,
-  loadStandardPalette,
-  loadTileset,
-  loadTilesetAsset,
-  SpriteAssetCache,
-}
-
-import type { SceneMapAssets } from './scene-map.js'
-// 场景地图解析(ProjectMap + tileset 注册表;引擎 + 编辑器共用)
-import { loadSceneMap } from './scene-map.js'
 
 export type {
   IsometricMapContent,
@@ -101,7 +14,6 @@ export type {
   StampTemplate,
   TilesetDef,
 } from '@type-pal/content'
-// 地图/调色板类型转出口(编辑器不直依赖 shared/content)
 export {
   isProjectMap,
   mapInstanceHeight,
@@ -112,15 +24,46 @@ export {
   validateTilesets,
 } from '@type-pal/content'
 export type { Palette, RleFrame } from '@type-pal/shared'
-// RLE 编码/解析转出口(W7B 上传管线;编辑器不直依赖 shared)
 export {
   encodeSpriteChunk,
   INDEXED_RLE_MAX_FRAME_SLOTS,
   parseSpriteChunk,
   parseSpriteChunkStrict,
 } from '@type-pal/shared'
+export {
+  type AmbienceTint,
+  compositeAmbienceTint,
+} from './ambience-compositor.js'
 export { AssetResolver } from './asset-resolver.js'
-export { tilesFromChunkBytes } from './assets.js'
+export type {
+  AssetBase,
+  BattleSpriteAssetReader,
+  LoadedBattleSprite,
+  LoadedBattleSpriteDefinition,
+  LoadedSprite,
+  LoadedWorldSprite,
+  SpriteAssetReader,
+} from './assets.js'
+export {
+  BattleSpriteAssetCache,
+  compressGzip,
+  decodeBattleSpriteAssetBytes,
+  decodeWorldSpriteAssetBytes,
+  decompressGzip,
+  loadBattleBg,
+  loadBattleSpriteAsset,
+  loadBattleSpriteDefinition,
+  loadFireSprite,
+  loadProjectMap,
+  loadSpriteAsset,
+  loadStandardPalette,
+  loadTileset,
+  loadTilesetAsset,
+  SpriteAssetCache,
+  tilesFromChunkBytes,
+} from './assets.js'
+export type { AudioAssetReader, BgmPlayer } from './audio/bgm.js'
+export { createBgmPlayer } from './audio/bgm.js'
 export {
   analyzeMidiBytes,
   createBrowserMidiPreviewRuntime,
@@ -132,7 +75,64 @@ export {
   type MidiPreviewSnapshot,
   type MidiPreviewTransport,
 } from './audio/midi-preview.js'
+export type {
+  SfxAssetReader,
+  SfxAudioAdapter,
+  SfxPlaybackSource,
+} from './audio/sfx.js'
+export {
+  SFX_DECODE_BUDGET,
+  SfxPlayer,
+  SfxReadinessBudgetError,
+  SfxReadinessCollectionError,
+  SfxReadinessFatalError,
+  SfxReadinessResourceError,
+} from './audio/sfx.js'
+export type {
+  BattleBaseSoundInput,
+  PoisonSoundSide,
+  TurnActionSoundInput,
+} from './audio/sfx-readiness.js'
+export {
+  collectBattleBaseSounds,
+  collectSceneSoundAssets,
+  collectScriptSoundAssets,
+  collectTurnActionSounds,
+} from './audio/sfx-readiness.js'
 export type { BattleResult } from './battle/battle-result.js'
+export type {
+  BattleTrialConfig,
+  TrialBag,
+  TrialEnemies,
+  TrialMember,
+  TrialMusic,
+  TrialParty,
+  TrialPool,
+  TrialStats,
+} from './battle-trial-config.js'
+export {
+  parseBattleTrialConfig,
+  parseTrialBag,
+  parseTrialEnemies,
+  parseTrialMusic,
+  parseTrialParty,
+  TRIAL_MAX_PARTY_MEMBERS,
+  trialArray,
+  trialBoolean,
+  trialId,
+  trialInteger,
+  trialObject,
+} from './battle-trial-config.js'
+// 碰撞判定(编辑器画禁入格复用,与游戏同一套 → 不漂移)
+export { buildIsBlocked, isBlockedAt, sameGrid, sameLatticeCell } from './collision.js'
+export {
+  EntityActionPlayer,
+  type EntityActionSeed,
+  type ResolvedEntityAction,
+  resolveSpriteActionBinding,
+  resolveSpriteActionPosition,
+  type SpriteActionPosition,
+} from './entity-action-player.js'
 export {
   advanceEntityLifecycleWorldStep,
   applyEntityLifecycleMutation,
@@ -147,9 +147,19 @@ export {
   commitEntityLifecycleCommand,
   type EntityLifecycleCommandCommit,
 } from './entity-lifecycle-command.js'
+export { areEntityPositionsNear } from './entity-proximity.js'
+export { facingToward, interactionFacingToward } from './entity-walk.js'
 // 文件源抽象(内容 + 素材统一「从哪读」;httpSource=dev/种子,fsaSource=本地工程)
 export { type FileSource, httpSource } from './file-source.js'
+export type {
+  FrameAnimationFrameSnapshot,
+  FrameSequenceAssetReader,
+  PlayFrameAnimationOptions,
+} from './frame-animation-player.js'
+export { FrameSequenceReader, playFrameAnimation } from './frame-animation-player.js'
 export { fsaSource } from './fsa-source.js'
+export * from './item-use-executor.js'
+export { bootGame } from './main.js'
 export type {
   CurrentAuthorContent,
   CurrentContentJsons,
@@ -196,8 +206,20 @@ export {
   updateProjectMapLayer,
   withProjectMapStampPlacements,
 } from './project-map.js'
-// 上传素材量化 + 图集网格切片(W7B;编码器在 shared rle-encode)
+export * from './project-save-state.js'
+// 上传素材量化 + 图集网格切片
 export { quantizeToRleFrame, sliceAtlasGrid } from './quantize.js'
+export type {
+  Camera,
+  CellRect,
+  Renderer,
+  RenderLayerOpts,
+  SpriteDraw,
+  TilesetFrameRegistry,
+} from './render.js'
+export { bakeFrame, Canvas2DRenderer, spriteBlitRect } from './render.js'
+export type { RenderSceneFrameArgs } from './render-scene.js'
+export { renderSceneFrame } from './render-scene.js'
 export {
   baseSceneView,
   isRuntimeItemPrivateScriptRef,
@@ -208,31 +230,19 @@ export {
   runtimeSceneView,
   runtimeScriptRef,
 } from './runtime-project-view.js'
-export type { SceneMapAssets }
-export { loadSceneMap }
-
-// 碰撞判定(编辑器画禁入格复用,与游戏同一套 → 不漂移)
-import { buildIsBlocked, isBlockedAt, sameGrid, sameLatticeCell } from './collision.js'
-
-export { buildIsBlocked, isBlockedAt, sameGrid, sameLatticeCell }
-
-// 「画一帧场景」(editor 复用同一绘制函数画底图)
-import { bootGame } from './main.js'
-import type { RenderSceneFrameArgs } from './render-scene.js'
-import { renderSceneFrame } from './render-scene.js'
-
-export {
-  type AmbienceTint,
-  compositeAmbienceTint,
-} from './ambience-compositor.js'
+export * from './runtime-script-compiler.js'
+export * from './runtime-script-project.js'
+export * from './runtime-script-runner.js'
 export type { SaveScope } from './save/scope.js'
-export { WorldCamera } from './world-camera.js'
-export type { RenderSceneFrameArgs }
-// 引擎启动函数(编辑器 play 页同源试玩;页面须备 <canvas id="screen">)
-export { bootGame, renderSceneFrame }
-
-// 精灵帧下标计算(C0 布局数据化;editor 画布/角色模式走路预览共用,单一真源)
-import {
+export type { SceneMapAssets } from './scene-map.js'
+export { loadSceneMap } from './scene-map.js'
+export * from './script-compiler-core.js'
+export type { ScriptHost } from './script-host.js'
+export * from './script-host-adapter.js'
+export * from './script-project-core.js'
+export * from './script-runner-core.js'
+export * from './script-world.js'
+export {
   actualFrameIndex,
   deriveStepCycle,
   FACING_TO_DIR,
@@ -241,99 +251,10 @@ import {
   settleWalkAnimation,
   walkFrameIndex,
 } from './sprite-anim.js'
-
-export {
-  actualFrameIndex,
-  deriveStepCycle,
-  FACING_TO_DIR,
-  idleFrameIndex,
-  loopFrameIndex,
-  settleWalkAnimation,
-  walkFrameIndex,
-}
-
-import type { ResolvedScript, ScriptHost, ScriptResolver, StepEvent } from './script-runner.js'
-// 脚本解释器(编辑器演出预览:注入画布 host 播演出;onStep/gate = 高亮/单步钩子)
-import { evalCondition, ScriptRunner } from './script-runner.js'
-
-export * from './item-use-executor.js'
-export * from './project-save-state.js'
-export * from './runtime-script-compiler.js'
-export * from './runtime-script-project.js'
-export * from './runtime-script-runner.js'
-export * from './script-compiler-core.js'
-export * from './script-host-adapter.js'
-export * from './script-project-core.js'
-export * from './script-runner-core.js'
-export * from './script-world.js'
-export type { ResolvedScript, ScriptHost, ScriptResolver, StepEvent }
-export { evalCondition, ScriptRunner }
-
-import type { AudioAssetReader, BgmPlayer } from './audio/bgm.js'
-// BGM 播放器(W5:编辑器试听复用;引擎 main.ts 自用同款)
-import { createBgmPlayer } from './audio/bgm.js'
-
-export type {
-  SfxAssetReader,
-  SfxAudioAdapter,
-  SfxPlaybackSource,
-} from './audio/sfx.js'
-export {
-  SFX_DECODE_BUDGET,
-  SfxPlayer,
-  SfxReadinessBudgetError,
-  SfxReadinessCollectionError,
-  SfxReadinessFatalError,
-  SfxReadinessResourceError,
-} from './audio/sfx.js'
-export type {
-  BattleBaseSoundInput,
-  PoisonSoundSide,
-  TurnActionSoundInput,
-} from './audio/sfx-readiness.js'
-export {
-  collectBattleBaseSounds,
-  collectSceneSoundAssets,
-  collectScriptSoundAssets,
-  collectTurnActionSounds,
-} from './audio/sfx-readiness.js'
-export type { AudioAssetReader, BgmPlayer }
-export { createBgmPlayer }
-
-import type {
-  FrameAnimationFrameSnapshot,
-  FrameSequenceAssetReader,
-  PlayFrameAnimationOptions,
-} from './frame-animation-player.js'
-// 过场编排播放运行时与 TPFS 随机读取器。
-import { FrameSequenceReader, playFrameAnimation } from './frame-animation-player.js'
-import type { PlayVideoOptions } from './video-player.js'
-import { playVideo } from './video-player.js'
-
-export type {
-  BattleTrialConfig,
-  TrialBag,
-  TrialEnemies,
-  TrialMember,
-  TrialMusic,
-  TrialParty,
-  TrialPool,
-  TrialStats,
-} from './battle-trial-config.js'
-export {
-  parseBattleTrialConfig,
-  parseTrialBag,
-  parseTrialEnemies,
-  parseTrialMusic,
-  parseTrialParty,
-  TRIAL_MAX_PARTY_MEMBERS,
-  trialArray,
-  trialBoolean,
-  trialId,
-  trialInteger,
-  trialObject,
-} from './battle-trial-config.js'
-/** Keep the independent DOM host lazy; pure configuration calls do not additionally load its UI. */
+export type { PlayVideoOptions } from './video-player.js'
+export { playVideo } from './video-player.js'
+export { WorldCamera } from './world-camera.js'
+/** 仅在启动试打时加载独立的 DOM 宿主。 */
 export async function runBattleTrial(
   ...args: Parameters<typeof import('./battle-trial-host.js').runBattleTrial>
 ): Promise<void> {
@@ -350,10 +271,3 @@ export {
 export { drawScriptFade } from './fade-driver.js'
 export { resolveSceneSpawn } from './scene-transition.js'
 export { dialogColorRgb } from './text/palette-color.js'
-export type {
-  FrameAnimationFrameSnapshot,
-  FrameSequenceAssetReader,
-  PlayFrameAnimationOptions,
-  PlayVideoOptions,
-}
-export { FrameSequenceReader, playFrameAnimation, playVideo }

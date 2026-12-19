@@ -19,7 +19,7 @@ import {
 import { collectBattleBaseSounds, collectTurnActionSounds } from '../audio/sfx-readiness.js'
 import { MenuBox, statusPortraitAsset } from '../menu/menu-box.js'
 import type { RuntimeProjectView } from '../runtime-project-view.js'
-import type { ScriptHost } from '../script-runner.js'
+import type { ScriptHost } from '../script-host.js'
 import { collectBattleCasualtyPortraits } from './battle-casualty-presentation.js'
 import {
   assertLoadedFireUses,

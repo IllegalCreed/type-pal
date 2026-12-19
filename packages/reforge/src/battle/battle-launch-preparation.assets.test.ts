@@ -53,7 +53,7 @@ async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectT
   const indices = new Uint8Array(320 * 200).fill(5)
   indices[1] = 27
   indices[indices.length - 1] = 41
-  const bgBytes = await indexedBackgroundPng(320, 200, indices)
+  const bgBytes = indexedBackgroundPng(320, 200, indices)
   fixture.fixture.binaries.set(backdropPath, bgBytes)
   installBattleBackgroundCanvas(bgBytes)
   catalog.assets['bg.wave'] = {

@@ -20,7 +20,7 @@ function projectedAction(world: WorldState, scene: string, id: string) {
   const sprite = sprites.get(page.animation.sprite)
   if (!sprite) throw new Error(`missing sprite ${page.animation.sprite}`)
   const player = new EntityActionPlayer()
-  player.setBase(id, resolveSpriteActionBinding(sprite, page.animation))
+  player.replaceScene([{ entity: id, ...resolveSpriteActionBinding(sprite, page.animation) }])
   return { player, entity, page }
 }
 

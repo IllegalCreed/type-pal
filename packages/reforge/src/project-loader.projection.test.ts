@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
-import { observeProjectReads } from './__tests__/project-loading-boundaries/read-observer.js'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
+import { sceneWithArrivalCommands } from './__tests__/project-loading-boundaries/project-fixture.js'
 import {
   baseJsons,
   files,
+  indexedSceneFiles,
   manifest,
 } from './__tests__/project-loading-boundaries/startup-fixture.js'
-import { memoryFileSource, projectFixtureFiles } from './__tests__/project-source-fixture.js'
 import { expectDefined } from './defined.js'
 import {
   assembleCurrentProject,
@@ -39,8 +40,14 @@ test('fails invalid author identity before runtime projection', () => {
 })
 
 test('批量场景保留作者身份，运行态的精确投影与实际输入对象隔离', async () => {
-  const sceneIds = ['s001', 's002', 's003']
-  const source = memoryFileSource(projectFixtureFiles({ sceneIds, dialogScene: true }))
+  const sceneIds = ['s001', 's002', 's003'] as const
+  const scenes = indexedSceneFiles(sceneIds)
+  scenes['content/scenes/s001.json'] = sceneWithArrivalCommands(
+    's001',
+    'map-001',
+    structuredClone(baseJsons.sharedScripts.hello.body),
+  )
+  const source = memoryFileSource(scenes)
   const project = await loadCurrentProjectFrom(source)
   const author = await loadAllAuthorScenes(project)
   expect(author.map((scene) => scene.id)).toEqual(sceneIds)
@@ -149,7 +156,7 @@ test('author loader lowers grants in shared/item/hook roots and the lazy scene r
     version: 1,
     scenes: ['s001', 's002'].map((id) => ({ id, name: id, path: `content/scenes/${id}.json` })),
   }
-  const project = await loadCurrentProjectFrom(observeProjectReads(data))
+  const project = await loadCurrentProjectFrom(memoryFileSource(data))
   const expected = [
     { kind: 'giveItem', itemId: 'gift', count: 4 },
     {
@@ -172,7 +179,7 @@ test('author loader lowers grants in shared/item/hook roots and the lazy scene r
   ])
   expect(project.authorContent.sharedScripts.grant?.body[0]).toEqual(reward)
   data['content/items.json'] = []
-  await expect(loadCurrentProjectFrom(observeProjectReads(data))).rejects.toThrow(
+  await expect(loadCurrentProjectFrom(memoryFileSource(data))).rejects.toThrow(
     '奖励物品不存在: gift',
   )
 })

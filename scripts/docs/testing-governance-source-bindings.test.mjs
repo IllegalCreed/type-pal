@@ -116,7 +116,26 @@ test('the current farewell oracle cannot replace the archived run or borrow its 
   assert.deepEqual(replay.priorSource(source), base(source))
   const evidence = `docs/testing/${entry.evidence}`
   const doc = JSON.parse(read(evidence))
-  const previous = doc.history.at(-1).previousSourceRefs[0]
+  const handover = doc.history.at(-1)
+  const previous = doc.history.at(-2).previousSourceRefs[0]
+  assert.equal(handover.action, 'insect-handover-source-rebinding')
+  assert.equal(handover.base, '722323eb41943b45a04386d4ef383b1baaac466b')
+  const intermediate = readFixed(handover.base, source)
+  assert.deepEqual(
+    handover.previousSourceRefs,
+    JSON.parse(readFixed(handover.base, evidence)).sourceRefs.filter((r) => r.path === source),
+  )
+  assert.equal(
+    intermediate.toString().split('\n').slice(4, 17).join('\n'),
+    read(source).toString().split('\n').slice(4, 17).join('\n'),
+  )
+  assert.throws(
+    () =>
+      loadGovernanceSourceBindings(admission, base, (path) =>
+        path === source ? intermediate : read(path),
+      ),
+    /hash mismatch.*pal-story-corrections/,
+  )
   assert.equal(previous.lines, '13-13')
   const ref = doc.sourceRefs.find((row) => row.path === source)
   assert.equal(ref.lines, '5-5')

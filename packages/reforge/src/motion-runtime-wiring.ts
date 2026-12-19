@@ -55,37 +55,10 @@ export function commitDurableMotionEndpoint<
   slot: TSlot,
 ): void {
   slot.commitControl?.commitMoveEntityEndpoint()
+  // Resolving the slot only wakes the command. Keep the owner until its continuation
+  // crosses the touch/authority barrier, so an intervening hide can still cancel that owner.
   runtime.rememberCommittedAutoContinuation(targetId, slot)
   slot.commitSettlement()
-}
-
-/** Queued command wake-up paired with commitDurableMotionEndpoint. */
-export function wakeDurableMotionEndpoint<
-  TAuthority,
-  TRuntimeSlot extends CoordinatedMotionSlot,
-  TSlot extends TRuntimeSlot & DurableEndpointSlot,
->(
-  _runtime: MotionRuntimeCoordinator<TAuthority, TRuntimeSlot>,
-  _targetId: string,
-  slot: TSlot,
-): void {
-  slot.resolve()
-}
-
-/**
- * Releases the durable owner lineage only after the auto command has crossed its authority/touch
- * safe point. Wake-up alone is too early: a touch runner may take now and hide/remove the target
- * later in the same chain, and lifecycle termination must still find the exact activation owner.
- */
-export function finishDurableMotionContinuation<
-  TAuthority,
-  TRuntimeSlot extends CoordinatedMotionSlot,
->(
-  runtime: MotionRuntimeCoordinator<TAuthority, TRuntimeSlot>,
-  targetId: string,
-  commandEpoch: number,
-): void {
-  runtime.forgetCommittedAutoContinuation(targetId, commandEpoch)
 }
 
 /** Deferred touch owns the next auto command boundary without freezing the current world tick. */

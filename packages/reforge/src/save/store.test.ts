@@ -1,6 +1,6 @@
 import { emptyWorldScriptState, type WorldState } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { makeTestWorld } from '../test-fixtures.js'
+import { makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import { MemorySaveStore } from './store.js'
 import { type CurrentSavePayload, SAVE_VERSION, type SaveMeta } from './types.js'
 

@@ -26,10 +26,11 @@ import {
   trialConfig,
   trialMember,
 } from './battle-trial-catalog-fixture.js'
-import { memoryFileSource, projectFixtureFiles } from './project-source-fixture.js'
+import { memoryFileSource } from './project-loading-boundaries/memory-file-source.js'
+import { indexedSceneFiles } from './project-loading-boundaries/startup-fixture.js'
 
 async function readyFiles(): Promise<Record<string, unknown>> {
-  const files = projectFixtureFiles({ sceneIds: ['s001'] })
+  const files = indexedSceneFiles(['s001'])
   const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
   files['manifest.json'] = manifest
   manifest.content.enemies = 'content/enemies.json'

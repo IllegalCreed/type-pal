@@ -1,5 +1,6 @@
 import {
   buildEntityLifecycleReferenceIndex,
+  buildWorld,
   type RuntimeCommand,
   type RuntimeSceneDef,
   resolveAuthorDialogueTree,
@@ -22,12 +23,16 @@ const modules = import.meta.glob<{ default: unknown }>(
   { eager: true },
 )
 const actors = Object.fromEntries(validateActors(actorsJson).map((actor) => [actor.id, actor]))
-export const palScenes = resolveAuthorDialogueTree(
-  validateAuthorScenes(Object.values(modules).map((module) => module.default)),
-  actors,
-  'scenes',
-  { items: validateAuthorItems(itemsJson) },
+export function palPartyWorld(party: string[]) {
+  return buildWorld({ party, inventory: [], money: 0 }, actors)
+}
+
+export const palAuthorScenes = validateAuthorScenes(
+  Object.values(modules).map((module) => module.default),
 )
+export const palScenes = resolveAuthorDialogueTree(palAuthorScenes, actors, 'scenes', {
+  items: validateAuthorItems(itemsJson),
+})
 export const palReferences = buildEntityLifecycleReferenceIndex(palScenes)
 
 export function palScene(id: string): RuntimeSceneDef {

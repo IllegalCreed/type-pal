@@ -156,3 +156,14 @@ test('cancelling a real unawaited action releases its track and suppresses stale
   expect(player.frame('guide')).toBeUndefined()
   expect(calls).toEqual([])
 })
+
+test('a detached action cannot report a late failure after its owning script was cancelled', async () => {
+  const controller = new AbortController()
+  const playback = deferred()
+  const { host, calls } = recordScriptHost({ playEntityAction: () => playback.promise })
+  await runAdapterCommands(host, [{ ...action, wait: false }], { signal: controller.signal })
+  controller.abort()
+  playback.reject(new Error('late decode failure'))
+  await nextTestTask()
+  expect(calls).toEqual([])
+})

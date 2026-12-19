@@ -1,10 +1,10 @@
 import { emptyWorldScriptState, type WorldState } from '@type-pal/content'
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import type { BattleResult } from './battle/battle-result.js'
 import { SupersedingFadeDriver } from './fade-driver.js'
 import { palReferences, palScene } from './pal-scene-fixture.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 // For tests of presentation order. Query overrides represent branch preconditions,
 // and the virtual clock advances only at explicit waits, ticks and fades.

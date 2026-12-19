@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
-import { menuAssets } from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { menuAssets } from '../__tests__/menu-draw-fixture.js'
 import type { BoxTiles } from './menu-box.js'
 import { drawRewardGainLine } from './reward-gain.js'
 

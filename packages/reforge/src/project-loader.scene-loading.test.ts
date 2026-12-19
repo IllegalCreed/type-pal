@@ -1,13 +1,13 @@
 import type { SceneIndexV1 } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
 import { loadingProjectFiles } from './__tests__/project-loading-boundaries/project-fixture.js'
-import { observeProjectReads } from './__tests__/project-loading-boundaries/read-observer.js'
 import {
   baseJsons,
   files,
+  indexedSceneFiles,
   manifest,
 } from './__tests__/project-loading-boundaries/startup-fixture.js'
-import { memoryFileSource, projectFixtureFiles } from './__tests__/project-source-fixture.js'
 import {
   assembleCurrentProject,
   loadAllAuthorScenes,
@@ -23,7 +23,7 @@ test('loads entry and lazy scenes only from explicit SceneIndex paths', async ()
   } satisfies SceneIndexV1
   projectFiles['content/authored/opening.json'] = projectFiles['content/scenes/s001.json']
   delete projectFiles['content/scenes/s001.json']
-  const loaded = await loadCurrentProjectFrom(observeProjectReads(projectFiles))
+  const loaded = await loadCurrentProjectFrom(memoryFileSource(projectFiles))
   expect(loaded.sceneIndex.scenes[0]?.name).toBe('场景 s001')
   await expect(loadAuthorScene(loaded, 's001')).resolves.toMatchObject({ id: 's001' })
   await expect(loadAuthorScene(loaded, 'missing')).rejects.toThrow('不在 scene index')
@@ -45,7 +45,7 @@ test('lazy scene path missing or body id mismatch fails loud at the indexed path
     mapId: 'map-001',
     id: 'different',
   }
-  const loaded = await loadCurrentProjectFrom(observeProjectReads(projectFiles))
+  const loaded = await loadCurrentProjectFrom(memoryFileSource(projectFiles))
   await expect(loadAuthorScene(loaded, 's002')).rejects.toThrow('场景文件 id 不符')
   await expect(loadAuthorScene(loaded, 's003')).rejects.toThrow(
     'missing content/authored/s003.json',
@@ -107,7 +107,7 @@ test.each([
       },
     ],
   })
-  const project = await loadCurrentProjectFrom(observeProjectReads(files(projectManifest)))
+  const project = await loadCurrentProjectFrom(memoryFileSource(files(projectManifest)))
   expect({
     ownedScene: Object.hasOwn(project.authorContent.entryScenes, sceneId),
     authorScene: project.authorContent.entryScene.id,
@@ -164,15 +164,15 @@ test('reports a missing non-default entry scene with the stable entry id', async
   })
   const projectFiles = files(projectManifest)
   delete projectFiles['content/scenes/s002.json']
-  await expect(loadCurrentProjectFrom(observeProjectReads(projectFiles))).rejects.toThrow(
+  await expect(loadCurrentProjectFrom(memoryFileSource(projectFiles))).rejects.toThrow(
     /entryPoints\[missing-scene-entry\].*s002\.json/,
   )
 })
 
 test('入口读取抛非 Error 时保留入口 ID、登记路径和原始原因', async () => {
   const files = loadingProjectFiles({ entryScenePath: 'content/authored/main-scene.json' })
-  const source = observeProjectReads(files, {
-    throws: { 'content/authored/main-scene.json': 'io-flux-4242' },
+  const source = memoryFileSource(files, {
+    jsonFailures: { 'content/authored/main-scene.json': 'io-flux-4242' },
   })
   await expect(loadCurrentProjectFrom(source)).rejects.toThrow(
     'manifest.entryPoints[new-game].scene: 无法读取 "content/authored/main-scene.json": io-flux-4242',
@@ -180,15 +180,22 @@ test('入口读取抛非 Error 时保留入口 ID、登记路径和原始原因'
 })
 
 test('返回顺序 = sceneIds 顺序（与文件表写入顺序无关）', async () => {
-  const files = projectFixtureFiles({ sceneIds: ['s003', 's001', 's002'] })
+  const files = indexedSceneFiles(['s003', 's001', 's002'])
+  // 让第一项在文件表里最后出现，避免按插入顺序遍历也能通过。
+  const first = 'content/scenes/s003.json'
+  const entry = files[first]
+  delete files[first]
+  files[first] = entry
   const source = memoryFileSource(files)
   const project = await loadCurrentProjectFrom(source)
   const authors = await loadAllAuthorScenes(project)
   expect(authors.map((s) => s.id)).toEqual(['s003', 's001', 's002'])
 })
 test('中间场景读取失败：整批拒绝（不返回部分数组）；IO 轨迹证明确实读过前序场景', async () => {
-  const files = projectFixtureFiles({ sceneIds: ['s001', 's002', 's003'] })
-  const source = memoryFileSource(files, 'content/scenes/s002.json')
+  const files = indexedSceneFiles(['s001', 's002', 's003'])
+  const source = memoryFileSource(files, {
+    jsonFailures: { 'content/scenes/s002.json': new Error('boom-json:content/scenes/s002.json') },
+  })
   const project = await loadCurrentProjectFrom(source)
   source.reads.length = 0
   await expect(loadAllAuthorScenes(project)).rejects.toThrow('boom-json:content/scenes/s002.json')
@@ -196,6 +203,6 @@ test('中间场景读取失败：整批拒绝（不返回部分数组）；IO �
   const sceneReads = source.reads.filter((entry) => entry.startsWith('json:content/scenes/s'))
   expect(sceneReads).toEqual(['json:content/scenes/s001.json', 'json:content/scenes/s002.json'])
   // 同输入全成功对照
-  const okProject = await loadCurrentProjectFrom(memoryFileSource(projectFixtureFiles()))
+  const okProject = await loadCurrentProjectFrom(memoryFileSource(indexedSceneFiles()))
   await expect(loadAllAuthorScenes(okProject)).resolves.toHaveLength(3)
 })

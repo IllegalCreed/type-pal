@@ -442,11 +442,11 @@ export function stageIndexFor(
   key: string,
   stages: ScriptStage[],
 ): number {
-  const raw = world.entityStage[key] ?? 0
-  return Math.max(0, Math.min(raw, stages.length - 1))
+  const raw = Object.hasOwn(world.entityStage, key) ? world.entityStage[key] : undefined
+  return Math.max(0, Math.min(raw ?? 0, stages.length - 1))
 }
 
-/** 段跑完的阶段转移(纯函数;runner 调)。 */
+/** 更新投影里这个触发者的阶段。ID 由工程提供，同名的内置属性也必须能单独推进。 */
 export function applyStageNext(
   world: ProjectedWorldScriptState,
   key: string,
@@ -454,7 +454,12 @@ export function applyStageNext(
   next: ScriptStage['next'],
 ): void {
   if (next === undefined) return
-  world.entityStage[key] = next === 'advance' ? current + 1 : next
+  Object.defineProperty(world.entityStage, key, {
+    value: next === 'advance' ? current + 1 : next,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
 }
 
 // ── 形状守卫(loader/编辑器入口用;递归浅检 kind + 关键字段)──

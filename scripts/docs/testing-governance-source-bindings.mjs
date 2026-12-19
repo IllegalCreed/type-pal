@@ -18,6 +18,14 @@ const farewellEvent = {
   evidence: 'docs/tasks/cards/QUALITY-E2E-SUZHOU-1.md',
   scope: '鬼阴坛告别专测改用共用对白观察，复核现行断言位置。保留原执行与判定。',
 }
+const priorFarewellHash = '3af77c502ff6f96fc7cc3184181b86793a84003184d1f1b74e6855efb9e9bf12'
+const handoverEvent = {
+  action: 'insect-handover-source-rebinding',
+  base: '722323eb41943b45a04386d4ef383b1baaac466b',
+  date: '2026-12-19',
+  evidence: 'docs/tasks/cards/QUALITY-REFORGE-EXECUTION-1.md',
+  scope: '交虫扣物与复谈断言补入同文件。鬼阴坛告别正文未变，原执行记录与结论保留。',
+}
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
 // Each range belongs to one existing claim. The original execution and all other
@@ -117,7 +125,17 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     assert.deepEqual(new Set(previousSourceRefs.map((ref) => ref.path)), new Set(paths.keys()))
     assert.equal(previousSourceRefs.length, paths.size)
     if (id === 'game-script-corrections') {
-      entries.set(id, { entry, sourceRefs, events: [{ ...farewellEvent, previousSourceRefs }] })
+      assert(readCurrent(handoverEvent.evidence)?.length, 'handover source receipt missing')
+      const prior = sourceRefs.find((ref) => ref.path === farewellTest)
+      assert(prior)
+      entries.set(id, {
+        entry,
+        sourceRefs,
+        events: [
+          { ...farewellEvent, previousSourceRefs },
+          { ...handoverEvent, previousSourceRefs: [{ ...prior, sha256: priorFarewellHash }] },
+        ],
+      })
       continue
     }
     const event = {

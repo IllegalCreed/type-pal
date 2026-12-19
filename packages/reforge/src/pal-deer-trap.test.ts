@@ -1,11 +1,11 @@
 import { type EntityAddress, emptyWorldScriptState } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import native from './__tests__/pal-deer-trap-ticks.json' with { type: 'json' }
+import { makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import { areEntityPositionsNear } from './entity-proximity.js'
 import { palReferences, palScene } from './pal-scene-fixture.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import { makeTestWorld } from './test-fixtures.js'
 
 for (const evidence of native.runs)
   test(`鹿茸陷阱初近${evidence.initialNear}与真实P1 check/call/hide边界一致且只捕获一次`, async () => {

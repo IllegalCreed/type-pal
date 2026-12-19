@@ -37,10 +37,7 @@ function room(id: string): AuthorSceneDef {
 function playback(scene: AuthorSceneDef, player?: PreviewPlayerStart) {
   const p = new Playback(
     runtimeSceneView(resolveAuthorDialogueTree(scene, {}, 'test.scene'), emptyWorldScriptState()),
-    undefined,
-    undefined,
-    undefined,
-    player,
+    { initialPlayer: player },
   )
   live.push(p)
   return p
@@ -679,11 +676,7 @@ test.each([
   const originalTarget = structuredClone(target)
   const p = new Playback(
     runtimeSceneView(resolveAuthorDialogueTree(source, {}, 'test.source'), emptyWorldScriptState()),
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    state,
+    { initialState: state },
   )
   live.push(p)
   const flow = flowOf([

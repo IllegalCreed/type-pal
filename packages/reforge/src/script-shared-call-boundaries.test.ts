@@ -151,3 +151,40 @@ test('runs a compatible resolver result without an entity owner', async () => {
   await runner.runFlow(compileProbeFlow(callFlow('probe')), { cursorController: cursorProbe() })
   expect(host.calls).toEqual(['execute:clearDialog:-:-'])
 })
+
+test('an explicit callee address lasts only until return, including on host failure', async () => {
+  const guest = { scene: 'forest', entity: 'keeper' }
+  const flow = compileProbeFlow({
+    kind: 'stages',
+    initial: 'one',
+    stages: [
+      {
+        id: 'one',
+        body: [{ kind: 'callScript', script: 'needs', self: guest }, { kind: 'clearDialog' }],
+      },
+    ],
+  })
+  const host = scriptRunnerHost()
+  const runner = new ScriptRunnerCore(
+    host,
+    new AbortController().signal,
+    new BaseSharedScriptResolver(library, scriptProbeDigest),
+  )
+  const failure = new Error('dialog unavailable')
+  const execute = host.execute
+  host.execute = (command, context, signal) => {
+    execute(command, context, signal)
+    throw failure
+  }
+  const options = { cursorController: cursorProbe(), self }
+  await expect(runner.runFlow(flow, options)).rejects.toBe(failure)
+  expect(host.calls).toEqual(['execute:clearDialog:forest:keeper'])
+  expect(runner.running).toBe(false)
+  host.calls.length = 0
+  host.execute = execute
+  await runner.runFlow(flow, options)
+  expect(host.calls).toEqual([
+    'execute:clearDialog:forest:keeper',
+    'execute:clearDialog:village:keeper',
+  ])
+})

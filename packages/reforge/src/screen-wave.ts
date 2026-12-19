@@ -38,9 +38,12 @@ export class WorldWaveRenderer {
     advancePhase = true,
   ): void {
     ctx.save()
-    ctx.imageSmoothingEnabled = false
-    drawWaveRows(ctx, src, w, this.waveIndex, worldScale)
-    if (advancePhase) this.waveIndex = (this.waveIndex + 1) % WAVE_PHASES
-    ctx.restore()
+    try {
+      ctx.imageSmoothingEnabled = false
+      drawWaveRows(ctx, src, w, this.waveIndex, worldScale)
+      if (advancePhase) this.waveIndex = (this.waveIndex + 1) % WAVE_PHASES
+    } finally {
+      ctx.restore()
+    }
   }
 }

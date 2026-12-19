@@ -1,6 +1,6 @@
 import { type ItemDataMap, resolveWorldItemUse, type WorldState } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { makeTestItems, makeTestWorld } from './test-fixtures.js'
+import { makeTestItems, makeTestWorld } from './__tests__/party-inventory-fixture.js'
 import {
   closeUseMenu,
   finishUseExecution,

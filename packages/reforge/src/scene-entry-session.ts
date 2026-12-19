@@ -18,7 +18,6 @@ export interface SceneEntryRevealHandle<T> extends ActiveSceneEntry<T> {
 }
 
 function sameReveal(left: SceneReveal, right: SceneReveal): boolean {
-  if (left.kind !== right.kind) return false
   switch (left.kind) {
     case 'dither':
       return right.kind === 'dither' && left.ms === right.ms && left.source === right.source
@@ -46,7 +45,8 @@ export async function runSceneEntryBody(
     await runBody()
     return
   }
-  // Cancel with the scene runner, but do not park its foreground while it has work to commit.
+  // Only the foreground signal is registered in ScriptWorkQueue. Let the fade inherit
+  // cancellation without parking that queue until the body has finished its own work.
   const visual = startReveal(AbortSignal.any([signal])).then(
     () => ({ ok: true as const }),
     (error: unknown) => ({ ok: false as const, error }),
@@ -110,8 +110,9 @@ export class SceneEntrySession<T> {
       )
     if (!sameReveal(active.reveal, reveal))
       throw new Error(`SceneEntrySession: ${sceneId} 的 reveal 与 preflight 契约不一致`)
-    active.phase = 'revealing'
-    return active as SceneEntryRevealHandle<T>
+    const handle: SceneEntryRevealHandle<T> = { ...active, phase: 'revealing' }
+    this.#active = handle
+    return handle
   }
 
   complete(token: number): void {

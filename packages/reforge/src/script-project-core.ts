@@ -1,8 +1,6 @@
 import type {
-  BaseAuthorCommand,
   BaseSceneDef,
   BaseSceneEntity,
-  BaseScriptLibrary,
   EntityAddress,
   GridPos,
   TeleportOutPresentation,
@@ -14,23 +12,11 @@ import {
   writeSceneEntityValue as writeEntityValue,
   writeOwnEntry,
 } from './scene-entity-values.js'
-import {
-  registeredScriptActivityLease,
-  withRegisteredScriptActivityLineage,
-  withScriptActivityLineage,
-} from './script-activity-lineage.js'
+import { withScriptActivityLineage } from './script-activity-lineage.js'
 import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
-import {
-  BaseSharedScriptResolver,
-  compileBaseCommandRoot,
-  compileBaseScriptFlow,
-} from './script-compiler-core.js'
 import { evalAuthorCondition } from './script-conditions.js'
-import { ScriptExecutionBudgets } from './script-execution-budget.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
 import {
-  resolveEntityBehavior,
-  resolveSceneHook,
   selectBaseEntityPage,
   selectBaseSceneHooks,
   selectEntityBehavior,
@@ -41,8 +27,8 @@ import type {
   ScriptGateBoundary,
   ScriptRuntimeContext,
 } from './script-runner-core.js'
-import { ScriptRunnerCore } from './script-runner-core.js'
-import { FlowRuntimeCoordinator, type PersistentFlowOwner } from './script-world.js'
+import { scriptWorkIO } from './script-work-queue.js'
+import type { FlowRuntimeCoordinator, PersistentFlowOwner } from './script-world.js'
 
 type RuntimeHostServices = Omit<BaseScriptRuntimeHost, 'execute' | 'evalCondition'>
 
@@ -87,7 +73,7 @@ export interface BaseProjectScriptHostOptions extends RuntimeHostServices {
     signal: AbortSignal,
     commitControl?: ScriptEffectCommitControl,
   ): void | Promise<void>
-  /** canonical 写入和宿主 effect 均成功后的投影刷新点。 */
+  /** 刷新已提交的状态。普通叶子在效果成功后通知，换图在提交后的失败路径也必须通知。 */
   worldChanged?(
     command: BaseRuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
@@ -125,8 +111,8 @@ function entityAt(scene: BaseSceneDef, target: EntityAddress): BaseSceneEntity {
 }
 
 /**
- * Canonical world-state authority. ScriptRunnerCore only负责控制流；所有持久 script 字段都在这里写，
- * 普通叶先提交；需要准备资源的操作由宿主在同步安装现场时调用本层的窄提交控制。
+ * 普通指令在通知画面前提交脚本状态。移动端点与当前场景换图须等宿主完成准备，
+ * 由宿主在安装现场的同一调用栈里提交。实体生命周期和执行游标各有独立写入方。
  */
 export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
   constructor(
@@ -262,32 +248,14 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         const sceneId = command.scene ?? this.options.currentSceneId()
         if (!sceneId) throw new Error('setSceneMapOverride 无当前 scene')
         if (command.scene === undefined) {
-          const sceneSessionId = this.currentSceneSessionId()
-          let committed = false
-          let accepting = true
-          const control: SceneMapCommitControl = {
-            kind: 'sceneMap',
-            commitSceneMapOverride: () => {
-              if (committed) return
-              if (!accepting) throw new Error('setSceneMapOverride effect 已结束')
-              signal.throwIfAborted()
-              if (
-                this.currentSceneId() !== sceneId ||
-                this.currentSceneSessionId() !== sceneSessionId
-              )
-                throw new DOMException('setSceneMapOverride source session changed', 'AbortError')
-              this.world.mapOverride ??= {}
-              this.world.mapOverride[sceneId] = command.mapId
-              committed = true
-            },
-          }
+          const change = this.mapChange(sceneId, command.mapId, signal)
           try {
-            await this.options.executeEffect(command, context, signal, control)
-            if (!committed) throw new Error('setSceneMapOverride host 未完成同步提交')
+            await this.options.executeEffect(command, context, signal, change.control)
+            if (!change.accepted()) throw new Error('setSceneMapOverride host 未完成同步提交')
           } finally {
-            accepting = false
-            // Even a post-commit rejection must publish the accepted state. Never roll back a newer map.
-            if (committed) await this.options.worldChanged?.(command, context, signal)
+            change.close()
+            // A post-commit failure cannot roll back the accepted map.
+            if (change.accepted()) await this.options.worldChanged?.(command, context, signal)
           }
           signal.throwIfAborted()
           return
@@ -318,37 +286,82 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
             this.currentSceneSessionId() !== sourceSessionId
           )
             throw new DOMException('selection source session changed', 'AbortError')
-          if (command.kind === 'selectEntityBehavior')
-            selectEntityBehavior(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.channel,
-              command.selection,
-              this.coordinator,
-            )
-          else if (command.kind === 'selectEntityPage')
-            selectBaseEntityPage(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.selection,
-              this.coordinator,
-            )
-          else if (command.kind === 'setEntityTriggerActivation')
-            setEntityTriggerActivation(
-              this.world,
-              entityAt(scene, command.target),
-              command.target,
-              command.selection,
-            )
-          else selectBaseSceneHooks(this.world, scene, command.selection, this.coordinator)
+          this.commitSelection(scene, command)
         })
         break
       }
     }
     await this.options.executeEffect(command, context, signal)
     await this.options.worldChanged?.(command, context, signal)
+  }
+
+  private mapChange(sceneId: string, mapId: string, signal: AbortSignal) {
+    const sceneSessionId = this.currentSceneSessionId()
+    let state: 'pending' | 'accepted' | 'expired' = 'pending'
+    const control: SceneMapCommitControl = {
+      kind: 'sceneMap',
+      commitSceneMapOverride: () => {
+        if (state === 'accepted') return
+        if (state === 'expired') throw new Error('setSceneMapOverride effect 已结束')
+        signal.throwIfAborted()
+        if (this.currentSceneId() !== sceneId || this.currentSceneSessionId() !== sceneSessionId)
+          throw new DOMException('setSceneMapOverride source session changed', 'AbortError')
+        this.world.mapOverride ??= {}
+        this.world.mapOverride[sceneId] = mapId
+        state = 'accepted'
+      },
+    }
+    return {
+      control,
+      accepted: () => state === 'accepted',
+      close: () => {
+        if (state === 'pending') state = 'expired'
+      },
+    }
+  }
+
+  private commitSelection(
+    scene: BaseSceneDef,
+    command: Extract<
+      BaseRuntimeLeafCommand,
+      {
+        kind:
+          | 'selectEntityBehavior'
+          | 'selectEntityPage'
+          | 'setEntityTriggerActivation'
+          | 'selectSceneHooks'
+      }
+    >,
+  ) {
+    if (command.kind === 'selectSceneHooks') {
+      selectBaseSceneHooks(this.world, scene, command.selection, this.coordinator)
+      return
+    }
+    const entity = entityAt(scene, command.target)
+    switch (command.kind) {
+      case 'selectEntityBehavior':
+        selectEntityBehavior(
+          this.world,
+          entity,
+          command.target,
+          command.channel,
+          command.selection,
+          this.coordinator,
+        )
+        break
+      case 'selectEntityPage':
+        selectBaseEntityPage(
+          this.world,
+          entity,
+          command.target,
+          command.selection,
+          this.coordinator,
+        )
+        break
+      case 'setEntityTriggerActivation':
+        setEntityTriggerActivation(this.world, entity, command.target, command.selection)
+        break
+    }
   }
 
   evalCondition(
@@ -405,228 +418,3 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
     return this.options.yieldMacroTask(signal)
   }
 }
-
-export interface RunBaseProjectFlowOptions {
-  signal: AbortSignal
-  runSceneEntry?: boolean
-}
-
-export interface RunBaseProjectCommandsOptions {
-  signal: AbortSignal
-  self?: EntityAddress
-  timing?: 'auto' | 'interactive'
-}
-
-type SynchronousSnapshot<T> = T extends PromiseLike<unknown> ? never : T
-
-export class BaseScriptProjectRuntime {
-  private readonly executionBudgets = new ScriptExecutionBudgets()
-  readonly coordinator: FlowRuntimeCoordinator
-  readonly host: BaseProjectScriptRuntimeHost
-  private readonly shared: BaseSharedScriptResolver
-
-  constructor(
-    readonly project: { sharedScripts: BaseScriptLibrary },
-    readonly world: WorldScriptState,
-    readonly canonicalContentDigest: string,
-    host: BaseProjectScriptHostOptions,
-  ) {
-    if (!/^[a-f0-9]{64}$/.test(canonicalContentDigest))
-      throw new Error('BaseScriptProjectRuntime: canonicalContentDigest 非法')
-    this.coordinator = new FlowRuntimeCoordinator(host.flowCompleted)
-    this.host = new BaseProjectScriptRuntimeHost(world, this.coordinator, host)
-    this.shared = new BaseSharedScriptResolver(project.sharedScripts, canonicalContentDigest)
-  }
-
-  async runEntityBehavior(
-    scene: BaseSceneDef,
-    entityId: string,
-    channel: 'trigger' | 'auto',
-    options: RunBaseProjectFlowOptions,
-  ): Promise<boolean> {
-    options.signal.throwIfAborted()
-    const target = { scene: scene.id, entity: entityId }
-    const entity = entityAt(scene, target)
-    const sceneSessionId = this.host.currentSceneSessionId()
-    if (this.host.currentSceneId() !== scene.id) return false
-    const resolved = resolveEntityBehavior(entity, this.world, target, channel)
-    if (!resolved || resolved.cursor.kind === 'completed') return false
-    const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
-    let active = this.coordinator.beginEntityBehavior(this.world, entity, target, channel, parent)
-    while (!active && !parent && this.coordinator.gateClosed()) {
-      await this.coordinator.waitForActivationGate(options.signal)
-      options.signal.throwIfAborted()
-      if (
-        this.host.currentSceneId() !== scene.id ||
-        this.host.currentSceneSessionId() !== sceneSessionId
-      )
-        return false
-      active = this.coordinator.beginEntityBehavior(this.world, entity, target, channel)
-    }
-    if (!active) return false
-    const runner = new ScriptRunnerCore(
-      this.host,
-      options.signal,
-      this.shared,
-      channel === 'auto'
-        ? this.executionBudgets.forAutomatic(sceneSessionId, scene.id, entityId, options.signal)
-        : this.executionBudgets.forSignal(options.signal),
-    )
-    try {
-      await withRegisteredScriptActivityLineage(
-        this.host,
-        this.coordinator,
-        options.signal,
-        active.lease,
-        () =>
-          runner.runFlow(
-            compileBaseScriptFlow(active.behavior.flow, {
-              canonicalContentDigest: this.canonicalContentDigest,
-              timing: channel === 'auto' ? 'auto' : 'interactive',
-            }),
-            {
-              cursor: active.cursor,
-              ...(active.resume ? { resume: active.resume } : {}),
-              cursorController: active.lease,
-              self: target,
-            },
-          ),
-      )
-      active.lease.discardContinuation()
-      return true
-    } finally {
-      active.lease.close()
-    }
-  }
-
-  async runSceneHook(
-    scene: BaseSceneDef,
-    slot: 'onEnter' | 'onTeleport',
-    options: RunBaseProjectFlowOptions,
-  ): Promise<boolean> {
-    options.signal.throwIfAborted()
-    const sceneSessionId = this.host.currentSceneSessionId()
-    if (this.host.currentSceneId() !== scene.id) return false
-    const resolved = resolveSceneHook(scene, this.world, slot)
-    if (!resolved || resolved.cursor.kind === 'completed') return false
-    const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
-    let active = this.coordinator.beginSceneHook(this.world, scene, slot, parent)
-    while (!active && !parent && this.coordinator.gateClosed()) {
-      await this.coordinator.waitForActivationGate(options.signal)
-      options.signal.throwIfAborted()
-      if (
-        this.host.currentSceneId() !== scene.id ||
-        this.host.currentSceneSessionId() !== sceneSessionId
-      )
-        return false
-      active = this.coordinator.beginSceneHook(this.world, scene, slot)
-    }
-    if (!active) return false
-    const runner = new ScriptRunnerCore(
-      this.host,
-      options.signal,
-      this.shared,
-      this.executionBudgets.forSignal(options.signal),
-    )
-    try {
-      await withRegisteredScriptActivityLineage(
-        this.host,
-        this.coordinator,
-        options.signal,
-        active.lease,
-        () =>
-          runner.runFlow(
-            compileBaseScriptFlow(active.hook.flow, {
-              canonicalContentDigest: this.canonicalContentDigest,
-              timing: 'interactive',
-              allowSceneEntry: slot === 'onEnter',
-            }),
-            {
-              cursor: active.cursor,
-              cursorController: active.lease,
-              allowSceneEntry: slot === 'onEnter',
-              runSceneEntry: options.runSceneEntry ?? slot === 'onEnter',
-            },
-          ),
-      )
-      return true
-    } finally {
-      active.lease.close()
-    }
-  }
-
-  async runCommands(
-    commands: readonly BaseAuthorCommand[],
-    options: RunBaseProjectCommandsOptions,
-  ): Promise<void> {
-    await withScriptActivityLineage(this.host, this.coordinator, options.signal, async () => {
-      const runner = new ScriptRunnerCore(
-        this.host,
-        options.signal,
-        this.shared,
-        this.executionBudgets.forSignal(options.signal),
-      )
-      await runner.runFlow(
-        compileBaseCommandRoot(commands, {
-          canonicalContentDigest: this.canonicalContentDigest,
-          timing: options.timing ?? 'interactive',
-        }),
-        {
-          cursor: { kind: 'stage', stage: '__script' },
-          cursorController: { reachSafePoint: () => 'continue' },
-          ...(options.self ? { self: structuredClone(options.self) } : {}),
-        },
-      )
-    })
-  }
-
-  async runSharedScript(script: string, options: RunBaseProjectCommandsOptions): Promise<void> {
-    await this.runCommands(
-      [
-        {
-          kind: 'callScript',
-          script,
-          ...(options.self ? { self: structuredClone(options.self) } : {}),
-        },
-      ],
-      options,
-    )
-  }
-
-  async withSaveBarrier<T>(snapshot: () => SynchronousSnapshot<T>, timeoutMs = 10_000): Promise<T> {
-    const barrier = this.coordinator.requestSaveBarrier()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    try {
-      await Promise.race([
-        barrier.ready,
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error(`script save barrier 超时 ${timeoutMs}ms`)),
-            timeoutMs,
-          )
-        }),
-      ])
-      const value = snapshot()
-      if (
-        typeof value === 'object' &&
-        value !== null &&
-        'then' in value &&
-        typeof value.then === 'function'
-      )
-        throw new Error('script save barrier 只允许同步快照，异步持久化必须在 release 后执行')
-      return value as T
-    } catch (error) {
-      barrier.cancel(error)
-      throw error
-    } finally {
-      if (timer !== undefined) clearTimeout(timer)
-      try {
-        barrier.release()
-      } catch {
-        // cancel/timeout 后 handle 已失效；成功路径才需要 release。
-      }
-    }
-  }
-}
-
-import { scriptWorkIO } from './script-work-queue.js'

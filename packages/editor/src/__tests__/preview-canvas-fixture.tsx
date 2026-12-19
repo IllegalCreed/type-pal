@@ -55,8 +55,6 @@ function MountedCanvas(props: {
   return (
     <PreviewCanvas
       scene={scene}
-      stages={[]}
-      sourceKey={`scene:${source.id}:preview`}
       playIdentity={{
         projectId: state.manifest.id,
         workspaceId: '11111111-1111-4111-8111-111111111111',
@@ -97,7 +95,7 @@ export async function mountPreviewCanvas(
   if (!scene) throw new Error('Preview fixture requires a projected scene')
   const source = validateAuthorScenes(legal.state.scenes ?? []).find(({ id }) => id === scene.id)
   if (!source) throw new Error('Preview fixture requires an authored scene')
-  const playback = new Playback(scene, undefined, undefined, legal.state.locale)
+  const playback = new Playback(scene, { locale: legal.state.locale })
   const host = document.createElement('div')
   host.style.width = '640px'
   host.style.height = '480px'

@@ -11,13 +11,11 @@ import type {
   AuthorCommand,
   AuthorScriptFlow,
   AuthorScriptLibrary,
-  Command,
   FlowCursor,
   Locale,
   MapIndexV1,
   SceneDef,
   SceneIndexV1,
-  ScriptStage,
   SpriteDef,
   TriggerActivation,
 } from '@type-pal/content'
@@ -169,34 +167,6 @@ export function drawScriptMovementPreview(
   ctx.restore()
 }
 
-/** 收集脚本树里所有 world-sprite 语义 id（含换装、appearance 与编外跟随者）。 */
-function collectScriptSprites(stages: readonly ScriptStage[]): string[] {
-  const out = new Set<string>()
-  const walk = (cmds: readonly Command[]): void => {
-    for (const c of cmds) {
-      if (c.kind === 'setActorSprite') out.add(c.sprite)
-      if (c.kind === 'setActorAppearance' && c.spriteId) out.add(c.spriteId)
-      if (c.kind === 'setFollowers') for (const sprite of c.sprites) out.add(sprite)
-      if (c.kind === 'branch') {
-        walk(c.then)
-        if (c.else) walk(c.else)
-      }
-      if (c.kind === 'startBattle') {
-        if (c.onLose) walk(c.onLose)
-        if (c.onFlee) walk(c.onFlee)
-      }
-      if (c.kind === 'confirm') {
-        walk(c.onYes)
-        walk(c.onNo)
-      }
-      if (c.kind === 'setEntityAuto' || c.kind === 'setEntityTrigger')
-        for (const st of c.stages ?? []) walk(st.body)
-    }
-  }
-  for (const st of stages) walk(st.body)
-  return [...out]
-}
-
 function collectCanonicalScriptSprites(
   flow: AuthorScriptFlow,
   sharedScripts: AuthorScriptLibrary,
@@ -239,8 +209,6 @@ function collectCanonicalScriptSprites(
 export function PreviewCanvas(props: {
   scene: SceneDef
   sceneIndex?: SceneIndexV1
-  stages: readonly ScriptStage[]
-  sourceKey: string
   /** Content transport and workspace save identity are supplied together, never guessed here. */
   playIdentity: EditorPlayIdentity
   /** 当前源的触发实体。预览未指定玩家起点时，待机镜头对准此实体。 */
@@ -260,7 +228,7 @@ export function PreviewCanvas(props: {
   tilesets: readonly import('@type-pal/reforge').TilesetDef[]
   locale: Locale
   playback: Playback
-  /** 当前作者态入口：直接启动原始 flow；缺省使用运行时投影的 stages。 */
+  /** 缺少可播放的作者流程时，播放与单步只重置预览状态。 */
   startPlayback?: (paused: boolean) => void
   initialStateControl?: ReactNode
   canonicalFlow?: AuthorScriptFlow
@@ -276,8 +244,6 @@ export function PreviewCanvas(props: {
 }) {
   const {
     scene,
-    stages,
-    sourceKey,
     playIdentity,
     focusEntityId,
     focusTriggerActivation,
@@ -383,7 +349,7 @@ export function PreviewCanvas(props: {
     setFramedMovement(undefined)
     setView({ zoom: viewRef.current.zoom, panX: 0, panY: 0 })
     if (startPlayback) startPlayback(paused)
-    else playback.play(sourceKey, stages, { paused, ownerId: focusEntityId })
+    else playback.playEmpty(paused, focusEntityId)
   }
 
   const spriteById = useMemo(() => new Map(sprites.map((s) => [s.id, s])), [sprites])
@@ -407,21 +373,13 @@ export function PreviewCanvas(props: {
     const scriptSprites =
       canonicalFlow && canonicalSharedScripts
         ? collectCanonicalScriptSprites(canonicalFlow, canonicalSharedScripts)
-        : collectScriptSprites(stages)
+        : []
     for (const sid of scriptSprites) {
       const d = spriteById.get(sid)
       if (d) assets.add(d.asset)
     }
     return [...assets]
-  }, [
-    canonicalFlow,
-    canonicalSharedScripts,
-    scene,
-    stages,
-    spriteById,
-    leaderSpriteId,
-    previewSpriteId,
-  ])
+  }, [canonicalFlow, canonicalSharedScripts, scene, spriteById, leaderSpriteId, previewSpriteId])
   const { status, err, loadedRef } = useSceneAssets({
     canvasRef,
     assetBase,

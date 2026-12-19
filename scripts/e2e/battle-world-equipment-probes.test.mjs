@@ -64,7 +64,7 @@ test('the native Reforge panel records the selected wearer and the values actual
   t.after(() => loader.unregister())
   const content = await loader.import('../../packages/content/src/index.ts', import.meta.url)
   const { makeTestItems, makeTestWorld } = await loader.import(
-    '../../packages/reforge/src/test-fixtures.ts',
+    '../../packages/reforge/src/__tests__/party-inventory-fixture.ts',
     import.meta.url,
   )
   const { openEquipMenu, equipConfirmItem, equipMoveRole } = await loader.import(
@@ -79,13 +79,7 @@ test('the native Reforge panel records the selected wearer and the values actual
     attack: 5,
     equipment: {},
   })
-  const items = structuredClone(makeTestItems())
-  items['166'] = {
-    ...items['249'],
-    id: '166',
-    name: '木剑',
-    equip: { ...items['249'].equip, slot: 'weapon' },
-  }
+  const items = makeTestItems()
   items['249'].equip.effects = [{ kind: 'statBonus', stat: 'attack', delta: 8 }]
   const state = equipMoveRole(equipConfirmItem(openEquipMenu(world, 'lin-yueru', items)), world, 1)
   const stats = []

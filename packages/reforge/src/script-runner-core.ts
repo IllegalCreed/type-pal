@@ -30,6 +30,7 @@ import {
 import { ScriptExecutionBudget } from './script-execution-budget.js'
 import {
   atScriptExecutionGate,
+  type ScriptExecutionGate,
   ScriptGateStopped as ScriptStopped,
 } from './script-execution-gate.js'
 import { scriptWorkWait } from './script-work-queue.js'
@@ -53,23 +54,13 @@ export interface AutomaticCommandCheckpoint {
 }
 
 /** Engine-only one-shot commit handshake; never an authored step or persistent function. */
-export interface AutomaticMotionCheckpoint {
+export interface AutomaticMotionCheckpoint extends AutomaticCommandCheckpoint {
   readonly phase: 'continuation' | 'done' | undefined
   settle(phase: 'continuation' | 'done'): void
-  ready(): void
-  beginMutation(): Promise<void>
 }
 
-export interface ScriptRuntimeHostLike<RuntimeLeafCommand> {
-  /**
-   * 宿主级执行门。中央 modal 可用它冻结所有 runner（包括 auto、shared、
-   * item-private），而不只暂停 main tick 的物理推进。
-   */
-  gate?(
-    signal: AbortSignal,
-    boundary?: ScriptGateBoundary,
-  ): void | SafePointDecision | Promise<void> | Promise<SafePointDecision | undefined>
-  gateOpen?(signal: AbortSignal, boundary?: ScriptGateBoundary): boolean
+/** The inherited gate suspends auto, shared and item scripts even while the main tick runs. */
+export interface ScriptRuntimeHostLike<RuntimeLeafCommand> extends ScriptExecutionGate {
   execute(
     command: RuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
@@ -387,6 +378,49 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
     }
   }
 
+  private leafCheckpoints(
+    frame: AutoCommandFrame,
+    kind: unknown,
+  ): Pick<ScriptRuntimeContext, 'autoCommandCheckpoint' | 'autoMotionCheckpoint'> {
+    if (!this.checkpointController) return {}
+    // A callback retained by the host may outlive its frame, or the frame may
+    // already be executing a later command when a motion batch commits.
+    const index = frame.index
+    const current = () =>
+      !this.signal.aborted && this.frames.includes(frame) && frame.index === index
+    const autoCommandCheckpoint: AutomaticCommandCheckpoint = {
+      beginMutation: () => this.beginCheckpointMutation(),
+      ready: () => {
+        if (!current()) return
+        try {
+          this.checkpoint(true)
+        } catch (error) {
+          // Losing the lease must not interrupt the synchronous commit of other actors.
+          if (!(error instanceof ScriptStopped)) throw error
+        }
+      },
+    }
+    // Absolute moves can restart at the live position and waits can restart
+    // their duration. Relative motion must additionally checkpoint its phase.
+    const relative = kind === 'stepEntity' || kind === 'chasePlayer'
+    if (kind === 'moveEntity' || kind === 'wait' || relative) this.checkpoint(true)
+    if (!relative) return { autoCommandCheckpoint }
+    return {
+      autoCommandCheckpoint,
+      autoMotionCheckpoint: {
+        ...autoCommandCheckpoint,
+        get phase() {
+          return frame.control?.kind === 'leaf' ? frame.control.phase : undefined
+        },
+        settle: (phase) => {
+          if (!current()) return
+          frame.control = { kind: 'leaf', command: kind, phase }
+          autoCommandCheckpoint.ready()
+        },
+      },
+    }
+  }
+
   private async runCommand(
     command: ExecutableCommandLike<RuntimeLeafCommand>,
     path: readonly (number | string)[],
@@ -395,56 +429,13 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
     if (!frame) throw new Error('ScriptRunnerCore: 缺少执行帧')
     switch (command.kind) {
       case 'leaf': {
-        const motionKind =
+        const leaf =
           typeof command.command === 'object' &&
           command.command !== null &&
           'kind' in command.command
-            ? command.command.kind
+            ? command.command
             : undefined
-        const checkpointedMotion =
-          !!this.checkpointController &&
-          (motionKind === 'stepEntity' || motionKind === 'chasePlayer')
-        const index = frame.index
-        const current = () =>
-          !this.signal.aborted && this.frames.includes(frame) && frame.index === index
-        const publish = () => {
-          if (!current()) return
-          try {
-            this.checkpoint(true)
-          } catch (error) {
-            // A stale lease must not throw into the host's synchronous motion commit batch.
-            if (!(error instanceof ScriptStopped)) throw error
-          }
-        }
-        const autoMotionCheckpoint: AutomaticMotionCheckpoint | undefined = checkpointedMotion
-          ? {
-              get phase() {
-                return frame.control?.kind === 'leaf' ? frame.control.phase : undefined
-              },
-              settle: (phase) => {
-                if (!current()) return
-                frame.control = { kind: 'leaf', command: motionKind, phase }
-                publish()
-              },
-              ready: publish,
-              beginMutation: () => this.beginCheckpointMutation(),
-            }
-          : undefined
-        const autoCommandCheckpoint: AutomaticCommandCheckpoint | undefined = this
-          .checkpointController
-          ? { ready: publish, beginMutation: () => this.beginCheckpointMutation() }
-          : undefined
-        // Absolute target movement can re-enter from the captured live position. A wait may
-        // restart its duration; neither repeats a committed reward or relative displacement.
-        if (
-          typeof command.command === 'object' &&
-          command.command !== null &&
-          'kind' in command.command &&
-          (command.command.kind === 'moveEntity' ||
-            command.command.kind === 'wait' ||
-            checkpointedMotion)
-        )
-          this.checkpoint(true)
+        const checkpoints = this.leafCheckpoints(frame, leaf?.kind)
         const before = this.host.gameplayNow?.() ?? 0
         await this.host.execute(
           command.command,
@@ -452,18 +443,11 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
             self: this.self,
             timing: this.runningTiming,
             ...(command.timelineCameraStep ? { timelineCameraStep: true } : {}),
-            ...(autoMotionCheckpoint ? { autoMotionCheckpoint } : {}),
-            ...(autoCommandCheckpoint ? { autoCommandCheckpoint } : {}),
+            ...checkpoints,
           },
           this.signal,
         )
-        const zeroWait =
-          typeof command.command === 'object' &&
-          command.command !== null &&
-          'kind' in command.command &&
-          command.command.kind === 'wait' &&
-          'ms' in command.command &&
-          Number(command.command.ms) <= 0
+        const zeroWait = leaf?.kind === 'wait' && 'ms' in leaf && Number(leaf.ms) <= 0
         if (!zeroWait && (this.host.gameplayNow?.() ?? 0) > before)
           this.budget.resumedAfterProgress()
         return

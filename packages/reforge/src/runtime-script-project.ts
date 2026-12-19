@@ -1,38 +1,34 @@
 import type { TeleportOutPresentation } from '@type-pal/content'
 import {
   type AuthorItemCoreMap,
-  type BaseSceneDef,
-  type BaseSceneEntity,
-  type BehaviorCursor,
   type EntityAddress,
   type EntityLifecycleCommand,
   type EntityLifecycleReferenceIndex,
   emptyWorldScriptState,
   type FlowCursor,
   type RuntimeCommand,
-  type RuntimeEntityBehavior,
-  type RuntimeEntityDef,
   type RuntimeSceneDef,
-  type RuntimeSceneHook,
   type RuntimeScriptFlow,
   type WorldScriptState,
   type WorldState,
 } from '@type-pal/content'
 import type { BattleResult } from './battle/battle-result.js'
-import type { EntityActionTrackSnapshot } from './entity-action-player.js'
 import {
   commitEntityLifecycleCommand,
   type EntityLifecycleCommandCommit,
 } from './entity-lifecycle-command.js'
 import type { LoadedCurrentProjectCore } from './project-loader.js'
+import { entityAt, validatedBaseEntity, validatedBaseScene } from './runtime-scene-bindings.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import {
   compileRuntimeCommandRoot,
   compileRuntimeScriptFlow,
   RuntimeSharedScriptResolver,
 } from './runtime-script-compiler.js'
+import { AutomaticScriptPreflight } from './runtime-script-preflight.js'
 import { RuntimeScriptRunner, type ScriptRuntimeHost } from './runtime-script-runner.js'
 import type { StoredAutomaticChaseClaim } from './save/types.js'
+import { readOwnEntry } from './scene-entity-values.js'
 import type { SceneRuntimeState } from './scene-runtime-state.js'
 import {
   registeredScriptActivityLease,
@@ -40,7 +36,6 @@ import {
   withScriptActivityLineage,
 } from './script-activity-lineage.js'
 import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
-import type { ScriptContinuationLocation } from './script-continuation.js'
 import { ScriptExecutionBudgets } from './script-execution-budget.js'
 import {
   type BaseProjectScriptHostOptions,
@@ -103,47 +98,16 @@ function isLifecycleCommand(command: RuntimeLeafCommand): command is EntityLifec
   )
 }
 
-/** 当前 loader 已验证基础 scene shape；基础 host 只读取行为选择，不执行 author command。 */
-function validatedBaseScene(scene: RuntimeSceneDef): BaseSceneDef {
-  return scene as unknown as BaseSceneDef
-}
-
 /** 生命周期叶由当前 host 单独提交；其余叶可交给共享基础 host。 */
 function retainedBaseCommand(command: RuntimeLeafCommand): BaseRuntimeLeafCommand {
   if (isLifecycleCommand(command))
     throw new Error(`lifecycle command ${command.kind} 不得进入基础 host`)
-  return command as unknown as BaseRuntimeLeafCommand
+  return command
 }
 
 function runtimeCommand(command: BaseRuntimeLeafCommand): RuntimeLeafCommand {
   if (command.kind === 'vanishEntity') throw new Error('当前 runtime 禁止 vanishEntity')
-  return command as unknown as RuntimeLeafCommand
-}
-
-/** Persistence object key order is immaterial; continuation frames and control values are not. */
-function sameBehaviorCursor(left: BehaviorCursor, right: BehaviorCursor | undefined): boolean {
-  if (!right || left.behavior !== right.behavior || left.at?.kind !== right.at.kind) return false
-  if (left.at.kind === 'stage' && right.at.kind === 'stage' && left.at.stage !== right.at.stage)
-    return false
-  if (!left.resume || !right.resume) return left.resume === right.resume
-  if (
-    left.resume.digest !== right.resume.digest ||
-    left.resume.frames.length !== right.resume.frames.length
-  )
-    return false
-  return left.resume.frames.every((frame, index) => {
-    const other = right.resume?.frames[index]
-    if (!other || frame.index !== other.index) return false
-    if (!frame.control || !other.control) return frame.control === other.control
-    const entries = Object.entries(frame.control),
-      otherEntries = Object.entries(other.control)
-    return (
-      entries.length === otherEntries.length &&
-      entries.every(([key, value]) =>
-        otherEntries.some(([otherKey, otherValue]) => key === otherKey && value === otherValue),
-      )
-    )
-  })
+  return command
 }
 
 /**
@@ -292,56 +256,6 @@ export class ProjectScriptRuntimeHost implements ScriptRuntimeHost {
   }
 }
 
-function entityAt(
-  scene: RuntimeSceneDef,
-  target: { scene: string; entity: string },
-): RuntimeEntityDef {
-  if (scene.id !== target.scene)
-    throw new Error(`script target scene 不匹配: ${target.scene} / ${scene.id}`)
-  const entity = scene.entities.find((candidate) => candidate.id === target.entity)
-  if (!entity) throw new Error(`script entity 不存在: ${target.scene}/${target.entity}`)
-  return entity
-}
-
-interface ResolvedRuntimeEntityBehavior {
-  behaviorId: string
-  behavior: RuntimeEntityBehavior
-  cursor: import('@type-pal/content').FlowCursor
-}
-
-interface ResolvedRuntimeSceneHook {
-  hookId: string
-  hook: RuntimeSceneHook
-  cursor: import('@type-pal/content').FlowCursor
-}
-
-/** 当前 validator 已闭合递归 command 结构；行为选择/游标复用基础 coordinator。 */
-function resolveRuntimeEntityBehavior(
-  entity: RuntimeEntityDef,
-  world: WorldScriptState,
-  target: { scene: string; entity: string },
-  channel: 'trigger' | 'auto',
-): ResolvedRuntimeEntityBehavior | undefined {
-  return resolveEntityBehavior(
-    entity as unknown as BaseSceneEntity,
-    world,
-    target,
-    channel,
-  ) as unknown as ResolvedRuntimeEntityBehavior | undefined
-}
-
-function resolveRuntimeSceneHook(
-  scene: RuntimeSceneDef,
-  world: WorldScriptState,
-  slot: 'onEnter' | 'onTeleport',
-): ResolvedRuntimeSceneHook | undefined {
-  return resolveSceneHook(
-    scene as unknown as import('@type-pal/content').BaseSceneDef,
-    world,
-    slot,
-  ) as unknown as ResolvedRuntimeSceneHook | undefined
-}
-
 export interface RunProjectFlowOptions {
   signal: AbortSignal
   runSceneEntry?: boolean
@@ -362,6 +276,7 @@ export class ScriptProjectRuntime {
   readonly host: ProjectScriptRuntimeHost
   private readonly shared: RuntimeSharedScriptResolver
   private readonly script: WorldScriptState
+  private readonly preflight: AutomaticScriptPreflight
   private readonly hostScene: ProjectScriptHostOptions['scene']
   private readonly observers: Pick<ProjectScriptHostOptions, 'beforeStep' | 'onStep'>
   private readonly invocationScopes = new WeakMap<
@@ -389,6 +304,11 @@ export class ScriptProjectRuntime {
     })
     this.shared = new RuntimeSharedScriptResolver(project.sharedScripts, canonicalContentDigest)
     this.hostScene = (id) => host.scene(id)
+    this.preflight = new AutomaticScriptPreflight(
+      this.hostScene,
+      this.shared,
+      canonicalContentDigest,
+    )
   }
 
   private guardInvocation(signal: AbortSignal, kind?: string): void {
@@ -499,7 +419,12 @@ export class ScriptProjectRuntime {
       throw new Error(`runEntityTrigger 目标已永久removed：${target.scene}/${target.entity}`)
     if (this.isEntityTriggerActive(target))
       throw new Error(`runEntityTrigger busy/重入：${target.scene}/${target.entity}`)
-    const resolved = resolveRuntimeEntityBehavior(entity, this.script, target, 'trigger')
+    const resolved = resolveEntityBehavior(
+      validatedBaseEntity(entity),
+      this.script,
+      target,
+      'trigger',
+    )
     if (!resolved || resolved.cursor.kind === 'completed') return
     if (!registeredScriptActivityLease(this.host, this.coordinator, signal))
       throw new Error('runEntityTrigger 缺少同host/exact signal的父activity lineage')
@@ -528,12 +453,13 @@ export class ScriptProjectRuntime {
     const entity = entityAt(scene, target)
     const sceneSessionId = this.host.currentSceneSessionId()
     if (this.host.currentSceneId() !== scene.id) return false
-    const beforeActivation = resolveRuntimeEntityBehavior(entity, this.script, target, channel)
+    const baseEntity = validatedBaseEntity(entity)
+    const beforeActivation = resolveEntityBehavior(baseEntity, this.script, target, channel)
     if (!beforeActivation || beforeActivation.cursor.kind === 'completed') return false
     const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
     let active = this.coordinator.beginEntityBehavior(
       this.script,
-      entity as unknown as BaseSceneEntity,
+      baseEntity,
       target,
       channel,
       parent,
@@ -549,7 +475,7 @@ export class ScriptProjectRuntime {
         return false
       active = this.coordinator.beginEntityBehavior(
         this.script,
-        entity as unknown as BaseSceneEntity,
+        baseEntity,
         target,
         channel,
         undefined,
@@ -557,9 +483,10 @@ export class ScriptProjectRuntime {
       )
     }
     if (!active) return false
-    const resolved = resolveRuntimeEntityBehavior(entity, this.script, target, channel)
-    if (!resolved) {
-      active.lease.close()
+    const resolved = active
+    const behavior = readOwnEntry(entity.behaviors?.[channel], resolved.behaviorId)
+    if (!behavior) {
+      resolved.lease.close()
       throw new Error(`script behavior 在激活后消失: ${scene.id}/${entityId}/${channel}`)
     }
     const runner = this.runner(options.signal, target, channel === 'auto')
@@ -569,25 +496,25 @@ export class ScriptProjectRuntime {
         this.host,
         this.coordinator,
         options.signal,
-        active.lease,
+        resolved.lease,
         () =>
           runner.runFlow(
-            compileRuntimeScriptFlow(resolved.behavior.flow, {
+            compileRuntimeScriptFlow(behavior.flow, {
               canonicalContentDigest: this.canonicalContentDigest,
               timing: channel === 'auto' ? 'auto' : 'interactive',
             }),
             {
-              cursor: active.cursor,
-              ...(active.resume ? { resume: active.resume } : {}),
-              cursorController: active.lease,
+              cursor: resolved.cursor,
+              ...(resolved.resume ? { resume: resolved.resume } : {}),
+              cursorController: resolved.lease,
               self: target,
             },
           ),
       )
-      active.lease.discardContinuation()
+      resolved.lease.discardContinuation()
       return true
     } finally {
-      active.lease.close()
+      resolved.lease.close()
       releaseScope()
     }
   }
@@ -600,15 +527,12 @@ export class ScriptProjectRuntime {
     options.signal.throwIfAborted()
     const sceneSessionId = this.host.currentSceneSessionId()
     if (this.host.currentSceneId() !== scene.id) return false
-    const beforeActivation = resolveRuntimeSceneHook(scene, this.script, slot)
+    const baseScene = validatedBaseScene(scene)
+    const beforeActivation = resolveSceneHook(baseScene, this.script, slot)
     if (!beforeActivation || beforeActivation.cursor.kind === 'completed') return false
     const parent = registeredScriptActivityLease(this.host, this.coordinator, options.signal)
-    let active = this.coordinator.beginSceneHook(
-      this.script,
-      scene as unknown as import('@type-pal/content').BaseSceneDef,
-      slot,
-      parent,
-      () => this.guardInvocation(options.signal),
+    let active = this.coordinator.beginSceneHook(this.script, baseScene, slot, parent, () =>
+      this.guardInvocation(options.signal),
     )
     while (!active && !parent && this.coordinator.gateClosed()) {
       await this.coordinator.waitForActivationGate(options.signal)
@@ -618,18 +542,15 @@ export class ScriptProjectRuntime {
         this.host.currentSceneSessionId() !== sceneSessionId
       )
         return false
-      active = this.coordinator.beginSceneHook(
-        this.script,
-        scene as unknown as import('@type-pal/content').BaseSceneDef,
-        slot,
-        undefined,
-        () => this.guardInvocation(options.signal),
+      active = this.coordinator.beginSceneHook(this.script, baseScene, slot, undefined, () =>
+        this.guardInvocation(options.signal),
       )
     }
     if (!active) return false
-    const resolved = resolveRuntimeSceneHook(scene, this.script, slot)
-    if (!resolved) {
-      active.lease.close()
+    const resolved = active
+    const hook = readOwnEntry(scene.hooks?.[slot]?.variants, resolved.hookId)
+    if (!hook) {
+      resolved.lease.close()
       throw new Error(`script scene hook 在激活后消失: ${scene.id}/${slot}`)
     }
     const runner = this.runner(options.signal)
@@ -639,17 +560,17 @@ export class ScriptProjectRuntime {
         this.host,
         this.coordinator,
         options.signal,
-        active.lease,
+        resolved.lease,
         () =>
           runner.runFlow(
-            compileRuntimeScriptFlow(resolved.hook.flow, {
+            compileRuntimeScriptFlow(hook.flow, {
               canonicalContentDigest: this.canonicalContentDigest,
               timing: 'interactive',
               allowSceneEntry: slot === 'onEnter',
             }),
             {
-              cursor: active.cursor,
-              cursorController: active.lease,
+              cursor: resolved.cursor,
+              cursorController: resolved.lease,
               allowSceneEntry: slot === 'onEnter',
               runSceneEntry: options.runSceneEntry ?? slot === 'onEnter',
             },
@@ -657,7 +578,7 @@ export class ScriptProjectRuntime {
       )
       return true
     } finally {
-      active.lease.close()
+      resolved.lease.close()
       releaseScope()
     }
   }
@@ -706,10 +627,12 @@ export class ScriptProjectRuntime {
     scriptId: 'use',
     options: RunProjectCommandsOptions,
   ): Promise<void> {
-    const script = items[itemId]?.use?.effects
-      .filter((effect) => effect.kind === 'itemPrivateScript')
-      .find((effect) => effect.script.id === scriptId)?.script
-    if (!script) throw new Error(`item private script 不存在: ${itemId}/${scriptId}`)
+    const effect = readOwnEntry(items, itemId)?.use?.effects.find(
+      (effect) => effect.kind === 'itemPrivateScript' && effect.script.id === scriptId,
+    )
+    if (effect?.kind !== 'itemPrivateScript')
+      throw new Error(`item private script 不存在: ${itemId}/${scriptId}`)
+    const { script } = effect
     await this.runCommands(script.body, options)
   }
 
@@ -763,219 +686,22 @@ export class ScriptProjectRuntime {
     }
   }
 
-  /** Restore preflight: validate every saved auto address before replacing the live world. */
-  async validateAutomaticContinuations(
+  validateAutomaticContinuations(
     world: WorldState,
     signal: AbortSignal,
     claims: readonly StoredAutomaticChaseClaim[] = [],
     restoredScene = this.host.currentSceneId(),
   ): Promise<void> {
-    const offstage = (target: EntityAddress): boolean => {
-      const phase = world.entityLifecycles?.[target.scene]?.[target.entity]?.phase
-      return phase === 'despawned' || phase === 'awaitingExit' || phase === 'removed'
-    }
-    for (const [sceneId, entities] of Object.entries(world.script?.behaviors.entities ?? {})) {
-      for (const [entityId, state] of Object.entries(entities)) {
-        const saved = state.auto?.cursor
-        if (!saved?.resume) continue
-        const scene = await this.hostScene(sceneId)
-        if (scene.id !== sceneId) throw new Error('auto resume: scene地址不匹配')
-        const entity = scene.entities.find((value) => value.id === entityId)
-        if (!entity || !world.script)
-          throw new Error(`auto resume: 实体不存在 ${sceneId}/${entityId}`)
-        // A dormant cursor can belong to a previous page/selection. Validate its owning code,
-        // not the currently active page; normal activation only resumes matching behavior IDs.
-        const behavior = entity.behaviors?.auto?.[saved.behavior]
-        if (!behavior) throw new Error('auto resume: 所属behavior不存在')
-        const owner = { scene: sceneId, entity: entityId }
-        const location = await new RuntimeScriptRunner(
-          this.host,
-          signal,
-          this.shared,
-        ).validateContinuation(
-          compileRuntimeScriptFlow(behavior.flow, {
-            canonicalContentDigest: this.canonicalContentDigest,
-            timing: 'auto',
-          }),
-          saved.at,
-          saved.resume,
-          owner,
-        )
-        const active = resolveRuntimeEntityBehavior(entity, world.script, owner, 'auto')
-        if (
-          owner.scene === restoredScene &&
-          active?.behaviorId === saved.behavior &&
-          location.leaf?.kind === 'chasePlayer' &&
-          location.self &&
-          !offstage(owner) &&
-          !offstage(location.self) &&
-          location.control?.kind === 'leaf' &&
-          location.control.phase === 'continuation' &&
-          !claims.some(
-            (claim) =>
-              claim.owner.scene === owner.scene &&
-              claim.owner.entity === owner.entity &&
-              claim.behavior === saved.behavior &&
-              claim.target.scene === location.self?.scene &&
-              claim.target.entity === location.self?.entity,
-          )
-        )
-          throw new Error('auto resume: 缺少已提交追逐认领')
-      }
-    }
-    for (const claim of claims) {
-      signal.throwIfAborted()
-      if (claim.owner.scene !== restoredScene || claim.target.scene !== restoredScene)
-        throw new Error('auto chase claim: 不属于保存场景')
-      const scene = await this.hostScene(restoredScene)
-      const owner = entityAt(scene, claim.owner)
-      entityAt(scene, claim.target)
-      const active = world.script
-        ? resolveRuntimeEntityBehavior(owner, world.script, claim.owner, 'auto')
-        : undefined
-      if (active?.behaviorId !== claim.behavior)
-        throw new Error('auto chase claim: owner方案未选中')
-      if (offstage(claim.owner)) throw new Error('auto chase claim: owner已离场')
-    }
+    return this.preflight.validateAutomaticContinuations(world, signal, claims, restoredScene)
   }
 
-  /** Restore preflight for the transient resources retained by an inactive scene. */
-  async validateSceneRuntimeContinuations(
+  validateSceneRuntimeContinuations(
     world: WorldState,
     signal: AbortSignal,
     sceneId: string,
     savedScene: SceneRuntimeState,
   ): Promise<void> {
-    signal.throwIfAborted()
-    const scene = await this.hostScene(sceneId)
-    signal.throwIfAborted()
-    if (scene.id !== sceneId) throw new Error('scene runtime: scene地址不匹配')
-    for (const [id, saved] of Object.entries(savedScene.automatic)) {
-      entityAt(scene, { scene: sceneId, entity: id })
-      if (
-        !sameBehaviorCursor(
-          saved.cursor,
-          world.script?.behaviors.entities?.[sceneId]?.[id]?.auto?.cursor,
-        )
-      )
-        throw new Error(`scene runtime: ${sceneId}/${id} cursor与world不一致`)
-    }
-    const owners = new Map<
-      string,
-      {
-        cursor: BehaviorCursor
-        location: ScriptContinuationLocation<RuntimeLeafCommand>
-      }
-    >()
-    const ownerAt = async (id: string | undefined, incomplete: boolean) => {
-      signal.throwIfAborted()
-      if (!id) throw new Error('scene runtime: 缺少automatic owner')
-      let state = owners.get(id)
-      if (!state) {
-        const target = { scene: sceneId, entity: id }
-        const entity = entityAt(scene, target)
-        const saved = savedScene.automatic[id]
-        if (!saved || !world.script) throw new Error('scene runtime: owner没有保存cursor')
-        const active = resolveRuntimeEntityBehavior(entity, world.script, target, 'auto')
-        if (active?.behaviorId !== saved.cursor.behavior)
-          throw new Error('scene runtime: owner方案未选中')
-        const phase = world.entityLifecycles?.[sceneId]?.[id]?.phase
-        if (phase === 'despawned' || phase === 'awaitingExit' || phase === 'removed')
-          throw new Error('scene runtime: owner已离场')
-        const location = saved.cursor.resume
-          ? await new RuntimeScriptRunner(this.host, signal, this.shared).validateContinuation(
-              compileRuntimeScriptFlow(active.behavior.flow, {
-                canonicalContentDigest: this.canonicalContentDigest,
-                timing: 'auto',
-              }),
-              saved.cursor.at,
-              saved.cursor.resume,
-              target,
-            )
-          : {}
-        state = { cursor: saved.cursor, location }
-        owners.set(id, state)
-      }
-      if (incomplete && state.cursor.at.kind === 'completed')
-        throw new Error('scene runtime: completed owner不能保留未完成进度')
-      return state.location
-    }
-    for (const [id, pose] of Object.entries(savedScene.entities)) {
-      entityAt(scene, { scene: sceneId, entity: id })
-      const { move, gait } = pose.motion
-      if (gait?.source === 'auto') await ownerAt(gait.owner, true)
-      if (!move) continue
-      const { leaf } = await ownerAt(move.owner, true)
-      if (
-        leaf?.kind !== 'moveEntity' ||
-        leaf.target.scene !== sceneId ||
-        leaf.target.entity !== id ||
-        leaf.speed !== move.speed ||
-        leaf.to.col !== move.to.col ||
-        leaf.to.row !== move.to.row ||
-        leaf.to.height !== move.to.height
-      )
-        throw new Error('scene runtime: move与当前moveEntity命令不一致')
-    }
-    for (const [id, saved] of Object.entries(savedScene.automatic)) {
-      const wait = saved.wait
-      if (!wait) continue
-      const { leaf, control, self } = await ownerAt(id, true)
-      if (wait.kind === 'command') {
-        if (leaf?.kind !== 'wait' || leaf.ms !== wait.durationMs)
-          throw new Error('scene runtime: wait与当前wait命令不一致')
-        continue
-      }
-      if (
-        leaf?.kind !== 'chasePlayer' ||
-        control?.kind !== 'leaf' ||
-        !self ||
-        self.scene !== sceneId
-      )
-        throw new Error('scene runtime: chase等待没有对应的已提交追逐命令')
-      entityAt(scene, self)
-      // A rejected motion intent commits done but retains the same pacing delay as an attempt.
-      const expected =
-        wait.kind === 'chase-pacing'
-          ? Math.max(80, 480 / Math.max(1, leaf.speed ?? 4))
-          : wait.kind === 'chase-terminal'
-            ? 320
-            : wait.kind === 'chase-range'
-              ? 240
-              : 200
-      if (
-        wait.durationMs !== expected ||
-        (wait.kind !== 'chase-pacing' && control.phase !== 'done')
-      )
-        throw new Error('scene runtime: chase等待类型/时长与命令相位不一致')
-    }
-    const actionAt = async (id: string, track: EntityActionTrackSnapshot, receipt: boolean) => {
-      if (track.source !== 'automatic') return
-      if (track.awaited && track.binding.loop)
-        throw new Error('scene runtime: 循环动作不能保留awaited进度')
-      if (receipt && !track.awaited)
-        throw new Error('scene runtime: completed动作收据必须属于awaited命令')
-      const { leaf } = await ownerAt(track.owner, track.awaited)
-      // Background actions outlive their invoking leaf (and possibly the whole behavior).
-      if (!track.awaited) return
-      if (
-        leaf?.kind !== 'playEntityAction' ||
-        leaf.target.scene !== sceneId ||
-        leaf.target.entity !== id ||
-        !(leaf.wait ?? !leaf.loop) ||
-        leaf.sprite !== track.binding.sprite ||
-        leaf.action !== track.binding.action ||
-        leaf.loop !== track.binding.loop ||
-        (leaf.startAtMs ?? 0) !== (track.binding.startAtMs ?? 0)
-      )
-        throw new Error('scene runtime: action与当前playEntityAction命令不一致')
-    }
-    for (const action of savedScene.actions) {
-      entityAt(scene, { scene: sceneId, entity: action.entity })
-      // The page's base track has no script continuation or behavior owner.
-      if (action.override) await actionAt(action.entity, action.override, false)
-      for (const receipt of action.completed ?? []) await actionAt(action.entity, receipt, true)
-    }
+    return this.preflight.validateSceneRuntimeContinuations(world, signal, sceneId, savedScene)
   }
 
   async withSaveBarrier<T>(snapshot: () => SynchronousSnapshot<T>, timeoutMs = 10_000): Promise<T> {
@@ -999,17 +725,13 @@ export class ScriptProjectRuntime {
         typeof value.then === 'function'
       )
         throw new Error('script save barrier 只允许同步快照')
-      return value as T
+      barrier.release()
+      return value
     } catch (error) {
       barrier.cancel(error)
       throw error
     } finally {
       if (timer !== undefined) clearTimeout(timer)
-      try {
-        barrier.release()
-      } catch {
-        // cancel/timeout 后 handle 已失效。
-      }
     }
   }
 }

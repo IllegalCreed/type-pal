@@ -1,30 +1,42 @@
 import { expect, test } from 'vitest'
-import {
-  memoryFileSource,
-  projectFixtureFiles,
-  projectFixtureStamps,
-} from './__tests__/project-source-fixture.js'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
+import { files, manifest } from './__tests__/project-loading-boundaries/startup-fixture.js'
 import { loadCurrentProjectFrom, loadStampTemplates } from './project-loader.js'
 
-test('合法非空内容 → loadStampTemplates 过守卫返回模板；缺席 → []（对照）', async () => {
-  const files = projectFixtureFiles({ withStamps: true })
-  files['content/stamps.json'] = projectFixtureStamps()
-  const project = await loadCurrentProjectFrom(memoryFileSource(files))
-  const templates = await loadStampTemplates(project)
-  expect(templates.map((t) => t.id)).toEqual(['sign-1'])
-  // 缺席（manifest 无 stamps 路径）→ 合法空数组，不冒称新政策
-  const bare = await loadCurrentProjectFrom(memoryFileSource(projectFixtureFiles()))
+const stamp = (origin: string) => ({
+  id: 'sign-1',
+  name: '木牌',
+  category: 'prop',
+  origin,
+  anchor: { row: 0, col: 0 },
+  width: 1,
+  height: 1,
+  tilesetRefs: ['tiles-main'],
+  layers: [{ id: 'base', name: '底', tiles: [[1], [1]], sources: [[0], [0]] }],
+  collision: [[null], [null]],
+})
+
+function stampFiles(origin = 'authored') {
+  const project = manifest()
+  project.content.stamps = 'content/stamps.json'
+  const data = files(project)
+  data[project.content.stamps] = [stamp(origin)]
+  return data
+}
+
+test('登记模板通过正式校验，未登记时返回空列表', async () => {
+  const project = await loadCurrentProjectFrom(memoryFileSource(stampFiles()))
+  expect((await loadStampTemplates(project)).map((t) => t.id)).toEqual(['sign-1'])
+  const bare = await loadCurrentProjectFrom(memoryFileSource(files()))
   expect(await loadStampTemplates(bare)).toEqual([])
 })
-test('坏内容只坏一轴：origin 非法即拒；读失败传播底层错误', async () => {
-  const files = projectFixtureFiles({ withStamps: true })
-  const canonical = projectFixtureStamps()
-  if (!Array.isArray(canonical) || !canonical[0]) throw new Error('缺少测试组合模板')
-  files['content/stamps.json'] = [{ ...canonical[0], origin: 'mystery' }]
-  const project = await loadCurrentProjectFrom(memoryFileSource(files))
+test('模板来源不合法时拒绝，读取失败保留原因', async () => {
+  const project = await loadCurrentProjectFrom(memoryFileSource(stampFiles('mystery')))
   await expect(loadStampTemplates(project)).rejects.toThrow(/origin/)
-  const files2 = projectFixtureFiles({ withStamps: true })
-  files2['content/stamps.json'] = projectFixtureStamps()
-  const project2 = await loadCurrentProjectFrom(memoryFileSource(files2, 'content/stamps.json'))
+  const failure = new Error('boom-json:content/stamps.json')
+  const source = memoryFileSource(stampFiles(), {
+    jsonFailures: { 'content/stamps.json': failure },
+  })
+  const project2 = await loadCurrentProjectFrom(source)
   await expect(loadStampTemplates(project2)).rejects.toThrow('boom-json:content/stamps.json')
 })

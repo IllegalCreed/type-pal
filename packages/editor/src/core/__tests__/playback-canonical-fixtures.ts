@@ -43,7 +43,7 @@ export function preview(locale: Locale = {}) {
   }
   const authorScene: AuthorSceneDef = structuredClone(scene)
   validateAuthorScenes([authorScene])
-  const p = new Playback(scene, undefined, new Map([['potion', '药草']]), locale)
+  const p = new Playback(scene, { itemNames: new Map([['potion', '药草']]), locale })
   live.push(p)
   const originals: Array<() => void> = []
   const sceneBefore = structuredClone(scene),

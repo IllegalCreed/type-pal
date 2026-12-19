@@ -144,3 +144,20 @@ export function files(projectManifest = manifest()): Record<string, unknown> {
     projectFiles[`${content.scenes}${entry.scene}.json`] = { ...scene, id: entry.scene }
   return projectFiles
 }
+
+/** 只构造启动所需的目录与场景。附件字节由需要实际读取它们的用例补入。 */
+export function indexedSceneFiles(
+  sceneIds: readonly [string, ...string[]] = ['s001', 's002', 's003'],
+) {
+  const project = manifest({ id: 'demo-d', name: 'Demo D' })
+  for (const entry of project.entryPoints) entry.scene = sceneIds[0]
+  const result = structuredClone(files(project))
+  result[contentPaths.sharedScripts] = {}
+  const root = contentPaths.scenes
+  result[`${root}index.json`] = {
+    version: 1,
+    scenes: sceneIds.map((id) => ({ id, name: `场景 ${id}`, path: `${root}${id}.json` })),
+  }
+  for (const id of sceneIds) result[`${root}${id}.json`] = { ...structuredClone(scene), id }
+  return result
+}

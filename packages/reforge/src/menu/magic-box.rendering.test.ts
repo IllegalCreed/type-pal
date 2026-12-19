@@ -1,14 +1,9 @@
-import type { WorldState } from '@type-pal/content'
-import { afterEach, describe, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+// @vitest-environment jsdom
+import type { SkillData, WorldState } from '@type-pal/content'
+import { describe, expect, test, vi } from 'vitest'
+import { drawHost, glyphTable, menuAssets } from '../__tests__/menu-draw-fixture.js'
+import { makeTestSkills, makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import type { MagicMenuState } from '../magic-menu-state.js'
-import type { SkillData } from '../test-fixtures.js'
-import { makeTestSkills, makeTestWorld } from '../test-fixtures.js'
 import { drawMagicMenu } from './magic-box.js'
 
 const textCalls = vi.hoisted(() => vi.fn())
@@ -23,11 +18,8 @@ vi.mock('../text/text-render.js', async (importOriginal) => {
   }
 })
 
-afterEach(() => vi.unstubAllGlobals())
-
 const host = () => {
   const h = drawHost()
-  stubDocumentCanvas(h)
   return h
 }
 

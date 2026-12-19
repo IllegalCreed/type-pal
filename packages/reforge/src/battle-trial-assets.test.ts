@@ -10,7 +10,7 @@ import {
   installTrialChromeHost,
   readyTrialFixture,
 } from './__tests__/battle-trial-project-fixture.js'
-import { memoryFileSource } from './__tests__/project-source-fixture.js'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
 import { prepareBattleTrialAssets } from './battle-trial-assets.js'
 import { battleTrialRevision } from './battle-trial-prepare.js'
 import { sha256Bytes } from './hash.js'

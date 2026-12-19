@@ -17,8 +17,8 @@ import { Canvas2DRenderer } from './render.js'
 import { runtimeSceneView } from './runtime-project-view.js'
 import { type ProjectScriptHostOptions, ScriptProjectRuntime } from './runtime-script-project.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
+import type { ScriptHost } from './script-host.js'
 import { executeScriptHostEffect } from './script-host-adapter.js'
-import type { ScriptHost } from './script-runner.js'
 import { scriptWorkIO } from './script-work-queue.js'
 
 function mapHarness(initial: string | undefined) {

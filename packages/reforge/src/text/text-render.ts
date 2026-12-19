@@ -58,13 +58,4 @@ export function renderSpans(
   return cursorX - x
 }
 
-/** 不画,只算宽度(布局用;光标定位 / 测量用)。 */
-export function measureSpans(spans: readonly TextSpan[], glyphs: GlyphTable): number {
-  let w = 0
-  for (const span of spans) {
-    for (const ch of span.text) {
-      w += glyphs.get(ch.codePointAt(0) ?? 0)?.width ?? FALLBACK_GLYPH_WIDTH
-    }
-  }
-  return w
-}
+export { measureSpans } from './glyph-table.js'

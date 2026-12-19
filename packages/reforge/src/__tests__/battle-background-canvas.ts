@@ -23,7 +23,7 @@ export function installBattleBackgroundCanvas(background: Uint8Array): void {
     const bytes = new Uint8Array(await blob.arrayBuffer())
     if (!bytes.every((value, index) => value === background[index])) return originalBitmap(blob)
 
-    const { width, height, rgba } = await readIndexedBackgroundFixture(bytes)
+    const { width, height, rgba } = readIndexedBackgroundFixture(bytes)
     const bitmap = document.createElement('canvas')
     bitmap.width = width
     bitmap.height = height

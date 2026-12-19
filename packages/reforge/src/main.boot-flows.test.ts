@@ -2,7 +2,14 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key, observation } from './__tests__/runtime-shell/driver.js'
-import { projectData, shellProject } from './__tests__/runtime-shell/project.js'
+import { projectData, sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
+import {
+  advance,
+  bootScenario,
+  medicine,
+  scenarioProject,
+  state,
+} from './__tests__/runtime-shell/scenarios.js'
 import { expectDefined } from './defined.js'
 
 let host: ShellHost | undefined
@@ -178,4 +185,59 @@ test('without IndexedDB, quick save writes the current entry through the memory 
   expect(meta).toMatchObject({ slotId: 'quick', savedTimes: 1 })
   expect(payload.position).toMatchObject({ sceneId: 'a', pos: { col: 2, row: 2, height: 0 } })
   expect(payload.world.party.map(({ template }) => template)).toEqual(['hero', 'friend'])
+})
+
+test('?party 覆写开局队伍并满血满蓝，不改变工程输入', async () => {
+  host = await installShellHost('?party=hero,friend')
+  const fixture = await scenarioProject()
+  const input = structuredClone(projectData(fixture.project))
+  await (await import('./main.js')).bootGame(fixture.project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await host.frame()
+  const state = observation()
+  expect(state.world.party.map((member) => member.template)).toEqual(['hero', 'friend'])
+  for (const member of state.world.party) {
+    expect(member.hp).toBe(member.maxHP)
+    expect(member.mp).toBe(member.maxMP)
+  }
+  expect(projectData(fixture.project)).toEqual(input)
+})
+
+test('空开局队伍在进入世界前精确拒绝，无帧、无 debug 面', async () => {
+  host = await installShellHost()
+  const fixture = await shellProject({ party: [] })
+  await expect(
+    (await import('./main.js')).bootGame(fixture.project, {
+      kind: 'project',
+      projectId: 'shell-project',
+    }),
+  ).rejects.toThrow(new Error('reforge: 开局队伍不能为空'))
+  expect(host.frames.size).toBe(0)
+  expect(Reflect.has(window, '__reforge')).toBe(false)
+})
+
+test('显式场景与落点只覆盖启动位置，不偷换所选入口世界或重放 onEnter 奖励', async () => {
+  host = await installShellHost('?entry=second&scene=a&pos=6,5&facing=up')
+  const fixture = await bootScenario(host, {
+    first: sceneWithCommands('a', [{ kind: 'giveMoney', delta: 9 }]),
+  })
+  expect(state().sceneId).toBe('a')
+  expect(state().player.pos).toEqual({ col: 6, row: 5, height: 0 })
+  expect(state().world.money).toBe(90)
+  expect(state().script.running).toBe(false)
+  fixture.assertInputUnchanged()
+})
+
+test('开发期 give 将指定物品五件放入背包，保留入口脚本的奖励', async () => {
+  host = await installShellHost('?give=tonic')
+  const fixture = await bootScenario(host, {
+    first: sceneWithCommands('a', [{ kind: 'giveMoney', delta: 9 }]),
+    items: [medicine('tonic')],
+  })
+  await advance(host, () => !state().script.running && state().world.money === 59)
+  expect(state().world.inventory).toEqual([{ itemId: 'tonic', count: 5 }])
+  expect(state().world.party.map((member) => member.template)).toEqual(['hero'])
+  fixture.assertInputUnchanged()
 })

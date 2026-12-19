@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-19T09:14:09.179Z",
+  "generatedAt": "2026-12-19T15:35:29.475Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 908,
-  "testCount": 19855,
+  "sourceFileCount": 914,
+  "testCount": 19738,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -224,7 +224,7 @@
       ],
       "scopeDigest": "c5af72896591b0e8b0d39a03dc50f0737865aac29477ee5078fbc201fc7ccda9",
       "fastTests": {
-        "testCount": 1672,
+        "testCount": 1673,
         "testFileCount": 126,
         "files": [
           "packages/content/src/acquisition-reference-validation.test.ts",
@@ -837,8 +837,8 @@
           },
           {
             "file": "packages/content/src/projected-script-stages.test.ts",
-            "testCount": 4,
-            "identityDigest": "ad2fdabfc69d90f6ab2c2173fda575b0996b0de57325aad298ef542f351915f4"
+            "testCount": 5,
+            "identityDigest": "f77197a2f5c5bb499f476f3037834934dc9b63a89053086feaea76701c612750"
           },
           {
             "file": "packages/content/src/projected-script-validation.test.ts",
@@ -986,9 +986,9 @@
             "identityDigest": "ab550285fabf73032d71c68bc310ae5aa39d42b869c5ed34ee9ecb6000e43707"
           }
         ],
-        "identityDigest": "e1f4299f3a5dbe9970625856aeedb047e3836ae8bb357947efa0607a9d779dd9",
+        "identityDigest": "0bf842a398c2b4052eab0f9a2b905271297b39355eee455e9314276968335157",
         "duplicateIdentityCount": 0,
-        "executionDigest": "93a9f8fe9f701c8f429a80aa8f4dfca331965b795ae997b4a156e8e981626afc"
+        "executionDigest": "d213057dcc177467033ae9a13039e763cccafd9ad2c30ab95447fe998c9a30cb"
       },
       "metrics": {
         "statements": {
@@ -996,8 +996,8 @@
           "total": 6321
         },
         "branches": {
-          "covered": 5396,
-          "total": 5712
+          "covered": 5398,
+          "total": 5714
         },
         "functions": {
           "covered": 846,
@@ -2020,7 +2020,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 174,
+      "sourceFileCount": 180,
       "sourceFiles": [
         "packages/reforge/src/active-scene.ts",
         "packages/reforge/src/actor-condition-lifecycle.ts",
@@ -2126,9 +2126,11 @@
         "packages/reforge/src/menu/system-box.ts",
         "packages/reforge/src/menu/use-box.ts",
         "packages/reforge/src/motion-batch.ts",
+        "packages/reforge/src/motion-geometry.ts",
         "packages/reforge/src/motion-runtime-coordinator.ts",
         "packages/reforge/src/motion-runtime-wiring.ts",
         "packages/reforge/src/opening-menu.ts",
+        "packages/reforge/src/original-role-templates.ts",
         "packages/reforge/src/outdoor-skill-execution.ts",
         "packages/reforge/src/pal-presentation-host.ts",
         "packages/reforge/src/pal-scene-fixture.ts",
@@ -2144,7 +2146,9 @@
         "packages/reforge/src/runtime-frame-session.ts",
         "packages/reforge/src/runtime-input-router.ts",
         "packages/reforge/src/runtime-project-view.ts",
+        "packages/reforge/src/runtime-scene-bindings.ts",
         "packages/reforge/src/runtime-script-compiler.ts",
+        "packages/reforge/src/runtime-script-preflight.ts",
         "packages/reforge/src/runtime-script-project.ts",
         "packages/reforge/src/runtime-script-runner.ts",
         "packages/reforge/src/save/browser-state.ts",
@@ -2175,17 +2179,18 @@
         "packages/reforge/src/script-execution-gate.ts",
         "packages/reforge/src/script-flow-bindings.ts",
         "packages/reforge/src/script-host-adapter.ts",
+        "packages/reforge/src/script-host.ts",
         "packages/reforge/src/script-project-core.ts",
         "packages/reforge/src/script-runner-core.ts",
-        "packages/reforge/src/script-runner.ts",
         "packages/reforge/src/script-wake-gate.ts",
         "packages/reforge/src/script-work-queue.ts",
         "packages/reforge/src/script-world.ts",
         "packages/reforge/src/shop-trial.ts",
         "packages/reforge/src/sprite-anim.ts",
         "packages/reforge/src/startup-entry.ts",
+        "packages/reforge/src/static-previews.ts",
         "packages/reforge/src/system-menu-state.ts",
-        "packages/reforge/src/test-fixtures.ts",
+        "packages/reforge/src/text/glyph-table.ts",
         "packages/reforge/src/text/glyph.ts",
         "packages/reforge/src/text/palette-color.ts",
         "packages/reforge/src/text/text-render.ts",
@@ -2195,18 +2200,18 @@
         "packages/reforge/src/wave-distortion.ts",
         "packages/reforge/src/world-camera.ts",
         "packages/reforge/src/world-motion-runtime.ts",
+        "packages/reforge/src/world-motion-timing.ts",
         "packages/reforge/src/world-scene-presentation.ts"
       ],
-      "scopeDigest": "f14798628be1aebff062ca17ea2457ac4202130212a5083d97502edb79e1e994",
+      "scopeDigest": "3a51f154bccf4922f58c1eaf883239cc7c034ee276ce9cf25d0b6b9ce038a29f",
       "fastTests": {
-        "testCount": 8870,
-        "testFileCount": 369,
+        "testCount": 8752,
+        "testFileCount": 375,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
           "packages/reforge/scripts/battle-trial-host.test.ts",
           "packages/reforge/scripts/battle-trial-session.test.ts",
           "packages/reforge/scripts/battle-trial-workflow.test.ts",
-          "packages/reforge/scripts/counterproof-output.test.mjs",
           "packages/reforge/src/__tests__/main-binding-fixture.test.ts",
           "packages/reforge/src/__tests__/runtime-shell/dom-host.test.ts",
           "packages/reforge/src/active-scene.test.ts",
@@ -2352,9 +2357,8 @@
           "packages/reforge/src/entity-action-player.test.ts",
           "packages/reforge/src/entity-lifecycle-command.test.ts",
           "packages/reforge/src/entity-lifecycle.test.ts",
-          "packages/reforge/src/entity-motion.c85-arms.test.ts",
-          "packages/reforge/src/entity-motion.glm-next-wave.test.ts",
           "packages/reforge/src/entity-motion.test.ts",
+          "packages/reforge/src/entity-motion.validation.test.ts",
           "packages/reforge/src/entity-proximity.test.ts",
           "packages/reforge/src/entity-walk.test.ts",
           "packages/reforge/src/equip-menu-state.navigation-boundaries.test.ts",
@@ -2379,18 +2383,16 @@
           "packages/reforge/src/main.auto-pose-authority.test.ts",
           "packages/reforge/src/main.auto-save-flows.test.ts",
           "packages/reforge/src/main.battle-host-flows.test.ts",
-          "packages/reforge/src/main.battle-preview.glm-q.test.ts",
+          "packages/reforge/src/main.battle-launch.test.ts",
+          "packages/reforge/src/main.battle-preview.test.ts",
           "packages/reforge/src/main.boot-audio.test.ts",
           "packages/reforge/src/main.boot-flows.test.ts",
+          "packages/reforge/src/main.chase-save.test.ts",
           "packages/reforge/src/main.dialog-flows.test.ts",
-          "packages/reforge/src/main.effect-flows.residual.test.ts",
           "packages/reforge/src/main.entity-host-flows.test.ts",
           "packages/reforge/src/main.entity-proximity.test.ts",
           "packages/reforge/src/main.equipment-flows.test.ts",
           "packages/reforge/src/main.frame-animation-owner.test.ts",
-          "packages/reforge/src/main.glm-n.test.ts",
-          "packages/reforge/src/main.host-boundaries-1.test.ts",
-          "packages/reforge/src/main.host-lifecycle-1.test.ts",
           "packages/reforge/src/main.item-acquisition.test.ts",
           "packages/reforge/src/main.item-flows.test.ts",
           "packages/reforge/src/main.long-frame-presentation.test.ts",
@@ -2404,8 +2406,13 @@
           "packages/reforge/src/main.presentation-clock.test.ts",
           "packages/reforge/src/main.ride-presentation.test.ts",
           "packages/reforge/src/main.save-flows.test.ts",
+          "packages/reforge/src/main.scene-entry.test.ts",
           "packages/reforge/src/main.scene-flows.test.ts",
+          "packages/reforge/src/main.screen-transitions.test.ts",
+          "packages/reforge/src/main.script-effects.test.ts",
           "packages/reforge/src/main.sprite-gallery.test.ts",
+          "packages/reforge/src/main.touch-landing.test.ts",
+          "packages/reforge/src/main.video-flows.test.ts",
           "packages/reforge/src/menu-state.navigation-boundaries.test.ts",
           "packages/reforge/src/menu-state.test.ts",
           "packages/reforge/src/menu/item-list.rendering.test.ts",
@@ -2427,6 +2434,7 @@
           "packages/reforge/src/menu/shop-box.test.ts",
           "packages/reforge/src/menu/system-box.test.ts",
           "packages/reforge/src/motion-batch.test.ts",
+          "packages/reforge/src/motion-geometry.test.ts",
           "packages/reforge/src/motion-runtime-coordinator.test.ts",
           "packages/reforge/src/motion-runtime-wiring.test.ts",
           "packages/reforge/src/opening-menu-music.test.ts",
@@ -2434,38 +2442,43 @@
           "packages/reforge/src/opening-menu.io-lifecycle.test.ts",
           "packages/reforge/src/opening-menu.observation.test.ts",
           "packages/reforge/src/outdoor-skill-execution.test.ts",
+          "packages/reforge/src/pal-ambient-sequence.test.ts",
+          "packages/reforge/src/pal-arena-loop.test.ts",
           "packages/reforge/src/pal-confirm-script-governance.test.ts",
           "packages/reforge/src/pal-court-corrections.test.ts",
           "packages/reforge/src/pal-deer-trap.test.ts",
+          "packages/reforge/src/pal-dialogue-followups.test.ts",
+          "packages/reforge/src/pal-dialogue-sources.test.ts",
+          "packages/reforge/src/pal-doctor-treatment.test.ts",
           "packages/reforge/src/pal-encounter-outcomes.test.ts",
           "packages/reforge/src/pal-errand-author.test.ts",
           "packages/reforge/src/pal-frame-animation-return.test.ts",
-          "packages/reforge/src/pal-gov3-content-world-wait.test.ts",
-          "packages/reforge/src/pal-gov3-content.test.ts",
-          "packages/reforge/src/pal-gov3-motion-actions.test.ts",
-          "packages/reforge/src/pal-gov3-motion-arena.test.ts",
-          "packages/reforge/src/pal-gov3-motion.test.ts",
           "packages/reforge/src/pal-inn-choreography.test.ts",
           "packages/reforge/src/pal-inn-door-save.test.ts",
           "packages/reforge/src/pal-inn-kitchen.test.ts",
           "packages/reforge/src/pal-inn-stairs-target.test.ts",
+          "packages/reforge/src/pal-item-handovers.test.ts",
           "packages/reforge/src/pal-linear-script-governance.test.ts",
           "packages/reforge/src/pal-meal-author.test.ts",
           "packages/reforge/src/pal-meal-shell.test.ts",
           "packages/reforge/src/pal-opening-choreography.test.ts",
+          "packages/reforge/src/pal-page-animation.test.ts",
           "packages/reforge/src/pal-palace-corrections.test.ts",
           "packages/reforge/src/pal-portal-shell.test.ts",
+          "packages/reforge/src/pal-reed-crossing.test.ts",
+          "packages/reforge/src/pal-repeat-purchases.test.ts",
           "packages/reforge/src/pal-scene-page-save.test.ts",
           "packages/reforge/src/pal-script-names.test.ts",
-          "packages/reforge/src/pal-script-payment-governance.test.ts",
-          "packages/reforge/src/pal-script-successor-governance.test.ts",
           "packages/reforge/src/pal-stone-door-shell.test.ts",
           "packages/reforge/src/pal-story-corrections.test.ts",
+          "packages/reforge/src/pal-story-handoffs.test.ts",
+          "packages/reforge/src/pal-story-payments.test.ts",
           "packages/reforge/src/pal-street-dog-shell.test.ts",
           "packages/reforge/src/pal-swimming-save.test.ts",
           "packages/reforge/src/pal-trial-portals-corrections.test.ts",
           "packages/reforge/src/pal-unified-steps-content.test.ts",
           "packages/reforge/src/pal-world-reveal.test.ts",
+          "packages/reforge/src/pal-world-waits.test.ts",
           "packages/reforge/src/project-image-cache.test.ts",
           "packages/reforge/src/project-loader.admission.test.ts",
           "packages/reforge/src/project-loader.image-cache-binding.test.ts",
@@ -2488,14 +2501,15 @@
           "packages/reforge/src/run-entity-trigger.test.ts",
           "packages/reforge/src/runnable-project-loader.test.ts",
           "packages/reforge/src/runtime-auto-checkpoint.test.ts",
+          "packages/reforge/src/runtime-automatic-preflight.test.ts",
           "packages/reforge/src/runtime-frame-session.test.ts",
-          "packages/reforge/src/runtime-host.c85-arms.test.ts",
           "packages/reforge/src/runtime-input-router.test.ts",
           "packages/reforge/src/runtime-project-view.items.test.ts",
           "packages/reforge/src/runtime-project-view.scene.test.ts",
           "packages/reforge/src/runtime-project-view.scratch.test.ts",
           "packages/reforge/src/runtime-save-lineage.test.ts",
           "packages/reforge/src/runtime-scene-continuation.test.ts",
+          "packages/reforge/src/runtime-script-activation.test.ts",
           "packages/reforge/src/runtime-script-compiler.test.ts",
           "packages/reforge/src/runtime-script-execution.test.ts",
           "packages/reforge/src/runtime-script-project.binding-commit.test.ts",
@@ -2507,7 +2521,9 @@
           "packages/reforge/src/save/current-save.current-characterization.test.ts",
           "packages/reforge/src/save/current-structure.test.ts",
           "packages/reforge/src/save/ops.test.ts",
-          "packages/reforge/src/save/restore-preflight.chain.test.ts",
+          "packages/reforge/src/save/restore-payload.test.ts",
+          "packages/reforge/src/save/restore-requests.test.ts",
+          "packages/reforge/src/save/restore-scene.test.ts",
           "packages/reforge/src/save/scope.test.ts",
           "packages/reforge/src/save/store.isolation.test.ts",
           "packages/reforge/src/save/store.test.ts",
@@ -2530,6 +2546,7 @@
           "packages/reforge/src/script-confirm-modal.test.ts",
           "packages/reforge/src/script-continuation-execution.test.ts",
           "packages/reforge/src/script-continuation.test.ts",
+          "packages/reforge/src/script-effect-settlement.test.ts",
           "packages/reforge/src/script-entity-movement-commit.test.ts",
           "packages/reforge/src/script-flow-bindings.test.ts",
           "packages/reforge/src/script-host-adapter.commands.test.ts",
@@ -2538,11 +2555,6 @@
           "packages/reforge/src/script-host-adapter.presentation.test.ts",
           "packages/reforge/src/script-runner-core.test.ts",
           "packages/reforge/src/script-runner-debugger.test.ts",
-          "packages/reforge/src/script-runner.c85-arms.test.ts",
-          "packages/reforge/src/script-runner.conditions.residual.test.ts",
-          "packages/reforge/src/script-runner.dispatch-residual.test.ts",
-          "packages/reforge/src/script-runner.host-lifecycle-1.test.ts",
-          "packages/reforge/src/script-runner.test.ts",
           "packages/reforge/src/script-scene-entry-execution.test.ts",
           "packages/reforge/src/script-shared-call-boundaries.test.ts",
           "packages/reforge/src/script-timeline-execution.test.ts",
@@ -2592,11 +2604,6 @@
             "file": "packages/reforge/scripts/battle-trial-workflow.test.ts",
             "testCount": 14,
             "identityDigest": "b27056adb870356ab7753efbd2a0b2f284c661f30e514171e7f65de7c82fafcf"
-          },
-          {
-            "file": "packages/reforge/scripts/counterproof-output.test.mjs",
-            "testCount": 21,
-            "identityDigest": "372ba58f0dbe38459c6db2bdea168f474d6ddc3e1a547507440c65d0dd87ba32"
           },
           {
             "file": "packages/reforge/src/__tests__/main-binding-fixture.test.ts",
@@ -3230,8 +3237,8 @@
           },
           {
             "file": "packages/reforge/src/deferred-trigger.test.ts",
-            "testCount": 11,
-            "identityDigest": "9af6c7146e67253ece0ab2d25bbfc29b36a7871715f6d26d53a63de4704fec5b"
+            "testCount": 12,
+            "identityDigest": "905501c90a80d15a13910fd458e551dc696c01f5e7567439b7e3eaac8d01b12d"
           },
           {
             "file": "packages/reforge/src/dev-preset.test.ts",
@@ -3250,8 +3257,8 @@
           },
           {
             "file": "packages/reforge/src/dialog/dialog-box.observation.test.ts",
-            "testCount": 8,
-            "identityDigest": "93ff5db532e16b39e4146b21539c6d82760663fe62b65d8a2d47743600874922"
+            "testCount": 9,
+            "identityDigest": "6cb3827df2609c4835b02faaf0088394aabb7ccddbcec06caa7f85ccecd1a84d"
           },
           {
             "file": "packages/reforge/src/dialog/dialog-box.slot-ownership.test.ts",
@@ -3286,7 +3293,7 @@
           {
             "file": "packages/reforge/src/dither-transition-controller.test.ts",
             "testCount": 7,
-            "identityDigest": "b94d6d51b55aef1cb9500fbe1293e9624265a56816b51b248c1aea65c7a60600"
+            "identityDigest": "73f6e6e2bb614b5371c54248def53e655ab95da2c42f434a464f37ccf8572751"
           },
           {
             "file": "packages/reforge/src/engine-chrome/registry.lifecycle.test.ts",
@@ -3300,18 +3307,18 @@
           },
           {
             "file": "packages/reforge/src/entity-action-player.boundaries.test.ts",
-            "testCount": 9,
-            "identityDigest": "6b6676ae0a8df5d4741017cd9e38a7c33715bb23bb3c9f332332e9484d518ab5"
+            "testCount": 10,
+            "identityDigest": "9e6e491b0517c5b99412ec6e1d106632d8f71cef042354aced9203d13dcd361f"
           },
           {
             "file": "packages/reforge/src/entity-action-player.restore.test.ts",
-            "testCount": 22,
-            "identityDigest": "53a34fe15eb93dacdc22fc0e6fe88c7436240eb0811e68a77dc79009a5ded875"
+            "testCount": 23,
+            "identityDigest": "601fa88556d6d29a63b3c641b860fc2060ac1d8e0efbf19f48bb9177a0c2afe1"
           },
           {
             "file": "packages/reforge/src/entity-action-player.test.ts",
             "testCount": 13,
-            "identityDigest": "22e988bc5523ea974376ec54bb993d39689244c34ee21d996be4b0b9fc90f244"
+            "identityDigest": "63cad631622463d051241c7c77a2e63feffb70cfcd4bde36021a8b203aa911e8"
           },
           {
             "file": "packages/reforge/src/entity-lifecycle-command.test.ts",
@@ -3324,19 +3331,14 @@
             "identityDigest": "c895c52769b47e31afac6172d16730f852808c7351dc662af8856b29c72a662f"
           },
           {
-            "file": "packages/reforge/src/entity-motion.c85-arms.test.ts",
-            "testCount": 11,
-            "identityDigest": "9e1c4d92d185184424dbc356e80fa0f32cd552b56a4f80b6e19a04092bfe959e"
-          },
-          {
-            "file": "packages/reforge/src/entity-motion.glm-next-wave.test.ts",
-            "testCount": 4,
-            "identityDigest": "130039979056d1d98d2cf0ba41e5e584eaabf0f9693866b452098195308a124c"
-          },
-          {
             "file": "packages/reforge/src/entity-motion.test.ts",
-            "testCount": 45,
-            "identityDigest": "7db71044396e9f01d932c57a9e19a0c06c8cd76c72a19594ac3fea4771362650"
+            "testCount": 37,
+            "identityDigest": "1dd4adcdc151b510a5668b70ebe7c654a737247eae0ce4b65e1f69c61ab10b39"
+          },
+          {
+            "file": "packages/reforge/src/entity-motion.validation.test.ts",
+            "testCount": 6,
+            "identityDigest": "b7f62d42d6277dbb6c0501cf3c63c017b78cddebecaa6aba942e1b2803f285b0"
           },
           {
             "file": "packages/reforge/src/entity-proximity.test.ts",
@@ -3445,8 +3447,8 @@
           },
           {
             "file": "packages/reforge/src/main.auto-pose-authority.test.ts",
-            "testCount": 70,
-            "identityDigest": "95d963053a28cf2003b63df667cfbe86f452222c67c4ecfef29eafcbb40219c9"
+            "testCount": 71,
+            "identityDigest": "b0f0fa8d974944a37c86a73a26673595fe696010cd46aa3e1b578394975021bf"
           },
           {
             "file": "packages/reforge/src/main.auto-save-flows.test.ts",
@@ -3459,9 +3461,14 @@
             "identityDigest": "93ebe12ddf86247706d8a531be873ed9cbe8da6e4e7468a71ffd08ea10f2450f"
           },
           {
-            "file": "packages/reforge/src/main.battle-preview.glm-q.test.ts",
-            "testCount": 5,
-            "identityDigest": "1fcf7b571fc5a5dd57b8d85fbb1f26fac948d4f3d8425f382b4b231f2bf4ff26"
+            "file": "packages/reforge/src/main.battle-launch.test.ts",
+            "testCount": 4,
+            "identityDigest": "7d9d2364e999c22dd51bd55f4c3f3934cedff1e5c7026d7df1cfaf8ac905aa3d"
+          },
+          {
+            "file": "packages/reforge/src/main.battle-preview.test.ts",
+            "testCount": 8,
+            "identityDigest": "4907d1f88289e2c886399028097d945323e1f17323d00696efbef7fecddec63f"
           },
           {
             "file": "packages/reforge/src/main.boot-audio.test.ts",
@@ -3470,18 +3477,18 @@
           },
           {
             "file": "packages/reforge/src/main.boot-flows.test.ts",
-            "testCount": 11,
-            "identityDigest": "281cb2acda9f9848912e6f2e38a07d29a1093ecc17494dea639d7d60a91f29ef"
+            "testCount": 15,
+            "identityDigest": "f3da7d03dcdf75c6bcb7705fe75d7f120e54cdaf1656818527d5a01ee10a3006"
+          },
+          {
+            "file": "packages/reforge/src/main.chase-save.test.ts",
+            "testCount": 2,
+            "identityDigest": "ecef4ca3fa968452179e373025235cde5563d3226e64a598b956f03d8dd3cc02"
           },
           {
             "file": "packages/reforge/src/main.dialog-flows.test.ts",
             "testCount": 8,
             "identityDigest": "eea590610acb918cfffdf3531189d2265602deb32a4bca796a72a9ed01a3cc76"
-          },
-          {
-            "file": "packages/reforge/src/main.effect-flows.residual.test.ts",
-            "testCount": 12,
-            "identityDigest": "844b442c358205f511f58cde9233ef4d82b798bde1860c85538461d85ed0cdc8"
           },
           {
             "file": "packages/reforge/src/main.entity-host-flows.test.ts",
@@ -3501,22 +3508,7 @@
           {
             "file": "packages/reforge/src/main.frame-animation-owner.test.ts",
             "testCount": 8,
-            "identityDigest": "edfc066656641dd5834c5d5268c154cfda7529b3772e2e05eeceb3a04ecee101"
-          },
-          {
-            "file": "packages/reforge/src/main.glm-n.test.ts",
-            "testCount": 5,
-            "identityDigest": "503116bd31322b503db4424aa32bd68a26814b4b865191604a2f76342a529d58"
-          },
-          {
-            "file": "packages/reforge/src/main.host-boundaries-1.test.ts",
-            "testCount": 18,
-            "identityDigest": "b5275fdd58b93da983bc083a9d9b0b21cbfecaf371bf7b19a5a0b54896cbca82"
-          },
-          {
-            "file": "packages/reforge/src/main.host-lifecycle-1.test.ts",
-            "testCount": 8,
-            "identityDigest": "1753737f60276c404c9a6ffa27d1ea1390cbb1f470a443ceda34e58e36166ec9"
+            "identityDigest": "496ad163436eaa197a44e58e7c3c69f72d16bff6660bc6b9c1cbb888301ffd23"
           },
           {
             "file": "packages/reforge/src/main.item-acquisition.test.ts",
@@ -3570,8 +3562,8 @@
           },
           {
             "file": "packages/reforge/src/main.presentation-clock.test.ts",
-            "testCount": 18,
-            "identityDigest": "ef94204905aceef1d3107ee72ff75c64e1fbd8f14fac452ec53490442a9b1ea3"
+            "testCount": 11,
+            "identityDigest": "37dec85b17346b98471eff8f73f85335fd0f0ee8d69de0dbe82aa7242b7f2f21"
           },
           {
             "file": "packages/reforge/src/main.ride-presentation.test.ts",
@@ -3580,18 +3572,43 @@
           },
           {
             "file": "packages/reforge/src/main.save-flows.test.ts",
-            "testCount": 6,
-            "identityDigest": "e37aa5fca5602b5d6f3e8a519d2f48c073f4372c146f37f10ca719f1b3c1842e"
+            "testCount": 10,
+            "identityDigest": "e3da0309862cccd3c61ec9dc0d2213fa1c7b96d1d77112a27f3e4d5f933f3ebd"
+          },
+          {
+            "file": "packages/reforge/src/main.scene-entry.test.ts",
+            "testCount": 5,
+            "identityDigest": "a5fd3cbb01b4bc621fb45a7261a32a66184f20e4c5ebbe9cf8519f3fc52f8ee9"
           },
           {
             "file": "packages/reforge/src/main.scene-flows.test.ts",
-            "testCount": 3,
-            "identityDigest": "83b339c7a0561c959797e83e59672e459f4cb30f25eb14e79856d139ef2822e8"
+            "testCount": 5,
+            "identityDigest": "565c8c62e55c37d8742989aad1f21dda48b451a9aced0b2be1d13d187e4fddeb"
+          },
+          {
+            "file": "packages/reforge/src/main.screen-transitions.test.ts",
+            "testCount": 7,
+            "identityDigest": "8595d43b48718a75441bd1545adac21c006d0f7303836b346f182741f01eae51"
+          },
+          {
+            "file": "packages/reforge/src/main.script-effects.test.ts",
+            "testCount": 9,
+            "identityDigest": "c0195b776a455ee5883a9dd1f75b223e7a92ca41713dc7d2e69943e3a9e49688"
           },
           {
             "file": "packages/reforge/src/main.sprite-gallery.test.ts",
-            "testCount": 1,
-            "identityDigest": "3d3c537a1f47dfcc8cc7329a0a643980ff76aaf227c83049766b5323c1175f13"
+            "testCount": 2,
+            "identityDigest": "d80b4a8796967bc1dbc5f506f02909a14ca98511c2b11670f30a449004b57881"
+          },
+          {
+            "file": "packages/reforge/src/main.touch-landing.test.ts",
+            "testCount": 8,
+            "identityDigest": "608faab820d042beb43495784c6052db4babb29bffbdae3cb88f17cb685a7718"
+          },
+          {
+            "file": "packages/reforge/src/main.video-flows.test.ts",
+            "testCount": 5,
+            "identityDigest": "5d1740bd04b0cc4046d7b2e0f2973365ba02bdfdbd092600baad4162a82c14b5"
           },
           {
             "file": "packages/reforge/src/menu-state.navigation-boundaries.test.ts",
@@ -3699,6 +3716,11 @@
             "identityDigest": "7583f07f256bf1f52fab414a51a67d5dde9a4c5964dc07cdc5443c9378c289a1"
           },
           {
+            "file": "packages/reforge/src/motion-geometry.test.ts",
+            "testCount": 10,
+            "identityDigest": "048c36cfc5330055179aaab9c323f9ab494495e632a4e2faeda0f72a6ad0a43b"
+          },
+          {
             "file": "packages/reforge/src/motion-runtime-coordinator.test.ts",
             "testCount": 9,
             "identityDigest": "3b60ddc9fcd62075b3dbeb5ad5bb0fc0c5508302f2ec88e5cc114d39f2f0e3b1"
@@ -3734,6 +3756,16 @@
             "identityDigest": "21b3d89ee62c546d213b1c4157b0ed1d8fa8ebdf9e4ab09ef28f118cbc8321ef"
           },
           {
+            "file": "packages/reforge/src/pal-ambient-sequence.test.ts",
+            "testCount": 3,
+            "identityDigest": "b5b291354de745144ffd637fab20870f6759997b320efdb895d0ef2cadcf13c2"
+          },
+          {
+            "file": "packages/reforge/src/pal-arena-loop.test.ts",
+            "testCount": 4,
+            "identityDigest": "5809543106e35a0ff5beb0408307f3bb66918ecdba2a9ae683981fb8218f268a"
+          },
+          {
             "file": "packages/reforge/src/pal-confirm-script-governance.test.ts",
             "testCount": 16,
             "identityDigest": "6ac62840179690a1aeb8652fe22a62e5ecf919b24be2b9bd7acc80519cc015d2"
@@ -3749,6 +3781,21 @@
             "identityDigest": "70168a420b89c44713042aa74084b9b191d31531f44f881075b3fdb81c4eb8de"
           },
           {
+            "file": "packages/reforge/src/pal-dialogue-followups.test.ts",
+            "testCount": 17,
+            "identityDigest": "b962bb82ac488b3dcc6086654b0dbee22ebe980c472c8facc700949e20415599"
+          },
+          {
+            "file": "packages/reforge/src/pal-dialogue-sources.test.ts",
+            "testCount": 2,
+            "identityDigest": "9f45c8b95996a994c440b6ba2b4b733b372749721e0f65e00a2f451497faf622"
+          },
+          {
+            "file": "packages/reforge/src/pal-doctor-treatment.test.ts",
+            "testCount": 6,
+            "identityDigest": "a6b656bfe8cc20b8493aed750200fb6cf809329b58f12ca23b2ccabfea7e83a5"
+          },
+          {
             "file": "packages/reforge/src/pal-encounter-outcomes.test.ts",
             "testCount": 280,
             "identityDigest": "a6028c9f0cde3583aa8ef49469a1fb36856e146506bdb0bad84fd638dfc7adca"
@@ -3762,31 +3809,6 @@
             "file": "packages/reforge/src/pal-frame-animation-return.test.ts",
             "testCount": 1,
             "identityDigest": "686fbceb8de534714d9c1a7d22fa0ee8cb531618b267b2ea21e258a96d61385d"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content-world-wait.test.ts",
-            "testCount": 1,
-            "identityDigest": "ff9a0358838403a1ca9de496496cdb7e728fe6a2f6e1a4dfea697a12b68a3f7a"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-content.test.ts",
-            "testCount": 52,
-            "identityDigest": "b2f38a6680fc82617caf7661cf10e6b61f132b0c900c4871eb388c46a4df821d"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-motion-actions.test.ts",
-            "testCount": 101,
-            "identityDigest": "e95a9b5ab6752d0ce1bc31554f714c452058d4d3668e96e74223094021a8960b"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-motion-arena.test.ts",
-            "testCount": 4,
-            "identityDigest": "1f5c6785c95e3c0c8f4ff8019aab216ed3deea0d2b2f7f65068e9f4d4246827e"
-          },
-          {
-            "file": "packages/reforge/src/pal-gov3-motion.test.ts",
-            "testCount": 12,
-            "identityDigest": "7ced2812071afafb3f387dfe0d071782db23f374829a77188334305678e3119d"
           },
           {
             "file": "packages/reforge/src/pal-inn-choreography.test.ts",
@@ -3809,6 +3831,11 @@
             "identityDigest": "289839d2228840bb28e8b9e66dec163754a5f30a5281a71e9d14210ec827d06b"
           },
           {
+            "file": "packages/reforge/src/pal-item-handovers.test.ts",
+            "testCount": 16,
+            "identityDigest": "ac36ecb9a32e37423f2df9fb0ef6082f04f605799857abc0dddce330e9d731f2"
+          },
+          {
             "file": "packages/reforge/src/pal-linear-script-governance.test.ts",
             "testCount": 10,
             "identityDigest": "b6e4a8585539685b1612c73b505a4dc9509db13f720a057fa28b2ab34bacadfe"
@@ -3829,6 +3856,11 @@
             "identityDigest": "104edaadffc0372202004201e36e15fdd105ae161b9d60a0b61febb33f1f21c1"
           },
           {
+            "file": "packages/reforge/src/pal-page-animation.test.ts",
+            "testCount": 26,
+            "identityDigest": "15da3173c4f4f575ab4f0a87154937c6daff28b112e05d14f6d2fabe6c7b5223"
+          },
+          {
             "file": "packages/reforge/src/pal-palace-corrections.test.ts",
             "testCount": 6,
             "identityDigest": "557dbd1bdef6d1c31eeddb37355f5ab746c6483d329b3fa96c1b8a32882029f9"
@@ -3837,6 +3869,16 @@
             "file": "packages/reforge/src/pal-portal-shell.test.ts",
             "testCount": 35,
             "identityDigest": "a56193ad8eaa121837444cbf520f192d837f62e8212171bcccd4e0a6789faf57"
+          },
+          {
+            "file": "packages/reforge/src/pal-reed-crossing.test.ts",
+            "testCount": 3,
+            "identityDigest": "034fb859330a8843f0d1d6fb1e757a585363319c5941f53926b0559f56d07491"
+          },
+          {
+            "file": "packages/reforge/src/pal-repeat-purchases.test.ts",
+            "testCount": 48,
+            "identityDigest": "cd3969e0a79b09585d707c458f3fce09a49d08de5124de981cafe866c2435c95"
           },
           {
             "file": "packages/reforge/src/pal-scene-page-save.test.ts",
@@ -3849,16 +3891,6 @@
             "identityDigest": "4325f0d179908d18eee560d10ab481826b2e43d5cb18cadb4bdd917b35caa5ca"
           },
           {
-            "file": "packages/reforge/src/pal-script-payment-governance.test.ts",
-            "testCount": 48,
-            "identityDigest": "b9d83c88543c7a299b3a4a6a86a7ee2961fbd200c8eda23dffe9a941ba89560c"
-          },
-          {
-            "file": "packages/reforge/src/pal-script-successor-governance.test.ts",
-            "testCount": 31,
-            "identityDigest": "ae5bc2a438b4d90266cb77cf41e549adc52fab7ab6549a8d7c98eafbd8e143a1"
-          },
-          {
             "file": "packages/reforge/src/pal-stone-door-shell.test.ts",
             "testCount": 1,
             "identityDigest": "7eac40e1c676150f6b37e77b97f61d632f4d3280dab9f5278a66934ec9f1c39f"
@@ -3867,6 +3899,16 @@
             "file": "packages/reforge/src/pal-story-corrections.test.ts",
             "testCount": 8,
             "identityDigest": "ecaedf7342c360b5799a06e3b9e9af557cc4a199e9a6972ae01bb47fc426f3dd"
+          },
+          {
+            "file": "packages/reforge/src/pal-story-handoffs.test.ts",
+            "testCount": 5,
+            "identityDigest": "711d3aa2f5a0aad19d6606458876fcc14cc1907f088e2ce1074aa3bba10e5bf1"
+          },
+          {
+            "file": "packages/reforge/src/pal-story-payments.test.ts",
+            "testCount": 27,
+            "identityDigest": "59399ac9d6e9b8ae6cf70d93406659e24c348d387de4ba92629dc2765ee0d3c6"
           },
           {
             "file": "packages/reforge/src/pal-street-dog-shell.test.ts",
@@ -3886,12 +3928,17 @@
           {
             "file": "packages/reforge/src/pal-unified-steps-content.test.ts",
             "testCount": 5085,
-            "identityDigest": "9f3e26e04c0cf472298b352813ff53ea307e4c7a0870538e87e65b084472818a"
+            "identityDigest": "a31d21537feab416d48bab556d0ce8dce0b8cdbb54139d65d575c9beb2a63a00"
           },
           {
             "file": "packages/reforge/src/pal-world-reveal.test.ts",
             "testCount": 72,
             "identityDigest": "42788028aa32b2230dc4d8b8fd0ce264ee9d07298dd07f3472f09716d92de665"
+          },
+          {
+            "file": "packages/reforge/src/pal-world-waits.test.ts",
+            "testCount": 82,
+            "identityDigest": "885ad110a282537d90ce112db49cb4c97e88ec21f3c4e938b3aeb37190024d83"
           },
           {
             "file": "packages/reforge/src/project-image-cache.test.ts",
@@ -3931,7 +3978,7 @@
           {
             "file": "packages/reforge/src/project-loader.stamps.test.ts",
             "testCount": 2,
-            "identityDigest": "143bc947f84f2f1b6f95c07790f67f167762e7a9fe9954768d027182c3411928"
+            "identityDigest": "cd9b48cdbba9841b895b8f7dc45c392ed10bdf40674393d923dbce763480aeee"
           },
           {
             "file": "packages/reforge/src/project-map.geometry.test.ts",
@@ -4000,18 +4047,18 @@
           },
           {
             "file": "packages/reforge/src/runtime-auto-checkpoint.test.ts",
-            "testCount": 37,
-            "identityDigest": "d983cbe94616618631a629dbf4a30cefab1de88b3f4d8f72df459a522403a3f6"
+            "testCount": 15,
+            "identityDigest": "b3ae96f9aabd4cb2e055919f318b5266d27dde1af86bee486be8b40b65ee37ee"
+          },
+          {
+            "file": "packages/reforge/src/runtime-automatic-preflight.test.ts",
+            "testCount": 23,
+            "identityDigest": "c3257439d4c7fb1854524958fb400a23d43898ebec817f25cc0b0db80385d311"
           },
           {
             "file": "packages/reforge/src/runtime-frame-session.test.ts",
             "testCount": 24,
             "identityDigest": "fa94227bc50293358e25e1050932067ed60319d6ee3a5b210f1c7459754f0055"
-          },
-          {
-            "file": "packages/reforge/src/runtime-host.c85-arms.test.ts",
-            "testCount": 19,
-            "identityDigest": "0ab7dfe2733147357218ed5cc1dccfc6d36649607e6fa10297d0e576205c07b7"
           },
           {
             "file": "packages/reforge/src/runtime-input-router.test.ts",
@@ -4035,13 +4082,18 @@
           },
           {
             "file": "packages/reforge/src/runtime-save-lineage.test.ts",
-            "testCount": 22,
-            "identityDigest": "2548112834e7d909169dc5153f8cfab24bbd323a12191865d73c2988a290e629"
+            "testCount": 20,
+            "identityDigest": "7162c982f8455307895bf9f688095e17479864c6c22e4976e4ccd085e65e0a99"
           },
           {
             "file": "packages/reforge/src/runtime-scene-continuation.test.ts",
-            "testCount": 37,
-            "identityDigest": "e890e36b76a2d1b84bacb9a03607102b0e854af65f36736a86cceebf2048a2ce"
+            "testCount": 39,
+            "identityDigest": "9935c25bb7d8b60035bfc0033a67fd5b0876321354cc0c464e3dbb24d2884e9f"
+          },
+          {
+            "file": "packages/reforge/src/runtime-script-activation.test.ts",
+            "testCount": 9,
+            "identityDigest": "c73d4064a4ceae735e32d9023171514f9b0cdc6ea9e085c0eb9066910760e235"
           },
           {
             "file": "packages/reforge/src/runtime-script-compiler.test.ts",
@@ -4060,8 +4112,8 @@
           },
           {
             "file": "packages/reforge/src/runtime-script-project.test.ts",
-            "testCount": 15,
-            "identityDigest": "1e35a2f725d91050d0b1e06040c965bab4873b2878b5951062757f45dd167a5a"
+            "testCount": 19,
+            "identityDigest": "fcfffb58de8c4c4528c1061461a088b6235f461e5009d997d6bbafa64ddb7459"
           },
           {
             "file": "packages/reforge/src/save-lineage.chain.test.ts",
@@ -4090,8 +4142,8 @@
           },
           {
             "file": "packages/reforge/src/save/current-structure.test.ts",
-            "testCount": 69,
-            "identityDigest": "a2eb4dbe8ac07f1c82a6c15ed0084ce87ee860da426979ed8b25c2625c93a69c"
+            "testCount": 71,
+            "identityDigest": "d8648b9431ab00a3642acc193783fc85de911f48afb4f2b6c6dbc1a56a47f824"
           },
           {
             "file": "packages/reforge/src/save/ops.test.ts",
@@ -4099,9 +4151,19 @@
             "identityDigest": "0a4d48b05d3d48c0c63fc633c52716712001b07872a999f40c9dd03819962287"
           },
           {
-            "file": "packages/reforge/src/save/restore-preflight.chain.test.ts",
-            "testCount": 22,
-            "identityDigest": "d485989715fcaf85b7d54b3ecbd67e2ca22eecad4a3079ec57ba95f1b61f2ee2"
+            "file": "packages/reforge/src/save/restore-payload.test.ts",
+            "testCount": 12,
+            "identityDigest": "6059370cc27657525ecada957b98385fd4bd51179f3628ed2d1399e438507604"
+          },
+          {
+            "file": "packages/reforge/src/save/restore-requests.test.ts",
+            "testCount": 6,
+            "identityDigest": "3dce8d679136d26cebcb620dd498dbf652b0192d35cd6eb1c36abe8ec4cd34d6"
+          },
+          {
+            "file": "packages/reforge/src/save/restore-scene.test.ts",
+            "testCount": 2,
+            "identityDigest": "00a7fae265eaece7f20257cc9bc3b1d04bd7ae74595641a2c2e0fffe4536b95b"
           },
           {
             "file": "packages/reforge/src/save/scope.test.ts",
@@ -4205,13 +4267,18 @@
           },
           {
             "file": "packages/reforge/src/script-continuation-execution.test.ts",
-            "testCount": 10,
-            "identityDigest": "22e969eda18b2d59492102f68646129f0df7bda5e880c9ae0481c989fedb291b"
+            "testCount": 12,
+            "identityDigest": "4f0ccb17e983aa4750b4b3716db92d0b8230623d9c41e38b4ffe22492573d457"
           },
           {
             "file": "packages/reforge/src/script-continuation.test.ts",
             "testCount": 24,
             "identityDigest": "bd791328c6a26cef0c0aca9a50ad9bc30c137fd8dbdfac1e1959f119c2e845d4"
+          },
+          {
+            "file": "packages/reforge/src/script-effect-settlement.test.ts",
+            "testCount": 6,
+            "identityDigest": "efc2c764bcb9bf45d93f57775b5e0383eaaa09bd71b6e052dcadbf39bd64d507"
           },
           {
             "file": "packages/reforge/src/script-entity-movement-commit.test.ts",
@@ -4235,8 +4302,8 @@
           },
           {
             "file": "packages/reforge/src/script-host-adapter.entity-action.test.ts",
-            "testCount": 6,
-            "identityDigest": "2646410a4be7019f11e161acb8a969577de5e8a988e2f39ea11ffa37225fc1b1"
+            "testCount": 7,
+            "identityDigest": "6082d6e8748df2c3073dd296ced8b6d0d3077f038b335d568468da8099899930"
           },
           {
             "file": "packages/reforge/src/script-host-adapter.presentation.test.ts",
@@ -4250,43 +4317,18 @@
           },
           {
             "file": "packages/reforge/src/script-runner-debugger.test.ts",
-            "testCount": 4,
-            "identityDigest": "70af4336e593158f385d344b075d0b391bed71772dedb60e86845e584ba93025"
-          },
-          {
-            "file": "packages/reforge/src/script-runner.c85-arms.test.ts",
-            "testCount": 32,
-            "identityDigest": "60e54527bbedcb21f70fa6df2443963c8f19e23e131042a0d90b36abd3e92a68"
-          },
-          {
-            "file": "packages/reforge/src/script-runner.conditions.residual.test.ts",
-            "testCount": 4,
-            "identityDigest": "fc8aba5528ed4afc6baff67bd10c77e1573be845fe22e0c0741ea5a1af104964"
-          },
-          {
-            "file": "packages/reforge/src/script-runner.dispatch-residual.test.ts",
-            "testCount": 8,
-            "identityDigest": "98392470caa5bd342588c3f656ecc3a87ce9d9d15b78e096b1ba822dbef6c3a5"
-          },
-          {
-            "file": "packages/reforge/src/script-runner.host-lifecycle-1.test.ts",
-            "testCount": 7,
-            "identityDigest": "ccbd188062584b47beb80145f4244a4b6aee4caef96340aff419138cb44c4713"
-          },
-          {
-            "file": "packages/reforge/src/script-runner.test.ts",
-            "testCount": 49,
-            "identityDigest": "b03c00cd7fceb04d01d74396918238a2113a8db41e3fe7738f3878752700bfff"
+            "testCount": 5,
+            "identityDigest": "080bc7222f885eebb7c26f934426bd1cf028b14af66dae914048ae63eeba1081"
           },
           {
             "file": "packages/reforge/src/script-scene-entry-execution.test.ts",
-            "testCount": 6,
-            "identityDigest": "9ccc781cd3a554104196ac0c69120e17c3da2a12843ad4de696237cdaaa1ba73"
+            "testCount": 7,
+            "identityDigest": "e378b18373d9e7133586a2e27aad71cda70e75ed2ca469db6f9e0200a350812c"
           },
           {
             "file": "packages/reforge/src/script-shared-call-boundaries.test.ts",
-            "testCount": 9,
-            "identityDigest": "c37ded0ee2b8d37c632364d89509cd83ae250e1cadd96cf1f71e11f63b24aa7d"
+            "testCount": 10,
+            "identityDigest": "e7b7597d9e0d08e3398a111c0ecf4959f6b8499e8576b4f34552879295cfd126"
           },
           {
             "file": "packages/reforge/src/script-timeline-execution.test.ts",
@@ -4300,8 +4342,8 @@
           },
           {
             "file": "packages/reforge/src/script-world-mutations.test.ts",
-            "testCount": 7,
-            "identityDigest": "6771492e4474adb4cef910797ea4194f24ad96f5489f77e33a3b149d35bc8768"
+            "testCount": 9,
+            "identityDigest": "ae771983a1f123dd08b0be9d38f3b2158f8f8d980224d9f9e64704d289ce767e"
           },
           {
             "file": "packages/reforge/src/script-world.save-barrier.test.ts",
@@ -4406,39 +4448,39 @@
           {
             "file": "packages/reforge/src/world-runtime-ownership.test.ts",
             "testCount": 5,
-            "identityDigest": "099a608684aeb4fb92bef7e6cf72cbabe9112b3efb162eeac13c72ca7b89cfaf"
+            "identityDigest": "1a9b501b44b166fa500b131c238e74f696c87cd7ce0ae44b78049cb383126852"
           },
           {
             "file": "packages/reforge/src/world-scene-presentation.test.ts",
-            "testCount": 6,
-            "identityDigest": "14e0e6f81e430946d92db7b3801b33ffdf2a5abe6ae5d689a97479e20a32ce4d"
+            "testCount": 3,
+            "identityDigest": "9184d8f53a3859f200cfa45045b407b527c5d115d03f59c583cb285fa4e57248"
           },
           {
             "file": "packages/reforge/src/world-sprite-projection.test.ts",
-            "testCount": 10,
-            "identityDigest": "84b0a7c0a3bbb970f8c7d88fa20f5149eef224fe37c3023bb8a0c2e1dd72eef2"
+            "testCount": 15,
+            "identityDigest": "5ffddac197646aa31e81b98fd8259c9081eef2c18e63b48cc975a86b5034e200"
           }
         ],
-        "identityDigest": "2d6f8451dab3fe26340b43ba080d80d9fd5c5e6d35a876b4eac9c397d5abd289",
+        "identityDigest": "a60e43d29220eb50fe79874fbbd65afdab5a31beba2141988080e1578a1e8a70",
         "duplicateIdentityCount": 1,
-        "executionDigest": "f6b8bd1827caa3b6250c7e23322bc3a56b1b40576d6d9fdf979b12a367f97561"
+        "executionDigest": "ebc45ed517cfe580a66833430af1bf221a3ba464f03e9786ad4f0f8d0d9f3f87"
       },
       "metrics": {
         "statements": {
-          "covered": 19264,
-          "total": 20977
+          "covered": 18942,
+          "total": 20616
         },
         "branches": {
-          "covered": 13017,
-          "total": 15228
+          "covered": 12658,
+          "total": 14795
         },
         "functions": {
-          "covered": 3106,
-          "total": 3374
+          "covered": 3076,
+          "total": 3339
         },
         "lines": {
-          "covered": 17247,
-          "total": 18322
+          "covered": 16937,
+          "total": 17984
         }
       }
     },
@@ -7152,7 +7194,6 @@
           "packages/editor/scripts/design-system-navigation-glyph.test.mjs",
           "packages/editor/scripts/editor-sidecar-http.test.mjs",
           "packages/editor/scripts/pal-simulator-presets.test.ts",
-          "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
           "packages/editor/src/core/actor-commands.test.ts",
           "packages/editor/src/core/actor-dialogue-commands.test.ts",
           "packages/editor/src/core/actor-portrait-reference-projection.test.ts",
@@ -7525,6 +7566,7 @@
           "packages/editor/src/ui/SceneCanvas.authoring.test.tsx",
           "packages/editor/src/ui/SceneCanvas.presentation.test.tsx",
           "packages/editor/src/ui/SceneScriptWorkspace.glm-large-wave.test.tsx",
+          "packages/editor/src/ui/SceneScriptWorkspace.playback.test.tsx",
           "packages/editor/src/ui/SceneScriptWorkspace.preview-context.test.tsx",
           "packages/editor/src/ui/SceneScriptWorkspace.test.tsx",
           "packages/editor/src/ui/ScriptBehaviorInspector.glm-leaf-wave.test.tsx",
@@ -7731,11 +7773,6 @@
             "file": "packages/editor/scripts/pal-simulator-presets.test.ts",
             "testCount": 12,
             "identityDigest": "6ebe79917d48ab7b4e0fe00c2e91fe3fddb66baf8d6e214ac72a33bb7fa250a2"
-          },
-          {
-            "file": "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
-            "testCount": 4,
-            "identityDigest": "49e632143866fe3d3b1e64a05951a0daddf80f9a174509de7f71a0c9ab96deac"
           },
           {
             "file": "packages/editor/src/core/actor-commands.test.ts",
@@ -8274,8 +8311,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.controls.test.ts",
-            "testCount": 15,
-            "identityDigest": "6609bd127eb30fdacea9b822138cb0c0541d74a03d8f13f093866f0726c3300f"
+            "testCount": 18,
+            "identityDigest": "b69c51d0c60c2b5a3a186eaac5cab394b7b954b210e557d8f239580db1d8142d"
           },
           {
             "file": "packages/editor/src/core/playback.dialogue-timing.test.ts",
@@ -9598,6 +9635,11 @@
             "identityDigest": "790a63bbd11dff560402c543f43b54baa309c1e876e0d96ba1470763ab29e44f"
           },
           {
+            "file": "packages/editor/src/ui/SceneScriptWorkspace.playback.test.tsx",
+            "testCount": 1,
+            "identityDigest": "577857ce4b660041a4e07eedc482bcd7f35221c1df40783a9694f78c65d440a3"
+          },
+          {
             "file": "packages/editor/src/ui/SceneScriptWorkspace.preview-context.test.tsx",
             "testCount": 3,
             "identityDigest": "8888a94345814122ef7987fb6e5b50a0f382059c2502eebad368591118325a0e"
@@ -10373,46 +10415,46 @@
             "identityDigest": "115e1d92e4f07e1e545b0cae726f9b82c067dbd636791ec0b1fc10c3c01f1f80"
           }
         ],
-        "identityDigest": "9a6c43eeda034f36caa98a8d5bf28211e86907d30f20246ab184561c36dc45b2",
+        "identityDigest": "c89e6e51d4dd7bd75822b881af93d33fbf1e5d978b267771ff8e064cc5f7998f",
         "duplicateIdentityCount": 8,
-        "executionDigest": "fbecd40c2da700dba80670751b77122b6399e5eeef36ad86d00def2c0d252243"
+        "executionDigest": "ec5f596bfccc09c4e38c071956e631f2aa3accf887b8b1789577460724ac9917"
       },
       "metrics": {
         "statements": {
-          "covered": 31279,
-          "total": 34387
+          "covered": 31256,
+          "total": 34335
         },
         "branches": {
-          "covered": 25163,
-          "total": 29874
+          "covered": 25156,
+          "total": 29828
         },
         "functions": {
-          "covered": 8004,
-          "total": 8815
+          "covered": 8001,
+          "total": 8811
         },
         "lines": {
-          "covered": 28023,
-          "total": 30029
+          "covered": 28001,
+          "total": 29987
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 77172,
-      "total": 84299
+      "covered": 76827,
+      "total": 83886
     },
     "branches": {
-      "covered": 56776,
-      "total": 66624
+      "covered": 56412,
+      "total": 66147
     },
     "functions": {
-      "covered": 14514,
-      "total": 15934
+      "covered": 14481,
+      "total": 15895
     },
     "lines": {
-      "covered": 68971,
-      "total": 73754
+      "covered": 68639,
+      "total": 73374
     }
   }
 }

@@ -7,7 +7,7 @@ import {
   validateRuntimeScenes,
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { makeTestWorld } from '../test-fixtures.js'
+import { makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './current-codec.js'
 import { buildCurrentSavePayload } from './ops.js'
 import type { CurrentSavePayload } from './types.js'

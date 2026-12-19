@@ -3,6 +3,7 @@ import type {
   AutoScriptContinuation,
   BaseAuthorCommand,
   FlowCursor,
+  RuntimeScriptLibrary,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import { deferred } from './__tests__/deferred.js'
@@ -19,6 +20,7 @@ import {
 } from './__tests__/script-world-fixture.js'
 import { expectDefined } from './defined.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
+import { buildCurrentSavePayload } from './save/ops.js'
 import {
   type AutomaticCommandCheckpoint,
   type AutomaticMotionCheckpoint,
@@ -181,26 +183,37 @@ const step = { kind: 'stepEntity', target: owner, dir: 'down' } satisfies BaseAu
 
 test('a finished leaf cannot publish a late motion checkpoint', async () => {
   const host = scriptRunnerHost()
-  const { controller, checkpoints, cursors } = checkpointProbe()
+  const { controller, checkpoints, readiness, cursors } = checkpointProbe()
   let motion: AutomaticMotionCheckpoint | undefined
-  host.execute = (_command, context) => {
+  const lateAttempts: string[] = []
+  function replayLateCommit(when: string) {
+    const before = checkpoints.length
+    const retained = expectDefined(motion)
+    retained.ready()
+    retained.settle('done')
+    expect(checkpoints).toHaveLength(before)
+    expect(retained.phase).toBeUndefined()
+    lateAttempts.push(when)
+  }
+  host.execute = (command, context) => {
+    if (command.kind === 'giveMoney') return replayLateCommit('next command')
     motion = expectDefined(context.autoMotionCheckpoint)
     expect(motion.phase).toBeUndefined()
     motion.settle('continuation')
     expect(motion.phase).toBe('continuation')
   }
   host.gate = (_signal, boundary) => {
-    if (!boundary?.committed) return
-    const before = checkpoints.length
-    const retained = expectDefined(motion)
-    retained.ready()
-    retained.settle('done')
-    expect(checkpoints).toHaveLength(before)
+    if (boundary?.committed) replayLateCommit('after frame removal')
   }
 
-  await new ScriptRunnerCore(host, new AbortController().signal).runFlow(compileAutomatic([step]), {
-    cursorController: controller,
-  })
+  await new ScriptRunnerCore(host, new AbortController().signal).runFlow(
+    compileAutomatic([step, giveMoney(1)]),
+    {
+      cursorController: controller,
+    },
+  )
+  expect(lateAttempts).toEqual(['next command', 'after frame removal'])
+  expect(readiness).toEqual([])
   expect(checkpoints).toContainEqual({
     cursor: startCursor,
     ready: true,
@@ -274,20 +287,67 @@ test('an empty-frame stop prevents cursor publication', async () => {
   expect(stopped.cursors).toEqual([])
 })
 
-test('a nested branch cannot exceed 256 active execution frames', async () => {
+// The root command list itself owns the first active frame.
+function nestedBranch(frames: number) {
   const host = scriptRunnerHost()
   host.evalCondition = () => true
   let body: BaseAuthorCommand[] = [giveMoney(1)]
-  for (let depth = 0; depth < 257; depth++) {
+  for (let depth = 1; depth < frames; depth++) {
     body = [{ kind: 'branch', cond: { kind: 'flag', flag: 'deep', is: true }, then: body }]
   }
   const { controller, cursors } = checkpointProbe()
-
-  await expect(
-    new ScriptRunnerCore(host, new AbortController().signal).runFlow(compileAutomatic(body), {
+  const run = new ScriptRunnerCore(host, new AbortController().signal).runFlow(
+    compileAutomatic(body),
+    {
       cursorController: controller,
-    }),
-  ).rejects.toThrow('ScriptRunnerCore: 执行帧深度超过256')
-  expect(host.calls.filter((call) => call.startsWith('execute:'))).toEqual([])
+    },
+  )
+  return { run, cursors, rewards: () => host.calls.filter((call) => call.startsWith('execute:')) }
+}
+
+test('the 256th active frame can execute its reward and finish the stage', async () => {
+  const { run, cursors, rewards } = nestedBranch(256)
+  await run
+  expect(rewards()).toEqual(['execute:giveMoney:-:-'])
+  expect(cursors).toEqual([startCursor])
+})
+
+test('the 257th active frame fails before execution or settlement', async () => {
+  const { run, cursors, rewards } = nestedBranch(257)
+  await expect(run).rejects.toThrow('ScriptRunnerCore: 执行帧深度超过256')
+  expect(rewards()).toEqual([])
   expect(cursors).toEqual([])
+})
+
+test('连续执行 100 个共享脚本，保存同一世界的累计效果且不带脚本正文', async () => {
+  const world = worldFixture()
+  const scene = sceneFixture('village')
+  const position = { sceneId: scene.id, ...scene.entry }
+  const scripts: RuntimeScriptLibrary = {}
+  for (let index = 0; index < 100; index++) {
+    scripts[`shared/visit-${index}`] = {
+      name: `访问 ${index}`,
+      self: 'none',
+      body: [{ kind: 'addVar', var: 'visits', delta: 1 }],
+    }
+  }
+  const runtime = new ScriptProjectRuntime(
+    { sharedScripts: scripts },
+    world,
+    digest,
+    hostOptions(scene, { currentSceneId: () => scene.id }),
+  )
+  const expected = structuredClone(buildCurrentSavePayload(world, position, 'demo'))
+  expectDefined(expected.world.script).vars.visits = 100
+  const signal = new AbortController().signal
+  for (const id of Object.keys(scripts)) await runtime.runSharedScript(id, { signal })
+  const saved = await runtime.withSaveBarrier(() =>
+    JSON.stringify(buildCurrentSavePayload(world, position, 'demo')),
+  )
+  expect(expectDefined(world.script).vars.visits).toBe(100)
+  expect(JSON.parse(saved)).toEqual(JSON.parse(JSON.stringify(expected)))
+  expect(new TextEncoder().encode(saved).byteLength).toBe(
+    new TextEncoder().encode(JSON.stringify(expected)).byteLength,
+  )
+  expect(saved).not.toMatch(/shared\/visit-|addVar|callScript/)
 })

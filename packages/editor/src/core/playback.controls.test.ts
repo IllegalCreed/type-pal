@@ -338,3 +338,71 @@ describe('Canonical preview controls', () => {
     r.unchanged()
   })
 })
+
+function delayedTurn(ms: number, facing: 'left' | 'right') {
+  return flowOf([
+    { kind: 'setPartyFacing', facing: 'up' },
+    { kind: 'wait', ms },
+    { kind: 'setPartyFacing', facing },
+  ])
+}
+
+test('换源后旧等待不再改变新预览的朝向', async () => {
+  const { p, start, unchanged } = preview()
+  await start(delayedTurn(400, 'right'))
+  p.tick(100)
+  await settle()
+  expect(p.activePath).toBe('main/1')
+  expect(p.view.player.facing).toBe('up')
+  expect(p.mode).toBe('running')
+  await start(delayedTurn(80, 'left'))
+  p.tick(79)
+  await settle()
+  expect(p.view.player.facing).toBe('up')
+  p.tick(1)
+  await settle()
+  expect(p.mode).toBe('done')
+  expect(p.view.player.facing).toBe('left')
+  p.tick(1200)
+  await settle()
+  expect(p.mode).toBe('done')
+  expect(p.view.player.facing).toBe('left')
+  unchanged()
+})
+
+test('等待中重置后清除高亮和镜头，后续推进不能再执行尾指令', async () => {
+  const { p, start, unchanged } = preview()
+  await start(delayedTurn(400, 'right'))
+  expect(p.activePath).toBe('main/1')
+  expect(p.poi).toEqual({ kind: 'player' })
+  expect(p.mode).toBe('running')
+  const modes: string[] = []
+  p.onUi = () => modes.push(p.mode)
+  p.stop()
+  expect(modes.at(-1)).toBe('idle')
+  expect(p.activePath).toBeNull()
+  expect(p.poi).toBeNull()
+  const initial = structuredClone(p.view)
+  expect(initial.player.facing).toBe('down')
+  p.tick(1000)
+  await settle()
+  expect(p.mode).toBe('idle')
+  expect(p.view).toEqual(initial)
+  unchanged()
+})
+
+test('空预览只在自己仍是当前播放时结束，不清空刚启动的正式对白', async () => {
+  const { p, start, unchanged } = preview()
+  p.playEmpty(true, 'npc')
+  expect(p.mode).toBe('paused')
+  expect(p.poi).toEqual({ kind: 'entity', id: 'npc' })
+  await settle()
+  expect(p.mode).toBe('done')
+  expect(p.activePath).toBeNull()
+  expect(p.view.logs).toEqual([])
+  p.playEmpty(false)
+  await start(flowOf([dialogue('new scene')]))
+  expect(p.mode).toBe('running')
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'new scene' }])
+  unchanged()
+})

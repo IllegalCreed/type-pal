@@ -1,12 +1,8 @@
+// @vitest-environment jsdom
 import type { Locale } from '@type-pal/content'
 import { lookupText } from '@type-pal/content'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { drawHost, glyphTable, menuAssets } from '../__tests__/menu-draw-fixture.js'
 import { browserConfirm, openSaveBrowser, type SaveBrowserState } from '../save/browser-state.js'
 import { ALL_SLOT_IDS, type SaveMeta, type SlotId } from '../save/types.js'
 import { drawSaveBrowser } from './save-browser-box.js'
@@ -26,7 +22,6 @@ vi.mock('../text/text-render.js', async (importOriginal) => {
 beforeEach(() => {
   textCalls.mockClear()
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const locale: Locale = {}
 
@@ -120,7 +115,6 @@ describe('存档浏览绘制', () => {
       savedAt: new Date(2026, 8, 28, 21, 7).getTime(),
       savedTimes: 14,
     }
-    stubDocumentCanvas(h)
     drawSaveBrowser(
       h.ctx,
       state({ mode: 'load', cursor: 2, metas }),
@@ -222,7 +216,6 @@ describe('存档浏览绘制', () => {
   test('confirmOverwrite：叠否/是确认框（卷轴 + 左右文本）', () => {
     const h = drawHost()
     Object.assign(h.ctx, { translate: vi.fn(), scale: vi.fn() })
-    stubDocumentCanvas(h)
     const stored: SaveMeta = {
       slotId: 'm01',
       kind: 'manual',

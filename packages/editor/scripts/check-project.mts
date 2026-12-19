@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 import { checkAuthorProject } from '../src/core/project-io.js'
-import { authorProjectSource } from './author-project-source.js'
 
 try {
   const args = process.argv.slice(2)

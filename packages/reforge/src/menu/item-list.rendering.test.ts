@@ -1,11 +1,7 @@
+// @vitest-environment jsdom
 import type { ItemData, WorldState } from '@type-pal/content'
-import { afterEach, describe, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { describe, expect, test, vi } from 'vitest'
+import { drawHost, glyphTable, menuAssets } from '../__tests__/menu-draw-fixture.js'
 import { expectDefined } from '../defined.js'
 import type { renderSpans } from '../text/text-render.js'
 import { drawItemGridList } from './item-list.js'
@@ -21,8 +17,6 @@ vi.mock('../text/text-render.js', async (importOriginal) => {
     },
   }
 })
-
-afterEach(() => vi.unstubAllGlobals())
 
 const item = (id: string, name: string, desc: string[] = []): ItemData => ({
   id,
@@ -76,7 +70,6 @@ function texts(): [string, number, number, readonly number[] | undefined][] {
 describe('物品网格', () => {
   test('7 项 3 列网格：坐标 (15+100k, 12+18j)；普通色；count>1 画青数字、=1 不画', () => {
     const host = drawHost()
-    stubDocumentCanvas(host)
     const assets = menuAssets()
     const items = Array.from({ length: 7 }, (_, i) => item(String(100 + i), `物${i}`))
     textCalls.mockClear()
@@ -108,7 +101,6 @@ describe('物品网格', () => {
 
   test('穿戴中物品绿（优先于选中闪烁）；选中黄闪 + 光标 blit (x+25,y+10)', () => {
     const host = drawHost()
-    stubDocumentCanvas(host)
     const assets = menuAssets()
     const items = [item('249', '护腕'), item('61', '观音符')]
     // 249 起手穿戴（accessory），61 背包 ×2
@@ -136,7 +128,6 @@ describe('物品网格', () => {
 describe('物品描述', () => {
   test('≤3 行静态：DESC_X=71、DESC_Y=151+i×16、浅黄', () => {
     const host = drawHost()
-    stubDocumentCanvas(host)
     const items = [item('61', '观音符', ['行零', '行一', '行二'])]
     textCalls.mockClear()
     drawItemGridList(
@@ -158,7 +149,6 @@ describe('物品描述', () => {
 
   test('>3 行滚动：now=0 画首 3 行；now=800（scroll=16px）窗口平移到行 1..3；裁剪矩形固定', () => {
     const host = drawHost()
-    stubDocumentCanvas(host)
     const lines = ['零', '一', '二', '三']
     const items = [item('61', '观音符', lines)]
     textCalls.mockClear()
@@ -211,7 +201,6 @@ describe('物品描述', () => {
 
   test('noDesc 不画描述；空列表零条目零描述', () => {
     const host = drawHost()
-    stubDocumentCanvas(host)
     textCalls.mockClear()
     drawItemGridList(
       host.ctx,
@@ -226,7 +215,6 @@ describe('物品描述', () => {
     )
     expect(texts().filter((t) => t[3]?.[0] === 243)).toEqual([]) // 条目名仍画，描述不画
     expect(texts()).toHaveLength(1)
-    stubDocumentCanvas(host)
     textCalls.mockClear()
     drawItemGridList(host.ctx, [], 0, world([]), menuAssets(), glyphTable(), 0)
     expect(texts()).toHaveLength(0)

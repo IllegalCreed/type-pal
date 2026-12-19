@@ -1,14 +1,10 @@
-import type { ItemDataMap, Locale } from '@type-pal/content'
+// @vitest-environment jsdom
+import type { Locale } from '@type-pal/content'
 import { lookupText } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import {
-  drawHost,
-  glyphTable,
-  menuAssets,
-  stubDocumentCanvas,
-} from '../__tests__/glm-runtime-resource/menu-draw-fixtures.js'
+import { drawHost, glyphTable, menuAssets } from '../__tests__/menu-draw-fixture.js'
+import { makeTestItems, makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import { equipConfirmItem, openEquipMenu } from '../equip-menu-state.js'
-import { makeTestItems, makeTestWorld } from '../test-fixtures.js'
 import type { renderSpans } from '../text/text-render.js'
 import { openUseMenu, useConfirm, useMoveCursor } from '../use-menu-state.js'
 import { drawEquipMenu } from './equip-box.js'
@@ -27,7 +23,6 @@ vi.mock('../text/text-render.js', async (importOriginal) => {
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   textCalls.mockClear()
 })
 
@@ -46,31 +41,17 @@ function textsByY(y: number) {
   return texts().filter((t) => t[2] === y)
 }
 
-const itemCatalog = (): ItemDataMap => ({
-  ...makeTestItems(),
-  '166': {
-    id: '166',
-    name: '木剑',
-    desc: [],
-    buyPrice: 0,
-    sellPrice: 0,
-    sellable: true,
-    equip: { slot: 'weapon', equipableBy: ['li-xiaoyao'], effects: [] },
-  },
-})
-
 function selectedEquipment() {
   const world = makeTestWorld()
-  const items = itemCatalog()
+  const items = makeTestItems()
   const state = equipConfirmItem(openEquipMenu(world, 'li-xiaoyao', items))
   return { state, items, world }
 }
 
 test('装备列表画出可穿戴物，确认前没有选人页', () => {
   const h = drawHost()
-  stubDocumentCanvas(h)
   const world = makeTestWorld()
-  const items = itemCatalog()
+  const items = makeTestItems()
   const state = openEquipMenu(world, 'li-xiaoyao', items)
   const assets = menuAssets()
   drawEquipMenu(h.ctx, state, world, assets, glyphTable(), 0, locale, items)
@@ -82,7 +63,6 @@ test('装备列表画出可穿戴物，确认前没有选人页', () => {
 describe('装备选人卷轴', () => {
   test('状态板铺底 320×200；角色名闪烁 (15,108)；选中物金名 (5,73) + 青数量 (62,52)', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const assets = menuAssets()
     const { state, items, world } = selectedEquipment()
     drawEquipMenu(h.ctx, state, world, assets, glyphTable(), 0, locale, items)
@@ -96,7 +76,6 @@ describe('装备选人卷轴', () => {
 
   test('穿戴槽用深色标签和现行物品名称', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const { state, items, world } = selectedEquipment()
     drawEquipMenu(h.ctx, state, world, menuAssets(), glyphTable(), 0, locale, items)
     // 槽 label y：11,33,55,77,99,121
@@ -113,7 +92,6 @@ describe('装备选人卷轴', () => {
 
   test('5 有效属性青数字右对齐 (292,14+22i)：attack 33 无装备加成', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const { state, items, world } = selectedEquipment()
     const assets = menuAssets()
     drawEquipMenu(h.ctx, state, world, assets, glyphTable(), 0, locale, items)
@@ -124,7 +102,7 @@ describe('装备选人卷轴', () => {
 
 function selectedRecipient() {
   const world = makeTestWorld()
-  const items = itemCatalog()
+  const items = makeTestItems()
   const menu = useMoveCursor(openUseMenu(world, items), 'right')
   const confirmed = useConfirm(menu, world)
   if (confirmed.kind !== 'pick-target') throw new Error('观音符应交给选人面板')
@@ -134,9 +112,8 @@ function selectedRecipient() {
 describe('道具使用列表和目标面板', () => {
   test('列表阶段画出实际物品网格，未形成角色右栏', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const world = makeTestWorld()
-    const items = itemCatalog()
+    const items = makeTestItems()
     const menu = openUseMenu(world, items)
     drawUseMenu(h.ctx, menu, world, menuAssets(), glyphTable(), 0, locale, items)
     expect(texts()).toContainEqual(['土灵珠', 15, 12, [247, 231, 109]])
@@ -145,7 +122,6 @@ describe('道具使用列表和目标面板', () => {
 
   test('目标栏按既定行距画等级、两种资源池和五项属性', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const assets = menuAssets()
     const { state, world, items } = selectedRecipient()
     drawUseMenu(h.ctx, state, world, assets, glyphTable(), 0, locale, items)
@@ -169,7 +145,6 @@ describe('道具使用列表和目标面板', () => {
 
   test('目标栏高亮已选角色并显示所用物品与实际库存', () => {
     const h = drawHost()
-    stubDocumentCanvas(h)
     const assets = menuAssets()
     const { state, world, items } = selectedRecipient()
     drawUseMenu(h.ctx, state, world, assets, glyphTable(), 0, locale, items)

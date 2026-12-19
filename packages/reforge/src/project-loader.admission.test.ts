@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
+import { memoryFileSource } from './__tests__/project-loading-boundaries/memory-file-source.js'
 import {
   loadingProjectFiles,
   poisonDefinition,
 } from './__tests__/project-loading-boundaries/project-fixture.js'
-import { observeProjectReads } from './__tests__/project-loading-boundaries/read-observer.js'
 import { files, manifest } from './__tests__/project-loading-boundaries/startup-fixture.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
 import { PROJECT_SAVE_STATE_PATH } from './project-save-state.js'
@@ -28,7 +28,7 @@ test('rejects an interrupted author save before reading any manifest or author t
     phase: 'pending',
     planHash: 'a'.repeat(64),
   }
-  const source = observeProjectReads(data)
+  const source = memoryFileSource(data)
   const contentRead = vi.spyOn(source, 'readJson')
   await expect(loadCurrentProjectFrom(source)).rejects.toThrow('未完成的保存')
   expect(contentRead).not.toHaveBeenCalled()
@@ -44,7 +44,7 @@ test('rejects a complete generation change during actual project assembly', asyn
     planHash: 'a'.repeat(64),
   }
   data[PROJECT_SAVE_STATE_PATH] = state
-  const source = observeProjectReads(data)
+  const source = memoryFileSource(data)
   const read = source.readJson
   source.readJson = async <T>(path: string) => {
     const result = await read<T>(path)
@@ -59,7 +59,7 @@ test('rejects a complete generation change during actual project assembly', asyn
 })
 
 test('loads only current content without reading a migration sidecar', async () => {
-  const source = observeProjectReads(files())
+  const source = memoryFileSource(files())
   const readBytes = vi.spyOn(source, 'readBytes')
   const readJson = vi.spyOn(source, 'readJson')
   const readText = vi.spyOn(source, 'readText')
@@ -77,13 +77,13 @@ test('loads only current content without reading a migration sidecar', async () 
 test('rejects pre-current content at the only product boundary', async () => {
   const inherited = files()
   inherited['manifest.json'] = { ...manifest(), contentVersion: 19 }
-  await expect(loadCurrentProjectFrom(observeProjectReads(inherited))).rejects.toThrow(
+  await expect(loadCurrentProjectFrom(memoryFileSource(inherited))).rejects.toThrow(
     'manifest.contentVersion: 期望 23',
   )
 })
 
 test('可缺表缺席时公开字段为空默认', async () => {
-  const bare = await loadCurrentProjectFrom(observeProjectReads(loadingProjectFiles()))
+  const bare = await loadCurrentProjectFrom(memoryFileSource(loadingProjectFiles()))
   expect(bare.enemiesById).toEqual({})
   expect(bare.enemyTeamsById).toEqual({})
   expect(bare.battleFields).toEqual([])
@@ -128,14 +128,14 @@ test.each([
 ])('已登记的氛围表拒绝$name，并指出具体路径', async ({ input, diagnostic }) => {
   const files = loadingProjectFiles({ optionalTables: { ambiences: [] } })
   files['content/ambiences.json'] = input
-  const outcome = await rejectOf(loadCurrentProjectFrom(observeProjectReads(files)))
+  const outcome = await rejectOf(loadCurrentProjectFrom(memoryFileSource(files)))
   expect(outcome).toEqual({ kind: 'rejected', message: diagnostic })
 })
 
 test('合法非空当前表逐表保真到工程公开字段', async () => {
   // 非空当前表（全部合法形状）保真：按稳定键/原序落到工程公开字段
   const full = await loadCurrentProjectFrom(
-    observeProjectReads(
+    memoryFileSource(
       loadingProjectFiles({
         poisons: [poisonDefinition(7), poisonDefinition(8)],
         optionalTables: {

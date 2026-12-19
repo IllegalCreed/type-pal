@@ -4,6 +4,7 @@ import type {
   SpriteActionDef,
   SpriteDef,
 } from '@type-pal/content'
+import { readOwnEntry } from './scene-entity-values.js'
 
 export interface ResolvedEntityAction {
   binding: SpriteActionBinding
@@ -27,6 +28,7 @@ export interface EntityActionTrackSnapshot {
   stepIndex: number
   elapsedInStepMs: number
   finished: boolean
+  /** 有一次性启动段时，进入 loopFrom 的首刻才应用实例循环相位。 */
   pendingLoopStartAtMs?: number
 }
 
@@ -68,16 +70,8 @@ interface Deferred {
   settled: boolean
 }
 
-interface ActionTrack extends ResolvedEntityAction {
-  source: EntityActionSource
-  awaited: boolean
-  owner?: string
+interface ActionTrack extends ResolvedEntityAction, EntityActionTrackSnapshot {
   signal?: AbortSignal
-  stepIndex: number
-  elapsedInStepMs: number
-  finished: boolean
-  /** 有一次性启动段时，进入 loopFrom 的首刻才应用实例循环相位。 */
-  pendingLoopStartAtMs?: number
   deferred?: Deferred
   detachAbort?: () => void
   /** An automatic once-action cannot outrun its re-entering continuation. */
@@ -144,7 +138,7 @@ export function resolveSpriteActionBinding(
 ): ResolvedEntityAction {
   if (sprite.id !== binding.sprite)
     throw new Error(`${where}: 实体精灵为 "${sprite.id}"，动作声明却引用 "${binding.sprite}"`)
-  const action = sprite.poses?.[binding.action]
+  const action = readOwnEntry(sprite.poses, binding.action)
   if (!action) throw new Error(`${where}: 动作 "${binding.sprite}/${binding.action}" 不存在`)
   assertAction(action)
   if (actualFrameCount !== undefined) {
@@ -193,7 +187,7 @@ export function resolveSpriteActionPosition(
   let position = elapsedMs + startAtMs
   if (loop) {
     const loopFrom = action.loopFrom ?? 0
-    const intro = actionDuration(action, 0) - actionDuration(action, loopFrom)
+    const intro = total - actionDuration(action, loopFrom)
     const loopDuration = total - intro
     if (intro > 0 && elapsedMs < intro) position = elapsedMs
     else
@@ -270,9 +264,11 @@ function sameBinding(left: SpriteActionBinding, right: SpriteActionBinding): boo
   )
 }
 
-function captureTrack(track: ActionTrack): EntityActionTrackSnapshot {
+/** Persist and restore only timeline data. Waiters and abort hooks belong to the current host. */
+function captureTrack(track: EntityActionTrackSnapshot): EntityActionTrackSnapshot {
+  const { sprite, action, loop, startAtMs } = track.binding
   return {
-    binding: { ...track.binding },
+    binding: { sprite, action, loop, ...(startAtMs !== undefined ? { startAtMs } : {}) },
     source: track.source,
     awaited: track.awaited,
     ...(track.owner !== undefined ? { owner: track.owner } : {}),
@@ -291,7 +287,7 @@ function prepareRestoredTrack(
   input: EntityActionTrackSnapshot,
   resolve: EntityActionRestoreResolver,
 ): ActionTrack {
-  const snapshot = { ...input, binding: { ...input.binding } }
+  const snapshot = captureTrack(input)
   const resolved = resolve(entity, { ...snapshot.binding }, slot)
   const fail = (message: string): never => {
     throw new Error(`sprite action restore: ${entity}.${slot}: ${message}`)
@@ -429,10 +425,6 @@ export class EntityActionPlayer {
     }
   }
 
-  restore(snapshots: readonly EntityActionSnapshot[], resolve: EntityActionRestoreResolver): void {
-    this.prepareRestore(snapshots, resolve)()
-  }
-
   /** Caller validates the stable continuation owner; runtime AbortSignals are never persisted. */
   attachRestoredOwner(entity: string, signal: AbortSignal, owner?: string): boolean {
     if (signal.aborted) throw abortError()
@@ -508,18 +500,7 @@ export class EntityActionPlayer {
     for (const [entity, base] of cues) this.emitBoundaryCue(entity, base)
   }
 
-  setBase(entity: string, resolved: ResolvedEntityAction | undefined): void {
-    const tracks = this.entities.get(entity) ?? {}
-    tracks.base = resolved ? createTrack(resolved) : undefined
-    if (!tracks.base && !tracks.override) this.entities.delete(entity)
-    else this.entities.set(entity, tracks)
-    if (tracks.base && !tracks.override) this.emitBoundaryCue(entity, tracks.base)
-  }
-
-  /**
-   * 相同的活动覆盖请求幂等；不同请求兑现旧 waiter 后原子替换。循环请求立即 resolve，
-   * 但仍绑定 signal，以便所属脚本中止时清除覆盖态。
-   */
+  /** 宿主用它区分恢复旧等待与新动作，前者不能清掉较新的定帧。 */
   resumesAwaited(
     entity: string,
     binding: SpriteActionBinding,
@@ -535,6 +516,7 @@ export class EntityActionPlayer {
     )
   }
 
+  /** 同一来源、绑定、等待方式和运行归属的活动请求复用原等待。循环动作立即兑现，取消仍撤销覆盖。 */
   play(
     entity: string,
     resolved: ResolvedEntityAction,

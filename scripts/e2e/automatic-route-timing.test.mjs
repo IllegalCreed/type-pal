@@ -18,9 +18,7 @@ async function runtime(t, id) {
   const { walkTick, consumeScheduledMoveRest, restAfterMoveAttempt } = await load(
     'reforge/src/entity-walk.ts',
   )
-  const { commitDurableMotionEndpoint, wakeDurableMotionEndpoint } = await load(
-    'reforge/src/motion-runtime-wiring.ts',
-  )
+  const { commitDurableMotionEndpoint } = await load('reforge/src/motion-runtime-wiring.ts')
   const source = original.segments[0].commands
   t.after(() => setGlobalEvents([]))
   function game(entry, start, terminal, passes = 1) {
@@ -91,7 +89,7 @@ async function runtime(t, id) {
           if (step.done) {
             commitDurableMotionEndpoint(motion.coordinator, self.entity, slot)
             events.push({ kind: 'arrival', at: now(), to: [position.col, position.row] })
-            pending.push(() => wakeDurableMotionEndpoint(motion.coordinator, self.entity, slot))
+            pending.push(() => slot.resolve())
           }
         },
         settle() {

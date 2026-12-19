@@ -99,6 +99,7 @@ const directional: SpriteDef = {
 describe('当前大世界呈现的实体与队伍帧选择', () => {
   test('主角队伍触发局部前景透视，NPC/静物/编外跟随者仍保留普通遮挡与不透明本体', () => {
     const frames = loaded(1)
+    frames.frames[0] = frame(8, 10)
     const sprites = presentation().sprites(
       input({
         entities: [
@@ -123,6 +124,12 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
     ])
     expect(sprites.map((sprite) => sprite.coverSortOffset)).toEqual([9, 9, 26, 26, 26])
     expect(sprites.every((sprite) => sprite.alpha === undefined)).toBe(true)
+    const party = sprites.slice(2)
+    expect(party.map((sprite) => sprite.baseYBias)).toEqual([2, 1.99, 1.98])
+    expect(party.map((sprite) => sprite.coverILayer)).toEqual([22, 22, 22])
+    expect(party.map((sprite) => sprite.anchorX)).toEqual([4, 4, 4])
+    expect(party.map((sprite) => sprite.anchorY)).toEqual([10, 10, 10])
+    expect(party.map((sprite) => sprite.worldX)).toEqual([0, 48, 0])
   })
 
   test('队伍换人不绑定旧Actor；队长无可绘帧时当前队友仍按队伍身份透视', () => {
@@ -353,4 +360,150 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
       new Error('Expected value to be defined'),
     )
   })
+})
+
+test('下一轮没有该实体时不沿用上一轮的帧记录', () => {
+  const presenter = presentation()
+  const frames = loaded(1)
+  presenter.sprites(
+    input({
+      entities: [{ id: 'gate', sprite: staticDef.id, pos: pos(1) }],
+      entitySprite: () => staticDef,
+      loadedSprite: () => frames,
+    }),
+  )
+  expect(presenter.renderedEntityFrame('gate')).toBe(0)
+  presenter.sprites(input())
+  expect(presenter.renderedEntityFrame('gate')).toBeUndefined()
+})
+
+test('实体定格压过运动和动作，帧锚、层和高度分别按真实帧与坐标计算', () => {
+  const presenter = presentation()
+  const frames = loaded(12)
+  frames.frames[5] = frame(6, 15)
+  const npc: EntityDef = {
+    id: 'npc',
+    actor: 'npc-actor',
+    pos: { col: 3, row: 1, height: 2 },
+    facing: 'left',
+    zBias: 9,
+  }
+  presenter.setEntityFrame(npc.id, 2)
+  const sprites = presenter.sprites(
+    input({
+      entities: [npc],
+      entitySprite: () => directional,
+      loadedSprite: () => frames,
+      entityGait: () => 1,
+      entityExplicitAnimation: () => 2,
+      entityActionFrame: () => 8,
+      entityLayer: () => 2,
+    }),
+  )
+  // 向左的站姿从第 3 帧起，定格偏移 2；行走相位 1 会选到第 4 帧。
+  expect(sprites).toEqual([
+    expect.objectContaining({
+      frame: frames.frames[5],
+      worldX: 32,
+      worldY: 0,
+      anchorX: 3,
+      anchorY: 15,
+      coverILayer: 18,
+      coverSortOffset: 25,
+      baseYBias: 2,
+      eventObject: true,
+      occlusionTrigger: false,
+    }),
+  ])
+  expect(presenter.renderedEntityFrame(npc.id)).toBe(5)
+})
+
+test('驱逐时原地走用朝向组内的负相位，有预制动作时由动作选帧', () => {
+  const presenter = presentation()
+  const bee: EntityDef = {
+    id: 'bee',
+    sprite: 'bee-sprite',
+    pos: pos(4, 1),
+    facing: 'up',
+    hostile: { enemyTeamId: 'team-bee', chase: { range: 8, speed: 6, floating: true } },
+  }
+  const definition: SpriteDef = {
+    id: 'bee-sprite',
+    label: 'Bee',
+    asset: 'sprite.bee',
+    layout: { kind: 'directional', framesPerDir: 2 },
+  }
+  const frames = loaded(8)
+  const draw = (idlePhase?: number, actionFrame?: number) =>
+    presenter.sprites(
+      input({
+        entities: [bee],
+        entitySprite: () => definition,
+        loadedSprite: () => frames,
+        entityActionFrame: () => actionFrame,
+        entityIdleWalkPhase: (entity) => (entity === bee ? idlePhase : undefined),
+      }),
+    )[0]?.frame
+  expect(draw(-2)).toBe(frames.frames[4])
+  expect(draw(-1)).toBe(frames.frames[5])
+  expect(draw(-1, 7)).toBe(frames.frames[7])
+  expect(draw()).toBe(frames.frames[4])
+})
+
+test('静态布局仅在敌对追逐时沿整条帧带前进，停步后恢复站姿', () => {
+  const presenter = presentation()
+  const frames = loaded(2)
+  const draw = (phase?: number) =>
+    presenter
+      .sprites(
+        input({
+          entities: [
+            { id: 'chaser', sprite: staticDef.id, pos: pos(3) },
+            { id: 'performer', sprite: staticDef.id, pos: pos(4) },
+          ],
+          entitySprite: () => staticDef,
+          loadedSprite: () => frames,
+          entityGait: () => phase,
+          entityGaitSource: (id) => (id === 'chaser' ? 'hostile' : 'script'),
+        }),
+      )
+      .map((sprite) => sprite.frame)
+  expect(draw(1)).toEqual([frames.frames[1], frames.frames[0]])
+  expect(draw(2)).toEqual([frames.frames[0], frames.frames[0]])
+  expect(draw(3)).toEqual([frames.frames[1], frames.frames[0]])
+  expect(draw()).toEqual([frames.frames[0], frames.frames[0]])
+})
+
+test('运动覆盖动画及动作，动作优先于旧循环时钟', () => {
+  const presenter = presentation()
+  const loop: SpriteDef = {
+    id: 'loop',
+    label: 'Loop',
+    asset: 'sprite.loop',
+    layout: { kind: 'loop', frameCount: 4 },
+  }
+  const frames = loaded(12)
+  let clockReads = 0
+  const state = input({
+    entities: [
+      { id: 'first', sprite: directional.id, pos: pos(0), facing: 'up' },
+      { id: 'second', sprite: loop.id, pos: pos(1) },
+    ],
+    entitySprite: (id) => (id === 'first' ? directional : loop),
+    loadedSprite: () => frames,
+    entityGait: (id) => (id === 'first' ? 1 : undefined),
+    entityExplicitAnimation: (id) => (id === 'first' ? 2 : undefined),
+    entityActionFrame: (id) => (id === 'second' ? 7 : 8),
+    now: () => {
+      clockReads++
+      return 750
+    },
+  })
+  const sprites = presenter.sprites(state)
+  expect(sprites[0]?.frame).toBe(frames.frames[7])
+  expect(sprites[1]?.frame).toBe(frames.frames[7])
+  expect(clockReads).toBe(0)
+  expect(presenter.sprites({ ...state, entityActionFrame: () => undefined })[1]?.frame).toBe(
+    frames.frames[3],
+  )
 })

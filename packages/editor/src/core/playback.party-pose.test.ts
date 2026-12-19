@@ -69,7 +69,7 @@ describe('the preview leader pose', () => {
       frame: 7,
       spriteId: 'sprite-193',
     }
-    const playback = new Playback(scene, undefined, undefined, undefined, start)
+    const playback = new Playback(scene, { initialPlayer: start })
     const { frame, ...startPose } = start
     const player = () => playback.presentation.view.player
     expect(player()).toEqual({ ...startPose, gesture: frame })
@@ -94,9 +94,7 @@ describe('the preview leader pose', () => {
       playback.stop()
     }
     expect(player()).toEqual({ ...startPose, gesture: frame })
-    expect(
-      new Playback(scene, undefined, undefined, undefined, startPose).presentation.view.player,
-    ).toEqual({
+    expect(new Playback(scene, { initialPlayer: startPose }).presentation.view.player).toEqual({
       ...startPose,
       gesture: null,
     })

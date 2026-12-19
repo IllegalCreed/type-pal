@@ -55,9 +55,7 @@ function playback(author: AuthorSceneDef, text: Locale = {}) {
   validateAuthorScenes([author])
   const p = new Playback(
     runtimeSceneView(resolveAuthorDialogueTree(author, {}, 'test.scene'), emptyWorldScriptState()),
-    undefined,
-    undefined,
-    text,
+    { locale: text },
   )
   live.push(p)
   return p
@@ -216,9 +214,7 @@ test.each([
       resolveAuthorDialogueTree(author, actors, 'pal.preview', { items }),
       emptyWorldScriptState(),
     ),
-    undefined,
-    new Map([['272', '桂花酒']]),
-    locale,
+    { itemNames: new Map([['272', '桂花酒']]), locale },
   )
   live.push(p)
   const rows: string[] = []

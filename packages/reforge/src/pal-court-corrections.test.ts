@@ -35,7 +35,8 @@ test.each([
   'e1601',
 ])('平反后先与 %s 交谈：守门人仅让路一次，换人/读档继续不重复移动', async (first) => {
   const run = correctionRuntime('s084')
-  const court = palScene('s081').hooks!.onEnter!.variants['legacy-001']!
+  const court = palScene('s081').hooks?.onEnter?.variants['legacy-001']
+  if (!court) throw new Error('missing acquittal script')
   // The court acquittal script installs all three guard continuations. Execute
   // these actual author commands, then use each public entity activation.
   const installs = court.flow.stages
@@ -47,18 +48,32 @@ test.each([
         ['e1599', 'e1600', 'e1601'].includes(command.target.entity) &&
         command.channel === 'trigger',
     )
-  expect(installs).toHaveLength(3)
+  const guards = ['e1599', 'e1600', 'e1601']
+  expect(installs).toEqual(
+    guards.map((entity) => ({
+      kind: 'selectEntityBehavior',
+      target: { scene: 's084', entity },
+      channel: 'trigger',
+      selection: { kind: 'use', value: 'legacy-001' },
+    })),
+  )
   await run.runtime.runCommands(installs, { signal: run.signal })
   expect(await run.activate(first)).toBe(true)
+  expect(dialogueTexts(run)).toEqual(['dlg.5108'])
   expect(run.effects.filter((command) => command.kind === 'nudgeEntity')).toEqual([
     { kind: 'nudgeEntity', target: { scene: 's084', entity: 'e1599' }, dx: -32, dy: 0 },
   ])
   const restored = await run.restore()
-  for (const guard of ['e1599', 'e1600', 'e1601']) {
+  expect(restored.world.script).toEqual(run.world.script)
+  expect(restored.world).not.toBe(run.world)
+  for (const guard of guards) {
+    restored.effects.length = 0
     expect(await restored.activate(guard)).toBe(true)
+    expect(dialogueTexts(restored)).toEqual(['dlg.5110', 'dlg.5111', 'dlg.5112'])
+    expect(restored.effects.every((c) => c.kind === 'dialog' || c.kind === 'clearDialog')).toBe(
+      true,
+    )
   }
-  expect(restored.effects.some((command) => command.kind === 'nudgeEntity')).toBe(false)
-  expect(dialogueTexts(restored).filter((text) => text === 'dlg.5110')).toHaveLength(3)
 })
 
 test('太守赏金交互只发一次，保存恢复后进入感谢对白', async () => {

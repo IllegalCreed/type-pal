@@ -17,8 +17,8 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { authorProjectSource } from '../../../scripts/author-project-source.js'
 import { buildBlankProject } from '../src/core/seed.js'
-import { authorProjectSource } from './author-project-source.js'
 
 // Inject only OS read errors. Path guards and the actual author validator remain real.
 vi.mock('node:fs/promises', async (original) => {

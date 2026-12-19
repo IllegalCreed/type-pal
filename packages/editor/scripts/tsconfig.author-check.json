@@ -8,7 +8,7 @@
   },
   "include": [
     "check-project.mts",
-    "author-project-source.ts",
+    "../../../scripts/author-project-source.ts",
     "author-project-source.test.ts",
     "benchmark-derived-reference-index.mts"
   ]

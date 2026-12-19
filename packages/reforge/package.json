@@ -8,9 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./author-io": "./src/author-io.ts",
-    "./entity-action-player": "./src/entity-action-player.ts",
-    "./entity-lifecycle": "./src/entity-lifecycle.ts",
-    "./script-compiler-core": "./src/script-compiler-core.ts"
+    "./entity-lifecycle": "./src/entity-lifecycle.ts"
   },
   "scripts": {
     "dev": "vite --port 6050 --strictPort",
@@ -18,7 +16,7 @@
     "audit:sfx-readiness": "tsx scripts/audit-sfx-readiness.mts",
     "audit:dialog-wrap": "tsx scripts/audit-dialog-wrap.mts",
     "audit:entity-motion": "tsx scripts/audit-entity-motion.mts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p scripts/tsconfig.audits.json",
     "test": "vitest run --reporter=default --passWithNoTests",
     "check": "pnpm typecheck && pnpm test",
     "dev:pal": "VITE_PROJECT_ID=pal vite --port 6051 --strictPort"
@@ -30,7 +28,10 @@
     "spessasynth_lib": "4.4.0"
   },
   "devDependencies": {
+    "@types/node": "^25.9.1",
+    "@types/pngjs": "^6.0.5",
     "fake-indexeddb": "6.2.5",
+    "pngjs": "^7.0.0",
     "vite": "^8.0.14"
   }
 }

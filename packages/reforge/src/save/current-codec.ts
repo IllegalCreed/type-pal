@@ -60,7 +60,7 @@ function normalizeAndValidateSkillUseCounts(world: unknown, path: string): void 
 /** Match the checked world cursor against its persisted scene copy.
  * JSON omits undefined object members. Execution frames retain their array order.
  */
-function sameCursorSnapshot(expected: unknown, stored: unknown): boolean {
+export function sameCursorSnapshot(expected: unknown, stored: unknown): boolean {
   if (expected === stored) return true
   if (Array.isArray(expected)) {
     return (

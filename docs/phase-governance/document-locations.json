@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "e99d0c120e9994da76c9dfe99642cb6a9b8f9283fb0d71de9e2f296b82e00212",
+      "afterSha256": "f6f3f2ff019a164e60fed12bbb6176478f47f4d928a26692d36bc94e66d43513",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -683,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4200,
-        "acceptanceScope": "仅核browser-watchdog.test.mjs旧条目追加的正常对照受限及进程回收证据链接；其余账本沿用已接受结论。"
+        "reviewedLines": 4289,
+        "acceptanceScope": "逐文件核验的起点计数、现行路径、执行表行号和剩余范围。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "3518387c8751009953d21636fb1bff8a03e53e62c2c6ab814fdc392a061ece73",
+      "afterSha256": "4bd6a5f36fb392c5163a5a1792483c200bb08f1f3374202edbcd1228c9cc1429",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-18",
+        "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 207,
-        "acceptanceScope": "核客栈路线完成后退出活动看板。"
+        "reviewedLines": 213,
+        "acceptanceScope": "独立音效待办的归属、上限与范围。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "5832e399edc68af6a4c798dc1e7ea3e74b806e844427744253ac52abb8760d27",
+      "afterSha256": "d40a1ea7e5ab635b262d054644a74e7a6dbdf7a2c09e29b41e5ec3e238e21b00",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-19",
+        "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 722,
-        "acceptanceScope": "核本卡从review区移至done区，入口唯一且与卡面一致。"
+        "reviewedLines": 724,
+        "acceptanceScope": "两张任务卡与生成列表的状态映射。"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "27a8ccf27faae9134ad4f5ab499ecfa419fb5a635e49bc43ddd8ac9ee001b120",
+      "afterSha256": "a0be19da3a9d7d58798d9f5d0e57eb8d1be45784fd7b9ce2036bf10d8aebf2de",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 111,
-        "acceptanceScope": "核同一来源回绑、previousSourceRefs和历史保全；testing-meta外字节不变。"
+        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "e8b2af622e725113e1c859f07a3adddc05833ac0925962a553651fbfb536a948",
+      "afterSha256": "6c582fde26199e2a75a95b72d1d5dff0cfd60f50ba7ccd66f7c9078782c1b492",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 13126,
-        "acceptanceScope": "仅核game-script-corrections的告别专测来源SHA和13→5行回绑及追加历史；反向恢复后完整对象等于基点。"
+        "reviewedLines": 13142,
+        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "7caf1b5ee0ac3b3407917d0c372dda56e2b0b490177627c2993b6f344ba8176b",
+      "afterSha256": "29d4196871c00f30c1ee0c243010ebe9d145815ab41fb489dfdbec5329da4194",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-19",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 656,
-        "acceptanceScope": "核与catalog/report配对的唯一来源更新；原状态、执行、附件、claims及历史前缀不变。"
+        "reviewedLines": 672,
+        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
       }
     },
     {
@@ -7723,6 +7723,32 @@
         "reviewedLines": 281,
         "acceptanceScope": "核Chrome监督反例、原失败与取消披露、同码分段续跑、正式ratchet/protected报告及有限收口边界。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-REFORGE-EXECUTION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "0224fbbf1c288365574020b3d5c777dfaaeb3f87dbcbaf0f5befc5e0d67f479b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 219,
+        "acceptanceScope": "核集中门原始结果、覆盖率及精确退役反控、失败披露和有限结项边界。音效独立失败保留。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/REFORGE-BATTLE-SOUND-READINESS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "209d93352762b3d0a37e6f538a2ee86084201a26b0b1756b0bd47f76c2dcea86",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-19",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "复核不同音效样本和估算上界、实际预算拒绝及未证实的剧情可达性。"
+      }
     }
   ],
   "retired": [
@@ -9823,6 +9849,12 @@
       "sha256": "d3f671ba8587bae1d02ef57113705090dda9c1f8c3232cdaa2b2a38607f0d02b",
       "bytes": 2825805,
       "purpose": "苏州、第一章相邻路线采集与 Reforge 剧情命令的八维核验、迁移对照、执行原件与只读复核。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-REFORGE-EXECUTION-1.tar.gz",
+      "sha256": "3dd388ce51280bd1fd833c7507414a872cfe48f78a8e9dcd3f8a666f949bcd57",
+      "bytes": 4098541,
+      "purpose": "Reforge 实体、移动、脚本及相邻恢复和测试的逐文件结论、执行原件与只读复核。"
     }
   ],
   "artifactAliases": [],

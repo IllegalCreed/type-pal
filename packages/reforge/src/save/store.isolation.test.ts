@@ -4,7 +4,7 @@ import {
   IDBObjectStore as TestObjectStore,
 } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { makeTestWorld } from '../test-fixtures.js'
+import { makeTestWorld } from '../__tests__/party-inventory-fixture.js'
 import { buildCurrentSavePayload } from './ops.js'
 import { type SaveScope, saveScopeDatabaseName } from './scope.js'
 import { IndexedDbSaveStore, MemorySaveStore, type SaveStore } from './store.js'

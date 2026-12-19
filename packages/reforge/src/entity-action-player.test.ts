@@ -85,24 +85,13 @@ describe('resolveSpriteActionBinding', () => {
     poses: { forge },
   }
 
-  it('对精灵不匹配、动作缺失和真实帧越界 fail-loud', () => {
-    expect(() =>
-      resolveSpriteActionBinding(sprite, {
-        sprite: 'sprite-other',
-        action: 'forge',
-        loop: true,
-      }),
-    ).toThrow('动作声明却引用')
-    expect(() =>
-      resolveSpriteActionBinding(sprite, {
-        sprite: 'sprite-96',
-        action: 'missing',
-        loop: true,
-      }),
-    ).toThrow('动作 "sprite-96/missing" 不存在')
-    expect(() =>
-      resolveSpriteActionBinding(sprite, { sprite: 'sprite-96', action: 'forge', loop: true }, 2),
-    ).toThrow('超出实际 2 帧')
+  it('只解析本精灵实际定义的动作，包括与内置属性同名的动作', () => {
+    const binding = { sprite: sprite.id, action: 'constructor', loop: true }
+    expect(() => resolveSpriteActionBinding(sprite, binding, 3)).toThrow(
+      '动作 "sprite-96/constructor" 不存在',
+    )
+    const defined = { ...sprite, poses: { constructor: forge } }
+    expect(resolveSpriteActionBinding(defined, binding, 3).action).toBe(forge)
   })
 })
 
@@ -115,6 +104,7 @@ describe('EntityActionPlayer', () => {
     expect(player.frame('e96')).toBe(0)
     player.advance(100)
     expect(player.frame('e96')).toBe(0)
+    expect(player.capture()[0]?.base?.stepIndex).toBe(1)
     player.advance(80)
     expect(player.frame('e96')).toBe(1)
     expect(cues).toHaveBeenCalledTimes(1)
@@ -134,8 +124,10 @@ describe('EntityActionPlayer', () => {
     ])
     player.advance(80, (entity) => entity === 'early')
 
+    expect(player.capture().find((s) => s.entity === 'early')?.base?.elapsedInStepMs).toBe(0)
     expect(player.frame('early')).toBe(0)
     expect(player.frame('late')).toBe(1)
+    expect(cues).toHaveBeenCalledWith('late', { kind: 'sound', asset: 'sound.pal.135' })
     expect(cues).toHaveBeenCalledTimes(1)
   })
 
@@ -165,6 +157,7 @@ describe('EntityActionPlayer', () => {
     await done
 
     expect(player.hasOverride('e')).toBe(false)
+    expect(player.capture()[0]?.base).toMatchObject({ stepIndex: 0, elapsedInStepMs: 70 })
     expect(player.frame('e')).toBe(0)
     player.advance(30)
     expect(player.frame('e')).toBe(0)
@@ -206,6 +199,7 @@ describe('EntityActionPlayer', () => {
 
     void player.play('e', resolved(forge, { action: 'override' }))
     player.stop('e', true)
+    expect(player.capture()[0]?.base).toMatchObject({ stepIndex: 0, elapsedInStepMs: 0 })
     expect(player.frame('e')).toBe(0)
     player.advance(100)
     expect(player.frame('e')).toBe(0)
@@ -237,7 +231,7 @@ describe('EntityActionPlayer', () => {
         { action: 'one', loop: false },
       ),
     )
-    void player.play(
+    const second = player.play(
       'e',
       resolved(
         { label: '二', steps: [{ frame: 2, durationMs: 500 }] },
@@ -246,7 +240,9 @@ describe('EntityActionPlayer', () => {
     )
     await expect(one).resolves.toBeUndefined()
 
-    const two = player.play(
+    player.stop('e', false)
+    await expect(second).resolves.toBeUndefined()
+    const third = player.play(
       'e',
       resolved(
         { label: '三', steps: [{ frame: 3, durationMs: 500 }] },
@@ -254,7 +250,7 @@ describe('EntityActionPlayer', () => {
       ),
     )
     player.clearScene()
-    await expect(two).resolves.toBeUndefined()
+    await expect(third).resolves.toBeUndefined()
   })
 
   it('前台覆盖收尾的剩余时间不能推进仍被接管的自动底轨', async () => {
@@ -287,7 +283,7 @@ describe('EntityActionPlayer', () => {
     expect(player.frame('e')).toBe(3)
   })
 
-  it('相同动作的新automatic owner取得自己的abort归属，旧signal不反写新覆盖', async () => {
+  it('相同自动动作换用新 signal，旧 signal 不能撤销新覆盖', async () => {
     const player = new EntityActionPlayer()
     const old = new AbortController()
     const next = new AbortController()

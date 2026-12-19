@@ -287,6 +287,44 @@ describe('current script compiler/runtime host', () => {
     expect(world.script?.flags.retreated).toBe(true)
   })
 
+  test.each([
+    ['victory', { tail: true }],
+    ['defeat', { lost: true, tail: true }],
+    ['playerFled', { fled: true, tail: true }],
+  ] as const)('passes encounter options and resumes on the %s arm', async (result, flags) => {
+    const request = {
+      enemyTeamId: 'team-27',
+      fieldId: 22,
+      music: 'music.pal.044',
+      choreography: [{ at: 'battleStart' as const, body: [] }],
+    } satisfies Parameters<ProjectScriptHostOptions['startBattle']>[0]
+    const calls: Parameters<ProjectScriptHostOptions['startBattle']>[] = []
+    const { runtime, world, signal } = saveLineageFixture({
+      startBattle: async (...args) => {
+        calls.push(args)
+        return result
+      },
+    })
+    await runtime.runCommands(
+      [
+        { kind: 'startBattle', ...request, onLose: [flag('lost')], onFlee: [flag('fled')] },
+        flag('tail'),
+      ],
+      { signal },
+    )
+    expect(calls).toStrictEqual([[request, signal, 'script']])
+    expect(calls[0]?.[1]).toBe(signal)
+    expect(world.script?.flags).toStrictEqual(flags)
+  })
+
+  test('a missing current scene cannot accept an implicit override', async () => {
+    const { runtime, signal, world } = saveLineageFixture({ currentSceneId: () => '' })
+    await expect(
+      runtime.runCommands([{ kind: 'setSceneMapOverride', mapId: 'other' }], { signal }),
+    ).rejects.toThrow('setSceneMapOverride 无当前 scene')
+    expect(world.script?.mapOverride).toBeUndefined()
+  })
+
   test('retains actor condition leaves through the current compiler and host', async () => {
     const effects: string[] = []
     const changes: string[] = []

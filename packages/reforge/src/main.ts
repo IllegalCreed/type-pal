@@ -44,10 +44,8 @@ import { applyWorldActorCondition, clearWorldActorCondition } from './actor-cond
 import { compositeAmbienceTint } from './ambience-compositor.js'
 import {
   type LoadedSprite,
-  loadBattleBgFull,
   loadBattleSpriteDefinition,
   loadEffectSprite,
-  loadSpriteAsset,
   loadStandardPalette,
   SpriteAssetCache,
 } from './assets.js'
@@ -60,10 +58,8 @@ import { curePoisons } from './battle/battle-core.js'
 import { BattleEntryPresentation } from './battle/battle-entry-presentation.js'
 import { BattleHost } from './battle/battle-host.js'
 import { BattleLaunchPreparation } from './battle/battle-launch-preparation.js'
-import { getEnemyBasePos, getPlayerBasePos } from './battle/battle-positions.js'
 import type { BattleResult } from './battle/battle-result.js'
 import { finishBattleWorldState, settleBattleVictory } from './battle/battle-world-result.js'
-import { type BattleSpriteDraw, renderBattleScene } from './battle/present-battle.js'
 import { isBlockedAt, sameGrid } from './collision.js'
 import { CutsceneController, type CutsceneExecutor } from './cutscene-controller.js'
 import { DeferredTouchTrigger, watchTouchReplacement } from './deferred-trigger.js'
@@ -141,19 +137,18 @@ import { commitMotionBatch } from './motion-batch.js'
 import {
   autoActivationSafePointOpen,
   commitDurableMotionEndpoint,
-  finishDurableMotionContinuation,
   partyBodyOverlaps,
   runtimeMotionCollision,
   settleDeferredOneShotMotion,
   terminateLifecycleMotion,
   waitForAutoTargetContinuation,
-  wakeDurableMotionEndpoint,
 } from './motion-runtime-wiring.js'
 import {
   type OpeningMenuObservation,
   runOpeningMenu,
   runOpeningMenuWithMusic,
 } from './opening-menu.js'
+import { ORIGINAL_ROLE_TEMPLATES } from './original-role-templates.js'
 import { type LoadedCurrentProject, loadAllScenes, loadScene } from './project-loader.js'
 import { Canvas2DRenderer, eventObjectInViewport, spriteBlitRect } from './render.js'
 import {
@@ -171,7 +166,11 @@ import {
 } from './runtime-project-view.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
+import {
+  normalizeCurrentSave,
+  preflightCurrentSave,
+  sameCursorSnapshot,
+} from './save/current-codec.js'
 import { CurrentSaveStructureError } from './save/current-structure.js'
 import {
   buildCurrentSavePayload,
@@ -211,9 +210,9 @@ import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
 import { ScriptConfirmModalQueue } from './script-confirm-modal.js'
 import { atScriptExecutionGate } from './script-execution-gate.js'
 import { resolveBaseEntityPage } from './script-flow-bindings.js'
+import type { ScriptHost } from './script-host.js'
 import { executeScriptHostEffect, resolveEntityPoseTarget } from './script-host-adapter.js'
 import type { MoveEntityCommitControl, ScriptEffectCommitControl } from './script-project-core.js'
-import type { ScriptHost, ScriptRunner } from './script-runner.js'
 import type { ScriptGateBoundary, ScriptRuntimeContext } from './script-runner-core.js'
 import { ScriptWakeGate } from './script-wake-gate.js'
 import {
@@ -225,11 +224,11 @@ import {
 import { parseShopTrialParameters, runShopTrial } from './shop-trial.js'
 import { settleWalkAnimation } from './sprite-anim.js'
 import {
-  requireDefaultEntry,
   resolveInitialSceneId,
   resolveStartupEntry,
   shouldShowOpeningMenu,
 } from './startup-entry.js'
+import { renderBattlePreview, renderSpriteGallery } from './static-previews.js'
 import { loadGlyphs } from './text/glyph.js'
 import { renderSpans } from './text/text-render.js'
 import type { UseExecutionRequest } from './use-menu-state.js'
@@ -246,6 +245,7 @@ import {
   type MotionAuthority,
   WorldMotionRuntime,
 } from './world-motion-runtime.js'
+import { chaseWaitMs, WORLD_STEP_MS as STEP_MS } from './world-motion-timing.js'
 import { WorldScenePresentation } from './world-scene-presentation.js'
 
 // 切片 1 · 第一步：把真实 map 56（黑水镇民居）整张渲染出来，看清里头几间民居、挑一间。
@@ -254,19 +254,7 @@ const TILE_W = 32
 const TILE_H = 16
 const _MARGIN = 32
 
-/** 原版角色号 → 模板 id（来源指令 0x55 的 role 操作数 = 原版 PlayerRoles 表序）。
- *  ! 3=巫后、4=阿奴(原版名字指针 3/4 对调是名字层面,角色号本身照表序)。 */
-const ORIGINAL_ROLE_TEMPLATES = [
-  'li-xiaoyao',
-  'zhao-linger',
-  'lin-yueru',
-  'wu-hou',
-  'anu',
-  'gai-luojiao',
-] as const
-
 // 移动手感（port sdlpal）。帧下标计算已数据化 → sprite-anim.ts(读 SpriteDef.layout,C0)。
-const STEP_MS = 100 // 探索步进 ~10fps = 仙剑「卡顿感」（不是 60fps 平滑滑行）
 function get2dContext(
   c: HTMLCanvasElement,
   options?: CanvasRenderingContext2DSettings,
@@ -394,16 +382,14 @@ export async function bootGame(
   /** RLE 索引帧组缓存；AssetId 共享解码，record 签名变化自动失效。 */
   const spriteCache = new SpriteAssetCache(96)
 
-  // 调试：?gallery 渲染精灵速查图（按 SpriteDef/AssetId 确认人物与物件），不进场景。
+  // 静态预览绘制完成即返回，不创建世界态或安排主循环。
   if (params.has('gallery')) {
-    await renderSpriteGallery(project, await getStandardPalette())
+    await renderSpriteGallery(ctx, project, await getStandardPalette())
     return
   }
 
-  // M4b-1:?battle-preview=<field>&enemies=1,2,3 战斗**静态摆位**预览(不进主循环)。
-  // ! 原参数名 ?battle 已让位给「真战斗直开」(编辑器 ⚔ 试打,main 内处理)。
   if (params.has('battle-preview')) {
-    await renderBattlePreview(project, params)
+    await renderBattlePreview(ctx, project, params)
     return
   }
 
@@ -415,7 +401,7 @@ export async function bootGame(
   })
   const entityStaticBaseline = activeScene.entityStaticBaseline
   const entityActions = activeScene.actions
-  type ActiveScriptRunner = ScriptRunner | { running: boolean }
+  type ActiveScriptRunner = { running: boolean }
   const player: { pos: GridPos } = { pos: { ...project.entryScene.entry.pos } }
   let facing: Facing = project.entryScene.entry.facing
   let authoredPartyFacing: { owner: ActiveScriptRunner; facing: Facing } | null = null
@@ -1092,10 +1078,7 @@ export async function bootGame(
   // of trying to acquire the same coordinator lease recursively.
   let runnerTriggerOwnerId: string | null = null
   const inlineTriggerOwners = new Set<string>()
-  const pendingTouchTrigger = new DeferredTouchTrigger<{
-    pos: GridPos
-    triggerRevision: number
-  }>()
+  const pendingTouchTrigger = new DeferredTouchTrigger()
   const entityTriggerRevision = new Map<string, number>()
   const bumpEntityTriggerRevision = (entityId: string): void => {
     entityTriggerRevision.set(entityId, (entityTriggerRevision.get(entityId) ?? 0) + 1)
@@ -1643,10 +1626,9 @@ export async function bootGame(
   }
 
   function matchesCurrentAutoCursor(id: string, saved: SceneRuntimeState): boolean {
-    return (
-      JSON.stringify(saved.automatic[id]?.cursor) ===
-      JSON.stringify(canonicalScript.behaviors.entities?.[activeScene.scene.id]?.[id]?.auto?.cursor)
-    )
+    const entities = readOwnEntry(canonicalScript.behaviors.entities, activeScene.scene.id)
+    const current = readOwnEntry(entities, id)?.auto?.cursor
+    return sameCursorSnapshot(current, readOwnEntry(saved.automatic, id)?.cursor)
   }
 
   /** 进场/读档的完整世界投影。 */
@@ -2007,7 +1989,7 @@ export async function bootGame(
       try {
         await waitForAutoMotionContinuation(id, continuationSceneToken, signal)
       } finally {
-        finishDurableMotionContinuation(motionRuntime, id, ack.commandEpoch)
+        motionRuntime.forgetCommittedAutoContinuation(id, ack.commandEpoch)
       }
     }
     return ack
@@ -2101,11 +2083,13 @@ export async function bootGame(
     if (entityMotionPermanentlyRemoved(entityId))
       throw asyncIntentAbortError(`追逐实体 ${entityId} 已永久移除`)
     const activation = source === 'auto' ? autoActivationBySignal.get(signal) : undefined
-    const wait = (ms: number, kind: AutomaticWaitKind): Promise<void> =>
-      source === 'auto' ? waitAutomaticDelay(ms, kind, signal) : host.wait(ms, signal)
+    const wait = (kind: Exclude<AutomaticWaitKind, 'command'>): Promise<void> => {
+      const ms = chaseWaitMs(kind, speed, worldStep)
+      return source === 'auto' ? waitAutomaticDelay(ms, kind, signal) : host.wait(ms, signal)
+    }
     if (checkpoint?.phase === 'done') {
       const restored = activation ? restoredWaits.get(activation.entityId) : undefined
-      if (restored) await wait(restored.durationMs, restored.kind)
+      if (restored) await waitAutomaticDelay(restored.durationMs, restored.kind, signal)
       return
     }
     if (checkpoint?.phase === 'continuation') {
@@ -2127,7 +2111,7 @@ export async function bootGame(
           })
       }
       await waitForAutoMotionContinuation(entityId, continuationSceneToken, signal)
-      if (!worldStep) await wait(Math.max(80, 480 / Math.max(1, speed)), 'chase-pacing')
+      if (!worldStep) await wait('chase-pacing')
       return
     }
     if (source === 'auto') {
@@ -2147,7 +2131,7 @@ export async function bootGame(
     }
     if (!e || !entityLifecycleGates(e).visible) {
       checkpoint?.settle('done')
-      await wait(200, 'chase-hidden')
+      await wait('chase-hidden')
       return
     }
     if (source === 'auto' && authority.has(entityId)) {
@@ -2157,7 +2141,7 @@ export async function bootGame(
         activationOwnerId: activation?.entityId,
         activationEpoch: activation?.epoch,
       })
-      if (worldStep) await wait(STEP_MS, 'chase-pacing')
+      if (worldStep) await wait('chase-pacing')
       return
     }
     const dc = player.pos.col - e.pos.col
@@ -2266,7 +2250,7 @@ export async function bootGame(
           throw error
         }
       }
-      await wait(320, 'chase-terminal')
+      await wait('chase-terminal')
       if (currentMotionSceneSessionId() !== continuationSceneToken)
         throw asyncIntentAbortError(`追逐 ${entityId} 的 terminal wait 已切换场景`)
       return
@@ -2274,7 +2258,7 @@ export async function bootGame(
     if (dist > range) {
       checkpoint?.settle('done')
       pendingChaseTerminal.delete(entityId)
-      await wait(worldStep ? STEP_MS : 240, 'chase-range')
+      await wait('chase-range')
       return
     }
     pendingChaseTerminal.delete(entityId)
@@ -2290,8 +2274,7 @@ export async function bootGame(
     )
     if (source === 'auto' && outcome === 'attempted')
       await waitForAutoMotionContinuation(entityId, continuationSceneToken, signal)
-    if (!worldStep) await wait(Math.max(80, 480 / Math.max(1, speed)), 'chase-pacing')
-    else if (outcome === 'droppedByAuthority') await wait(STEP_MS, 'chase-pacing')
+    if (!worldStep || outcome === 'droppedByAuthority') await wait('chase-pacing')
   }
 
   function waitAutomaticDelay(
@@ -2586,9 +2569,12 @@ export async function bootGame(
       )
       assertRunnerActive(signal, '读取最近存档所属 runner 已取消')
       const latest = [...metas].sort((a, b) => b.savedAt - a.savedAt)[0]
-      if (latest && (await doLoad(latest.slotId, signal))) return
-      assertRunnerActive(signal, '读取最近存档所属 runner 已取消')
-      location.reload() // 无档:重开
+      // 只有列表本身为空才重开。已选槽的加载结果与反馈都归 doLoad。
+      if (!latest) {
+        location.reload()
+        return
+      }
+      await doLoad(latest.slotId, signal)
     },
     gameOver: async (signal) => {
       const owner = signal ?? new AbortController().signal
@@ -3114,7 +3100,7 @@ export async function bootGame(
         if (c.extraStatuses?.length) c.extraStatuses = []
       }
     },
-    // 0x55 学仙术:原版角色号(0李逍遥…4阿奴)→ actors 表序模板 id;离队成员也照学
+    // 0x55 学仙术:原版角色号(0李逍遥…4阿奴)→ 固定模板 id;离队成员也照学
     // (原版 PlayerRoles 全局存活);已会不重复。找不到实例 → 记在模板名下(入队时同键)。
     learnSkill: (roleIdx, skillId) => {
       const tid = ORIGINAL_ROLE_TEMPLATES[roleIdx]
@@ -3642,7 +3628,7 @@ export async function bootGame(
       try {
         await waitForAutoMotionContinuation(id, continuationSceneToken, ownerSignal)
       } finally {
-        finishDurableMotionContinuation(motionRuntime, id, commandEpoch)
+        motionRuntime.forgetCommittedAutoContinuation(id, commandEpoch)
       }
     },
     stepEntity: (id, dir) => {
@@ -4329,7 +4315,7 @@ export async function bootGame(
         try {
           await waitForAutoMotionContinuation(command.target.entity, continuationSceneToken, signal)
         } finally {
-          finishDurableMotionContinuation(motionRuntime, command.target.entity, commandEpoch)
+          motionRuntime.forgetCommittedAutoContinuation(command.target.entity, commandEpoch)
         }
       }
       return
@@ -5456,13 +5442,12 @@ export async function bootGame(
         // The frame drains the touch runner to its first real wait before waking these owners.
         motionContinuations.push(() => {
           for (const { entity, slot } of validNoOpEndpointSettlements) {
-            wakeDurableMotionEndpoint(motionRuntime, entity.id, slot)
+            slot.resolve()
             clearMotionStick({ kind: 'entity', id: entity.id })
           }
           for (const { meta, reachedEndpoint } of entityOutcomes) {
             if (reachedEndpoint) {
-              if (meta.slot?.kind === 'move')
-                wakeDurableMotionEndpoint(motionRuntime, meta.entity.id, meta.slot)
+              if (meta.slot?.kind === 'move') meta.slot.resolve()
               clearMotionStick({ kind: 'entity', id: meta.entity.id })
             } else if (meta.slot && meta.slot.kind !== 'move') {
               meta.slot.resolve()
@@ -6338,14 +6323,8 @@ export async function bootGame(
     pendingTouchTrigger.enqueue({
       sceneSessionId: currentMotionSceneSessionId(),
       entityId: e.id,
-      landingTick: motion.worldTick,
-      // The touch was already selected against this committed landing. Freeze that binding fact:
-      // later NPC/player movement cannot erase the event or silently retarget it to a newly selected
-      // page. Scene/lifecycle replacement may still hold or cancel delivery below.
-      landing: {
-        pos: { ...player.pos },
-        triggerRevision: entityTriggerRevision.get(e.id) ?? 0,
-      },
+      // The landing has already picked its actor. Later movement is allowed, rebinding is not.
+      triggerRevision: entityTriggerRevision.get(e.id) ?? 0,
     })
   }
 
@@ -6358,8 +6337,7 @@ export async function bootGame(
           (candidate) => candidate.id === pending.entityId,
         )
         if (!entity || entityMotionPermanentlyRemoved(entity.id)) return 'drop'
-        if ((entityTriggerRevision.get(entity.id) ?? 0) !== pending.landing.triggerRevision)
-          return 'drop'
+        if ((entityTriggerRevision.get(entity.id) ?? 0) !== pending.triggerRevision) return 'drop'
         if (lifecycleEntryFor(entity.id)?.phase === 'suspended') return 'hold'
         return entityLifecycleGates(entity).visible ? 'ready' : 'drop'
       },
@@ -6370,12 +6348,10 @@ export async function bootGame(
         return !!entity && fireTrigger(entity)
       },
     })
-    if (result === 'started') {
-      // Keep the auto safe-point fence through one task boundary so the newly started trigger's
-      // first take/hide/suspend command gets an execution opportunity before auto cursors resume.
-      setTimeout(() => pendingTouchTrigger.releaseDeliveryFence(), 0)
-    }
-    return result === 'started'
+    if (typeof result === 'string') return false
+    // Give the first take/hide/suspend command one turn before auto cursors resume.
+    setTimeout(result.release, 0)
+    return true
   }
 
   function worldTriggerDeliveryBusy(): boolean {
@@ -6461,7 +6437,7 @@ export async function bootGame(
   // 存档系统(D-save)：saveStore 已在菜单前建(见上,读档界面复用)；此处续浏览界面态 + 缩略图缓存 + metas 快照。
   let lastSaveSlot: SlotId | undefined // 默认槽记忆(原版 bCurrentSaveSlot:存/读过哪槽,下次浏览默认停那)
   let saveMetas: SaveMeta[] = []
-  const saveThumbs = new Map<SlotId, ImageBitmap>()
+  let saveThumbs = new Map<SlotId, ImageBitmap>()
   let saveSnapshotQueue: Promise<void> = Promise.resolve()
   let saveWriteQueue: Promise<void> = Promise.resolve()
   let saveMetasReady: Promise<void> = Promise.resolve()
@@ -6534,13 +6510,19 @@ export async function bootGame(
   async function refreshSaveMetas(): Promise<void> {
     const nextMetas = await saveStore.listMeta()
     const nextThumbs = new Map<SlotId, ImageBitmap>()
-    for (const m of nextMetas) {
-      const blob = await saveStore.getThumb(m.slotId)
-      if (blob) nextThumbs.set(m.slotId, await createImageBitmap(blob))
+    // 读完一轮再交给绘制端。失败时只清本轮暂存，已发布的其它槽继续使用。
+    try {
+      for (const { slotId } of nextMetas) {
+        const blob = await saveStore.getThumb(slotId)
+        if (blob) nextThumbs.set(slotId, await createImageBitmap(blob))
+      }
+    } catch (error) {
+      for (const thumb of nextThumbs.values()) thumb.close()
+      throw error
     }
     saveMetas = nextMetas
-    saveThumbs.clear()
-    for (const [slotId, thumb] of nextThumbs) saveThumbs.set(slotId, thumb)
+    for (const thumb of saveThumbs.values()) thumb.close()
+    saveThumbs = nextThumbs
     committedSavedTimes = Math.max(
       committedSavedTimes,
       ...nextMetas.map((meta) => meta.savedTimes ?? 0),
@@ -6706,6 +6688,7 @@ export async function bootGame(
         // 三 store 已提交即视为存档成功；浏览缓存失败只降级当前 UI，不反报“存档失败”。
         console.warn('[save] 存档已写入，但浏览缓存刷新失败:', error)
         saveMetas = [...saveMetas.filter((entry) => entry.slotId !== slotId), structuredClone(meta)]
+        saveThumbs.get(slotId)?.close()
         saveThumbs.delete(slotId)
         try {
           saveThumbs.set(slotId, await createImageBitmap(capturedThumb))
@@ -6848,7 +6831,6 @@ export async function bootGame(
         return false
       }
       console.warn(`[save] ${where} 场景预检失败:`, error)
-      // R2：晚到的预检失败不覆盖新请求的结果/提示——toast 归最新请求所有。
       if (!loadIntent.isCurrent(token)) return false
       showToast(error instanceof Error ? error.message : '存档场景无法读取')
       return false
@@ -6900,7 +6882,6 @@ export async function bootGame(
       // 存储读取失败（IndexedDB 异常等）与“无存档”不同：保留 AbortError 协议，其余给稳定反馈。
       if (isAbortError(err) || signal?.aborted) throw err
       console.warn(`[save] 槽 ${slotId} 读取失败:`, err)
-      // R2：晚到的旧读取失败不覆盖新请求的结果/提示——toast 归最新请求所有。
       if (!loadIntent.isCurrent(token)) return 'rejected'
       showToast(`存档槽 ${slotId} 读取失败`)
       return 'rejected'
@@ -6918,8 +6899,9 @@ export async function bootGame(
     try {
       p = await scriptWorkIO(normalizeStoredPayload(raw, where, signal), signal)
     } catch (err) {
+      // 只有调用者取消才结束脚本。存档自身的校验错误仍归当前读档请求。
+      assertRunnerActive(signal, `存档槽 ${slotId} 的 runner 已取消`)
       console.warn(`[save] 槽 ${slotId} 归一化拒绝:`, err)
-      // R2：晚到的归一化失败不覆盖新请求；R4：结构错误用短文案保证画布完整可见。
       if (!loadIntent.isCurrent(token)) return 'rejected'
       showToast(
         err instanceof CurrentSaveStructureError
@@ -8014,123 +7996,6 @@ export async function bootGame(
     // Finish the native autosave when this arrival trigger has released the foreground.
     return true
   }
-}
-
-/**
- * M4b-1 战斗场景预览:?battle-preview=<field>&enemies=1,2,3 → 加载背景 + 敌队 + 队员战斗精灵,
- * 摆位渲染一帧。验证 loader + battle-positions + renderBattleScene(不进主循环/回合)。
- */
-async function renderBattlePreview(
-  project: RuntimeProjectView,
-  params: URLSearchParams,
-): Promise<void> {
-  const WORLD_SCALE = 4
-  canvas.width = 320 * WORLD_SCALE
-  canvas.height = 200 * WORLD_SCALE
-  const palette = await loadStandardPalette(project.assetBase)
-  // 真实战斗 field(场景 setBattleField 用 24/12/10/7…;field 2 是主菜单背景,勿用)。
-  const field =
-    params.get('battle-preview') && Number(params.get('battle-preview')) > 0
-      ? Number(params.get('battle-preview'))
-      : 24
-  const fieldDef = project.battleFields.find((candidate) => Number(candidate.id) === field)
-  const bg = fieldDef?.background
-    ? await loadBattleBgFull(project.assetBase, fieldDef.background, palette).then(
-        (loaded) => loaded.canvas,
-      )
-    : undefined
-  const enemyIds = (params.get('enemies') ?? Object.keys(project.enemiesById).slice(0, 3).join(','))
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean)
-  const enemies: BattleSpriteDraw[] = []
-  for (const [i, enemyId] of enemyIds.entries()) {
-    const enemy = project.enemiesById[enemyId]
-    const definitionId = enemy?.battleSprite ?? enemyId
-    const definition = project.battleSpritesById[definitionId]
-    if (!definition) throw new Error(`battle preview 敌人/战斗精灵定义 "${enemyId}" 不存在`)
-    const loaded = await loadBattleSpriteDefinition(
-      project.battleSpriteCache,
-      project.assetResolver,
-      definition,
-      'enemy',
-    )
-    if (loaded.definition.profile.kind !== 'enemy') throw new Error('enemy preview profile 漂移')
-    const pos = getEnemyBasePos(enemyIds.length, i, enemy?.yPosOffset ?? 0) ?? { x: 160, y: 80 }
-    enemies.push({
-      sprite: loaded.sprite,
-      x: pos.x,
-      y: pos.y,
-      frame: loaded.definition.profile.idle.start,
-    })
-  }
-
-  const party = requireDefaultEntry(project.manifest).startWorld.party.slice(0, 3)
-  const players: BattleSpriteDraw[] = []
-  for (const [i, aid] of party.entries()) {
-    const definitionId = project.actorsById[aid]?.battler?.battleSprite
-    if (!definitionId) throw new Error(`battle preview 队员 "${aid}" 没有 battleSprite`)
-    const definition = project.battleSpritesById[definitionId]
-    if (!definition) throw new Error(`battle preview 战斗精灵定义 "${definitionId}" 不存在`)
-    const loaded = await loadBattleSpriteDefinition(
-      project.battleSpriteCache,
-      project.assetResolver,
-      definition,
-      'player-fighter',
-    )
-    if (loaded.definition.profile.kind !== 'player-fighter')
-      throw new Error('player preview profile 漂移')
-    const pos = getPlayerBasePos(party.length, i) ?? { x: 240, y: 170 }
-    players.push({
-      sprite: loaded.sprite,
-      x: pos.x,
-      y: pos.y,
-      frame: loaded.definition.profile.frames.idle,
-    })
-  }
-
-  renderBattleScene(ctx, { bg, enemies, players, palette }, WORLD_SCALE)
-  console.log(
-    `[reforge] battle preview: field ${field}, ${enemies.length} 敌 / ${players.length} 队员`,
-  )
-}
-
-/** 调试速查：按 catalog 的 sprite AssetId 浏览全部一等资源，不猜编号或物理路径。 */
-async function renderSpriteGallery(project: RuntimeProjectView, palette: Palette): Promise<void> {
-  const COLS = 8
-  const CELL = 80
-  const assets = Object.entries(project.assetCatalog.assets)
-    .filter(([, record]) => record.kind === 'sprite')
-    .sort(([left], [right]) => left.localeCompare(right))
-  canvas.width = COLS * CELL
-  canvas.height = Math.max(CELL, Math.ceil(assets.length / COLS) * CELL)
-  const renderer = new Canvas2DRenderer(ctx, palette, new Map())
-  renderer.clear()
-  for (const [index, [asset, record]] of assets.entries()) {
-    let sp: LoadedSprite | undefined
-    try {
-      sp = await loadSpriteAsset(project.assetResolver, asset)
-    } catch {
-      sp = undefined
-    }
-    const col = index % COLS
-    const rowI = Math.floor(index / COLS)
-    ctx.fillStyle = '#7a9'
-    ctx.font = '10px monospace'
-    ctx.fillText(asset, col * CELL + 4, rowI * CELL + 12, CELL - 8)
-    ctx.fillText(record.label ?? '', col * CELL + 4, rowI * CELL + 23, CELL - 8)
-    const f = sp?.frames[0]
-    if (sp && f)
-      renderer.drawSprite(
-        f,
-        col * CELL + CELL / 2,
-        rowI * CELL + CELL - 14,
-        sp.anchorX,
-        sp.anchorY,
-        { x: 0, y: 0 },
-      )
-  }
-  console.log(`[reforge] sprite gallery ${assets.length} catalog assets rendered`)
 }
 
 // 页面入口壳(loadProject + bootGame + 错误画屏)在 boot.ts —— 本模块只导出可复用启动函数。

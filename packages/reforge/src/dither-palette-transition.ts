@@ -11,10 +11,6 @@
 
 import type { Palette } from '@type-pal/shared'
 
-/** 总步数 = 12 outer × 6 相位。 */
-export const DITHER_TOTAL_STEPS = 72
-export const DITHER_MAX_VISITS = 12
-
 export interface DitherPixelGrid {
   /** RGBA canvas 的物理像素宽度。 */
   width: number
@@ -23,7 +19,9 @@ export interface DitherPixelGrid {
 }
 
 /** phase(0-5) 在 RG_INDEX={0,3,1,5,2,4} 中的次序。 */
-const PHASE_RANK = [0, 2, 4, 1, 5, 3] as const // RG_INDEX.indexOf(phase)
+const PHASE_RANK = [0, 2, 4, 1, 5, 3] as const
+export const DITHER_MAX_VISITS = 12
+export const DITHER_TOTAL_STEPS = DITHER_MAX_VISITS * PHASE_RANK.length
 
 function safeStep(step: number): number {
   return Number.isFinite(step) ? Math.max(0, Math.min(DITHER_TOTAL_STEPS, Math.trunc(step))) : 0
@@ -36,9 +34,12 @@ function safeStep(step: number): number {
 export function ditherVisitsForPixel(logicalPixelIndex: number, step: number): number {
   const index = Number.isFinite(logicalPixelIndex) ? Math.max(0, Math.trunc(logicalPixelIndex)) : 0
   const normalizedStep = safeStep(step)
-  const phaseRank = PHASE_RANK[index % 6] ?? 0
+  const phaseRank = PHASE_RANK[index % PHASE_RANK.length] ?? 0
   return normalizedStep > phaseRank
-    ? Math.min(DITHER_MAX_VISITS, Math.floor((normalizedStep - 1 - phaseRank) / 6) + 1)
+    ? Math.min(
+        DITHER_MAX_VISITS,
+        Math.floor((normalizedStep - 1 - phaseRank) / PHASE_RANK.length) + 1,
+      )
     : 0
 }
 
@@ -56,23 +57,17 @@ function packRgb(red: number, green: number, blue: number): number {
   return (red * 65_536 + green * 256 + blue) >>> 0
 }
 
-/**
- * 把 RGBA 端点预映射到当前 256 色表。正常场景/文字都是该色表烘焙的精确 RGB；
- * 氛围 multiply 等产生的非精确色才走最近 RGB 容错，并按颜色缓存。
- */
-export function buildDitherPalettePlan(
-  source: Uint8ClampedArray,
-  target: Uint8ClampedArray,
-  paletteColors: Palette['colors'],
-  pixelCount: number,
-): DitherPalettePlan {
-  if (paletteColors.length < 256) throw new Error('dither 需要完整的 256 色渲染表')
-  const availablePixels = Math.min(Math.floor(source.length / 4), Math.floor(target.length / 4))
-  const safePixelCount = Number.isFinite(pixelCount)
-    ? Math.max(0, Math.min(availablePixels, Math.trunc(pixelCount)))
+function boundedPixels(requested: number, ...capacities: number[]): number {
+  return Number.isFinite(requested)
+    ? Math.max(0, Math.min(Math.trunc(requested), ...capacities))
     : 0
+}
+
+/** 重色和等距都保留最先出现的槽号。缓存只服务本次端点映射，计划仅持有颜色快照。 */
+function createPaletteLookup(paletteColors: Palette['colors']) {
+  if (paletteColors.length < 256) throw new Error('dither 需要完整的 256 色渲染表')
   const colors = new Uint8Array(256 * 3)
-  const exact = new Map<number, number>()
+  const resolved = new Map<number, number>()
   for (let index = 0; index < 256; index++) {
     const color = paletteColors[index] ?? [0, 0, 0]
     const offset = index * 3
@@ -80,9 +75,8 @@ export function buildDitherPalettePlan(
     colors[offset + 1] = color[1]
     colors[offset + 2] = color[2]
     const key = packRgb(colors[offset] ?? 0, colors[offset + 1] ?? 0, colors[offset + 2] ?? 0)
-    if (!exact.has(key)) exact.set(key, index)
+    if (!resolved.has(key)) resolved.set(key, index)
   }
-  const resolved = new Map<number, number>(exact)
   const resolveIndex = (red: number, green: number, blue: number): number => {
     const key = packRgb(red, green, blue)
     const cached = resolved.get(key)
@@ -104,6 +98,25 @@ export function buildDitherPalettePlan(
     return nearestIndex
   }
 
+  return { colors, resolveIndex }
+}
+
+/**
+ * 把 RGBA 端点预映射到当前 256 色表。正常场景/文字都是该色表烘焙的精确 RGB；
+ * 氛围 multiply 等产生的非精确色才走最近 RGB 容错，并按颜色缓存。
+ */
+export function buildDitherPalettePlan(
+  source: Uint8ClampedArray,
+  target: Uint8ClampedArray,
+  paletteColors: Palette['colors'],
+  pixelCount: number,
+): DitherPalettePlan {
+  const { colors, resolveIndex } = createPaletteLookup(paletteColors)
+  const safePixelCount = boundedPixels(
+    pixelCount,
+    Math.floor(source.length / 4),
+    Math.floor(target.length / 4),
+  )
   const sourceLevels = new Uint8Array(safePixelCount)
   const targetIndices = new Uint8Array(safePixelCount)
   for (let pixel = 0; pixel < safePixelCount; pixel++) {
@@ -123,11 +136,14 @@ export function buildDitherPalettePlan(
   return { sourceLevels, targetIndices, colors }
 }
 
-function copyRgba(from: Uint8ClampedArray, to: Uint8ClampedArray, offset: number): void {
-  to[offset] = from[offset] ?? 0
-  to[offset + 1] = from[offset + 1] ?? 0
-  to[offset + 2] = from[offset + 2] ?? 0
-  to[offset + 3] = from[offset + 3] ?? 0
+/** 战场直接按像素排序，放大画布按逻辑点阵排序；不足一格的右缘也占一列。 */
+function logicalPixelAt(grid: DitherPixelGrid | undefined, count: number) {
+  const width = grid ? Math.max(1, Math.min(count || 1, Math.trunc(grid.width))) : 0
+  if (!grid || !width) return (pixel: number) => pixel
+  const scale = Math.max(1, Math.trunc(grid.pixelScale))
+  const columns = Math.ceil(width / scale)
+  return (pixel: number) =>
+    Math.floor(Math.floor(pixel / width) / scale) * columns + Math.floor((pixel % width) / scale)
 }
 
 /**
@@ -147,33 +163,30 @@ export function applyDitherPaletteTransition(
     throw new Error('dither output 必须独立于 source/target')
   }
   const normalizedStep = safeStep(step)
-  const availablePixels = Math.min(
+  const safePixelCount = boundedPixels(
+    pixelCount,
     Math.floor(source.length / 4),
     Math.floor(target.length / 4),
     Math.floor(output.length / 4),
     plan.sourceLevels.length,
     plan.targetIndices.length,
   )
-  const safePixelCount = Number.isFinite(pixelCount)
-    ? Math.max(0, Math.min(availablePixels, Math.trunc(pixelCount)))
-    : 0
-  const physicalWidth = grid
-    ? Math.max(1, Math.min(safePixelCount || 1, Math.trunc(grid.width)))
-    : 0
-  const pixelScale = grid ? Math.max(1, Math.trunc(grid.pixelScale)) : 1
-  const logicalWidth = physicalWidth ? Math.ceil(physicalWidth / pixelScale) : 0
+  if (normalizedStep === 0 || normalizedStep === DITHER_TOTAL_STEPS) {
+    // 第 72 步直接交付目标原字节，保留无法由 11 次明暗移动还原的颜色和 alpha。
+    const frame = normalizedStep === 0 ? source : target
+    output.set(frame.subarray(0, safePixelCount * 4))
+    return
+  }
+  const logicalIndex = logicalPixelAt(grid, safePixelCount)
+  const phaseVisits = PHASE_RANK.map((_, phase) => ditherVisitsForPixel(phase, normalizedStep))
   for (let pixel = 0; pixel < safePixelCount; pixel++) {
     const offset = pixel * 4
-    if (normalizedStep === DITHER_TOTAL_STEPS) {
-      copyRgba(target, output, offset)
-      continue
-    }
-    const logicalX = physicalWidth ? Math.floor((pixel % physicalWidth) / pixelScale) : 0
-    const logicalY = physicalWidth ? Math.floor(Math.floor(pixel / physicalWidth) / pixelScale) : 0
-    const logicalIndex = physicalWidth ? logicalY * logicalWidth + logicalX : pixel
-    const visits = ditherVisitsForPixel(logicalIndex, normalizedStep)
+    const visits = phaseVisits[logicalIndex(pixel) % PHASE_RANK.length] ?? phaseVisits[0] ?? 0
     if (visits === 0) {
-      copyRgba(source, output, offset)
+      output[offset] = source[offset] ?? 0
+      output[offset + 1] = source[offset + 1] ?? 0
+      output[offset + 2] = source[offset + 2] ?? 0
+      output[offset + 3] = source[offset + 3] ?? 0
       continue
     }
 

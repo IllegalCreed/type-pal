@@ -1670,7 +1670,10 @@ test('an action timeline pauses outside its scene and resumes without replaying 
   unchanged()
 })
 
-test('F9 consumes only the saved remainder of an automatic wait', async () => {
+test.each([
+  'original',
+  'reordered',
+])('F9 consumes only the saved remainder of an automatic wait (%s cursor fields)', async (order) => {
   const first = shellScene('a')
   first.entities = [
     automatic('target', [
@@ -1692,6 +1695,19 @@ test('F9 consumes only the saved remainder of an automatic wait', async () => {
   expect(wait?.durationMs).toBe(1000)
   if (!wait) throw new Error('wait was not captured')
   expect(wait.remainingMs).toBeLessThan(1000)
+  expect(wait.remainingMs).toBeGreaterThan(1)
+  if (order === 'reordered') {
+    const meta = (await store.listMeta()).find((row) => row.slotId === 'quick')
+    const thumbnail = await store.getThumb('quick')
+    const restored = saved?.sceneRuntime.a?.automatic.target
+    if (!saved || !meta || !thumbnail || !restored) throw new Error('quick slot incomplete')
+    const before = restored.cursor
+    if (!before.resume) throw new Error('automatic wait should have a resume point')
+    restored.cursor = { resume: before.resume, at: before.at, behavior: before.behavior }
+    expect(JSON.stringify(restored.cursor)).not.toBe(JSON.stringify(before))
+    expect(restored.cursor).toEqual(before)
+    await store.putSlot(meta, saved, thumbnail)
+  }
   await advance(h, () => state().world.money === 59)
   await key(h, 'F9', 1)
   await advance(h, () => state().world.money === 50)

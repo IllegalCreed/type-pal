@@ -1,0 +1,1065 @@
+{
+  "traces": [
+    {
+      "binding": {
+        "sprite": "sprite-36",
+        "action": "pal-auto-v1-3184bfed119790e6",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "source": "L_1417",
+      "periodMs": 800,
+      "horizon": 1600,
+      "frames": [
+        [0, 1],
+        [200, 2],
+        [400, 3],
+        [600, 0],
+        [800, 1],
+        [1000, 2],
+        [1200, 3],
+        [1400, 0],
+        [1600, 1]
+      ],
+      "pages": ["s005/e118/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-37",
+        "action": "pal-auto-v1-918a20e9e5ac98b4",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "source": "L_1420",
+      "periodMs": 1600,
+      "horizon": 3200,
+      "frames": [
+        [0, 1],
+        [200, 2],
+        [400, 3],
+        [600, 0],
+        [1600, 1],
+        [1800, 2],
+        [2000, 3],
+        [2200, 0],
+        [3200, 1]
+      ],
+      "pages": ["s005/e120/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-196",
+        "action": "pal-auto-v1-08679dac4d0551b2",
+        "loop": true
+      },
+      "source": "L_36140",
+      "periodMs": 2400,
+      "horizon": 4900,
+      "frames": [[0, 0], [1300, 1], [2300, 0], [3700, 1], [4700, 0]],
+      "pages": [
+        "s014/e203/default",
+        "s100/e1802/default",
+        "s100/e1803/default",
+        "s100/e1804/default",
+        "s111/e2072/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-233",
+        "action": "pal-auto-v1-d1bd68d3b84b78cd",
+        "loop": true
+      },
+      "source": "L_5154",
+      "periodMs": 1200,
+      "horizon": 2600,
+      "frames": [
+        [0, 0],
+        [300, 1],
+        [500, 2],
+        [700, 3],
+        [900, 2],
+        [1100, 1],
+        [1300, 0],
+        [1500, 1],
+        [1700, 2],
+        [1900, 3],
+        [2100, 2],
+        [2300, 1],
+        [2500, 0]
+      ],
+      "pages": ["s017/e262/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-8",
+        "action": "pal-auto-v1-06f5a00e1f6d5d04",
+        "loop": true
+      },
+      "source": "L_35650",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [200, 2],
+        [300, 3],
+        [400, 1],
+        [500, 2],
+        [600, 3],
+        [700, 1],
+        [800, 2]
+      ],
+      "pages": [
+        "s020/e364/default",
+        "s020/e366/default",
+        "s020/e369/default",
+        "s020/e372/default",
+        "s020/e374/default",
+        "s020/e375/default",
+        "s020/e379/default",
+        "s020/e382/default",
+        "s020/e384/default",
+        "s020/e388/default",
+        "s058/e947/default",
+        "s058/e949/default",
+        "s058/e953/default",
+        "s159/e2658/default",
+        "s159/e2661/default",
+        "s159/e2662/default",
+        "s159/e2664/default",
+        "s159/e2666/default",
+        "s159/e2671/default",
+        "s159/e2673/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-8",
+        "action": "pal-auto-v1-06f5a00e1f6d5d04",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "source": "L_35651",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 2],
+        [200, 3],
+        [300, 1],
+        [400, 2],
+        [500, 3],
+        [600, 1],
+        [700, 2],
+        [800, 3]
+      ],
+      "pages": [
+        "s020/e365/default",
+        "s020/e368/default",
+        "s020/e371/default",
+        "s020/e376/default",
+        "s020/e378/default",
+        "s020/e385/default",
+        "s020/e389/default",
+        "s058/e948/default",
+        "s058/e951/default",
+        "s058/e952/default",
+        "s159/e2656/default",
+        "s159/e2660/default",
+        "s159/e2665/default",
+        "s159/e2668/default",
+        "s159/e2670/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-8",
+        "action": "pal-auto-v1-06f5a00e1f6d5d04",
+        "loop": true,
+        "startAtMs": 200
+      },
+      "source": "L_35652",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 3],
+        [200, 1],
+        [300, 2],
+        [400, 3],
+        [500, 1],
+        [600, 2],
+        [700, 3],
+        [800, 1]
+      ],
+      "pages": [
+        "s020/e367/default",
+        "s020/e370/default",
+        "s020/e373/default",
+        "s020/e377/default",
+        "s020/e380/default",
+        "s020/e381/default",
+        "s020/e383/default",
+        "s020/e386/default",
+        "s020/e387/default",
+        "s020/e390/default",
+        "s058/e946/default",
+        "s058/e950/default",
+        "s159/e2657/default",
+        "s159/e2659/default",
+        "s159/e2663/default",
+        "s159/e2667/default",
+        "s159/e2669/default",
+        "s159/e2672/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-76",
+        "action": "pal-auto-v1-81995fd3c098696d",
+        "loop": true
+      },
+      "source": "L_35624",
+      "periodMs": 800,
+      "horizon": 1700,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [300, 2],
+        [500, 3],
+        [700, 0],
+        [900, 1],
+        [1100, 2],
+        [1300, 3],
+        [1500, 0],
+        [1700, 1]
+      ],
+      "pages": ["s022/e407/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-602",
+        "action": "pal-auto-v1-d077a8b1528a0000",
+        "loop": true
+      },
+      "source": "L_36692",
+      "periodMs": 4000,
+      "horizon": 8200,
+      "frames": [
+        [0, 0],
+        [1000, 1],
+        [1300, 2],
+        [1600, 3],
+        [3700, 2],
+        [3900, 1],
+        [4100, 0],
+        [5000, 1],
+        [5300, 2],
+        [5600, 3],
+        [7700, 2],
+        [7900, 1],
+        [8100, 0]
+      ],
+      "pages": ["s022/e416/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-402",
+        "action": "pal-auto-v1-843d53e8d0b7d0da",
+        "loop": true
+      },
+      "source": "L_35624",
+      "periodMs": 400,
+      "horizon": 900,
+      "frames": [[0, 0], [100, 1], [300, 0], [500, 1], [700, 0], [900, 1]],
+      "pages": [
+        "s027/e517/default",
+        "s100/e1832/default",
+        "s102/e1885/default",
+        "s130/e2267/default",
+        "s132/e2306/default",
+        "s132/e2311/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-9",
+        "action": "pal-auto-v1-47e35d5d733ff36b",
+        "loop": true
+      },
+      "source": "L_35651",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 2],
+        [200, 3],
+        [300, 1],
+        [400, 2],
+        [500, 3],
+        [600, 1],
+        [700, 2],
+        [800, 3]
+      ],
+      "pages": ["s034/e579/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-9",
+        "action": "pal-auto-v1-47e35d5d733ff36b",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "source": "L_35652",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 3],
+        [200, 1],
+        [300, 2],
+        [400, 3],
+        [500, 1],
+        [600, 2],
+        [700, 3],
+        [800, 1]
+      ],
+      "pages": ["s034/e580/default", "s038/e626/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-9",
+        "action": "pal-auto-v1-47e35d5d733ff36b",
+        "loop": true,
+        "startAtMs": 200
+      },
+      "source": "L_35650",
+      "periodMs": 300,
+      "horizon": 800,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [200, 2],
+        [300, 3],
+        [400, 1],
+        [500, 2],
+        [600, 3],
+        [700, 1],
+        [800, 2]
+      ],
+      "pages": ["s038/e625/default", "s089/e1661/default", "s090/e1664/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-300",
+        "action": "pal-auto-v1-3b661e352cd3e61c",
+        "loop": true
+      },
+      "source": "L_35624",
+      "periodMs": 1000,
+      "horizon": 2100,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [300, 2],
+        [500, 3],
+        [700, 4],
+        [900, 0],
+        [1100, 1],
+        [1300, 2],
+        [1500, 3],
+        [1700, 4],
+        [1900, 0],
+        [2100, 1]
+      ],
+      "pages": [
+        "s068/e1368/default",
+        "s068/e1369/default",
+        "s069/e1373/default",
+        "s069/e1374/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-368",
+        "action": "pal-auto-v1-8f177ccaeb5ae162",
+        "loop": true
+      },
+      "source": "L_36473",
+      "periodMs": 600,
+      "horizon": 1300,
+      "frames": [[0, 0], [100, 1], [400, 0], [700, 1], [1000, 0], [1300, 1]],
+      "pages": ["s096/e1771/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-439",
+        "action": "pal-auto-v1-dc0f05226493868f",
+        "loop": true
+      },
+      "source": "L_17104",
+      "periodMs": 7300,
+      "horizon": 14800,
+      "frames": [
+        [0, 0],
+        [300, 1],
+        [500, 2],
+        [700, 3],
+        [900, 4],
+        [1100, 5],
+        [1300, 0],
+        [1500, 1],
+        [1700, 2],
+        [1900, 3],
+        [2100, 4],
+        [2300, 5],
+        [2500, 0],
+        [2700, 1],
+        [2900, 2],
+        [3100, 3],
+        [3300, 4],
+        [3500, 5],
+        [3700, 6],
+        [3900, 7],
+        [4100, 8],
+        [4300, 9],
+        [4500, 10],
+        [4700, 11],
+        [4900, 6],
+        [5100, 7],
+        [5300, 8],
+        [5500, 9],
+        [5700, 10],
+        [5900, 11],
+        [6100, 6],
+        [6300, 7],
+        [6500, 8],
+        [6700, 9],
+        [6900, 10],
+        [7100, 11],
+        [7400, 0],
+        [7600, 1],
+        [7800, 2],
+        [8000, 3],
+        [8200, 4],
+        [8400, 5],
+        [8600, 0],
+        [8800, 1],
+        [9000, 2],
+        [9200, 3],
+        [9400, 4],
+        [9600, 5],
+        [9800, 0],
+        [10000, 1],
+        [10200, 2],
+        [10400, 3],
+        [10600, 4],
+        [10800, 5],
+        [11000, 6],
+        [11200, 7],
+        [11400, 8],
+        [11600, 9],
+        [11800, 10],
+        [12000, 11],
+        [12200, 6],
+        [12400, 7],
+        [12600, 8],
+        [12800, 9],
+        [13000, 10],
+        [13200, 11],
+        [13400, 6],
+        [13600, 7],
+        [13800, 8],
+        [14000, 9],
+        [14200, 10],
+        [14400, 11],
+        [14700, 0]
+      ],
+      "pages": ["s130/e2275/default", "s130/e2277/default", "s130/e2279/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-242",
+        "action": "pal-auto-v1-0cea4891241e76a8",
+        "loop": false
+      },
+      "source": "L_28639",
+      "periodMs": null,
+      "horizon": 4500,
+      "frames": [
+        [0, 2],
+        [400, 3],
+        [700, 2],
+        [1000, 3],
+        [1300, 2],
+        [1600, 3],
+        [1900, 2],
+        [2200, 3],
+        [2500, 2],
+        [2900, 3],
+        [3500, 4]
+      ],
+      "pages": ["s193/e3331/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-78",
+        "action": "pal-auto-v1-7a51cc59d95d3a88",
+        "loop": true
+      },
+      "source": "L_35624",
+      "periodMs": 800,
+      "horizon": 1700,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [300, 2],
+        [500, 3],
+        [700, 0],
+        [900, 1],
+        [1100, 2],
+        [1300, 3],
+        [1500, 0],
+        [1700, 1]
+      ],
+      "pages": ["s208/e3554/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-77",
+        "action": "pal-auto-v1-164f35fd7bd36b14",
+        "loop": true
+      },
+      "source": "L_35624",
+      "periodMs": 800,
+      "horizon": 1700,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [300, 2],
+        [500, 3],
+        [700, 0],
+        [900, 1],
+        [1100, 2],
+        [1300, 3],
+        [1500, 0],
+        [1700, 1]
+      ],
+      "pages": ["s208/e3555/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-606",
+        "action": "pal-auto-v1-2b1a3ba71d0d6c62",
+        "loop": true
+      },
+      "source": "L_36731",
+      "periodMs": 2400,
+      "horizon": 4900,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [400, 2],
+        [700, 3],
+        [1000, 4],
+        [1300, 5],
+        [1600, 6],
+        [1900, 7],
+        [2200, 0],
+        [2500, 1],
+        [2800, 2],
+        [3100, 3],
+        [3400, 4],
+        [3700, 5],
+        [4000, 6],
+        [4300, 7],
+        [4600, 0],
+        [4900, 1]
+      ],
+      "pages": [
+        "s231/e4145/default",
+        "s231/e4148/default",
+        "s231/e4150/default",
+        "s231/e4151/default",
+        "s231/e4153/default",
+        "s231/e4155/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-605",
+        "action": "pal-auto-v1-fd4d0cb939df0362",
+        "loop": true
+      },
+      "source": "L_36731",
+      "periodMs": 2400,
+      "horizon": 4900,
+      "frames": [
+        [0, 0],
+        [100, 1],
+        [400, 2],
+        [700, 3],
+        [1000, 4],
+        [1300, 5],
+        [1600, 6],
+        [1900, 7],
+        [2200, 0],
+        [2500, 1],
+        [2800, 2],
+        [3100, 3],
+        [3400, 4],
+        [3700, 5],
+        [4000, 6],
+        [4300, 7],
+        [4600, 0],
+        [4900, 1]
+      ],
+      "pages": [
+        "s231/e4146/default",
+        "s231/e4147/default",
+        "s231/e4149/default",
+        "s231/e4152/default",
+        "s231/e4154/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-35",
+        "action": "pal-auto-v1-9923bcc34d4284e3",
+        "loop": true
+      },
+      "source": "L_36205",
+      "periodMs": 1300,
+      "horizon": 2900,
+      "frames": [
+        [0, 0],
+        [500, 1],
+        [800, 2],
+        [1200, 3],
+        [1500, 0],
+        [1800, 1],
+        [2100, 2],
+        [2500, 3],
+        [2800, 0]
+      ],
+      "pages": ["s267/e4669/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-96",
+        "action": "pal-auto-v1-f22619b09a66b2f6",
+        "loop": true
+      },
+      "source": "L_36047",
+      "periodMs": 1700,
+      "horizon": 3600,
+      "frames": [
+        [0, 0],
+        [400, 1],
+        [900, 2],
+        [1300, 3],
+        [1800, 0],
+        [2100, 1],
+        [2600, 2],
+        [3000, 3],
+        [3500, 0]
+      ],
+      "pages": ["s275/e4732/default"]
+    }
+  ],
+  "bindings": [
+    {
+      "binding": {
+        "sprite": "sprite-601",
+        "action": "pal-auto-v1-8fe01ce4c2fc5cd7",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": ["s022/e417/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-261",
+        "action": "pal-auto-v1-1c62d446cac4e468",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s040/e656/default",
+        "s040/e657/default",
+        "s040/e662/default",
+        "s044/e716/default",
+        "s044/e718/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-260",
+        "action": "pal-auto-v1-ac0be32fbdcf359c",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s040/e658/default",
+        "s040/e659/default",
+        "s040/e660/default",
+        "s040/e661/default",
+        "s044/e715/default",
+        "s044/e717/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-262",
+        "action": "pal-auto-v1-39956cf73a6ee7c7",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": ["s040/e663/default", "s040/e664/default", "s041/e681/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-263",
+        "action": "pal-auto-v1-4d539b9ca243cd50",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s041/e682/default",
+        "s044/e719/default",
+        "s044/e720/default",
+        "s044/e721/default",
+        "s044/e722/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-272",
+        "action": "pal-auto-v1-5caf92d546489972",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s059/e1079/default",
+        "s059/e1080/default",
+        "s059/e1081/default",
+        "s059/e1082/default",
+        "s059/e1083/default",
+        "s059/e1084/default",
+        "s059/e1085/default",
+        "s059/e1086/default",
+        "s059/e1087/default",
+        "s059/e1088/default",
+        "s059/e1089/default",
+        "s059/e1090/default",
+        "s059/e1091/default",
+        "s059/e1092/default",
+        "s059/e1093/default",
+        "s059/e1094/default",
+        "s059/e1095/default",
+        "s059/e1096/default",
+        "s059/e1097/default",
+        "s059/e1098/default",
+        "s059/e1099/default",
+        "s059/e1100/default",
+        "s059/e1101/default",
+        "s059/e1102/default",
+        "s059/e1103/default",
+        "s059/e1104/default",
+        "s059/e1105/default",
+        "s059/e1106/default",
+        "s059/e1107/default",
+        "s059/e1108/default",
+        "s059/e1109/default",
+        "s059/e1110/default",
+        "s059/e1111/default",
+        "s059/e1112/default",
+        "s059/e1113/default",
+        "s059/e1114/default",
+        "s059/e1115/default",
+        "s059/e1116/default",
+        "s156/e2585/default",
+        "s156/e2586/default",
+        "s156/e2587/default",
+        "s156/e2588/default",
+        "s156/e2589/default",
+        "s156/e2590/default",
+        "s156/e2591/default",
+        "s156/e2592/default",
+        "s156/e2593/default",
+        "s156/e2594/default",
+        "s156/e2595/default",
+        "s156/e2596/default",
+        "s156/e2597/default",
+        "s156/e2598/default",
+        "s156/e2599/default",
+        "s156/e2600/default",
+        "s156/e2601/default",
+        "s156/e2602/default",
+        "s156/e2603/default",
+        "s156/e2604/default",
+        "s156/e2605/default",
+        "s156/e2606/default",
+        "s156/e2607/default",
+        "s156/e2608/default",
+        "s156/e2609/default",
+        "s156/e2610/default",
+        "s156/e2611/default",
+        "s156/e2612/default",
+        "s156/e2613/default",
+        "s156/e2614/default",
+        "s156/e2615/default",
+        "s156/e2616/default",
+        "s156/e2617/default",
+        "s156/e2618/default",
+        "s156/e2619/default",
+        "s156/e2620/default",
+        "s156/e2621/default",
+        "s156/e2622/default",
+        "s156/e2623/default",
+        "s156/e2624/default",
+        "s156/e2625/default",
+        "s156/e2626/default",
+        "s156/e2627/default",
+        "s156/e2628/default",
+        "s156/e2629/default",
+        "s156/e2630/default",
+        "s156/e2631/default",
+        "s156/e2632/default",
+        "s156/e2633/default",
+        "s156/e2634/default",
+        "s156/e2635/default",
+        "s156/e2636/default",
+        "s156/e2637/default",
+        "s156/e2638/default",
+        "s156/e2639/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-619",
+        "action": "pal-auto-v1-d0ed1968696a0efd",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s067/e1348/default",
+        "s067/e1349/default",
+        "s067/e1350/default",
+        "s067/e1351/default",
+        "s067/e1352/default",
+        "s067/e1353/default",
+        "s067/e1354/default",
+        "s091/e1668/default",
+        "s091/e1669/default",
+        "s091/e1670/default",
+        "s091/e1671/default",
+        "s091/e1672/default",
+        "s091/e1673/default",
+        "s091/e1674/default",
+        "s091/e1675/default",
+        "s091/e1676/default",
+        "s249/e4402/default",
+        "s249/e4403/default",
+        "s249/e4404/default",
+        "s249/e4405/default",
+        "s249/e4406/default",
+        "s249/e4407/default",
+        "s260/e4558/default",
+        "s260/e4559/default",
+        "s260/e4560/default",
+        "s261/e4564/default",
+        "s261/e4565/default",
+        "s262/e4569/default",
+        "s262/e4570/default",
+        "s262/e4571/default",
+        "s262/e4572/default",
+        "s262/e4573/default",
+        "s262/e4574/default",
+        "s262/e4575/default",
+        "s262/e4576/default",
+        "s262/e4577/default",
+        "s262/e4578/default",
+        "s263/e4589/default",
+        "s263/e4590/default",
+        "s263/e4591/default",
+        "s263/e4592/default",
+        "s263/e4593/default",
+        "s263/e4594/default",
+        "s263/e4595/default",
+        "s263/e4596/default",
+        "s263/e4597/default",
+        "s263/e4598/default",
+        "s263/e4599/default",
+        "s264/e4633/default",
+        "s264/e4634/default",
+        "s264/e4635/default",
+        "s264/e4636/default",
+        "s264/e4637/default",
+        "s264/e4638/default",
+        "s264/e4639/default",
+        "s264/e4640/default",
+        "s264/e4641/default",
+        "s265/e4649/default",
+        "s265/e4650/default",
+        "s265/e4651/default",
+        "s265/e4652/default",
+        "s265/e4653/default",
+        "s265/e4654/default",
+        "s279/e4775/default",
+        "s279/e4776/default",
+        "s279/e4777/default",
+        "s279/e4778/default",
+        "s279/e4779/default",
+        "s279/e4780/default",
+        "s279/e4781/default",
+        "s279/e4782/default",
+        "s279/e4783/default",
+        "s279/e4784/default",
+        "s279/e4785/default",
+        "s285/e4820/default",
+        "s285/e4821/default",
+        "s285/e4822/default",
+        "s285/e4823/default",
+        "s285/e4824/default",
+        "s285/e4825/default",
+        "s286/e4842/default",
+        "s286/e4843/default",
+        "s286/e4844/default",
+        "s287/e4866/default",
+        "s287/e4867/default",
+        "s288/e4895/default",
+        "s288/e4896/default",
+        "s288/e4897/default",
+        "s288/e4898/default",
+        "s288/e4899/default",
+        "s288/e4900/default",
+        "s288/e4901/default",
+        "s288/e4902/default",
+        "s288/e4903/default",
+        "s288/e4904/default",
+        "s289/e4940/default",
+        "s289/e4941/default",
+        "s289/e4942/default",
+        "s289/e4943/default",
+        "s289/e4944/default",
+        "s289/e4945/default",
+        "s289/e4946/default",
+        "s289/e4947/default",
+        "s289/e4948/default",
+        "s290/e4957/default",
+        "s290/e4958/default",
+        "s290/e4959/default",
+        "s290/e4960/default",
+        "s290/e4961/default",
+        "s290/e4962/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-618",
+        "action": "pal-auto-v1-2ad3831850128082",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s067/e1355/default",
+        "s067/e1356/default",
+        "s076/e1456/default",
+        "s076/e1457/default",
+        "s076/e1458/default",
+        "s076/e1459/default",
+        "s076/e1460/default",
+        "s076/e1461/default",
+        "s076/e1462/default",
+        "s076/e1463/default",
+        "s076/e1464/default",
+        "s076/e1465/default",
+        "s076/e1466/default",
+        "s076/e1467/default",
+        "s076/e1468/default",
+        "s076/e1469/default",
+        "s076/e1470/default",
+        "s076/e1471/default",
+        "s076/e1472/default",
+        "s076/e1473/default",
+        "s076/e1474/default",
+        "s076/e1475/default",
+        "s076/e1476/default",
+        "s077/e1493/default",
+        "s077/e1494/default",
+        "s091/e1677/default",
+        "s092/e1711/default",
+        "s092/e1712/default",
+        "s092/e1713/default",
+        "s092/e1714/default",
+        "s092/e1715/default",
+        "s092/e1716/default",
+        "s092/e1717/default",
+        "s092/e1718/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-617",
+        "action": "pal-auto-v1-fcc9418cdaac4dad",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": [
+        "s076/e1438/default",
+        "s076/e1439/default",
+        "s076/e1440/default",
+        "s076/e1441/default",
+        "s076/e1442/default",
+        "s076/e1443/default",
+        "s076/e1444/default",
+        "s076/e1445/default",
+        "s076/e1446/default",
+        "s076/e1447/default",
+        "s076/e1448/default",
+        "s076/e1449/default",
+        "s076/e1450/default",
+        "s076/e1451/default",
+        "s076/e1452/default",
+        "s076/e1453/default",
+        "s076/e1454/default",
+        "s076/e1455/default",
+        "s091/e1678/default",
+        "s091/e1679/default",
+        "s092/e1719/default",
+        "s092/e1720/default",
+        "s092/e1721/default",
+        "s092/e1722/default"
+      ]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-372",
+        "action": "pal-auto-v1-1e0868439c7319e6",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": ["s152/e2475/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-610",
+        "action": "pal-auto-v1-d29756dcf3e79a05",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": ["s243/e4311/default", "s245/e4346/default", "s245/e4347/default"]
+    },
+    {
+      "binding": {
+        "sprite": "sprite-585",
+        "action": "pal-auto-v1-e7353292865689a1",
+        "loop": true,
+        "startAtMs": 100
+      },
+      "pages": ["s250/e4413/default"]
+    }
+  ]
+}
