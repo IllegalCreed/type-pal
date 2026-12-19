@@ -100,11 +100,16 @@ function installReplayObservation() {
     dialogueDrawn(slots) {
       if (!active) return
       for (const slot of slots) {
-        if (!slot.visibleText.trim()) continue
+        // A configured slot has null text until it draws. Its first painted
+        // frame can already show a portrait or name before the first letter.
+        if (slot.visibleText === null) continue
+        if (!slot.visibleText.trim() && !slot.portraitAsset && !slot.speaker) continue
         globalThis.__defeat.eventOnce('ordinary-battle-dialogue-drawn', {
           slot: slot.slot,
           ids: slot.pageTextIds,
           text: slot.visibleText,
+          portrait: slot.portraitAsset,
+          speaker: slot.speaker,
           phase: slot.phase,
         })
       }
@@ -118,8 +123,22 @@ const ordinaryAction = (event) =>
   event.action.side === 'enemy' &&
   event.action.idx === 1 &&
   ['attack', 'cast'].includes(event.action.kind)
-const portraitDraw = (event) => event.kind === 'ordinary-battle-dialogue-drawn'
+const dialogueDraw = (event) => event.kind === 'ordinary-battle-dialogue-drawn'
 const commandMenu = (event) => event.kind === 'command-menu-drawn'
+
+function leaderActionWindow(events) {
+  const leader = events.find(ordinaryAction)
+  if (!leader) return
+  // The second party member also occupies slot 1. A pose from either
+  // defender or a later attack cannot vouch for this enemy action.
+  const next = events.find(
+    (event) =>
+      event.order > leader.order &&
+      (event.kind === 'action' ||
+        (event.kind === 'boss-frame' && event.slot === leader.action.idx && event.active)),
+  )
+  if (next) return { leader, next }
+}
 
 await runBrowserJourney({
   name: 'reforge-022-inn-ambush-replay-guard',
@@ -189,16 +208,27 @@ await runBrowserJourney({
     report.readback = await writeEvidenceArtifact(out, 'readback.json', readback)
     const opening = await until(
       trace,
-      ({ events }) => events.some(portraitDraw) || events.some(commandMenu),
+      ({ events }) => events.some(dialogueDraw) || events.some(commandMenu),
       'ordinary battle first actual menu or unexpected drawn dialogue',
     )
     const contacts = opening.events.filter(({ kind }) => kind === 'ordinary-hostile-contact')
     const prepared = opening.events.find(({ kind }) => kind === 'prepared')
+    report.opening = {
+      contact: contacts[0],
+      prepared,
+      firstDialog: opening.events.find(dialogueDraw) ?? null,
+    }
+    if (report.opening.firstDialog) {
+      report.trace = await writeEvidenceArtifact(out, 'trace.json', opening)
+      assert.fail(
+        `The ordinary encounter drew a story dialogue: ${report.opening.firstDialog.ids.join(', ')}`,
+      )
+    }
     assert.deepEqual(
       contacts.map(({ sceneId, owner, team }) => [sceneId, owner, team]),
       [[scene, owner, team]],
     )
-    assert.equal(contacts[0].order < prepared.order, true)
+    assert(prepared && contacts[0].order < prepared.order, 'ordinary encounter was not prepared')
     assert.deepEqual([prepared.team, prepared.boss, prepared.auto], [team, false, false])
     assert.deepEqual(
       prepared.players.map(({ roleId }) => roleId),
@@ -209,21 +239,11 @@ await runBrowserJourney({
       visible.state.battle.slots.map(({ id }) => id),
       species,
     )
-    report.opening = {
-      contact: contacts[0],
-      prepared,
-      firstDialog: opening.events.find(portraitDraw) ?? null,
-    }
-    if (report.opening.firstDialog) {
-      report.trace = await writeEvidenceArtifact(out, 'trace.json', opening)
-      assert.fail(
-        `The ordinary encounter drew a story dialogue: ${report.opening.firstDialog.ids.join(', ')}`,
-      )
-    }
-    assert.equal(opening.events.find(commandMenu).turn, 1)
+    const firstMenu = opening.events.find(commandMenu)
+    assert.equal(firstMenu.turn, 1)
     const menu = await page.screenshot({ path: resolve(out, 'first-menu.png') })
     report.firstMenu = {
-      event: opening.events.find(commandMenu),
+      event: firstMenu,
       path: 'first-menu.png',
       sha256: sha256(menu),
     }
@@ -246,18 +266,14 @@ await runBrowserJourney({
     }
     const played = await until(
       trace,
-      ({ events }) =>
-        events.some(ordinaryAction) &&
-        events.some(
-          (event) => event.kind === 'boss-frame' && event.slot === 1 && event.active?.slot === 1,
-        ),
+      ({ events }) => leaderActionWindow(events),
       'reused enemy resolved and drew its normal first round action',
     )
     report.trace = await writeEvidenceArtifact(out, 'trace.json', played)
     assert.deepEqual(played.errors, [])
     assert.equal(played.overflow, false)
     assert.equal(
-      played.events.some(portraitDraw),
+      played.events.some(dialogueDraw),
       false,
       'ordinary battle replayed scripted dialogue',
     )
@@ -270,6 +286,19 @@ await runBrowserJourney({
         [1, 1, 'defend'],
       ],
     )
-    report.ordinaryAction = played.events.find(ordinaryAction)
+    const { leader, next } = leaderActionWindow(played.events)
+    assert.equal(next.kind, 'boss-frame', 'next action began before the leader was drawn')
+    assert.deepEqual(
+      next.active,
+      {
+        turn: leader.turn,
+        side: leader.action.side,
+        slot: leader.action.idx,
+        kind: leader.action.kind,
+        target: leader.action.targetPlayerIdx ?? leader.action.targetEnemyIdx ?? null,
+      },
+      'leader draw does not belong to the ordinary enemy action',
+    )
+    report.ordinaryAction = leader
   },
 })

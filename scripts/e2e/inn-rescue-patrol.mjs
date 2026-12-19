@@ -11,6 +11,10 @@ function patrolWidth([x, y, width, height], [cameraX, cameraY]) {
   return Math.max(0, Math.min(x + width, cameraX + 320) - Math.max(x, cameraX))
 }
 
+function patrolIndex(original, origin) {
+  return [0, 1, 2, 3, 4].findIndex((index) => equal(patrolFoot(original, index), origin))
+}
+
 export function savedPatrolSeed(initial, trace, prior, original, game) {
   if (!initial?.cast.some((actor) => actor.id === 'e93')) return null
   const saved = game
@@ -20,9 +24,7 @@ export function savedPatrolSeed(initial, trace, prior, original, game) {
   const origin = game ? position : position && foot([position.col, position.row])
   const facing = saved?.facing
   const layout = original.nSpriteFrames
-  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) =>
-    equal(patrolFoot(original, index), origin),
-  )
+  const savedIndex = patrolIndex(original, origin)
   if (savedIndex < 0 || !['down', 'left', 'right'].includes(facing) || layout !== 2) return null
   const phase =
     (game ? saved?.scriptedFrame : saved.fixedFrame) ??
@@ -117,9 +119,7 @@ export function livePatrolSeed(trace, previous, bridge, original, game, commands
 
   const { state } = seed
   const origin = game ? state.position : foot(state.position)
-  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) =>
-    equal(patrolFoot(original, index), origin),
-  )
+  const savedIndex = patrolIndex(original, origin)
   const debug = state.frameDebug
   const phase = game
     ? (state.localFrame ?? state.scriptedFrame ?? state.frame)
@@ -171,54 +171,13 @@ export function livePatrolSeed(trace, previous, bridge, original, game, commands
   }
 }
 
-export function entryPatrol(initial, rows, trace, original, commands, engine, seed) {
-  const actor = initial?.cast.find(({ id }) => id === 'e93')
-  if (
-    !actor ||
-    initial.scene !== 's004' ||
-    actor.sprite !== 47 ||
-    original.autoLabel !== 'L_36311' ||
-    !seed
-  )
-    return null
-  const game = engine === 'game'
-  const { origin, facing, cursor, savedIndex, cause, causes, ancestry } = seed
+// Project the script first. Neither the captured sprite nor the camera can
+// decide which way the actor should have walked.
+function patrolTrajectory(draws, effects, commands, original, seed) {
+  const { facing, savedIndex } = seed
   let { phase } = seed
   const layout = original.nSpriteFrames
-  const village = rows.filter(
-    (row) =>
-      row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
-  )
-  const passes = trace.worldRenders.filter(
-    ({ scene, sceneVisit, atMs }) =>
-      scene === 's004' && sceneVisit === cause.sceneVisit && atMs <= village.at(-1).atMs,
-  )
-  const lastPass = passes.at(-1)
-  const nextCamera = [initial.camera[0] + 16, initial.camera[1] - 8]
-  if (!lastPass || !village.some(({ world }) => equal(world.camera, nextCamera))) return null
-  const byRender = new Map(passes.map((pass) => [pass.renderId, pass]))
-  const draws = trace.events.filter(
-    (row) =>
-      row.scene === 's004' &&
-      row.sceneVisit === cause.sceneVisit &&
-      row.id === 'e93' &&
-      row.kind === 'actor-render' &&
-      row.renderId <= lastPass.renderId,
-  )
-  if (!draws.length) return null
-  const effects = patrolEffects({ causes }, cause, commands, draws.at(-1).order, game)
-  if (!effects) return null
-  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
-  const cullPoses = new Map(
-    game
-      ? []
-      : renderedPoseEvidence(trace, 'e93', 's004')
-          .filter((pose) => pose.sceneVisit === cause.sceneVisit && pose.viewportCull)
-          .map((pose) => [pose.renderId, pose]),
-  )
-  const culls = []
   const moves = []
-  const poses = []
   const history = new Map()
   let lastEffect = 0
   let currentFacing = facing
@@ -245,24 +204,48 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
         }
       }
     }
+    history.set(draw.order, {
+      position: patrolFoot(original, index),
+      facing: currentFacing,
+      frame: gameNpcRequestedFrame(layout, phase, currentFacing),
+      effect: effects[lastEffect - 1],
+    })
+  }
+  return { history, moves }
+}
+
+function checkedCulls(draws, history, passes, trace, sprite, game) {
+  const lastPass = passes.at(-1)
+  const byRender = new Map(passes.map((pass) => [pass.renderId, pass]))
+  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const cullPoses = new Map(
+    game
+      ? []
+      : renderedPoseEvidence(trace, 'e93', 's004')
+          .filter((pose) => pose.sceneVisit === lastPass.sceneVisit && pose.viewportCull)
+          .map((pose) => [pose.renderId, pose]),
+  )
+  const culls = []
+  for (const draw of draws) {
+    const expected = history.get(draw.order)
     const state = draw.state
     const actual = game ? state.position : foot(state.position)
     const rect = state.geometry?.worldRect
     if (
       !state.visible ||
-      !equal(actual, patrolFoot(original, index)) ||
-      state.facing !== currentFacing ||
+      !equal(actual, expected.position) ||
+      state.facing !== expected.facing ||
       !rect?.every(Number.isFinite) ||
       rect[2] <= 0 ||
       rect[3] <= 0
     )
       return null
-    const expectedFrame = gameNpcRequestedFrame(layout, phase, currentFacing)
+    const expectedFrame = expected.frame
     if (state.drawStatus === 'drawn') {
       const asset = game ? state.assetId : identifier(state.resourceAssetId)
       const resource = resources.get(state.frameResourceId)
       if (
-        asset !== actor.sprite ||
+        asset !== sprite ||
         state.frame !== expectedFrame ||
         !resource ||
         !equal(rect, [
@@ -279,7 +262,7 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
         return null
     } else {
       const selected = state.viewportCull
-      if (identifier(selected?.resourceAssetId) !== actor.sprite) return null
+      if (identifier(selected?.resourceAssetId) !== sprite) return null
       const throughRenderId = Math.min(draw.throughRenderId ?? draw.renderId, lastPass.renderId)
       for (let renderId = draw.renderId; renderId <= throughRenderId; renderId++) {
         const pose = cullPoses.get(renderId)
@@ -299,11 +282,17 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
         selectedFrameResourceId: selected.selectedFrameResourceId,
       })
     }
-    history.set(draw.order, { actual, effect: effects[lastEffect - 1] })
   }
+  return culls
+}
+
+// A single actor submission may cover several world passes. Check every
+// visible slice against the corresponding camera before coalescing repeats.
+function displayedPatrol(village, passes, draws, history, cameras, sprite) {
+  const poses = []
   for (const row of village) {
     const camera = row.world.camera
-    if (!equal(camera, initial.camera) && !equal(camera, nextCamera)) return null
+    if (!cameras.some((point) => equal(camera, point))) return null
     const pose = row.cast.find(({ id }) => id === 'e93')
     const pass = passes.findLast(({ atMs }) => atMs <= row.atMs)
     if (!pass || !equal(camera, [pass.view.camera.x, pass.view.camera.y])) return null
@@ -313,7 +302,7 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
     )
     if (!draw) return null
     const { state } = draw
-    const { actual, effect } = history.get(draw.order)
+    const { position, effect } = history.get(draw.order)
     const exposed = patrolWidth(state.geometry.worldRect, camera)
     if (!exposed) {
       if (pose) return null
@@ -323,10 +312,10 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
       !pose ||
       state.drawStatus !== 'drawn' ||
       !equal(pose.rect, state.geometry.worldRect) ||
-      !equal(pose.position, actual) ||
+      !equal(pose.position, position) ||
       pose.facing !== state.facing ||
       pose.frame !== state.frame ||
-      pose.sprite !== actor.sprite
+      pose.sprite !== sprite
     )
       return null
     if (draw.order !== poses.at(-1)?.drawOrder || exposed !== poses.at(-1)?.exposed)
@@ -341,6 +330,57 @@ export function entryPatrol(initial, rows, trace, original, commands, engine, se
         ...(effect && { sourceIp: effect.ip, causeOrder: effect.order }),
       })
   }
+  return poses
+}
+
+export function entryPatrol(initial, rows, trace, original, commands, engine, seed) {
+  const actor = initial?.cast.find(({ id }) => id === 'e93')
+  if (
+    !actor ||
+    initial.scene !== 's004' ||
+    actor.sprite !== 47 ||
+    original.autoLabel !== 'L_36311' ||
+    !seed
+  )
+    return null
+  const game = engine === 'game'
+  const { origin, facing, cursor, cause, causes, ancestry } = seed
+  const village = rows.filter(
+    (row) =>
+      row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
+  )
+  const passes = trace.worldRenders.filter(
+    ({ scene, sceneVisit, atMs }) =>
+      scene === 's004' && sceneVisit === cause.sceneVisit && atMs <= village.at(-1).atMs,
+  )
+  const lastPass = passes.at(-1)
+  const nextCamera = [initial.camera[0] + 16, initial.camera[1] - 8]
+  if (!lastPass || !village.some(({ world }) => equal(world.camera, nextCamera))) return null
+  const draws = trace.events.filter(
+    (row) =>
+      row.scene === 's004' &&
+      row.sceneVisit === cause.sceneVisit &&
+      row.id === 'e93' &&
+      row.kind === 'actor-render' &&
+      row.renderId <= lastPass.renderId,
+  )
+  if (!draws.length) return null
+  const effects = patrolEffects({ causes }, cause, commands, draws.at(-1).order, game)
+  if (!effects) return null
+  const path = patrolTrajectory(draws, effects, commands, original, seed)
+  if (!path) return null
+  const { history, moves } = path
+  const culls = checkedCulls(draws, history, passes, trace, actor.sprite, game)
+  if (!culls) return null
+  const poses = displayedPatrol(
+    village,
+    passes,
+    draws,
+    history,
+    [initial.camera, nextCamera],
+    actor.sprite,
+  )
+  if (!poses) return null
   return {
     origin,
     facing,

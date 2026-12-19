@@ -23,6 +23,15 @@ export function visiblePose(pose, engine) {
   }
 }
 
+function sample(frame, field, table) {
+  const index = frame[field]
+  assert(
+    Number.isSafeInteger(index) && Object.hasOwn(table, index) && table[index] != null,
+    `unbound rescue ${field} at frame ${frame.id}`,
+  )
+  return table[index]
+}
+
 export function readRescueFrames(presentation, bounds) {
   const { engine, frames, worlds, dialogues, ink, pixels } = presentation
   assertDialogueCursors(presentation)
@@ -40,24 +49,29 @@ export function readRescueFrames(presentation, bounds) {
   const rows = frames.map((frame, i) => {
     assert.equal(frame.id, i)
     assert(Number.isFinite(frame.atMs) && (!i || frame.atMs > frames[i - 1].atMs))
-    assert(light[frame.pixels], 'missing final canvas sample')
-    const world = worlds[frame.world]
+    // A battle can submit no world, and a held canvas can reuse one without
+    // painting it again. Only an explicit null denotes an absent layer.
+    const world =
+      !frame.painted && frame.world === null ? undefined : sample(frame, 'world', worlds)
+    const slots = frame.dialogue === null ? [] : sample(frame, 'dialogue', dialogues)
+    const marks = frame.effects.held && frame.ink === null ? [] : sample(frame, 'ink', ink)
+    assert(Array.isArray(slots), `invalid rescue dialogue at frame ${frame.id}`)
     const cast = world?.cast.map((pose) => visiblePose(pose, engine)) ?? []
     return {
       ...frame,
       world,
       cast,
       leader: cast.find(({ id }) => id === 'party'),
-      slots: dialogues[frame.dialogue] ?? [],
-      marks: (ink[frame.ink] ?? []).map(([kind, value, x, y, ...size]) => [
+      slots,
+      marks: marks.map(([kind, value, x, y, ...size]) => [
         kind,
         kind === 'portrait' ? identifier(value) : kind === 'cursor' ? null : textKey(value),
         Math.round(x),
         Math.round(y),
         ...size,
       ]),
-      light: light[frame.pixels],
-      backdropLight: light[frame.backdrop],
+      light: sample(frame, 'pixels', light),
+      backdropLight: frame.backdrop === null ? undefined : sample(frame, 'backdrop', light),
       fade:
         frame.effects.held ||
         frame.effects.blackHold ||
