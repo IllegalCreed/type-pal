@@ -14,7 +14,13 @@ import {
 } from './inn-ambush-compare.mjs'
 import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { partyStats, stock, verifyEntryBands, verifyEntryClear } from './suzhou-battle-contract.mjs'
+import {
+  bindBattleSounds,
+  partyStats,
+  stock,
+  verifyEntryBands,
+  verifyEntryClear,
+} from './suzhou-battle-contract.mjs'
 import {
   APPROACH,
   CONFIRM_BEATS,
@@ -409,7 +415,8 @@ function verifyBattle(r, recording, save, story, original, facts, inherited) {
     music.map((t) => t.track),
     game ? [4, 71, 37, 2, 71] : [71, 37, 2, 71],
   )
-  assert([...music, ...of('sfx-start')].every((t) => t.context === 'running'))
+  const { sounds } = bindBattleSounds(recording.events)
+  assert([...music, ...sounds].every((t) => t.context === 'running'))
   const point = (t) => [t.frame, t.x, t.y]
   const samples = {
     rng: of('rng').map((t) => t.value),
@@ -418,7 +425,7 @@ function verifyBattle(r, recording, save, story, original, facts, inherited) {
     players: of('fighter-drawn')
       .filter((t) => t.side === 'player')
       .map((t) => [t.slot, ...point(t)]),
-    sounds: of('sfx-start').map((t) => [t.asset, t.frames]),
+    sounds: sounds.map((t) => [t.asset, t.frames]),
   }
   const counts = Object.fromEntries(Object.entries(samples).map(([k, v]) => [k, v.length]))
   assert.deepEqual(counts, { rng: 72, effects: 230, boss: 90, players: 84, sounds: 27 })

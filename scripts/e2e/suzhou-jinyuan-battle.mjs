@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { bindInnAmbushBattleMenu } from './inn-ambush-compare.mjs'
-import { partyStats, stock, verifyEntryBands, verifyEntryClear } from './suzhou-battle-contract.mjs'
+import {
+  bindBattleSounds,
+  partyStats,
+  stock,
+  verifyEntryBands,
+  verifyEntryClear,
+} from './suzhou-battle-contract.mjs'
 import { VICTORY_BEATS } from './suzhou-jinyuan-route.mjs'
 
 const actors = ['li-xiaoyao', 'zhao-linger']
@@ -238,8 +244,8 @@ export function verifyGamblingBattle(
     assert(request.atMs >= r.markers.start.atMs + 100 * VICTORY_BEATS[r.engine])
     assert(confirm.atMs >= r.markers.start.atMs + 100 * VICTORY_BEATS.reward)
   }
-  const music = of('music-start'),
-    sounds = of('sfx-start')
+  const music = of('music-start')
+  const { requests, sounds } = bindBattleSounds(events)
   assert.deepEqual(
     music.map((t) => t.track),
     game ? [4, 50, 37, 2, 71] : [50, 37, 2, 71],
@@ -251,7 +257,7 @@ export function verifyGamblingBattle(
   )
   assert.deepEqual(
     sounds.map((t) => [t.asset, t.cue]),
-    of('sfx-request').map((t) => [t.asset, t.cue]),
+    requests.map((t) => [t.asset, t.cue]),
   )
   assert(sounds.every((t) => t.order > applied.order && t.order < reward.order && t.frames > 0))
   const { opening, fade } = fighters(events, game, menu, applied, reward)

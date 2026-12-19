@@ -129,3 +129,10 @@ export function verifyEntryBands(of, one, menu) {
   }
   return source
 }
+
+export function bindBattleSounds(events) {
+  return {
+    requests: events.filter((event) => event.kind === 'sfx-request'),
+    sounds: events.filter((event) => event.kind === 'sfx-start'),
+  }
+}

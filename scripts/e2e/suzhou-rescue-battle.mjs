@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { unitCommand } from './inn-ambush-compare.mjs'
-import { partyStats, stock, verifyEntryBands, verifyEntryClear } from './suzhou-battle-contract.mjs'
+import {
+  bindBattleSounds,
+  partyStats,
+  stock,
+  verifyEntryBands,
+  verifyEntryClear,
+} from './suzhou-battle-contract.mjs'
 import { proveRescueHits } from './suzhou-rescue-hits.mjs'
 
 const party = ['li-xiaoyao', 'zhao-linger']
@@ -345,10 +351,7 @@ const casts = {
   345: { lead: 15, chunk: 5, frames: 26, size: [149, 123], sound: 123 },
   388: { chunk: 47, frames: 10, size: [197, 135], sound: 151 },
 }
-function inspectPresentation(of, game, actions, beforeGate) {
-  const raw = of('action'),
-    effects = of('effect-drawn'),
-    sounds = of('sfx-start')
+function inspectEffects(raw, effects, sounds, game, actions) {
   for (const [i, a] of actions.entries()) {
     const within = (t) =>
       game
@@ -381,7 +384,9 @@ function inspectPresentation(of, game, actions, beforeGate) {
     assert.equal(draws.length, prefix + frames, `${label} extra effect draws`)
     assert.equal(sounds.filter((t) => t.asset === sound && within(t)).length, 1)
   }
-  const fighters = of('fighter-drawn')
+}
+
+function inspectFighters(fighters, game) {
   const shape = (t) => [t.side, t.slot, t.frame, t.x, t.y, t.size]
   // One indexed dither in Game, a continuous opacity ramp in Reforge.
   for (const slot of [0, 1]) {
@@ -397,6 +402,13 @@ function inspectPresentation(of, game, actions, beforeGate) {
       assert(opacity.at(-1) < 0.05 && Math.abs(fade.at(-1).atMs - fade[0].atMs - 1152) < 65)
     }
   }
+  return fighters.filter((t) => !t.fading).map(shape)
+}
+
+function inspectPresentation(of, game, actions, beforeGate, { requests, sounds }) {
+  const effects = of('effect-drawn')
+  inspectEffects(of('action'), effects, sounds, game, actions)
+  const fighters = inspectFighters(of('fighter-drawn'), game)
   const music = of('music-start')
   assert.deepEqual(
     music.map((t) => t.track),
@@ -407,7 +419,6 @@ function inspectPresentation(of, game, actions, beforeGate) {
     sounds.slice(-4).map((t) => t.asset),
     [43, 14, 93, 263],
   )
-  const requests = of('sfx-request')
   // The second consecutive 409 call reuses the playing clip.
   assert.deepEqual(
     sounds.map((t) => [t.cue, t.asset]),
@@ -420,7 +431,7 @@ function inspectPresentation(of, game, actions, beforeGate) {
     rng: of('rng').map((t) => t.value),
     effects: effects.map(point),
     boss: of('boss-frame').map((t) => [t.slot, ...point(t)]),
-    fighters: fighters.filter((t) => !t.fading).map(shape),
+    fighters,
     sounds: sounds.map((t) => [t.asset, t.frames]),
     requested: requests.map((t) => t.asset),
   }
@@ -484,7 +495,13 @@ export function verifyRescueBattle(r, recording, save, story, original, facts, i
     one,
     inherited,
   })
-  const { counts, samples } = inspectPresentation(of, game, actions, r.fragment === '026-revival')
+  const { counts, samples } = inspectPresentation(
+    of,
+    game,
+    actions,
+    r.fragment === '026-revival',
+    bindBattleSounds(recording.events),
+  )
   return {
     menu,
     won,
