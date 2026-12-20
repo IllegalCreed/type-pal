@@ -1,14 +1,10 @@
-import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { gunzipSync } from 'node:zlib'
 import {
   type AssetCatalogV1,
   palMusicAssetId,
-  palTilesetAssetId,
   palVideoAssetId,
   validateAssetCatalog,
 } from '@type-pal/content'
-import { parsePalSpriteChunkStrict } from '@type-pal/shared'
 import { PAL_ASSET_ROLES } from './pal-asset-roles.js'
 import { fileSource, type PalBinaryAssetSource } from './pal-asset-source.js'
 import { loadPalEffectSprites } from './pal-effect-sprites.js'
@@ -16,6 +12,7 @@ import { loadPalFrameAnimations } from './pal-frame-animations.js'
 import { loadPalSoundAssets } from './pal-sound-files.js'
 import { loadPalBattleSprites, loadPalWorldSprites } from './pal-sprite-assets.js'
 import { loadPalStaticImages } from './pal-static-images.js'
+import { loadPalTilesets } from './pal-tileset-assets.js'
 
 /** PAL 工程资源汇总入口。按全部分区校验编号、总字节与发布角色，写盘由物化阶段负责。 */
 export function loadPalAssets(
@@ -104,46 +101,4 @@ export function loadPalAssets(
     binaries,
     worldSpriteFrameCounts: worldSprites.frameCounts,
   }
-}
-
-function loadPalTilesets(repo: string, mapNums: readonly number[]): PalBinaryAssetSource[] {
-  const binaries: PalBinaryAssetSource[] = []
-  let tilesetBytes = 0
-  let tilesetFrames = 0
-  const uniqueMapNums = [...new Set(mapNums)].sort((left, right) => left - right)
-  if (uniqueMapNums.length !== mapNums.length) throw new Error('PAL tileset 迁移收到重复 mapNum')
-  for (const mapNum of uniqueMapNums) {
-    if (!Number.isInteger(mapNum) || mapNum <= 0)
-      throw new Error(`PAL tileset mapNum 非法: ${mapNum}`)
-    const sourcePath = resolve(repo, `data/extracted/data/tileset/${mapNum}.rle`)
-    const compressed = readFileSync(sourcePath)
-    if (compressed[0] !== 0x1f || compressed[1] !== 0x8b)
-      throw new Error(`PAL tileset ${mapNum} 必须是 gzip RLE`)
-    const frames = parsePalSpriteChunkStrict(gunzipSync(compressed))
-    if (frames.length === 0) throw new Error(`PAL tileset ${mapNum} 不含帧`)
-    tilesetBytes += compressed.byteLength
-    tilesetFrames += frames.length
-    const padded = String(mapNum).padStart(3, '0')
-    binaries.push(
-      fileSource(palTilesetAssetId(mapNum), sourcePath, {
-        kind: 'tileset',
-        path: `assets/migrated/tilesets/${padded}.rle`,
-        mediaType: 'application/vnd.type-pal.rle',
-        label: `PAL 瓦片集 ${padded}`,
-        origin: { kind: 'legacy-migrated', ref: `tileset/${mapNum}.rle` },
-      }),
-    )
-  }
-  const expectedMapNums = Array.from({ length: 225 }, (_, index) => index + 1).filter(
-    (mapNum) => mapNum !== 168 && mapNum !== 171,
-  )
-  if (
-    uniqueMapNums.length !== expectedMapNums.length ||
-    uniqueMapNums.some((mapNum, index) => mapNum !== expectedMapNums[index])
-  )
-    throw new Error('PAL tileset mapNum 集合期望 1..225 且仅缺 168/171')
-  if (tilesetBytes !== 6_501_041)
-    throw new Error(`PAL tileset 字节期望 6501041，收到 ${tilesetBytes}`)
-  if (tilesetFrames !== 67_715) throw new Error(`PAL tileset 帧数期望 67715，收到 ${tilesetFrames}`)
-  return binaries
 }
