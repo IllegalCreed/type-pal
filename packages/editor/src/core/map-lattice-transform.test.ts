@@ -16,7 +16,7 @@ describe('isometric lattice displacement', () => {
     ['up', { row: 3, col: 3 }, { row: 2, col: 4 }, { x: 16, y: -8 }],
     ['down', { row: 3, col: 3 }, { row: 4, col: 3 }, { x: -16, y: 8 }],
     ['right', { row: 3, col: 3 }, { row: 4, col: 4 }, { x: 16, y: 8 }],
-  ] as const)('沿 %s 从奇偶行只移动一个相邻菱形格', (direction, anchor, expected, pixelDelta) => {
+  ] as const)('沿 %s 从 %j 移动到相邻菱形格', (direction, anchor, expected, pixelDelta) => {
     const actual = nudgeIsometricLattice(anchor, direction)
     expect(actual).toEqual(expected)
     const from = latticeCenter(anchor)
@@ -29,15 +29,18 @@ describe('isometric lattice displacement', () => {
       { row: 0, col: 0 },
       { row: 1, col: 0 },
       { row: 3, col: 2 },
+      { row: 4, col: 3 },
     ],
     [
       { row: 1, col: 1 },
       { row: 2, col: 1 },
       { row: 4, col: 3 },
+      { row: 5, col: 2 },
     ],
-  ])('even/odd 跨行相对坐标保持世界横向形状', (anchor, point, target) => {
+  ])('将 %j 到 %j 的位移移到 %j 后保持像素差', (anchor, point, target, expected) => {
     const offset = relativeLatticeOffset(point, anchor)
     const resolved = resolveRelativeLatticeOffset(target, offset)
+    expect(resolved).toEqual(expected)
     const original = latticeCenter(point)
     const sourceOrigin = latticeCenter(anchor)
     const destination = latticeCenter(resolved)

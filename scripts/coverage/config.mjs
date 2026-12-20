@@ -168,8 +168,7 @@ export const coveragePackages = Object.freeze([
     name: '@type-pal/editor',
     directory: 'packages/editor',
     ...standardSource,
-    // Editor fast coverage runs beside the game package in CI; keep its worker
-    // count at the stable local setting so React contracts remain deterministic.
+    // Use the same worker limit for React tests in serial and opt-in parallel coverage runs.
     testArgs: ['--passWithNoTests', '--maxWorkers', '2'],
     coverageTestExcludes: [
       'src/ui/design-system/*-adoption.test.ts',

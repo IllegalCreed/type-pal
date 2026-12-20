@@ -68,7 +68,6 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-DIAGNOSTICS-3 — C02 导入、迟到操作者与历史回流](QUALITY-EDITOR-DIAGNOSTICS-3.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-4 — Kimi 战斗精灵真实工作流](QUALITY-EDITOR-DIAGNOSTICS-4.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1 — C03上传向导真实IO与测试精简](QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [QUALITY-PAL-SCENE-INPUTS-1 — PAL 历史场景的来源和合并边界](QUALITY-PAL-SCENE-INPUTS-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1 — Game 收口后历次关闭复核](QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-RLE-COMMAND-TRUTH-1 — PAL RLE高位literal判定前提核验](QUALITY-RLE-COMMAND-TRUTH-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -671,6 +670,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EXTRACT-SCENE-IMAGE-TESTS-1 — 场景/地图与单帧图片专测](QUALITY-EXTRACT-SCENE-IMAGE-TESTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EXTRACT-TABLE-TESTS-1 — 二进制表与调色/音频专测](QUALITY-EXTRACT-TABLE-TESTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EXTRACT-UNUSED-ADAPTERS-1 — 提取器旧适配器退役候选](QUALITY-EXTRACT-UNUSED-ADAPTERS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-FAST-TEST-IDENTITIES-1 — 覆盖率基线与同名用例的判别力](QUALITY-FAST-TEST-IDENTITIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-FETCH-ABORT-LIFECYCLE-1 — GET重试等待期与Request取消停止线](QUALITY-FETCH-ABORT-LIFECYCLE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-GAME-ASSET-RENDER-TESTS-1 — 资产读取与渲染专测的合同收口](QUALITY-GAME-ASSET-RENDER-TESTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-GAME-LOCALIZATION-1 — 第一阶段语言资源与展示合同治理](QUALITY-GAME-LOCALIZATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -689,6 +689,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1 — 无生产调用的非托管哈希接口](QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-NAMING-ORGANIZATION-1 — 命名与文件职责补审](QUALITY-NAMING-ORGANIZATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PAL-REIMPORT-1 — PAL 重导输入与作者工程边界](QUALITY-PAL-REIMPORT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-PAL-SCENE-INPUTS-1 — PAL 历史场景的来源和合并边界](QUALITY-PAL-SCENE-INPUTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PAL-SCRIPT-HOSTS-1 — 剧情交互、运行宿主与作者工具](QUALITY-PAL-SCRIPT-HOSTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-1 — 约百文件代码治理窗口](QUALITY-PENDING-100-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-2 — 第二个百文件代码治理窗口](QUALITY-PENDING-100-2.md) | done | 完成证据、历史签字与交接见原卡。 |
