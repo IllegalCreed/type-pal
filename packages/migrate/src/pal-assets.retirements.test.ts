@@ -1,3 +1,5 @@
+import { symlinkSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { type AssetCatalogV1, validateAssetCatalog } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { imageRecord, png, put, readOnly, tempRepo } from './__tests__/pal-asset-fixtures.js'
@@ -57,6 +59,32 @@ describe('PAL retirement planning boundaries', () => {
     put(f.repo, 'projects/pal/assets/migrated/z.png', axis === 'length' ? bad.subarray(1) : bad)
     expect(f.run).toThrow(axis === 'length' ? '资源 bytes 不符' : '资源 sha256 不符')
   })
+  test.each([
+    'parent',
+    'file',
+    'dangling',
+  ] as const)('rejects a %s link before accepting a retirement, even for the expected bytes', (variant) => {
+    const f = fixture()
+    const outside = tempRepo()
+    const path = 'assets/migrated/orphan'
+    const id = 'obsolete'
+    const relative = variant === 'parent' ? `${path}/old.png` : path
+    f.previousCatalog.assets[id] = imageRecord(relative, f.bytes)
+    const target = put(outside, 'old.png', f.bytes)
+    symlinkSync(
+      variant === 'parent'
+        ? outside
+        : variant === 'dangling'
+          ? resolve(outside, 'missing.png')
+          : target,
+      resolve(f.repo, 'projects/pal', path),
+      variant === 'parent' ? 'dir' : 'file',
+    )
+    expect(() => readOnly(outside, f.run)).toThrow(
+      `退役资源 obsolete 不得经过符号链接: projects/pal/${relative}`,
+    )
+  })
+
   test('new stable ID retaining a path protects every old alias without reading changed retained bytes', () => {
     const f = fixture()
     const retained = png(1, 1, [7, 8, 9, 255])

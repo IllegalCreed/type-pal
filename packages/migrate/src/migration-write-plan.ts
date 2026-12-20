@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import type { CurrentManifest } from '@type-pal/content'
 import {
   baselineWrites,
@@ -7,13 +6,14 @@ import {
   PAL_BASELINE_REL,
   serializeMigrationJson,
 } from './migration-baseline.js'
+import { assertMigrationFilePath } from './migration-path.js'
 import type { MigrationPlan } from './migration-plan.js'
 import type { ProjectMigrationSnapshot } from './migration-project-io.js'
 import type { TransactionChange, TransactionPrecondition } from './migration-transaction.js'
 import type { PalAssetRetirement } from './pal-asset-output.js'
 
 function differs(repo: string, path: string, content: string): boolean {
-  const full = resolve(repo, path)
+  const full = assertMigrationFilePath(repo, path, '迁移计划')
   return !existsSync(full) || readFileSync(full, 'utf8') !== content
 }
 
@@ -89,7 +89,8 @@ export function buildMigrationTransactionChanges(args: {
   for (const path of [...(previousBaseline?.managedFiles ?? [])].sort()) {
     if (nextBaseline.managedFiles.has(path)) continue
     const target = `${PAL_BASELINE_REL}/${path}`
-    if (existsSync(resolve(repo, target))) changes.push({ target, scope: 'baseline' })
+    if (existsSync(assertMigrationFilePath(repo, target, '迁移计划')))
+      changes.push({ target, scope: 'baseline' })
   }
   const state = desired.get(statePath)!
   if (differs(repo, statePath, state))

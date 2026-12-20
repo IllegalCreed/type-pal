@@ -13,15 +13,22 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
-import { type AssetCatalogV1, type AssetRecordV1, validateAssetCatalog } from '@type-pal/content'
-import { sha256 } from './migration-baseline.js'
+import { dirname, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import {
+  type AssetCatalogV1,
+  type AssetRecordV1,
+  findAssetRecord,
+  validateAssetCatalog,
+} from '@type-pal/content'
+import { sha256 } from './migration-hash.js'
 import { assertMigrationFilePath } from './migration-path.js'
 import type { PalBinaryAssetSource } from './pal-asset-source.js'
 
 function sourceBytes(source: PalBinaryAssetSource): Uint8Array {
   return source.sourcePath === undefined ? source.bytes : readFileSync(source.sourcePath)
 }
+
 export interface PalAssetMaterializationReport {
   written: number
   unchanged: number
@@ -47,19 +54,9 @@ export interface PalAssetRetirement {
   expectedSha256: string
 }
 
-function assertRetirableMigratedPath(path: string): void {
-  if (
-    isAbsolute(path) ||
-    path.includes('\\') ||
-    path.split('/').some((part) => part === '' || part === '.' || part === '..') ||
-    !path.startsWith('assets/migrated/')
-  )
-    throw new Error(`退役迁移资源路径越界: ${path}`)
-}
-
 /**
  * 只从旧 catalog 的生成器所有权推导退役文件；不扫描目录，也不触碰 authored/unmanaged 文件。
- * 文件已被修改时 fail loud，实际删除交给可恢复 migration transaction。
+ * 文件被修改时停止计划；实际删除交给可恢复的迁移事务。
  */
 export function planPalAssetRetirements(args: {
   repo: string
@@ -72,8 +69,8 @@ export function planPalAssetRetirements(args: {
   const retirements: PalAssetRetirement[] = []
   for (const [id, record] of Object.entries(previous.assets)) {
     if (record.origin.kind !== 'legacy-migrated' || targetPaths.has(record.path)) continue
-    assertRetirableMigratedPath(record.path)
-    const full = resolve(args.repo, 'projects/pal', record.path)
+    // 先检查每一层归属，再判断文件是否缺失。悬空链接也不属于本次发布。
+    const full = assertMigrationFilePath(args.repo, `projects/pal/${record.path}`, `退役资源 ${id}`)
     if (!existsSync(full)) continue
     assertBytes(full, record)
     retirements.push({ id, path: record.path, expectedSha256: record.sha256 })
@@ -124,12 +121,15 @@ export function materializePalAssets(args: {
       temporaryPaths.set(id, temporary)
     }
   }
-  // 全量预检必须先于第一个写入，避免后续坏源留下半批目标。
+  const outputs: Array<{ source: PalBinaryAssetSource; target: AssetRecordV1 }> = []
+  let authored = 0
+  // 先验证完整清单。已接管的源只核对作者文件，不加入写入队列。
   for (const source of binaries) {
-    const target = catalog.assets[source.id]
+    const target = findAssetRecord(catalog, source.id)
     if (!target) throw new Error(`PAL catalog 缺迁移资源 ${source.id}`)
     if (target.origin.kind === 'authored') {
       assertBytes(resolve(repo, 'projects/pal', target.path), target)
+      authored++
       continue
     }
     const sourceControlled = ['kind', 'path', 'mediaType', 'bytes', 'sha256'] as const
@@ -137,9 +137,10 @@ export function materializePalAssets(args: {
       if (target[key] !== source.record[key])
         throw new Error(`迁移资源 ${source.id}.${key} 被非 authored 记录改写`)
     }
-    if (JSON.stringify(target.origin) !== JSON.stringify(source.record.origin))
+    if (!isDeepStrictEqual(target.origin, source.record.origin))
       throw new Error(`迁移资源 ${source.id}.origin 被非 authored 记录改写`)
     assertSourceBytes(source)
+    outputs.push({ source, target })
   }
   for (const [id, record] of Object.entries(catalog.assets)) {
     if (sourceById.has(id)) continue
@@ -150,14 +151,8 @@ export function materializePalAssets(args: {
 
   let written = 0
   let unchanged = 0
-  let authored = 0
-  for (const source of binaries) {
-    const target = catalog.assets[source.id]
-    if (!target) throw new Error(`PAL catalog 缺迁移资源 ${source.id}`)
-    if (target.origin.kind === 'authored') {
-      authored++
-      continue
-    }
+  for (const { source, target } of outputs) {
+    // 文件可能在预检后变更，临写入前重新读源并核字节。
     const bytes = assertSourceBytes(source)
     const relativeDestination = `projects/pal/${target.path}`
     const destination = assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
