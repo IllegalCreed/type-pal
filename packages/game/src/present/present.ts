@@ -103,7 +103,7 @@ export interface PresentContext {
   magics?: import('@type-pal/shared').Magic[]
 }
 
-/** sdlpal `palcommon.h`:kDirSouth=0 / kDirWest=1 / kDirNorth=2 / kDirEast=3。 */
+/** Loaded saves can supply a runtime stride different from the original role table. */
 function getPartyWalkFrames(gs: GameState, roleId: number, ctx: PresentContext): number {
   const runtime = gs.PlayerRolesRuntime.rgwWalkFrames?.[roleId]
   const fromStatic = ctx.playerRoles?.roles[roleId]?.walkFrames

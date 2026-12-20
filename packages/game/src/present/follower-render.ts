@@ -15,10 +15,8 @@
  *  - iStepFrameFollower scene.c:654-674:由 s_iThisStepFrame(0..3)推 —— 奇步 = 3 - iStepFrameLeader,
  *    偶步 = 0 → 序列 [0,2,0,1](队员 leader 为 [0,1,0,2])。
  */
-import type { Facing, TrailEntry } from '../core/game-state.js'
-
-/** sdlpal kDirSouth/West/North/East = 0/1/2/3。 */
-const FACING_TO_DIRECTION: Record<Facing, number> = { down: 0, left: 1, up: 2, right: 3 }
+import type { TrailEntry } from '../core/game-state.js'
+import { FACING_TO_DIRECTION } from '../core/party-frame.js'
 
 /** sdlpal iStepFrameFollower 序列(s_iThisStepFrame 0..3)—— 与 leader [0,1,0,2] 不同。 */
 const FOLLOWER_STEP_FRAME = [0, 2, 0, 1] as const
