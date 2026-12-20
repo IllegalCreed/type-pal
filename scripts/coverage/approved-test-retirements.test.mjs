@@ -25,8 +25,10 @@ const proof = (approval) => ({
 test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   const palAutoFile = 'packages/reforge/src/pal-unified-steps-content.test.ts'
   const workspaceFile = 'packages/editor/src/ui/SceneScriptWorkspace.test.tsx'
+  const scriptEditorFile = 'packages/editor/src/core/script-editor.test.ts'
   const historical = approvedTestRetirements.filter(
-    (entry) => entry.file !== palAutoFile && entry.file !== workspaceFile,
+    (entry) =>
+      entry.file !== palAutoFile && entry.file !== workspaceFile && entry.file !== scriptEditorFile,
   )
   assert.deepEqual(
     approvedTestRetirements.filter(
@@ -46,6 +48,14 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   assert.deepEqual(
     approvedTestRetirements.filter((entry) => entry.file === palAutoFile),
     [
+      {
+        file: palAutoFile,
+        previous: 5085,
+        current: 297,
+        previousIdentityDigest: 'a31d21537feab416d48bab556d0ce8dce0b8cdbb54139d65d575c9beb2a63a00',
+        currentIdentityDigest: '879f35ae5210dd0171b85aa2bf498688e88b8a48818e2be146a300ad575fba84',
+        fileSha256: '3ceacf6cb4c45b3d1e1873d753635aed172590b484d0167a5cd3e2feee6afeab',
+      },
       {
         file: palAutoFile,
         previous: 5092,
@@ -133,6 +143,27 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
       },
     ],
   )
+  assert.deepEqual(
+    approvedTestRetirements.filter((entry) => entry.file === scriptEditorFile),
+    [
+      {
+        file: scriptEditorFile,
+        previous: 31,
+        current: 30,
+        previousIdentityDigest: '70ac58065fcfecd9faf0893466114bc3447e091a2e5ed521c081b9546fc1b7f3',
+        currentIdentityDigest: '86208fb0da052eadf76c749f55b43f78d2a7886c0a983c71f61633914f184a8b',
+        fileSha256: '0990cc308acb3a4d4c3c38b0af975c88260d4667481084a7fe9934a16a76648a',
+      },
+      {
+        file: scriptEditorFile,
+        previous: 32,
+        current: 31,
+        previousIdentityDigest: 'd52ea58c3f1940f7e2e3feb21991d45d1a2c1c4ee22df5c1953226042b74cca2',
+        currentIdentityDigest: '70ac58065fcfecd9faf0893466114bc3447e091a2e5ed521c081b9546fc1b7f3',
+        fileSha256: '7d765f59e0f867efdc57840071c4dd206e1525541006af5878ec960e6b4ddc30',
+      },
+    ],
+  )
   // CODE94 C5 +3；C01精确退役3条；C02合并1条undo和1条草稿回流用例；C03去掉1条纯宿主占位；接收3y的sell精确退役1条；CODE2退役1条重复delta；CODE2b转移4条YJ2合同；CODE3主文件转移3条注释合同；C1精简一条同输入BALL弱重复；C10合并G07两弱子集。
   // CODE3h 两个坏 PNG 弱摘要并入完整上下文与真实 cause oracle。
   // CODE3h 启动主测试的 glyph 降级并入保留的独立屏障例。
@@ -186,11 +217,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Runtime governance adds three snapshots and rebinds the runner and author script snapshots.
   // The retired lifecycle adapter had a single whole-world copy contract.
   // Reforge entity, script and presentation contracts moved across 5 retained test files.
-  assert.equal(historical.length, 178)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 178)
+  // Separate the two script editor versions. Thirteen other suites have a first exact transition.
+  assert.equal(historical.length, 190)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 190)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    934,
+    1100,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

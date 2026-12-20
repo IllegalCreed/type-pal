@@ -5,6 +5,67 @@ import { aggregateMetrics, normalizeMetrics } from './metrics.mjs'
 // source bytes. These are finite migrations, never a percentage tolerance or flag.
 const approvedAdjustments = [
   {
+    id: 'pal-host-shared-direction-20261220',
+    authority:
+      'User approved exact structural recounts. Follower rendering now uses the direction table in party-frame. The removed table cost one covered line and one covered statement. All branch and function counts stay unchanged.',
+    evidence: 'docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#方向表覆盖率归因',
+    baselineSha256: 'dac3e3f34a4941def1ee0f1688f8cd69400fbf7247cfaef6f94dccdda4e07bf6',
+    sources: [
+      {
+        path: 'packages/game/src/core/party-frame.ts',
+        sha256: 'b6f5335fb934d506c901f766226f6a4232f82c4fbe0b0781b288c199225b555c',
+      },
+      {
+        path: 'packages/game/src/present/follower-render.ts',
+        sha256: 'd80578054e0b6774c0eaf978689fbfab460e18ddd2705bbd8a09a56d8f3278af',
+      },
+      {
+        path: 'packages/game/src/present/follower-render.test.ts',
+        sha256: '623847d2ed93579bc3bc8351cf4be638fe1e6db288b04afae5a3c71759c8ea69',
+      },
+    ],
+    packages: {
+      game: {
+        before: {
+          statements: {
+            covered: 16406,
+            total: 17790,
+          },
+          branches: {
+            covered: 10706,
+            total: 13009,
+          },
+          functions: {
+            covered: 2002,
+            total: 2249,
+          },
+          lines: {
+            covered: 14634,
+            total: 15584,
+          },
+        },
+        after: {
+          statements: {
+            covered: 16405,
+            total: 17789,
+          },
+          branches: {
+            covered: 10706,
+            total: 13009,
+          },
+          functions: {
+            covered: 2002,
+            total: 2249,
+          },
+          lines: {
+            covered: 14633,
+            total: 15583,
+          },
+        },
+      },
+    },
+  },
+  {
     id: 'runtime-governance-migrations-20261213',
     authority:
       'The user permits an exact recount after justified refactors and test-contract migrations. Only measured hits attributable to the retired test-only paths are deducted. The retired private cue reader is also removed from the denominator. Current editor asset and runtime flow tests retain the live contract.',

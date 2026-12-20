@@ -7,6 +7,143 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // QUALITY-PAL-SCRIPT-HOSTS-1. The user's test-quality and migration instructions
+    // cover the following exact transitions. Review cases are tracked separately.
+    // Equipment status and appearance cases moved to item-equipment-validation.
+    {
+      file: 'packages/content/src/author-item-validation.test.ts',
+      previous: 13,
+      current: 11,
+      previousIdentityDigest: '5cc4fa00a44e26e6984d8bafd0942bc8b83465839ea5cff65091f92dc3cc8287',
+      currentIdentityDigest: 'a6c9f46736ce1ffc3e1b6c6781cf82adefe5d753e3bc401b8c3804ef7397024c',
+      fileSha256: 'f8a6de7833661cff6f03478130f3501155a57ac3df78cc22d224f471abc5279e',
+    },
+    // Effect fields moved to item-use-validation. Repeating the same combination under another ID added no distinction.
+    {
+      file: 'packages/content/src/item-use-policy.test.ts',
+      previous: 21,
+      current: 14,
+      previousIdentityDigest: 'cf61f94737d4c17a58c2f803bcaa7e45fe45001aba8fa4c9ea2423eedcf7fd61',
+      currentIdentityDigest: '91acdccfaf59d42b2ae3313531da83bc3b2939b350beefec2ce6c2f321979070',
+      fileSha256: '2c6f57e56bb400d63de6b5ff22e4e7d4721cd5060e8f87f8305741d14da6859a',
+    },
+    // Animation rules moved to skill-animation-validation. Skill costs, effects and execution overrides remain here.
+    {
+      file: 'packages/content/src/skill-validation.test.ts',
+      previous: 32,
+      current: 22,
+      previousIdentityDigest: '154cc5b2414e33e74080e43c64da9ec9813b26033b2ff8db35b9f12b350001df',
+      currentIdentityDigest: '2067803da51258e8187234d169c48f7d30c236f3bb5829ffcd1ec9100386a8b9',
+      fileSha256: 'f0f3ca655a71509d8cde38a3213b09a60ec60600ed631ed87ac765efb050adf1',
+    },
+    // Keep pose authority separate from save, scene transition, ship and clock cases.
+    {
+      file: 'packages/reforge/src/main.auto-pose-authority.test.ts',
+      previous: 71,
+      current: 22,
+      previousIdentityDigest: 'b0f0fa8d974944a37c86a73a26673595fe696010cd46aa3e1b578394975021bf',
+      currentIdentityDigest: '5d422c09ccf9977fec2613228cccc572948c5811601479bb9440c421527c84ec',
+      fileSha256: '563ea827fa719eea3479e4fe286c34195593e165dbd26762fb264fab3acff23c',
+    },
+    // All 24 continue across this suite, chase contacts, diagonal routes and Pal inn routes.
+    {
+      file: 'packages/reforge/src/main.auto-save-flows.test.ts',
+      previous: 24,
+      current: 11,
+      previousIdentityDigest: 'de2f482de101fa9962dafa67b519034e5ea94b7c98452cb558effc01ff705d55',
+      currentIdentityDigest: '6b0f2fc0cdbeba6e7e9cfd30fe7fb74dac19cc63a43884a9829f34938d7f27c8',
+      fileSha256: 'f5018b4a05386300964289e328fa110ed434f1c027342de6397c90a1c3be2ef3',
+    },
+    // Keep outcomes and rewards here. Contact, entry and return now exercise their respective hosts.
+    {
+      file: 'packages/reforge/src/main.battle-host-flows.test.ts',
+      previous: 25,
+      current: 9,
+      previousIdentityDigest: '93ebe12ddf86247706d8a531be873ed9cbe8da6e4e7468a71ffd08ea10f2450f',
+      currentIdentityDigest: '171697987eee46219cf871146d008a0f160293e5a7686d94f3ee95b590298993',
+      fileSha256: '5545d39d0ebbd8d89f42362c8ed91de3365504941bfd8c98d5587d3a658092e9',
+    },
+    // Opening staging moved out of the meal sequence.
+    {
+      file: 'packages/reforge/src/pal-meal-shell.test.ts',
+      previous: 9,
+      current: 5,
+      previousIdentityDigest: 'a918e53ba0377eb69a6d1275e5434b7e356f020b611785d4123f677050e5b079',
+      currentIdentityDigest: 'd4e324ed2bcca3b38964b428583c7a3209190601361fd0fb50c5d30bdba52fab',
+      fileSha256: '8832177aa0a80736ba423a22b3282a842a280ef413d20e13c5715a17348f81e2',
+    },
+    // The 5085-entry trace map is in pal-prove-inputs. Distinct environment and random inputs remain observable.
+    {
+      file: 'packages/reforge/src/pal-unified-steps-content.test.ts',
+      previous: 5085,
+      current: 297,
+      previousIdentityDigest: 'a31d21537feab416d48bab556d0ce8dce0b8cdbb54139d65d575c9beb2a63a00',
+      currentIdentityDigest: '879f35ae5210dd0171b85aa2bf498688e88b8a48818e2be146a300ad575fba84',
+      fileSha256: '3ceacf6cb4c45b3d1e1873d753635aed172590b484d0167a5cd3e2feee6afeab',
+    },
+    // Scheme presentation is exercised through mounted form controls after removing the uncalled formatter.
+    {
+      file: 'packages/editor/src/core/script-editor.test.ts',
+      previous: 31,
+      current: 30,
+      previousIdentityDigest: '70ac58065fcfecd9faf0893466114bc3447e091a2e5ed521c081b9546fc1b7f3',
+      currentIdentityDigest: '86208fb0da052eadf76c749f55b43f78d2a7886c0a983c71f61633914f184a8b',
+      fileSha256: '0990cc308acb3a4d4c3c38b0af975c88260d4667481084a7fe9934a16a76648a',
+    },
+    // Scene edits and persistence moved to App.scene-workspace.
+    {
+      file: 'packages/editor/src/ui/App.reference-navigation.test.tsx',
+      previous: 41,
+      current: 37,
+      previousIdentityDigest: '6fdec1ae40be116c835bb79cf271477268f960f3a5e1e38bda7423c9d077eb8f',
+      currentIdentityDigest: 'ecc830fa8706f7adfd0e36a13c07f410a0c6c3bdebf93e0f7bdefdc83b2712b4',
+      fileSha256: 'ed29389e0d8328a67702af1fd353069c4a654e9e61116aac7e99ec16fb49a3ab',
+    },
+    // Partition project authoring by startup assets, resources, party, diagnostics and inventory.
+    {
+      file: 'packages/editor/src/ui/ProjectWorkbenchTab.test.tsx',
+      previous: 47,
+      current: 12,
+      previousIdentityDigest: 'ff1eddc7cac7a49b6fc26373ef338ad54a5e4f82433c15ce7c98c8b2e9365a07',
+      currentIdentityDigest: '782c743fd50fa648fa083d3962decc5de8aab0489bd75deab94e70afba7df3b6',
+      fileSha256: '58b12311e0ef35d610392d017b86dd7be2e8b477d240d684046e26a4270bd3d4',
+    },
+    // Move entity editing to its own suite and combine the duplicate prepare tab check.
+    {
+      file: 'packages/editor/src/ui/ScriptEditor.test.tsx',
+      previous: 30,
+      current: 19,
+      previousIdentityDigest: '0a336973c09a4d9720f9c70e972a9bb9bb393cd7f3c8cca338161b1be0ff7e88',
+      currentIdentityDigest: '9d7b4c6d95723dd6c46d86d96aa4bc49b4f3db10ccbb265bb5f807175a468f90',
+      fileSha256: 'd1f56b399a67525133b3c0fb2468bc012652d408aafa8c3e5e420e5b247e4c3d',
+    },
+    // Retire synthetic preview counts. Current script uses are checked in the world sprite library.
+    {
+      file: 'packages/editor/src/ui/SpriteFrameWorkbench.test.tsx',
+      previous: 5,
+      current: 3,
+      previousIdentityDigest: '49177b641dc9c49a056406da05910fd1199c287dca4623a251e3aa2df51e0e49',
+      currentIdentityDigest: '747d4603a9c703c631acaa15a5f627dfedce5aab909cc439593966d9cec7ff3e',
+      fileSha256: '08f1bf42dfda04515ecdbf80713b5c7136afbf2f3c94a45b4d057fedf7356af5',
+    },
+    // The app exercises shortcut and view reset behavior in place of a factory-only assertion.
+    {
+      file: 'packages/editor/src/ui/app-layout-commands.test.ts',
+      previous: 7,
+      current: 6,
+      previousIdentityDigest: 'cb47f59abe837a0147bc6afc1cbcacdc0e61c5fa494ae7d484432ba3b1902b5e',
+      currentIdentityDigest: 'd2b7c1b831412ddbe3f02632d12a25195061cae32729b16e5c8c79dc37c59627',
+      fileSha256: 'a2d19ef44bcb9c7ca5dd8b276f24c7d62436fe14ce431cd15e0dc7d9b1817fa5',
+    },
+    // Pointer gestures and identity matching have their own suites. Collection keyboard checks remain here.
+    {
+      file: 'packages/editor/src/ui/design-system/reorder.test.tsx',
+      previous: 24,
+      current: 11,
+      previousIdentityDigest: 'df2b0a33d570984cf3e06db50d4a0109d54954e0855d9b3cc9d1a708a7fad5b8',
+      currentIdentityDigest: '6e7dfa3214eb8df67d6455bf053977ba68b230fc14026ff1f5f22ca756620e70',
+      fileSha256: '7fa8746da831e7a73d94e93feb1af657d50af0547105ef8ed96df8610277e54a',
+    },
     // Quality review QUALITY-REFORGE-EXECUTION-1. Per the user’s runner retirement
     // and responsibility-based test migration, pin only these exact before/after identities.
     // Geometry and input validation have dedicated suites. Round-robin turns and exact obstruction checks stay in the planner.
