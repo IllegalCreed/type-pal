@@ -2,9 +2,9 @@
   "version": 1,
   "baseline": {
     "files": 43,
-    "leafCalls": 127,
+    "leafCalls": 123,
     "controls": {
-      "DsNumberInput": 53,
+      "DsNumberInput": 49,
       "DsDraftNumberInput": 34,
       "DsNumberField": 5,
       "DsDraftNumberField": 35
@@ -723,7 +723,7 @@
         "context": "none",
         "fieldClass": ""
       },
-      "count": 14,
+      "count": 8,
       "mode": "compact-repeat-row",
       "control": "DsNumberInput",
       "measure": "compact-parent",
@@ -732,6 +732,23 @@
       "reason": "命令参数在 canonical 脚本命令网格内高密度编辑。",
       "verification": "ScriptEditor.tsx#CanonicalCommandForm",
       "removalCondition": "命令表单改由公共 Field schema 生成时迁移。"
+    },
+    {
+      "source": "ScriptEditor.tsx",
+      "component": "GridPositionFields",
+      "match": {
+        "context": "none",
+        "fieldClass": ""
+      },
+      "count": 2,
+      "mode": "compact-repeat-row",
+      "control": "DsNumberInput",
+      "measure": "compact-parent",
+      "grid": "script-grid",
+      "owner": "card:ED-NUMBER-FIELD-1",
+      "reason": "镜头定位、实体定位及移动共用横纵坐标草稿，保持原高度。",
+      "verification": "ScriptEditor.tsx#GridPositionFields",
+      "removalCondition": "三类指令不再使用共用坐标输入时移除。"
     },
     {
       "source": "ScriptEditor.tsx",
@@ -1299,6 +1316,16 @@
       "reason": "三个条件编辑入口共用六处紧凑数字输入。",
       "verification": "ScriptEditor.tsx local consumers",
       "removalCondition": "条件编辑器不再复用时移除。"
+    },
+    {
+      "source": "ScriptEditor.tsx",
+      "component": "GridPositionFields",
+      "consumerCount": 3,
+      "context": "script-grid",
+      "owner": "card:ED-NUMBER-FIELD-1",
+      "reason": "镜头 to、实体 to 和 pos 各使用一次同一双坐标控件。",
+      "verification": "ScriptEditor.scene-properties.test.tsx + ScriptEditor.entity-properties.test.tsx",
+      "removalCondition": "坐标输入不再跨指令复用时移除。"
     },
     {
       "source": "BattleSimulatorForms.tsx",

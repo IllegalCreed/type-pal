@@ -529,6 +529,33 @@ export function CanonicalSceneScriptWorkspace(props: {
         { id: 'scene-onEnter', label: '进场脚本' },
         { id: 'scene-onTeleport', label: '传送出口' },
       ]
+  const inspectorProps = {
+    state: props.state,
+    previewCursor,
+    previewDetails,
+    detailsRequest:
+      detailsRequest?.sourceKey === previewSourceKey ? detailsRequest.request : undefined,
+    onSelectPreviewCursor: selectPreviewCursor,
+    onDispatch: props.onDispatch,
+    onOpenReference: props.onOpenReference,
+    focusCommand:
+      props.focusReference?.reference.locator.kind === 'command'
+        ? {
+            locator: props.focusReference.reference.locator,
+            revision: props.focusReference.revision,
+          }
+        : undefined,
+    onError: props.onError,
+    referenceIndex: props.projectReferenceIndex,
+    referenceStatus: props.referenceStatus,
+    editorContext: props.editorContext
+      ? {
+          ...props.editorContext,
+          currentSceneId: props.scene.id,
+          currentEntityId: props.selectedEntityId ?? undefined,
+        }
+      : undefined,
+  }
   const style = {
     '--script-drawer-height': `${visibleDrawerHeight}px`,
   } as CSSProperties
@@ -660,13 +687,7 @@ export function CanonicalSceneScriptWorkspace(props: {
           ) : owner === 'scene' ? (
             <ScriptSceneHookInspector
               key={`${props.scene.id}/${hookSlot}`}
-              previewCursor={previewCursor}
-              previewDetails={previewDetails}
-              detailsRequest={
-                detailsRequest?.sourceKey === previewSourceKey ? detailsRequest.request : undefined
-              }
-              onSelectPreviewCursor={selectPreviewCursor}
-              state={props.state}
+              {...inspectorProps}
               sceneId={props.scene.id}
               slot={hookSlot}
               selectedHookId={selectedHooks[hookSlot]}
@@ -678,39 +699,11 @@ export function CanonicalSceneScriptWorkspace(props: {
                   return next
                 })
               }
-              onDispatch={props.onDispatch}
-              onOpenReference={props.onOpenReference}
-              focusCommand={
-                props.focusReference?.reference.locator.kind === 'command'
-                  ? {
-                      locator: props.focusReference.reference.locator,
-                      revision: props.focusReference.revision,
-                    }
-                  : undefined
-              }
-              onError={props.onError}
-              referenceIndex={props.projectReferenceIndex}
-              referenceStatus={props.referenceStatus}
-              editorContext={
-                props.editorContext
-                  ? {
-                      ...props.editorContext,
-                      currentSceneId: props.scene.id,
-                      currentEntityId: props.selectedEntityId ?? undefined,
-                    }
-                  : undefined
-              }
             />
           ) : props.selectedEntityId ? (
             <ScriptBehaviorInspector
               key={`${props.scene.id}/${props.selectedEntityId}/${behaviorChannel}`}
-              previewCursor={previewCursor}
-              previewDetails={previewDetails}
-              detailsRequest={
-                detailsRequest?.sourceKey === previewSourceKey ? detailsRequest.request : undefined
-              }
-              onSelectPreviewCursor={selectPreviewCursor}
-              state={props.state}
+              {...inspectorProps}
               target={{ scene: props.scene.id, entity: props.selectedEntityId }}
               channel={behaviorChannel}
               selectedBehaviorId={selectedBehaviors[behaviorChannel]}
@@ -719,28 +712,6 @@ export function CanonicalSceneScriptWorkspace(props: {
                   ...current,
                   [behaviorChannel]: behaviorId,
                 }))
-              }
-              onDispatch={props.onDispatch}
-              onOpenReference={props.onOpenReference}
-              focusCommand={
-                props.focusReference?.reference.locator.kind === 'command'
-                  ? {
-                      locator: props.focusReference.reference.locator,
-                      revision: props.focusReference.revision,
-                    }
-                  : undefined
-              }
-              onError={props.onError}
-              referenceIndex={props.projectReferenceIndex}
-              referenceStatus={props.referenceStatus}
-              editorContext={
-                props.editorContext
-                  ? {
-                      ...props.editorContext,
-                      currentSceneId: props.scene.id,
-                      currentEntityId: props.selectedEntityId,
-                    }
-                  : undefined
               }
             />
           ) : (
