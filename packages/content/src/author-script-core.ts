@@ -2,6 +2,7 @@ import { checkActorConditionCommandShape } from './actor-condition.js'
 import type { AssetId } from './asset.js'
 import { checkBattleChoreography } from './battle-choreography.js'
 import type { CommandValidationOptions } from './command-validation-options.js'
+import { checkPageAnimation, checkPlayAction } from './entity-action-validation.js'
 import type { GridPos } from './grid.js'
 import type { Facing } from './index.js'
 import type {
@@ -900,6 +901,9 @@ export function checkBaseAuthorCommands(
           throw new Error(`${commandPath}.target: 调用实体仅用于必须提供 self 的共享脚本`)
       } else checkEntityAddress(command.target, `${commandPath}.target`)
     }
+    if (kind === 'playEntityAction') checkPlayAction(command, commandPath)
+    if (kind === 'stopEntityAction' && typeof command.reset !== 'boolean')
+      throw new Error(`${commandPath}.reset: 期望 boolean`)
     if (kind === 'faceEntityToParty') exactKeys(command, ['kind', 'target'], commandPath)
     if (kind === 'vanishEntity' || kind === 'releaseEntity') {
       if ('entity' in command) throw new Error(`${commandPath}.entity: 当前作者态禁止裸实体 id`)
@@ -1206,6 +1210,8 @@ export function checkBaseEntityPages(
       if (!behaviorIds[channel].has(behaviorId))
         throw new Error(`${path}.pages[${index}].${channel}: 未命中 behavior ${behaviorId}`)
     }
+    if (page.animation !== undefined)
+      checkPageAnimation(page.animation, `${path}.pages[${index}].animation`)
     if (page.triggerActivation !== undefined)
       checkTriggerActivation(page.triggerActivation, `${path}.pages[${index}].triggerActivation`)
   })

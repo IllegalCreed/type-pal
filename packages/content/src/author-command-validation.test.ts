@@ -662,3 +662,33 @@ test('accepts explicit entity addresses for multi-target state and relative coor
     'commands[0].targets: 期望非空 EntityAddress[]',
   )
 })
+
+describe('作者态临时动作', () => {
+  const target = { scene: 's003', entity: 'e69' }
+  const play = {
+    kind: 'playEntityAction',
+    target,
+    sprite: 'sprite-54',
+    action: 'open',
+    loop: false,
+  }
+  test('单次播放可等完成，循环可单独启动，停止时必须明确是否重置', () => {
+    expectAcceptsUnchanged(checkForeground, [
+      { ...play, wait: true },
+      { ...play, loop: true, wait: false, startAtMs: 25 },
+      { kind: 'stopEntityAction', target, reset: false },
+    ])
+    expectRejectUnchanged(
+      checkForeground,
+      [{ kind: 'stopEntityAction', target, reset: 0 }],
+      'commands[0].reset: 期望 boolean',
+    )
+  })
+  test.each([
+    [{ loop: true, wait: true }, ': 循环动作不得 wait'],
+    [{ wait: 'false' }, '.wait: 期望 boolean'],
+    [{ startAtMs: -1 }, '.startAtMs: 期望非负有限数'],
+  ] as const)('阻止无法按约定播放的脚本字段 %j', (patch, reason) => {
+    expectRejectUnchanged(checkForeground, [{ ...play, ...patch }], `commands[0]${reason}`)
+  })
+})

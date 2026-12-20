@@ -5,6 +5,7 @@
 import type { ActorConditionCommand } from './actor-condition.js'
 import type { AssetId } from './asset.js'
 import { assertObject, validateOptionalAssetId } from './content-validation-fields.js'
+import { checkPageAnimation } from './entity-action-validation.js'
 import type { GridPos } from './grid.js'
 import type { DialogueCue, Facing } from './index.js'
 import { checkProjectedLeaf, checkProjectedSceneTarget } from './projected-command-fields.js'
@@ -540,28 +541,8 @@ export function checkStages(stages: unknown, path: string, options: CheckStagesO
 export function checkEntityPages(pages: unknown, path: string): void {
   if (!Array.isArray(pages)) throw new Error(`${path}: 期望 EntityPage[]`)
   pages.forEach((p, i) => {
-    const animation = (p as { animation?: unknown } | null)?.animation
-    if (animation !== undefined) {
-      if (!animation || typeof animation !== 'object' || Array.isArray(animation))
-        throw new Error(`${path}[${i}].animation: 期望对象`)
-      const binding = animation as Record<string, unknown>
-      const allowed = new Set(['sprite', 'action', 'loop', 'startAtMs'])
-      for (const key of Object.keys(binding))
-        if (!allowed.has(key)) throw new Error(`${path}[${i}].animation.${key}: 未知字段`)
-      for (const field of ['sprite', 'action'] as const) {
-        if (typeof binding[field] !== 'string' || binding[field].length === 0)
-          throw new Error(`${path}[${i}].animation.${field}: 期望非空 id`)
-      }
-      if (typeof binding.loop !== 'boolean')
-        throw new Error(`${path}[${i}].animation.loop: 期望 boolean`)
-      if (
-        binding.startAtMs !== undefined &&
-        (typeof binding.startAtMs !== 'number' ||
-          !Number.isFinite(binding.startAtMs) ||
-          binding.startAtMs < 0)
-      )
-        throw new Error(`${path}[${i}].animation.startAtMs: 期望非负有限数`)
-    }
+    const page = assertObject(p, `${path}[${i}]`)
+    if (page.animation !== undefined) checkPageAnimation(page.animation, `${path}[${i}].animation`)
     const t = (p as { trigger?: { on?: unknown; stages?: unknown } })?.trigger
     if (t) {
       if (t.on !== 'interact' && t.on !== 'touch')

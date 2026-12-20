@@ -103,3 +103,28 @@ describe('author scene hooks', () => {
     )
   })
 })
+
+describe('实体页的默认预制动作', () => {
+  const animation = { sprite: 'sprite-54', action: 'open', loop: true, startAtMs: 25 }
+  const pages = (fields: Record<string, unknown>) => [
+    { id: 'open', label: '打开', animation: { ...animation, ...fields } },
+  ]
+  const check = (value: unknown) => checkAuthorEntityPages(value, undefined, 'open', 'door')
+  test('接受合法相位，不重置或推进页动作', () => {
+    const input = pages({})
+    const before = deepSnapshot(input)
+    check(input)
+    expect(input).toEqual(before)
+  })
+  test.each([
+    [{ startAtMs: -1 }, 'startAtMs: 期望非负有限数'],
+    [{ loop: 'false' }, 'loop: 期望 boolean'],
+    [{ action: '' }, 'action: 期望非空 id'],
+    [{ index: 0 }, 'index: 未知字段'],
+  ] as const)('指出具体动作字段 %j', (patch, issue) => {
+    const input = pages(patch)
+    const before = deepSnapshot(input)
+    expectExactError(() => check(input), `door.pages[0].animation.${issue}`)
+    expect(input).toEqual(before)
+  })
+})

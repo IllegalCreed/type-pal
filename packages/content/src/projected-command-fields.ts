@@ -1,6 +1,7 @@
 import { checkActorConditionCommandShape } from './actor-condition.js'
 import { assertObject, validateOptionalAssetId } from './content-validation-fields.js'
 import { checkDialogueRow } from './dialogue-row.js'
+import { checkPlayAction } from './entity-action-validation.js'
 import type { Command } from './script.js'
 import { checkFacing } from './script-validation-shapes.js'
 
@@ -109,18 +110,6 @@ export function checkProjectedSceneTarget(command: Fields, path: string): void {
   if (transition !== undefined) checkTransition(transition, `${path}.transition`)
 }
 
-function checkAction(command: Fields, path: string): void {
-  for (const field of ['entity', 'sprite', 'action'])
-    if (typeof command[field] !== 'string' || !command[field])
-      throw new Error(`${path}.${field}: 期望非空 id`)
-  if (typeof command.loop !== 'boolean') throw new Error(`${path}.loop: 期望 boolean`)
-  if (command.startAtMs !== undefined && !nonNegative(command.startAtMs))
-    throw new Error(`${path}.startAtMs: 期望非负有限数`)
-  if (command.wait !== undefined && typeof command.wait !== 'boolean')
-    throw new Error(`${path}.wait: 期望 boolean`)
-  if (command.loop && command.wait) throw new Error(`${path}: 循环动作不得 wait`)
-}
-
 function checkFrameAnimation(command: Fields, path: string): void {
   requireAsset(command.asset, `${path}.asset`)
   const { startFrame, endFrame, frameRate, holdLastFrame, initialFadeInMs } = command
@@ -206,7 +195,9 @@ export function checkProjectedLeaf(
         throw new Error(`${path}: ${command.kind} 不接受参数`)
       return
     case 'playEntityAction':
-      checkAction(command, path)
+      if (typeof command.entity !== 'string' || !command.entity)
+        throw new Error(`${path}.entity: 期望非空 id`)
+      checkPlayAction(command, path)
       return
     case 'stopEntityAction':
       if (typeof command.entity !== 'string' || !command.entity)
