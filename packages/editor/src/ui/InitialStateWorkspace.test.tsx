@@ -4,6 +4,7 @@ import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pa
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
+import { typeDraft } from '../__tests__/form-gestures.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -206,6 +207,11 @@ test('the preview player start is an undoable scene-slice setting', async () => 
   const chooseSprite = (label: string) =>
     chooseComboboxOption(comboboxByAriaLabel(inspector, '预览玩家造型'), label)
   const pose = { pos: { ...rig.before[0]!.entry.pos, row: -16 }, facing: 'right' }
+  // Deliver the selector's pending frame only after editing the next field.
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
   await chooseSprite('占位主角（hero）')
   const frameInput = () =>
     inspector.querySelector<HTMLInputElement>('input[aria-label="预览玩家定帧偏移"]')!
@@ -215,12 +221,11 @@ test('the preview player start is an undoable scene-slice setting', async () => 
   const selectedPlayer = () => current().states[0]!.scenes[0]!.player
   expect(selectedPlayer()).toEqual(player)
   const beforeCancel = history.getVersion()
+  await typeDraft(frameInput(), '9')
   await act(async () => {
-    const input = frameInput()
-    input.focus()
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '9')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    vi.advanceTimersToNextFrame()
   })
+  expect(document.activeElement).toBe(frameInput())
   expect(frameInput().value).toBe('9')
   expect(selectedPlayer()).toEqual(player)
   await act(async () =>

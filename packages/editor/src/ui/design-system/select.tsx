@@ -216,7 +216,13 @@ export const DsSelect = forwardRef<HTMLButtonElement, DsSelectProps>(function Ds
     setOpen(false)
     setQuery('')
     setListScrollTop(0)
-    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus())
+    // Restore while the closing popup owns focus. A later frame may already
+    // belong to a draft field, where a forced blur would commit the draft.
+    const trigger = triggerRef.current
+    if (restoreFocus && trigger) {
+      const { activeElement, body } = trigger.ownerDocument
+      if (activeElement === body || layerRef.current?.contains(activeElement)) trigger.focus()
+    }
   }, [])
 
   const openSelect = useCallback(
