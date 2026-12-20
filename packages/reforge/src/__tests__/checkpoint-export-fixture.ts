@@ -40,7 +40,7 @@ interface Hooks {
 interface Api {
   quickSave(): Promise<void>
   doSave(slot: string, thumb: Blob | Promise<Blob>): Promise<void>
-  normalizeStoredPayload(raw: StoredSavePayload, where: string): Promise<StoredSavePayload>
+  normalizeStoredPayload(raw: StoredSavePayload, signal?: AbortSignal): Promise<StoredSavePayload>
   restorePayload(raw: StoredSavePayload, token: number, where: string): Promise<boolean>
 }
 

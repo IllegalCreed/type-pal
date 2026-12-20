@@ -79,16 +79,12 @@ test.each([
     const payload = await h.hooks.dumpSave()
     const wait = expectDefined(payload.sceneRuntime.target?.automatic.entity?.wait)
     expect(wait).toEqual({ kind, durationMs: 100, remainingMs: 100 })
-    const restored = await h.api.normalizeStoredPayload(structuredClone(payload), 'chase')
+    const restored = await h.api.normalizeStoredPayload(structuredClone(payload))
     expect(restored.sceneRuntime.target?.automatic.entity?.wait).toEqual(wait)
     wait.durationMs = kind === 'chase-pacing' ? 120 : 240
-    await expect(h.api.normalizeStoredPayload(payload, 'chase')).rejects.toThrow(
-      'chase等待类型/时长',
-    )
+    await expect(h.api.normalizeStoredPayload(payload)).rejects.toThrow('chase等待类型/时长')
     wait.durationMs = 101
-    await expect(h.api.normalizeStoredPayload(payload, 'chase')).rejects.toThrow(
-      'chase等待类型/时长',
-    )
+    await expect(h.api.normalizeStoredPayload(payload)).rejects.toThrow('chase等待类型/时长')
   } finally {
     controller.abort()
     await expect(running).rejects.toMatchObject({ name: 'AbortError' })

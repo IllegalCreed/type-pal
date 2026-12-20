@@ -105,7 +105,7 @@ describe('DEV battle world preset', () => {
 })
 
 test('leaving a DEV battle keeps the running script connected to subsequent checkpoints', async () => {
-  const { world, runtime, hooks } = checkpointHarness()
+  const { world, runtime, hooks } = checkpointHarness({ currentSceneId: () => 'target' })
   const signal = new AbortController().signal
   const setFlag = (flag: string) =>
     runtime.runCommands([{ kind: 'setFlag', flag, value: true }], { signal })
@@ -115,6 +115,12 @@ test('leaving a DEV battle keeps the running script connected to subsequent chec
     expect(world.script?.flags.transient).toBe(true)
   })
   await setFlag('after')
+  // Flags already live in a nested table. Adding a new table detects a detached script root.
+  await runtime.runCommands(
+    [{ kind: 'setEntityLayer', target: { scene: 'target', entity: 'entity' }, layer: 3 }],
+    { signal },
+  )
   const checkpoint = await hooks.dumpSave()
   expect(checkpoint.world.script?.flags).toEqual({ before: true, after: true })
+  expect(checkpoint.world.script?.entityLayer).toEqual({ target: { entity: 3 } })
 })

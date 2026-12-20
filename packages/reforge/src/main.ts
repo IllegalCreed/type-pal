@@ -116,6 +116,7 @@ import { FrameAnimationPresentationState } from './frame-animation-presentation.
 import { createGameOverDialogueCue } from './game-over-dialog.js'
 import { GAME_OVER_FADE_MS, GameOverPresentation } from './game-over-presentation.js'
 import { sha256Bytes } from './hash.js'
+import { invalidateInactiveEntity } from './inactive-scene.js'
 import { Keyboard } from './input.js'
 import { executeWorldItemUse, runWorldItemScript } from './item-use-executor.js'
 import { commitItemEntityPlacement, planItemEntityPlacement } from './item-use-placement.js'
@@ -3755,60 +3756,8 @@ async function bootWorld(
     ) {
       const target = command.target
       const saved = savedSceneRuntime(target.scene)
-      if (saved && target.scene !== activeScene.scene.id) {
-        const pose = Object.hasOwn(saved.entities, target.entity)
-          ? saved.entities[target.entity]
-          : undefined
-        if (pose && (command.kind === 'setEntityPos' || command.kind === 'removeEntity')) {
-          delete pose.motion.gait
-          delete pose.motion.move
-        }
-        if (
-          (command.kind === 'selectEntityBehavior' && command.channel === 'auto') ||
-          command.kind === 'selectEntityPage' ||
-          command.kind === 'hideEntity' ||
-          command.kind === 'removeEntity'
-        ) {
-          delete saved.automatic[target.entity]
-          for (const [id, entry] of Object.entries(saved.entities)) {
-            if (
-              id === target.entity ||
-              entry.motion.move?.owner === target.entity ||
-              entry.motion.gait?.owner === target.entity
-            ) {
-              delete entry.motion.gait
-              delete entry.motion.move
-            }
-          }
-          saved.chaseClaims = saved.chaseClaims.filter(
-            (claim) =>
-              claim.owner.entity !== target.entity &&
-              (!['hideEntity', 'removeEntity'].includes(command.kind) ||
-                claim.target.entity !== target.entity),
-          )
-          for (const action of saved.actions) {
-            if (command.kind === 'selectEntityPage' && action.entity === target.entity)
-              delete action.base
-            if (
-              action.override?.owner === target.entity ||
-              (action.entity === target.entity && command.kind === 'removeEntity')
-            )
-              delete action.override
-            if (action.completed) {
-              action.completed = action.completed.filter(
-                (track) =>
-                  track.owner !== target.entity &&
-                  !(action.entity === target.entity && command.kind === 'removeEntity'),
-              )
-              if (action.completed.length === 0) delete action.completed
-            }
-          }
-          saved.actions = saved.actions.filter(
-            (action) => action.base || action.override || action.completed?.length,
-          )
-        }
-        if (pose && commit?.resetFrameTarget?.entity === target.entity) delete pose.fixedFrame
-      }
+      if (saved && target.scene !== activeScene.scene.id)
+        invalidateInactiveEntity(saved, target.entity, command, commit?.resetFrameTarget?.entity)
     }
     syncRuntimeScriptScratch(activeScene.scene.id)
     if (isLifecycleRuntimeCommand(command)) {
@@ -6649,30 +6598,30 @@ async function bootWorld(
 
   async function normalizeStoredPayload(
     raw: StoredSavePayload,
-    _where: string,
-    _signal?: AbortSignal,
+    signal?: AbortSignal,
   ): Promise<StoredSavePayload> {
     const resolver = await preflightCurrentSave({
       manifest: inputProject.manifest,
       payload: raw,
     })
     const normalized = normalizeCurrentSave(raw, resolver, await getLifecycleReferences())
-    const continuationSignal = _signal ?? new AbortController().signal
-    await expectDefined(scriptRuntime).validateAutomaticContinuations(
+    const runtime = expectDefined(scriptRuntime)
+    const continuationSignal = signal ?? new AbortController().signal
+    await runtime.validateAutomaticContinuations(
       normalized.world,
       continuationSignal,
-      normalized.sceneRuntime[normalized.position.sceneId]?.chaseClaims,
+      readOwnEntry(normalized.sceneRuntime, normalized.position.sceneId)?.chaseClaims,
       normalized.position.sceneId,
     )
     for (const [sceneId, scene] of Object.entries(normalized.sceneRuntime)) {
       if (sceneId !== normalized.position.sceneId)
-        await expectDefined(scriptRuntime).validateAutomaticContinuations(
+        await runtime.validateAutomaticContinuations(
           normalized.world,
           continuationSignal,
           scene.chaseClaims,
           sceneId,
         )
-      await expectDefined(scriptRuntime).validateSceneRuntimeContinuations(
+      await runtime.validateSceneRuntimeContinuations(
         normalized.world,
         continuationSignal,
         sceneId,
@@ -6817,7 +6766,7 @@ async function bootWorld(
     }
     let p: StoredSavePayload
     try {
-      p = await scriptWorkIO(normalizeStoredPayload(raw, where, signal), signal)
+      p = await scriptWorkIO(normalizeStoredPayload(raw, signal), signal)
     } catch (err) {
       // 只有调用者取消才结束脚本。存档自身的校验错误仍归当前读档请求。
       assertRunnerActive(signal, `存档槽 ${slotId} 的 runner 已取消`)
@@ -7720,7 +7669,7 @@ async function bootWorld(
       loadIntent.assertCurrent(token, `E2E 存档 ${e2eLoadUrl} 已被更新读档请求取代`)
       const where = `E2E 存档 ${e2eLoadUrl}`
       if (!payloadBelongsToProject(raw, where)) throw new Error(`${where}: projectId 不匹配`)
-      const p = await normalizeStoredPayload(raw, where)
+      const p = await normalizeStoredPayload(raw)
       if (!(await restorePayload(p, token, where))) throw new Error(`${where}: 恢复事务失败`)
       const e2eLoadScene = params.get('e2e-load-scene')
       if (import.meta.env.DEV && e2eLoadScene && project.sceneIds.includes(e2eLoadScene))
