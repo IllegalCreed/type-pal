@@ -49,7 +49,6 @@ import type {
 } from './ScriptEditor.js'
 import { ScriptSceneHookInspector } from './ScriptSceneHookInspector.js'
 import {
-  previewSourceKey as entrySourceKey,
   type InitialStateDetailsNavigation,
   type InitialStateReturn,
   previewEntryLabel,
@@ -196,7 +195,7 @@ export function CanonicalSceneScriptWorkspace(props: {
     channel: owner === 'entity' ? behaviorChannel : hookSlot,
     schemeId,
   })
-  const previewSourceKey = entrySourceKey(schemeEntry(active.selectedId || 'none'))
+  const previewSourceKey = scriptPreviewSchemeKey(schemeEntry(active.selectedId || 'none'))
   const [selectedPreview, setSelectedPreview] = useState<{ source: string; cursor: FlowCursor }>()
   const previewCursor = useMemo(
     () =>
@@ -232,7 +231,7 @@ export function CanonicalSceneScriptWorkspace(props: {
     const navigation = props.detailsNavigation
     if (!navigation) return
     const { origin, request } = navigation
-    const sourceKey = entrySourceKey(origin)
+    const sourceKey = scriptPreviewSchemeKey(origin)
     if (origin.channel === 'trigger' || origin.channel === 'auto') {
       setBehaviorChannel(origin.channel)
       setSelectedBehaviors((current) => ({ ...current, [origin.channel]: origin.schemeId }))

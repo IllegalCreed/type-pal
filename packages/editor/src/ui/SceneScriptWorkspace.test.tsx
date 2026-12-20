@@ -447,6 +447,50 @@ describe('CanonicalSceneScriptWorkspace', () => {
     })
   })
 
+  test('punctuation in legal entity and scheme names cannot transfer a preview step', async () => {
+    const scene = canonicalScene('sA', 'A', 'A', 'A')
+    function author(id: string, schemeId: string): AuthorSceneDef['entities'][number] {
+      return {
+        id,
+        sprite: 'hero',
+        pos: { col: 1, row: 1, height: 0 },
+        initialPage: 'default',
+        pages: [{ id: 'default', label: '默认', trigger: schemeId }],
+        behaviors: {
+          trigger: {
+            [schemeId]: {
+              label: id,
+              order: 0,
+              flow: {
+                kind: 'stages',
+                initial: 'start',
+                stages: [
+                  { id: 'start', body: [] },
+                  { id: 'second', body: [] },
+                ],
+              },
+            },
+          },
+        },
+      }
+    }
+    scene.entities = [author('e1', 'night:trigger:talk'), author('e1:trigger:night', 'talk')]
+    const scenes = [scene]
+    const shell: SceneDef = {
+      ...sceneA,
+      entities: scene.entities.map(({ id, pos }) => ({ id, pos, sprite: 'hero' })),
+    }
+    const options = { state: { ...state, scenes } }
+    await renderWorkspace(shell, 'e1', options)
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label^="步骤 2，"]')!.click(),
+    )
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'second' })
+    await renderWorkspace(shell, 'e1:trigger:night', options)
+    expect(currentPreview().focusEntityId).toBe('e1:trigger:night')
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'start' })
+  })
+
   test('follows scene and entity selection and binds the preview to the new owner', async () => {
     await renderWorkspace(sceneA, 'e1')
     expect(scriptTab('交互脚本').getAttribute('aria-selected')).toBe('true')
@@ -469,9 +513,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
       focusEntityId: 'e1',
       sceneFraming: false,
     })
-    expectPreviewSource(
-      'canonical:entity:sB:e1:trigger:legacy-001:{"kind":"stage","stage":"start"}',
-    )
+    expectPreviewSource('["sB","e1","trigger","legacy-001"]:{"kind":"stage","stage":"start"}')
     expect(preview.canonicalFlow).toMatchObject({
       kind: 'stages',
       stages: [
@@ -721,7 +763,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector<HTMLElement>('.script-scheme-card.active strong')?.textContent).toBe(
       '目标交互方案',
     )
-    expectPreviewSource('canonical:entity:sB:e1:trigger:target:{"kind":"stage","stage":"start"}')
+    expectPreviewSource('["sB","e1","trigger","target"]:{"kind":"stage","stage":"start"}')
 
     await renderWorkspace(sceneB, null, {
       state: focusState,
@@ -738,6 +780,6 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector<HTMLElement>('.script-scheme-card.active strong')?.textContent).toBe(
       '目标进场方案',
     )
-    expectPreviewSource('s:sB:canonical:target:{"kind":"stage","stage":"start"}')
+    expectPreviewSource('["sB",null,"onEnter","target"]:{"kind":"stage","stage":"start"}')
   })
 })
