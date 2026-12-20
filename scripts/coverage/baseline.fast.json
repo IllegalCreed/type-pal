@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-20T04:06:56.360Z",
+  "generatedAt": "2026-12-20T06:13:35.663Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 931,
-  "testCount": 16500,
+  "testCount": 16501,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -7348,7 +7348,7 @@
       ],
       "scopeDigest": "83ddd3f4f37198e9ce661193deecdc00b4adaa495f9d5376c2bf29613f1690ea",
       "fastTests": {
-        "testCount": 4339,
+        "testCount": 4340,
         "testFileCount": 549,
         "files": [
           "packages/editor/scripts/audit-legacy-controls.test.mjs",
@@ -7934,8 +7934,8 @@
           },
           {
             "file": "packages/editor/scripts/design-system-audit-layering.test.mjs",
-            "testCount": 8,
-            "identityDigest": "19f6bb61f8f9916d100aa3f66f74b25dc872bf959d056e5c8a5854b0c98ce6e6"
+            "testCount": 9,
+            "identityDigest": "15f92a0553fb0e64a00d1493d46c5e98c5f6a98ecadd5bb84c0944da1d1f615d"
           },
           {
             "file": "packages/editor/scripts/design-system-audit-rules.test.mjs",
@@ -10648,9 +10648,9 @@
             "identityDigest": "d7e14072a4a1adb0702cce6c11492a72550c46895864dc24c59aea4322cd4532"
           }
         ],
-        "identityDigest": "4254274e0028d386254b738e915a57765801198aaa85b47ea4144d59edb42b92",
+        "identityDigest": "ac1c314ab54c764c828e615af4337143211ec7b1e9f83d0eb6cba86d0e2e55cd",
         "duplicateIdentityCount": 8,
-        "executionDigest": "58283224593048b8e907845e555e4f436b7242a2575857893aaec083765c55f7"
+        "executionDigest": "9b18a367a35ba0838bd03478120c128b6eedef13f8d1151e29ebdd695becc729"
       },
       "metrics": {
         "statements": {
