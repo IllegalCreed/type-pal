@@ -80,7 +80,7 @@ describe('PAL 大世界精灵全源门禁', () => {
     expect({ canonical, legacyTail }).toEqual({ canonical: 607, legacyTail: 29 })
   }, 20_000)
 
-  test('636 tuple/字节/帧/坏尾清单与 CLI 证据精确冻结', () => {
+  test('核对 636 个大世界精灵的字节、帧数、坏尾槽及内容摘要', () => {
     const loaded = loadPalWorldSprites(repo)
     expect(loaded.report).toEqual({
       sprites: 636,
@@ -149,7 +149,9 @@ describe('PAL 战斗精灵资源闭包', () => {
       if (!source.sourcePath) throw new Error(`${source.id} 缺文件来源`)
       const match = /^battle-sprite\.pal\.(player|enemy)\.(\d{3})$/.exec(source.id)
       if (!match) throw new Error(`非法 battle AssetId ${source.id}`)
-      const channel = match[1] as 'player' | 'enemy'
+      const channel = match[1]
+      if (channel !== 'player' && channel !== 'enemy')
+        throw new Error(`未知战斗精灵分区 ${channel}`)
       const sprite = Number(match[2])
       const raw = gunzipSync(readFileSync(source.sourcePath))
       try {
@@ -172,7 +174,7 @@ describe('PAL 战斗精灵资源闭包', () => {
     )
   })
 
-  test('172 资源数/字节/帧/坏尾/digest 与 CLI 证据精确冻结', () => {
+  test('核对 172 个战斗精灵的字节、各槽帧数、坏尾槽及内容摘要', () => {
     const loaded = loadPalBattleSprites(repo)
     expect(loaded.report).toEqual({
       battleSprites: 172,

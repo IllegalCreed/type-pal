@@ -9,16 +9,21 @@ import {
 import type { Palette } from '@type-pal/shared'
 import { PNG } from 'pngjs'
 import { bakeIndexedRgba } from './bake-indexed-rgba.js'
-import { fileSource, generatedSource, type PalBinaryAssetSource } from './pal-asset-source.js'
-import { readPalette } from './pal-indexed-palette.js'
+import {
+  fileSource,
+  generatedSource,
+  isAssetMetadata,
+  type PalBinaryAssetSource,
+} from './pal-asset-source.js'
+import { readPaletteColors } from './pal-indexed-palette.js'
 import { PAL_PLAYER_FACE_FRAME_BY_ROLE_ID, ROLE_SLUGS } from './source-facts.js'
 
-function bakeIndexedPng(sourcePath: string, palette: Palette, label: string): Uint8Array {
+function bakeIndexedPng(sourcePath: string, palette: Palette['colors'], label: string): Uint8Array {
   const source = PNG.sync.read(readFileSync(sourcePath))
   if (source.data.byteLength !== source.width * source.height * 4)
     throw new Error(`${label}: PNG 像素长度非法`)
   const output = new PNG({ width: source.width, height: source.height })
-  output.data = Buffer.from(bakeIndexedRgba(source.data, palette.colors))
+  output.data = Buffer.from(bakeIndexedRgba(source.data, palette))
   return PNG.sync.write(output)
 }
 
@@ -43,15 +48,13 @@ function readPortraitChunks(repo: string): number[] {
     readFileSync(resolve(repo, 'data/extracted/data/portraits.json'), 'utf8'),
   )
   if (
-    !manifest ||
-    typeof manifest !== 'object' ||
-    !('count' in manifest) ||
+    !isAssetMetadata(manifest) ||
     typeof manifest.count !== 'number' ||
     !Number.isSafeInteger(manifest.count) ||
     manifest.count <= 0
   )
     throw new Error('PAL portraits manifest 期望正整数 count')
-  if (!('portraits' in manifest) || !Array.isArray(manifest.portraits))
+  if (!Array.isArray(manifest.portraits))
     throw new Error('PAL portraits manifest 期望 portraits 数组')
   if (manifest.portraits.length !== 88)
     throw new Error(`PAL 立绘期望 88 张，收到 ${manifest.portraits.length}`)
@@ -87,7 +90,7 @@ function portraitFilename(chunk: number): string {
 }
 
 export function loadPalStaticImages(repo: string) {
-  const palette = readPalette(resolve(repo, 'data/extracted/data/palette/0.json'))
+  const palette = readPaletteColors(resolve(repo, 'data/extracted/data/palette/0.json'))
   const binaries: PalBinaryAssetSource[] = []
 
   let portraitBytes = 0
@@ -134,9 +137,14 @@ export function loadPalStaticImages(repo: string) {
     )
   }
 
-  const items = JSON.parse(
+  const rows: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/data/items.json'), 'utf8'),
-  ) as Array<{ id?: unknown; bitmap?: unknown }>
+  )
+  if (!Array.isArray(rows)) throw new Error('PAL items.json 期望数组')
+  const items = rows.map((item: unknown, index) => {
+    if (!isAssetMetadata(item)) throw new Error(`PAL items[${index}]: 期望物品记录`)
+    return item
+  })
   const zeroIcons = items.filter((item) => item.bitmap === 0).map((item) => item.id)
   if (items.length !== 234 || zeroIcons.length !== 1 || zeroIcons[0] !== 277)
     throw new Error(`PAL 物品图标 0 哨兵漂移: items=${items.length} zero=${zeroIcons.join(',')}`)
@@ -144,7 +152,10 @@ export function loadPalStaticImages(repo: string) {
     ...new Set(
       items
         .map((item) => item.bitmap)
-        .filter((bitmap): bitmap is number => Number.isInteger(bitmap) && (bitmap as number) > 0),
+        .filter(
+          (bitmap): bitmap is number =>
+            typeof bitmap === 'number' && Number.isInteger(bitmap) && bitmap > 0,
+        ),
     ),
   ].sort((left, right) => left - right)
   if (itemChunks.length !== 233)

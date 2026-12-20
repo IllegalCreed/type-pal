@@ -1,22 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { palSoundAssetId } from '@type-pal/content'
-import { fileSource } from './pal-asset-source.js'
-
-interface ExtractedSoundChunk {
-  index: number
-  size: number
-  isEmpty: boolean
-}
-
-interface ExtractedSoundsMetadata {
-  chunkCount: number
-  chunks: ExtractedSoundChunk[]
-}
-
-interface ExtractedAssetManifest {
-  files: Array<{ path: string; size: number }>
-}
+import { fileSource, isAssetMetadata } from './pal-asset-source.js'
 
 function assertWave(bytes: Uint8Array, label: string): void {
   const tag = (offset: number): string => String.fromCharCode(...bytes.subarray(offset, offset + 4))
@@ -26,10 +11,14 @@ function assertWave(bytes: Uint8Array, label: string): void {
 
 /** PAL SOUNDS.MKF 提取物的三向闭包：metadata、asset-manifest 与实际 WAV 必须完全一致。 */
 export function loadPalSoundAssets(repo: string) {
-  const metadata = JSON.parse(
+  const metadata: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/data/sounds-metadata.json'), 'utf8'),
-  ) as Partial<ExtractedSoundsMetadata>
-  if (!Number.isInteger(metadata.chunkCount) || !Array.isArray(metadata.chunks))
+  )
+  if (
+    !isAssetMetadata(metadata) ||
+    !Number.isInteger(metadata.chunkCount) ||
+    !Array.isArray(metadata.chunks)
+  )
     throw new Error('PAL sounds metadata 期望 {chunkCount,chunks} 对象')
   if (metadata.chunkCount !== metadata.chunks.length)
     throw new Error(
@@ -38,26 +27,30 @@ export function loadPalSoundAssets(repo: string) {
   if (metadata.chunkCount !== 505)
     throw new Error(`PAL sounds metadata 期望 505 段，收到 ${String(metadata.chunkCount)}`)
 
-  const nonempty: ExtractedSoundChunk[] = []
+  const nonempty: Array<{ index: number; size: number }> = []
   let emptySounds = 0
   for (const [index, raw] of metadata.chunks.entries()) {
-    const chunk = raw as Partial<ExtractedSoundChunk>
+    const chunk: unknown = raw
+    if (!isAssetMetadata(chunk)) throw new Error(`PAL sound ${index}: 期望音效记录`)
     if (chunk.index !== index)
       throw new Error(`PAL sound 段号不连续，期望 ${index}，实际 ${chunk.index}`)
-    if (!Number.isInteger(chunk.size) || (chunk.size ?? -1) < 0)
+    if (typeof chunk.size !== 'number' || !Number.isInteger(chunk.size) || chunk.size < 0)
       throw new Error(`PAL sound ${index}: size 非法`)
     if (typeof chunk.isEmpty !== 'boolean' || chunk.isEmpty !== (chunk.size === 0))
       throw new Error(`PAL sound ${index}: isEmpty 与 size 不一致`)
     if (chunk.isEmpty) emptySounds++
-    else nonempty.push(chunk as ExtractedSoundChunk)
+    else nonempty.push({ index, size: chunk.size })
   }
 
-  const extractedManifest = JSON.parse(
+  const extractedManifest: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/asset-manifest.json'), 'utf8'),
-  ) as Partial<ExtractedAssetManifest>
-  if (!Array.isArray(extractedManifest.files)) throw new Error('PAL asset-manifest.files 期望数组')
-  const manifestSounds = new Map<number, number>()
-  for (const file of extractedManifest.files) {
+  )
+  if (!isAssetMetadata(extractedManifest) || !Array.isArray(extractedManifest.files))
+    throw new Error('PAL asset-manifest.files 期望数组')
+  const manifestSounds = new Map<number, unknown>()
+  for (const [position, file] of extractedManifest.files.entries()) {
+    if (!isAssetMetadata(file) || typeof file.path !== 'string')
+      throw new Error(`PAL asset-manifest.files[${position}].path 期望字符串`)
     const match = /^sounds\/(\d+)\.wav$/.exec(file.path)
     if (!match) continue
     const index = Number(match[1])

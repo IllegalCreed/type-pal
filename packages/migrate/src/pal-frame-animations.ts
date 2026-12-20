@@ -7,18 +7,22 @@ import {
   palFrameAnimationAssetId,
 } from '@type-pal/content'
 import { decodeRngFrames, type Palette, RNG_HEIGHT, RNG_WIDTH } from '@type-pal/shared'
-import { generatedSource } from './pal-asset-source.js'
-import { readPalette } from './pal-indexed-palette.js'
+import { generatedSource, isAssetMetadata } from './pal-asset-source.js'
+import { readPaletteColors } from './pal-indexed-palette.js'
 
 const PAL_RNG_LEGACY_PALETTE: Readonly<Record<number, number>> = { 3: 2, 6: 3, 7: 6 }
-function bakeRgbaFrames(bytes: Uint8Array, palette: Palette, label: string): Uint8Array[] {
+function bakeRgbaFrames(
+  bytes: Uint8Array,
+  palette: Palette['colors'],
+  label: string,
+): Uint8Array[] {
   const decoded = decodeRngFrames(bytes)
   return decoded.map((frame, frameIndex) => {
     if (frame.index !== frameIndex)
       throw new Error(`${label}: RNG 帧索引不连续，期望 ${frameIndex}，实际 ${frame.index}`)
     const rgba = new Uint8Array(RNG_WIDTH * RNG_HEIGHT * 4)
     for (let pixel = 0; pixel < frame.pixels.length; pixel++) {
-      const color = palette.colors[frame.pixels[pixel] ?? 0]
+      const color = palette[frame.pixels[pixel] ?? 0]
       if (!color) throw new Error(`${label}: 帧 ${frameIndex} 引用了非法颜色`)
       const offset = pixel * 4
       rgba[offset] = color[0]
@@ -30,27 +34,32 @@ function bakeRgbaFrames(bytes: Uint8Array, palette: Palette, label: string): Uin
   })
 }
 
-interface ExtractedRngManifest {
-  chunks: Array<{ chunkIndex: number; frameCount: number; frames: Array<{ index: number }> }>
-}
 export function loadPalFrameAnimations(repo: string) {
   const manifestPath = resolve(repo, 'data/extracted/data/rng-frames.json')
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ExtractedRngManifest
+  const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  if (!isAssetMetadata(manifest) || !Array.isArray(manifest.chunks))
+    throw new Error('PAL rng-frames.json 期望 chunks 数组')
   if (manifest.chunks.length !== 12)
     throw new Error(`PAL RNG manifest 期望 12 段，收到 ${manifest.chunks.length}`)
-  const paletteCache = new Map<number, Palette>()
-  return manifest.chunks.map((chunk, index) => {
+  const paletteCache = new Map<number, Palette['colors']>()
+  return manifest.chunks.map((chunk: unknown, index) => {
+    if (!isAssetMetadata(chunk)) throw new Error(`PAL RNG ${index}: 期望分段记录`)
     if (chunk.chunkIndex !== index)
       throw new Error(`PAL RNG manifest 段号不连续，期望 ${index}，实际 ${chunk.chunkIndex}`)
     if (
+      !Array.isArray(chunk.frames) ||
       chunk.frames.length !== chunk.frameCount ||
-      chunk.frames.some((frame, frameIndex) => frame.index !== frameIndex)
+      chunk.frames.some(
+        (frame: unknown, frameIndex) => !isAssetMetadata(frame) || frame.index !== frameIndex,
+      )
     )
       throw new Error(`PAL RNG ${index}: manifest 帧清单不连续`)
     const legacyPalette = PAL_RNG_LEGACY_PALETTE[index] ?? 0
     let palette = paletteCache.get(legacyPalette)
     if (!palette) {
-      palette = readPalette(resolve(repo, `data/extracted/data/palette/${legacyPalette}.json`))
+      palette = readPaletteColors(
+        resolve(repo, `data/extracted/data/palette/${legacyPalette}.json`),
+      )
       paletteCache.set(legacyPalette, palette)
     }
     const padded = String(index).padStart(3, '0')

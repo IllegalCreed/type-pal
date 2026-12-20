@@ -69,6 +69,11 @@ test('烘焙 12 段动画，每段首帧使用原盘指定的色表，缺省段�
 })
 
 describe('PAL 动画清单与源帧对应', () => {
+  test('动画清单缺少分段数组时指出来源', () => {
+    const repo = tempRepo()
+    json(repo, `${EXTRACTED}/data/rng-frames.json`, { chunks: null })
+    expect(() => loadPalFrameAnimations(repo)).toThrow('PAL rng-frames.json 期望 chunks 数组')
+  })
   test('RNG manifest 段数≠12 精确拒绝', () => {
     const repo = tempRepo()
     buildFrameAnimationsTree(repo)

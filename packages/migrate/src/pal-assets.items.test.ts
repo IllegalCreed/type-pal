@@ -4,6 +4,13 @@ import { describe, expect, test } from 'vitest'
 import { itemsPath, json, staticFixture } from './__tests__/pal-asset-fixtures.js'
 
 describe('PAL item image manifest boundaries', () => {
+  test('reports the exact slot of a malformed item before resolving bitmaps', () => {
+    const f = staticFixture()
+    const items: unknown[] = [...f.items]
+    items[22] = null
+    json(f.repo, itemsPath, items)
+    expect(f.run).toThrow('PAL items[22]: 期望物品记录')
+  })
   test('input item ordering does not change sorted stable image IDs and zero is omitted', () => {
     const f = staticFixture()
     json(f.repo, itemsPath, [...f.items].reverse())

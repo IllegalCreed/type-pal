@@ -3,8 +3,8 @@ import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { palBattleSpriteAssetId, palSpriteAssetId } from '@type-pal/content'
 import { parseIndexedRleChunk, parseWorldSpriteChunk } from '@type-pal/shared'
-import { sha256 } from './migration-baseline.js'
-import { fileSource, type PalBinaryAssetSource } from './pal-asset-source.js'
+import { sha256 } from './migration-hash.js'
+import { fileSource, isAssetMetadata, type PalBinaryAssetSource } from './pal-asset-source.js'
 
 interface PalWorldSpriteLegacyTailAnomaly {
   sprite: number
@@ -118,6 +118,7 @@ export const PAL_BATTLE_SPRITE_LEGACY_TAIL_ANOMALIES = [
     trailingSentinel: false,
   },
 ] as const satisfies readonly PalBattleSpriteLegacyTailAnomaly[]
+
 export function loadPalWorldSprites(repo: string) {
   const root = resolve(repo, 'data/extracted/data/sprite')
   const expectedFiles = Array.from({ length: 636 }, (_, index) => `${index + 1}.rle`)
@@ -204,10 +205,11 @@ export function loadPalWorldSprites(repo: string) {
  * 同号必须保留 channel；只有 legacy-migrated 允许连续有效前缀后的历史坏尾。
  */
 export function loadPalBattleSprites(repo: string) {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/data/battle-sprites.json'), 'utf8'),
-  ) as { sprites?: Array<{ kind?: unknown; id?: unknown }> }
-  if (!Array.isArray(manifest.sprites)) throw new Error('PAL battle-sprites.json 期望 sprites 数组')
+  )
+  if (!isAssetMetadata(manifest) || !Array.isArray(manifest.sprites))
+    throw new Error('PAL battle-sprites.json 期望 sprites 数组')
   const expected = [
     ...Array.from({ length: 19 }, (_, id) => ({ kind: 'player' as const, id })),
     ...Array.from({ length: 153 }, (_, index) => ({ kind: 'enemy' as const, id: index + 1 })),
@@ -215,7 +217,10 @@ export function loadPalBattleSprites(repo: string) {
   if (
     manifest.sprites.length !== expected.length ||
     manifest.sprites.some(
-      (entry, index) => entry.kind !== expected[index]?.kind || entry.id !== expected[index]?.id,
+      (entry: unknown, index) =>
+        !isAssetMetadata(entry) ||
+        entry.kind !== expected[index]?.kind ||
+        entry.id !== expected[index]?.id,
     )
   )
     throw new Error('PAL battle-sprites 源集合期望 player 0..18 后接 enemy 1..153')

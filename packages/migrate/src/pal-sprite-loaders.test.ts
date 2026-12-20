@@ -83,9 +83,12 @@ function buildBattleSpriteTree(repo: string, player0: Uint8Array): void {
 }
 
 describe('PAL battle sprite sources', () => {
-  test('manifest.sprites 非数组精确拒绝', () => {
+  test.each([
+    { value: null },
+    { value: { sprites: {} } },
+  ])('战斗精灵清单 $value 缺数组时指出来源', ({ value }) => {
     const repo = tempRepo()
-    json(repo, `${EXTRACTED}/data/battle-sprites.json`, { sprites: {} })
+    json(repo, `${EXTRACTED}/data/battle-sprites.json`, value)
     expect(() => loadPalBattleSprites(repo)).toThrow('PAL battle-sprites.json 期望 sprites 数组')
   })
 

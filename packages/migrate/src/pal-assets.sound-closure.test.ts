@@ -9,6 +9,14 @@ describe('PAL sound three-way closure', () => {
     json(f.repo, manifestPath, { files: {} })
     expect(f.run).toThrow('PAL asset-manifest.files 期望数组')
   })
+  test.each([
+    null,
+    { path: 99 },
+  ])('rejects malformed file %j even after all WAV entries', (file) => {
+    const f = soundFixture()
+    json(f.repo, manifestPath, { files: [...f.manifest.files, file] })
+    expect(f.run).toThrow('PAL asset-manifest.files[3].path 期望字符串')
+  })
   test('numeric aliases cannot duplicate one manifest sound', () => {
     const f = soundFixture()
     f.manifest.files.push({ path: 'sounds/045.wav', size: 48 })
