@@ -190,6 +190,18 @@ function cssConditionScenarios(conditions) {
   return scenarios
 }
 
+// Only the rightmost compound can constrain the target tag. A nested :is(), a namespace,
+// an escaped name or a wildcard still goes through the DOM selector engine.
+function requiredHtmlTag(selector) {
+  let tag
+  for (const part of selector?.children ?? []) {
+    if (part.type === 'Combinator') tag = undefined
+    if (part.type === 'TypeSelector' && /^[A-Za-z][A-Za-z0-9-]*$/.test(part.name))
+      tag = part.name.toLowerCase()
+  }
+  return tag
+}
+
 export function parsedCssScrollRules(css) {
   const cached = parsedCssScrollRuleCache.get(css)
   if (cached) return cached
@@ -226,6 +238,7 @@ export function parsedCssScrollRules(css) {
         order,
         selector: specificity.selectorString(),
         specificity: specificity.toArray(),
+        requiredTag: requiredHtmlTag(specificity.selector),
         requiredTargetClasses: requiredTargetClasses(specificity.selectorString()),
       })
   })
@@ -343,32 +356,36 @@ function selectorHasVariantCorrelationRisk(selector, elementPath) {
 
 // Selector matching needs a standards-mode ancestor chain, never a live window or a stylesheet.
 const documentForSelectors = JSDOM.fragment('').ownerDocument.implementation.createHTMLDocument()
-function buildVirtualElement(metadata, elements, classPath) {
+// Variants change only the classes along one fixed path. Build its DOM once per analysis.
+function buildVirtualPath(elementPath) {
   const document = documentForSelectors
   document.body.replaceChildren()
   let parent = document.body
-  const append = (elementMetadata, classes = elementMetadata?.classes ?? []) => {
-    const intrinsicTag = /^[a-z][A-Za-z0-9-]*$/.test(elementMetadata?.tag ?? '')
-      ? elementMetadata.tag
-      : 'div'
-    const element = document.createElement(intrinsicTag)
-    for (const token of classes) element.classList.add(token)
-    for (const [name, value] of Object.entries(elementMetadata?.attributes ?? {}))
-      try {
-        element.setAttribute(name, value)
-      } catch {
-        // Invalid or framework-only JSX attribute names cannot contribute selector evidence.
-      }
+  const nodes = elementPath.map((site) => {
+    const tag = /^[a-z][A-Za-z0-9-]*$/.test(site?.tag ?? '') ? site.tag : 'div'
+    const element = document.createElement(tag)
     parent.appendChild(element)
     parent = element
     return element
-  }
-  const path = [...(metadata.ancestorSites ?? []), metadata.elementSite]
-  let target = parent
-  path.forEach((site, index) => {
-    target = append(site === metadata.elementSite ? metadata : elements.get(site), classPath[index])
   })
-  return target
+  let previous = []
+  return (classPath) => {
+    classPath.forEach((classes, index) => {
+      if (previous[index] === classes) return
+      const element = nodes[index]
+      element.removeAttribute('class')
+      if (classes.length) element.classList.add(...classes)
+      // Explicit class attributes win over the variant, including in ancestor selectors.
+      for (const [name, value] of Object.entries(elementPath[index]?.attributes ?? {}))
+        try {
+          element.setAttribute(name, value)
+        } catch {
+          // Invalid or framework-only JSX attribute names cannot contribute selector evidence.
+        }
+    })
+    previous = classPath
+    return nodes.at(-1)
+  }
 }
 
 export function cssElementScrollContracts(metadata, elements, css) {
@@ -383,13 +400,16 @@ export function cssElementScrollContracts(metadata, elements, css) {
   if (results.has(key)) return results.get(key)
   const analysis = parsedCssScrollRules(css)
   const { classPaths, elementPath, truncated } = virtualElementClassPaths(metadata, elements)
+  const selectVariant = buildVirtualPath(elementPath)
   const scenarios = classPaths.flatMap((classPath, classVariant) => {
     const targetClasses = classPath.at(-1) ?? []
-    const element = buildVirtualElement(metadata, elements, classPath)
+    const element = selectVariant(classPath)
     // Read the actual DOM after attributes have been applied; JSX attributes may
     // replace the initially assigned classes. This only rejects impossible matches.
     const elementClasses = new Set(element.classList)
+    const tag = element.localName
     const matchedRules = analysis.rules.filter((rule) => {
+      if (rule.requiredTag && rule.requiredTag !== tag) return false
       if (rule.requiredTargetClasses.some((token) => !elementClasses.has(token))) return false
       try {
         return element.matches(rule.selector)
