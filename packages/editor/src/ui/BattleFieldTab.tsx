@@ -160,7 +160,7 @@ export function BattleFieldTab(props: {
   const [filter, setFilter] = useState('')
   const [selId, setSelId] = useState<number | undefined>(sorted[0]?.id)
   const [creating, setCreating] = useState(false)
-  const [draftId, setDraftId] = useState(String(nextBattleFieldId(sorted)))
+  const [draftId, setDraftId] = useState('')
   const [draftName, setDraftName] = useState('')
   const [notice, setNotice] = useState<string>()
   const shown = useMemo(
@@ -208,6 +208,7 @@ export function BattleFieldTab(props: {
     if (parsed !== undefined && sorted.some((candidate) => candidate.id === parsed)) {
       setSelId(parsed)
       setCreating(false)
+      setNotice(undefined)
     }
   }, [focusObjectId, sorted])
 
@@ -227,14 +228,21 @@ export function BattleFieldTab(props: {
   }
   const beginCreate = (): void => {
     setCreating(true)
-    setDraftId(String(nextBattleFieldId(sorted)))
     setDraftName('')
-    setNotice(undefined)
+    try {
+      setDraftId(String(nextBattleFieldId(sorted)))
+      setNotice(undefined)
+    } catch (error) {
+      setDraftId('')
+      setNotice(
+        `${error instanceof Error ? error.message : String(error)}。请手动填写未使用的编号。`,
+      )
+    }
     onObjectFocus?.(undefined)
   }
   const create = (): void => {
     const id = Number(draftId)
-    if (!Number.isSafeInteger(id) || id < 0) {
+    if (!draftId.trim() || !Number.isSafeInteger(id) || id < 0) {
       setNotice('编号必须是非负安全整数。')
       return
     }
@@ -257,9 +265,13 @@ export function BattleFieldTab(props: {
   }
   const copy = (): void => {
     if (!field) return
-    const id = nextBattleFieldId(sorted)
-    session.dispatch(new CopyBattleFieldCommand(field.id, id))
-    selectField(id)
+    try {
+      const id = nextBattleFieldId(sorted)
+      session.dispatch(new CopyBattleFieldCommand(field.id, id))
+      selectField(id)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    }
   }
   const remove = (): void => {
     if (!field) return
@@ -407,7 +419,13 @@ export function BattleFieldTab(props: {
                 <DsButton variant="primary" onClick={create}>
                   创建战场
                 </DsButton>
-                <DsButton variant="secondary" onClick={() => setCreating(false)}>
+                <DsButton
+                  variant="secondary"
+                  onClick={() => {
+                    setCreating(false)
+                    setNotice(undefined)
+                  }}
+                >
                   取消
                 </DsButton>
               </div>
