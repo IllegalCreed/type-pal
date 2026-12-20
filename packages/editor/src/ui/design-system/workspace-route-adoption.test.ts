@@ -71,9 +71,10 @@ test('requires App connectors to render the canonical workspace dispatchers', ()
   )
 
   const forgedMissingTarget = appSource.replace(
-    'const objectTargetMissing = editorObjectTargetMissing(state, location, scriptState?.sharedScripts)',
+    'const objectTargetMissing = editorObjectTargetMissing(state, location, scriptState.sharedScripts)',
     'const objectTargetMissing = true',
   )
+  expect(forgedMissingTarget).not.toBe(appSource)
   expect(validateWorkspaceConnectors({ 'App.tsx': forgedMissingTarget })).toContain(
     'App.tsx objectTargetMissing must come from canonical editorObjectTargetMissing inputs',
   )

@@ -1,10 +1,6 @@
-import { authorFlowInitial } from '../core/script-flow-preview.js'
 /**
- * 编辑器外壳。B1.1 壳/渲染 · B1.2 选中/编辑 · B1.3 工具(拖动/添加/删除)。
- * 五区布局照 docs/phase2/archive/mockups/place-mode.html 定稿。
- *
- * 状态源:EditSession(useSyncExternalStore)。选中/工具是 UI 局部 state。
- * 一切编辑走 dispatch(Command) → 自动 undo/redo + 置脏 + 重渲染。
+ * 场景画布和脚本页各有编辑会话。跨页编辑通过历史协调器提交，
+ * 面板开关与焦点只属于本次工作区，不写入作者工程。
  */
 
 import type {
@@ -28,6 +24,7 @@ import type {
   TriggerActivation,
 } from '@type-pal/content'
 import {
+  findAssetRecord,
   isActorEntity,
   isSceneId,
   lookupText,
@@ -123,15 +120,19 @@ import {
   SetEntityPageTriggerActivationCommand,
 } from '../core/script-editor.js'
 import { projectActiveScriptEditorState } from '../core/script-editor-projection.js'
+import { registeredValue } from '../core/script-editor-state.js'
+import { authorFlowInitial } from '../core/script-flow-preview.js'
 import {
   type ScriptPreviewUsage,
   SetScriptPreviewLibraryCommand,
   scriptPreviewEntryExists,
   scriptPreviewSchemeExists,
   scriptPreviewSchemeKey,
+  scriptPreviewSource,
 } from '../core/script-preview-library.js'
 import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
 import { disposeSoundPreview } from '../core/sound-picker-preview.js'
+import { findSpriteAction } from '../core/sprite-actions.js'
 import { findDefaultEntry } from '../core/startup-entries.js'
 import type { WorkspaceContext } from '../core/workspace-context.js'
 import { workspaceModeLabel } from '../core/workspace-context.js'
@@ -143,12 +144,10 @@ import {
   requireEditorAppCommand,
 } from './app-command-registry.js'
 import {
-  closeSceneScriptPanelState,
   createEditorLayoutCommands,
   type EditorLayoutCommandHandlers,
   editorPanelToolbarCommandIds,
   executeEditorLayoutShortcut,
-  toggleSceneScriptPanelState,
 } from './app-layout-commands.js'
 import { BattleFieldPicker } from './BattleFieldPicker.js'
 import { BattleSimulatorWorkbench } from './BattleSimulatorWorkbench.js'
@@ -158,6 +157,7 @@ import {
   ConnectedDataMode,
   ConnectedProjectWorkbench,
 } from './ConnectedEditorPages.js'
+import type { ProjectReferenceDestination } from './DataMode.js'
 import type { DsMenuDefinition } from './design-system/index.js'
 import {
   DsButton,
@@ -180,9 +180,7 @@ import {
   DsPropertyGrid,
   DsPropertyRow,
   DsReadonlyValue,
-  DsReferenceList,
   DsReferencePanel,
-  DsReferenceRow,
   DsSelect,
   DsTextInput,
 } from './design-system/index.js'
@@ -218,6 +216,7 @@ import { ProjectLeaveDialog } from './ProjectLeaveDialog.js'
 import { ProjectSaveDialog } from './ProjectSaveDialog.js'
 import { clampPanelSize, fitSidePanelWidths } from './panel-layout.js'
 import { type SceneAnchorSelection, SceneCanvas } from './SceneCanvas.js'
+import { SceneReferenceList } from './SceneReferenceList.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 import { ScriptBehaviorInspector } from './ScriptBehaviorInspector.js'
 import { CanonicalHostileOnLoseEditor, type CanonicalScriptEditorContext } from './ScriptEditor.js'
@@ -504,21 +503,7 @@ export function App(props: {
     requestProjectLeave(intent)
   }
 
-  // N5 引用跳转:变量页/物品页点引用 → 事件模式定位到 场景+脚本源。
-  // 底部脚本抽屉(audit §6 Step2:场景模式内嵌脚本编辑,独立事件模式已退役)
-  const [drawer, setDrawer] = useState<{
-    open: boolean
-    src: string | null
-    internalScriptId: string | null
-    commandPath: string | null
-    focusRevision: number
-  }>({
-    open: false,
-    src: null,
-    internalScriptId: null,
-    commandPath: null,
-    focusRevision: 0,
-  })
+  const [scriptPanelOpen, setScriptPanelOpen] = useState(false)
   const preciseFocusRevisionRef = useRef(0)
   const nextPreciseFocusRevision = (): number => {
     preciseFocusRevisionRef.current += 1
@@ -569,13 +554,7 @@ export function App(props: {
   ): void => {
     setSelected(selection)
     setPlacingEntity(false)
-    setDrawer({
-      open: false,
-      src: null,
-      internalScriptId: null,
-      commandPath: null,
-      focusRevision: drawer.focusRevision,
-    })
+    setScriptPanelOpen(false)
   }
   const jumpToWorldSpriteAutomaticScriptInstance = (
     site: SpriteAutomaticScriptInstanceSite,
@@ -597,7 +576,7 @@ export function App(props: {
     if (
       !page ||
       !behaviorId ||
-      !entity?.behaviors?.auto?.[behaviorId] ||
+      !registeredValue(entity?.behaviors?.auto, behaviorId) ||
       !shellEntity ||
       resolveEntitySpriteId(shellEntity, currentActors) !== site.spriteId
     ) {
@@ -625,39 +604,25 @@ export function App(props: {
       },
       revision,
     })
-    setDrawer({
-      open: true,
-      src: null,
-      internalScriptId: null,
-      commandPath: null,
-      focusRevision: revision,
-    })
+    setScriptPanelOpen(true)
   }
+  const rejectChangedProjectReference = (label: string, id: string): void =>
+    setWorkspaceNotice({
+      kind: 'error',
+      message: `引用位置已变化：${label} ${id} 不再存在。`,
+    })
   const openSharedScript = useCallback(
-    (id: string): void => {
-      const currentState = session.getState()
-      const currentScriptState = projectActiveScriptEditorState(
-        scriptSession.getStateSnapshot(),
-        currentState.items,
-      )
-      if (!currentScriptState.sharedScripts[id] && !currentState.scriptIndex?.library?.[id]) return
+    (id: string): boolean => {
+      if (!registeredValue(scriptSession.getStateSnapshot().sharedScripts, id)) return false
       setSharedScriptFocus(undefined)
       setCanonicalOwnerFocus(undefined)
       applyEditorLocation(editorLinks.sharedScript(id))
+      return true
     },
-    [applyEditorLocation, scriptSession, session],
+    [applyEditorLocation, scriptSession],
   )
   const openScriptReference = (id: string): void => {
-    const currentState = session.getState()
-    const currentScriptState = projectActiveScriptEditorState(
-      scriptSession.getStateSnapshot(),
-      currentState.items,
-    )
-    if (!currentScriptState.sharedScripts[id]) {
-      rejectChangedProjectReference('共享脚本', id)
-      return
-    }
-    openSharedScript(id)
+    if (!openSharedScript(id)) rejectChangedProjectReference('共享脚本', id)
   }
   const openCanonicalReference = (reference: CanonicalScriptReference): void => {
     const currentState = session.getState()
@@ -723,13 +688,7 @@ export function App(props: {
         revision,
       })
       setCanonicalReferenceFocus(undefined)
-      setDrawer({
-        open: false,
-        src: null,
-        internalScriptId: null,
-        commandPath: null,
-        focusRevision: revision,
-      })
+      setScriptPanelOpen(false)
       confirmReferenceLocation()
       return
     }
@@ -740,13 +699,7 @@ export function App(props: {
       setSelected(SCENE_SELECTION)
       setPlacingEntity(false)
       setCanonicalReferenceFocus({ reference, revision })
-      setDrawer({
-        open: true,
-        src: null,
-        internalScriptId: null,
-        commandPath: null,
-        focusRevision: revision,
-      })
+      setScriptPanelOpen(true)
       confirmReferenceLocation()
       return
     }
@@ -790,13 +743,7 @@ export function App(props: {
         revision,
       })
       setCanonicalReferenceFocus(undefined)
-      setDrawer({
-        open: false,
-        src: null,
-        internalScriptId: null,
-        commandPath: null,
-        focusRevision: revision,
-      })
+      setScriptPanelOpen(false)
       confirmReferenceLocation()
       return
     }
@@ -804,13 +751,7 @@ export function App(props: {
       owner.kind === 'entity-behavior' ? { kind: 'entity', id: owner.entityId } : SCENE_SELECTION,
     )
     setCanonicalReferenceFocus({ reference, revision })
-    setDrawer({
-      open: true,
-      src: null,
-      internalScriptId: null,
-      commandPath: null,
-      focusRevision: revision,
-    })
+    setScriptPanelOpen(true)
     confirmReferenceLocation()
   }
   const [inspectorCollapsed, setInspectorCollapsed] = useStoredPanelBoolean(
@@ -870,13 +811,7 @@ export function App(props: {
           : { kind: 'scheme', schemeId: target.target.schemeId, draft: target.draft, revision },
     })
     setInitialStateReturn(undefined)
-    setDrawer({
-      open: true,
-      src: null,
-      internalScriptId: null,
-      commandPath: null,
-      focusRevision: revision,
-    })
+    setScriptPanelOpen(true)
   }
   const openInitialStateUsage = (usage: ScriptPreviewUsage): void => {
     const entry = usage.entry
@@ -885,12 +820,7 @@ export function App(props: {
       return
     }
     const scene = scriptState.scenes.find((scene) => scene.id === entry.sceneId)
-    const scheme =
-      entry.channel === 'trigger' || entry.channel === 'auto'
-        ? scene?.entities.find((entity) => entity.id === entry.entityId)?.behaviors?.[
-            entry.channel
-          ]?.[entry.schemeId]
-        : scene?.hooks?.[entry.channel]?.variants[entry.schemeId]
+    const { scheme } = scriptPreviewSource(entry, scene)
     if (!scheme) return
     showInitialStateDetails({
       kind: 'scheme',
@@ -937,12 +867,7 @@ export function App(props: {
     selected,
     scriptState.scenes,
   ])
-  const rejectChangedProjectReference = (label: string, id: string): void =>
-    setWorkspaceNotice({
-      kind: 'error',
-      message: `引用位置已变化：${label} ${id} 不再存在。`,
-    })
-  const openProjectReference = (reference: ProjectReferenceEdge): void => {
+  const openProjectReference = (reference: ProjectReferenceDestination): void => {
     const locator = reference.locator
     const currentState = session.getState()
     const currentScriptState = projectActiveScriptEditorState(
@@ -1002,13 +927,7 @@ export function App(props: {
         pageIndex,
         revision,
       })
-      setDrawer({
-        open: false,
-        src: null,
-        internalScriptId: null,
-        commandPath: null,
-        focusRevision: revision,
-      })
+      setScriptPanelOpen(false)
       return
     }
     if (locator.kind === 'scene-hook-initial') {
@@ -1019,14 +938,41 @@ export function App(props: {
       })
       return
     }
+    // 索引既可定位到方案对象，也可定位到脚本所属方案。两者都需重查当前版本。
+    function openSceneScriptOwner(
+      owner: Extract<ScriptCommandOwner, { kind: 'entity-behavior' | 'scene-hook' }>,
+    ): void {
+      const scene = currentScriptState.scenes.find((candidate) => candidate.id === owner.sceneId)
+      if (owner.kind === 'scene-hook') {
+        if (!registeredValue(scene?.hooks?.[owner.slot]?.variants, owner.hookId)) {
+          rejectChangedProjectReference(
+            '场景脚本方案',
+            `${owner.sceneId}/${owner.slot}/${owner.hookId}`,
+          )
+          return
+        }
+        if (!openProjectSceneReference(owner.sceneId)) return
+      } else {
+        const entity = scene?.entities.find((candidate) => candidate.id === owner.entityId)
+        if (!registeredValue(entity?.behaviors?.[owner.channel], owner.behaviorId)) {
+          rejectChangedProjectReference(
+            '实体行为',
+            `${owner.sceneId}/${owner.entityId}/${owner.channel}/${owner.behaviorId}`,
+          )
+          return
+        }
+        if (!openProjectSceneReference(owner.sceneId, owner.entityId)) return
+        setScriptChannel(owner.channel)
+        setSelectedBehavior(owner.behaviorId)
+      }
+      setCanonicalReferenceFocus(undefined)
+      setCanonicalOwnerFocus({ owner, revision: nextPreciseFocusRevision() })
+      setScriptPanelOpen(true)
+    }
     if (locator.kind === 'script-owner') {
       const owner = locator.owner
       if (owner.kind === 'shared-script') {
-        if (!currentScriptState.sharedScripts[owner.scriptId]) {
-          rejectChangedProjectReference('共享脚本', owner.scriptId)
-          return
-        }
-        openSharedScript(owner.scriptId)
+        openScriptReference(owner.scriptId)
         return
       }
       if (owner.kind === 'item-private-script') {
@@ -1049,56 +995,13 @@ export function App(props: {
         applyEditorLocation(editorLinks.item(owner.itemId))
         return
       }
-      const canonicalScene = currentScriptState.scenes.find(
-        (candidate) => candidate.id === owner.sceneId,
-      )
-      if (owner.kind === 'scene-hook') {
-        if (!canonicalScene?.hooks?.[owner.slot]?.variants[owner.hookId]) {
-          rejectChangedProjectReference(
-            '场景脚本方案',
-            `${owner.sceneId}/${owner.slot}/${owner.hookId}`,
-          )
-          return
-        }
-        if (!openProjectSceneReference(owner.sceneId)) return
-        const revision = nextPreciseFocusRevision()
-        setCanonicalReferenceFocus(undefined)
-        setCanonicalOwnerFocus({ owner, revision })
-        setDrawer({
-          open: true,
-          src: null,
-          internalScriptId: null,
-          commandPath: null,
-          focusRevision: revision,
-        })
+      if (owner.kind === 'entity-behavior' || owner.kind === 'scene-hook') {
+        openSceneScriptOwner(owner)
         return
       }
-      const canonicalEntity = canonicalScene?.entities.find(
-        (candidate) => candidate.id === owner.entityId,
-      )
-      if (owner.kind === 'entity-behavior') {
-        if (!canonicalEntity?.behaviors?.[owner.channel]?.[owner.behaviorId]) {
-          rejectChangedProjectReference(
-            '实体行为',
-            `${owner.sceneId}/${owner.entityId}/${owner.channel}/${owner.behaviorId}`,
-          )
-          return
-        }
-        if (!openProjectSceneReference(owner.sceneId, owner.entityId)) return
-        const revision = nextPreciseFocusRevision()
-        setScriptChannel(owner.channel)
-        setSelectedBehavior(owner.behaviorId)
-        setCanonicalReferenceFocus(undefined)
-        setCanonicalOwnerFocus({ owner, revision })
-        setDrawer({
-          open: true,
-          src: null,
-          internalScriptId: null,
-          commandPath: null,
-          focusRevision: revision,
-        })
-        return
-      }
+      const canonicalEntity = currentScriptState.scenes
+        .find((scene) => scene.id === owner.sceneId)
+        ?.entities.find((entity) => entity.id === owner.entityId)
       if (!canonicalEntity?.hostile || !Array.isArray(canonicalEntity.hostile.onLose)) {
         rejectChangedProjectReference('敌对失败脚本', `${owner.sceneId}/${owner.entityId}`)
         return
@@ -1112,13 +1015,7 @@ export function App(props: {
         commandPath: '',
         revision,
       })
-      setDrawer({
-        open: false,
-        src: null,
-        internalScriptId: null,
-        commandPath: null,
-        focusRevision: revision,
-      })
+      setScriptPanelOpen(false)
       return
     }
     if (locator.kind === 'unavailable') {
@@ -1133,7 +1030,7 @@ export function App(props: {
         return
       case 'scene-entry': {
         const targetScene = currentState.scenes.find((scene) => scene.id === object.sceneId)
-        if (!targetScene?.entries?.[object.entryId]) {
+        if (!registeredValue(targetScene?.entries, object.entryId)) {
           rejectChangedProjectReference('场景命名落点', `${object.sceneId}/${object.entryId}`)
           return
         }
@@ -1144,70 +1041,10 @@ export function App(props: {
       case 'entity':
         openProjectSceneReference(object.sceneId, object.entityId)
         return
-      case 'entity-behavior': {
-        const behavior = currentScriptState.scenes
-          .find((scene) => scene.id === object.sceneId)
-          ?.entities.find((entity) => entity.id === object.entityId)?.behaviors?.[object.channel]?.[
-          object.behaviorId
-        ]
-        if (!behavior) {
-          rejectChangedProjectReference(
-            '实体行为',
-            `${object.sceneId}/${object.entityId}/${object.channel}/${object.behaviorId}`,
-          )
-          return
-        }
-        if (!openProjectSceneReference(object.sceneId, object.entityId)) return
-        const owner = {
-          kind: 'entity-behavior' as const,
-          sceneId: object.sceneId,
-          entityId: object.entityId,
-          channel: object.channel,
-          behaviorId: object.behaviorId,
-        }
-        const revision = nextPreciseFocusRevision()
-        setScriptChannel(object.channel)
-        setSelectedBehavior(object.behaviorId)
-        setCanonicalReferenceFocus(undefined)
-        setCanonicalOwnerFocus({ owner, revision })
-        setDrawer({
-          open: true,
-          src: null,
-          internalScriptId: null,
-          commandPath: null,
-          focusRevision: revision,
-        })
+      case 'entity-behavior':
+      case 'scene-hook':
+        openSceneScriptOwner(object)
         return
-      }
-      case 'scene-hook': {
-        const hook = currentScriptState.scenes.find((scene) => scene.id === object.sceneId)
-          ?.hooks?.[object.slot]?.variants[object.hookId]
-        if (!hook) {
-          rejectChangedProjectReference(
-            '场景脚本方案',
-            `${object.sceneId}/${object.slot}/${object.hookId}`,
-          )
-          return
-        }
-        if (!openProjectSceneReference(object.sceneId)) return
-        const owner = {
-          kind: 'scene-hook' as const,
-          sceneId: object.sceneId,
-          slot: object.slot,
-          hookId: object.hookId,
-        }
-        const revision = nextPreciseFocusRevision()
-        setCanonicalReferenceFocus(undefined)
-        setCanonicalOwnerFocus({ owner, revision })
-        setDrawer({
-          open: true,
-          src: null,
-          internalScriptId: null,
-          commandPath: null,
-          focusRevision: revision,
-        })
-        return
-      }
       case 'entry-point':
         if (!currentState.manifest.entryPoints.some((entry) => entry.id === object.id)) {
           rejectChangedProjectReference('入口', object.id)
@@ -1299,18 +1136,14 @@ export function App(props: {
         applyEditorLocation(editorLinks.ambience(object.id))
         return
       case 'world-variable':
-        if (!currentState.worldVariables?.[object.id]) {
+        if (!registeredValue(currentState.worldVariables, object.id)) {
           rejectChangedProjectReference('世界变量', object.id)
           return
         }
         applyEditorLocation(editorLinks.variable(object.id))
         return
       case 'shared-script':
-        if (!currentScriptState.sharedScripts[object.id]) {
-          rejectChangedProjectReference('共享脚本', object.id)
-          return
-        }
-        openSharedScript(object.id)
+        openScriptReference(object.id)
         return
       case 'tileset':
         if (!(currentState.tilesets ?? []).some((tileset) => tileset.id === object.id)) {
@@ -1339,7 +1172,7 @@ export function App(props: {
           rejectChangedProjectReference('世界精灵', object.spriteId)
           return
         }
-        if (!worldSprite.poses?.[object.actionId]) {
+        if (!findSpriteAction(worldSprite, object.actionId)) {
           rejectChangedProjectReference('世界精灵动作', `${object.spriteId}/${object.actionId}`)
           return
         }
@@ -1354,7 +1187,7 @@ export function App(props: {
         applyEditorLocation(editorLinks.battleSprite(object.id))
         return
       case 'asset': {
-        const asset = currentState.assetCatalog.assets[object.id]
+        const asset = findAssetRecord(currentState.assetCatalog, object.id)
         if (!asset) {
           rejectChangedProjectReference('资源', object.id)
           return
@@ -1402,13 +1235,12 @@ export function App(props: {
         })
     }
   }
-  // C0:实体经 actor⊕sprite 解析;玩家精灵 = party[0] → ActorDef.spriteId(与引擎同路径)
+  // 试玩入口的队伍顺序决定队长，实体则按各自的角色或精灵绑定取图。
   const actorsById = useMemo(
-    () => Object.fromEntries(state.actors.map((a) => [a.id, a])) as Record<string, ActorDef>,
+    () => Object.fromEntries(state.actors.map((a) => [a.id, a])),
     [state.actors],
   )
-  const canonicalScriptEditorContext = useMemo<CanonicalScriptEditorContext | undefined>(() => {
-    if (!scriptState) return undefined
+  const canonicalScriptEditorContext = useMemo<CanonicalScriptEditorContext>(() => {
     return {
       state: scriptState,
       currentSceneId: scene?.id,
@@ -1510,15 +1342,15 @@ export function App(props: {
   }, [inspectorAvailable, setInspectorCollapsed])
   const toggleScriptPanel = useCallback(() => {
     if (!scriptPanelAvailable) return
-    if (!drawer.open) setPlacingEntity(false)
-    setDrawer(toggleSceneScriptPanelState)
-  }, [drawer.open, scriptPanelAvailable, setPlacingEntity])
+    if (!scriptPanelOpen) setPlacingEntity(false)
+    setScriptPanelOpen((open) => !open)
+  }, [scriptPanelOpen, scriptPanelAvailable, setPlacingEntity])
   const resetPanelLayout = useCallback(() => {
     setOutlinerWidth(OUTLINER_DEFAULT_WIDTH)
     setInspectorWidth(INSPECTOR_DEFAULT_WIDTH)
     setOutlinerCollapsed(false)
     setInspectorCollapsed(false)
-    setDrawer(closeSceneScriptPanelState)
+    setScriptPanelOpen(false)
   }, [setInspectorCollapsed, setInspectorWidth, setOutlinerCollapsed, setOutlinerWidth])
   const layoutCommandHandlers = useMemo<EditorLayoutCommandHandlers>(
     () => ({
@@ -1603,16 +1435,12 @@ export function App(props: {
     else delete next.objectId
     applyEditorLocation(next, 'replace')
   }
-  const objectTargetMissing = editorObjectTargetMissing(state, location, scriptState?.sharedScripts)
+  const objectTargetMissing = editorObjectTargetMissing(state, location, scriptState.sharedScripts)
 
   const reconcileLocationAfterHistory = useCallback((): void => {
     const current = locationRef.current
     if (
-      editorObjectTargetMissing(
-        session.getState(),
-        current,
-        scriptSession?.getState().sharedScripts,
-      )
+      editorObjectTargetMissing(session.getState(), current, scriptSession.getState().sharedScripts)
     ) {
       const next = { ...current }
       delete next.objectId
@@ -1648,7 +1476,7 @@ export function App(props: {
 
   const selEntity =
     selected.kind === 'entity' ? scene?.entities.find((e) => e.id === selected.id) : undefined
-  const canonicalScene = scriptState?.scenes.find((candidate) => candidate.id === scene?.id)
+  const canonicalScene = scriptState.scenes.find((candidate) => candidate.id === scene?.id)
   const canonicalEntity = canonicalScene?.entities.find(
     (candidate) => candidate.id === selEntity?.id,
   )
@@ -1693,6 +1521,9 @@ export function App(props: {
     setEntityPageFocus(undefined)
   }, [canonicalEntity?.pages, entityPageFocus, scene?.id, selEntity?.id, setSelectedPage])
   const selectedNamedEntryId = selected.kind === 'named-entry' ? selected.id : undefined
+  const selectedNamedEntry = selectedNamedEntryId
+    ? registeredValue(scene?.entries, selectedNamedEntryId)
+    : undefined
   const sceneReferencesActive = activeSubpage.kind === 'scene'
   const projectReferenceIndex = useMemo(
     () =>
@@ -1788,7 +1619,7 @@ export function App(props: {
         const dir = state.manifest.content.scenes?.replace(/\/?$/, '/') ?? 'content/scenes/'
         const asset: SceneAssetDefV1 = { id, name, path: `${dir}${id}.json` }
         if (intent.kind === 'create') {
-          const blank: AuthorSceneDef = {
+          const blank = {
             id,
             mapId: scene.mapId,
             entry: structuredClone(scene.entry),
@@ -1796,7 +1627,7 @@ export function App(props: {
           }
           historyCoordinator.dispatch(
             new AddSceneDefinitionCommand(blank),
-            new AddSceneCommand(asset, blank as SceneDef),
+            new AddSceneCommand(asset, blank),
           )
         } else {
           historyCoordinator.dispatch(
@@ -1901,7 +1732,7 @@ export function App(props: {
   )
   const deleteNamedEntry = useCallback(
     (entryId: string): void => {
-      if (placingEntity || !scene?.entries?.[entryId]) return
+      if (placingEntity || !scene || !registeredValue(scene.entries, entryId)) return
       if (!derivedReferenceSnapshotCurrent) {
         setWorkspaceNotice({ kind: 'info', message: '正在刷新脚本引用，请稍后再删除。' })
         return
@@ -1942,7 +1773,7 @@ export function App(props: {
             t.tagName === 'TEXTAREA' ||
             t.isContentEditable ||
             t.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]')))
-      if (e.key === 'Escape' && scriptPanelAvailable && !drawer.open) {
+      if (e.key === 'Escape' && scriptPanelAvailable && !scriptPanelOpen) {
         if (placingEntity) {
           e.preventDefault()
           setPlacingEntity(false)
@@ -1997,7 +1828,7 @@ export function App(props: {
     scene,
     selected,
     placingEntity,
-    drawer.open,
+    scriptPanelOpen,
     scriptPanelAvailable,
     activeSubpage.kind,
     deleteEntity,
@@ -2173,7 +2004,7 @@ export function App(props: {
       outlinerAvailable,
       outlinerVisible: !effectiveOutlinerCollapsed,
       scriptPanelAvailable,
-      scriptPanelVisible: drawer.open,
+      scriptPanelVisible: scriptPanelOpen,
       inspectorAvailable,
       inspectorVisible: !effectiveInspectorCollapsed,
     }),
@@ -2414,7 +2245,7 @@ export function App(props: {
             workspaceId={playWorkspaceId}
             playIdentity={playIdentity}
             onBattleTrial={setTrialSubject}
-            onOpenEntity={canonicalScriptEditorContext?.onOpenEntity}
+            onOpenEntity={canonicalScriptEditorContext.onOpenEntity}
             focusScriptId={activeSubpage.dataPage === 'scripts' ? location.objectId : undefined}
             focusScriptRevision={
               sharedScriptFocus && sharedScriptFocus.id === location.objectId
@@ -2457,7 +2288,7 @@ export function App(props: {
             onOpenBattleField={(id) => applyEditorLocation(editorLinks.battleField(id))}
             onOpenEnemy={(id) => applyEditorLocation(editorLinks.enemy(id))}
             onOpenEnemyTeam={(id) => applyEditorLocation(editorLinks.enemyTeam(id))}
-            onOpenScript={openScriptReference}
+            onOpenScript={openSharedScript}
             onOpenWorldVariable={(id) => applyEditorLocation(editorLinks.variable(id))}
             onOpenItem={(id) => applyEditorLocation(editorLinks.item(id))}
             onOpenItemAlchemy={(surface, itemId) =>
@@ -2662,7 +2493,7 @@ export function App(props: {
                       variant="secondary"
                       icon="add"
                       label="添加实体"
-                      disabled={drawer.open}
+                      disabled={scriptPanelOpen}
                       onClick={() => setPlacingEntity(true)}
                     />
                   }
@@ -2827,7 +2658,7 @@ export function App(props: {
                 <DsButton
                   size="compact"
                   variant="quiet"
-                  aria-pressed={drawer.open}
+                  aria-pressed={scriptPanelOpen}
                   onClick={toggleScriptPanel}
                   title="底部脚本抽屉:本场景 onEnter/实体触发/巡逻 就地编 + 预览"
                 >
@@ -2837,7 +2668,7 @@ export function App(props: {
                   {placingEntity ? '点画布放实体 · Esc 取消' : '点击选择 · 拖动移位 · Esc 取消选择'}
                 </span>
               </div>
-              {!drawer.open ? (
+              {!scriptPanelOpen ? (
                 <SceneCanvas
                   scene={scene}
                   sprites={state.sprites}
@@ -2876,7 +2707,7 @@ export function App(props: {
                       )
                       return
                     }
-                    const entry = scene.entries?.[anchor.id]
+                    const entry = registeredValue(scene.entries, anchor.id)
                     if (entry)
                       session.dispatch(
                         new UpsertSceneEntryCommand(scene.id, anchor.id, {
@@ -2988,9 +2819,9 @@ export function App(props: {
                       assetBase={project.assetBase}
                       assetReader={assetReader}
                       canonicalPage={canonicalPage}
-                      triggerSyncToken={scriptSession?.getHistoryVersion() ?? 0}
+                      triggerSyncToken={scriptHistoryVersion}
                       onTriggerActivationChange={(pageId, activation) =>
-                        scriptSession?.dispatch(
+                        scriptSession.dispatch(
                           new SetEntityPageTriggerActivationCommand(
                             { scene: scene.id, entity: selEntity.id },
                             pageId,
@@ -3031,9 +2862,9 @@ export function App(props: {
                             ),
                           )
                         }
-                        triggerSyncToken={scriptSession?.getHistoryVersion() ?? 0}
+                        triggerSyncToken={scriptHistoryVersion}
                         onTriggerActivationChange={(pageId, activation) =>
-                          scriptSession?.dispatch(
+                          scriptSession.dispatch(
                             new SetEntityPageTriggerActivationCommand(
                               { scene: scene.id, entity: selEntity.id },
                               pageId,
@@ -3049,19 +2880,15 @@ export function App(props: {
                           applyEditorLocation(editorLinks.battleField(fieldId))
                         }
                       />
-                      {scriptSession && scriptState && !drawer.open ? (
+                      {!scriptPanelOpen ? (
                         <DsInspectorSection title="脚本行为" className="script-entity-section">
                           {canonicalEntity?.hostile ? (
                             <CanonicalHostileOnLoseEditor
                               value={canonicalEntity.hostile.onLose}
-                              context={
-                                canonicalScriptEditorContext
-                                  ? {
-                                      ...canonicalScriptEditorContext,
-                                      currentEntityId: selEntity.id,
-                                    }
-                                  : undefined
-                              }
+                              context={{
+                                ...canonicalScriptEditorContext,
+                                currentEntityId: selEntity.id,
+                              }}
                               focusCommandPath={
                                 entityHostileFocus?.sceneId === scene.id &&
                                 entityHostileFocus.entityId === selEntity.id
@@ -3173,16 +3000,16 @@ export function App(props: {
                 />
               ) : selected.kind === 'default-entry' ? (
                 <EntryInspector scene={scene} session={session} />
-              ) : selected.kind === 'named-entry' && scene.entries?.[selected.id] ? (
+              ) : selected.kind === 'named-entry' && selectedNamedEntry ? (
                 <NamedEntryInspector
                   key={`${scene.id}:${selected.id}`}
                   scene={scene}
                   entryId={selected.id}
-                  entry={scene.entries[selected.id]!}
+                  entry={selectedNamedEntry}
                   references={selectedEntryReferences}
                   session={session}
                   onOpenReference={openProjectReference}
-                  onTrial={() => openSceneTrial(scene.entries?.[selected.id])}
+                  onTrial={() => openSceneTrial(selectedNamedEntry)}
                 />
               ) : (
                 <SceneInspector
@@ -3656,39 +3483,7 @@ function EntityReferencePanel(props: {
             : '当前没有外部引用；删除操作可用。',
         }}
       >
-        {references.length ? (
-          <DsReferenceList>
-            {references.map((reference) => {
-              const unavailableReason =
-                reference.locator.kind === 'unavailable' ? reference.locator.reason : undefined
-              const canOpen = unavailableReason === undefined
-              return (
-                <DsReferenceRow
-                  key={reference.id}
-                  title={reference.source.label}
-                  detail={reference.where || '/'}
-                  labels={[{ label: '实体引用' }]}
-                  action={
-                    canOpen
-                      ? {
-                          label: '打开',
-                          onActivate: () => onOpen(reference),
-                        }
-                      : undefined
-                  }
-                  status={
-                    canOpen
-                      ? undefined
-                      : {
-                          label: '只读',
-                          reason: unavailableReason,
-                        }
-                  }
-                />
-              )
-            })}
-          </DsReferenceList>
-        ) : null}
+        <SceneReferenceList label="实体引用" references={references} onOpen={onOpen} />
       </DsReferencePanel>
     </section>
   )
@@ -3816,20 +3611,22 @@ function EntityInspector(props: {
   const spriteId = resolveEntitySpriteId(entity, actorsById)
   const spriteDef = spriteId ? sprites.find((sprite) => sprite.id === spriteId) : undefined
   const canonicalTriggerBound = Boolean(canonicalPage?.trigger)
-  const hostile = entity.hostile as RuntimeHostileBehavior | undefined
+  // 战败脚本由脚本会话管理。普通属性更新只改主会话字段，不重建脚本正文。
+  type EncounterSettings = HostileBehavior &
+    Partial<Pick<RuntimeHostileBehavior, 'onVictory' | 'onPlayerFlee' | 'victoryTransition'>>
+  const hostile: EncounterSettings | undefined = entity.hostile
   const inheritedVictoryTransition =
     session.getState().manifest.hostileVictoryTransition ?? 'direct'
   const facing = 'zone' in entity ? 'down' : (entity.facing ?? 'down')
-  const dispatchHostile = (h: unknown): void => {
-    session.dispatch(new UpdateEntityCommand(sceneId, entity.id, { hostile: h as HostileBehavior }))
+  const dispatchHostile = (settings: EncounterSettings | undefined): void => {
+    session.dispatch(new UpdateEntityCommand(sceneId, entity.id, { hostile: settings }))
   }
-  /** hostile 子字段更新(整对象替换;undefined 值的键显式删,保 JSON 落盘干净)。 */
-  const setHostile = (patch: Record<string, unknown>): void => {
-    if (!entity.hostile) return
-    const next = { ...(entity.hostile as unknown as Record<string, unknown>), ...patch }
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) delete next[key]
-    }
+  const setHostile = (patch: Partial<Omit<EncounterSettings, 'onLose'>>): void => {
+    if (!hostile) return
+    const next = { ...hostile, ...patch }
+    if (next.battleFieldId === undefined) delete next.battleFieldId
+    if (next.chase === undefined) delete next.chase
+    if (next.victoryTransition === undefined) delete next.victoryTransition
     dispatchHostile(next)
   }
   return (
@@ -4219,9 +4016,9 @@ function EntityInspector(props: {
                         label="追击时忽略地形与阻挡实体"
                         checked={entity.hostile.chase.floating === true}
                         onChange={(event) => {
-                          const chase = { ...entity.hostile!.chase!, floating: true }
-                          if (!event.currentTarget.checked)
-                            delete (chase as { floating?: boolean }).floating
+                          const chase = { ...entity.hostile!.chase! }
+                          if (event.currentTarget.checked) chase.floating = true
+                          else delete chase.floating
                           setHostile({ chase })
                         }}
                       />
@@ -4231,27 +4028,27 @@ function EntityInspector(props: {
                 <DsPropertyRow label="胜利后" labelFor={`${entityFieldPrefix}-victory`}>
                   <DsSelect
                     id={`${entityFieldPrefix}-victory`}
-                    value={hostile?.onVictory.kind ?? 'remove'}
+                    value={hostile?.onVictory?.kind ?? 'remove'}
                     options={[
                       { value: 'remove', label: '隐藏后从场景移除' },
                       { value: 'hide', label: '隐藏后离屏重现' },
                       { value: 'remain', label: '保持原样' },
                     ]}
-                    onValueChange={(value) => {
-                      const kind = value as RuntimeHostileBehavior['onVictory']['kind']
+                    onValueChange={(kind) => {
                       if (kind === 'hide')
                         setHostile({
                           onVictory: {
                             kind,
                             ticks:
-                              hostile?.onVictory.kind === 'hide' ? hostile.onVictory.ticks : 800,
+                              hostile?.onVictory?.kind === 'hide' ? hostile.onVictory.ticks : 800,
                           },
                         })
-                      else setHostile({ onVictory: { kind } })
+                      else if (kind === 'remove' || kind === 'remain')
+                        setHostile({ onVictory: { kind } })
                     }}
                   />
                 </DsPropertyRow>
-                {hostile?.onVictory.kind === 'hide' ? (
+                {hostile?.onVictory?.kind === 'hide' ? (
                   <DsPropertyRow
                     label="胜利隐藏 ticks"
                     labelFor={`${entityFieldPrefix}-victory-ticks`}
@@ -4270,7 +4067,7 @@ function EntityInspector(props: {
                           Number.isSafeInteger(ticks) &&
                           ticks > 0 &&
                           ticks !==
-                            (hostile?.onVictory.kind === 'hide'
+                            (hostile?.onVictory?.kind === 'hide'
                               ? hostile.onVictory.ticks
                               : undefined)
                         )
@@ -4306,28 +4103,27 @@ function EntityInspector(props: {
                 <DsPropertyRow label="逃跑后" labelFor={`${entityFieldPrefix}-flee`}>
                   <DsSelect
                     id={`${entityFieldPrefix}-flee`}
-                    value={hostile?.onPlayerFlee.kind ?? 'remain'}
+                    value={hostile?.onPlayerFlee?.kind ?? 'remain'}
                     options={[
                       { value: 'remain', label: '保持原样' },
                       { value: 'suspend', label: '短暂暂停自动行为' },
                     ]}
-                    onValueChange={(value) => {
-                      const kind = value as RuntimeHostileBehavior['onPlayerFlee']['kind']
+                    onValueChange={(kind) => {
                       if (kind === 'suspend')
                         setHostile({
                           onPlayerFlee: {
                             kind,
                             ticks:
-                              hostile?.onPlayerFlee.kind === 'suspend'
+                              hostile?.onPlayerFlee?.kind === 'suspend'
                                 ? hostile.onPlayerFlee.ticks
                                 : 15,
                           },
                         })
-                      else setHostile({ onPlayerFlee: { kind } })
+                      else if (kind === 'remain') setHostile({ onPlayerFlee: { kind } })
                     }}
                   />
                 </DsPropertyRow>
-                {hostile?.onPlayerFlee.kind === 'suspend' ? (
+                {hostile?.onPlayerFlee?.kind === 'suspend' ? (
                   <DsPropertyRow
                     label="逃跑暂停 ticks"
                     labelFor={`${entityFieldPrefix}-flee-ticks`}
@@ -4346,7 +4142,7 @@ function EntityInspector(props: {
                           Number.isSafeInteger(ticks) &&
                           ticks > 0 &&
                           ticks !==
-                            (hostile?.onPlayerFlee.kind === 'suspend'
+                            (hostile?.onPlayerFlee?.kind === 'suspend'
                               ? hostile.onPlayerFlee.ticks
                               : undefined)
                         )
@@ -4699,34 +4495,11 @@ function SceneInspector(props: {
                           : '当前没有外部引用；可以安全删除。',
                   }}
                 >
-                  {references.length ? (
-                    <DsReferenceList>
-                      {references.map((reference) => {
-                        const unavailableReason =
-                          reference.locator.kind === 'unavailable'
-                            ? reference.locator.reason
-                            : undefined
-                        return (
-                          <DsReferenceRow
-                            key={reference.id}
-                            title={reference.source.label}
-                            detail={reference.where || '/'}
-                            labels={[{ label: '外部引用' }]}
-                            action={
-                              unavailableReason
-                                ? undefined
-                                : { label: '打开', onActivate: () => onOpenReference(reference) }
-                            }
-                            status={
-                              unavailableReason
-                                ? { label: '只读', reason: unavailableReason }
-                                : undefined
-                            }
-                          />
-                        )
-                      })}
-                    </DsReferenceList>
-                  ) : null}
+                  <SceneReferenceList
+                    label="外部引用"
+                    references={references}
+                    onOpen={onOpenReference}
+                  />
                 </DsReferencePanel>
               </section>
             ),
@@ -4837,39 +4610,7 @@ function NamedEntryInspector(props: {
               : '当前没有脚本引用此落点。',
           }}
         >
-          {references.length ? (
-            <DsReferenceList>
-              {references.map((reference) => {
-                const unavailableReason =
-                  reference.locator.kind === 'unavailable' ? reference.locator.reason : undefined
-                const canOpen = unavailableReason === undefined
-                return (
-                  <DsReferenceRow
-                    key={reference.id}
-                    title={reference.source.label}
-                    detail={reference.where || '/'}
-                    labels={[{ label: '脚本引用' }]}
-                    action={
-                      canOpen
-                        ? {
-                            label: '打开',
-                            onActivate: () => onOpenReference(reference),
-                          }
-                        : undefined
-                    }
-                    status={
-                      canOpen
-                        ? undefined
-                        : {
-                            label: '只读',
-                            reason: unavailableReason,
-                          }
-                    }
-                  />
-                )
-              })}
-            </DsReferenceList>
-          ) : null}
+          <SceneReferenceList label="脚本引用" references={references} onOpen={onOpenReference} />
         </DsReferencePanel>
       </div>
     </>

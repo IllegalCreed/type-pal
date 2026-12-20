@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
 import type { AuthorSceneDef } from '@type-pal/content'
 import { act } from 'react'
-import { expect, onTestFinished, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { inputByLabel } from '../__tests__/form-gestures.js'
-import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { SetHostileVictoryTransitionCommand, UpdateEntityCommand } from '../core/commands.js'
-import { openLocalProject } from '../core/open-local.js'
-import {
-  captureEditorSaveSnapshot,
-  serializeEditorSaveSnapshot,
-} from '../core/project-save-snapshot.js'
 import { mountAppProject } from './__tests__/app-project-host.js'
 import {
   chooseComboboxOption,
@@ -37,10 +31,9 @@ async function inspect() {
       { id: 'resident', sprite: 'hero', pos: { col: 4, row: 4, height: 0 } },
     ],
   } satisfies AuthorSceneDef
-  const { host, main, script, history, source } = await mountAppProject(
-    '/?module=scene&page=workspace',
-    { 'content/scenes/start.json': scene },
-  )
+  const { host, main, history, reopen } = await mountAppProject('/?module=scene&page=workspace', {
+    'content/scenes/start.json': scene,
+  })
   const current = () => main.getState().scenes[0]!
   const hostile = (id = 'guard') => current().entities.find((entity) => entity.id === id)!.hostile
   async function select(text: string) {
@@ -57,12 +50,6 @@ async function inspect() {
     )
     if (!tab) throw new Error('未找到实体行为页')
     await act(async () => tab.click())
-  }
-  async function reopen() {
-    const files = await serializeEditorSaveSnapshot(captureEditorSaveSnapshot(main, script), source)
-    const opened = await openLocalProject(memoryAuthorDirectory(files).dir)
-    onTestFinished(() => opened.project.source.dispose?.())
-    return opened
   }
   return { host, main, history, current, hostile, select, behavior, reopen }
 }

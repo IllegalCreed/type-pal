@@ -205,7 +205,6 @@ test('keeps Inspector content on one shared section, property, choice, and actio
 
 test('keeps all audited Inspector reference faces on the canonical panel, list, and row contract', () => {
   const referenceFaces = [
-    'App.tsx',
     'MapMode.tsx',
     'TilesetTab.tsx',
     'StampLibraryTab.tsx',
@@ -223,14 +222,28 @@ test('keeps all audited Inspector reference faces on the canonical panel, list, 
     'CutsceneTab.tsx',
   ]
 
-  for (const file of referenceFaces) {
+  const sceneRows = 'SceneReferenceList.tsx'
+  const scenePanels = elements('App.tsx', 'DsReferencePanel')
+  const sceneLists = elements('App.tsx', 'SceneReferenceList')
+  expect(scenePanels).toHaveLength(3)
+  expect(sceneLists).toHaveLength(3)
+  expect(
+    sceneLists.map((node) => jsxAttribute(node, 'label')?.initializer?.getText()).sort(),
+  ).toEqual(['"实体引用"', '"外部引用"', '"脚本引用"'].sort())
+  for (const panel of scenePanels)
+    expect(sceneLists.filter((list) => list.parent === panel.parent)).toHaveLength(1)
+  singleOpening(sceneRows, 'DsReferenceList')
+  for (const file of referenceFaces)
     expect(elements(file, 'DsReferencePanel').length, file).toBeGreaterThan(0)
+  for (const file of [...referenceFaces, sceneRows]) {
     const rows = elements(file, 'DsReferenceRow')
     expect(rows.length, file).toBeGreaterThan(0)
     for (const row of rows) expect(jsxAttribute(row, 'disabled'), file).toBeUndefined()
   }
 
-  const productionSource = referenceFaces.map((file) => readUi(file)).join('\n')
+  const productionSource = [...referenceFaces, 'App.tsx', sceneRows]
+    .map((file) => readUi(file))
+    .join('\n')
   expect(productionSource).not.toMatch(
     /\b(?:actor-reference-list|battle-data-reference-list|item-reference-card|tileset-removal-refs|stamp-usage-maps|sprite-reference-link|world-sprite-reference-link|music-reference-item|entry-reference-list|bf-reference-list|map-reference-list)\b/,
   )

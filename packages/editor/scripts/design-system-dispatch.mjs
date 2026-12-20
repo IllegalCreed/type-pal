@@ -380,7 +380,7 @@ function appWorkspaceDispatchRoots(overrides = {}) {
     !ts.isIdentifier(missingTargetInitializer.expression) ||
     missingTargetInitializer.expression.text !== 'editorObjectTargetMissing' ||
     missingTargetInitializer.getText(source).replace(/\s+/g, ' ').trim() !==
-      'editorObjectTargetMissing(state, location, scriptState?.sharedScripts)' ||
+      'editorObjectTargetMissing(state, location, scriptState.sharedScripts)' ||
     !hasCanonicalNamedImport(
       source,
       'editorObjectTargetMissing',

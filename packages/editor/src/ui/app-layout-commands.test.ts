@@ -1,11 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
-  closeSceneScriptPanelState,
   createEditorLayoutCommands,
   type EditorLayoutCommandHandlers,
   editorPanelToolbarCommandIds,
   executeEditorLayoutShortcut,
-  toggleSceneScriptPanelState,
 } from './app-layout-commands.js'
 
 function handlers(): EditorLayoutCommandHandlers {
@@ -149,25 +147,5 @@ describe('editor layout commands', () => {
       disabledReason: '当前页面没有右侧属性面板',
       pressed: false,
     })
-  })
-
-  test('pure panel toggles preserve source context and clear stale internal focus', () => {
-    const focused = {
-      open: true,
-      src: 'scene:s001:onEnter',
-      internalScriptId: 'internal-1',
-      commandPath: '/body/3',
-      focusRevision: 7,
-    }
-    const closed = toggleSceneScriptPanelState(focused)
-    expect(closed).toEqual({
-      open: false,
-      src: focused.src,
-      internalScriptId: null,
-      commandPath: null,
-      focusRevision: 7,
-    })
-    expect(toggleSceneScriptPanelState(closed)).toEqual({ ...closed, open: true })
-    expect(closeSceneScriptPanelState(focused)).toEqual(closed)
   })
 })
