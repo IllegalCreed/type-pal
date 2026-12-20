@@ -1,14 +1,5 @@
-import { parseRichText, resolveDialogueRowText } from '@type-pal/content'
-/**
- * 演出预览画布(v0)—— 事件模式内嵌:播放/暂停/单步/重置/倍速 + 对话条。
- * 渲染复用 reforge renderSceneFrame;演出态来自 Playback.view(overlay,不碰编辑数据)。
- * 帧下标语义与引擎一致:定帧(setEntityFrame)优先 → 走帧(anim) → 站立;玩家 gesture 优先。
- * 相机跟随玩家(贴游戏观感;编辑自由视角归布置模式)。
- */
-
 import type {
   ActorDef,
-  AuthorCommand,
   AuthorScriptFlow,
   AuthorScriptLibrary,
   FlowCursor,
@@ -19,17 +10,9 @@ import type {
   SpriteDef,
   TriggerActivation,
 } from '@type-pal/content'
-import { gridToPixel, lookupText, resolveEntitySpriteId, spriteScreenY } from '@type-pal/content'
-import type { AssetBase, ProjectMap, SpriteDraw } from '@type-pal/reforge'
-import {
-  actualFrameIndex,
-  dialogColorRgb,
-  drawScriptFade,
-  idleFrameIndex,
-  renderSceneFrame,
-  WorldCamera,
-  walkFrameIndex,
-} from '@type-pal/reforge'
+import { gridToPixel, lookupText, parseRichText, resolveDialogueRowText } from '@type-pal/content'
+import type { AssetBase, ProjectMap } from '@type-pal/reforge'
+import { dialogColorRgb, drawScriptFade, renderSceneFrame, WorldCamera } from '@type-pal/reforge'
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -49,6 +32,13 @@ import {
 } from '../core/script-movement-preview.js'
 import { DsButton, DsSelect, DsTag, DsToolbar } from './design-system/index.js'
 import {
+  DEFAULT_PREVIEW_ZOOM,
+  drawScriptMovementPreview,
+  fitScriptMovementPreview,
+  ROUTE_COLORS,
+} from './preview-movement.js'
+import { previewSpriteAssets, previewSpriteDraws } from './preview-sprites.js'
+import {
   drawGridBlocked,
   drawTriggerHighlight,
   mapBoxOf,
@@ -56,156 +46,12 @@ import {
   type StageAssets,
   type StageView,
   useSceneAssets,
+  useStageDrag,
   useStageSize,
   useViewZoomPan,
 } from './scene-stage.js'
 
-const DEFAULT_ZOOM = 2
-const ROUTE_COLORS = ['#78d8ff', '#ffbf69', '#b2ef8e', '#d6a4ff', '#ff91bc', '#71e5cc']
-
-/** Keep numbered nodes clear of the legend and the viewport edge. */
-export function fitScriptMovementPreview(
-  preview: ScriptMovementPreview,
-  size: { w: number; h: number },
-): { center: { x: number; y: number }; zoom: number } | undefined {
-  const points = preview.tracks.flatMap((track) => track.nodes.map((node) => gridToPixel(node.pos)))
-  if (!points.length) return undefined
-  const minX = Math.min(...points.map((point) => point.x))
-  const maxX = Math.max(...points.map((point) => point.x))
-  const minY = Math.min(...points.map((point) => point.y))
-  const maxY = Math.max(...points.map((point) => point.y))
-  const zoom = Math.max(
-    0.04,
-    Math.min(
-      DEFAULT_ZOOM,
-      Math.max(1, size.w - 48) / Math.max(1, maxX - minX),
-      Math.max(1, size.h - 90) / Math.max(1, maxY - minY),
-    ),
-  )
-  return { center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 - 21 / zoom }, zoom }
-}
-
-/** Use the renderer's actual camera and scale; route dots mark logical map coordinates. */
-export function drawScriptMovementPreview(
-  ctx: Pick<
-    CanvasRenderingContext2D,
-    | 'save'
-    | 'restore'
-    | 'lineJoin'
-    | 'lineCap'
-    | 'setLineDash'
-    | 'beginPath'
-    | 'moveTo'
-    | 'lineTo'
-    | 'strokeStyle'
-    | 'lineWidth'
-    | 'stroke'
-    | 'closePath'
-    | 'arc'
-    | 'fillStyle'
-    | 'fill'
-    | 'font'
-    | 'textAlign'
-    | 'textBaseline'
-    | 'fillText'
-  >,
-  preview: ScriptMovementPreview,
-  camera: { x: number; y: number },
-  zoom: number,
-): void {
-  if (preview.tracks.length === 0) return
-  const screenPoint = (pos: import('@type-pal/content').GridPos) => {
-    const pixel = gridToPixel(pos)
-    return { x: (pixel.x - camera.x) * zoom, y: (pixel.y - camera.y) * zoom }
-  }
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-  for (const [index, track] of preview.tracks.entries()) {
-    const color = ROUTE_COLORS[index % ROUTE_COLORS.length] ?? '#78d8ff'
-    for (const segment of track.segments) {
-      const from = screenPoint(segment.from.pos)
-      const to = screenPoint(segment.to.pos)
-      ctx.setLineDash(segment.conditional ? [6, 4] : [])
-      ctx.beginPath()
-      ctx.moveTo(from.x, from.y)
-      ctx.lineTo(to.x, to.y)
-      ctx.strokeStyle = '#10151ce6'
-      ctx.lineWidth = 5
-      ctx.stroke()
-      ctx.strokeStyle = color
-      ctx.lineWidth = 2.5
-      ctx.stroke()
-    }
-    for (const node of track.nodes) {
-      const point = screenPoint(node.pos)
-      const radius = node.kind === 'start' ? 4 : 9
-      ctx.setLineDash(node.conditional ? [3, 2] : [])
-      ctx.beginPath()
-      if (node.kind === 'teleport') {
-        ctx.moveTo(point.x, point.y - radius - 2)
-        ctx.lineTo(point.x + radius + 2, point.y)
-        ctx.lineTo(point.x, point.y + radius + 2)
-        ctx.lineTo(point.x - radius - 2, point.y)
-        ctx.closePath()
-      } else ctx.arc(point.x, point.y, radius, 0, Math.PI * 2)
-      ctx.fillStyle = node.conditional ? '#152536' : color
-      ctx.fill()
-      ctx.strokeStyle = node.conditional ? color : '#10151c'
-      ctx.lineWidth = 2
-      ctx.stroke()
-      if (node.number !== undefined) {
-        ctx.setLineDash([])
-        ctx.font = 'bold 11px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = node.conditional ? color : '#10151c'
-        ctx.fillText(String(node.number), point.x, point.y + 0.5)
-      }
-    }
-  }
-  ctx.restore()
-}
-
-function collectCanonicalScriptSprites(
-  flow: AuthorScriptFlow,
-  sharedScripts: AuthorScriptLibrary,
-): string[] {
-  const out = new Set<string>()
-  const visitedShared = new Set<string>()
-  const walk = (commands: readonly AuthorCommand[]): void => {
-    for (const command of commands) {
-      if (command.kind === 'setActorSprite') out.add(command.sprite)
-      if (command.kind === 'setActorAppearance' && command.spriteId) out.add(command.spriteId)
-      if (command.kind === 'setFollowers') for (const sprite of command.sprites) out.add(sprite)
-      if (command.kind === 'branch') {
-        walk(command.then)
-        walk(command.else ?? [])
-      } else if (command.kind === 'confirm') {
-        walk(command.onYes)
-        walk(command.onNo)
-      } else if (command.kind === 'startBattle') {
-        walk(command.onLose ?? [])
-        walk(command.onFlee ?? [])
-      } else if (command.kind === 'loop' || command.kind === 'repeat') {
-        walk(command.body)
-      } else if (command.kind === 'teleportOut') {
-        walk(command.onFail ?? [])
-      } else if (command.kind === 'callScript' && !visitedShared.has(command.script)) {
-        visitedShared.add(command.script)
-        const shared = sharedScripts[command.script]
-        if (shared) walk(shared.body)
-      }
-    }
-  }
-  if (flow.kind === 'acquisition') return []
-  for (const stage of flow.stages) {
-    walk(stage.entry?.prepare ?? [])
-    walk(stage.body)
-  }
-  return [...out]
-}
-
+/** 宿主按 Playback.onUi 更新控件，逐帧绘制只读本次预览投影，不写作者场景。 */
 export function PreviewCanvas(props: {
   scene: SceneDef
   sceneIndex?: SceneIndexV1
@@ -273,13 +119,11 @@ export function PreviewCanvas(props: {
   // Playback 是可变控制器，speed 本身不发 React 更新；选择器用本地视图态保持受控值同步。
   const [previewSpeed, setPreviewSpeed] = useState(playback.speed)
   useEffect(() => setPreviewSpeed(playback.speed), [playback])
-  // UI 重渲由宿主订阅 playback.onUi 驱动:父重渲 → 本组件(未 memo)必重渲,
-  // 控制条/对话条读到最新 playback 状态;canvas 本体由 rAF 自绘,不依赖 React。
-  // 共享层:容器自适应 + 视图态(滚轮缩放;pan = 相对导演相机的偏移,拖拽累积)
+  // 平移量相对于导演相机，拖动按当前缩放换算到世界像素。
   const size = useStageSize(wrapRef, 80)
   const { view, viewRef, setView } = useViewZoomPan({
     canvasRef,
-    initial: { zoom: DEFAULT_ZOOM, panX: 0, panY: 0 },
+    initial: { zoom: DEFAULT_PREVIEW_ZOOM, panX: 0, panY: 0 },
     centerAnchor: true,
   })
   const sceneSession = playback.sceneSession
@@ -290,7 +134,15 @@ export function PreviewCanvas(props: {
     props.sceneIndex?.scenes.find((entry) => entry.id === displayScene.id)?.name ?? displayScene.id
   const previewAssets = useRef<{ scene: SceneDef; assets: StageAssets } | null>(null)
   const savedView = useRef<{ view: StageView; route?: ScriptMovementPreview } | null>(null)
-  const panDragRef = useRef<{ sx: number; sy: number; panX: number; panY: number } | null>(null)
+  const panHandlers = useStageDrag(
+    () => viewRef.current,
+    (origin, dx, dy) =>
+      setView((view) => ({
+        ...view,
+        panX: origin.panX - dx / view.zoom,
+        panY: origin.panY - dy / view.zoom,
+      })),
+  )
   const movementPreview = useMemo(
     () =>
       canonicalFlow
@@ -353,33 +205,28 @@ export function PreviewCanvas(props: {
   }
 
   const spriteById = useMemo(() => new Map(sprites.map((s) => [s.id, s])), [sprites])
-  const entityDef = (e: SceneDef['entities'][number]): SpriteDef | undefined => {
-    const sid = resolveEntitySpriteId(e, actorsById)
-    return sid ? spriteById.get(sid) : undefined
-  }
-  // 预载:全部实体(含 hidden,演出会显形)+ 玩家 + 换装表
   const previewSpriteId = playback.initialPlayer?.spriteId
-  // biome-ignore lint/correctness/useExhaustiveDependencies: entityDef 为 spriteById/actorsById 纯派生
-  const spriteAssets = useMemo(() => {
-    const assets = new Set<string>()
-    const lead = leaderSpriteId ? spriteById.get(leaderSpriteId) : undefined
-    if (lead) assets.add(lead.asset)
-    const preview = previewSpriteId ? spriteById.get(previewSpriteId) : undefined
-    if (preview) assets.add(preview.asset)
-    for (const e of scene.entities) {
-      const d = entityDef(e)
-      if (d) assets.add(d.asset)
-    }
-    const scriptSprites =
-      canonicalFlow && canonicalSharedScripts
-        ? collectCanonicalScriptSprites(canonicalFlow, canonicalSharedScripts)
-        : []
-    for (const sid of scriptSprites) {
-      const d = spriteById.get(sid)
-      if (d) assets.add(d.asset)
-    }
-    return [...assets]
-  }, [canonicalFlow, canonicalSharedScripts, scene, spriteById, leaderSpriteId, previewSpriteId])
+  const spriteAssets = useMemo(
+    () => [
+      ...previewSpriteAssets(
+        scene,
+        actorsById,
+        spriteById,
+        [leaderSpriteId, previewSpriteId],
+        canonicalFlow ? [canonicalFlow] : [],
+        canonicalSharedScripts,
+      ),
+    ],
+    [
+      canonicalFlow,
+      canonicalSharedScripts,
+      scene,
+      spriteById,
+      actorsById,
+      leaderSpriteId,
+      previewSpriteId,
+    ],
+  )
   const { status, err, loadedRef } = useSceneAssets({
     canvasRef,
     assetBase,
@@ -396,13 +243,6 @@ export function PreviewCanvas(props: {
     const prepare: NonNullable<Playback['prepareScene']> = async (target, source, signal) => {
       const ctx = canvasRef.current?.getContext('2d')
       if (!ctx) throw new Error('预览画布不可用')
-      const needed = new Set(spriteAssets)
-      const addSprite = (id: string | undefined): void => {
-        const def = id ? spriteById.get(id) : undefined
-        if (def) needed.add(def.asset)
-      }
-      addSprite(playback.view.player.spriteId ?? undefined)
-      for (const entity of target.entities) addSprite(resolveEntitySpriteId(entity, actorsById))
       const flows = [
         ...Object.values(source.hooks ?? {}).flatMap((slot) =>
           Object.values(slot?.variants ?? {}).map((hook) => hook.flow),
@@ -414,9 +254,16 @@ export function PreviewCanvas(props: {
           ].map((behavior) => behavior.flow),
         ),
       ]
-      for (const flow of flows)
-        for (const id of collectCanonicalScriptSprites(flow, canonicalSharedScripts ?? {}))
-          addSprite(id)
+      const needed = previewSpriteAssets(
+        target,
+        actorsById,
+        spriteById,
+        [playback.view.player.spriteId ?? undefined],
+        flows,
+        canonicalSharedScripts,
+      )
+      // 起播脚本可跨场继续，仍可能引用原场景预载的换装。
+      for (const id of spriteAssets) needed.add(id)
       const assets = await prepareSceneAssets(
         {
           assetBase,
@@ -453,8 +300,7 @@ export function PreviewCanvas(props: {
     assetReader,
   ])
 
-  // rAF:tick 演出 + 合成一帧
-  // biome-ignore lint/correctness/useExhaustiveDependencies: entityDef/spriteById 纯派生;rAF 每帧读最新
+  // 帧循环持有当前场景和演员表。切换时取消上一轮，平移缩放从 viewRef 读取。
   useEffect(() => {
     if (status !== 'ready') return
     const scene = displayScene
@@ -488,8 +334,7 @@ export function PreviewCanvas(props: {
         const e = scene.entities.find((x) => x.id === focusEntityId)
         if (e) return gridToPixel(e.pos)
       }
-      // 纯浏览(无源无焦点)→ 对准场景**内容**:进场点/几何中心都可能在空区(s119 进场点在右下角黑区,
-      // 建筑只占整图一小块),唯一可靠的"内容在哪"= 实体(NPC/物件)所在 → 取质心。无实体才退回房间中心。
+      // s119 的入口远离建筑。浏览时优先对准实体质心，无实体时才取地图中心。
       if (sceneFraming) {
         const es = scene.entities
         if (es.length) {
@@ -501,10 +346,9 @@ export function PreviewCanvas(props: {
           }
           return gridToPixel({ col: sc / es.length, row: sr / es.length, height: 0 })
         }
-        const room = { col: 0, row: 0, cols: map.width, rows: map.height }
         return gridToPixel({
-          col: room.col + room.cols / 2,
-          row: room.row + room.rows / 2,
+          col: map.width / 2,
+          row: map.height / 2,
           height: 0,
         })
       }
@@ -522,66 +366,15 @@ export function PreviewCanvas(props: {
       }
       const v = playback.presentation.view
 
-      const draws: SpriteDraw[] = []
-      // 实体(overlay 合成)
-      for (const e of scene.entities) {
-        const ov = v.entity.get(e.id)
-        const hidden = ov?.hidden ?? e.hidden ?? false
-        const ghost = hidden && !!layers?.ghosts // 透视:隐藏实体半透明可见(剧情后期出场的 NPC)
-        if (hidden && !ghost) continue
-        const def = entityDef(e)
-        const sp = def ? spritesByAsset.get(def.asset) : undefined
-        if (!def || !sp) continue
-        const pos = ov?.pos ?? e.pos
-        const facing = ov?.facing ?? e.facing ?? 'down'
-        const fi =
-          ov?.frame !== undefined
-            ? actualFrameIndex(
-                idleFrameIndex(def.layout, facing, sp.frames.length) + ov.frame,
-                sp.frames.length,
-              )
-            : ov?.anim !== undefined
-              ? walkFrameIndex(def.layout, facing, ov.anim, sp.frames.length)
-              : idleFrameIndex(def.layout, facing, sp.frames.length)
-        const f = sp.frames[fi]
-        if (!f) continue
-        const p = gridToPixel(pos)
-        draws.push({
-          frame: f,
-          worldX: p.x,
-          worldY: spriteScreenY(pos),
-          anchorX: Math.floor(f.width / 2),
-          anchorY: f.height,
-          baseYBias: e.zBias,
-          ...(ghost ? { alpha: 0.45 } : {}),
-        })
-      }
-      // 玩家(gesture/换装)
-      const pdefBase = v.player.spriteId ? spriteById.get(v.player.spriteId) : undefined
-      const pdef = pdefBase ?? leadDef
-      const psp = pdef ? spritesByAsset.get(pdef.asset) : undefined
-      if (pdef && psp) {
-        const fi =
-          v.player.gesture != null
-            ? actualFrameIndex(
-                idleFrameIndex(pdef.layout, v.player.facing, psp.frames.length) + v.player.gesture,
-                psp.frames.length,
-              )
-            : v.player.walkStep !== undefined
-              ? walkFrameIndex(pdef.layout, v.player.facing, v.player.walkStep, psp.frames.length)
-              : idleFrameIndex(pdef.layout, v.player.facing, psp.frames.length)
-        const f = psp.frames[fi]
-        if (f) {
-          const p = gridToPixel(v.player.pos)
-          draws.push({
-            frame: f,
-            worldX: p.x,
-            worldY: spriteScreenY(v.player.pos),
-            anchorX: Math.floor(f.width / 2),
-            anchorY: f.height,
-          })
-        }
-      }
+      const draws = previewSpriteDraws(
+        scene,
+        v,
+        actorsById,
+        spriteById,
+        spritesByAsset,
+        leadDef,
+        layers?.ghosts ?? false,
+      )
       // 相机 = 导演(POI 平滑趋近)+ 用户偏移(拖拽/缩放,共享视图态);首帧直达
       if (presenting && v.followPartyCamera) {
         gameCamera.update()
@@ -614,16 +407,11 @@ export function PreviewCanvas(props: {
       // zone 实体无精灵,这是它在预览里唯一的可见形态。
       if (!presenting && focusEntityId) {
         const e = scene.entities.find((x) => x.id === focusEntityId)
-        if (e && !(v.entity.get(e.id)?.hidden ?? e.hidden)) {
-          drawTriggerHighlight(ctx, e, camera, viewRef.current.zoom, now, {
+        if (e)
+          drawTriggerHighlight(ctx, e, camera, zoom, now, {
             activation: focusTriggerActivation,
+            ghost: v.entity.get(e.id)?.hidden ?? e.hidden ?? false,
           })
-        } else if (e) {
-          drawTriggerHighlight(ctx, e, camera, viewRef.current.zoom, now, {
-            activation: focusTriggerActivation,
-            ghost: true,
-          }) // 隐藏实体:淡显位置仍可寻
-        }
       }
       if (!presenting) drawScriptMovementPreview(ctx, movementPreview, camera, zoom)
       // 淡幕
@@ -645,7 +433,9 @@ export function PreviewCanvas(props: {
     focusTriggerActivation,
     layers,
     sceneFraming,
-    tilesets,
+    actorsById,
+    viewRef,
+    loadedRef,
     movementPreview,
     routeFramed,
     routeFrame,
@@ -755,7 +545,10 @@ export function PreviewCanvas(props: {
                 显示完整轨迹
               </DsButton>
             ) : null}
-            {routeFramed || view.zoom !== DEFAULT_ZOOM || view.panX !== 0 || view.panY !== 0 ? (
+            {routeFramed ||
+            view.zoom !== DEFAULT_PREVIEW_ZOOM ||
+            view.panX !== 0 ||
+            view.panY !== 0 ? (
               <DsButton
                 size="compact"
                 variant="secondary"
@@ -763,10 +556,10 @@ export function PreviewCanvas(props: {
                 title="恢复跟随镜头与默认缩放"
                 onClick={() => {
                   setFramedMovement(undefined)
-                  setView({ zoom: DEFAULT_ZOOM, panX: 0, panY: 0 })
+                  setView({ zoom: DEFAULT_PREVIEW_ZOOM, panX: 0, panY: 0 })
                 }}
               >
-                回正 {Math.round((view.zoom / DEFAULT_ZOOM) * 100)}%
+                回正 {Math.round((view.zoom / DEFAULT_PREVIEW_ZOOM) * 100)}%
               </DsButton>
             ) : null}
             <div className="preview-toolbar__speed">
@@ -818,32 +611,11 @@ export function PreviewCanvas(props: {
           height={size.h}
           className="preview-canvas--interactive"
           aria-label={`场景预览：${displaySceneName}`}
-          onPointerDown={(e) => {
-            panDragRef.current = {
-              sx: e.clientX,
-              sy: e.clientY,
-              panX: viewRef.current.panX,
-              panY: viewRef.current.panY,
-            }
-            try {
-              e.currentTarget.setPointerCapture(e.pointerId)
-            } catch {
-              /* 边缘指针忽略 */
-            }
-          }}
-          onPointerMove={(e) => {
-            const pd = panDragRef.current
-            if (!pd) return
-            const { zoom } = viewRef.current
-            setView((v) => ({
-              ...v,
-              panX: pd.panX - (e.clientX - pd.sx) / zoom,
-              panY: pd.panY - (e.clientY - pd.sy) / zoom,
-            }))
-          }}
-          onPointerUp={() => {
-            panDragRef.current = null
-          }}
+          onPointerDown={panHandlers.onPointerDown}
+          onPointerMove={panHandlers.onPointerMove}
+          onPointerUp={panHandlers.onPointerUp}
+          onPointerCancel={panHandlers.onPointerCancel}
+          onLostPointerCapture={panHandlers.onLostPointerCapture}
         />
         {!presenting && (movementPreview.tracks.length > 0 || movementPreview.notes.length > 0) ? (
           <div

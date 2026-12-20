@@ -1,6 +1,8 @@
 import {
   type AuthorSceneDef,
   type AuthorScriptFlow,
+  checkAuthorScriptFlow,
+  type FlowCursor,
   type SceneDef,
   validateAuthorScenes,
   validateAuthorSharedScripts,
@@ -8,22 +10,52 @@ import {
 import type { FileSource } from '@type-pal/reforge'
 import { act, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { onTestFinished, vi } from 'vitest'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { Playback } from '../core/playback.js'
-import type { LegalProject } from '../ui/__tests__/authoring-project-fixture.js'
+import { type LegalProject, loadLegalUiProject } from '../ui/__tests__/authoring-project-fixture.js'
 import { PreviewCanvas } from '../ui/PreviewCanvas.js'
+import { installBrowserHardwarePorts } from './bitmap-test-port.js'
+import { requireRealCanvas2d } from './canvas-pixels.js'
+import { installJsdomStageSemantics } from './canvas-stage-test-ports.js'
+import { pollUntil } from './preview-clock.js'
+import { installReactActEnvironment } from './react-io-wait.js'
 
-function MountedCanvas(props: {
-  legal: LegalProject
-  playback: Playback
-  scene: SceneDef
-  source: AuthorSceneDef
-  reader: EditorAssetReader
+/** Register teardown before loading. Each subsequent mount unmounts before these ports are restored. */
+export async function previewCanvasProject(name: string) {
+  const restoreAct = installReactActEnvironment()
+  onTestFinished(restoreAct)
+  const restoreStage = installJsdomStageSemantics()
+  onTestFinished(() => {
+    if (vi.isFakeTimers()) vi.useRealTimers()
+    vi.restoreAllMocks()
+    restoreStage()
+    vi.unstubAllGlobals()
+  })
+  installBrowserHardwarePorts()
+  requireRealCanvas2d()
+  const legal = await loadLegalUiProject(name)
+  onTestFinished(() => legal.source.dispose?.())
+  return legal
+}
+
+interface PreviewOptions {
   flow?: AuthorScriptFlow
+  cursor?: FlowCursor
   hint?: string
   sceneFraming?: boolean
   focusEntityId?: string
-}) {
+}
+
+function MountedCanvas(
+  props: PreviewOptions & {
+    legal: LegalProject
+    playback: Playback
+    scene: SceneDef
+    source: AuthorSceneDef
+    reader: EditorAssetReader
+  },
+) {
   const [, renderUi] = useState(0)
   useEffect(() => {
     const notify = () => renderUi((value) => value + 1)
@@ -48,6 +80,7 @@ function MountedCanvas(props: {
           scene: source,
           actorsById,
           sharedScripts,
+          cursor: props.cursor,
           paused,
         })
       }
@@ -73,6 +106,7 @@ function MountedCanvas(props: {
       locale={state.locale ?? {}}
       playback={props.playback}
       canonicalFlow={props.flow}
+      canonicalCursor={props.cursor}
       canonicalSharedScripts={sharedScripts}
       startPlayback={startPlayback}
       hint={props.hint}
@@ -83,19 +117,17 @@ function MountedCanvas(props: {
 
 export async function mountPreviewCanvas(
   legal: LegalProject,
-  input: {
-    flow?: AuthorScriptFlow
-    source?: FileSource
-    hint?: string
-    sceneFraming?: boolean
-    focusEntityId?: string
-  } = {},
+  input: PreviewOptions & { source?: FileSource } = {},
 ) {
-  const scene = structuredClone(legal.state.scenes?.[0])
-  if (!scene) throw new Error('Preview fixture requires a projected scene')
-  const source = validateAuthorScenes(legal.state.scenes ?? []).find(({ id }) => id === scene.id)
-  if (!source) throw new Error('Preview fixture requires an authored scene')
-  const playback = new Playback(scene, { locale: legal.state.locale })
+  if (input.flow) checkAuthorScriptFlow(input.flow, 'preview.flow')
+  function readScene() {
+    const scene = structuredClone(legal.state.scenes[0])
+    if (!scene) throw new Error('Preview fixture requires a projected scene')
+    const source = validateAuthorScenes(legal.state.scenes).find(({ id }) => id === scene.id)
+    if (!source) throw new Error('Preview fixture requires an authored scene')
+    return { scene, source, playback: new Playback(scene, { locale: legal.state.locale }) }
+  }
+  let current = readScene()
   const host = document.createElement('div')
   host.style.width = '640px'
   host.style.height = '480px'
@@ -108,9 +140,8 @@ export async function mountPreviewCanvas(
       root.render(
         <MountedCanvas
           legal={legal}
-          playback={playback}
-          scene={scene}
-          source={source}
+          {...current}
+          cursor={input.cursor}
           reader={reader}
           flow={input.flow}
           hint={input.hint}
@@ -120,23 +151,37 @@ export async function mountPreviewCanvas(
       )
     })
   }
+  let mounted = true
   const unmount = async () => {
-    await act(async () => {
-      root.unmount()
-      playback.stop()
-    })
-    host.remove()
+    if (!mounted) return
+    mounted = false
+    try {
+      await act(async () => root.unmount())
+    } finally {
+      host.remove()
+      current.playback.stop()
+    }
   }
-  try {
-    await render()
-  } catch (error) {
-    await unmount()
-    throw error
-  }
+  onTestFinished(unmount)
+  await render()
   return {
-    sessionPlayback: playback,
+    get sessionPlayback() {
+      return current.playback
+    },
     host,
-    scene,
+    get scene() {
+      return current.scene
+    },
+    render,
+    async refreshScene() {
+      const previous = current
+      current = readScene()
+      try {
+        await render()
+      } finally {
+        previous.playback.stop()
+      }
+    },
     async changeSource(source: FileSource) {
       reader = createEditorAssetReader(source, () => legal.state)
       await render()
@@ -162,4 +207,21 @@ export async function pumpPreviewRaf(times = 4): Promise<void> {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     })
   }
+}
+
+export async function waitForPreviewAssets(session: MountedPreviewCanvas): Promise<void> {
+  await pollUntil(
+    () =>
+      session.host.textContent?.includes('就绪') === true &&
+      !session.host.querySelector('.preview-tip.err') &&
+      !session.host.textContent.includes('加载资产'),
+    'Preview canvas assets ready',
+  )
+}
+
+/** Only asset lifecycle tests need to operate on a still-loading canvas. */
+export async function readyPreviewCanvas(...args: Parameters<typeof mountPreviewCanvas>) {
+  const session = await mountPreviewCanvas(...args)
+  await waitForPreviewAssets(session)
+  return session
 }

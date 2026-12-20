@@ -50,6 +50,7 @@ import {
 } from 'react'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { effectiveTriggerRange } from '../core/entity-placement.js'
+import { mapDocumentById } from '../core/map-documents.js'
 import { loadEditorSprite } from '../core/sprite-assets.js'
 
 export const TILE_W = 32
@@ -127,7 +128,7 @@ export async function prepareSceneAssets(
   } = opts
   signal?.throwIfAborted()
   const path = mapAssetById(mapIndex ?? { version: 1, maps: [] }, mapId)?.path
-  const liveMap = projectMaps?.[mapId]
+  const liveMap = projectMaps && mapDocumentById(projectMaps, mapId)
   if (!liveMap && !path) throw new Error(`地图 ${mapId} 未登记资源路径`)
   const [map, palette] = await Promise.all([
     liveMap ?? loadProjectMap(assetBase, path!),
@@ -187,7 +188,7 @@ export function useSceneAssets(
     .sort()
     .map((asset) => `${asset}:${assetCatalog.assets[asset]?.sha256 ?? 'missing'}`)
     .join(',')
-  const liveMap = projectMaps?.[mapId]
+  const liveMap = projectMaps && mapDocumentById(projectMaps, mapId)
   const projectMapPath = mapAssetById(mapIndex ?? { version: 1, maps: [] }, mapId)?.path ?? ''
   // 换绑 tileset 时 mapKey 不变 → 定义引用与 catalog record sha 单独进入依赖。
   const requestedTilesetIds = [
@@ -273,55 +274,73 @@ export function fitStageView(
   }
 }
 
-/** 共享的画布平移手势；调用页只绑定 handlers，不再复制 pointer 状态机。 */
-export function useStagePanGesture(
-  viewRef: RefObject<StageView>,
-  setView: Dispatch<SetStateAction<StageView>>,
-): {
-  onPointerDown: (event: ReactPointerEvent<HTMLCanvasElement>) => void
-  onPointerMove: (event: ReactPointerEvent<HTMLCanvasElement>) => void
-  onPointerUp: (event: ReactPointerEvent<HTMLCanvasElement>) => void
-  onPointerCancel: (event: ReactPointerEvent<HTMLCanvasElement>) => void
-} {
+type CanvasPointer = ReactPointerEvent<HTMLCanvasElement>
+
+/** 同一时刻只允许发起者推动或结束拖动。视图快照、坐标换算与缩放策略由各画布决定。 */
+export function useStageDrag(
+  start: (event: CanvasPointer) => StageView | undefined,
+  move: (origin: StageView, dx: number, dy: number, canvas: HTMLCanvasElement) => void,
+) {
   const dragRef = useRef<{
     pointerId: number
     clientX: number
     clientY: number
     view: StageView
   } | null>(null)
-  const finish = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
+  const finish = (event: CanvasPointer): void => {
     if (dragRef.current?.pointerId !== event.pointerId) return
     dragRef.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId))
-      event.currentTarget.releasePointerCapture(event.pointerId)
+    const canvas = event.currentTarget
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
   }
   return {
-    onPointerDown: (event) => {
-      if (event.button !== 0 || dragRef.current) return
-      dragRef.current = {
-        pointerId: event.pointerId,
-        clientX: event.clientX,
-        clientY: event.clientY,
-        view: viewRef.current,
+    onPointerDown(event: CanvasPointer) {
+      if (dragRef.current) return
+      const view = start(event)
+      if (!view) return
+      const { pointerId, clientX, clientY } = event
+      try {
+        event.currentTarget.setPointerCapture(pointerId)
+      } catch (error) {
+        // The pointer may have ended before the browser could grant capture.
+        if (error instanceof DOMException && error.name === 'NotFoundError') return
+        throw error
       }
-      event.currentTarget.setPointerCapture(event.pointerId)
+      dragRef.current = { pointerId, clientX, clientY, view }
     },
-    onPointerMove: (event) => {
+    onPointerMove(event: CanvasPointer) {
       const drag = dragRef.current
       if (!drag || drag.pointerId !== event.pointerId) return
-      const canvas = event.currentTarget
+      move(
+        drag.view,
+        event.clientX - drag.clientX,
+        event.clientY - drag.clientY,
+        event.currentTarget,
+      )
+    },
+    onPointerUp: finish,
+    onPointerCancel: finish,
+    onLostPointerCapture: finish,
+  }
+}
+
+export function useStagePanGesture(
+  viewRef: RefObject<StageView>,
+  setView: Dispatch<SetStateAction<StageView>>,
+) {
+  return useStageDrag(
+    (event) => (event.button === 0 ? viewRef.current : undefined),
+    (origin, dx, dy, canvas) => {
       const rect = canvas.getBoundingClientRect()
       const scaleX = canvas.width / rect.width
       const scaleY = canvas.height / rect.height
       setView({
-        ...drag.view,
-        panX: drag.view.panX - ((event.clientX - drag.clientX) * scaleX) / drag.view.zoom,
-        panY: drag.view.panY - ((event.clientY - drag.clientY) * scaleY) / drag.view.zoom,
+        ...origin,
+        panX: origin.panX - (dx * scaleX) / origin.zoom,
+        panY: origin.panY - (dy * scaleY) / origin.zoom,
       })
     },
-    onPointerUp: finish,
-    onPointerCancel: finish,
-  }
+  )
 }
 
 /** 静态作者态场景所需的全部精灵资源；不加载触发区或初始隐藏实体。 */
