@@ -106,7 +106,7 @@
       "density": "compact",
       "actionMode": "icon-only",
       "moveButtonCount": 2,
-      "verification": "ProjectWorkbenchTab.test.tsx"
+      "verification": "ProjectWorkbenchTab.entries.test.tsx"
     },
     {
       "id": "map/layer-stack/header-actions",
@@ -267,7 +267,7 @@
       "disposition": "deferred",
       "owner": "project-party-actions",
       "reason": "当前状态文字动作与纯图标动作混用，窄态还允许内部 flex-wrap。",
-      "verification": "ProjectWorkbenchTab.test.tsx",
+      "verification": "ProjectWorkbenchTab.party.test.tsx",
       "removalCondition": "另卡裁决复合动作与排序动作的分组层级，禁止本卡机械包组。"
     },
     {
@@ -279,7 +279,7 @@
       "disposition": "equivalent-owner",
       "owner": "project-inventory-actions",
       "reason": "DsRepeatRow default 提供 36px；动作纯图标，4px gap、max-content/nowrap 与整组换轨均已冻结。",
-      "verification": "ProjectWorkbenchTab.test.tsx",
+      "verification": "ProjectWorkbenchTab.inventory.test.tsx",
       "equivalentEvidence": {
         "parentSource": "ProjectWorkbenchTab.tsx",
         "parentFingerprint": "<DsRepeatRow density=\"default\" className=\"project-inventory-row\">",

@@ -638,7 +638,7 @@
             "entryPoints.*.startWorld.seedStats.*.hp",
             "entryPoints.*.startWorld.seedStats.*.mp"
           ],
-          "verification": "ProjectWorkbenchTab.test.tsx"
+          "verification": "ProjectWorkbenchTab.entries.test.tsx + ProjectWorkbenchTab.party.test.tsx + ProjectWorkbenchTab.inventory.test.tsx + ProjectWorkbenchTab.resources.test.tsx"
         },
         {
           "id": "entrypoint-id-repair",
@@ -647,7 +647,7 @@
           "files": ["ProjectWorkbenchTab.tsx"],
           "controlOwners": ["EntryPointEditor"],
           "fields": ["entryPoints.*.id"],
-          "verification": "ProjectWorkbenchTab.test.tsx"
+          "verification": "ProjectWorkbenchTab.entries.test.tsx"
         },
         {
           "id": "entrypoint-condition-seed",
@@ -659,7 +659,7 @@
             "entryPoints.*.startWorld.seedConditions.*.statuses.*.turns",
             "entryPoints.*.startWorld.seedConditions.*.poisonResistance"
           ],
-          "verification": "ProjectWorkbenchTab.test.tsx"
+          "verification": "ProjectWorkbenchTab.startup-values.test.tsx + ProjectWorkbenchTab.party.test.tsx"
         }
       ]
     },

@@ -14,11 +14,7 @@ import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import { type EditorPlayIdentity, playProjectQuery } from '../core/play-url.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import type { CurrentProjectReferenceIndexProvider } from '../core/project-reference-adapters.js'
-import {
-  ItemPickerThumbnail,
-  itemPickerDescription,
-  itemPickerSearchText,
-} from './add-picker-option-presentation.js'
+import { ItemPickerThumbnail, itemPickerText } from './add-picker-option-presentation.js'
 import { DsAddPickerDialog } from './design-system/add-picker.js'
 import {
   DsButton,
@@ -126,14 +122,19 @@ export function ShopTab(props: {
     () =>
       items
         .filter((item) => !stockIds.has(item.id))
-        .map((item) => ({
-          id: item.id,
-          label: item.name,
-          description: itemPickerDescription(item),
-          searchText: [...itemPickerSearchText(item), `买价 ${item.buyPrice} 文`],
-          leading: <ItemPickerThumbnail item={item} catalog={assetCatalog} reader={assetReader} />,
-          trailing: <DsTag tone="neutral">买价 {item.buyPrice} 文</DsTag>,
-        })),
+        .map((item) => {
+          const { description, searchText } = itemPickerText(item)
+          return {
+            id: item.id,
+            label: item.name,
+            description,
+            searchText: [...searchText, `买价 ${item.buyPrice} 文`],
+            leading: (
+              <ItemPickerThumbnail item={item} catalog={assetCatalog} reader={assetReader} />
+            ),
+            trailing: <DsTag tone="neutral">买价 {item.buyPrice} 文</DsTag>,
+          }
+        }),
     [assetCatalog, assetReader, items, stockIds],
   )
   const selectShop = (id: number): void => {

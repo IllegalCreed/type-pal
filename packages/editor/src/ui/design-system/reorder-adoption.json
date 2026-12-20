@@ -32,7 +32,7 @@
     {
       "id": "project-entry-party",
       "integrationVerification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.entries.test.tsx",
         "marker": "[reorder-family:project-entry-party]"
       },
       "adoptions": [
@@ -44,7 +44,7 @@
           "identity": "entry.id",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.entries.test.tsx"],
           "contentSurface": "continuous-structure",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
@@ -64,7 +64,7 @@
           "identity": "editor-local-token",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.party.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
@@ -81,7 +81,7 @@
     {
       "id": "startup-inventory",
       "integrationVerification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.inventory.test.tsx",
         "marker": "[reorder-family:startup-inventory]"
       },
       "adoptions": [
@@ -93,7 +93,7 @@
           "identity": "editor-local-token",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.inventory.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
