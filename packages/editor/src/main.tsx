@@ -4,13 +4,11 @@
  * `?ui_samples` 只在内存追加视觉评审数据，不改仓库项目。
  * 生产(无 env)→ ProjectPicker 启动屏:新建(克隆/空白)/ 打开本地 / 最近项目(P4)。
  */
-import type { AuthorSceneDef } from '@type-pal/content'
 import type { LoadedCurrentProject } from '@type-pal/reforge'
 import {
   httpSource,
   loadAllAuthorScenes,
   loadCurrentProjectFrom,
-  loadProjectMap,
   loadStampTemplates,
   withStableProjectRead,
 } from '@type-pal/reforge'
@@ -21,12 +19,8 @@ import {
   assertBattleSimulatorPathAvailable,
   loadBattleSimulatorLibrary,
 } from './core/battle-simulator-library.js'
-import { EditSession } from './core/edit-session.js'
-import { EditorHistoryCoordinator } from './core/editor-history-coordinator.js'
+import { createEditorSessions, type EditorSessions } from './core/editor-sessions.js'
 import type { Opened } from './core/open-actions.js'
-import { toEditorState } from './core/project-io.js'
-import { ScriptEditSession } from './core/script-editor.js'
-import { projectEditorItemShells } from './core/script-editor-projection.js'
 import {
   assertScriptPreviewPathAvailable,
   loadScriptPreviewLibrary,
@@ -51,42 +45,12 @@ const FORCE_PICKER = SEARCH_PARAMS.has('picker')
 const UI_REVIEW_SAMPLES = import.meta.env.DEV && SEARCH_PARAMS.has('ui_samples')
 const DEV_AUTO = !!PROJECT_ID && !FORCE_PICKER
 
-interface Booted {
-  session: EditSession
-  history: EditorHistoryCoordinator
+interface Booted extends EditorSessions {
   project: LoadedCurrentProject
-  script: {
-    session: ScriptEditSession
-  }
   dir?: FileSystemDirectoryHandle
   workspace: WorkspaceContext
   authorBaseline: AuthorDiskBaseline
   saveWarning?: string
-}
-
-function createEditorSessions(
-  project: LoadedCurrentProject,
-  scenes: AuthorSceneDef[],
-  resources: Pick<Opened, 'stamps' | 'battleSimulator' | 'scriptPreview'>,
-): Pick<Booted, 'session' | 'history' | 'script'> {
-  const { stamps, battleSimulator, scriptPreview } = resources
-  const session = new EditSession(
-    {
-      ...toEditorState(project, scenes, {}, {}, stamps, battleSimulator, scriptPreview),
-      items: projectEditorItemShells(project),
-    },
-    { loadMap: (_mapId, path) => loadProjectMap(project.assetBase, path) },
-  )
-  const scriptSession = new ScriptEditSession({
-    scenes,
-    items: project.authorContent.items,
-    sharedScripts: project.authorContent.sharedScripts,
-  })
-  return {
-    session,
-    history: new EditorHistoryCoordinator(session, scriptSession),
-    script: { session: scriptSession },
-  }
 }
 
 /** 开发模式仅在首次启动时加载默认项目，返回项目选择页时保留选择界面。 */
