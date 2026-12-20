@@ -5,7 +5,7 @@ import {
   type ProjectMap,
   type StampTemplate,
 } from '@type-pal/content'
-import type { MigrationJson } from './migration-files.js'
+import { isJsonObject, type MigrationJson } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
 import { assertMigrationFilePath, isMigrationRelativePath } from './migration-path.js'
 
@@ -58,16 +58,21 @@ export function snapshotFileHash(snapshot: MigrationSnapshot, path: string): str
   return snapshot.hashes?.get(path)
 }
 
+function assertBaselineHash(hash: string, path: string): void {
+  if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error(`PAL baseline hash 无效 ${path}`)
+}
+
 export function baselineState(snapshot: MigrationSnapshot): BaselineState {
   const managedFiles = [...snapshot.managedFiles].sort()
-  const files: Record<string, string> = {}
+  const hashes = new Map<string, string>()
   for (const path of managedFiles) {
     assertBaselineRelativePath(path)
     const hash = snapshotFileHash(snapshot, path)
     if (!hash) throw new Error(`baseline 托管清单缺文件或 hash ${path}`)
-    files[path] = hash
+    assertBaselineHash(hash, path)
+    hashes.set(path, hash)
   }
-  return { version: 1, managedFiles, files }
+  return { version: 1, managedFiles, files: Object.fromEntries(hashes) }
 }
 
 export function baselineWrites(snapshot: MigrationSnapshot): Map<string, string> {
@@ -75,10 +80,9 @@ export function baselineWrites(snapshot: MigrationSnapshot): Map<string, string>
   const state = baselineState(snapshot)
   for (const path of state.managedFiles) {
     if (isAtomicProjectMapPath(path)) continue
-    writes.set(
-      `${PAL_BASELINE_REL}/${path}`,
-      serializeMigrationJson(snapshot.files.get(path)!, path),
-    )
+    const value = snapshot.files.get(path)
+    if (value === undefined) throw new Error(`PAL baseline 缺正文 ${path}`)
+    writes.set(`${PAL_BASELINE_REL}/${path}`, serializeMigrationJson(value, path))
   }
   writes.set(
     `${PAL_BASELINE_REL}/_state.json`,
@@ -87,19 +91,32 @@ export function baselineWrites(snapshot: MigrationSnapshot): Map<string, string>
   return writes
 }
 
-export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
-  const statePath = baselineInput(repo, '_state.json')
-  if (!existsSync(statePath)) return undefined
-  const state = JSON.parse(readFileSync(statePath, 'utf8')) as BaselineState
-  if (state.version !== 1 || !Array.isArray(state.managedFiles) || !state.files)
+function readBaselineHashes(state: unknown): Map<string, string> {
+  if (
+    !isJsonObject(state) ||
+    state.version !== 1 ||
+    !Array.isArray(state.managedFiles) ||
+    !isJsonObject(state.files)
+  )
     throw new Error('PAL baseline _state.json 格式无效')
-  const files = new Map<string, MigrationJson>()
   const hashes = new Map<string, string>()
   for (const path of state.managedFiles) {
     assertBaselineRelativePath(path)
-    const expectedHash = state.files[path]
-    if (typeof expectedHash !== 'string') throw new Error(`PAL baseline 缺 hash ${path}`)
-    hashes.set(path, expectedHash)
+    if (hashes.has(path)) throw new Error(`PAL baseline 重复路径 ${path}`)
+    const hash = Object.hasOwn(state.files, path) ? state.files[path] : undefined
+    if (typeof hash !== 'string') throw new Error(`PAL baseline 缺 hash ${path}`)
+    assertBaselineHash(hash, path)
+    hashes.set(path, hash)
+  }
+  return hashes
+}
+
+export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
+  const statePath = baselineInput(repo, '_state.json')
+  if (!existsSync(statePath)) return undefined
+  const hashes = readBaselineHashes(JSON.parse(readFileSync(statePath, 'utf8')))
+  const files = new Map<string, MigrationJson>()
+  for (const [path, expectedHash] of hashes) {
     if (isAtomicProjectMapPath(path)) continue
     const full = baselineInput(repo, path)
     if (!existsSync(full)) throw new Error(`PAL baseline 缺文件 ${path}`)
@@ -109,7 +126,7 @@ export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
   }
   return {
     files,
-    managedFiles: new Set(state.managedFiles),
+    managedFiles: new Set(hashes.keys()),
     hashes,
   }
 }
