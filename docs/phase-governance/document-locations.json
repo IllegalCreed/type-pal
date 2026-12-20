@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "344a8abb64cd3b9becaa12890c705af0f20ae94c6955ca2d4c2bf4a105c61678",
+      "afterSha256": "364f9b0b8bdb737c80bc875d4451b72873080215f5159f65301e827759d3725c",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -684,7 +684,7 @@
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 4684,
-        "acceptanceScope": "账本新增s040至s139共100项，行号及4579/4424/0/155吻合，旧记录保全"
+        "acceptanceScope": "接受：仅追加扫描预算与反控引用，原记录、状态及计数保全"
       }
     },
     {
@@ -7974,14 +7974,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-PAL-SCENE-INPUTS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "bfdd22baeee5459c07dc89555ac80df83630906c21c37fc1d60ab9227a23a8fd",
+      "afterSha256": "0bccf036e9130745186197c1e60364d194152658f7d7b1f88323329cce9bee41",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 67,
-        "acceptanceScope": "接受：本段收口、账本计数及三轮本机门原件吻合；覆盖报告仅时间戳不同，后续静态、归档与远端仍待核"
+        "reviewedLines": 77,
+        "acceptanceScope": "接受：远端超时、Editor单项10秒预算、延迟与末文件反控、30项身份及覆盖计数有据；不授新远端结果信用"
       }
     }
   ],

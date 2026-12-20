@@ -4548,7 +4548,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/baselines/pal/content/stamps.json` | generated | 已验证 | [执行表第 83 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateStampTemplates。空模板表确实登记且为合法空数组。 |
 | `packages/migrate/baselines/pal/content/tilesets.json` | generated | 已验证 | [执行表第 84 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateTilesets。223 套，地图登记与资产目录可解析。 |
 | `packages/migrate/baselines/pal/content/world-variables.json` | generated | 已验证 | [执行表第 85 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateWorldVariableRegistryV1。当前空对象，启动和校验均使用已登记表。 |
-| `packages/migrate/src/current-only-product-boundary.test.ts` | test | 已验证 | [执行表第 89 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 限定现行产品目录与脚本入口，覆盖声明、反向与索引比较、跨行和导出路径。 |
+| `packages/migrate/src/current-only-product-boundary.test.ts` | test | 已验证 | [执行表第 89 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 限定现行产品目录与脚本入口，覆盖声明、反向与索引比较、跨行和导出路径。 [编辑器扫描预算与反控](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#编辑器源码扫描的用时)。 |
 | `packages/migrate/src/demo-project.test.ts` | test | 已验证 | [执行表第 90 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 从 demo 清单和实际默认入口核场景、技能蓝耗、装备槽、角色外观与初态。 |
 | `packages/migrate/src/dialogue-project.test.ts` | test | 已验证 | [执行表第 91 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 按登记的场景、物品、敌人及共享脚本检查对白、奖励提示与开场推进时间。 |
 | `packages/migrate/src/pal-assets.ts` | product | 已验证 | [执行表第 93 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 按分区读取并验证角色、编号、总量和原始文件，1,934 项共 69,092,169 字节。写入另有前检。 补核见[瓦片输入与跨包校验](../cards/QUALITY-PAL-REIMPORT-1.md#瓦片输入与跨包校验)。 |

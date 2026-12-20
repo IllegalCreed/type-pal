@@ -182,16 +182,20 @@ test.each([
     expect(entry.startWorld).not.toHaveProperty('learnedSkills')
 })
 
-test.each(roots)('%s has only current product and publication code', (root) => {
-  const paths = productionSources(join(repoRoot, root))
-  expect(paths.length, root).toBeGreaterThan(0)
-  const actual = paths.flatMap((path) => {
-    const rel = relative(repoRoot, path).split(sep).join('/')
-    if (retiredPath(rel)) return [rel]
-    return violations(rel, readFileSync(path, 'utf8'))
+for (const root of roots) {
+  // Parsing the entire editor AST under V8 coverage can exceed Vitest's default five seconds.
+  const options = root === 'packages/editor/src' ? { timeout: 10_000 } : {}
+  test(`${root} has only current product and publication code`, options, () => {
+    const paths = productionSources(join(repoRoot, root))
+    expect(paths.length, root).toBeGreaterThan(0)
+    const actual = paths.flatMap((path) => {
+      const rel = relative(repoRoot, path).split(sep).join('/')
+      if (retiredPath(rel)) return [rel]
+      return violations(rel, readFileSync(path, 'utf8'))
+    })
+    expect(actual, actual.join('\n')).toEqual([])
   })
-  expect(actual, actual.join('\n')).toEqual([])
-})
+}
 
 test.each([
   ['content18-parser.ts', true],
