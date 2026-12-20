@@ -31,13 +31,6 @@ import {
 } from './testing-battle-source-lineage.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
 import {
-  readPublishedStorySource,
-  readTestingE2EChapterOneSourceArchive,
-  testingE2EChapterOneArchivePath,
-} from './testing-e2e-chapter-one-source-archive.mjs'
-import {
-  isTestingE2EStoryReceipt,
-  isTestingE2EStorySource,
   restoreTestingE2EChapterOneCommonIssues,
   restoreTestingE2EChapterOneContinuousContract,
   restoreTestingE2EChapterOneDockDialogueSource,
@@ -49,10 +42,19 @@ import {
   restoreTestingE2EChapterOneWorldSource,
   restoreTestingE2EOpeningRenderFixture,
   restoreTestingE2ESideStoryInteractionSource,
-  restoreTestingE2EStoryBindings,
-  restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
   restoreTestingE2EVisibleTouchSource,
+} from './testing-e2e-chapter-one-replay.mjs'
+import {
+  readPublishedStorySource,
+  readTestingE2EChapterOneSourceArchive,
+  testingE2EChapterOneArchivePath,
+} from './testing-e2e-chapter-one-source-archive.mjs'
+import {
+  isTestingE2EStoryReceipt,
+  isTestingE2EStorySource,
+  restoreTestingE2EStoryBindings,
+  restoreTestingE2ESuzhouArrivalPublication,
   storyReceiptTemplateId,
   storyReceiptVariant,
   testingE2EChapterOneCommonIssuesPath,
