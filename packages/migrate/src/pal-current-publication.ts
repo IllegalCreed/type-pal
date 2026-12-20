@@ -1,10 +1,4 @@
-import type {
-  CurrentManifest,
-  EnemyTeamDef,
-  ItemData,
-  MigrationDiagnosticsV1,
-  SceneIndexV1,
-} from '@type-pal/content'
+import type { CurrentManifest, SceneIndexV1 } from '@type-pal/content'
 import {
   CONTENT_VERSION,
   CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
@@ -161,10 +155,7 @@ export function buildPalCurrentPublication(
     throw new Error('PAL current baseline: content/items.json 期望数组')
   put(
     'content/items.json',
-    applyPalItemMessageSources(
-      applyPalItemOverlays(baselineItems as ItemData[]),
-      generated.itemMessages,
-    ),
+    applyPalItemMessageSources(applyPalItemOverlays(baselineItems), generated.itemMessages),
   )
   put('content/shops.json', required(generated.files, 'content/shops.json'))
   put('content/sprites.json', spriteAliases.sprites)
@@ -326,7 +317,7 @@ export function validatePalCurrentPublication(args: {
   const ambiences = validateAmbiences(required(files, ambiencePath), ambiencePath)
   const migrationDiagnostics = validateMigrationDiagnostics(
     required(files, requiredPath(manifest.content.migrationDiagnostics, 'migrationDiagnostics')),
-  ) as MigrationDiagnosticsV1
+  )
   validateWorldVariableRegistryV1(
     required(files, requiredPath(manifest.content.worldVariables, 'worldVariables')),
   )
@@ -335,7 +326,7 @@ export function validatePalCurrentPublication(args: {
     items: authorItems,
   })
   const referenceIssues = validateReferences({
-    scenes: scenes as never,
+    scenes,
     actors,
     skills: skills.skills,
     levelUp: skills.levelUp,
@@ -344,8 +335,8 @@ export function validatePalCurrentPublication(args: {
     sprites,
     battleSprites,
     entryPoints: manifest.entryPoints,
-    enemies: enemies as never,
-    enemyTeams: enemyTeams as EnemyTeamDef[],
+    enemies,
+    enemyTeams: enemyTeams,
     battleFields,
     poisons,
     ambiences,
@@ -353,7 +344,7 @@ export function validatePalCurrentPublication(args: {
     tilesets,
     stamps,
     mapIndex,
-    sharedScripts: runtimeSharedScripts as never,
+    sharedScripts: runtimeSharedScripts,
     migrationDiagnostics,
   })
   const referenceErrors = referenceIssues.filter((issue) => issue.severity === 'error')
@@ -369,11 +360,11 @@ export function validatePalCurrentPublication(args: {
     collectAssetReferences({
       assets: manifest.assets,
       entryPoints: manifest.entryPoints,
-      scenes: scenes as never,
+      scenes,
       sharedScripts: runtimeSharedScripts,
       actors,
-      enemies: enemies as never,
-      items: items as never,
+      enemies,
+      items,
       skills: skills.skills,
       battleFields,
       tilesets,

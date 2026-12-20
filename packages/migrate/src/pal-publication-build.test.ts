@@ -237,6 +237,20 @@ test('基线物品表必须是数组', () => {
   )
 })
 
+test('物品效果列坏掉时指出具体作者字段，不能把实现细节当错误原因', () => {
+  const entries = syntheticBaselineFiles()
+  const items = validateAuthorItems(entries.get('content/items.json'))
+  const index = items.findIndex((item) => item.id === '268')
+  expect(index).toBeGreaterThanOrEqual(0)
+  const broken = items.map((item, i) =>
+    i === index ? { ...item, use: { ...item.use, effects: null } } : item,
+  )
+  entries.set('content/items.json', broken)
+  expect(() => buildPalCurrentPublication(baselineFromEntries(entries), syntheticSupply())).toThrow(
+    `items[${index}].use.effects: 期望数组`,
+  )
+})
+
 test('基线缺角色表时指出文件路径', () => {
   const sources = syntheticSupply()
   const entries = syntheticBaselineFiles()

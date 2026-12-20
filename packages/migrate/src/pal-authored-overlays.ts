@@ -1,33 +1,39 @@
-import type { ItemData } from '@type-pal/content'
+import { type AuthorItemData, validateAuthorItems } from '@type-pal/content'
+import { isJsonObject } from './migration-files.js'
 
-/** 将隐蛊的 0x005C [3,0,0] 译成全队隐形，傀儡用途限定为战斗。 */
-export function applyPalItemOverlays(input: readonly ItemData[]): ItemData[] {
-  return input.map((item) => {
-    const overlaid = structuredClone(item)
+/** 基线的傀儡用途可能尚未限定战斗。先补这项和隐蛊，再用完整作者规则校验。 */
+export function applyPalItemOverlays(input: readonly unknown[]): AuthorItemData[] {
+  const items = structuredClone(input)
+  for (const item of items) {
+    if (!isJsonObject(item)) continue
     if (item.id === '141') {
-      overlaid.use = {
+      item.use = {
         target: 'allAllies',
         consuming: true,
         battleOnly: true,
         effects: [{ kind: 'hideParty', turns: 3 }],
       }
+      continue
     }
+    const use = item.use
+    if (!isJsonObject(use) || !Array.isArray(use.effects)) continue
     if (
-      overlaid.use?.effects.some(
-        (effect) => effect.kind === 'applyStatus' && effect.status === 'puppet',
+      use.effects.some(
+        (effect: unknown) =>
+          isJsonObject(effect) && effect.kind === 'applyStatus' && effect.status === 'puppet',
       )
     )
-      overlaid.use.battleOnly = true
-    return overlaid
-  })
+      use.battleOnly = true
+  }
+  return validateAuthorItems(items)
 }
 
 type CraftRecipeEffect = Extract<
-  NonNullable<ItemData['use']>['effects'][number],
+  NonNullable<AuthorItemData['use']>['effects'][number],
   { kind: 'craftRecipe' }
 >
 type ResourcePoolEffect = Extract<
-  NonNullable<ItemData['use']>['effects'][number],
+  NonNullable<AuthorItemData['use']>['effects'][number],
   { kind: 'drawFromResourcePool' }
 >
 
@@ -58,8 +64,11 @@ function sameRecipes(
   )
 }
 
-function uniqueItemsById(items: readonly ItemData[], label: string): Map<string, ItemData> {
-  const byId = new Map<string, ItemData>()
+function uniqueItemsById(
+  items: readonly AuthorItemData[],
+  label: string,
+): Map<string, AuthorItemData> {
+  const byId = new Map<string, AuthorItemData>()
   for (const item of items) {
     if (byId.has(item.id))
       throw new Error(`PAL generated craft message: ${label} 重复 item id ${item.id}`)
@@ -73,9 +82,9 @@ function uniqueItemsById(items: readonly ItemData[], label: string): Map<string,
  * 配方仍由作者树承载；结构对不上时停线，不能把 message 挂到错误配方，也不能覆盖其它作者字段。
  */
 export function applyPalGeneratedCraftMessages(
-  current: readonly ItemData[],
-  generated: readonly ItemData[],
-): ItemData[] {
+  current: readonly AuthorItemData[],
+  generated: readonly AuthorItemData[],
+): AuthorItemData[] {
   const output = current.map((item) => structuredClone(item))
   const currentById = uniqueItemsById(output, 'current')
   const generatedById = uniqueItemsById(generated, 'generated')
@@ -116,9 +125,9 @@ function sameResourcePool(left: ResourcePoolEffect, right: ResourcePoolEffect): 
 
 /** current publication 只同步同轮 raw producer 已完整翻译的资源池失败原文。 */
 export function applyPalGeneratedResourcePoolMessages(
-  current: readonly ItemData[],
-  generated: readonly ItemData[],
-): ItemData[] {
+  current: readonly AuthorItemData[],
+  generated: readonly AuthorItemData[],
+): AuthorItemData[] {
   const output = current.map((item) => structuredClone(item))
   const currentById = uniqueItemsById(output, 'current')
   const generatedById = uniqueItemsById(generated, 'generated')

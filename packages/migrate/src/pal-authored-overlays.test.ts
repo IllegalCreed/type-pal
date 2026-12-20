@@ -1,4 +1,4 @@
-import { type ItemData, type ItemUseEffect, validateItems } from '@type-pal/content'
+import { type AuthorItemData, type ItemUseEffect, validateAuthorItems } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   applyPalGeneratedCraftMessages,
@@ -6,7 +6,7 @@ import {
   applyPalItemOverlays,
 } from './pal-authored-overlays.js'
 
-function item(id: string, changes: Partial<ItemData> = {}): ItemData {
+function item(id: string, changes: Partial<AuthorItemData> = {}): AuthorItemData {
   return {
     id,
     name: `作者物品 ${id}`,
@@ -18,7 +18,7 @@ function item(id: string, changes: Partial<ItemData> = {}): ItemData {
   }
 }
 
-function craftItem(id = '999', message?: string, product = '148'): ItemData {
+function craftItem(id = '999', message?: string, product = '148'): AuthorItemData {
   return item(id, {
     use: {
       target: 'scene',
@@ -39,7 +39,7 @@ function craftItem(id = '999', message?: string, product = '148'): ItemData {
   })
 }
 
-function poolItem(message?: string, reward = '100'): ItemData {
+function poolItem(message?: string, reward = '100'): AuthorItemData {
   const effect: ItemUseEffect = {
     kind: 'drawFromResourcePool',
     resource: 'collectValue',
@@ -55,7 +55,7 @@ function poolItem(message?: string, reward = '100'): ItemData {
 
 describe('PAL item-use overrides', () => {
   test('gives Hidden Gu the original three-turn whole-party battle effect', () => {
-    const source = validateItems([item('141', { name: '隐蛊' })])
+    const source = validateAuthorItems([item('141', { name: '隐蛊' })])
     const once = applyPalItemOverlays(source)
     expect(once).toEqual([
       item('141', {
@@ -70,7 +70,22 @@ describe('PAL item-use overrides', () => {
     ])
     expect(applyPalItemOverlays(once)).toEqual(once)
     expect(source).toEqual([item('141', { name: '隐蛊' })])
-    validateItems(once)
+    validateAuthorItems(once)
+  })
+
+  test('keeps healing items usable outside battle and independent of the source', () => {
+    const source = validateAuthorItems([
+      item('100', {
+        use: { target: 'oneAlly', consuming: true, effects: [{ kind: 'healHp', amount: 50 }] },
+      }),
+    ])
+    const before = structuredClone(source)
+    const output = applyPalItemOverlays(source)
+    expect(output).toEqual(before)
+    expect(output[0]).not.toBe(source[0])
+    expect(output[0]?.use?.battleOnly).toBeUndefined()
+    output[0]!.use!.effects.pop()
+    expect(source).toEqual(before)
   })
 
   test('adds the battle-use restriction before final validation for the raw puppet effect', () => {
@@ -94,30 +109,34 @@ describe('PAL item-use overrides', () => {
     })
     expect(applyPalItemOverlays(once)).toEqual(once)
     expect(source).toEqual(before)
-    validateItems(once)
+    validateAuthorItems(once)
   })
 })
 
 describe('PAL generated failure texts', () => {
   test('overlays only the craft text and leaves existing text when the source has none', () => {
-    const current = validateItems([craftItem()])
-    const generated = validateItems([{ ...craftItem('999', '源失败原文'), name: '生成标题' }])
+    const current = validateAuthorItems([craftItem()])
+    const generated = validateAuthorItems([{ ...craftItem('999', '源失败原文'), name: '生成标题' }])
     const before = structuredClone(current)
     const once = applyPalGeneratedCraftMessages(current, generated)
     expect(once).toEqual([craftItem('999', '源失败原文')])
     expect(applyPalGeneratedCraftMessages(once, generated)).toEqual(once)
     expect(applyPalGeneratedCraftMessages(once, current)).toEqual(once)
+    expect(applyPalGeneratedCraftMessages(once, [craftItem('another')])).toEqual(once)
     expect(current).toEqual(before)
   })
 
-  test('rejects a craft text for a different recipe or a blank source message', () => {
-    const current = validateItems([craftItem()])
+  test('rejects a craft text for a different recipe or untrimmed source message', () => {
+    const current = validateAuthorItems([craftItem()])
     expect(() =>
       applyPalGeneratedCraftMessages(
         current,
-        validateItems([craftItem('999', '源失败原文', '149')]),
+        validateAuthorItems([craftItem('999', '源失败原文', '149')]),
       ),
     ).toThrow('PAL generated craft message: item999 recipes drift')
+    expect(() =>
+      applyPalGeneratedCraftMessages(current, [craftItem('999', ' 源失败原文 ')]),
+    ).toThrow('PAL generated craft message: item999 message 非法')
     expect(() => applyPalGeneratedCraftMessages(current, [craftItem('999', '   ')])).toThrow(
       'PAL generated craft message: item999 message 非法',
     )
@@ -141,8 +160,8 @@ describe('PAL generated failure texts', () => {
   })
 
   test('overlays only the source resource-pool text on the matching author item', () => {
-    const current = validateItems([poolItem()])
-    const generated = validateItems([{ ...poolItem('无任何效果'), name: '生成标题' }])
+    const current = validateAuthorItems([poolItem()])
+    const generated = validateAuthorItems([{ ...poolItem('无任何效果'), name: '生成标题' }])
     const before = structuredClone(current)
     const once = applyPalGeneratedResourcePoolMessages(current, generated)
     expect(once).toEqual([poolItem('无任何效果')])
@@ -151,11 +170,11 @@ describe('PAL generated failure texts', () => {
   })
 
   test('rejects source pool text with a different reward or surrounding whitespace', () => {
-    const current = validateItems([poolItem()])
+    const current = validateAuthorItems([poolItem()])
     expect(() =>
       applyPalGeneratedResourcePoolMessages(
         current,
-        validateItems([poolItem('无任何效果', '111')]),
+        validateAuthorItems([poolItem('无任何效果', '111')]),
       ),
     ).toThrow('PAL generated resource message: item888 resource pool drift')
     expect(() =>
