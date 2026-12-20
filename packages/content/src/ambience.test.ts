@@ -1,16 +1,42 @@
 import { describe, expect, test } from 'vitest'
+import { expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import {
   AMBIENCE_IDENTITY,
   type AmbienceDef,
   isIdentityTint,
   lerpTint,
   resolveAmbienceTint,
+  validateAmbiences,
 } from './ambience.js'
 
 const DEFS: AmbienceDef[] = [
   { id: 'day', name: '白天', tint: [255, 255, 255] },
   { id: 'night', name: '夜晚', tint: [117, 229, 255] }, // 原版夜盘拟合(R×0.458/G×0.899/B×1.0)
 ]
+
+describe('作者氛围表', () => {
+  const path = 'lighting/dusk.json'
+  const dusk = { id: 'dusk', name: '暮色', tint: [0, 112.5, 255] }
+  const read = (value: unknown) => validateAmbiences(value, path)
+
+  test('加载不量化颜色，切换时才取整', () => {
+    const tint = resolveAmbienceTint('dusk', read([...DEFS, dusk]))
+    expect(tint).toEqual([0, 112.5, 255])
+    expect(lerpTint(AMBIENCE_IDENTITY, tint, 0.5)).toEqual([128, 184, 255])
+    expect(dusk.tint).toEqual([0, 112.5, 255])
+  })
+
+  test.each([
+    [[], ': 期望对象'],
+    [{ ...dusk, id: '  ' }, '.id: 期望非空字符串'],
+    [{ id: dusk.id, tint: dusk.tint }, '.name: 期望字符串'],
+    [{ ...dusk, tint: [1, 2, 3, 4] }, '.tint: 期望三个颜色通道'],
+    [{ ...dusk, tint: [0, 1, -1] }, '.tint[2]: 期望 0 到 255 之间的有限数值'],
+    [{ ...dusk, tint: [0, '1', 2] }, '.tint[1]: 期望 0 到 255 之间的有限数值'],
+  ] as const)('保留自定义路径与后续记录的出错位置 %j', (invalid, detail) => {
+    expectRejectUnchanged(read, [DEFS[0], invalid], `${path}[1]${detail}`)
+  })
+})
 
 describe('resolveAmbienceTint(氛围 id → 乘色)', () => {
   test('night → 拟合夜色;day → 恒等', () => {

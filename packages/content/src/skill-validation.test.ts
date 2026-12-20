@@ -251,6 +251,17 @@ test('合法的零消耗、负效果、空治疗条件和缺省分支互不覆�
   })
   expectAcceptsUnchanged(validateSkills, data)
 })
+
+test('技能灵力增益使用 magic，拒绝装备字段 magicAttack', () => {
+  const buff = { kind: 'buffStat', stat: 'magic', percent: 25, duration: 'battle' }
+  expectAcceptsUnchanged(validateSkills, skillDocument({ effects: [buff] }))
+  expectRejectUnchanged(
+    validateSkills,
+    skillDocument({ effects: [{ ...buff, stat: 'magicAttack' }] }),
+    'skills.skills[0].effects[0].stat: 未知增益属性 magicAttack',
+  )
+})
+
 test.each([
   [{ kind: 'gate', magicResist: 'false' }, 'magicResist: 期望 boolean'],
   [{ kind: 'curePoison', curesTier: 'x' }, 'curesTier: 期望 common/severe/incurable'],
