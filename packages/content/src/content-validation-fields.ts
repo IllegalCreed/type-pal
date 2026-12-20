@@ -62,3 +62,20 @@ export function validateSoundFields(
   for (const field of fields) validateOptionalAssetId(sounds, field, ctx)
   return sounds
 }
+
+export function requireNonnegativeInteger(value: unknown, ctx: string): number {
+  const count = requireSafeInteger(value, ctx)
+  if (count < 0) throw new Error(`${ctx}: 期望非负整数`)
+  return count
+}
+
+export function requireNonemptyId(value: unknown, where: string): asserts value is string {
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`${where}: 期望非空字符串`)
+}
+
+/** A table is indexed by id at load time. Never silently shadow an earlier row. */
+export function registerUniqueId(ids: Set<string>, value: unknown, where: string): void {
+  requireNonemptyId(value, where)
+  if (ids.has(value)) throw new Error(`${where}: 重复编号 ${value}`)
+  ids.add(value)
+}

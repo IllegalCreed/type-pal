@@ -1992,23 +1992,6 @@
     },
     {
       "source": "editor.css",
-      "selectorText": ".toolbar-hint",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 1, 0],
-      "producer": {
-        "source": "App.tsx",
-        "component": "App",
-        "callsite": "class:toolbar-hint"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
       "selectorText": ".valbar .msg",
       "condition": "default",
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],

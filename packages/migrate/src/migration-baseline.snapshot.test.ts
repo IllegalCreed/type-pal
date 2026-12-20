@@ -1,6 +1,7 @@
 /** Pure baseline snapshot encoding, path classification and content identity. */
 import { describe, expect, test } from 'vitest'
 import {
+  baselineState,
   baselineWrites,
   isAtomicProjectMapPath,
   type MigrationSnapshot,
@@ -72,6 +73,30 @@ describe('baseline snapshot encoding', () => {
     expect(snapshotFilePresent(absentSnapshot, file)).toBe(false)
     expect(snapshotFileHash(absentSnapshot, file)).toBeUndefined()
     expect(() => baselineWrites(absentSnapshot)).toThrow(/baseline 托管清单缺文件或 hash/)
+  })
+
+  test('清单保留符合路径规则的 __proto__ 键及其正文摘要', () => {
+    const snapshot = { managedFiles: new Set(['__proto__']), files: new Map([['__proto__', null]]) }
+    expect(Object.entries(baselineState(snapshot).files)).toEqual([['__proto__', sha256('null\n')]])
+  })
+
+  test('地图的摘要格式与加载要求一致', () => {
+    const path = 'content/maps/map-001.json'
+    const snapshot = {
+      managedFiles: new Set([path]),
+      files: new Map<string, MigrationJson>(),
+      hashes: new Map([[path, 'a'.repeat(63)]]),
+    }
+    expect(() => baselineWrites(snapshot)).toThrow(`PAL baseline hash 无效 ${path}`)
+  })
+
+  test('普通文件即使有摘要也不能缺正文', () => {
+    const snapshot = {
+      managedFiles: new Set([file]),
+      files: new Map<string, MigrationJson>(),
+      hashes: new Map([[file, sha256('null\n')]]),
+    }
+    expect(() => baselineWrites(snapshot)).toThrow(`PAL baseline 缺正文 ${file}`)
   })
 
   test('metadata/write-map 对应：_state.json 记录的 hash = write-map 正文字节摘要', () => {

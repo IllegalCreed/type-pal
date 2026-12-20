@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { moduleLiteral, productionSources } from './__tests__/production-sources.js'
 import * as publicApi from './index.js'
 import * as overlays from './pal-authored-overlays.js'
 import * as battleSprites from './pal-battle-sprites.js'
@@ -40,35 +41,20 @@ const retired = [
 function retiredModuleRefs(source: string): string[] {
   const file = ts.createSourceFile('migration-module.ts', source, ts.ScriptTarget.Latest)
   const references: string[] = []
-  function add(specifier: ts.Node | undefined): void {
-    if (!specifier || !ts.isStringLiteralLike(specifier)) return
-    const name = specifier.text
-      .split('/')
-      .at(-1)
-      ?.replace(/\.(?:[mc]?[jt]s)$/, '')
-    if (name && retired.includes(name)) references.push(specifier.text)
-  }
-
   function visit(node: ts.Node): void {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      add(node.moduleSpecifier)
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      add(node.arguments[0])
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      add(node.argument.literal)
+    const specifier = moduleLiteral(node)
+    if (specifier) {
+      const name = specifier
+        .split(/[\\/]/)
+        .at(-1)
+        ?.replace(/\.(?:[mc]?[jt]s|[jt]sx)$/, '')
+      if (name && retired.includes(name)) references.push(specifier)
     }
     ts.forEachChild(node, visit)
   }
 
   visit(file)
   return references
-}
-function implementationFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const path = resolve(root, entry.name)
-    if (entry.isDirectory()) return entry.name === '__tests__' ? [] : implementationFiles(path)
-    return /\.(ts|mts|mjs)$/.test(entry.name) && !entry.name.endsWith('.test.ts') ? [path] : []
-  })
 }
 describe('original script conversion retirement', () => {
   it('removes exact implementation entries, public action exports and the action audit command', () => {
@@ -84,8 +70,8 @@ describe('original script conversion retirement', () => {
   })
   it('has no literal import, re-export or type reference to a retired kernel', () => {
     for (const path of [
-      ...implementationFiles(resolve(packageRoot, 'src')),
-      ...implementationFiles(resolve(packageRoot, 'scripts')),
+      ...productionSources(resolve(packageRoot, 'src')),
+      ...productionSources(resolve(packageRoot, 'scripts')),
     ])
       expect(retiredModuleRefs(readFileSync(path, 'utf8')), path).toEqual([])
     expect(retiredModuleRefs("import type { SourceRole } from './migrate-content.js'")).toEqual([

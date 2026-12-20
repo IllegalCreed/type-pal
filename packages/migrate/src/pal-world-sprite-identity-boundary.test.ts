@@ -1,24 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateActors } from '@type-pal/content'
 import ts from 'typescript'
 import { expect, test } from 'vitest'
 
+import { productionSources } from './__tests__/production-sources.js'
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const productRoots = ['packages/content/src', 'packages/reforge/src', 'packages/editor/src']
-
-function productionSources(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(root, entry.name)
-    if (entry.isDirectory()) return entry.name === '__tests__' ? [] : productionSources(path)
-    return entry.isFile() &&
-      /\.(?:ts|tsx|mts)$/.test(entry.name) &&
-      !/\.(?:test|spec)\./.test(entry.name)
-      ? [path]
-      : []
-  })
-}
 
 function spriteIdentityComparisons(path: string, source: string, actorIds: ReadonlySet<string>) {
   if (!source.includes('sprite')) return []

@@ -4,13 +4,14 @@ import { afterEach, expect, test, vi } from 'vitest'
 import templeGrounds from '../../../projects/pal/content/scenes/s007.json' with { type: 'json' }
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key } from './__tests__/runtime-shell/driver.js'
-import { sceneWithCommands } from './__tests__/runtime-shell/project.js'
+import { sceneWithCommands, shellScene } from './__tests__/runtime-shell/project.js'
 import {
   advance,
   bootScenario,
   installShellHost,
   state,
 } from './__tests__/runtime-shell/scenarios.js'
+import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
 import { IndexedDbSaveStore } from './save/store.js'
 
 let host: ShellHost | undefined
@@ -407,4 +408,20 @@ test.each([
   expect(state().world.money).toBe(50 + reward)
   expect(poses).toEqual(reward ? [1, 2] : [1])
   fixture.assertInputUnchanged()
+})
+
+test.each([
+  's:a',
+  'hostile:guard',
+])('interacting with %s runs its trigger, regardless of its ID prefix', async (id) => {
+  host = await installShellHost()
+  const first = shellScene('a')
+  first.entities = [interactiveWalker(id, 2, [{ kind: 'giveMoney', delta: 7 }])]
+  const h = await bootScenario(host, { first })
+  expect(state().world.money).toBe(50)
+  await key(host, 'Enter')
+  await advance(host, () => !state().script.running)
+  expect(state().world.money).toBe(57)
+  expect(state().world.script?.behaviors.entities?.a?.[id]?.trigger?.cursor?.behavior).toBe('go')
+  h.assertInputUnchanged()
 })

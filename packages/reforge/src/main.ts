@@ -17,11 +17,9 @@ import {
   lerpTint,
   lookupText,
   ownedItemCount,
-  type ProjectedWorldScriptState,
   pixelDeltaToGridDelta,
   pixelToGrid,
   type RuntimeHostileBehavior,
-  type RuntimeScriptBinding,
   recoverBattleParty,
   removeOwnedItems,
   resolveAmbienceTint,
@@ -880,15 +878,6 @@ async function bootWorld(
   const currentWorldSnapshot = (): WorldState => structuredClone(world)
   syncRuntimeScriptScratch(project.entryScene.id)
 
-  /** 解析场景脚本三态:字段缺席继承静态槽,null 显式禁用,绑定则覆盖。 */
-  const sceneScriptBinding = (
-    def: SceneDef,
-    slot: 'onEnter' | 'onTeleport',
-    _scriptView: ProjectedWorldScriptState,
-  ): RuntimeScriptBinding | undefined => {
-    return def[slot]
-  }
-
   type SceneSwitchPlan = PreparedScene<Canvas2DRenderer>
   type SceneFollowState = {
     trail: TrailEntry[]
@@ -1061,8 +1050,8 @@ async function bootWorld(
   let sceneChangedByScript: false | 'arrival' | 'settling' = false
   let scriptAbort: AbortController | null = null
   const itemUseSession = new ItemUseSession()
-  // loadScene preflight 已选定的目标 onEnter 绑定；与 entry 契约同批冻结，当前脚本收尾后再跑。
-  let pendingOnEnter: { sceneId: string; binding: RuntimeScriptBinding } | null = null
+  // 预检确认有入场脚本后只排队场景 ID。当前脚本结束时须仍在该场景，再从场景定义执行 onEnter。
+  let pendingOnEnter: string | null = null
   // A scene-entry script owns the first visible setup. Do not let background auto runners
   // mutate the freshly materialized scene before that entry has completed.
   let autoRunnersPendingForEntry = false
@@ -2058,6 +2047,9 @@ async function bootWorld(
       if (source === 'auto') {
         if (!activation || autoActivations.get(activation.entityId) !== activation)
           throw asyncIntentAbortError(`追逐 ${entityId} 的 auto activation 已失效`)
+        // A cursor can survive despawn, but its contact claim cannot.
+        const hiddenTarget = abortAutoActivationForHiddenTarget(entityId, activation)
+        if (hiddenTarget) throw hiddenTarget
         const pending = pendingChaseTerminal.get(entityId)
         if (
           pending?.sceneSessionId !== continuationSceneToken ||
@@ -2711,11 +2703,10 @@ async function bootWorld(
         if (sourceExitFadeOwner === visualOwner) setSourceExitFadeOwner(undefined)
         if (sourceFrame && fadingSourceFrame === sourceFrame) fadingSourceFrame = undefined
       })
-      const targetBinding = plan.onEnterBinding
       const entry = plan.onEnterEntry
       markSceneLoad(fromSceneId, sceneId, 'committed')
       applyWorldToScene()
-      pendingOnEnter = targetBinding ? { sceneId, binding: targetBinding } : null
+      pendingOnEnter = plan.onEnterBinding ? sceneId : null
       sceneChangedByScript = 'arrival' // X1:演出链全部收尾后写 auto 档
       autoRunnersPendingForEntry = Boolean(entry)
       autoRunnersGatePending = false
@@ -5733,7 +5724,7 @@ async function bootWorld(
         applyHostileLifecyclePolicy(e, result)
       } else if (result === 'defeat') {
         if (gameOverOnDefeat) await host.gameOver(encounterSignal)
-        else startScript(`hostile:${e.id}`, [{ body: onLose }], e.id)
+        else startScript({ kind: 'defeat', entityId: e.id })
       }
     } finally {
       if (ordinaryDefeatSignal === encounterSignal) ordinaryDefeatSignal = undefined
@@ -5837,17 +5828,17 @@ async function bootWorld(
       while (pendingOnEnter) {
         const pending = pendingOnEnter
         pendingOnEnter = null
-        if (activeScene.scene.id !== pending.sceneId) {
+        if (activeScene.scene.id !== pending) {
           sceneEntrySession.cancel()
           continue
         }
-        const canonical = sceneResources.peek(pending.sceneId)
-        if (!canonical) throw new Error(`script 当前场景未缓存: ${pending.sceneId}`)
+        const canonical = sceneResources.peek(pending)
+        if (!canonical) throw new Error(`script 当前场景未缓存: ${pending}`)
         await runtime.runSceneHook(canonical, 'onEnter', {
           signal: runSignal,
           runSceneEntry: true,
         })
-        finishEntryAutoActivation(pending.sceneId)
+        finishEntryAutoActivation(pending)
       }
       await paintArrivalBeforeTouch(runSignal)
       return result
@@ -5914,20 +5905,28 @@ async function bootWorld(
     })
   }
 
-  /** 起一段触发/进场脚本(单脚本槽;收尾后接排队的 onEnter)。 */
-  function startScript(
-    key: string,
-    _binding: RuntimeScriptBinding,
-    selfId?: string,
-    touchLeadSteps = 0,
-    replacement?: ReturnType<typeof watchTouchReplacement>,
-  ): void {
+  type ScriptSource =
+    | { kind: 'entry'; sceneId: string }
+    | { kind: 'defeat'; entityId: string }
+    | {
+        kind: 'trigger'
+        entityId: string
+        touchLeadSteps: number
+        replacement: ReturnType<typeof watchTouchReplacement> | undefined
+      }
+
+  function startSceneEntry(): void {
+    const scene = activeScene.scene
+    if (scene.onEnter) startScript({ kind: 'entry', sceneId: scene.id })
+  }
+
+  /** Entity IDs are opaque. The caller selects the script channel before taking the runner. */
+  function startScript(source: ScriptSource): void {
     if (runner) return
     releasedTouch = undefined
     const triggerOrigin = player.pos
     const triggerSession = currentMotionSceneSessionId()
-    const triggerOwnerId =
-      key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)
+    const triggerOwnerId = source.kind === 'trigger' ? source.entityId : null
     if (walking) deriveFollowers()
     const triggerEntity = activeScene.scene.entities.find(({ id }) => id === triggerOwnerId)
     const stationaryTouch =
@@ -5936,7 +5935,7 @@ async function bootWorld(
     // A touch without directional sprite frames keeps the contact step visible.
     // An entry hook can run while the newly materialized party is already standing.
     // It does not consume an additional idle stride beat in that scene.
-    if (!stationaryTouch && (walking || !key.startsWith('s:'))) {
+    if (!stationaryTouch && (walking || source.kind !== 'entry')) {
       const settledWalk = settleWalkAnimation({ walking, stepFrame })
       walking = settledWalk.walking
       stepFrame = settledWalk.stepFrame
@@ -5965,39 +5964,36 @@ async function bootWorld(
       const active = { running: true }
       runner = active
       runnerTriggerOwnerId = triggerOwnerId
-      const execute = (): Promise<unknown> =>
-        key.startsWith('s:')
-          ? runtime.runSceneHook(canonical, 'onEnter', {
-              signal: controller.signal,
-              runSceneEntry: true,
+      const execute = (): Promise<unknown> => {
+        const { signal } = controller
+        switch (source.kind) {
+          case 'entry':
+            return runtime.runSceneHook(canonical, 'onEnter', { signal, runSceneEntry: true })
+          case 'defeat': {
+            const entity = canonical.entities.find(({ id }) => id === source.entityId)
+            const commands = entity?.hostile?.onLose
+            return runtime.runCommands(commands && commands !== 'gameOver' ? commands : [], {
+              signal,
+              self: { scene: canonical.id, entity: source.entityId },
             })
-          : key.startsWith('hostile:')
-            ? (() => {
-                const entityId = key.slice('hostile:'.length)
-                const definition = canonical.entities.find((entity) => entity.id === entityId)
-                const commands =
-                  definition?.hostile?.onLose && definition.hostile.onLose !== 'gameOver'
-                    ? definition.hostile.onLose
-                    : []
-                return runtime.runCommands(commands, {
-                  signal: controller.signal,
-                  self: { scene: canonical.id, entity: entityId },
-                })
-              })()
-            : runtime.runEntityBehavior(canonical, selfId ?? key, 'trigger', {
-                signal: controller.signal,
-              })
-      const triggerRevision = entityTriggerRevision.get(key) ?? 0
+          }
+          case 'trigger':
+            return runtime.runEntityBehavior(canonical, source.entityId, 'trigger', { signal })
+        }
+      }
+      const replacement = source.kind === 'trigger' ? source.replacement : undefined
+      const triggerRevision =
+        source.kind === 'trigger' ? (entityTriggerRevision.get(source.entityId) ?? 0) : 0
       const step = touchLandingStep
       const execution =
-        touchLeadSteps === 0
+        source.kind !== 'trigger' || source.touchLeadSteps === 0
           ? execute()
-          : waitForTouchLaunch(touchLeadSteps, controller.signal).then((presented) => {
+          : waitForTouchLaunch(source.touchLeadSteps, controller.signal).then((presented) => {
               assertRunnerActive(controller.signal, '触踏所属 runner 已取消')
               if (
                 triggerSession !== currentMotionSceneSessionId() ||
                 triggerOrigin !== player.pos ||
-                (entityTriggerRevision.get(key) ?? 0) !== triggerRevision
+                (entityTriggerRevision.get(source.entityId) ?? 0) !== triggerRevision
               )
                 throw asyncIntentAbortError('触踏的场景、落点或触发行为已替换')
               nativeTouchBody = {
@@ -6044,7 +6040,14 @@ async function bootWorld(
         })
         .catch((error: unknown) => {
           if (!isAbortError(error)) {
-            console.error('[script]', key, error)
+            // Keep the diagnostic label separate from dispatch.
+            const label =
+              source.kind === 'entry'
+                ? `s:${source.sceneId}`
+                : source.kind === 'defeat'
+                  ? `hostile:${source.entityId}`
+                  : source.entityId
+            console.error('[script]', label, error)
             showToast(`脚本错误: ${String(error).slice(0, 40)}`)
           }
         })
@@ -6058,7 +6061,7 @@ async function bootWorld(
           scriptAbort = null
           dismountParty()
           releaseAllAuthority()
-          const finishedSceneId = key.startsWith('s:') ? key.slice(2) : null
+          const finishedSceneId = source.kind === 'entry' ? source.sceneId : null
           if (
             finishedSceneId === activeScene.scene.id &&
             sceneEntrySession.active?.targetSceneId === finishedSceneId
@@ -6067,8 +6070,8 @@ async function bootWorld(
           if (pendingOnEnter) {
             const pending = pendingOnEnter
             pendingOnEnter = null
-            if (activeScene.scene.id === pending.sceneId) {
-              startScript(`s:${pending.sceneId}`, pending.binding)
+            if (activeScene.scene.id === pending) {
+              startScript({ kind: 'entry', sceneId: pending })
               return
             }
             sceneEntrySession.cancel()
@@ -6231,7 +6234,7 @@ async function bootWorld(
             (actor) => gridDist(player.pos, actor.pos) <= (actor.pages?.[0]?.trigger?.range ?? 0),
           )
         : undefined
-    startScript(e.id, t.stages, e.id, touchLeadSteps, replacement)
+    startScript({ kind: 'trigger', entityId: e.id, touchLeadSteps, replacement })
     return runner !== null
   }
 
@@ -7361,8 +7364,7 @@ async function bootWorld(
           applyWorldToScene()
           startAutoRunners()
           showToast(`${nextId}(${ids.indexOf(nextId) + 1}/${ids.length})`)
-          const onEnter = sceneScriptBinding(activeScene.scene, 'onEnter', runtimeScript)
-          if (onEnter) startScript(`s:${activeScene.scene.id}`, onEnter)
+          startSceneEntry()
         })
         .catch((err: unknown) => showToast(`切场景失败: ${String(err).slice(0, 40)}`))
     },
@@ -7659,8 +7661,7 @@ async function bootWorld(
       // 读档失败(槽空/归一化拒/工程不符)→ 落回当前已选入口新局:应用世界态 + 跑入口 onEnter。
       applyWorldToScene()
       startAutoRunners()
-      const onEnter = sceneScriptBinding(activeScene.scene, 'onEnter', runtimeScript)
-      if (onEnter) startScript(`s:${activeScene.scene.id}`, onEnter)
+      startSceneEntry()
     }
     requestAnimationFrame(tick)
     return
@@ -7732,8 +7733,7 @@ async function bootWorld(
     //   (同一阶段 dev 跳场景语义;onEnter 的队伍瞬移会劫持落点)。要看进场演出 → 不带 pos。
     showToast(`已跳至 ${activeScene.scene.id} (${spawnPos.col},${spawnPos.row}) — onEnter 已跳过`)
   } else {
-    const onEnter = sceneScriptBinding(activeScene.scene, 'onEnter', runtimeScript)
-    if (onEnter) startScript(`s:${activeScene.scene.id}`, onEnter)
+    startSceneEntry()
   }
   requestAnimationFrame(tick)
 

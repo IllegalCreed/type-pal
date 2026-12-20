@@ -1,5 +1,6 @@
 import {
   type AuthorCommand,
+  type AuthorItemData,
   validateAuthorEnemies,
   validateAuthorItems,
   validateAuthorScenes,
@@ -105,7 +106,7 @@ async function portraitSession(withCues = false): Promise<EditSession> {
     {
       id: 'memory',
       name: 'item.memory',
-      desc: '',
+      desc: [],
       buyPrice: 0,
       sellPrice: 0,
       sellable: false,
@@ -114,7 +115,7 @@ async function portraitSession(withCues = false): Promise<EditSession> {
         consuming: false,
         effects: [{ kind: 'itemPrivateScript', script: { id: 'use', body: [cue] } }],
       },
-    },
+    } satisfies AuthorItemData,
   ])
   const enemies = validateAuthorEnemies([{ ...makeEnemyDefinition('watcher'), onDefeated: [cue] }])
   const sharedScripts = validateAuthorSharedScripts({

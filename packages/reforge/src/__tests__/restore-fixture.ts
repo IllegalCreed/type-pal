@@ -61,7 +61,6 @@ const restoreBindings = [
   'requireSpriteDef',
   'itemPrivateCommands',
   'prepareSceneSounds',
-  'sceneScriptBinding',
   'scenePreparation',
   'prepareSceneSwitch',
   'assertSceneSwitchPlanCurrent',

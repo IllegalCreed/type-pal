@@ -1,4 +1,5 @@
 import {
+  validateActors,
   validateAssetCatalog,
   validateAuthorDialogueReferences,
   validateAuthorEnemies,
@@ -8,6 +9,7 @@ import {
   validateBattleFields,
   validateManifestAssetConfig,
   validateReferences,
+  validateSkills,
   validateWorldVariableRegistryV1,
 } from '@type-pal/content'
 import { collectEditorAssetDiagnostics } from './asset-diagnostics.js'
@@ -47,7 +49,11 @@ export function assertProjectSaveValid(state: EditorState): void {
     validateWorldVariableRegistryV1(state.worldVariables ?? {})
   })
   const scenes = validateSection('场景数据', () => validateAuthorScenes(state.scenes))
+  validateSection('角色数据', () => validateActors(state.actors))
   const items = validateSection('物品数据', () => validateAuthorItems(state.items))
+  validateSection('技能数据', () =>
+    validateSkills({ skills: state.skills, levelUp: state.levelUp }),
+  )
   const enemies = validateSection('敌人数据', () => validateAuthorEnemies(state.enemies ?? []))
   const sharedScripts = validateSection('共享脚本', () =>
     validateAuthorSharedScripts(state.sharedScripts ?? {}),

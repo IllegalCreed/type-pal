@@ -5,7 +5,7 @@ import {
   type CurrentManifest,
   validateManifestAssetConfig,
 } from '@type-pal/content'
-import { PAL_ASSET_ROLES } from './pal-assets.js'
+import { PAL_ASSET_ROLES } from './pal-asset-roles.js'
 
 /** 构建供当前 PAL 发布使用的 manifest，入口状态与开场视频各自登记。 */
 export function buildPalCurrentManifest(catalog: AssetCatalogV1): CurrentManifest {

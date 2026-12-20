@@ -21,14 +21,6 @@ export interface InitialStateDetailsNavigation {
   request: ScriptPreviewDetailsRequest
 }
 
-export function previewSourceKey(entry: ScriptPreviewSchemeEntry): string {
-  return entry.channel === 'onEnter'
-    ? `s:${entry.sceneId}:canonical:${entry.schemeId}`
-    : entry.channel === 'onTeleport'
-      ? `canonical:teleport:${entry.sceneId}:${entry.schemeId}`
-      : `canonical:entity:${entry.sceneId}:${entry.entityId}:${entry.channel}:${entry.schemeId}`
-}
-
 export function previewEntryLabel(
   entry: ScriptPreviewSchemeEntry & { stageId?: string },
   scene: AuthorSceneDef | undefined,

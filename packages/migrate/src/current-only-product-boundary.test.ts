@@ -1,53 +1,49 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, extname, join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validateCurrentManifestStartup, validateSceneIndex } from '@type-pal/content'
-import { describe, expect, test } from 'vitest'
+import {
+  CONTENT_VERSION,
+  CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
+  validateCurrentManifestStartup,
+  validateProjectRelativePath,
+  validateSceneIndex,
+} from '@type-pal/content'
+import ts from 'typescript'
+import { expect, test } from 'vitest'
+import { moduleLiteral, productionSources } from './__tests__/production-sources.js'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..')
-const productRoots = [
+const roots = [
   'packages/content/src',
   'packages/reforge/src',
   'packages/reforge/scripts',
   'packages/editor/src',
-] as const
+  'packages/migrate/src',
+  'packages/migrate/scripts',
+]
 
-function productionSources(root: string): string[] {
-  const out: string[] = []
-  const visit = (path: string): void => {
-    for (const name of readdirSync(path)) {
-      const child = join(path, name)
-      if (statSync(child).isDirectory()) visit(child)
-      else if (
-        ['.ts', '.tsx', '.mts'].includes(extname(child)) &&
-        !name.includes('.test.') &&
-        !name.includes('.spec.')
-      )
-        out.push(child)
-    }
-  }
-  visit(join(repoRoot, root))
-  return out
-}
-
-const productSources = productRoots.flatMap(productionSources)
-const migrationSources = ['packages/migrate/src', 'packages/migrate/scripts'].flatMap(
-  productionSources,
-)
-
-const retiredVersionNumber = '(?:5|8|9|1[0-9])'
-const retiredEpochPathToken = new RegExp(
-  `(?:^|[/_.-])(?:v${retiredVersionNumber}|(?:content|manifest|project|save)[-_.]?v?${retiredVersionNumber})(?=$|[/_.-])`,
+// V1 and V2 occur in independent current formats (asset catalog, transaction journal).
+// Retain the retired V5 and V8+ module families. Compare SAVE values separately below.
+const retiredEpoch = '(?:5|[89]|1[0-9]|2[0-2])(?![0-9])'
+const epochToken = new RegExp(
+  `(?:^|[/_.-])(?:v|(?:content|manifest|project|save)[-_.]?v?)${retiredEpoch}(?=$|[/_.-])`,
   'i',
 )
-const retiredSymbolName = new RegExp(
-  `^(?:Compat\\w*|Upgrade\\w*|Legacy(?:Content|Manifest|Project|Save)\\w*|\\w*Legacy(?:Content|Manifest|Project|Save)\\w*|v${retiredVersionNumber}\\w*|\\w*V${retiredVersionNumber}\\w*|(?:Content|Manifest|Project|Save)V?${retiredVersionNumber}\\w*|(?:content|manifest|project|save)v?${retiredVersionNumber}\\w*)$`,
+const epochSymbol = new RegExp(
+  `(?:^v|V|(?:Content|Manifest|Project|Save)V?|(?:content|manifest|project|save)v?)${retiredEpoch}`,
 )
 
-function hasRetiredEpochPath(value: string): boolean {
-  const normalized = value.replaceAll('\\\\', '/')
+function retiredName(value: string): boolean {
   return (
-    retiredEpochPathToken.test(normalized) ||
+    /^(?:Compat|Upgrade)|Legacy(?:Content|Manifest|Project|Save)/.test(value) ||
+    epochSymbol.test(value)
+  )
+}
+
+function retiredPath(path: string) {
+  const normalized = path.replaceAll('\\', '/')
+  return (
+    epochToken.test(normalized) ||
     /(?:^|[/_.-])(?:compat|upgrade)(?=$|[/_.-])/i.test(normalized) ||
     /(?:legacy[-_.]?(?:content|manifest|project|save)|(?:content|manifest|project|save)[-_.]?legacy)/i.test(
       normalized,
@@ -55,166 +51,184 @@ function hasRetiredEpochPath(value: string): boolean {
   )
 }
 
-function moduleSpecifiers(line: string): string[] {
-  const out: string[] = []
-  const pattern = /\b(?:from|import|require)\s*(?:\(\s*)?['"]([^'"]+)['"]/g
-  for (const match of line.matchAll(pattern)) if (match[1]) out.push(match[1])
-  return out
+function memberName(node: ts.Expression): string | undefined {
+  if (ts.isIdentifier(node)) return node.text
+  if (ts.isPropertyAccessExpression(node)) return node.name.text
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression))
+    return node.argumentExpression.text
+  if (ts.isParenthesizedExpression(node)) return memberName(node.expression)
+  return undefined
 }
 
-function hasRetiredModuleReference(line: string): boolean {
-  return moduleSpecifiers(line).some(hasRetiredEpochPath)
+function obsoleteNumber(field: ts.Expression, value: ts.Expression, saveCodec: boolean) {
+  if (ts.isParenthesizedExpression(value)) return obsoleteNumber(field, value.expression, saveCodec)
+  if (!ts.isNumericLiteral(value)) return false
+  const name = memberName(field)
+  const limit =
+    name === 'contentVersion'
+      ? CONTENT_VERSION
+      : name === 'minimumSaveVersion' || (name === 'version' && saveCodec)
+        ? CURRENT_PROJECT_MINIMUM_SAVE_VERSION
+        : 0
+  return +value.text > 0 && +value.text < limit
 }
 
-function hasRetiredPublicSymbol(line: string): boolean {
-  const declaration = line.match(
-    /\b(?:export\s+(?:default\s+)?)?(?:abstract\s+)?(?:type|interface|class|function|const|let|var|enum)\s+([A-Za-z_$][\w$]*)/,
-  )
-  if (declaration?.[1] && retiredSymbolName.test(declaration[1])) return true
-  if (!/\bexport\s*\{/.test(line)) return false
-  return (line.match(/[A-Za-z_$][\w$]*/g) ?? []).some((identifier) =>
-    retiredSymbolName.test(identifier),
-  )
-}
-
-describe('current-only product boundary', () => {
-  test.each(['demo', 'e2e-own', 'pal'])('%s manifest is canonical content23 startup data', (id) => {
-    const manifestPath = join(repoRoot, `projects/${id}/manifest.json`)
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
-    const content = manifest.content as Record<string, string>
-    const scenesPath = content.scenes
-    if (!scenesPath) throw new Error(`${id}: manifest 缺 content.scenes`)
-    const sceneDir = scenesPath.endsWith('/') ? scenesPath : `${scenesPath}/`
-    const sceneIndex = validateSceneIndex(
-      JSON.parse(readFileSync(join(repoRoot, `projects/${id}/${sceneDir}index.json`), 'utf8')),
-      `${sceneDir}index.json`,
+function oldDeclaration(node: ts.Node) {
+  if (ts.isNamespaceExport(node)) return retiredName(node.name.text)
+  if (ts.isExportSpecifier(node))
+    return (
+      retiredName(node.name.text) ||
+      Boolean(node.propertyName && retiredName(node.propertyName.text))
     )
-    const ids = sceneIndex.scenes.map((entry) => entry.id)
-    expect(() =>
-      validateCurrentManifestStartup(manifest, ids, `projects/${id}/manifest.json`),
-    ).not.toThrow()
-    expect(Object.hasOwn(manifest, 'entryScene')).toBe(false)
-    expect(Object.hasOwn(manifest, 'startWorld')).toBe(false)
-    for (const entry of manifest.entryPoints as Array<{ startWorld: Record<string, unknown> }>)
-      expect(entry.startWorld).not.toHaveProperty('learnedSkills')
-  })
+  if (
+    ts.isTypeAliasDeclaration(node) ||
+    ts.isInterfaceDeclaration(node) ||
+    ts.isClassDeclaration(node) ||
+    ts.isEnumDeclaration(node) ||
+    ts.isFunctionDeclaration(node) ||
+    ts.isVariableDeclaration(node)
+  ) {
+    return Boolean(node.name && ts.isIdentifier(node.name) && retiredName(node.name.text))
+  }
+  return false
+}
 
-  test('production code has no persisted top-level startup fallback', () => {
-    const violations = productSources.flatMap((path) => {
-      const rel = relative(repoRoot, path)
-      return readFileSync(path, 'utf8')
-        .split('\n')
-        .flatMap((line, index) =>
-          /\bmanifest\.(?:entryScene|startWorld)\b/.test(line)
-            ? [`${rel}:${index + 1}:${line.trim()}`]
-            : [],
-        )
-    })
-    expect(violations).toEqual([])
-  })
+function retiredPublisherUse(node: ts.Node): string | undefined {
+  if (
+    (ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node)) &&
+    /(?:_transitions\/|content\/migrations\/|script-v4-v5)/.test(node.text)
+  )
+    return 'historical output'
+  if (
+    ts.isIdentifier(node) &&
+    /^(?:rewind|transitionSeal|extractLegacyScriptEdges|LegacySavePayload)$/i.test(node.text)
+  )
+    return 'old publisher'
+  return undefined
+}
 
-  test('has no product-epoch filenames', () => {
-    const forbidden = productSources
-      .map((path) => relative(repoRoot, path))
-      .filter((path) =>
-        /(?:^|[-_.])(v(?:5|8|9|1[0-8])|legacy|compat|upgrade)(?:[-_.]|$)/i.test(path),
-      )
-    expect(forbidden).toEqual([])
-  })
+function retiredRuntimeUse(node: ts.Node): string | undefined {
+  if (ts.isIdentifier(node) && ['loadProjectFrom', 'loadAllScriptChunks'].includes(node.text))
+    return 'old loader'
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return undefined
+  const owner = memberName(node.expression)
+  const property = memberName(node)
+  if (owner === 'manifest' && (property === 'entryScene' || property === 'startWorld'))
+    return 'top-level startup'
+  if (owner === 'startWorld' && property === 'learnedSkills') return 'retired startWorld field'
+  return undefined
+}
 
-  test('has no old product imports, exports, public symbols or version branches', () => {
-    const violations: string[] = []
-    for (const path of productSources) {
-      const source = readFileSync(path, 'utf8')
-      const rel = relative(repoRoot, path)
-      const lines = source.split('\n')
-      lines.forEach((line, index) => {
-        const oldContentBranch = /\bcontentVersion\s*(?:===|!==|<=|>=|<|>)\s*(?:[1-9]|1[0-9])\b/
-        const oldMinimumSaveBranch = /\bminimumSaveVersion\s*(?:===|!==|<=|>=|<|>)\s*[1-7]\b/
-        const retiredStartWorldSkills = /\.startWorld\.learnedSkills|startWorld[^\n]*learnedSkills/
-        const oldProjectLoader =
-          /(?:from\s+['"][^'"]*\/loader\.js['"]|\bloadProjectFrom\b|\bloadAllScriptChunks\b)/
-        const oldSaveBranch =
-          rel.startsWith('packages/reforge/src/save/') &&
-          /\bversion\s*(?:===|!==|<=|>=|<|>)\s*[1-7]\b/.test(line)
-        if (
-          hasRetiredModuleReference(line) ||
-          hasRetiredPublicSymbol(line) ||
-          oldContentBranch.test(line) ||
-          oldMinimumSaveBranch.test(line) ||
-          retiredStartWorldSkills.test(line) ||
-          oldProjectLoader.test(line) ||
-          oldSaveBranch
-        )
-          violations.push(`${rel}:${index + 1}:${line.trim()}`)
-      })
+const comparisons = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>='])
+function violations(path: string, source: string) {
+  const findings: string[] = []
+  const migration = path.startsWith('packages/migrate/')
+  const saveCodec = path.startsWith('packages/reforge/src/save/')
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest)
+  function inspect(node: ts.Node): string | undefined {
+    const module = moduleLiteral(node)
+    if (module && (retiredPath(module) || (!migration && module.endsWith('/loader.js'))))
+      return 'retired module'
+    if (oldDeclaration(node)) return 'retired symbol'
+    if (
+      ts.isBinaryExpression(node) &&
+      comparisons.has(node.operatorToken.getText(file)) &&
+      (obsoleteNumber(node.left, node.right, saveCodec) ||
+        obsoleteNumber(node.right, node.left, saveCodec))
+    )
+      return 'retired version'
+    return migration ? retiredPublisherUse(node) : retiredRuntimeUse(node)
+  }
+  function visit(node: ts.Node): void {
+    const reason = inspect(node)
+    if (reason) {
+      const { line } = file.getLineAndCharacterOfPosition(node.getStart(file))
+      findings.push(`${path}:${line + 1}: ${reason}`)
     }
-    expect(violations).toEqual([])
-  })
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return findings
+}
 
-  test('migration publishes only the current project epoch', () => {
-    const violations: string[] = []
-    const forbiddenFilenames = migrationSources
-      .map((path) => relative(repoRoot, path))
-      .filter(hasRetiredEpochPath)
-    expect(forbiddenFilenames).toEqual([])
+test.each([
+  'demo',
+  'e2e-own',
+  'pal',
+])('%s publishes only current, scene-indexed entry points', (id) => {
+  const dir = join(repoRoot, 'projects', id)
+  const raw: unknown = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
+  const { manifest } = validateCurrentManifestStartup(raw)
+  const scenes = manifest.content.scenes
+  if (!scenes) throw new Error(`${id}: manifest 缺 content.scenes`)
+  const indexPath = validateProjectRelativePath(
+    `${scenes.replace(/\/$/, '')}/index.json`,
+    'content.scenes index',
+  )
+  const index = validateSceneIndex(
+    JSON.parse(readFileSync(join(dir, indexPath), 'utf8')),
+    indexPath,
+  )
+  validateCurrentManifestStartup(
+    raw,
+    index.scenes.map((s) => s.id),
+    `projects/${id}/manifest.json`,
+  )
+  expect(manifest.contentVersion).toBe(23)
+  expect(manifest.minimumSaveVersion).toBe(12)
+  expect(raw).not.toHaveProperty('entryScene')
+  expect(raw).not.toHaveProperty('startWorld')
+  for (const entry of manifest.entryPoints)
+    expect(entry.startWorld).not.toHaveProperty('learnedSkills')
+})
 
-    for (const path of migrationSources) {
-      const source = readFileSync(path, 'utf8')
-      const rel = relative(repoRoot, path)
-      source.split('\n').forEach((line, index) => {
-        const historicalPublicationPath = /(?:_transitions\/|content\/migrations\/|script-v4-v5)/
-        const oldContentBranch =
-          /(?:\bcontentVersion\s*(?:===|!==|<=|>=|<|>)\s*(?:[1-9]|1[0-9])\b|\b(?:[1-9]|1[0-9])\s*(?:===|!==|<=|>=|<|>)\s*(?:\w+\.)*contentVersion\b)/
-        const oldMinimumSaveBranch =
-          /(?:\bminimumSaveVersion\s*(?:===|!==|<=|>=|<|>)\s*[1-7]\b|\b[1-7]\s*(?:===|!==|<=|>=|<|>)\s*(?:\w+\.)*minimumSaveVersion\b)/
-        const oldPublicationApi =
-          /\b(?:rewind|transitionSeal|extractLegacyScriptEdges|LegacySavePayload)\b/i
-        if (
-          historicalPublicationPath.test(line) ||
-          hasRetiredModuleReference(line) ||
-          hasRetiredPublicSymbol(line) ||
-          oldContentBranch.test(line) ||
-          oldMinimumSaveBranch.test(line) ||
-          oldPublicationApi.test(line)
-        )
-          violations.push(`${rel}:${index + 1}:${line.trim()}`)
-      })
-    }
-    expect(violations).toEqual([])
+test.each(roots)('%s has only current product and publication code', (root) => {
+  const paths = productionSources(join(repoRoot, root))
+  expect(paths.length, root).toBeGreaterThan(0)
+  const actual = paths.flatMap((path) => {
+    const rel = relative(repoRoot, path).split(sep).join('/')
+    if (retiredPath(rel)) return [rel]
+    return violations(rel, readFileSync(path, 'utf8'))
   })
+  expect(actual, actual.join('\n')).toEqual([])
+})
 
-  test.each([
-    'packages/migrate/src/content18-parser.ts',
-    'packages/migrate/src/content18-upgrader.ts',
-    'packages/migrate/src/v18/transform.ts',
-    'packages/migrate/src/project-v9-compat.ts',
-  ])('retired migration path detector rejects %s', (path) => {
-    expect(hasRetiredEpochPath(path)).toBe(true)
-  })
+test.each([
+  ['content18-parser.ts', true],
+  ['content-22/manifest.ts', true],
+  ['v18/transform.ts', true],
+  ['project-v9-compat.ts', true],
+  ['legacy-dialog.ts', false],
+  ['current-project.ts', false],
+  ['content23.ts', false],
+  ['scene-index-v1.ts', false],
+  ['src\\\\v20\\\\old.ts', true],
+] as const)('retired module path %s', (path, expected) => expect(retiredPath(path)).toBe(expected))
 
-  test.each([
-    "import('./v18/transform.js')",
-    "from 'v18-upgrade'",
-    "export * from './content18-parser.js'",
-    "require('./project-v9-compat.js')",
-  ])('retired module detector rejects %s', (line) => {
-    expect(hasRetiredModuleReference(line)).toBe(true)
-  })
-
-  test.each([
-    'export class Content18Parser {}',
-    'const v18Migration = {}',
-    'enum ContentV18 {}',
-    'export { Content18Parser }',
-  ])('retired public symbol detector rejects %s', (line) => {
-    expect(hasRetiredPublicSymbol(line)).toBe(true)
-  })
-
-  test.each([
-    'packages/migrate/src/legacy-dialog.ts',
-    'packages/migrate/src/current-project.ts',
-  ])('current or raw-input migration path remains allowed: %s', (path) => {
-    expect(hasRetiredEpochPath(path)).toBe(false)
-  })
+test.each([
+  ["import(\n './v18/code.js'\n)", 'retired module'],
+  ["export * from './content22-parser.js'", 'retired module'],
+  ["require('./project-v9-compat.js')", 'retired module'],
+  ['export class Content18Parser {}', 'retired symbol'],
+  ['const v18Migration = {}', 'retired symbol'],
+  ['enum ContentV18 {}', 'retired symbol'],
+  ['export {\n read as Content22Parser\n}', 'retired symbol'],
+  ['if(22===project.contentVersion)fallback()', 'retired version'],
+  ['data.minimumSaveVersion<=11', 'retired version'],
+  ["manifest['entryScene']", 'top-level startup'],
+  ['slot.version === 11', 'retired version'],
+] as const)('detects %s', (source, reason) => {
+  const path = 'packages/reforge/src/save/open.ts'
+  expect(violations(path, source)).toEqual([expect.stringContaining(reason)])
+})
+test('version guard ignores data, comments, longer names and current checks', () => {
+  expect(
+    violations(
+      'packages/editor/src/save.ts',
+      `// manifest.entryScene
+ const message = "contentVersion === 20"
+ const done = record.version === 1 && save.minimumSaveVersion === 12 && project.contentVersion === 23
+ interface AssetCatalogV1 {}\n interface JournalV2 {}\n const Save120 = true`,
+    ),
+  ).toEqual([])
 })

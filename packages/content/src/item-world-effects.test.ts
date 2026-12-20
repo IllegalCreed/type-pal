@@ -543,3 +543,30 @@ test('a level-up item grows a healthy character without requiring experience or 
     exp: 0,
   })
 })
+
+test('升级道具在 65535 级仍按级掷点，多一级则在消耗前报错', () => {
+  const base = world([{ itemId: 'use-item', count: 1 }])
+  const before = deepSnapshot(base)
+  let draws = 0
+  function useLevels(levels: number) {
+    const medicine = useItem([{ kind: 'levelUp', levels }])
+    return resolveWorldItemUse(
+      base,
+      'hero',
+      medicine.id,
+      { [medicine.id]: medicine },
+      undefined,
+      () => {
+        draws++
+        return 0
+      },
+    )
+  }
+  const applied = useLevels(65535)
+  expect(applied.world.party[0]).toMatchObject({ level: 99, attack: 999 })
+  expect(draws).toBe(6 * 65535)
+  draws = 0
+  expect(() => useLevels(65536)).toThrow('单次升级次数不能超过 65535')
+  expect(draws).toBe(0)
+  expect(base).toEqual(before)
+})

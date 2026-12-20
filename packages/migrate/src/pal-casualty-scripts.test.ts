@@ -76,30 +76,45 @@ test('translates ordered probability gates, resource recovery, and four temporar
   })
 })
 
-test('a redraw before a new cue adds no structured effect or dialogue row', () => {
-  const commands: SourceCmd[] = [
-    { op: 'raw', opcode: 6, operands: [75, 2, 0] },
+test('a timed continuation ends its cue before redraw and a new portrait', () => {
+  const commands = [
+    { op: 'raw', opcode: 6, operands: [75, 2] },
     { op: 'end' },
-    { op: 'setDialogStyleBottom' },
-    { op: 'showDialog', messageIndex: 13486, text: '灵儿' },
+    { op: 'setDialogStyleBottom', arg0: 8 },
+    { op: 'showDialog', messageIndex: 1, text: '开始' },
+    { op: 'showDialog', messageIndex: 2, text: '稍等~60' },
+    { op: 'showDialog', messageIndex: 3, text: '另起' },
     { op: 'raw', opcode: 5, operands: [0, 0, 0] },
-    { op: 'setDialogStyleTop' },
-    { op: 'showDialog', messageIndex: 13487, text: '月如' },
+    { op: 'setDialogStyleTop', arg0: 22 },
+    { op: 'showDialog', messageIndex: 4, text: '结束~7' },
     { op: 'end' },
   ]
-  expect(translateCasualtyScript(commands, 0, {}).gates[0]?.branch).toEqual({
+  const locale = {}
+  expect(translateCasualtyScript(commands, 0, locale).gates[0]?.branch).toEqual({
     lines: [
-      { text: 'dlg.13486', style: 'bottom' },
-      { text: 'dlg.13487', style: 'top' },
+      { text: 'dlg.1', style: 'bottom', portrait: { asset: 'portrait.pal.008', side: 'right' } },
+      { text: 'dlg.2', style: 'bottom', sameCue: true, autoAdvance: 685 },
+      { text: 'dlg.3', style: 'bottom', portrait: { asset: 'portrait.pal.008', side: 'right' } },
+      {
+        text: 'dlg.4',
+        style: 'top',
+        portrait: { asset: 'portrait.pal.022', side: 'left' },
+        autoAdvance: 80,
+      },
     ],
     effects: [],
   })
+  expect(locale).toEqual({ 'dlg.1': '开始', 'dlg.2': '稍等', 'dlg.3': '另起', 'dlg.4': '结束' })
 })
 
 test.each([
   ['unsupported opcode', { op: 'raw', opcode: 0x99 }, '不支持的 opcode 0x99'],
-  ['unsupported command', { op: 'invented' }, '不支持的指令 invented'],
-  ['nonzero redraw flags', { op: 'raw', opcode: 5, operands: [0, 1, 0] }, '0x05 参数非空'],
+  ['unsupported command', { op: 'loadScene' }, '不支持的指令 loadScene'],
+  [
+    'nonzero redraw flags',
+    { op: 'raw', opcode: 5, operands: [0, 1, 0] },
+    'B11-1 casualty: branch @2 0x05 参数非空 [0,1,0]',
+  ],
   ['unknown stat', { op: 'raw', opcode: 0x30, operands: [19, 10] }, '0x30 参数无效'],
   ['negative stat delta', { op: 'raw', opcode: 0x30, operands: [17, -1] }, '0x30 参数无效'],
   ['missing message', { op: 'showDialog', text: 'missing id' }, 'showDialog 缺 messageIndex/text'],
@@ -117,4 +132,45 @@ test.each([
   const before = structuredClone(commands)
   expect(() => translateCasualtyScript(commands, 0, {})).toThrow(error)
   expect(commands).toEqual(before)
+})
+
+test('rejects an entry without a probability gate', () => {
+  expect(() => translateCasualtyScript([{ op: 'end' }], 0, {})).toThrow(
+    'B11-1 casualty: entry @0 缺 0x06 概率门',
+  )
+})
+test.each([
+  { operands: [1.5, 2] },
+  { operands: [1, 2, 9] },
+])('rejects malformed gate arguments $operands', ({ operands }) => {
+  const commands = [{ op: 'raw', opcode: 6, operands }, { op: 'end' }, { op: 'end' }]
+  expect(() => translateCasualtyScript(commands, 0, {})).toThrow(
+    'B11-1 casualty: 0x06 门 @0 参数无效',
+  )
+})
+
+test.each([2, 99])('requires a terminated branch at address %i', (target) => {
+  const commands = [
+    { op: 'raw', opcode: 6, operands: [100, target] },
+    { op: 'end' },
+    { op: 'setDialogStyleTop' },
+  ]
+  expect(() => translateCasualtyScript(commands, 0, {})).toThrow(
+    `B11-1 casualty: branch @${target} 未以 end 结束`,
+  )
+})
+
+test('a negative portrait fails before adding its line to the locale', () => {
+  const commands = [
+    { op: 'raw', opcode: 6, operands: [100, 2] },
+    { op: 'end' },
+    { op: 'setDialogStyleTop', arg0: -1 },
+    { op: 'showDialog', messageIndex: 13484, text: '测试台词' },
+    { op: 'end' },
+  ]
+  const locale = {}
+  expect(() => translateCasualtyScript(commands, 0, locale)).toThrow(
+    'PAL casualty: invalid portrait at 2',
+  )
+  expect(locale).toEqual({})
 })

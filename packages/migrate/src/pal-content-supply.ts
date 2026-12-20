@@ -1,7 +1,7 @@
 import type { AssetCatalogV1, MapIndexV1, SpriteDef, TilesetDef } from '@type-pal/content'
 import { palTilesetAssetId } from '@type-pal/content'
 import type { MigrationJson } from './migration-files.js'
-import type { PalAssetMigrationReport, PalBinaryAssetSource } from './pal-assets.js'
+import type { PalBinaryAssetSource } from './pal-asset-source.js'
 import { applyPalCasualtyOverlays } from './pal-casualty-scripts.js'
 import { buildPalItemMessageSources } from './pal-item-message-source.js'
 import { mapNameFromSourceNumber } from './pal-map-names.js'
@@ -17,7 +17,7 @@ import type { SourceMapAuditEntry } from './project-map-audit.js'
 import { auditAndConvertSourceMaps } from './project-map-audit.js'
 import { mapIdFromSourceNumber, tilesetIdFromSourceNumber } from './project-map-converter.js'
 import type { SourceCmd } from './source-facts.js'
-import { sceneSlug } from './source-facts.js'
+import { ROLE_SLUGS, sceneSlug } from './source-facts.js'
 
 /** current 供应只需资源、静态布局及两个窄脚本消费者；完整转换域不在合同中。 */
 export interface PalContentSupplySources {
@@ -29,8 +29,22 @@ export interface PalContentSupplySources {
   assetCatalog: AssetCatalogV1
   binaryAssets: PalBinaryAssetSource[]
   worldSpriteFrameCounts: number[]
-  assetReport: PalAssetMigrationReport
   stores: SourceStore[]
+}
+
+// Both PLAYERROLES and the casualty entry points use the original slot as roleId.
+// This constraint only applies to extracted rows, never to the authored actor list.
+function assertRoleSlots(roles: readonly SourceRole[]): void {
+  if (roles.length !== ROLE_SLUGS.length) {
+    const count = new Set(roles.map((role) => role.id)).size
+    throw new Error(
+      `PAL 原始角色分区数量漂移: actors=${count} roles=${roles.length} expected=${ROLE_SLUGS.length}`,
+    )
+  }
+  for (const [index, role] of roles.entries()) {
+    if (role.id !== index)
+      throw new Error(`PAL 原始角色 roles[${index}].id 应为 ${index}，收到 ${role.id}`)
+  }
 }
 
 /** 纯供应分区，场景仅给出真实静态引用证据，不产生作者正文或环境动作。 */
@@ -41,15 +55,12 @@ export function buildPalContentSupply(sources: PalContentSupplySources) {
     files.set(path, JSON.parse(JSON.stringify(value)) as MigrationJson)
   }
   const soundAssetForNum = palSoundAssetForSources(sources)
-  const actors = applyPalCasualtyOverlays(
-    sources.migrate.roles.map((role) =>
-      mapActor(role, sources.migrate.levelUpExp, soundAssetForNum),
-    ),
-    sources.migrate.commands,
-    sources.objectPlayers,
-  ).actors
-  const sprites = mapSprites(sources.migrate.roles)
-  const roleSpritesByNumber = mapRoleSpritesByNumber(sources.migrate.roles, sprites)
+  const { roles, levelUpExp, commands } = sources.migrate
+  const mappedActors = roles.map((role) => mapActor(role, levelUpExp, soundAssetForNum))
+  assertRoleSlots(roles)
+  const actors = applyPalCasualtyOverlays(mappedActors, commands, sources.objectPlayers).actors
+  const sprites = mapSprites(roles)
+  const roleSpritesByNumber = mapRoleSpritesByNumber(roles, sprites)
   const registry = createPalWorldSpriteRegistry(sources.scenes, roleSpritesByNumber, {
     worldSpriteFrameCounts: sources.worldSpriteFrameCounts,
     sceneSemanticSpriteIds: PAL_WORLD_SCENE_SEMANTIC_SPRITE_ALIAS_IDS,

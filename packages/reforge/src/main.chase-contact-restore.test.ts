@@ -167,7 +167,7 @@ test.each(
     )
     expect(state().script.running).toBe(false)
   }
-  const { saved } = await saveInFlight(host)
+  const { store, saved } = await saveInFlight(host)
   expect(
     saved.world.script?.behaviors.entities?.a?.[owner.entity]?.auto?.cursor?.resume?.frames,
   ).toEqual(
@@ -186,6 +186,22 @@ test.each(
 
   await reloadQuickSlot(host)
   if (hidden && paused) {
+    // 重新写槽，以第二次实际提交的现场核对离场目标是否无故恢复接触。
+    const afterLoad = pendingChase()
+    await key(host, 'F5', 1)
+    await vi.waitFor(
+      async () =>
+        expect((await store.listMeta()).find((entry) => entry.slotId === 'quick')?.savedTimes).toBe(
+          2,
+        ),
+      { interval: 1 },
+    )
+    const resaved = await store.getPayload('quick')
+    expect(resaved?.sceneRuntime.a?.chaseClaims).toEqual([])
+    expect(afterLoad).toEqual([])
+    expect(resaved?.world.script?.behaviors.entities?.a?.[owner.entity]?.auto?.cursor).toEqual(
+      saved.world.script?.behaviors.entities?.a?.[owner.entity]?.auto?.cursor,
+    )
     expect(state().world.entityLifecycles?.a?.[paused]?.phase).toBe('despawned')
     expect(state().world.money).toBe(50)
     expect(state().world.script?.behaviors.entities?.a?.[owner.entity]?.auto?.cursor?.at).toEqual(

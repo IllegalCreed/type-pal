@@ -7,6 +7,8 @@ import type {
   BattleSpriteProfileKind,
   Command,
   ItemData,
+  RuntimeSceneDef,
+  SceneDef,
   ScriptStage,
 } from './index.js'
 import { authoredSkillExecutionLayers } from './skill.js'
@@ -194,16 +196,12 @@ export function collectCommandBattleSpriteReferences(
       })
 }
 
-/**
- * 递归收集 Actor/Enemy/Equip/Skill/Script/World 对 BattleSpriteDef.id 的全部持久边。
- * battle transient 不落 content；运行时 readiness 以同一 reference 形状追加后再解析。
- */
-/** Sprite collectors also inspect migration's transient ItemData before author assembly;
- * unlike validateReferences they never classify item script identities. */
-type SpriteReferenceBundle = Omit<ContentBundle, 'items'> & {
+/** 资源扫描读取编辑器工作副本或解析后的场景。同一物品标识可来自迁移中间表或作者表。 */
+type SpriteReferenceBundle = Omit<ContentBundle<SceneDef | RuntimeSceneDef>, 'items'> & {
   items: (ItemData | AuthorItemCore | AuthorItemData)[]
 }
 
+/** 只收集持久化的战斗精灵引用。临时战斗形象由运行时在战斗准备时追加。 */
 export function collectBattleSpriteDefinitionReferences(
   source: Pick<
     SpriteReferenceBundle,
@@ -437,9 +435,6 @@ function collectActionStages(
   site: string,
   out: SpriteActionReference[],
 ): void {
-  // Canonical pages bind a behavior id string instead of embedding `{ stages }`.
-  // Those flows are scanned below from `behaviors`; the renderer projection path
-  // must not treat a behavior id as an inline stage list.
   if (!Array.isArray(stages)) return
   stages.forEach((stage, stageIndex) => {
     if (stage.entry?.prepare.length)
@@ -471,14 +466,15 @@ export function collectSpriteActionReferences(
             where: `scenes[${sceneIndex}].entities[${entityIndex}].pages[${pageIndex}].animation.action`,
             site: `scene:${scene.id}:entity:${entity.id}:page:${pageIndex}`,
           })
-        if (page.trigger)
+        // 当前页只存行为 ID，正文在实体 behaviors 中统一扫描。
+        if (page.trigger && typeof page.trigger !== 'string')
           collectActionStages(
             page.trigger.stages,
             `scenes[${sceneIndex}].entities[${entityIndex}].pages[${pageIndex}].trigger.stages`,
             `scene:${scene.id}:entity:${entity.id}:page:${pageIndex}:trigger`,
             references,
           )
-        if (page.auto)
+        if (page.auto && typeof page.auto !== 'string')
           collectActionStages(
             page.auto.stages,
             `scenes[${sceneIndex}].entities[${entityIndex}].pages[${pageIndex}].auto.stages`,
@@ -486,7 +482,7 @@ export function collectSpriteActionReferences(
             references,
           )
       })
-      const canonicalBehaviors = (entity as unknown as { behaviors?: unknown }).behaviors
+      const canonicalBehaviors = 'behaviors' in entity ? entity.behaviors : undefined
       if (canonicalBehaviors)
         collectUnlocatedCommandSpriteActionReferences(
           canonicalBehaviors,
@@ -495,21 +491,21 @@ export function collectSpriteActionReferences(
           references,
         )
     })
-    if (scene.onEnter)
+    if ('onEnter' in scene && scene.onEnter)
       collectActionStages(
         scene.onEnter,
         `scenes[${sceneIndex}].onEnter`,
         `scene:${scene.id}:onEnter`,
         references,
       )
-    if (scene.onTeleport)
+    if ('onTeleport' in scene && scene.onTeleport)
       collectActionStages(
         scene.onTeleport,
         `scenes[${sceneIndex}].onTeleport`,
         `scene:${scene.id}:onTeleport`,
         references,
       )
-    const canonicalHooks = (scene as unknown as { hooks?: unknown }).hooks
+    const canonicalHooks = 'hooks' in scene ? scene.hooks : undefined
     if (canonicalHooks)
       collectUnlocatedCommandSpriteActionReferences(
         canonicalHooks,

@@ -10,6 +10,7 @@ import type {
   EnemyTeamDef,
   EntityAddress,
   FlowCursor,
+  GridPos,
   SceneIndexV1,
   ShopDef,
   SpriteDef,
@@ -47,6 +48,7 @@ import type { ProjectReferenceEdge } from '../core/project-reference.js'
 import type { ScriptCommandLocator, ScriptEditorState } from '../core/script-editor.js'
 import { previewFlowCursor, previewStepLabel } from '../core/script-flow-preview.js'
 import type { ScriptReferenceCatalog } from '../core/script-reference-catalog.js'
+import { defaultActionTargetForEntity } from '../core/sprite-actions.js'
 import { BattleFieldPicker } from './BattleFieldPicker.js'
 import { CommandForm } from './CommandForm.js'
 import { createAuthorCommandFormBridge } from './command-form-contract.js'
@@ -104,6 +106,33 @@ function CanonicalField(props: {
     <DsField label={props.label} className={props.className}>
       {(field) => cloneElement(props.children, field)}
     </DsField>
+  )
+}
+
+function GridPositionFields({
+  position,
+  onChange,
+}: {
+  position: GridPos
+  onChange: (next: GridPos) => void
+}) {
+  return (
+    <div className="canonical-grid-editor">
+      <CanonicalField label="横向格坐标">
+        <DsNumberInput
+          size="compact"
+          value={position.col}
+          onChange={(event) => onChange({ ...position, col: Number(event.target.value) })}
+        />
+      </CanonicalField>
+      <CanonicalField label="纵向格坐标">
+        <DsNumberInput
+          size="compact"
+          value={position.row}
+          onChange={(event) => onChange({ ...position, row: Number(event.target.value) })}
+        />
+      </CanonicalField>
+    </div>
   )
 }
 
@@ -1908,32 +1937,10 @@ function CanonicalCommandForm(props: {
           />
         </CanonicalField>
         {command.to ? (
-          <div className="canonical-grid-editor">
-            <CanonicalField label="横向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.to.col}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    to: { ...command.to!, col: Number(event.target.value) },
-                  })
-                }
-              />
-            </CanonicalField>
-            <CanonicalField label="纵向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.to.row}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    to: { ...command.to!, row: Number(event.target.value) },
-                  })
-                }
-              />
-            </CanonicalField>
-          </div>
+          <GridPositionFields
+            position={command.to}
+            onChange={(to) => props.onChange({ ...command, to })}
+          />
         ) : null}
       </div>
     )
@@ -2335,60 +2342,16 @@ function CanonicalCommandForm(props: {
           </CanonicalField>
         ) : null}
         {'to' in command && command.to ? (
-          <div className="canonical-grid-editor">
-            <CanonicalField label="横向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.to.col}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    to: { ...command.to, col: Number(event.target.value) },
-                  } as AuthorCommand)
-                }
-              />
-            </CanonicalField>
-            <CanonicalField label="纵向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.to.row}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    to: { ...command.to, row: Number(event.target.value) },
-                  } as AuthorCommand)
-                }
-              />
-            </CanonicalField>
-          </div>
+          <GridPositionFields
+            position={command.to}
+            onChange={(to) => props.onChange({ ...command, to })}
+          />
         ) : null}
         {'pos' in command && command.pos ? (
-          <div className="canonical-grid-editor">
-            <CanonicalField label="横向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.pos.col}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    pos: { ...command.pos, col: Number(event.target.value) },
-                  } as AuthorCommand)
-                }
-              />
-            </CanonicalField>
-            <CanonicalField label="纵向格坐标">
-              <DsNumberInput
-                size="compact"
-                value={command.pos.row}
-                onChange={(event) =>
-                  props.onChange({
-                    ...command,
-                    pos: { ...command.pos, row: Number(event.target.value) },
-                  } as AuthorCommand)
-                }
-              />
-            </CanonicalField>
-          </div>
+          <GridPositionFields
+            position={command.pos}
+            onChange={(pos) => props.onChange({ ...command, pos })}
+          />
         ) : null}
         {command.kind === 'mountParty'
           ? primitiveField(
@@ -2830,19 +2793,16 @@ function fallbackInsertionChoice(
   switch (kind) {
     case 'sceneTimeline':
       return unavailable('请在场景作者数据中编排有限轨道；可在当前步骤预览')
-    case 'applyActorCondition': {
+    case 'applyActorCondition':
+    case 'clearActorCondition': {
       const actor = Object.values(context?.actors ?? {}).find((candidate) => candidate.battler)?.id
+      if (!actor) return unavailable('请先创建可参战角色')
       const poisonId = Number(context?.references.choices('poison')[0]?.id)
-      return actor
-        ? enabled({
-            kind,
-            actor,
-            condition:
-              Number.isSafeInteger(poisonId) && poisonId > 0
-                ? { kind: 'poison', poisonId }
-                : { kind: 'status', status: 'protect', turns: 7 },
-          })
-        : unavailable('请先创建可参战角色')
+      if (Number.isSafeInteger(poisonId) && poisonId > 0)
+        return enabled({ kind, actor, condition: { kind: 'poison', poisonId } })
+      return kind === 'applyActorCondition'
+        ? enabled({ kind, actor, condition: { kind: 'status', status: 'protect', turns: 7 } })
+        : enabled({ kind, actor, condition: { kind: 'status', status: 'protect' } })
     }
     case 'callScript': {
       const script = Object.keys(context?.state.sharedScripts ?? {})[0]
@@ -2853,20 +2813,6 @@ function fallbackInsertionChoice(
     case 'faceEntityToParty':
     case 'runEntityTrigger':
       return target ? enabled({ kind, target }) : unavailable('请先选择当前场景实体')
-    case 'clearActorCondition': {
-      const actor = Object.values(context?.actors ?? {}).find((candidate) => candidate.battler)?.id
-      const poisonId = Number(context?.references.choices('poison')[0]?.id)
-      return actor
-        ? enabled({
-            kind,
-            actor,
-            condition:
-              Number.isSafeInteger(poisonId) && poisonId > 0
-                ? { kind: 'poison', poisonId }
-                : { kind: 'status', status: 'protect' },
-          })
-        : unavailable('请先创建可参战角色')
-    }
     case 'endBattle':
       return enabled({ kind, result: 'terminate' })
     case 'fleeBattle':
@@ -2875,16 +2821,20 @@ function fallbackInsertionChoice(
     case 'unmountParty':
       return enabled({ kind })
     case 'playEntityAction': {
-      const sprite = context?.sprites?.find(
-        (candidate) => Object.keys(candidate.poses ?? {}).length > 0,
+      const entity = context?.shellScenes
+        .find((scene) => scene.id === target?.scene)
+        ?.entities.find((candidate) => candidate.id === target?.entity)
+      const binding = defaultActionTargetForEntity(
+        entity,
+        context?.actors ?? {},
+        context?.sprites ?? [],
       )
-      const action = sprite ? Object.keys(sprite.poses ?? {})[0] : undefined
-      return target && sprite && action
+      return target && binding
         ? enabled({
             kind,
             target,
-            sprite: sprite.id,
-            action,
+            sprite: binding.sprite.id,
+            action: binding.action.id,
             loop: false,
             wait: true,
           })
@@ -2913,6 +2863,13 @@ function fallbackInsertionChoice(
       return target ? enabled({ kind, target, reset: true }) : unavailable('请先选择一个场景实体')
     default:
       return unavailable('当前项目没有这种指令的可复用样例')
+  }
+}
+
+function newDialogue(): AuthorCommand {
+  return {
+    kind: 'dialog',
+    cue: { identity: { kind: 'narration' }, rows: [{ text: '(新对话)' }] },
   }
 }
 
@@ -2945,12 +2902,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
       choices: [
         {
           label: '💬 对话',
-          commands: [
-            {
-              kind: 'dialog',
-              cue: { identity: { kind: 'narration' }, rows: [{ text: '(新对话)' }] },
-            },
-          ],
+          commands: [newDialogue()],
         },
         { label: '⏱ 等待', commands: [{ kind: 'wait', ms: 200 }] },
         {
@@ -3135,9 +3087,9 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                 label: '🗣 NPC 搭话',
                 commands: [
                   { kind: 'setEntityFacing', target: facingTarget, facing: 'down' },
-                  { kind: 'dialog', cue: { rows: [{ text: '(新对话)' }] } },
+                  newDialogue(),
                 ],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
               {
                 label: '🚶 来回巡逻',
                 commands: [
@@ -3201,6 +3153,8 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
         } satisfies InsertionChoice
       const command = examples?.get(kind)
       if (
+        // 其它实体的样例不能决定当前目标的精灵和动作。
+        kind === 'playEntityAction' ||
         kind === 'sceneTimeline' ||
         !command ||
         ('target' in command && command.target === 'self' && !target)

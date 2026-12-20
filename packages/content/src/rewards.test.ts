@@ -327,3 +327,48 @@ test('missing hidden pools keep the template level across primary XP awards', ()
     },
   })
 })
+
+test('满级后门槛小到减法不再改变经验时仍结算余数，不消耗随机数', () => {
+  const table = Array.from({ length: 100 }, () => 2 ** -80)
+  let reads = 0
+  // Bound the regression itself even if repeated subtraction makes no progress.
+  const guarded = new Proxy(table, {
+    get(target, key) {
+      if (key === '99' && ++reads > 8) throw new Error('满级经验反复读取同一门槛')
+      return Reflect.get(target, key)
+    },
+  })
+  const actor = battleRewardActor(guarded)
+  const c = instantiate(actor)
+  c.level = 99
+  reads = 0
+  const report = grantBattleRewards([c], {}, { hero: actor }, {}, { exp: 1, cash: 0 }, () => {
+    throw new Error('满级不再掷点')
+  })
+  expect(c).toMatchObject({ level: 99, exp: 0 })
+  expect(report.levelUps).toEqual([])
+})
+
+test('任一角色的隐藏成长超限时不提前给另一名角色升级或消耗随机数', () => {
+  const table = Array.from({ length: 100 }, () => 1)
+  const hero = battleRewardActor(table)
+  const ally = battleRewardActor(table, 'ally')
+  const party = [instantiate(hero), instantiate(ally)]
+  const before = deepSnapshot(party)
+  let draws = 0
+  expect(() =>
+    grantBattleRewards(
+      party,
+      {},
+      { hero, ally },
+      {},
+      { exp: 32768, cash: 0, hiddenCounts: { ally: { attack: 1 } } },
+      () => {
+        draws++
+        return 0
+      },
+    ),
+  ).toThrow('ally.attack 隐藏成长次数不能超过 65535')
+  expect(party).toEqual(before)
+  expect(draws).toBe(0)
+})

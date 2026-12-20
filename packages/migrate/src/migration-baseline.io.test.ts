@@ -164,4 +164,35 @@ describe('baseline disk snapshot', () => {
     )
     expect(() => loadPalBaseline(root)).toThrow(/格式无效/)
   })
+  test('只有摘要的地图也必须有可比较的 SHA-256', () => {
+    const root = baselineRoot(ITEMS_BODY)
+    const files = { [ATOMIC_MAP]: 'x'.repeat(64) }
+    writeFileSync(
+      resolve(root, PAL_BASELINE_REL, '_state.json'),
+      JSON.stringify({
+        version: 1,
+        files,
+        managedFiles: [ATOMIC_MAP],
+      }),
+    )
+    expect(() => loadPalBaseline(root)).toThrow(`PAL baseline hash 无效 ${ATOMIC_MAP}`)
+  })
+  test('同一路径登记两次时，加载不应静默合并', () => {
+    const root = baselineRoot(ITEMS_BODY)
+    const files = { [ATOMIC_MAP]: ATOMIC_MAP_SHA }
+    writeFileSync(
+      resolve(root, PAL_BASELINE_REL, '_state.json'),
+      JSON.stringify({
+        version: 1,
+        files,
+        managedFiles: [ATOMIC_MAP, ATOMIC_MAP],
+      }),
+    )
+    expect(() => loadPalBaseline(root)).toThrow(`PAL baseline 重复路径 ${ATOMIC_MAP}`)
+  })
+  test('不是对象的基线直接报告格式无效', () => {
+    const root = baselineRoot(ITEMS_BODY)
+    writeFileSync(resolve(root, PAL_BASELINE_REL, '_state.json'), 'null')
+    expect(() => loadPalBaseline(root)).toThrow('PAL baseline _state.json 格式无效')
+  })
 })

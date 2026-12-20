@@ -800,12 +800,10 @@ html[data-panel-resize="horizontal"] * {
   min-width: 0;
   max-width: min(36ch, 40%);
   margin-left: auto;
-  overflow: hidden;
   color: var(--ds-text-secondary);
   font: var(--ds-font-caption);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .toolbar-status {
   flex: none;

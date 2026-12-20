@@ -1,9 +1,9 @@
 # CONTENT-GROWTH-BOUNDS-1 — 满级经验扣减与单次成长次数
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 战斗成长和物品使用。沿用[经验表形状](CONTENT-REWARD-THRESHOLD-SHAPE-1.md)已有证据。当前[内容合同](../../phase2/specs/content-schema.md)只要求经验表条目为有限数。调整作者输入或运行时限额需另行裁定。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 战斗成长和物品使用。沿用[经验表形状](CONTENT-REWARD-THRESHOLD-SHAPE-1.md)已有证据。当前[内容合同](../../phase2/specs/content-schema.md)只要求经验表条目为有限数。调整作者输入或运行时限额需另行裁定。
 
 ## 前提与证据
 
@@ -27,4 +27,14 @@ PAL 现库的 600 条门槛含 6 个零，正数范围 15 至 32000。153 个敌
 
 ## 状态与交接
 
+### 前批取证时点
+
 已留原始探针、输入与退出结果。等待产品裁定。未改经验与物品的生产算法。
+
+### 本批执行
+
+用户已裁定。满级主经验直接算余数。单次物品升级与每项隐藏成长上限 65,535 次，超过则报错。正常成长按原先顺序逐次取随机数。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的成长边界](QUALITY-PAL-REIMPORT-1.md#成长边界)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

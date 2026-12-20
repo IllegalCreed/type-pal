@@ -1,9 +1,9 @@
 # CONTENT-ENTITY-ACTION-INPUTS-1 — 预制动作在工程读写时的检查
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-仅 [本批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 输入检查、直接用例与相邻验证。保留现有页与指令字段、编辑器交互以及存档格式。
+仅 [前批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 输入检查、直接用例与相邻验证。保留现有页与指令字段、编辑器交互以及存档格式。
 
 ## 前提与证据
 
@@ -27,4 +27,14 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
+### 前批取证时点
+
 已取证。新增入口拒绝待裁定，投影层与作者层分别记录。
+
+### 本批执行
+
+用户已裁定。项目入口拒绝动作负起始时间、开关类型错误及无限循环又等待结束。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的打开与保存校验](QUALITY-PAL-REIMPORT-1.md#打开与保存校验)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

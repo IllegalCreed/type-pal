@@ -35,13 +35,18 @@ function assertTrigger(observed, tap, scene, owner, pos) {
     __enemyEscape: { entry: record },
   })
   vm.runInContext(code.outputText, browser)
-  browser.startScript(owner, [], owner)
+  const trigger = { kind: 'trigger', entityId: owner, touchLeadSteps: 0 }
+  browser.startScript(trigger)
   assert.deepEqual(calls, [], 'a busy runner has no new contact')
   browser.runner = null
-  browser.startScript(owner, [], owner)
-  browser.startScript(`s:${scene}`, [])
+  browser.startScript(trigger)
+  browser.startScript({ ...trigger, entityId: `s:${scene}` })
+  browser.startScript({ kind: 'entry', sceneId: scene })
+  browser.startScript({ kind: 'defeat', entityId: owner })
   assert.deepEqual(calls, [
     [scene, owner, pos],
+    [scene, `s:${scene}`, pos],
+    [scene, null, pos],
     [scene, null, pos],
   ])
 }

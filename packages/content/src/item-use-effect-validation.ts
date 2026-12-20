@@ -12,6 +12,7 @@ import {
   requireFiniteNumber,
   requireOnlyKeys,
 } from './content-validation-fields.js'
+import { checkLevelGrowthCount } from './growth-limit.js'
 import { ITEM_USE_EFFECT_KINDS, type ItemUseEffect } from './item.js'
 import { checkScriptRef } from './script-library.js'
 
@@ -207,7 +208,10 @@ export function validateItemUseEffect(effect: Record<string, unknown>, ctx: stri
       })
       break
     case 'levelUp':
-      requireFiniteNumber(effect.levels, `${ctx}.levels`, { positive: true, integer: true })
+      checkLevelGrowthCount(
+        requireFiniteNumber(effect.levels, `${ctx}.levels`, { positive: true, integer: true }),
+        `${ctx}.levels`,
+      )
       break
     case 'placeEntityInFront':
       checkEntityAddress(effect.target, `${ctx}.target`)

@@ -1,7 +1,12 @@
 import { validateProjectMap } from '@type-pal/content'
 import type { Tilemap } from '@type-pal/shared'
 import { describe, expect, test } from 'vitest'
-import { convertSourceTilemap, decodeSourceMapWord } from './project-map-converter.js'
+import {
+  convertSourceTilemap,
+  decodeSourceMapWord,
+  encodeProjectMapWord,
+  sourceWordFromProjectMap,
+} from './project-map-converter.js'
 
 function twoRowSource(): Tilemap {
   // 位图索引、覆盖层的 +1 编码和半格碰撞位取自 reference/sdlpal/map.c。
@@ -62,6 +67,13 @@ describe('PAL 地图输入与格点投影', () => {
     expect(source.cells).toEqual(originalCells)
   })
 
+  test.each(['width', 'height'])('拒绝源图的零维度 %s', (field) => {
+    const source = twoRowSource()
+    expect(() => convertSourceTilemap(12, { ...source, [field]: 0 })).toThrow(
+      `tilemap.${field} 非正整数`,
+    )
+  })
+
   test('拒绝声明尺寸和实际行或列不符的源图', () => {
     const source = twoRowSource()
     expect(() => convertSourceTilemap(12, { ...source, width: 3 })).toThrow(
@@ -77,5 +89,31 @@ describe('PAL 地图输入与格点投影', () => {
     expect(decodeSourceMapWord(0x0001)).toMatchObject({ layer0Tile: 1, collision: 0 })
     expect(decodeSourceMapWord(0x0001_0000)).toMatchObject({ layer1Tile: 0, encodedLayer1Tile: 1 })
     expect(decodeSourceMapWord(0)).toMatchObject({ layer1Tile: null, encodedLayer1Tile: 0 })
+  })
+})
+
+describe('PAL 半格回编码边界', () => {
+  test('覆盖层 0 表示空，最大可用编号比底层小一', () => {
+    expect(() => encodeProjectMapWord(0x200, 0, null, 0, 0)).toThrow(
+      'layer0 tile 超出旧格式可回编码范围: 512',
+    )
+    expect(() => encodeProjectMapWord(0, 0, 0x1ff, 0, 0)).toThrow(
+      'layer1 tile 超出旧格式可回编码范围: 511',
+    )
+  })
+
+  test('两层高度均须能装入四位', () => {
+    expect(() => encodeProjectMapWord(0, 16, null, 0, 0)).toThrow(
+      'height 超出旧格式可回编码范围 0..15',
+    )
+    expect(() => encodeProjectMapWord(0, 0, 0, 16, 0)).toThrow(
+      'height 超出旧格式可回编码范围 0..15',
+    )
+  })
+
+  test('缺失覆盖层不能按空覆盖瓦片回编', () => {
+    const map = convertSourceTilemap(12, twoRowSource())
+    map.layers.pop()
+    expect(() => sourceWordFromProjectMap(map, 0, 0)).toThrow('源图回编码要求 layer-0/layer-1 两层')
   })
 })

@@ -11,7 +11,6 @@ import type {
   BattleFieldDef,
   EnemyTeamDef,
   EntityDef,
-  Facing,
   GridPos,
   HostileBehavior,
   Locale,
@@ -2806,52 +2805,28 @@ export function App(props: {
                   page={canonicalPage}
                   onPageChange={setSelectedPage}
                   properties={
-                    <EntityInspector
-                      panel="properties"
+                    <EntityPropertiesInspector
                       entity={selEntity}
                       session={session}
                       sceneId={scene.id}
                       locale={state.locale}
                       actorsById={actorsById}
-                      enemyTeams={state.enemyTeams ?? []}
-                      battleFields={state.battleFields ?? []}
                       sprites={state.sprites}
                       assetBase={project.assetBase}
                       assetReader={assetReader}
-                      canonicalPage={canonicalPage}
-                      triggerSyncToken={scriptHistoryVersion}
-                      onTriggerActivationChange={(pageId, activation) =>
-                        scriptSession.dispatch(
-                          new SetEntityPageTriggerActivationCommand(
-                            { scene: scene.id, entity: selEntity.id },
-                            pageId,
-                            activation,
-                          ),
-                        )
-                      }
-                      onOpenSpriteAction={(spriteId, actionId) =>
-                        applyEditorLocation(editorLinks.worldSpriteAction(spriteId, actionId))
-                      }
                       onOpenActor={(actorId) => applyEditorLocation(editorLinks.actor(actorId))}
-                      onOpenBattleField={(fieldId) =>
-                        applyEditorLocation(editorLinks.battleField(fieldId))
-                      }
                     />
                   }
                   behavior={
                     <>
-                      <EntityInspector
-                        panel="behavior"
+                      <EntityBehaviorInspector
                         entity={selEntity}
                         session={session}
                         sceneId={scene.id}
-                        locale={state.locale}
                         actorsById={actorsById}
                         enemyTeams={state.enemyTeams ?? []}
                         battleFields={state.battleFields ?? []}
                         sprites={state.sprites}
-                        assetBase={project.assetBase}
-                        assetReader={assetReader}
                         canonicalPage={canonicalPage}
                         onPageAnimationChange={(animation) =>
                           scriptSession.dispatch(
@@ -2875,7 +2850,6 @@ export function App(props: {
                         onOpenSpriteAction={(spriteId, actionId) =>
                           applyEditorLocation(editorLinks.worldSpriteAction(spriteId, actionId))
                         }
-                        onOpenActor={(actorId) => applyEditorLocation(editorLinks.actor(actorId))}
                         onOpenBattleField={(fieldId) =>
                           applyEditorLocation(editorLinks.battleField(fieldId))
                         }
@@ -3553,54 +3527,31 @@ function SceneEntityInspectorTabs(props: {
   )
 }
 
-function EntityInspector(props: {
-  panel: 'properties' | 'behavior'
+function EntityPropertiesInspector(props: {
   entity: EntityDef
   session: EditSession
   sceneId: string
   locale: Locale
   actorsById: Record<string, ActorDef>
-  /** 敌队清单(B9 敌对行为 team 下拉;id 约定 team-<N>,引擎按 N 查)。 */
-  enemyTeams: EnemyTeamDef[]
-  battleFields: readonly BattleFieldDef[]
-  /** 精灵注册表(sprite 来源实体换外观下拉)。 */
   sprites: SpriteDef[]
   assetBase: AssetBase
   assetReader: EditorAssetReader
-  /** 实体页的触发和动画由脚本会话持有。 */
-  canonicalPage?: AuthorEntityPage
-  onPageAnimationChange?: (animation: AuthorEntityPage['animation']) => void
-  /** Script history owns canonical trigger activation fields. */
-  triggerSyncToken: number
-  onTriggerActivationChange?: (pageId: string, activation: TriggerActivation | undefined) => void
-  onOpenSpriteAction?: (spriteId: string, actionId: string) => void
-  onOpenActor?: (actorId: string) => void
-  onOpenBattleField?: (fieldId: number) => void
+  onOpenActor: (actorId: string) => void
 }) {
   const {
-    panel,
     entity,
     session,
     sceneId,
     locale,
     actorsById,
-    enemyTeams,
-    battleFields,
     sprites,
     assetBase,
     assetReader,
-    canonicalPage,
-    onPageAnimationChange,
-    triggerSyncToken,
-    onTriggerActivationChange,
-    onOpenSpriteAction,
     onOpenActor,
-    onOpenBattleField,
   } = props
   const [spriteViewerOpen, setSpriteViewerOpen] = useState(false)
   const syncToken = session.getHistoryVersion()
   const entityFieldPrefix = useId()
-  // 实体的中文显示名:actor 实体解引用到角色名(entity.actor 是 id 引用),否则回落实体 id。
   const actorName =
     isActorEntity(entity) && actorsById[entity.actor]
       ? lookupText(actorsById[entity.actor]!.name, locale)
@@ -3610,14 +3561,250 @@ function EntityInspector(props: {
   }
   const spriteId = resolveEntitySpriteId(entity, actorsById)
   const spriteDef = spriteId ? sprites.find((sprite) => sprite.id === spriteId) : undefined
+  const facing = 'zone' in entity ? 'down' : (entity.facing ?? 'down')
+  return (
+    <>
+      <div className="section">
+        <h4>外观 / 交互</h4>
+        <DsPropertyGrid>
+          <EntityNameField entity={entity} sceneId={sceneId} session={session} />
+          {spriteDef && (
+            <DsPropertyRow label="预览" className="entity-preview-field">
+              <div className="entity-sprite-preview">
+                <SpriteThumb
+                  assetBase={assetBase}
+                  assetReader={assetReader}
+                  asset={spriteDef.asset}
+                  revision={assetReader.record(spriteDef.asset, 'sprite').sha256}
+                  frameIndex={idleFrameIndex(spriteDef.layout, facing)}
+                  size={80}
+                  label={spriteDef.label || spriteDef.id}
+                  align="center"
+                />
+                <DsPressable
+                  type="button"
+                  className="entity-preview-zoom"
+                  aria-label={`放大查看 ${spriteDef.label || spriteDef.id}`}
+                  title="放大查看"
+                  onClick={() => setSpriteViewerOpen(true)}
+                >
+                  <span className="preview-zoom-icon" aria-hidden="true" />
+                </DsPressable>
+              </div>
+            </DsPropertyRow>
+          )}
+          {/* actor 引用只读解算外观；普通 sprite 实体可换精灵；朝向属于场景实例。 */}
+          {isActorEntity(entity) ? (
+            <DsPropertyRow
+              label="预制人物"
+              className="actor-entity-source"
+              help="共享人物身份与资源；位置、朝向、碰撞、显隐、页面脚本和敌对配置只属于当前场景实例。"
+            >
+              <DsReadonlyValue as="div" className="pick actor-entity-source-row">
+                <span>{actorName ?? entity.actor}</span>
+                <span className="meta">→ {spriteId ?? '(未解析)'}</span>
+                <DsIconButton
+                  label={`打开人物 ${entity.actor}`}
+                  title="在人物库打开"
+                  icon="open"
+                  onClick={() => onOpenActor(entity.actor)}
+                  size="compact"
+                  variant="secondary"
+                />
+              </DsReadonlyValue>
+              <DsButton
+                onClick={() => session.dispatch(new DetachActorEntityCommand(sceneId, entity.id))}
+                size="compact"
+                variant="secondary"
+              >
+                解除人物关联，保留当前精灵
+              </DsButton>
+            </DsPropertyRow>
+          ) : 'sprite' in entity ? (
+            <DsPropertyRow label="精灵" labelFor={`${entityFieldPrefix}-sprite`}>
+              <DsSelect
+                id={`${entityFieldPrefix}-sprite`}
+                searchable="auto"
+                value={entity.sprite}
+                options={[
+                  ...(!sprites.some((sprite) => sprite.id === entity.sprite)
+                    ? [{ value: entity.sprite, label: `${entity.sprite}（缺失）` }]
+                    : []),
+                  ...sprites.map((sprite) => ({
+                    value: sprite.id,
+                    label: sprite.label || sprite.id,
+                    description: `${sprite.id} · ${sprite.asset}`,
+                  })),
+                ]}
+                onValueChange={(value) =>
+                  session.dispatch(new SetEntitySpriteCommand(sceneId, entity.id, value))
+                }
+              />
+            </DsPropertyRow>
+          ) : (
+            <DsPropertyRow label="触发区">
+              <DsReadonlyValue as="div" className="pick">
+                <span>无外观</span>
+                <span className="meta">触发器 / 脚本锚</span>
+              </DsReadonlyValue>
+            </DsPropertyRow>
+          )}
+          {'zone' in entity ? null : (
+            <DsPropertyRow label="朝向" labelFor={`${entityFieldPrefix}-facing`}>
+              <DsControlGroup
+                control={
+                  <DsSelect
+                    id={`${entityFieldPrefix}-facing`}
+                    value={facing}
+                    options={ENTITY_FACING_OPTIONS}
+                    onValueChange={(value) => {
+                      const facing = ENTITY_FACING_OPTIONS.find((option) => option.value === value)
+                      if (facing)
+                        session.dispatch(
+                          new UpdateEntityCommand(sceneId, entity.id, { facing: facing.value }),
+                        )
+                    }}
+                  />
+                }
+                actions={<EntityFacingHelpTip />}
+              />
+            </DsPropertyRow>
+          )}
+          <DsPropertyRow label="碰撞">
+            <DsCheckbox
+              label="阻挡通行"
+              checked={entity.collide === true}
+              onChange={(event) =>
+                session.dispatch(
+                  new UpdateEntityCommand(sceneId, entity.id, {
+                    collide: event.currentTarget.checked,
+                  }),
+                )
+              }
+            />
+          </DsPropertyRow>
+          <DsPropertyRow label="初始显隐">
+            <DsCheckbox
+              title="隐藏 = 游戏里初始不出现（剧情脚本 setEntityState 可显形）；编辑器「隐藏实体（透视）」图层仍半透明可见"
+              label="初始隐藏（待剧情出场）"
+              checked={entity.hidden === true}
+              onChange={(event) =>
+                session.dispatch(
+                  new UpdateEntityCommand(sceneId, entity.id, {
+                    hidden: event.currentTarget.checked ? true : undefined,
+                  }),
+                )
+              }
+            />
+          </DsPropertyRow>
+        </DsPropertyGrid>
+      </div>
+      <div className="section">
+        <h4>
+          位置<span className="b2"> · 菱形轴</span>
+        </h4>
+        <DsPropertyGrid>
+          <DsPropertyRow label="坐标">
+            <div className="posrow">
+              <label className="cell" htmlFor={`${entityFieldPrefix}-pos-col`}>
+                <span>col</span>
+                <DsDraftNumberInput
+                  id={`${entityFieldPrefix}-pos-col`}
+                  draftKey={`scene:${sceneId}:entity:${entity.id}:pos:col`}
+                  syncToken={syncToken}
+                  value={entity.pos.col}
+                  onCommit={(col) => {
+                    if (col !== undefined && col !== entity.pos.col) setPos({ col })
+                  }}
+                />
+              </label>
+              <label className="cell" htmlFor={`${entityFieldPrefix}-pos-row`}>
+                <span>row</span>
+                <DsDraftNumberInput
+                  id={`${entityFieldPrefix}-pos-row`}
+                  draftKey={`scene:${sceneId}:entity:${entity.id}:pos:row`}
+                  syncToken={syncToken}
+                  value={entity.pos.row}
+                  onCommit={(row) => {
+                    if (row !== undefined && row !== entity.pos.row) setPos({ row })
+                  }}
+                />
+              </label>
+              <label className="cell" htmlFor={`${entityFieldPrefix}-pos-height`}>
+                <span>height</span>
+                <DsDraftNumberInput
+                  id={`${entityFieldPrefix}-pos-height`}
+                  draftKey={`scene:${sceneId}:entity:${entity.id}:pos:height`}
+                  syncToken={syncToken}
+                  value={entity.pos.height}
+                  onCommit={(height) => {
+                    if (height !== undefined && height !== entity.pos.height) setPos({ height })
+                  }}
+                />
+              </label>
+            </div>
+          </DsPropertyRow>
+        </DsPropertyGrid>
+      </div>
+      {spriteViewerOpen && spriteDef && (
+        <SpriteImageViewer
+          assetBase={assetBase}
+          assetReader={assetReader}
+          asset={spriteDef.asset}
+          revision={assetReader.record(spriteDef.asset, 'sprite').sha256}
+          frameIndex={idleFrameIndex(spriteDef.layout, facing)}
+          label={spriteDef.label || spriteDef.id}
+          onClose={() => setSpriteViewerOpen(false)}
+        />
+      )}
+    </>
+  )
+}
+
+function EntityBehaviorInspector(props: {
+  entity: EntityDef
+  session: EditSession
+  sceneId: string
+  actorsById: Record<string, ActorDef>
+  enemyTeams: EnemyTeamDef[]
+  battleFields: readonly BattleFieldDef[]
+  sprites: SpriteDef[]
+  /** 实体页的触发和动画由脚本会话持有。 */
+  canonicalPage?: AuthorEntityPage
+  onPageAnimationChange: (animation: AuthorEntityPage['animation']) => void
+  triggerSyncToken: number
+  onTriggerActivationChange: (pageId: string, activation: TriggerActivation | undefined) => void
+  onOpenSpriteAction: (spriteId: string, actionId: string) => void
+  onOpenBattleField: (fieldId: number) => void
+}) {
+  const {
+    entity,
+    session,
+    sceneId,
+    actorsById,
+    enemyTeams,
+    battleFields,
+    sprites,
+    canonicalPage,
+    onPageAnimationChange,
+    triggerSyncToken,
+    onTriggerActivationChange,
+    onOpenSpriteAction,
+    onOpenBattleField,
+  } = props
+  const syncToken = session.getHistoryVersion()
+  const entityFieldPrefix = useId()
+  const spriteId = resolveEntitySpriteId(entity, actorsById)
+  const spriteDef = spriteId ? sprites.find((sprite) => sprite.id === spriteId) : undefined
+  const activation = canonicalPage?.triggerActivation
   const canonicalTriggerBound = Boolean(canonicalPage?.trigger)
   // 战败脚本由脚本会话管理。普通属性更新只改主会话字段，不重建脚本正文。
   type EncounterSettings = HostileBehavior &
     Partial<Pick<RuntimeHostileBehavior, 'onVictory' | 'onPlayerFlee' | 'victoryTransition'>>
   const hostile: EncounterSettings | undefined = entity.hostile
+  const pursuit = hostile?.chase
   const inheritedVictoryTransition =
     session.getState().manifest.hostileVictoryTransition ?? 'direct'
-  const facing = 'zone' in entity ? 'down' : (entity.facing ?? 'down')
   const dispatchHostile = (settings: EncounterSettings | undefined): void => {
     session.dispatch(new UpdateEntityCommand(sceneId, entity.id, { hostile: settings }))
   }
@@ -3631,542 +3818,332 @@ function EntityInspector(props: {
   }
   return (
     <>
-      {panel === 'behavior' ? (
-        <div className="section">
-          <h4>
-            触发与动画 <span className="hint2">动作资源在精灵库定义</span>
-          </h4>
-          <DsPropertyGrid>
-            {canonicalPage && onTriggerActivationChange ? (
-              <>
-                <DsPropertyRow
-                  label="触发方式"
-                  help={
-                    canonicalTriggerBound
-                      ? undefined
-                      : '当前页尚未绑定触发行为；请先在“行为”页选择触发行为槽。'
-                  }
-                >
-                  <DsSelect
-                    size="compact"
-                    aria-label="实体页触发方式"
-                    value={
-                      canonicalTriggerBound
-                        ? (canonicalPage.triggerActivation?.on ?? 'disabled')
-                        : 'disabled'
-                    }
-                    disabled={!canonicalTriggerBound}
-                    options={[
-                      { value: 'disabled', label: '不触发' },
-                      { value: 'interact', label: '交互（按键）' },
-                      { value: 'touch', label: '触碰（自动）' },
-                    ]}
-                    onValueChange={(value) => {
-                      if (value === 'disabled') {
-                        onTriggerActivationChange(canonicalPage.id, undefined)
-                        return
-                      }
-                      const on = value as TriggerActivation['on']
-                      onTriggerActivationChange(canonicalPage.id, {
-                        on,
-                        range: Math.max(
-                          canonicalPage.triggerActivation?.range ?? DEFAULT_ZONE_RANGE[on],
-                          DEFAULT_ZONE_RANGE[on],
-                        ),
-                      })
-                    }}
-                  />
-                </DsPropertyRow>
-                {canonicalTriggerBound && canonicalPage.triggerActivation ? (
-                  <DsPropertyRow label="触发半径">
-                    <DsDraftNumberInput
-                      size="compact"
-                      aria-label="实体页触发范围（格）"
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage.id}:trigger-range`}
-                      syncToken={triggerSyncToken}
-                      min={0}
-                      step={1}
-                      integer
-                      normalize={Math.round}
-                      value={effectiveTriggerRange(canonicalPage.triggerActivation)}
-                      onCommit={(value) => {
-                        const range = Math.max(0, value ?? 0)
-                        if (range === effectiveTriggerRange(canonicalPage.triggerActivation!))
-                          return
-                        onTriggerActivationChange(canonicalPage.id, {
-                          ...canonicalPage.triggerActivation!,
-                          range,
-                        })
-                      }}
-                    />
-                  </DsPropertyRow>
-                ) : null}
-              </>
-            ) : null}
-            {onPageAnimationChange ? (
-              <EntityPageAnimationFields
-                page={canonicalPage}
-                sprite={spriteDef}
-                onChange={onPageAnimationChange}
-                onOpenAction={onOpenSpriteAction}
-                draftScope={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage?.id ?? 'default'}:animation`}
-                syncToken={triggerSyncToken}
-              />
-            ) : null}
-          </DsPropertyGrid>
-        </div>
-      ) : null}
-      {panel === 'properties' ? (
-        <>
-          <div className="section">
-            <h4>外观 / 交互</h4>
-            <DsPropertyGrid>
-              <EntityNameField entity={entity} sceneId={sceneId} session={session} />
-              {spriteDef && (
-                <DsPropertyRow label="预览" className="entity-preview-field">
-                  <div className="entity-sprite-preview">
-                    <SpriteThumb
-                      assetBase={assetBase}
-                      assetReader={assetReader}
-                      asset={spriteDef.asset}
-                      revision={assetReader.record(spriteDef.asset, 'sprite').sha256}
-                      frameIndex={idleFrameIndex(spriteDef.layout, facing)}
-                      size={80}
-                      label={spriteDef.label || spriteDef.id}
-                      align="center"
-                    />
-                    <DsPressable
-                      type="button"
-                      className="entity-preview-zoom"
-                      aria-label={`放大查看 ${spriteDef.label || spriteDef.id}`}
-                      title="放大查看"
-                      onClick={() => setSpriteViewerOpen(true)}
-                    >
-                      <span className="preview-zoom-icon" aria-hidden="true" />
-                    </DsPressable>
-                  </div>
-                </DsPropertyRow>
-              )}
-              {/* actor 引用只读解算外观；普通 sprite 实体可换精灵；朝向属于场景实例。 */}
-              {isActorEntity(entity) ? (
-                <DsPropertyRow
-                  label="预制人物"
-                  className="actor-entity-source"
-                  help="共享人物身份与资源；位置、朝向、碰撞、显隐、页面脚本和敌对配置只属于当前场景实例。"
-                >
-                  <DsReadonlyValue as="div" className="pick actor-entity-source-row">
-                    <span>{actorName ?? entity.actor}</span>
-                    <span className="meta">→ {spriteId ?? '(未解析)'}</span>
-                    <DsIconButton
-                      label={`打开人物 ${entity.actor}`}
-                      title="在人物库打开"
-                      icon="open"
-                      onClick={() => onOpenActor?.(entity.actor)}
-                      size="compact"
-                      variant="secondary"
-                    />
-                  </DsReadonlyValue>
-                  <DsButton
-                    onClick={() =>
-                      session.dispatch(new DetachActorEntityCommand(sceneId, entity.id))
-                    }
-                    size="compact"
-                    variant="secondary"
-                  >
-                    解除人物关联，保留当前精灵
-                  </DsButton>
-                </DsPropertyRow>
-              ) : 'sprite' in entity ? (
-                <DsPropertyRow label="精灵" labelFor={`${entityFieldPrefix}-sprite`}>
-                  <DsSelect
-                    id={`${entityFieldPrefix}-sprite`}
-                    searchable="auto"
-                    value={entity.sprite}
-                    options={[
-                      ...(!sprites.some((sprite) => sprite.id === entity.sprite)
-                        ? [{ value: entity.sprite, label: `${entity.sprite}（缺失）` }]
-                        : []),
-                      ...sprites.map((sprite) => ({
-                        value: sprite.id,
-                        label: sprite.label || sprite.id,
-                        description: `${sprite.id} · ${sprite.asset}`,
-                      })),
-                    ]}
-                    onValueChange={(value) =>
-                      session.dispatch(new SetEntitySpriteCommand(sceneId, entity.id, value))
-                    }
-                  />
-                </DsPropertyRow>
-              ) : (
-                <DsPropertyRow label="触发区">
-                  <DsReadonlyValue as="div" className="pick">
-                    <span>无外观</span>
-                    <span className="meta">触发器 / 脚本锚</span>
-                  </DsReadonlyValue>
-                </DsPropertyRow>
-              )}
-              {'zone' in entity ? null : (
-                <DsPropertyRow label="朝向" labelFor={`${entityFieldPrefix}-facing`}>
-                  <DsControlGroup
-                    control={
-                      <DsSelect
-                        id={`${entityFieldPrefix}-facing`}
-                        value={facing}
-                        options={ENTITY_FACING_OPTIONS}
-                        onValueChange={(value) =>
-                          session.dispatch(
-                            new UpdateEntityCommand(sceneId, entity.id, {
-                              facing: value as Facing,
-                            }),
-                          )
-                        }
-                      />
-                    }
-                    actions={<EntityFacingHelpTip />}
-                  />
-                </DsPropertyRow>
-              )}
-              <DsPropertyRow label="碰撞">
-                <DsCheckbox
-                  label="阻挡通行"
-                  checked={entity.collide === true}
-                  onChange={(event) =>
-                    session.dispatch(
-                      new UpdateEntityCommand(sceneId, entity.id, {
-                        collide: event.currentTarget.checked,
-                      }),
-                    )
-                  }
-                />
-              </DsPropertyRow>
-              <DsPropertyRow label="初始显隐">
-                <DsCheckbox
-                  title="隐藏 = 游戏里初始不出现（剧情脚本 setEntityState 可显形）；编辑器「隐藏实体（透视）」图层仍半透明可见"
-                  label="初始隐藏（待剧情出场）"
-                  checked={entity.hidden === true}
-                  onChange={(event) =>
-                    session.dispatch(
-                      new UpdateEntityCommand(sceneId, entity.id, {
-                        hidden: event.currentTarget.checked ? true : undefined,
-                      }),
-                    )
-                  }
-                />
-              </DsPropertyRow>
-            </DsPropertyGrid>
-          </div>
-          <div className="section">
-            <h4>
-              位置<span className="b2"> · 菱形轴</span>
-            </h4>
-            <DsPropertyGrid>
-              <DsPropertyRow label="坐标">
-                <div className="posrow">
-                  <label className="cell" htmlFor={`${entityFieldPrefix}-pos-col`}>
-                    <span>col</span>
-                    <DsDraftNumberInput
-                      id={`${entityFieldPrefix}-pos-col`}
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:pos:col`}
-                      syncToken={syncToken}
-                      value={entity.pos.col}
-                      onCommit={(col) => {
-                        if (col !== undefined && col !== entity.pos.col) setPos({ col })
-                      }}
-                    />
-                  </label>
-                  <label className="cell" htmlFor={`${entityFieldPrefix}-pos-row`}>
-                    <span>row</span>
-                    <DsDraftNumberInput
-                      id={`${entityFieldPrefix}-pos-row`}
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:pos:row`}
-                      syncToken={syncToken}
-                      value={entity.pos.row}
-                      onCommit={(row) => {
-                        if (row !== undefined && row !== entity.pos.row) setPos({ row })
-                      }}
-                    />
-                  </label>
-                  <label className="cell" htmlFor={`${entityFieldPrefix}-pos-height`}>
-                    <span>height</span>
-                    <DsDraftNumberInput
-                      id={`${entityFieldPrefix}-pos-height`}
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:pos:height`}
-                      syncToken={syncToken}
-                      value={entity.pos.height}
-                      onCommit={(height) => {
-                        if (height !== undefined && height !== entity.pos.height) setPos({ height })
-                      }}
-                    />
-                  </label>
-                </div>
-              </DsPropertyRow>
-            </DsPropertyGrid>
-          </div>
-        </>
-      ) : null}
-      {panel === 'behavior' ? (
-        <div className="section">
-          <h4>
-            敌对行为<span className="b2"> · B9 数据驱动</span>
-          </h4>
-          <DsPropertyGrid>
-            <DsPropertyRow label="敌对">
-              <DsCheckbox
-                label="遇敌开战（触碰即开始战斗）"
-                checked={!!entity.hostile}
-                onChange={(event) =>
-                  dispatchHostile(
-                    event.currentTarget.checked
-                      ? {
-                          enemyTeamId: enemyTeams[0]?.id ?? 'missing-enemy-team',
-                          onVictory: { kind: 'remove' },
-                          onPlayerFlee: { kind: 'remain' },
-                        }
-                      : undefined,
-                  )
+      <div className="section">
+        <h4>
+          触发与动画 <span className="hint2">动作资源在精灵库定义</span>
+        </h4>
+        <DsPropertyGrid>
+          {canonicalPage ? (
+            <>
+              <DsPropertyRow
+                label="触发方式"
+                help={
+                  canonicalTriggerBound
+                    ? undefined
+                    : '当前页尚未绑定触发行为；请先在“行为”页选择触发行为槽。'
                 }
-              />
-            </DsPropertyRow>
-            {entity.hostile && (
-              <>
-                <DsPropertyRow label="敌队" labelFor={`${entityFieldPrefix}-enemy-team`}>
-                  <DsSelect
-                    id={`${entityFieldPrefix}-enemy-team`}
-                    searchable="auto"
-                    value={entity.hostile.enemyTeamId}
-                    options={[
-                      ...(!enemyTeams.some((team) => team.id === entity.hostile!.enemyTeamId)
-                        ? [
-                            {
-                              value: entity.hostile.enemyTeamId,
-                              label: `${entity.hostile.enemyTeamId}（缺数据）`,
-                            },
-                          ]
-                        : []),
-                      ...enemyTeams.map((team) => ({
-                        value: team.id,
-                        label: team.id,
-                        description: `${team.slots.length} 槽`,
-                      })),
-                    ]}
-                    onValueChange={(value) => setHostile({ enemyTeamId: value })}
-                  />
-                </DsPropertyRow>
-                <DsPropertyRow label="战场" labelFor={`${entityFieldPrefix}-battle-field`}>
-                  <BattleFieldPicker
-                    id={`${entityFieldPrefix}-battle-field`}
-                    value={entity.hostile.battleFieldId}
-                    fields={battleFields}
-                    unsetLabel="跟随场景默认战场"
-                    ariaLabel="敌对实体战场"
-                    onOpen={onOpenBattleField}
-                    onChange={(battleFieldId) => setHostile({ battleFieldId })}
-                  />
-                </DsPropertyRow>
-                <DsPropertyRow label="追逐">
-                  <DsCheckbox
-                    label="见人就追（不勾为原地怪）"
-                    checked={!!entity.hostile.chase}
-                    onChange={(event) =>
-                      setHostile({
-                        chase: event.currentTarget.checked ? { range: 6, speed: 2 } : undefined,
-                      })
+              >
+                <DsSelect
+                  size="compact"
+                  aria-label="实体页触发方式"
+                  value={canonicalTriggerBound ? (activation?.on ?? 'disabled') : 'disabled'}
+                  disabled={!canonicalTriggerBound}
+                  options={[
+                    { value: 'disabled', label: '不触发' },
+                    { value: 'interact', label: '交互（按键）' },
+                    { value: 'touch', label: '触碰（自动）' },
+                  ]}
+                  onValueChange={(value) => {
+                    if (value === 'disabled') {
+                      onTriggerActivationChange(canonicalPage.id, undefined)
+                      return
                     }
-                  />
-                </DsPropertyRow>
-                {entity.hostile.chase && (
-                  <>
-                    <DsPropertyRow label="追逐参数">
-                      <div className="posrow hostile-chase-metrics">
-                        <label className="cell" htmlFor={`${entityFieldPrefix}-chase-range`}>
-                          <span>range 格</span>
-                          <DsDraftNumberInput
-                            id={`${entityFieldPrefix}-chase-range`}
-                            draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:range`}
-                            syncToken={syncToken}
-                            value={entity.hostile.chase.range}
-                            onCommit={(range) => {
-                              if (range !== undefined && range !== entity.hostile!.chase!.range)
-                                setHostile({
-                                  chase: { ...entity.hostile!.chase!, range },
-                                })
-                            }}
-                          />
-                        </label>
-                        <label className="cell" htmlFor={`${entityFieldPrefix}-chase-speed`}>
-                          <span>speed</span>
-                          <DsDraftNumberInput
-                            id={`${entityFieldPrefix}-chase-speed`}
-                            draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:speed`}
-                            syncToken={syncToken}
-                            value={entity.hostile.chase.speed}
-                            onCommit={(speed) => {
-                              if (speed !== undefined && speed !== entity.hostile!.chase!.speed)
-                                setHostile({
-                                  chase: { ...entity.hostile!.chase!, speed },
-                                })
-                            }}
-                          />
-                        </label>
-                      </div>
-                    </DsPropertyRow>
-                    <DsPropertyRow label="寻路">
-                      <DsCheckbox
-                        size="compact"
-                        label="追击时忽略地形与阻挡实体"
-                        checked={entity.hostile.chase.floating === true}
-                        onChange={(event) => {
-                          const chase = { ...entity.hostile!.chase! }
-                          if (event.currentTarget.checked) chase.floating = true
-                          else delete chase.floating
-                          setHostile({ chase })
-                        }}
-                      />
-                    </DsPropertyRow>
-                  </>
-                )}
-                <DsPropertyRow label="胜利后" labelFor={`${entityFieldPrefix}-victory`}>
-                  <DsSelect
-                    id={`${entityFieldPrefix}-victory`}
-                    value={hostile?.onVictory?.kind ?? 'remove'}
-                    options={[
-                      { value: 'remove', label: '隐藏后从场景移除' },
-                      { value: 'hide', label: '隐藏后离屏重现' },
-                      { value: 'remain', label: '保持原样' },
-                    ]}
-                    onValueChange={(kind) => {
-                      if (kind === 'hide')
-                        setHostile({
-                          onVictory: {
-                            kind,
-                            ticks:
-                              hostile?.onVictory?.kind === 'hide' ? hostile.onVictory.ticks : 800,
-                          },
-                        })
-                      else if (kind === 'remove' || kind === 'remain')
-                        setHostile({ onVictory: { kind } })
+                    if (value !== 'interact' && value !== 'touch') return
+                    const on = value
+                    onTriggerActivationChange(canonicalPage.id, {
+                      on,
+                      range: Math.max(
+                        activation?.range ?? DEFAULT_ZONE_RANGE[on],
+                        DEFAULT_ZONE_RANGE[on],
+                      ),
+                    })
+                  }}
+                />
+              </DsPropertyRow>
+              {canonicalTriggerBound && activation ? (
+                <DsPropertyRow label="触发半径">
+                  <DsDraftNumberInput
+                    size="compact"
+                    aria-label="实体页触发范围（格）"
+                    draftKey={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage.id}:trigger-range`}
+                    syncToken={triggerSyncToken}
+                    min={0}
+                    step={1}
+                    integer
+                    normalize={Math.round}
+                    value={effectiveTriggerRange(activation)}
+                    onCommit={(value) => {
+                      const range = Math.max(0, value ?? 0)
+                      if (range === effectiveTriggerRange(activation)) return
+                      onTriggerActivationChange(canonicalPage.id, {
+                        ...activation,
+                        range,
+                      })
                     }}
                   />
                 </DsPropertyRow>
-                {hostile?.onVictory?.kind === 'hide' ? (
-                  <DsPropertyRow
-                    label="胜利隐藏 ticks"
-                    labelFor={`${entityFieldPrefix}-victory-ticks`}
-                  >
-                    <DsDraftNumberInput
-                      id={`${entityFieldPrefix}-victory-ticks`}
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:on-victory:ticks`}
-                      syncToken={syncToken}
-                      min={1}
-                      step={1}
-                      integer
-                      value={hostile.onVictory.ticks}
-                      onCommit={(ticks) => {
-                        if (
-                          ticks !== undefined &&
-                          Number.isSafeInteger(ticks) &&
-                          ticks > 0 &&
-                          ticks !==
-                            (hostile?.onVictory?.kind === 'hide'
-                              ? hostile.onVictory.ticks
-                              : undefined)
-                        )
-                          setHostile({ onVictory: { kind: 'hide', ticks } })
+              ) : null}
+            </>
+          ) : null}
+          <EntityPageAnimationFields
+            page={canonicalPage}
+            sprite={spriteDef}
+            onChange={onPageAnimationChange}
+            onOpenAction={onOpenSpriteAction}
+            draftScope={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage?.id ?? 'default'}:animation`}
+            syncToken={triggerSyncToken}
+          />
+        </DsPropertyGrid>
+      </div>
+      <div className="section">
+        <h4>
+          敌对行为<span className="b2"> · B9 数据驱动</span>
+        </h4>
+        <DsPropertyGrid>
+          <DsPropertyRow label="敌对">
+            <DsCheckbox
+              label="遇敌开战（触碰即开始战斗）"
+              checked={!!hostile}
+              onChange={(event) =>
+                dispatchHostile(
+                  event.currentTarget.checked
+                    ? {
+                        enemyTeamId: enemyTeams[0]?.id ?? 'missing-enemy-team',
+                        onVictory: { kind: 'remove' },
+                        onPlayerFlee: { kind: 'remain' },
+                      }
+                    : undefined,
+                )
+              }
+            />
+          </DsPropertyRow>
+          {hostile && (
+            <>
+              <DsPropertyRow label="敌队" labelFor={`${entityFieldPrefix}-enemy-team`}>
+                <DsSelect
+                  id={`${entityFieldPrefix}-enemy-team`}
+                  searchable="auto"
+                  value={hostile.enemyTeamId}
+                  options={[
+                    ...(!enemyTeams.some((team) => team.id === hostile.enemyTeamId)
+                      ? [
+                          {
+                            value: hostile.enemyTeamId,
+                            label: `${hostile.enemyTeamId}（缺数据）`,
+                          },
+                        ]
+                      : []),
+                    ...enemyTeams.map((team) => ({
+                      value: team.id,
+                      label: team.id,
+                      description: `${team.slots.length} 槽`,
+                    })),
+                  ]}
+                  onValueChange={(value) => setHostile({ enemyTeamId: value })}
+                />
+              </DsPropertyRow>
+              <DsPropertyRow label="战场" labelFor={`${entityFieldPrefix}-battle-field`}>
+                <BattleFieldPicker
+                  id={`${entityFieldPrefix}-battle-field`}
+                  value={hostile.battleFieldId}
+                  fields={battleFields}
+                  unsetLabel="跟随场景默认战场"
+                  ariaLabel="敌对实体战场"
+                  onOpen={onOpenBattleField}
+                  onChange={(battleFieldId) => setHostile({ battleFieldId })}
+                />
+              </DsPropertyRow>
+              <DsPropertyRow label="追逐">
+                <DsCheckbox
+                  label="见人就追（不勾为原地怪）"
+                  checked={!!pursuit}
+                  onChange={(event) =>
+                    setHostile({
+                      chase: event.currentTarget.checked ? { range: 6, speed: 2 } : undefined,
+                    })
+                  }
+                />
+              </DsPropertyRow>
+              {pursuit && (
+                <>
+                  <DsPropertyRow label="追逐参数">
+                    <div className="posrow hostile-chase-metrics">
+                      <label className="cell" htmlFor={`${entityFieldPrefix}-chase-range`}>
+                        <span>range 格</span>
+                        <DsDraftNumberInput
+                          id={`${entityFieldPrefix}-chase-range`}
+                          draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:range`}
+                          syncToken={syncToken}
+                          value={pursuit.range}
+                          min={0}
+                          onCommit={(range) => {
+                            if (range !== undefined && range !== pursuit.range)
+                              setHostile({
+                                chase: { ...pursuit, range },
+                              })
+                          }}
+                        />
+                      </label>
+                      <label className="cell" htmlFor={`${entityFieldPrefix}-chase-speed`}>
+                        <span>speed</span>
+                        <DsDraftNumberInput
+                          id={`${entityFieldPrefix}-chase-speed`}
+                          draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:speed`}
+                          syncToken={syncToken}
+                          value={pursuit.speed}
+                          validate={(speed) => (speed > 0 ? undefined : '速度必须大于 0。')}
+                          onCommit={(speed) => {
+                            if (speed !== undefined && speed !== pursuit.speed)
+                              setHostile({
+                                chase: { ...pursuit, speed },
+                              })
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </DsPropertyRow>
+                  <DsPropertyRow label="寻路">
+                    <DsCheckbox
+                      size="compact"
+                      label="追击时忽略地形与阻挡实体"
+                      checked={pursuit.floating === true}
+                      onChange={(event) => {
+                        const chase = { ...pursuit }
+                        if (event.currentTarget.checked) chase.floating = true
+                        else delete chase.floating
+                        setHostile({ chase })
                       }}
                     />
                   </DsPropertyRow>
-                ) : null}
+                </>
+              )}
+              <DsPropertyRow label="胜利后" labelFor={`${entityFieldPrefix}-victory`}>
+                <DsSelect
+                  id={`${entityFieldPrefix}-victory`}
+                  value={hostile?.onVictory?.kind ?? 'remove'}
+                  options={[
+                    { value: 'remove', label: '隐藏后从场景移除' },
+                    { value: 'hide', label: '隐藏后离屏重现' },
+                    { value: 'remain', label: '保持原样' },
+                  ]}
+                  onValueChange={(kind) => {
+                    if (kind === 'hide')
+                      setHostile({
+                        onVictory: {
+                          kind,
+                          ticks:
+                            hostile?.onVictory?.kind === 'hide' ? hostile.onVictory.ticks : 800,
+                        },
+                      })
+                    else if (kind === 'remove' || kind === 'remain')
+                      setHostile({ onVictory: { kind } })
+                  }}
+                />
+              </DsPropertyRow>
+              {hostile?.onVictory?.kind === 'hide' ? (
                 <DsPropertyRow
-                  label="胜利回场转场"
-                  labelFor={`${entityFieldPrefix}-victory-transition`}
+                  label="胜利隐藏 ticks"
+                  labelFor={`${entityFieldPrefix}-victory-ticks`}
                 >
-                  <DsSelect
-                    id={`${entityFieldPrefix}-victory-transition`}
-                    value={hostile?.victoryTransition ?? 'inherit'}
-                    options={[
-                      {
-                        value: 'inherit',
-                        label:
-                          inheritedVictoryTransition === 'fade'
-                            ? '沿用默认：淡出淡入'
-                            : '沿用默认：直接回场',
-                      },
-                      ...hostileVictoryTransitionOptions,
-                    ]}
-                    onValueChange={(value) => {
-                      if (value === 'inherit') setHostile({ victoryTransition: undefined })
-                      else if (value === 'fade' || value === 'direct')
-                        setHostile({ victoryTransition: value })
+                  <DsDraftNumberInput
+                    id={`${entityFieldPrefix}-victory-ticks`}
+                    draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:on-victory:ticks`}
+                    syncToken={syncToken}
+                    min={1}
+                    step={1}
+                    integer
+                    value={hostile.onVictory.ticks}
+                    onCommit={(ticks) => {
+                      if (
+                        ticks !== undefined &&
+                        Number.isSafeInteger(ticks) &&
+                        ticks > 0 &&
+                        ticks !==
+                          (hostile?.onVictory?.kind === 'hide'
+                            ? hostile.onVictory.ticks
+                            : undefined)
+                      )
+                        setHostile({ onVictory: { kind: 'hide', ticks } })
                     }}
                   />
                 </DsPropertyRow>
-                <DsPropertyRow label="逃跑后" labelFor={`${entityFieldPrefix}-flee`}>
-                  <DsSelect
-                    id={`${entityFieldPrefix}-flee`}
-                    value={hostile?.onPlayerFlee?.kind ?? 'remain'}
-                    options={[
-                      { value: 'remain', label: '保持原样' },
-                      { value: 'suspend', label: '短暂暂停自动行为' },
-                    ]}
-                    onValueChange={(kind) => {
-                      if (kind === 'suspend')
-                        setHostile({
-                          onPlayerFlee: {
-                            kind,
-                            ticks:
-                              hostile?.onPlayerFlee?.kind === 'suspend'
-                                ? hostile.onPlayerFlee.ticks
-                                : 15,
-                          },
-                        })
-                      else if (kind === 'remain') setHostile({ onPlayerFlee: { kind } })
-                    }}
-                  />
-                </DsPropertyRow>
-                {hostile?.onPlayerFlee?.kind === 'suspend' ? (
-                  <DsPropertyRow
-                    label="逃跑暂停 ticks"
-                    labelFor={`${entityFieldPrefix}-flee-ticks`}
-                  >
-                    <DsDraftNumberInput
-                      id={`${entityFieldPrefix}-flee-ticks`}
-                      draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:on-player-flee:ticks`}
-                      syncToken={syncToken}
-                      min={1}
-                      step={1}
-                      integer
-                      value={hostile.onPlayerFlee.ticks}
-                      onCommit={(ticks) => {
-                        if (
-                          ticks !== undefined &&
-                          Number.isSafeInteger(ticks) &&
-                          ticks > 0 &&
-                          ticks !==
-                            (hostile?.onPlayerFlee?.kind === 'suspend'
+              ) : null}
+              <DsPropertyRow
+                label="胜利回场转场"
+                labelFor={`${entityFieldPrefix}-victory-transition`}
+              >
+                <DsSelect
+                  id={`${entityFieldPrefix}-victory-transition`}
+                  value={hostile?.victoryTransition ?? 'inherit'}
+                  options={[
+                    {
+                      value: 'inherit',
+                      label:
+                        inheritedVictoryTransition === 'fade'
+                          ? '沿用默认：淡出淡入'
+                          : '沿用默认：直接回场',
+                    },
+                    ...hostileVictoryTransitionOptions,
+                  ]}
+                  onValueChange={(value) => {
+                    if (value === 'inherit') setHostile({ victoryTransition: undefined })
+                    else if (value === 'fade' || value === 'direct')
+                      setHostile({ victoryTransition: value })
+                  }}
+                />
+              </DsPropertyRow>
+              <DsPropertyRow label="逃跑后" labelFor={`${entityFieldPrefix}-flee`}>
+                <DsSelect
+                  id={`${entityFieldPrefix}-flee`}
+                  value={hostile?.onPlayerFlee?.kind ?? 'remain'}
+                  options={[
+                    { value: 'remain', label: '保持原样' },
+                    { value: 'suspend', label: '短暂暂停自动行为' },
+                  ]}
+                  onValueChange={(kind) => {
+                    if (kind === 'suspend')
+                      setHostile({
+                        onPlayerFlee: {
+                          kind,
+                          ticks:
+                            hostile?.onPlayerFlee?.kind === 'suspend'
                               ? hostile.onPlayerFlee.ticks
-                              : undefined)
-                        )
-                          setHostile({ onPlayerFlee: { kind: 'suspend', ticks } })
-                      }}
-                    />
-                  </DsPropertyRow>
-                ) : null}
-              </>
-            )}
-          </DsPropertyGrid>
-        </div>
-      ) : null}
-      {panel === 'properties' && spriteViewerOpen && spriteDef && (
-        <SpriteImageViewer
-          assetBase={assetBase}
-          assetReader={assetReader}
-          asset={spriteDef.asset}
-          revision={assetReader.record(spriteDef.asset, 'sprite').sha256}
-          frameIndex={idleFrameIndex(spriteDef.layout, facing)}
-          label={spriteDef.label || spriteDef.id}
-          onClose={() => setSpriteViewerOpen(false)}
-        />
-      )}
+                              : 15,
+                        },
+                      })
+                    else if (kind === 'remain') setHostile({ onPlayerFlee: { kind } })
+                  }}
+                />
+              </DsPropertyRow>
+              {hostile?.onPlayerFlee?.kind === 'suspend' ? (
+                <DsPropertyRow label="逃跑暂停 ticks" labelFor={`${entityFieldPrefix}-flee-ticks`}>
+                  <DsDraftNumberInput
+                    id={`${entityFieldPrefix}-flee-ticks`}
+                    draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:on-player-flee:ticks`}
+                    syncToken={syncToken}
+                    min={1}
+                    step={1}
+                    integer
+                    value={hostile.onPlayerFlee.ticks}
+                    onCommit={(ticks) => {
+                      if (
+                        ticks !== undefined &&
+                        Number.isSafeInteger(ticks) &&
+                        ticks > 0 &&
+                        ticks !==
+                          (hostile?.onPlayerFlee?.kind === 'suspend'
+                            ? hostile.onPlayerFlee.ticks
+                            : undefined)
+                      )
+                        setHostile({ onPlayerFlee: { kind: 'suspend', ticks } })
+                    }}
+                  />
+                </DsPropertyRow>
+              ) : null}
+            </>
+          )}
+        </DsPropertyGrid>
+      </div>
     </>
   )
 }

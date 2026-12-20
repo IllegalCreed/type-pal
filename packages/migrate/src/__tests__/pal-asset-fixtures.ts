@@ -13,11 +13,9 @@ import { dirname, resolve } from 'node:path'
 import { type AssetCatalogV1, type AssetRecordV1, validateAssetCatalog } from '@type-pal/content'
 import { PNG } from 'pngjs'
 import { afterEach, expect } from 'vitest'
-import {
-  loadPalSoundAssets,
-  loadPalStaticImages,
-  type PalBinaryAssetSource,
-} from '../pal-assets.js'
+import type { PalBinaryAssetSource } from '../pal-asset-source.js'
+import { loadPalSoundAssets } from '../pal-sound-files.js'
+import { loadPalStaticImages } from '../pal-static-images.js'
 
 const roots: string[] = []
 afterEach(() => {
@@ -136,8 +134,13 @@ export function staticFixture() {
   const image = png(2, 1, [5, 5, 5, 255, 17, 17, 17, 0])
   const background = png(320, 200)
   json(repo, palettePath, palette)
-  json(repo, portraitsPath, { count: 88 })
-  for (let n = 1; n <= 88; n++)
+  const portraits = Array.from({ length: 88 }, (_, i) => ({
+    chunkIndex: i + 1,
+    width: 2,
+    height: 1,
+  }))
+  json(repo, portraitsPath, { count: 89, portraits })
+  for (const { chunkIndex: n } of portraits)
     put(repo, `data/extracted/images/portraits/${String(n).padStart(2, '0')}.png`, image)
   for (let n = 48; n <= 52; n++) put(repo, `data/extracted/images/ui/frame-${n}.png`, image)
   const items = [
@@ -152,6 +155,7 @@ export function staticFixture() {
   return {
     repo,
     palette,
+    portraits,
     items,
     image,
     background,

@@ -1,9 +1,9 @@
 # ED-SCRIPT-INSERT-DEFAULTS-1 — 搭话模板和预制动作插入
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md)的 ScriptEditor 插入菜单与专测。不改已有指令、游戏播放规则或剧情。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md)的 ScriptEditor 插入菜单与专测。不改已有指令、游戏播放规则或剧情。
 
 ## 前提与证据
 
@@ -25,4 +25,14 @@ dialog-insertion-red 的真实插入结果被 checkAuthorCommands 拒绝，第�
 
 ## 状态与交接
 
+### 前批取证时点
+
 已记录正式反例。模板缺省身份与动作选择待裁定。
+
+### 本批执行
+
+用户已裁定。搭话默认值与普通对白一致。插入播放动作只读目标自己的精灵，没有动作时不允许插入。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的指令与预览](QUALITY-PAL-REIMPORT-1.md#指令与预览)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

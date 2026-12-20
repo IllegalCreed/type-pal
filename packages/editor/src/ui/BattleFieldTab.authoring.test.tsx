@@ -119,6 +119,39 @@ describe('战场目录编辑', () => {
     expect(session.getState().battleFields).toEqual(fields)
   })
 
+  test('最大编号不妨碍编辑和手填空号，复制与无效新建不写历史', async () => {
+    const fields = [field(Number.MAX_SAFE_INTEGER, '远山')]
+    const { session } = await workspace.mount({ fields })
+    await setInputValue(input('名称'), '新远山')
+    expect(session.getState().battleFields?.[0]?.name).toBe('新远山')
+    const before = session.getHistoryVersion()
+    await clickButton(host, '复制当前战场')
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('已超出安全整数范围')
+    expect(host.querySelector('.bf-create-card')).toBeNull()
+    expect(session.getHistoryVersion()).toBe(before)
+
+    await clickButton(host, '新建战场')
+    expect(input('编号').value).toBe('')
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('手动')
+    await clickButton(host, '创建战场')
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('非负安全整数')
+    await setInputValue(input('编号'), String(Number.MAX_SAFE_INTEGER))
+    await clickButton(host, '创建战场')
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('战场 id 已存在')
+    expect(session.getHistoryVersion()).toBe(before)
+
+    await setInputValue(input('编号'), '0')
+    await clickButton(host, '创建战场')
+    expect(session.getState().battleFields?.map((row) => row.id)).toEqual([
+      Number.MAX_SAFE_INTEGER,
+      0,
+    ])
+    expect(session.getHistoryVersion()).toBe(before + 1)
+    assertProjectSaveValid(session.getState())
+    act(() => expect(session.undo()).toBe(true))
+    expect(session.getState().battleFields).toEqual([{ ...fields[0], name: '新远山' }])
+  })
+
   test('取消创建或提交非法编号都保持原目录和历史', async () => {
     const fields = [field(6)]
     const { session } = await workspace.mount({ fields })

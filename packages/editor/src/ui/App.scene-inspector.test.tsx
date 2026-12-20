@@ -179,3 +179,25 @@ test('启动追逐生成默认值，逐轴修改后停用和撤销保留最后�
   await act(async () => expect(history.undo()).toBe(true))
   expect(hostile()?.chase).toEqual({ range: 9, speed: 3 })
 })
+
+test.each([
+  ['range 格', '-1', '不能小于 0。', '0', { range: 0, speed: 2 }],
+  ['speed', '0', '速度必须大于 0。', '0.5', { range: 6, speed: 0.5 }],
+] as const)('追逐参数 %s 在提交前提示，原值和撤销历史保持有效', async (label, invalid, message, valid, updated) => {
+  const { host, behavior, hostile, history, reopen } = await inspect()
+  await behavior()
+  await clickCheckboxByLabel(host, '见人就追（不勾为原地怪）')
+  const before = history.getVersion()
+  const input = inputByLabel(host, label)
+  await setInputValue(input, invalid)
+  expect(history.getVersion()).toBe(before)
+  expect(hostile()?.chase).toEqual({ range: 6, speed: 2 })
+  expect(input.title).toBe(message)
+  expect((await act(reopen)).scenes[0]!.entities[0]!.hostile?.chase).toEqual({ range: 6, speed: 2 })
+  await setInputValue(input, valid)
+  expect(hostile()?.chase).toEqual(updated)
+  expect(input.title).not.toBe(message)
+  expect((await act(reopen)).scenes[0]!.entities[0]!.hostile?.chase).toEqual(updated)
+  await act(async () => expect(history.undo()).toBe(true))
+  expect(hostile()?.chase).toEqual({ range: 6, speed: 2 })
+})

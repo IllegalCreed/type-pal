@@ -10,7 +10,9 @@ import { loadWorldSpriteProject } from '../__tests__/world-sprite-project.js'
 import { sha256Hex } from './binary-signature.js'
 import { EditSession } from './edit-session.js'
 import { assertProjectSaveValid } from './project-diagnostics.js'
+import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 import { ReplaceSpriteAssetCommand, type SpriteReplacementProof } from './sprite-asset-commands.js'
+import { planWorldSpriteFrameDeletion } from './world-sprite-frame-deletion.js'
 
 type Fixture = Awaited<ReturnType<typeof loadSpriteCommandFixture>>
 type Revision = Awaited<ReturnType<typeof makeSpriteAssetRevision>>
@@ -46,6 +48,8 @@ function replace(
     next.bytes,
     previous,
     proof,
+    undefined,
+    collectCurrentProjectReferenceIndex,
   )
 }
 
@@ -310,8 +314,6 @@ test('删掉无引用动作的最后一帧后，可撤回到原动作和实际�
     proof.previousSha256,
   )
 })
-
-import { planWorldSpriteFrameDeletion } from './world-sprite-frame-deletion.js'
 
 test('two previously confirmed usages cannot stand in for a new single ID containing their separator', async () => {
   const fixture = await loadSpriteCommandFixture('consumers-changed', {

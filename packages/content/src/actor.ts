@@ -9,7 +9,7 @@
  * 二进制资产与动画帧语义保存在精灵注册表，角色不会重复声明。
  */
 import type { AssetId } from './asset.js'
-import type { DialogueCue, EntityDef, TextId } from './index.js'
+import type { DialogueCue, EntityDef, EntityRef, TextId } from './index.js'
 
 /**
  * 战斗演出读取的角色音效标识。
@@ -129,7 +129,7 @@ export interface ActorDef {
 }
 
 /** 实体是否使用 ActorDef 作为可见外观/身份来源。 */
-export function isActorEntity(e: EntityDef): e is EntityDef & { actor: string } {
+export function isActorEntity<T extends EntityRef>(e: T): e is T & { actor: string } {
   return 'actor' in e
 }
 

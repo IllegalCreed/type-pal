@@ -1,19 +1,18 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
-import {
-  CONTENT_VERSION,
-  CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
-  type CurrentManifest,
-  type ItemData,
-} from '@type-pal/content'
+import type { ItemData } from '@type-pal/content'
 import { PNG } from 'pngjs'
 import { afterEach, describe, expect, test } from 'vitest'
+import { tree } from './__tests__/migration-guard-fixture.js'
+import { projectFixture } from './__tests__/migration-project-fixture.js'
+import { syntheticCatalog } from './__tests__/pal-publication-sources.js'
 import { plannedChanges } from './__tests__/planned-changes-fixture.js'
 import { baselineWrites, type MigrationSnapshot, sha256 } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import { commitMigrationTransaction } from './migration-transaction.js'
-import { planPalAssetRetirements } from './pal-assets.js'
+import { planPalAssetRetirements } from './pal-asset-output.js'
+import { buildPalCurrentManifest } from './pal-manifest.js'
 
 const roots: string[] = []
 const tempRepo = (): string => {
@@ -30,43 +29,7 @@ const put = (repo: string, path: string, content: string | Uint8Array): void => 
   mkdirSync(dirname(full), { recursive: true })
   writeFileSync(full, content)
 }
-const manifest = (): CurrentManifest => ({
-  id: 'pal',
-  name: 'PAL',
-  contentVersion: CONTENT_VERSION,
-  minimumSaveVersion: CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
-  defaultEntryId: 'new-game',
-  content: {
-    scenes: 'content/scenes/',
-    actors: 'content/actors.json',
-    skills: 'content/skills.json',
-    items: 'content/items.json',
-    locale: 'content/locale.json',
-    sprites: 'content/sprites.json',
-    enemies: 'content/enemies.json',
-    enemyTeams: 'content/enemy-teams.json',
-    battleFields: 'content/battle-fields.json',
-    poisons: 'content/poisons.json',
-    tilesets: 'content/tilesets.json',
-    ambiences: 'content/ambiences.json',
-    shops: 'content/shops.json',
-    maps: 'content/maps/index.json',
-    stamps: 'content/stamps.json',
-    battleSprites: 'content/battle-sprites.json',
-    migrationDiagnostics: 'content/migration-diagnostics.json',
-    sharedScripts: 'content/shared-scripts.json',
-    worldVariables: 'content/world-variables.json',
-  },
-  assets: { catalog: 'assets/index.json', roles: {} },
-  entryPoints: [
-    {
-      id: 'new-game',
-      label: '开始游戏',
-      scene: 's000',
-      startWorld: { party: ['li-xiaoyao'], money: 0, inventory: [] },
-    },
-  ],
-})
+const manifest = () => buildPalCurrentManifest(syntheticCatalog())
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
@@ -74,7 +37,7 @@ afterEach(() => {
 
 function catalogPreconditions(repo: string) {
   const target = 'projects/pal/assets/index.json'
-  const catalog = '{"version":1,"assets":{}}\n'
+  const catalog = `${JSON.stringify(syntheticCatalog(), null, 2)}\n`
   put(repo, target, catalog)
   return [{ target, hash: sha256(catalog) }]
 }
@@ -177,4 +140,30 @@ describe('PAL 发布事务规划', () => {
     expect(existsSync(resolve(repo, 'projects/pal', path))).toBe(false)
     expect(planPalAssetRetirements({ repo, previousCatalog, targetCatalog })).toEqual([])
   })
+})
+
+test.each([
+  'projects/pal/manifest.json',
+  'packages/migrate/baselines/pal/content/new.json',
+  'packages/migrate/baselines/pal/content/old.json',
+])('refuses linked %s when comparing files for publication', (path) => {
+  const { root, repo, outside } = projectFixture()
+  const nextManifest = manifest()
+  const manifestPreconditions = catalogPreconditions(repo)
+  const expected = path.endsWith('manifest.json') ? nextManifest : []
+  put(outside, 'other.json', `${JSON.stringify(expected, null, 2)}\n`)
+  mkdirSync(dirname(resolve(repo, path)), { recursive: true })
+  symlinkSync(resolve(outside, 'other.json'), resolve(repo, path))
+  const before = tree(root)
+  expect(() =>
+    plannedChanges({
+      repo,
+      plan: { writes: new Map(), deletes: [] },
+      previousBaseline: snapshot({ 'content/old.json': [] }),
+      nextBaseline: snapshot({ 'content/new.json': [] }),
+      nextManifest,
+      manifestPreconditions,
+    }),
+  ).toThrow(`不得经过符号链接: ${path}`)
+  expect(tree(root)).toEqual(before)
 })

@@ -140,6 +140,46 @@ describe('PAL-specific script layouts', () => {
     expect(registry.report.layoutEvidence[0]?.source).toBe('pal-overlay')
   })
 
+  test('keeps the static script layout for 242 and reports only the conflicting scene variant', () => {
+    const fixed = entity(3331, 242, 0)
+    const registered = createPalWorldSpriteRegistry([scene(193, fixed)], new Map())
+    expect(registered.spriteRef(fixed)).toBe('sprite-242')
+    expect(registered.spriteDefs.get('sprite-242')).toEqual({
+      id: 'sprite-242',
+      asset: 'sprite.pal.242',
+      label: '原精灵 242(0x65 换装)',
+      layout: { kind: 'static' },
+    })
+    const scriptEvidence = {
+      spriteNum: 242,
+      definitionId: 'sprite-242',
+      source: 'pal-overlay',
+      evidence: 'scene s193/e3331 nSpriteFrames=0；events/all.json:L_7796 后使用 #0..#4',
+    }
+    expect(registered.report.layoutEvidence).toEqual([scriptEvidence])
+    expect(registered.report.layoutConflicts).toEqual([])
+
+    // Synthetic conflict for registration only. Physical frame capacity is checked on publication.
+    const directional = entity(3332, 242, 3)
+    const registry = createPalWorldSpriteRegistry([scene(193, fixed, directional)], new Map())
+    expect(registry.spriteRef(fixed)).toBe('sprite-242')
+    expect(registry.spriteRef(directional)).toBe('sprite-242-f3')
+    expect(registry.spriteDefs.get('sprite-242-f3')?.layout).toEqual({
+      kind: 'directional',
+      framesPerDir: 3,
+    })
+    expect(registry.report.layoutConflicts).toEqual(['sprite-242-f3'])
+    expect(registry.report.layoutEvidence).toEqual([
+      scriptEvidence,
+      {
+        spriteNum: 242,
+        definitionId: 'sprite-242-f3',
+        source: 'scene',
+        evidence: 'scene s193/e3332 nSpriteFrames=3',
+      },
+    ])
+  })
+
   test('keeps sprite 193 directional for scripts and an explicit static variant for scene use', () => {
     const sceneStatic = entity(1, 193, 0)
     const sceneDirectional = entity(2, 193, 3)

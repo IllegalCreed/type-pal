@@ -98,3 +98,40 @@ test('an authored equipment list must contain actor IDs', () => {
     'items[0].equip.equipableBy[0]: 期望非空 ActorDef.id',
   )
 })
+
+test('不允许装备写入不存在的部位，正常槽位可含负加成', () => {
+  const row = weaponWithEffects([{ kind: 'statBonus', stat: 'defense', delta: -10 }])
+  expectAcceptsUnchanged(validateAuthorItems, [row])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...row, equip: { ...row.equip, slot: 'other' } }],
+    'items[0].equip.slot: 未知装备槽 other',
+  )
+})
+
+test('装备按 magicAttack 加灵力，不能写成技能的 magic', () => {
+  const bonus = { kind: 'statBonus', stat: 'magicAttack', delta: 5 }
+  expectAcceptsUnchanged(validateAuthorItems, [weaponWithEffects([bonus])])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [weaponWithEffects([{ ...bonus, stat: 'magic' }])],
+    'items[0].equip.effects[0].stat: 未知战斗属性 magic',
+  )
+})
+
+test.each([
+  [{ kind: 'statBonus', stat: 'attack', delta: '5' }, 'delta: 期望有限数'],
+  [{ kind: 'maxPool', pool: 'money', delta: 2 }, 'pool: 期望 hp/mp'],
+  [{ kind: 'maxPool', pool: 'mp', delta: null }, 'delta: 期望有限数'],
+  [{ kind: 'resistance', element: 'ice', percent: 20 }, 'element: 未知抗性 ice'],
+  [{ kind: 'resistance', element: 'wind', percent: null }, 'percent: 期望有限数'],
+  [{ kind: 'regenHp' }, 'amount: 期望有限数'],
+  [{ kind: 'grantSkill', skillId: 1 }, 'skillId: 期望非空字符串'],
+  [{ kind: 'none' }, 'kind: 未知装备效果 none'],
+] as const)('定位出错的装备效果 %j', (effect, why) => {
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [weaponWithEffects([{ kind: 'attackAll' }, effect])],
+    `items[0].equip.effects[1].${why}`,
+  )
+})

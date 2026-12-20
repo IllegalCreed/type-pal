@@ -1,4 +1,3 @@
-import { ACTOR_STATUS_DEFINITIONS } from './actor-condition.js'
 import {
   type AuthorItemCore,
   type AuthorItemUseSpec,
@@ -9,11 +8,13 @@ import {
   assertArray,
   assertObject,
   isAllowedString,
+  registerUniqueId,
   requireKeys,
-  requireOnlyKeys,
+  requireNonnegativeInteger,
   validateOptionalAssetId,
 } from './content-validation-fields.js'
 import { type ItemData, itemUseSupportsContext, type UseSpec } from './item.js'
+import { checkEquipment } from './item-equipment-validation.js'
 import { isRuntimeItemPrivateScriptRef } from './item-script-runtime-ref.js'
 import { checkThrowSpec } from './item-throw-validation.js'
 import { validateAuthorItemUseEffect, validateItemUseEffect } from './item-use-effect-validation.js'
@@ -114,40 +115,6 @@ function checkToolConsumption(use: ItemUse, itemId: string, path: string): void 
   }
 }
 
-function checkEquipment(value: unknown, path: string): void {
-  const equip = assertObject(value, path)
-  const equipableBy = assertArray<unknown>(equip.equipableBy, `${path}.equipableBy`)
-  equipableBy.forEach((actorId, actorIndex) => {
-    if (typeof actorId !== 'string' || actorId.length === 0)
-      throw new Error(`${path}.equipableBy[${actorIndex}]: 期望非空 ActorDef.id`)
-  })
-  const effects = assertArray<Record<string, unknown>>(equip.effects, `${path}.effects`)
-  let battleSpriteEffects = 0
-  effects.forEach((effect, effectIndex) => {
-    const ctx = `${path}.effects[${effectIndex}]`
-    if (
-      effect.kind === 'grantStatus' &&
-      (typeof effect.status !== 'string' || !Object.hasOwn(ACTOR_STATUS_DEFINITIONS, effect.status))
-    )
-      throw new Error(`${ctx}.status: 未知状态 ${String(effect.status)}`)
-    if (effect.kind !== 'battleSprite') return
-    battleSpriteEffects += 1
-    requireOnlyKeys(effect, ['kind', 'byActor'], ctx)
-    const byActor = assertObject(effect.byActor, `${ctx}.byActor`)
-    for (const [actorId, battleSprite] of Object.entries(byActor)) {
-      if (actorId.length === 0 || actorId !== actorId.trim())
-        throw new Error(`${ctx}.byActor: ActorDef.id 必须非空且不得包含首尾空格`)
-      if (
-        typeof battleSprite !== 'string' ||
-        battleSprite.length === 0 ||
-        battleSprite !== battleSprite.trim()
-      )
-        throw new Error(`${ctx}.byActor.${actorId}: 期望非空且无首尾空格的 BattleSpriteDef.id`)
-    }
-  })
-  if (battleSpriteEffects > 1) throw new Error(`${path}.effects: battleSprite 效果最多一个`)
-}
-
 function checkUseFields(use: ItemUse, path: string): void {
   if (typeof use.consuming !== 'boolean') throw new Error(`${path}.consuming: 期望 boolean`)
   if (!isAllowedString(use.target, ['oneAlly', 'allAllies', 'self', 'scene']))
@@ -158,10 +125,19 @@ function checkUseFields(use: ItemUse, path: string): void {
     throw new Error(`${path}.menuAfterUse: 期望 keep/close`)
 }
 
-function checkItemHeader(value: unknown, path: string): void {
+function checkItemHeader(value: unknown, path: string, ids: Set<string>): void {
   const record = assertObject(value, path)
   requireKeys(record, ['id', 'name', 'buyPrice', 'sellPrice', 'sellable'], path)
   if (typeof record.id !== 'string') throw new Error(`${path}: id 非string`)
+  registerUniqueId(ids, record.id, `${path}.id`)
+  if (typeof record.name !== 'string') throw new Error(`${path}.name: 期望字符串`)
+  const lines = assertArray<unknown>(record.desc, `${path}.desc`)
+  for (const [i, line] of lines.entries()) {
+    if (typeof line !== 'string') throw new Error(`${path}.desc[${i}]: 期望字符串`)
+  }
+  requireNonnegativeInteger(record.buyPrice, `${path}.buyPrice`)
+  requireNonnegativeInteger(record.sellPrice, `${path}.sellPrice`)
+  if (typeof record.sellable !== 'boolean') throw new Error(`${path}.sellable: 期望 boolean`)
   validateOptionalAssetId(record, 'icon', path)
   for (const field of ['use', 'throw'] as const) {
     if (record[field] === undefined) continue
@@ -181,9 +157,10 @@ function checkItemCapabilities(item: ItemData | AuthorItemCore, path: string): v
 
 export function validateItems(json: unknown): ItemData[] {
   const items = assertArray<ItemData>(json, 'items')
+  const ids = new Set<string>()
   items.forEach((item, index) => {
     const path = `items[${index}]`
-    checkItemHeader(item, path)
+    checkItemHeader(item, path, ids)
     const use = item.use
     if (use) {
       const usePath = `${path}.use`
@@ -229,9 +206,10 @@ export function validateAuthorItemCore(
       battle: authorItemUseSupportsContext(use, 'battle'),
     })
   })
+  const ids = new Set<string>()
   items.forEach((item, index) => {
     const path = `items[${index}]`
-    checkItemHeader(item, path)
+    checkItemHeader(item, path, ids)
     if (item.use) {
       const usePath = `${path}.use`
       checkUseFields(item.use, usePath)

@@ -226,7 +226,6 @@ test('敌方施法分支：分支效果写入敌方覆写，删除和撤销恢�
   const session = await mountSkill([skill()])
   await clickButton(host, '添加敌人施法分支')
   expect(session.getState().skills[0]!.execution).toEqual({ enemy: { effects: [] } })
-  // 敌方分支添加效果：缺省 damage；类型下拉不含玩家专属（如属性增益）。
   const enemySection = host.querySelector<HTMLElement>('[data-side="enemy"]')
   if (!enemySection) throw new Error('enemy execution section missing')
   const enemyAdd = [...enemySection.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -313,16 +312,21 @@ describe('技能效果的作者字段', () => {
   })
 
   test('下毒目标写入真实登记 ID，撤销移除这条现行引用', async () => {
-    const session = await mountSkill([skill([{ kind: 'applyPoison', poisonId: '' }])])
+    const session = await mountSkill([skill([{ kind: 'damage', power: 10, elemental: 0 }])])
     const blockers = () =>
       collectCurrentProjectReferenceIndex(session.getState()).deletionImpact({
         kind: 'poison',
         id: '1',
       }).blockers
+    await chooseComboboxOption(comboboxByAriaLabel(host, '效果 1 类型'), '下毒')
     expect(blockers()).toEqual([])
+    expect(() => assertProjectSaveValid(session.getState())).toThrow(
+      '保存前技能数据校验失败：skills.skills[0].effects[0].poisonId: 期望非空字符串',
+    )
+    const before = session.getHistoryVersion()
     await setInputValue(fieldControlByLabel(host, '毒 id'), '1')
     expect(session.getState().skills[0]?.effects).toEqual([{ kind: 'applyPoison', poisonId: '1' }])
-    expect(session.getHistoryVersion()).toBe(1)
+    expect(session.getHistoryVersion()).toBe(before + 1)
     expect(blockers()).toEqual([
       expect.objectContaining({
         detail: '技能 作者效果技能 · 施加毒',
@@ -335,6 +339,11 @@ describe('技能效果的作者字段', () => {
     await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().skills[0]?.effects).toEqual([{ kind: 'applyPoison', poisonId: '' }])
     expect(blockers()).toEqual([])
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().skills[0]?.effects).toEqual([
+      { kind: 'damage', power: 10, elemental: 0 },
+    ])
+    assertProjectSaveValid(session.getState())
   })
 
   test('解状态多选数组按勾选序提交，取消一项精确摘除，undo 逐步还原', async () => {

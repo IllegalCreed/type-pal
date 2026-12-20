@@ -795,6 +795,7 @@ export function WorldSpriteLibrary(props: {
             activeDefinitionId={definition?.id}
             activeActionId={selectedActionId}
             session={props.session}
+            getCurrentReferenceIndex={props.getCurrentReferenceIndex}
             headerActions={
               <>
                 {definition ? (

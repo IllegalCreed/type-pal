@@ -8,7 +8,7 @@ import {
 } from '@type-pal/content'
 import { act, useState } from 'react'
 import { describe, expect, test, vi } from 'vitest'
-import { comboboxByAriaLabel } from './__tests__/dom-gestures.js'
+import { clickButton, comboboxByAriaLabel } from './__tests__/dom-gestures.js'
 import { createScriptEditorHost, openCombobox } from './__tests__/script-editor-host.js'
 import { summaryContext } from './__tests__/script-summary-context.js'
 import { CanonicalScriptBodyEditor, type CanonicalScriptEditorContext } from './ScriptEditor.js'
@@ -25,6 +25,34 @@ function inScene(
     currentSceneId: scene.id,
     currentEntityId,
   }
+}
+
+async function startEntityScript(
+  context: CanonicalScriptEditorContext,
+  onCommit: (commands: AuthorCommand[]) => void,
+) {
+  const { host, root } = createScriptEditorHost()
+  function Editor() {
+    const [body, setBody] = useState<AuthorCommand[]>([])
+    return (
+      <CanonicalScriptBodyEditor
+        body={body}
+        context={context}
+        onChange={(next) => {
+          checkAuthorCommands(next, 'entity script')
+          onCommit(next)
+          setBody(next)
+        }}
+      />
+    )
+  }
+  await act(async () => root.render(<Editor />))
+  await act(async () =>
+    [...host.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.includes('添加指令'))!
+      .click(),
+  )
+  return host
 }
 
 const hero = {
@@ -110,7 +138,6 @@ describe('ScriptEditor 实体目标与角色状态', () => {
   })
 
   test('inserts, retargets, copies and deletes an explicit invocation while preserving stable entity IDs', async () => {
-    const { host, root } = createScriptEditorHost()
     const scene: SceneDef & AuthorSceneDef = {
       id: 's001',
       mapId: 'map',
@@ -122,26 +149,9 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     }
     const context = inScene(scene, 'e1')
     let saved: AuthorCommand[] = []
-    function Harness() {
-      const [body, setBody] = useState<AuthorCommand[]>([])
-      return (
-        <CanonicalScriptBodyEditor
-          body={body}
-          context={context}
-          onChange={(next) => {
-            checkAuthorCommands(next, 'entity script')
-            saved = next
-            setBody(next)
-          }}
-        />
-      )
-    }
-    await act(async () => root.render(<Harness />))
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.includes('添加指令'))!
-        .click(),
-    )
+    const host = await startEntityScript(context, (next) => {
+      saved = next
+    })
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[data-command-kinds="runEntityTrigger"]')!.click(),
     )
@@ -158,11 +168,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     )!
     expect(option.textContent).toContain('同名道士')
     await act(async () => option.click())
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent === '完成')!
-        .click(),
-    )
+    await clickButton(host, '完成')
     expect(saved).toEqual([{ kind: 'runEntityTrigger', target: { scene: 's001', entity: 'e2' } }])
     expect(host.querySelector('.cmd-row')?.textContent).toContain('同名道士 · e2')
     await act(async () =>
@@ -181,7 +187,6 @@ describe('ScriptEditor 实体目标与角色状态', () => {
   })
 
   test('inserts and edits an entity-state command with the shared localized form', async () => {
-    const { host, root } = createScriptEditorHost()
     const changes = vi.fn()
     const scene: SceneDef & AuthorSceneDef = {
       id: 's001',
@@ -197,27 +202,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     }
     const context = inScene(scene, 'e1')
 
-    function Harness() {
-      const [body, setBody] = useState<AuthorCommand[]>([])
-      return (
-        <CanonicalScriptBodyEditor
-          body={body}
-          context={context}
-          onChange={(next) => {
-            checkAuthorCommands(next, 'entity script')
-            changes(next)
-            setBody(next)
-          }}
-        />
-      )
-    }
-
-    await act(async () => root.render(<Harness />))
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent?.includes('添加指令'))!
-        .click(),
-    )
+    const host = await startEntityScript(context, changes)
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[data-command-kinds="suspendEntity"]')!.click(),
     )
@@ -226,81 +211,54 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     ])
     changes.mockClear()
 
-    let row = host.querySelector<HTMLElement>('.cmd-row')!
-    expect(row.textContent).toContain('暂停 e1')
-    await act(async () =>
-      row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
-    )
-    let dialog = host.querySelector<HTMLElement>('[role="dialog"]')!
+    async function openDraft() {
+      const row = host.querySelector<HTMLElement>('.cmd-row')!
+      await act(async () =>
+        row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
+      )
+      return host.querySelector<HTMLElement>('[role="dialog"]')!
+    }
+
+    async function changeTicks(...values: string[]) {
+      const dialog = await openDraft()
+      const ticks = dialog.querySelector<HTMLInputElement>('input[type="number"]')!
+      expect(ticks.value).toBe('1')
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      await act(async () => {
+        for (const value of values) {
+          setter.call(ticks, value)
+          ticks.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+      })
+      return dialog
+    }
+
+    expect(host.querySelector('.cmd-row')?.textContent).toContain('暂停 e1')
+    const dialog = await openDraft()
     expect(dialog.querySelector('[role="combobox"][aria-label="场景"]')).not.toBeNull()
     expect(dialog.querySelector('[role="combobox"][aria-label="实体"]')).not.toBeNull()
     expect(dialog.textContent).toContain('持续时间（tick）')
+    await clickButton(dialog, '完成')
+    expect(changes).not.toHaveBeenCalled()
 
+    await clickButton(await changeTicks('6', '1'), '完成')
+    expect(changes).not.toHaveBeenCalled()
+
+    const cancelled = await changeTicks('6')
+    expect(changes).not.toHaveBeenCalled()
     await act(async () =>
-      [...dialog.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent === '完成')!
-        .click(),
+      cancelled.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!.click(),
     )
     expect(changes).not.toHaveBeenCalled()
 
-    row = host.querySelector<HTMLElement>('.cmd-row')!
-    await act(async () =>
-      row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
-    )
-    dialog = host.querySelector<HTMLElement>('[role="dialog"]')!
-    const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    let ticks = dialog.querySelector<HTMLInputElement>('input[type="number"]')!
-    await act(async () => {
-      valueSetter.call(ticks, '6')
-      ticks.dispatchEvent(new Event('input', { bubbles: true }))
-      valueSetter.call(ticks, '1')
-      ticks.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    await act(async () =>
-      [...dialog.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent === '完成')!
-        .click(),
-    )
-    expect(changes).not.toHaveBeenCalled()
-
-    row = host.querySelector<HTMLElement>('.cmd-row')!
-    await act(async () =>
-      row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
-    )
-    dialog = host.querySelector<HTMLElement>('[role="dialog"]')!
-    ticks = dialog.querySelector<HTMLInputElement>('input[type="number"]')!
-    await act(async () => {
-      valueSetter.call(ticks, '6')
-      ticks.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    expect(changes).not.toHaveBeenCalled()
-    await act(async () => dialog.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!.click())
-    expect(changes).not.toHaveBeenCalled()
-
-    row = host.querySelector<HTMLElement>('.cmd-row')!
-    await act(async () =>
-      row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
-    )
-    dialog = host.querySelector<HTMLElement>('[role="dialog"]')!
-    ticks = dialog.querySelector<HTMLInputElement>('input[type="number"]')!
-    await act(async () => {
-      valueSetter.call(ticks, '6')
-      ticks.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    await act(async () =>
-      [...dialog.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent === '完成')!
-        .click(),
-    )
+    await clickButton(await changeTicks('6'), '完成')
     expect(changes).toHaveBeenCalledExactlyOnceWith([
       { kind: 'suspendEntity', target: { scene: 's001', entity: 'e1' }, ticks: 6 },
     ])
-    row = host.querySelector<HTMLElement>('.cmd-row')!
-    expect(row.textContent).toContain('6 tick')
+    expect(host.querySelector('.cmd-row')?.textContent).toContain('6 tick')
   })
 
   test('角色当前状态命令可从空脚本插入并复用中文聚合表单', async () => {
-    const { host, root } = createScriptEditorHost()
     const changes = vi.fn()
     const scene: SceneDef & AuthorSceneDef = {
       id: 's001',
@@ -329,27 +287,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
       },
     }
 
-    function Harness() {
-      const [body, setBody] = useState<AuthorCommand[]>([])
-      return (
-        <CanonicalScriptBodyEditor
-          body={body}
-          context={context}
-          onChange={(next) => {
-            checkAuthorCommands(next, 'entity script')
-            changes(next)
-            setBody(next)
-          }}
-        />
-      )
-    }
-
-    await act(async () => root.render(<Harness />))
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent?.includes('添加指令'))!
-        .click(),
-    )
+    const host = await startEntityScript(context, changes)
     const apply = host.querySelector<HTMLButtonElement>(
       '[data-command-kinds="applyActorCondition"]',
     )!
@@ -438,23 +376,34 @@ describe('ScriptEditor 实体目标与角色状态', () => {
         />,
       ),
     )
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent?.includes('添加指令'))!
-        .click(),
-    )
-    const apply = host.querySelector<HTMLButtonElement>(
-      '[data-command-kinds="applyActorCondition"]',
-    )!
-    expect(apply.disabled).toBe(false)
-    await act(async () => apply.click())
-    expect(changes).toHaveBeenCalledWith([
+    for (const command of [
       {
         kind: 'applyActorCondition',
         actor: 'hero',
         condition: { kind: 'status', status: 'protect', turns: 7 },
       },
-    ])
+      {
+        kind: 'clearActorCondition',
+        actor: 'hero',
+        condition: { kind: 'status', status: 'protect' },
+      },
+    ]) {
+      changes.mockClear()
+      await act(async () =>
+        [...host.querySelectorAll<HTMLButtonElement>('button')]
+          .find((candidate) => candidate.textContent?.includes('添加指令'))!
+          .click(),
+      )
+      const choice = host.querySelector<HTMLButtonElement>(
+        `[data-command-kinds="${command.kind}"]`,
+      )!
+      expect(choice.disabled).toBe(false)
+      await act(async () => choice.click())
+      expect(changes).toHaveBeenCalledOnce()
+      const body = changes.mock.calls[0]?.[0]
+      expect(body).toStrictEqual([command])
+      checkAuthorCommands(body, 'condition insertion')
+    }
   })
 
   test('edits entity state through Chinese semantic choices without rewriting an existing raw value', async () => {
@@ -500,11 +449,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     )!
     await act(async () => passable.click())
     expect(onChange).not.toHaveBeenCalled()
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent === '完成')!
-        .click(),
-    )
+    await clickButton(host, '完成')
     expect(onChange).toHaveBeenLastCalledWith([
       {
         kind: 'setEntityState',
@@ -546,11 +491,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     )!
     await act(async () => blocking.click())
     expect(onChange).not.toHaveBeenCalled()
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((candidate) => candidate.textContent === '完成')!
-        .click(),
-    )
+    await clickButton(host, '完成')
     expect(onChange).toHaveBeenLastCalledWith([
       {
         kind: 'setMultiEntityState',
@@ -619,7 +560,6 @@ describe('ScriptEditor 实体目标与角色状态', () => {
   })
 
   test('inserts a dynamic face-party command and edits only its canonical target', async () => {
-    const { host, root } = createScriptEditorHost()
     const scene: SceneDef & AuthorSceneDef = {
       id: 'room',
       mapId: 'map',
@@ -632,26 +572,9 @@ describe('ScriptEditor 实体目标与角色状态', () => {
     }
     const context = inScene(scene, 'aunt')
     let saved: AuthorCommand[] = []
-    function Harness() {
-      const [body, setBody] = useState<AuthorCommand[]>([])
-      return (
-        <CanonicalScriptBodyEditor
-          body={body}
-          context={context}
-          onChange={(next) => {
-            checkAuthorCommands(next, 'entity script')
-            saved = next
-            setBody(next)
-          }}
-        />
-      )
-    }
-    await act(async () => root.render(<Harness />))
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.includes('添加指令'))!
-        .click(),
-    )
+    const host = await startEntityScript(context, (next) => {
+      saved = next
+    })
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[data-command-kinds="faceEntityToParty"]')!.click(),
     )
@@ -671,11 +594,7 @@ describe('ScriptEditor 实体目标与角色状态', () => {
         .find((option) => option.textContent?.includes('guest'))!
         .click(),
     )
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent === '完成')!
-        .click(),
-    )
+    await clickButton(host, '完成')
     expect(saved).toEqual([
       { kind: 'faceEntityToParty', target: { scene: 'room', entity: 'guest' } },
     ])

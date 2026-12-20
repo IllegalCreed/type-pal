@@ -28,6 +28,7 @@ describe('PAL palette loader boundaries', () => {
     }
   })
   test.each([
+    { axis: 'null manifest', value: null },
     { axis: 'missing', value: {} },
     { axis: 'empty', value: { colors: [] } },
     { axis: '255 colors', value: { colors: Array(255).fill([0, 0, 0]) } },

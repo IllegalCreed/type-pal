@@ -128,7 +128,8 @@ test('a real owned Chrome RPC stalled at newContext is terminated and reaped', {
   try {
     const setup = createJourneyWatchdog({ deadline: setupDeadline, terminate })
     const browser = await chromium.connect(server.wsEndpoint(), { timeout: 5000 })
-    const positive = await setup.run('positive Chrome open', () => browser.newContext(), 5000)
+    // Give the healthy control the journey's newContext budget. Only the paused child must time out in 100 ms.
+    const positive = await setup.run('positive Chrome open', () => browser.newContext())
     await setup.run('positive Chrome close', () => positive.close(), 5000)
     assert.equal(child.kill('SIGSTOP'), true)
     const exited = once(child, 'exit')

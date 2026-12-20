@@ -1,20 +1,23 @@
 import {
   assertArray,
   assertObject,
+  registerUniqueId,
   requireFiniteNumber,
   requireKeys,
+  requireNonemptyId,
+  requireNonnegativeInteger,
   requireOnlyKeys,
   requireSafeInteger,
-  validateOptionalAssetId,
 } from './content-validation-fields.js'
 import {
   ENEMY_RUNTIME_SKILL_EFFECT_KINDS,
+  type LevelUpSkill,
   type SkillData,
-  type SkillEffect,
   type SkillExecutionSide,
   type SkillTarget,
 } from './skill.js'
 import { validateSkillAnimation } from './skill-animation-validation.js'
+import { validateSkillEffect } from './skill-effect-validation.js'
 
 const SKILL_TARGETS = {
   oneEnemy: true,
@@ -24,46 +27,48 @@ const SKILL_TARGETS = {
   self: true,
 } satisfies Record<SkillTarget, true>
 
-const SKILL_EFFECT_KINDS = {
-  damage: true,
-  healHp: true,
-  healMp: true,
-  revive: true,
-  applyStatus: true,
-  removeStatus: true,
-  applyPoison: true,
-  curePoison: true,
-  buffStat: true,
-  gate: true,
-  instantKill: true,
-  resourceDelta: true,
-  steal: true,
-  collectTreasure: true,
-  summon: true,
-  trance: true,
-  fleeBattle: true,
-  moneyDamage: true,
-} satisfies Record<SkillEffect['kind'], true>
-
 const enemyEffects = new Set<string>(ENEMY_RUNTIME_SKILL_EFFECT_KINDS)
 
 export function validateSkills(json: unknown): {
   skills: SkillData[]
-  levelUp: Record<string, unknown>
+  levelUp: Record<string, LevelUpSkill[]>
 } {
   const document = assertObject(json, 'skills')
   requireKeys(document, ['skills', 'levelUp'], 'skills')
   const skills = assertArray<SkillData>(document.skills, 'skills.skills')
+  const ids = new Set<string>()
   skills.forEach((skill, index) => {
-    validateSkill(skill, `skills.skills[${index}]`)
+    const path = `skills.skills[${index}]`
+    validateSkill(skill, path)
+    registerUniqueId(ids, skill.id, `${path}.id`)
   })
   const levelUp = assertObject(document.levelUp, 'skills.levelUp')
+  checkLevelUp(levelUp)
   return { skills, levelUp }
+}
+
+function checkLevelUp(
+  table: Record<string, unknown>,
+): asserts table is Record<string, LevelUpSkill[]> {
+  for (const [actorId, value] of Object.entries(table)) {
+    const path = `skills.levelUp.${actorId}`
+    const rows = assertArray<unknown>(value, path)
+    for (const [index, entry] of rows.entries()) {
+      const where = `${path}[${index}]`
+      const row = assertObject(entry, where)
+      requireNonnegativeInteger(row.level, `${where}.level`)
+      requireNonemptyId(row.skillId, `${where}.skillId`)
+    }
+  }
 }
 
 function validateSkill(input: unknown, path: string): void {
   const skill = assertObject(input, path)
   requireKeys(skill, ['id', 'name', 'cost', 'target', 'effects', 'animation'], path)
+  for (const field of ['name', 'desc'])
+    if (typeof skill[field] !== 'string') throw new Error(`${path}.${field}: 期望字符串`)
+  if (typeof skill.usableOutsideBattle !== 'boolean')
+    throw new Error(`${path}.usableOutsideBattle: 期望 boolean`)
   const target = skill.target
   if (!isSkillTarget(target))
     throw new Error(`${path}.target: 期望 oneEnemy/allEnemies/oneAlly/allAllies/self`)
@@ -85,6 +90,8 @@ function isSkillTarget(value: unknown): value is SkillTarget {
 
 function validateSkillCost(input: unknown, path: string): void {
   const cost = assertObject(input, path)
+  for (const field of ['mp', 'stamina', 'money'])
+    if (cost[field] !== undefined) requireNonnegativeInteger(cost[field], `${path}.${field}`)
   if (cost.items !== undefined) {
     const items = assertArray<unknown>(cost.items, `${path}.items`)
     items.forEach((entry, i) => {
@@ -153,29 +160,4 @@ function validatePlayerPreparation(input: unknown, path: string): void {
   if (prepare.resource !== 'mp' || prepare.consume !== 'all')
     throw new Error(`${where}: 只支持清空剩余 MP`)
   requireFiniteNumber(prepare.multiplier, `${where}.multiplier`, { positive: true })
-}
-
-function validateSkillEffect(effect: Record<string, unknown>, ctx: string): void {
-  if (typeof effect.kind !== 'string') throw new Error(`${ctx}.kind: 期望 string`)
-  if (!Object.hasOwn(SKILL_EFFECT_KINDS, effect.kind))
-    throw new Error(`${ctx}.kind: 未知技能效果 ${effect.kind}`)
-  if (effect.kind === 'summon') {
-    if ('godId' in effect) throw new Error(`${ctx}.godId: 已退役；请使用 battleSprite`)
-    if (typeof effect.battleSprite !== 'string' || effect.battleSprite.length === 0)
-      throw new Error(`${ctx}.battleSprite: 期望非空 BattleSpriteDef.id`)
-    for (const key of ['xOffset', 'yOffset'] as const)
-      if (effect[key] !== undefined) requireSafeInteger(effect[key], `${ctx}.${key}`)
-    validateOptionalAssetId(effect, 'sound', ctx)
-  }
-  if (effect.kind === 'trance') {
-    if ('sprite' in effect) throw new Error(`${ctx}.sprite: 已退役；请使用 battleSprite`)
-    if (typeof effect.battleSprite !== 'string' || effect.battleSprite.length === 0)
-      throw new Error(`${ctx}.battleSprite: 期望非空 BattleSpriteDef.id`)
-  }
-  if (effect.kind === 'resourceDelta') {
-    requireOnlyKeys(effect, ['kind', 'resource', 'delta'], ctx)
-    if (effect.resource !== 'hp' && effect.resource !== 'mp')
-      throw new Error(`${ctx}.resource: 只支持 hp/mp`)
-    requireFiniteNumber(effect.delta, `${ctx}.delta`)
-  }
 }

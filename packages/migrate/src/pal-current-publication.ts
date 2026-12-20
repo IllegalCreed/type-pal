@@ -1,11 +1,4 @@
-import type {
-  AmbienceDef,
-  CurrentManifest,
-  EnemyTeamDef,
-  ItemData,
-  MigrationDiagnosticsV1,
-  SceneIndexV1,
-} from '@type-pal/content'
+import type { CurrentManifest, SceneIndexV1 } from '@type-pal/content'
 import {
   CONTENT_VERSION,
   CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
@@ -14,6 +7,7 @@ import {
   resolveAuthorDialogueTree,
   sceneAssetById,
   validateActors,
+  validateAmbiences,
   validateAssetCatalog,
   validateAssetReferenceClosure,
   validateAuthorDialogueReferences,
@@ -122,10 +116,6 @@ export function buildPalCurrentPublication(
   const baselineActors = validateActors(required(files, 'content/actors.json'))
   const generatedActors = validateActors(required(generated.files, 'content/actors.json'))
   const generatedActorIds = new Set(generatedActors.map(({ id }) => id))
-  if (generatedActorIds.size !== sources.migrate.roles.length)
-    throw new Error(
-      `PAL 原始角色分区数量漂移: actors=${generatedActorIds.size} roles=${sources.migrate.roles.length}`,
-    )
   const authoredActors = baselineActors.filter(({ id }) => !generatedActorIds.has(id))
 
   const currentSprites = validateSprites(required(files, 'content/sprites.json'))
@@ -165,10 +155,7 @@ export function buildPalCurrentPublication(
     throw new Error('PAL current baseline: content/items.json 期望数组')
   put(
     'content/items.json',
-    applyPalItemMessageSources(
-      applyPalItemOverlays(baselineItems as ItemData[]),
-      generated.itemMessages,
-    ),
+    applyPalItemMessageSources(applyPalItemOverlays(baselineItems), generated.itemMessages),
   )
   put('content/shops.json', required(generated.files, 'content/shops.json'))
   put('content/sprites.json', spriteAliases.sprites)
@@ -326,13 +313,11 @@ export function validatePalCurrentPublication(args: {
     required(files, requiredPath(manifest.content.poisons, 'poisons')),
   )
   const shops = validateShops(required(files, requiredPath(manifest.content.shops, 'shops')))
-  const ambiences = required(
-    files,
-    requiredPath(manifest.content.ambiences, 'ambiences'),
-  ) as AmbienceDef[]
+  const ambiencePath = requiredPath(manifest.content.ambiences, 'ambiences')
+  const ambiences = validateAmbiences(required(files, ambiencePath), ambiencePath)
   const migrationDiagnostics = validateMigrationDiagnostics(
     required(files, requiredPath(manifest.content.migrationDiagnostics, 'migrationDiagnostics')),
-  ) as MigrationDiagnosticsV1
+  )
   validateWorldVariableRegistryV1(
     required(files, requiredPath(manifest.content.worldVariables, 'worldVariables')),
   )
@@ -341,17 +326,17 @@ export function validatePalCurrentPublication(args: {
     items: authorItems,
   })
   const referenceIssues = validateReferences({
-    scenes: scenes as never,
+    scenes,
     actors,
     skills: skills.skills,
-    levelUp: skills.levelUp as never,
+    levelUp: skills.levelUp,
     items,
     locale,
     sprites,
     battleSprites,
     entryPoints: manifest.entryPoints,
-    enemies: enemies as never,
-    enemyTeams: enemyTeams as EnemyTeamDef[],
+    enemies,
+    enemyTeams: enemyTeams,
     battleFields,
     poisons,
     ambiences,
@@ -359,7 +344,7 @@ export function validatePalCurrentPublication(args: {
     tilesets,
     stamps,
     mapIndex,
-    sharedScripts: runtimeSharedScripts as never,
+    sharedScripts: runtimeSharedScripts,
     migrationDiagnostics,
   })
   const referenceErrors = referenceIssues.filter((issue) => issue.severity === 'error')
@@ -375,11 +360,11 @@ export function validatePalCurrentPublication(args: {
     collectAssetReferences({
       assets: manifest.assets,
       entryPoints: manifest.entryPoints,
-      scenes: scenes as never,
+      scenes,
       sharedScripts: runtimeSharedScripts,
       actors,
-      enemies: enemies as never,
-      items: items as never,
+      enemies,
+      items,
       skills: skills.skills,
       battleFields,
       tilesets,

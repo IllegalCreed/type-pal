@@ -5,8 +5,25 @@ import {
   validateCurrentManifestStartup,
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { PAL_ASSET_ROLES } from './pal-assets.js'
 import { buildPalCurrentManifest } from './pal-manifest.js'
+
+// Stable author-project IDs are independent of the migration naming helpers.
+const expectedRoles = {
+  'audio.midiSoundfont': 'soundfont.default',
+  'audio.defaultBattleMusic': 'music.pal.037',
+  'audio.defeatMusic': 'music.pal.001',
+  'audio.bossVictoryMusic': 'music.pal.002',
+  'audio.normalVictoryMusic': 'music.pal.003',
+  'audio.openingMenuMusic': 'music.pal.004',
+  'audio.battleItemUseSound': 'sound.pal.028',
+  'audio.battleCoopCastSound': 'sound.pal.029',
+  'audio.battleEscapeSound': 'sound.pal.045',
+  'audio.battleEnemyTransformSound': 'sound.pal.047',
+  'audio.battleEnemySummonSound': 'sound.pal.212',
+  'video.startupTrademark': 'video.pal.001',
+  'video.startupSplash': 'video.pal.002',
+  'visual.standardColorTable': 'color.project-standard',
+}
 
 function kindOf(id: string): AssetKind {
   if (id === 'color.project-standard') return 'color-table'
@@ -20,7 +37,7 @@ function catalog(): AssetCatalogV1 {
   return validateAssetCatalog({
     version: 1,
     assets: Object.fromEntries(
-      Object.values(PAL_ASSET_ROLES).map((id) => [
+      [...Object.values(expectedRoles), 'video.pal.003'].map((id) => [
         id,
         {
           kind: kindOf(id),
@@ -57,7 +74,7 @@ describe('PAL current manifest', () => {
     expect(manifest).not.toHaveProperty('entryScene')
     expect(manifest).not.toHaveProperty('startWorld')
     expect(manifest.entryPoints[0]?.startWorld).not.toHaveProperty('learnedSkills')
-    expect(manifest.assets).toEqual({ catalog: 'assets/index.json', roles: PAL_ASSET_ROLES })
+    expect(manifest.assets).toEqual({ catalog: 'assets/index.json', roles: expectedRoles })
     expect(manifest).not.toHaveProperty('migrations')
     expect(manifest.assets).not.toHaveProperty('legacy')
     expect(manifest.content).not.toHaveProperty('scripts')

@@ -12,6 +12,7 @@ import {
   assertArray,
   assertObject,
   isAllowedString,
+  registerUniqueId,
   requireFiniteNumber,
   requireKeys,
   requireOnlyKeys,
@@ -154,12 +155,14 @@ export function validateBaseScenes(
 /** 角色定义形状校验。战斗资料可省略，提供时须满足战斗装配的字段约束。 */
 export function validateActors(json: unknown): ActorDef[] {
   const arr = assertArray<ActorDef>(json, 'actors')
+  const ids = new Set<string>()
   arr.forEach((a, i) => {
     const rec = assertObject(a, `actors[${i}]`)
     requireKeys(rec, ['id', 'name', 'spriteId'], `actors[${i}]`)
     for (const k of ['id', 'name', 'spriteId'] as const) {
       if (typeof rec[k] !== 'string') throw new Error(`actors[${i}]: ${k} 非string`)
     }
+    registerUniqueId(ids, rec.id, `actors[${i}].id`)
     validateOptionalAssetId(rec, 'face', `actors[${i}]`)
     if (rec.portraits !== undefined) {
       const portraits = assertObject(rec.portraits, `actors[${i}].portraits`) as Record<

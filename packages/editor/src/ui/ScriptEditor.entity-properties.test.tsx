@@ -86,3 +86,23 @@ test('从已登记交谈改为显式禁用，不把禁用写成继承或方案�
   await choose('选择', '显式禁用')
   await f.finish({ ...command, selection: { kind: 'disabled' } })
 })
+
+test('修改移动终点保留速度、高度与执行对象，不新增定位指令的 pos', async () => {
+  const f = await commandForm(
+    {
+      kind: 'moveEntity',
+      target: { scene: 'start', entity: 'npc' },
+      to: { col: 1, row: 2, height: 3 },
+      speed: 'fast',
+    },
+    { requireLeafFormRow: false, includeEntity: true },
+  )
+  await input('纵向格坐标', -4)
+  await input('横向格坐标', 5)
+  await f.finish({
+    kind: 'moveEntity',
+    target: { scene: 'start', entity: 'npc' },
+    to: { col: 5, row: -4, height: 3 },
+    speed: 'fast',
+  })
+})

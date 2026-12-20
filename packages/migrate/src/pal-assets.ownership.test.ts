@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { validateAssetCatalog } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { diskTree, imageRecord, ownedFixture, png, put } from './__tests__/pal-asset-fixtures.js'
-import { materializePalAssets } from './pal-assets.js'
+import { materializePalAssets } from './pal-asset-output.js'
 
 // Real filesystem operations, only observations on its public boundary; product core is not mocked.
 vi.mock('node:fs', async (importOriginal) => ({
@@ -41,6 +41,33 @@ describe('PAL asset materialization ownership boundaries', () => {
     const f = ownedFixture()
     delete f.catalog.assets.b
     rejectUnchanged(f, 'PAL catalog 缺迁移资源 b')
+  })
+  test('a missing catalog ID inherited from Object still reports the absent source before writing', () => {
+    const f = ownedFixture()
+    f.sources[1]!.id = 'constructor'
+    delete f.catalog.assets.b
+    rejectUnchanged(f, 'PAL catalog 缺迁移资源 constructor')
+  })
+
+  test('a registered ID can shadow a prototype member and its origin can be serialized in either key order', () => {
+    const f = ownedFixture()
+    const source = f.sources[1]!
+    source.id = 'constructor'
+    const record = f.catalog.assets.b!
+    delete f.catalog.assets.b
+    const origin = { ref: 'images/input.png', kind: record.origin.kind }
+    f.catalog.assets[source.id] = { ...record, origin }
+    const input = { repo: f.repo, catalog: validateAssetCatalog(f.catalog), binaries: f.sources }
+    expect(materializePalAssets(input)).toEqual({
+      written: 2,
+      unchanged: 0,
+      authored: 0,
+      files: 2,
+      bytes: 2 * f.bytes.length,
+    })
+    expect(fs.readFileSync(resolve(f.repo, 'projects/pal/assets/migrated/b.png'))).toEqual(
+      Buffer.from(f.bytes),
+    )
   })
   test('two asset IDs cannot publish to the same path', () => {
     const f = ownedFixture()

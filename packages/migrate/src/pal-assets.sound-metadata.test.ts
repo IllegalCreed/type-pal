@@ -40,6 +40,7 @@ describe('PAL sound metadata boundaries', () => {
     ])
   })
   test.each([
+    { value: null },
     { value: [1, 2] },
     { value: { chunkCount: '505', chunks: [] } },
     { value: { chunkCount: 505.5, chunks: [] } },

@@ -183,3 +183,39 @@ test('rejects a private script mixed with a battle-only hiding effect', () => {
     'items[0].use.effects: 效果组合不存在可执行的世界/战斗上下文',
   )
 })
+
+test('物品升级按单次成长上限准入，并指出超限的效果位置', () => {
+  const input = [
+    {
+      ...item(),
+      use: { target: 'oneAlly', consuming: true, effects: [{ kind: 'levelUp', levels: 65535 }] },
+    },
+  ]
+  expectAcceptsUnchanged(validateAuthorItems, input)
+  input[0]!.use.effects[0]!.levels = 65536
+  expectRejectUnchanged(
+    validateAuthorItems,
+    input,
+    'items[0].use.effects[0].levels: 单次升级次数不能超过 65535',
+  )
+})
+
+test('物品按实际 ID 唯一登记，内置属性名也可首次使用', () => {
+  const row = { ...item(), id: 'constructor' }
+  expectAcceptsUnchanged(validateAuthorItems, [row])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [row, { ...row, name: '另一件' }],
+    'items[1].id: 重复编号 constructor',
+  )
+})
+test.each([
+  [{ buyPrice: '10' }, 'buyPrice: 期望有限数'],
+  [{ buyPrice: -1 }, 'buyPrice: 期望非负整数'],
+  [{ sellPrice: '0', sellable: true }, 'sellPrice: 期望有限数'],
+  [{ sellable: 'false' }, 'sellable: 期望 boolean'],
+  [{ desc: undefined }, 'desc: 期望数组'],
+  [{ desc: ['说明', 0] }, 'desc[1]: 期望字符串'],
+] as const)('拒绝不能安全交易或展示的物品字段 %j', (patch, why) => {
+  expectRejectUnchanged(validateAuthorItems, [{ ...item(), ...patch }], `items[0].${why}`)
+})

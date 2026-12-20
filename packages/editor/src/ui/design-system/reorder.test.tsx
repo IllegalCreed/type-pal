@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { ManualAnimationFrames } from '../../__tests__/animation-frames.js'
 import { buttonByText } from '../../__tests__/form-gestures.js'
 import { entries, mountReorderHost, ReorderList } from '../../__tests__/reorder-host.js'
+import { LayerStackControls } from '../LayerStackControls.js'
 import {
   DsReorderCollection,
   type DsReorderIntent,
@@ -369,5 +370,35 @@ describe('DsReorderCollection', () => {
         ),
       ),
     ).toThrow('DsReorderCollection(test/duplicate) requires unique item keys: dup')
+  })
+  test('a queued focus cannot jump into another layer stack with the same IDs', async () => {
+    const onReorder = vi.fn()
+    const stack = (scope: string) => (
+      <LayerStackControls
+        items={[
+          { id: 'objects', name: '物件' },
+          { id: 'floor', name: '地板' },
+        ]}
+        activeId="objects"
+        onAdd={() => {}}
+        onDelete={() => {}}
+        onSelect={() => {}}
+        onToggleLocked={() => {}}
+        onToggleVisible={() => {}}
+        reorderScopeKey={scope}
+        reorderRevision={1}
+        stackOrder="top-first"
+        onReorder={onReorder}
+      />
+    )
+    await act(async () => root.render(stack('map:inn:layers')))
+    await act(async () => button('下移图层：物件').click())
+    expect(onReorder).toHaveBeenCalledExactlyOnceWith('objects', 1)
+    await act(async () => root.render(stack('map:town:layers')))
+    const selection = button('选择图层：地板（floor）')
+    await act(async () => selection.focus())
+    expect(document.activeElement).toBe(selection)
+    await act(async () => frames.pump())
+    expect(document.activeElement).toBe(selection)
   })
 })

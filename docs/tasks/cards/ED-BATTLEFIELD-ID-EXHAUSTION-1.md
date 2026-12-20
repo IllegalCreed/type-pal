@@ -1,9 +1,9 @@
 # ED-BATTLEFIELD-ID-EXHAUSTION-1 — 战场建议编号耗尽
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 BattleFieldTab 和工作台专测，不变更编号格式和已登记的编号。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 BattleFieldTab 和工作台专测，不变更编号格式和已登记的编号。
 
 ## 前提与证据
 
@@ -25,4 +25,14 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
+### 前批取证时点
+
 field-view-red 仅最大编号案例失败。测试入口为 BattleFieldTab.authoring.test.tsx。与大表查最大值的调用栈问题分开。
+
+### 本批执行
+
+用户已裁定。已有最大安全编号仍可打开、编辑。复制无可自动编号时提示。新建可手填未用编号。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的检查器和面板](QUALITY-PAL-REIMPORT-1.md#检查器和面板)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

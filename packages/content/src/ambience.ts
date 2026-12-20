@@ -13,6 +13,30 @@ export interface AmbienceDef {
   tint: [number, number, number]
 }
 
+function assertAmbience(value: unknown, where: string): asserts value is AmbienceDef {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error(`${where}: 期望对象`)
+  if (!('id' in value) || typeof value.id !== 'string' || !value.id.trim())
+    throw new Error(`${where}.id: 期望非空字符串`)
+  if (!('name' in value) || typeof value.name !== 'string')
+    throw new Error(`${where}.name: 期望字符串`)
+  if (!('tint' in value) || !Array.isArray(value.tint) || value.tint.length !== 3)
+    throw new Error(`${where}.tint: 期望三个颜色通道`)
+  for (const [index, channel] of value.tint.entries()) {
+    if (typeof channel !== 'number' || !Number.isFinite(channel) || channel < 0 || channel > 255)
+      throw new Error(`${where}.tint[${index}]: 期望 0 到 255 之间的有限数值`)
+  }
+}
+
+/** Loader and PAL publication use the same numeric channels, including fractional tints. */
+export function validateAmbiences(value: unknown, where: string): AmbienceDef[] {
+  if (!Array.isArray(value)) throw new Error(`${where}: 期望数组`)
+  return value.map((entry: unknown, index) => {
+    assertAmbience(entry, `${where}[${index}]`)
+    return entry
+  })
+}
+
 /** 恒等乘色(白天)。 */
 export const AMBIENCE_IDENTITY: [number, number, number] = [255, 255, 255]
 

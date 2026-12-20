@@ -64,6 +64,31 @@ export class SpriteInUseError extends Error {
   }
 }
 
+/** Deleting a source frame can remove an action just like a direct edit.
+ * Resolve the live references at command application, after any asynchronous image reads.
+ */
+export function assertRemovedActionsUnused(
+  state: EditorState,
+  before: SpriteDef,
+  next: SpriteDef,
+  currentReferences: CurrentProjectReferenceIndexProvider | undefined,
+): void {
+  const removed = Object.keys(before.poses ?? {}).filter((id) => !findSpriteAction(next, id))
+  if (!removed.length) return
+  if (!currentReferences) throw new Error('删除预制动作前无法读取 current-author 引用索引')
+  const index = currentReferences(state)
+  const blocking = removed.flatMap(
+    (actionId) =>
+      index.deletionImpact({
+        kind: 'world-sprite-action',
+        spriteId: before.id,
+        actionId,
+      }).blockers,
+  )
+  if (blocking.length)
+    throw new SpriteInUseError(`精灵 ${before.id} 的动作 ${removed.join('、')}`, blocking)
+}
+
 /** Validate the edited layout and poses before applying each command's frame policy. */
 export function assertSpriteEditShape(sprite: Pick<SpriteDef, 'id' | 'layout' | 'poses'>): void {
   if (
@@ -146,29 +171,7 @@ export class UpdateSpriteCommand implements Command {
       assertCurrentLayoutProof(state.assetCatalog, sp.asset, proof)
       const next = { ...sp, ...this.patch }
       assertSpriteEditShape(next)
-      if ('poses' in this.patch) {
-        const removedActionIds = Object.keys(sp.poses ?? {}).filter(
-          (actionId) => !findSpriteAction(next, actionId),
-        )
-        if (removedActionIds.length) {
-          if (!this.currentReferences)
-            throw new Error('删除预制动作前无法读取 current-author 引用索引')
-          const referenceIndex = this.currentReferences(state)
-          const blocking = removedActionIds.flatMap(
-            (actionId) =>
-              referenceIndex.deletionImpact({
-                kind: 'world-sprite-action',
-                spriteId: sp.id,
-                actionId,
-              }).blockers,
-          )
-          if (blocking.length)
-            throw new SpriteInUseError(
-              `精灵 ${sp.id} 的动作 ${removedActionIds.join('、')}`,
-              blocking,
-            )
-        }
-      }
+      if ('poses' in this.patch) assertRemovedActionsUnused(state, sp, next, this.currentReferences)
       assertDoesNotAddMissingFrames(sp, next, proof.actualFrameCount)
     }
     if (!this.oldPatch) this.oldPatch = this.captureOld(sp)

@@ -1,4 +1,4 @@
-import type { ItemData } from '@type-pal/content'
+import type { AuthorItemData, ItemData } from '@type-pal/content'
 import {
   applyPalGeneratedCraftMessages,
   applyPalGeneratedResourcePoolMessages,
@@ -67,9 +67,9 @@ export function buildPalItemMessageSources(
 
 /** 现有同步器只比较用途结构并同步失败原文；输入壳来自作者，绝不生成其它物品字段。 */
 export function applyPalItemMessageSources(
-  current: readonly ItemData[],
+  current: readonly AuthorItemData[],
   sources: readonly PalItemMessageSource[],
-): ItemData[] {
+): AuthorItemData[] {
   const generated = sources.map(({ id, effect }) => {
     const item = current.find((candidate) => candidate.id === id)
     if (!item?.use) throw new Error(`PAL 窄物品提示源: current 缺物品 ${id} 用途`)

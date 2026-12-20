@@ -61,6 +61,7 @@
           ],
           "controlOwners": [
             "CanonicalCommandForm",
+            "GridPositionFields",
             "CommandForm",
             "ActorConditionCommandFields",
             "ActorCommandForm",
@@ -240,6 +241,7 @@
           ],
           "controlOwners": [
             "CanonicalCommandForm",
+            "GridPositionFields",
             "CommandForm",
             "ActorConditionCommandFields",
             "ActorCommandForm",
@@ -365,6 +367,7 @@
           ],
           "controlOwners": [
             "CanonicalCommandForm",
+            "GridPositionFields",
             "CommandForm",
             "ActorConditionCommandFields",
             "ActorCommandForm",

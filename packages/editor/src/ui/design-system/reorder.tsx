@@ -311,18 +311,35 @@ export function DsReorderCollection(props: {
     [currentBaseline, sameBaseline],
   )
 
-  const focusLogicalItem = useCallback((sourceKey: string, toIndex: number) => {
-    const restore = () => {
-      const byKey = registryRef.current.get(sourceKey)?.handle
-      const fallbackKey = entriesRef.current[toIndex]?.key
-      const fallback = fallbackKey ? registryRef.current.get(fallbackKey)?.handle : undefined
-      const target = byKey ?? fallback
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
-    }
-    if (typeof requestAnimationFrame === 'undefined') queueMicrotask(restore)
-    else requestAnimationFrame(restore)
+  const pendingFocus = useRef<{ frame?: number } | null>(null)
+  const cancelPendingFocus = useCallback(() => {
+    const frame = pendingFocus.current?.frame
+    pendingFocus.current = null
+    if (frame !== undefined && typeof cancelAnimationFrame !== 'undefined')
+      cancelAnimationFrame(frame)
   }, [])
+
+  const focusLogicalItem = useCallback(
+    (sourceKey: string, toIndex: number) => {
+      cancelPendingFocus()
+      const request: { frame?: number } = {}
+      pendingFocus.current = request
+      const restore = () => {
+        // The task can outlive the list even when the replacement has identical keys.
+        if (pendingFocus.current !== request) return
+        pendingFocus.current = null
+        const byKey = registryRef.current.get(sourceKey)?.handle
+        const fallbackKey = entriesRef.current[toIndex]?.key
+        const fallback = fallbackKey ? registryRef.current.get(fallbackKey)?.handle : undefined
+        const target = byKey ?? fallback
+        target?.focus({ preventScroll: true })
+        target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+      }
+      if (typeof requestAnimationFrame === 'undefined') queueMicrotask(restore)
+      else request.frame = requestAnimationFrame(restore)
+    },
+    [cancelPendingFocus],
+  )
 
   const projectionIndicator = useCallback(
     (snapshot: ReorderSnapshot, preview: ReorderPreviewProjection): IndicatorLayout | null => {
@@ -738,12 +755,13 @@ export function DsReorderCollection(props: {
   })
 
   const previousScopeRef = useRef(props.scopeKey)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousScopeRef.current !== props.scopeKey) {
       previousScopeRef.current = props.scopeKey
+      cancelPendingFocus()
       cancel('排序已取消：已切换对象。')
     }
-  }, [cancel, props.scopeKey])
+  }, [cancel, cancelPendingFocus, props.scopeKey])
 
   useEffect(() => {
     if (props.disabled && (pointerRef.current || keyboardRef.current))
@@ -773,10 +791,11 @@ export function DsReorderCollection(props: {
       window.removeEventListener('keydown', onEscape, true)
       document.removeEventListener('visibilitychange', onVisibility)
       mountedRef.current = false
+      cancelPendingFocus()
       endSettling(false)
       cancel(undefined, false)
     }
-  }, [cancel, endSettling])
+  }, [cancel, cancelPendingFocus, endSettling])
 
   const context: ReorderContextValue = {
     entries: props.entries,

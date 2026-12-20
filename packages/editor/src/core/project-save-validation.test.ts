@@ -14,6 +14,15 @@ describe('作者项目保存校验', () => {
     expect(files['content/scenes/index.json']).toEqual(state.sceneIndex)
   })
 
+  test('保存前拒绝同一编号对应两个角色', async () => {
+    const { state } = await loadBlankCommandProject('save-validation')
+    const duplicate = structuredClone(state.actors)
+    expect(duplicate.map((actor) => actor.id)).toEqual(['hero'])
+    expect(() => serializeProject({ ...state, actors: [...state.actors, ...duplicate] })).toThrow(
+      '保存前角色数据校验失败：actors[1].id: 重复编号 hero',
+    )
+  })
+
   test('保存拒绝缺少世界变量注册表路径的工程', async () => {
     const { state } = await loadBlankCommandProject('save-validation')
     const content = { ...state.manifest.content }
@@ -214,4 +223,60 @@ describe('作者项目保存校验', () => {
     }
     expect(() => serializeProject(broken)).toThrow(/保存前脚本引用校验失败.*shared\/missing/)
   })
+})
+
+test('保存物品接受零价并指出负卖价所在字段', async () => {
+  const { state } = await loadBlankCommandProject('item-prices')
+  const item = { id: 'herb', name: '药', desc: [], buyPrice: 0, sellPrice: 0, sellable: false }
+  const candidate = { ...state, items: [item] }
+  expect(serializeProject(candidate)['content/items.json']).toEqual([item])
+  expect(() => serializeProject({ ...candidate, items: [{ ...item, sellPrice: -1 }] })).toThrow(
+    '保存前物品数据校验失败：items[0].sellPrice: 期望非负整数',
+  )
+})
+test('保存技能接受零消耗并在序列化前拦截失效数值', async () => {
+  const { state } = await loadBlankCommandProject('skill-costs')
+  const skill: EditorState['skills'][number] = {
+    id: 'heal',
+    name: '治疗',
+    desc: '',
+    cost: { mp: 0 },
+    target: 'oneAlly',
+    effects: [{ kind: 'healHp', amount: 1 }],
+    animation: { effectSprite: 0 },
+    usableOutsideBattle: true,
+  }
+  const candidate = { ...state, skills: [skill] }
+  expect(serializeProject(candidate)['content/skills.json']).toMatchObject({ skills: [skill] })
+  expect(() =>
+    serializeProject({ ...candidate, skills: [{ ...skill, cost: { mp: Number.NaN } }] }),
+  ).toThrow('保存前技能数据校验失败：skills.skills[0].cost.mp: 期望有限数')
+})
+
+test('场景页绑定已登记动作时，保存仍检查起点', async () => {
+  const { state } = await loadBlankCommandProject('action-phase')
+  const scene = state.scenes[0]!
+  const sprite = state.sprites[0]!
+  const poses = { open: { label: '打开', steps: [{ frame: 0, durationMs: 80 }], loopFrom: 0 } }
+  function prepare(startAtMs: number) {
+    const animation = { sprite: sprite.id, action: 'open', loop: true, startAtMs }
+    const entity = {
+      id: 'door',
+      sprite: sprite.id,
+      pos: { col: 0, row: 0, height: 0 },
+      initialPage: 'open',
+      pages: [{ id: 'open', label: '打开', animation }],
+    }
+    return serializeProject({
+      ...state,
+      sprites: [{ ...sprite, poses }],
+      scenes: [{ ...scene, entities: [entity] }],
+    })
+  }
+  expect(prepare(25)[state.sceneIndex.scenes[0]!.path]).toMatchObject({
+    entities: [{ pages: [{ animation: { startAtMs: 25 } }] }],
+  })
+  expect(() => prepare(-1)).toThrow(
+    '保存前场景数据校验失败：scenes[0].entities[0].pages[0].animation.startAtMs: 期望非负有限数',
+  )
 })

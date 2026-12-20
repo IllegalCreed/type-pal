@@ -25,6 +25,13 @@ describe('actor identity fields', () => {
       `actors[0]: ${key} 非string`,
     )
   })
+  test.each(['', '  '])('rejects a blank actor id %j without editing the row', (id) => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), id }],
+      'actors[0].id: 期望非空字符串',
+    )
+  })
   test('requires the sprite identity', () => {
     const { spriteId: _missing, ...actor } = minimalActor()
     expectRejectUnchanged(validateActors, [actor], 'actors[0]: 缺键 "spriteId"')
