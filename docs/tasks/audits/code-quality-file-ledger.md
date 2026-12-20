@@ -2315,7 +2315,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/author-project-source.ts` | tool | 已验证 | [执行表第 67 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 共用 Node 只读工程端口 |
 | `packages/editor/scripts/check-project.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-ast.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 154 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
-| `packages/editor/scripts/design-system-audit-layering.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/scripts/design-system-audit-layering.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 [远端失败与复验](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#pr-111-远端复验)。 |
 | `packages/editor/scripts/design-system-audit-report.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-rules.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-rules.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 176 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属)。 |
@@ -4370,7 +4370,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/scripts/design-system-audit-ast.mjs` | product | 已验证 | [执行表第 151 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 收紧不确定分支与属性展开的静态核验。 |
 | `packages/editor/scripts/design-system-static-values.mjs` | product | 已验证 | [执行表第 152 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 隔离成员解析与静态原始值。 |
 | `packages/editor/scripts/design-system-render-flow.mjs` | product | 已验证 | [执行表第 153 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 分离可达返回与绑定治理。 |
-| `packages/editor/scripts/design-system-audit-css.mjs` | product | 已验证 | [执行表第 155 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 统一物理与逻辑尺寸的优先级核验。 |
+| `packages/editor/scripts/design-system-audit-css.mjs` | product | 已验证 | [执行表第 155 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 统一物理与逻辑尺寸的优先级核验。 [远端失败与复验](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#pr-111-远端复验)。 |
 | `packages/editor/scripts/design-system-effect-cards.mjs` | product | 已验证 | [执行表第 163 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 六组效果链、选项与预览来源。 |
 | `packages/editor/scripts/design-system-audit.mjs` | product | 已验证 | [执行表第 165 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 登记与实际路由、上下文、标题及正文插槽双向核验。 |
 | `packages/editor/scripts/design-system-dispatch.mjs` | product | 已验证 | [执行表第 166 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 导航键、根组件与转发关系。 |
@@ -4382,7 +4382,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/workspace-route-adoption.test.ts` | test | 已验证 | [执行表第 172 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 校验真实导航根和控制流。 |
 | `packages/editor/src/ui/design-system/field-render-adoption.test.ts` | test | 已验证 | [执行表第 173 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 跨组件可达字段与伪造来源。 |
 | `packages/editor/src/ui/design-system/catalog-scroll-adoption.test.ts` | test | 已验证 | [执行表第 174 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 目录与滚动元素逐项验收。 |
-| `packages/editor/scripts/audit-legacy-controls.test.mjs` | test | 已验证 | [执行表第 175 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 真实命令输出与退出状态。 |
+| `packages/editor/scripts/audit-legacy-controls.test.mjs` | test | 已验证 | [执行表第 175 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 真实命令输出与退出状态。 [远端失败与复验](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#pr-111-远端复验)。 |
 | `packages/editor/scripts/design-system-text-overflow.mjs` | product | 已验证 | [执行表第 179 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 复核文字来源与声明、测试标题。 |
 | `packages/editor/src/ui/design-system/field-commit-adoption.json` | generated | 已验证 | [执行表第 181 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 核实字段与事务登记，独立试买金额不入工程。 |
 | `packages/editor/src/ui/design-system/field-commit-boundary.test.ts` | test | 已验证 | [执行表第 182 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 字段校验按词法绑定、真实声明及包内原件核验。 |
@@ -4426,8 +4426,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/SceneInitialStateEditor.tsx` | product | 已验证 | [执行表第 241 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址) | 共用三轴控件，保留各自默认和清空语义。 |
 | `packages/editor/src/__tests__/preview-canvas-fixture.tsx` | test | 已验证 | [执行表第 245 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 真实挂载并分离加载前后测试入口。 |
 | `packages/editor/src/ui/PreviewCanvas.assets.test.tsx` | test | 已验证 | [执行表第 246 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 核演员刷新、同名脚本、错误恢复及撤帧。 |
-| `packages/editor/src/ui/PreviewCanvas.playback-controls.test.tsx` | test | 已验证 | [执行表第 247 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 复验按键真实分支与工具栏状态。 |
-| `packages/editor/src/ui/PreviewCanvas.tsx` | product | 已验证 | [执行表第 249 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 修复演员表失效、触点归属和脚本查表。 |
+| `packages/editor/src/ui/PreviewCanvas.playback-controls.test.tsx` | test | 已验证 | [执行表第 247 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 复验按键真实分支与工具栏状态。 [远端失败与复验](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#pr-111-远端复验)。 |
+| `packages/editor/src/ui/PreviewCanvas.tsx` | product | 已验证 | [执行表第 249 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 修复演员表失效、触点归属和脚本查表。 [远端失败与复验](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#pr-111-远端复验)。 |
 | `packages/editor/src/ui/preview-movement.ts` | product | 已验证 | [执行表第 250 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 路线取景与绘制共用坐标和图例。 |
 | `packages/editor/src/ui/preview-movement.test.ts` | test | 已验证 | [执行表第 251 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 保留几何和画笔反例。 |
 | `packages/editor/src/ui/preview-sprites.ts` | product | 已验证 | [执行表第 252 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 按真实登记预载并投影当前帧。 |

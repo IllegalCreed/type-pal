@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "0d70b26b030732740895dce727992c8787575b1f5a18ccfe6233fb284b094621",
+      "afterSha256": "bf70292415f64953a083c4cfb615da6941c02f3ca2b359a3a049c3028f06d330",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -684,7 +684,7 @@
         "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 4490,
-        "acceptanceScope": "现行清单、97 个原待核的完成范围、23 项留审、退役路径和 312 条执行表定位。"
+        "acceptanceScope": "仅五行追加远端复验引用；撤销这五处追加后与基点全文逐字节相同，状态和计数未改"
       }
     },
     {
@@ -7896,14 +7896,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "406871a5cc23ffc1c643050184f0888e14dd8706ce649662fb2bccd2168ba946",
+      "afterSha256": "648a41a4099a6adc05448a2fcef8aea8940d7985250efe208da1f50f2292e94e",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 412,
-        "acceptanceScope": "核对封板新增的标签焦点反控、方向表有限重计、本机门及失败披露、97 个起点收口和待交接边界。"
+        "reviewedLines": 424,
+        "acceptanceScope": "相对c8ac1ec1的PR111返工增量：远端两项失败、帧时钟反例、CSS有序对照及两类反控、恢复结果、17次执行和后续门待完成边界"
       }
     },
     {
@@ -10040,8 +10040,8 @@
     },
     {
       "path": "docs/tasks/evidence/QUALITY-PAL-SCRIPT-HOSTS-1.tar.gz",
-      "sha256": "a478594e300e8832fac414b02257344b26af7203ef7933b772bb83cb01611cec",
-      "bytes": 8211311,
+      "sha256": "c733a26042c613b6ab68794eb56d26be9601a61740d62896f87075105d28c9b0",
+      "bytes": 8262213,
       "purpose": "剧情交互、运行宿主、作者工具及相邻读取入口的八维结论、未决反例、执行原件和只读核验。"
     }
   ],
