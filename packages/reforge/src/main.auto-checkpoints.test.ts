@@ -173,9 +173,11 @@ test.each([
   'original',
   'reordered',
 ])('F9 consumes only the saved remainder of an automatic wait (%s cursor fields)', async (order) => {
+  // An entity may legally be named __proto__. Its wait must be an own entry in the stored JSON.
+  const id = '__proto__'
   const first = shellScene('a')
   first.entities = [
-    automatic('target', [
+    automatic(id, [
       { kind: 'wait', ms: 1000 },
       { kind: 'giveMoney', delta: 9 },
     ]),
@@ -186,7 +188,9 @@ test.each([
     await drain()
   }
   const { store, saved } = await saveInFlight(h)
-  const wait = saved.sceneRuntime.a?.automatic.target?.wait
+  const automaticState = saved.sceneRuntime.a?.automatic
+  expect(Object.keys(automaticState ?? {})).toEqual([id])
+  const wait = automaticState?.[id]?.wait
   expect(wait?.kind).toBe('command')
   expect(wait?.durationMs).toBe(1000)
   if (!wait) throw new Error('wait was not captured')
@@ -195,7 +199,7 @@ test.each([
   if (order === 'reordered') {
     const meta = (await store.listMeta()).find((row) => row.slotId === 'quick')
     const thumbnail = await store.getThumb('quick')
-    const restored = saved.sceneRuntime.a?.automatic.target
+    const restored = automaticState?.[id]
     if (!meta || !thumbnail || !restored) throw new Error('quick slot incomplete')
     const before = restored.cursor
     if (!before.resume) throw new Error('automatic wait should have a resume point')

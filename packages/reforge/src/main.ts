@@ -6564,9 +6564,10 @@ async function bootWorld(
       }
       saved.entities = Object.fromEntries(poses)
     }
-    for (const [id, behavior] of Object.entries(
-      captured.script?.behaviors.entities?.[activeScene.scene.id] ?? {},
-    )) {
+    // Entity IDs can be any non-blank string. Build own keys just as for saved poses.
+    const behaviors = readOwnEntry(captured.script?.behaviors.entities, activeScene.scene.id)
+    const automatic = new Map<string, SceneRuntimeState['automatic'][string]>()
+    for (const [id, behavior] of Object.entries(behaviors ?? {})) {
       const cursor = behavior.auto?.cursor
       if (!cursor) continue
       const activation = autoActivations.get(id)
@@ -6578,18 +6579,17 @@ async function bootWorld(
             remainingMs: wait.timer.remainingMs,
           }
         : restoredWaits.get(id)
-      saved.automatic[id] = {
+      automatic.set(id, {
         cursor: structuredClone(cursor),
         ...(remaining ? { wait: { ...remaining } } : {}),
-      }
+      })
     }
+    saved.automatic = Object.fromEntries(automatic)
     for (const [entityId, pending] of pendingChaseTerminal) {
       if (pending.source !== 'auto' || !hasLivePendingChaseTerminal(entityId)) continue
       const ownerId = pending.activationOwnerId
       if (!ownerId) continue
-      const behavior =
-        captured.script?.behaviors.entities?.[activeScene.scene.id]?.[ownerId]?.auto?.cursor
-          ?.behavior
+      const behavior = automatic.get(ownerId)?.cursor.behavior
       if (!behavior) continue
       saved.chaseClaims.push({
         owner: { scene: activeScene.scene.id, entity: ownerId },
@@ -7750,7 +7750,31 @@ async function bootWorld(
       },
     }
   }
-  // ?e2e-load=<save.json url>:从文件恢复 SavePayload(注入 world + 跳场景、跳过 onEnter 演出),秒进碎片起点(复用 doLoad 逻辑)
+  // Development transfers use the same foreground slot as console commands. The animation
+  // frames scheduled by boot must keep running until the destination hook has settled.
+  async function transferCheckpoint(scene: string): Promise<void> {
+    const controller = new AbortController()
+    scriptAbort = controller
+    try {
+      const coordinates = params.get('e2e-load-pos')?.split(',').map(Number)
+      const pos =
+        coordinates?.length === 2 && coordinates.every(Number.isFinite)
+          ? { col: expectDefined(coordinates[0]), row: expectDefined(coordinates[1]), height: 0 }
+          : undefined
+      await runDetachedScriptChain(controller.signal, (runtime, signal) =>
+        runtime.runCommands([{ kind: 'loadScene', scene, ...(pos && { pos }) }], { signal }),
+      )
+      controller.signal.throwIfAborted()
+      checkpointLoad = 'loaded'
+    } catch (error) {
+      checkpointLoad = 'failed'
+      if (!isAbortError(error)) console.warn('[e2e-load] 已恢复存档，但未能切换到指定场景', error)
+    } finally {
+      if (scriptAbort === controller) scriptAbort = null
+    }
+  }
+
+  // 普通检查点恢复存档位置。只有开发时显式指定另一场景才追加切图指令。
   const e2eLoadUrl = params.get('e2e-load')
   if (e2eLoadUrl) {
     checkpointLoad = 'loading'
@@ -7762,28 +7786,10 @@ async function bootWorld(
       if (!payloadBelongsToProject(raw, where)) throw new Error(`${where}: projectId 不匹配`)
       const p = await normalizeStoredPayload(raw, where)
       if (!(await restorePayload(p, token, where))) throw new Error(`${where}: 恢复事务失败`)
-      checkpointLoad = 'loaded'
       const e2eLoadScene = params.get('e2e-load-scene')
-      if (import.meta.env.DEV && e2eLoadScene && project.sceneIds.includes(e2eLoadScene)) {
-        const e2eLoadPosRaw = params.get('e2e-load-pos')?.split(',').map(Number)
-        const e2eLoadPos =
-          e2eLoadPosRaw?.length === 2 && e2eLoadPosRaw.every(Number.isFinite)
-            ? {
-                col: expectDefined(e2eLoadPosRaw[0]),
-                row: expectDefined(e2eLoadPosRaw[1]),
-                height: 0,
-              }
-            : undefined
-        startScript('__e2e:loadScene', [
-          {
-            body: [
-              e2eLoadPos
-                ? { kind: 'loadScene', scene: e2eLoadScene, pos: e2eLoadPos }
-                : { kind: 'loadScene', scene: e2eLoadScene },
-            ],
-          },
-        ])
-      }
+      if (import.meta.env.DEV && e2eLoadScene && project.sceneIds.includes(e2eLoadScene))
+        void transferCheckpoint(e2eLoadScene)
+      else checkpointLoad = 'loaded'
       requestAnimationFrame(tick)
       return
     } catch (err) {
