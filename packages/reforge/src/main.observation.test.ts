@@ -149,14 +149,16 @@ function publishedProbes() {
 }
 
 test.each([
-  'success',
+  'explicit position',
+  'default entry',
   'unavailable',
 ])('development checkpoint reports the requested scene transfer only after settlement (%s)', async (outcome) => {
   const live = await boot()
   const payload = await probe().dumpSave()
   expect(payload.position.sceneId).toBe('a')
   await live.close()
-  host = await installShellHost('?e2e-load=/checkpoint.json&e2e-load-scene=b&e2e-load-pos=5,4')
+  const position = outcome === 'explicit position' ? '&e2e-load-pos=5,4' : ''
+  host = await installShellHost(`?e2e-load=/checkpoint.json&e2e-load-scene=b${position}`)
   host.overrides.set('/checkpoint.json', async () => new Response(JSON.stringify(payload)))
   const fixture = await shellProject()
   const failure = new Error('destination map unavailable')
@@ -176,10 +178,12 @@ test.each([
   }
   expect(observation().script.running).toBe(false)
   expect(observation().world.money).toBe(payload.world.money)
-  if (outcome === 'success') {
+  if (outcome !== 'unavailable') {
     expect(phase()).toBe('loaded')
     expect(observation().sceneId).toBe('b')
-    expect(observation().player.pos).toEqual({ col: 5, row: 4, height: 0 })
+    expect(observation().player.pos).toEqual(
+      outcome === 'explicit position' ? { col: 5, row: 4, height: 0 } : shellScene('b').entry.pos,
+    )
     expect(warnings).not.toHaveBeenCalled()
   } else {
     expect(phase()).toBe('failed')

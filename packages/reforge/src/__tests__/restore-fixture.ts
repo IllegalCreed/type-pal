@@ -15,6 +15,7 @@ import {
   refreshSceneViewBindings,
   runtimeSceneView,
 } from '../runtime-project-view.js'
+import { validatedBaseScene } from '../runtime-scene-bindings.js'
 import { type ProjectScriptHostOptions, ScriptProjectRuntime } from '../runtime-script-project.js'
 import {
   normalizeCurrentSave,
@@ -83,6 +84,7 @@ const restoreBindings = [
   'syncAmbience',
   'refreshCurrentCanonicalBindings',
   'refreshCurrentScriptBindings',
+  'entityLifecycleGates',
   'applyWorldEntityGatesToScene',
   'applyWorldEntityPositionToScene',
   'matchesCurrentAutoCursor',
@@ -180,6 +182,7 @@ export function restoreFixture(
     projectedWorldScriptScratch,
     runtimeSceneView,
     refreshSceneViewBindings,
+    validatedBaseScene,
     seedFormationTrail,
     Canvas2DRenderer,
     ScenePreparer,

@@ -163,6 +163,7 @@ import {
   runtimeProjectView,
   runtimeSceneView,
 } from './runtime-project-view.js'
+import { validatedBaseScene } from './runtime-scene-bindings.js'
 import type { RuntimeLeafCommand } from './runtime-script-compiler.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
 import {
@@ -388,19 +389,10 @@ async function bootWorld(
   let walking = false
   let playerInputStride = false
   let stepFrame = 0 // 0..3 走帧相位(步进节拍 = advanceMoves 的全局世界拍)
-  // ── E7 跟随者定位(party[1..N])──────────────────────────────────────────
-  // 队员并进 E6 定位权威:follow(贪吃蛇踩队长走过的格)/ mount(骑乘=父+偏移)/ script(显式站位)。
-  // follow 无插值:队长走一步队员各进一步,位置=轨迹历史格+队形偏移(原地转身队员不动)。
-  // 骑乘走 mount **不查轨迹** → 无 phase-1「滞后掉队」bug。
-  // trail 槽(原版 rgTrail 下标模型):[0]=最新/[1]=上一步/[2]=更早。队长每走一步 unshift。
+  // Followers normally retrace the leader's trail. Only riders use a fixed carrier offset.
   let trail: TrailEntry[] = []
-  // 跟随者冻结快照(演出/骑乘期位置冻结,防重叠跳变;原版 frozenOffset)
   const followerFrozen: (FollowerFrozen | null)[] = []
-  type FollowerAuthority =
-    | { kind: 'follow' }
-    | { kind: 'mount'; parent: string; dx: number; dy: number; facing?: Facing }
-    | { kind: 'script'; pos: GridPos; facing: Facing }
-  const followerAuth = new Map<number, FollowerAuthority>() // 队员 idx(1..)→权威;缺省 follow
+  const followerAuth = new Map<number, Extract<MotionAuthority, { kind: 'mount' }>>()
   const followerPos: ({ pos: GridPos; facing: Facing } | undefined)[] = [] // 派生(idx 0 空=队长)
   // 世界拍与 locomotion 注册必须早于 switchScene 首调；活动 scene/world 坐标仍由各自 owner 持有。
   const motion = new WorldMotionRuntime(STEP_MS)
@@ -615,9 +607,8 @@ async function bootWorld(
     return io ? scriptWorkIO(pending, signal) : pending
   }
   const replaceCanonicalScript = (next: WorldScriptState): void => {
-    const target = canonicalScript as unknown as Record<string, unknown>
-    for (const key of Object.keys(target)) delete target[key]
-    Object.assign(target, structuredClone(next))
+    for (const key of Object.keys(canonicalScript)) Reflect.deleteProperty(canonicalScript, key)
+    Object.assign(canonicalScript, structuredClone(next))
   }
   const syncRuntimeScriptScratch = (sceneId: string): void => {
     runtimeScript = projectedWorldScriptScratch(canonicalScript, sceneId)
@@ -627,9 +618,9 @@ async function bootWorld(
     const replacement = structuredClone(next)
     replaceCanonicalScript(replacement.script ?? emptyWorldScriptState())
     replacement.script = canonicalScript
-    const target = world as unknown as Record<string, unknown>
-    for (const key of Object.keys(target)) delete target[key]
-    Object.assign(target, replacement)
+    // The script runtime retains this object. The mutation token distinguishes its generations.
+    for (const key of Object.keys(world)) Reflect.deleteProperty(world, key)
+    Object.assign(world, replacement)
     syncRuntimeScriptScratch(activeScene.scene.id)
   }
   const actorMutationIntent = (
@@ -1012,19 +1003,17 @@ async function bootWorld(
     const sceneToken = sceneSwitchIntent.begin()
     setSourceExitFadeOwner(undefined)
     const worldToken = worldMutationIntent.capture()
-    const worldView = world
-    const plan = await prepareSceneSwitch(sceneId, worldView, spawn, useActorOverrides)
+    const plan = await prepareSceneSwitch(sceneId, world, spawn, useActorOverrides)
     sceneSwitchIntent.assertCurrent(sceneToken, `切场景 ${sceneId} 已被更新请求取代`)
     worldMutationIntent.assertCurrent(worldToken, `切场景 ${sceneId} 时所属世界已失效`)
-    if (world !== worldView) throw asyncIntentAbortError(`切场景 ${sceneId} 时活动世界已替换`)
-    assertSceneSwitchPlanCurrent(plan, worldView)
+    assertSceneSwitchPlanCurrent(plan, world)
     const saved =
       beforeCommit && sceneId === activeScene.scene.id
         ? captureSceneRuntime(currentWorldSnapshot())
         : savedSceneRuntime(sceneId)
     const restoreActions = prepareSceneActions(plan.def, plan.entityDefs, saved)
     beforeCommit?.()
-    commitSceneSwitch(plan, worldView, true, restoreActions)
+    commitSceneSwitch(plan, world, true, restoreActions)
   }
 
   // 初始场景:?scene=<id> dev 直达(须在 index),否则 manifest 入口。
@@ -1491,7 +1480,8 @@ async function bootWorld(
   }
 
   function lifecycleEntryFor(entityId: string): EntityLifecycleEntry | undefined {
-    return lifecycleTableForWorld()?.[activeScene.scene.id]?.[entityId]
+    const scene = readOwnEntry(lifecycleTableForWorld(), activeScene.scene.id)
+    return readOwnEntry(scene, entityId)
   }
 
   function setLifecycleTableForWorld(table: EntityLifecycleTable): void {
@@ -1573,18 +1563,7 @@ async function bootWorld(
   function applyWorldEntityGatesToScene(): void {
     syncRuntimeScriptScratch(activeScene.scene.id)
     for (const e of activeScene.scene.entities) {
-      const baseline = entityStaticBaseline.get(`${activeScene.scene.id}/${e.id}`) ?? {
-        hidden: e.hidden === true,
-        collide: e.collide === true,
-      }
-      const st = readOwnEntry(runtimeScript.entityState, e.id)
-      const lifecycle = lifecycleEntryFor(e.id)
-      const gates = deriveEntityLifecycleGates({
-        staticHidden: baseline.hidden,
-        staticCollide: baseline.collide,
-        entityState: st,
-        lifecycle,
-      })
+      const gates = entityLifecycleGates(e)
       // Renderer projection only: consumers below use the same gates, while these fields remain
       // a render-shell cache rather than a second persisted authority.
       e.hidden = !gates.visible
@@ -2617,7 +2596,6 @@ async function bootWorld(
       setSourceExitFadeOwner(undefined)
       const visualOwner = {}
       const worldToken = worldMutationIntent.capture()
-      const worldView = world
       const inheritedFacing = facing
       const nativeContact = nativeTouchBodyAtStart(signal)
       const sourceStep =
@@ -2642,8 +2620,6 @@ async function bootWorld(
         assertRunnerActive(signal, `脚本切场景 ${sceneId} 的 runner 已取消`)
         sceneSwitchIntent.assertCurrent(sceneToken, `脚本切场景 ${sceneId} 已被更新请求取代`)
         worldMutationIntent.assertCurrent(worldToken, `脚本切场景 ${sceneId} 的所属世界已失效`)
-        if (world !== worldView)
-          throw asyncIntentAbortError(`脚本切场景 ${sceneId} 时活动世界已替换`)
       }
       if (sourceLanding && !sourceLanding.presented && canPaintUncoveredWorld()) {
         await frames.waitForWorldPaint(sourceLanding.signal, true)
@@ -2668,7 +2644,7 @@ async function bootWorld(
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
           scriptWorkIO(
-            prepareSceneSwitch(sceneId, worldView, {
+            prepareSceneSwitch(sceneId, world, {
               ...spawn,
               inheritFacing: inheritedFacing,
               ...(currentPosition === undefined ? {} : { currentPosition }),
@@ -2677,7 +2653,7 @@ async function bootWorld(
           ),
         assertCurrent: (prepared) => {
           assertRequestCurrent()
-          assertSceneSwitchPlanCurrent(prepared, worldView)
+          assertSceneSwitchPlanCurrent(prepared, world)
         },
         present: async (prepared) => {
           // 切场景是黑屏事务的统一 finalizer；旧 token 不得把新场景揭示再盖黑。
@@ -2718,7 +2694,7 @@ async function bootWorld(
           stopAutoRunners()
           commitSceneSwitch(
             prepared,
-            worldView,
+            world,
             true,
             restoreActions,
             followState,
@@ -2727,7 +2703,7 @@ async function bootWorld(
           const arrival = signal && teleportArrivals.get(signal)
           if (arrival) applyTeleportArrival(arrival)
         },
-        shouldCleanup: () => sceneSwitchIntent.isCurrent(sceneToken) && world === worldView,
+        shouldCleanup: () => sceneSwitchIntent.isCurrent(sceneToken),
         cleanup: () => {
           autoRunnersGatePending = false
           preserveClosedDialogFrame = false
@@ -2989,7 +2965,6 @@ async function bootWorld(
     stopEntityAction: (id, reset) => entityActions.stop(id, reset),
     giveItem: async (itemId, count, signal) => {
       assertRunnerActive(signal, `giveItem(${itemId}) 的 runner 已取消`)
-      const targetWorld = world
       const mutationToken = worldMutationIntent.capture()
       const scriptMutationToken = scriptMutationIntent.capture()
       await awaitRunner(
@@ -3001,11 +2976,9 @@ async function bootWorld(
         assertRunnerActive(signal, `giveItem(${itemId}) 的 runner 已取消`)
         worldMutationIntent.assertCurrent(mutationToken, `giveItem(${itemId}) 的所属世界已失效`)
         scriptMutationIntent.assertCurrent(scriptMutationToken, `giveItem(${itemId}) 的脚本已失效`)
-        if (world !== targetWorld)
-          throw asyncIntentAbortError(`giveItem(${itemId}) 的所属世界已被替换`)
-        const entry = targetWorld.inventory.find((x) => x.itemId === itemId)
+        const entry = world.inventory.find((x) => x.itemId === itemId)
         if (entry) entry.count += count
-        else targetWorld.inventory.push({ itemId, count })
+        else world.inventory.push({ itemId, count })
       })
     },
     loseItem: (itemId, count) => {
@@ -3157,20 +3130,18 @@ async function bootWorld(
       const worldToken = worldMutationIntent.capture()
       const scriptMutationToken = scriptMutationIntent.capture()
       const partyToken = partyMutationIntent.begin()
-      const targetWorld = world
       const assertCurrent = (): void => {
         assertRunnerActive(signal, 'setParty 的 runner 已取消')
         worldMutationIntent.assertCurrent(worldToken, 'setParty 的所属世界已失效')
         scriptMutationIntent.assertCurrent(scriptMutationToken, 'setParty 的脚本已失效')
         partyMutationIntent.assertCurrent(partyToken, 'setParty 已被更新请求取代')
-        if (world !== targetWorld) throw asyncIntentAbortError('setParty 的所属世界已被替换')
       }
       if (retainLandingTrail && !landedTouch?.presented) await frames.waitForWorldPaint(signal)
       await commitLatestPreparedSnapshot({
         runAtBoundary: (action) => atScriptMutation(signal, action),
         waitForResources: (pending) => scriptWorkIO(pending, signal),
         assertCurrent,
-        snapshot: () => structuredClone(targetWorld),
+        snapshot: () => structuredClone(world),
         mutate: (candidate) => {
           applySetParty(candidate, members, project.actorsById)
           if (!candidate.party[0]) throw new Error('setParty: 队伍不能为空')
@@ -3187,16 +3158,16 @@ async function bootWorld(
             false,
           ).then(() => undefined),
         commit: (candidate) => {
-          if (targetWorld.party[0]?.id !== candidate.party[0]?.id) {
+          if (world.party[0]?.id !== candidate.party[0]?.id) {
             authoredPartyFacing = null
             worldPresentation.clearPartyPoses()
             if (!retainLandingTrail) trail = seedFormationTrail(player.pos, facing)
           } else {
             worldPresentation.clearFollowerPoses()
           }
-          targetWorld.party = candidate.party
-          targetWorld.reserve = candidate.reserve
-          targetWorld.learnedSkills = candidate.learnedSkills
+          world.party = candidate.party
+          world.reserve = candidate.reserve
+          world.learnedSkills = candidate.learnedSkills
           followerFrozen.length = 0
           followerPos.length = 0
           followerAuth.clear()
@@ -3206,7 +3177,7 @@ async function bootWorld(
           // offsets on the next motion snapshot.
           const partyOwner = authority.get('party')
           if (partyOwner?.kind === 'mount') {
-            for (let member = 1; member < targetWorld.party.length; member++)
+            for (let member = 1; member < world.party.length; member++)
               followerAuth.set(member, {
                 kind: 'mount',
                 parent: partyOwner.parent,
@@ -3674,11 +3645,7 @@ async function bootWorld(
   const refreshCurrentScriptBindings = (): void => {
     const canonical = sceneResources.peek(activeScene.scene.id)
     if (!canonical) throw new Error(`script 当前场景未缓存: ${activeScene.scene.id}`)
-    refreshSceneViewBindings(
-      activeScene.scene,
-      canonical as unknown as import('@type-pal/content').BaseSceneDef,
-      canonicalScript,
-    )
+    refreshSceneViewBindings(activeScene.scene, validatedBaseScene(canonical), canonicalScript)
   }
 
   const refreshCurrentCanonicalBindings = (): void => {
@@ -3774,7 +3741,7 @@ async function bootWorld(
   function hasResidentContact(id: string): boolean {
     const scene = activeScene.scene.id
     const actor = sceneResources.peek(scene)?.entities.find((e) => e.id === id)
-    const state = canonicalScript.behaviors.entities?.[scene]?.[id]
+    const state = readOwnEntry(readOwnEntry(canonicalScript.behaviors.entities, scene), id)
     if (!actor || state?.auto?.selection || state?.trigger?.selection) return false
     const page = resolveBaseEntityPage(actor, state)
     return !!page?.auto && !!page.trigger && page.triggerActivation?.on === 'touch'
@@ -4457,24 +4424,14 @@ async function bootWorld(
         }
       },
       query: {
-        hasItem: (itemId, atLeast) =>
-          (world.inventory.find((entry) => entry.itemId === itemId)?.count ?? 0) >= atLeast,
-        ownsItem: (itemId, atLeast) => ownedItemCount(world, itemId) >= atLeast,
-        itemEquipped: (itemId, atLeast) =>
-          world.party.reduce(
-            (count, character) =>
-              count + Object.values(character.equipment).filter((value) => value === itemId).length,
-            0,
-          ) >= atLeast,
-        allFullHp: () => world.party.every((character) => character.hp >= character.maxHP),
-        money: () => world.money,
-        inParty: (actorId) =>
-          world.party.some(
-            (character) => character.id === actorId || character.template === actorId,
-          ),
+        hasItem: host.query.hasItem,
+        ownsItem: host.query.ownsItem,
+        itemEquipped: host.query.itemEquipped,
+        allFullHp: host.query.allFullHp,
+        money: host.query.money,
+        inParty: host.query.inParty,
         entityInScene: (target) =>
-          target.scene === activeScene.scene.id &&
-          activeScene.scene.entities.some((entity) => entity.id === target.entity),
+          target.scene === activeScene.scene.id && host.query.entityInScene(target.entity),
         entitiesNear: (from, to, range) =>
           from.scene === activeScene.scene.id &&
           to.scene === activeScene.scene.id &&
@@ -4568,7 +4525,7 @@ async function bootWorld(
     const a = authority.get('party')
     const parents = new Set<string>()
     if (a?.kind === 'mount') parents.add(a.parent)
-    for (const owner of followerAuth.values()) if (owner.kind === 'mount') parents.add(owner.parent)
+    for (const owner of followerAuth.values()) parents.add(owner.parent)
     if (!parents.size) return
     for (const parent of parents) detachMountChildrenOf(parent)
     trail = [{ pos: { ...player.pos }, dir: facing }]
@@ -4587,42 +4544,34 @@ async function bootWorld(
       releaseAuthority(id)
     }
     for (const [member, owner] of followerAuth)
-      if (owner.kind === 'mount' && owner.parent === parentId) followerAuth.delete(member)
+      if (owner.parent === parentId) followerAuth.delete(member)
     if (partyDetached) {
       trail = [{ pos: { ...player.pos }, dir: facing }]
       deriveFollowers()
     }
   }
 
-  /**
-   * E7:跟随者定位 —— 1:1 移植原版 follower-pos.ts(trail 下标槽 + facing 偏移 + frozenOffset)。
-   * follow=原版 trail[1]+偏移模型 / mount=父+偏移(骑乘) / script=显式持有。
-   */
   function deriveFollowers(): void {
-    for (let m = 1; m < world.party.length; m++) {
-      const a = followerAuth.get(m) ?? { kind: 'follow' as const }
-      if (a.kind === 'follow') {
-        const r = computeFollowerPos(
-          { party: player.pos, trail, walking, frozenOffset: followerFrozen },
-          m,
-          (col, row) => !isBlocked({ col, row, height: 0 }),
-        )
-        if (r) {
-          followerPos[m] = { pos: r.pos, facing: r.dir }
-        } else {
-          // trail 塌陷瞬间(刚下筏/进场,只剩 1 槽)→ 叠队长(原版聚拢语义;防 1 帧消失闪烁)
-          followerPos[m] = { pos: { ...player.pos }, facing }
+    for (let member = 1; member < world.party.length; member++) {
+      const mount = followerAuth.get(member)
+      if (mount) {
+        const carrier = activeScene.scene.entities.find((entity) => entity.id === mount.parent)
+        const base = carrier?.pos ?? player.pos
+        followerPos[member] = {
+          pos: { col: base.col + mount.dx, row: base.row + mount.dy, height: base.height },
+          facing: followerPos[member]?.facing ?? facing,
         }
-      } else if (a.kind === 'mount') {
-        const parent = activeScene.scene.entities.find((e) => e.id === a.parent)
-        const base = parent ? parent.pos : player.pos
-        followerPos[m] = {
-          pos: { col: base.col + a.dx, row: base.row + a.dy, height: base.height },
-          facing: a.facing ?? followerPos[m]?.facing ?? facing,
-        }
-      } else {
-        followerPos[m] = { pos: { ...a.pos }, facing: a.facing }
+        continue
       }
+      const step = computeFollowerPos(
+        { party: player.pos, trail, walking, frozenOffset: followerFrozen },
+        member,
+        (col, row) => !isBlocked({ col, row, height: 0 }),
+      )
+      // Entry and dismount initially leave only the leader's tile in the trail.
+      followerPos[member] = step
+        ? { pos: step.pos, facing: step.dir }
+        : { pos: { ...player.pos }, facing }
     }
   }
 
@@ -4634,6 +4583,55 @@ async function bootWorld(
     slot?: EntityMotionSlot
     arrived?: boolean
     hostile?: boolean
+  }
+
+  /** A rider adds offsets to its carrier instead of blocking the carrier as a separate actor. */
+  function snapshotEntityBodies(
+    commitMeta: ReadonlyMap<string, EntityMotionCommitMeta>,
+  ): MotionSnapshotActor[] {
+    const mountedChildren = new Set<string>()
+    const extraFootprints = new Map<string, Array<{ dcol: number; drow: number }>>()
+    const appendMountedFootprint = (parent: string, pos: GridPos): void => {
+      const parentEntity = activeScene.scene.entities.find((candidate) => candidate.id === parent)
+      if (!parentEntity) return
+      const offsets = extraFootprints.get(parent) ?? []
+      const next = { dcol: pos.col - parentEntity.pos.col, drow: pos.row - parentEntity.pos.row }
+      if (!offsets.some((offset) => offset.dcol === next.dcol && offset.drow === next.drow))
+        offsets.push(next)
+      extraFootprints.set(parent, offsets)
+    }
+    for (const [child, owner] of authority) {
+      if (owner.kind !== 'mount') continue
+      if (child === 'party') {
+        appendMountedFootprint(owner.parent, player.pos)
+        for (const follower of followerPos)
+          if (follower) appendMountedFootprint(owner.parent, follower.pos)
+      } else {
+        mountedChildren.add(child)
+        const entity = activeScene.scene.entities.find((candidate) => candidate.id === child)
+        // A mounted decoration keeps following its parent, but it joins the external compound body
+        // only when the same lifecycle projection says that rider is actually collidable.
+        if (entity && entityLifecycleGates(entity).collidable)
+          appendMountedFootprint(owner.parent, entity.pos)
+      }
+    }
+    return activeScene.scene.entities.map((entity) => {
+      const actor = { kind: 'entity' as const, id: entity.id }
+      const gates = entityLifecycleGates(entity)
+      const carrierOffsets = extraFootprints.get(entity.id) ?? []
+      const hasBody =
+        !mountedChildren.has(entity.id) && (gates.collidable || carrierOffsets.length > 0)
+      const meta = commitMeta.get(motionActorKey(actor))
+      return {
+        actor,
+        pos: { ...entity.pos },
+        facing: entity.facing ?? 'down',
+        footprints: [{ dcol: 0, drow: 0 }, ...carrierOffsets],
+        hasBody,
+        yieldable:
+          hasBody && meta?.source === 'auto' && !entity.hostile && !authority.has(entity.id),
+      }
+    })
   }
 
   /** D15-1:同一 100ms snapshot 统一规划 entity / hostile / player，再原子提交。 */
@@ -5056,49 +5054,7 @@ async function bootWorld(
       })
     } else motion.setPlayerDirection(null)
 
-    const mountedChildren = new Set<string>()
-    const extraFootprints = new Map<string, Array<{ dcol: number; drow: number }>>()
-    const appendMountedFootprint = (parent: string, pos: GridPos): void => {
-      const parentEntity = activeScene.scene.entities.find((candidate) => candidate.id === parent)
-      if (!parentEntity) return
-      const offsets = extraFootprints.get(parent) ?? []
-      const next = { dcol: pos.col - parentEntity.pos.col, drow: pos.row - parentEntity.pos.row }
-      if (!offsets.some((offset) => offset.dcol === next.dcol && offset.drow === next.drow))
-        offsets.push(next)
-      extraFootprints.set(parent, offsets)
-    }
-    for (const [child, owner] of authority) {
-      if (owner.kind !== 'mount') continue
-      if (child === 'party') {
-        appendMountedFootprint(owner.parent, player.pos)
-        for (const follower of followerPos)
-          if (follower) appendMountedFootprint(owner.parent, follower.pos)
-      } else {
-        mountedChildren.add(child)
-        const entity = activeScene.scene.entities.find((candidate) => candidate.id === child)
-        // A mounted decoration keeps following its parent, but it joins the external compound body
-        // only when the same lifecycle projection says that rider is actually collidable.
-        if (entity && entityLifecycleGates(entity).collidable)
-          appendMountedFootprint(owner.parent, entity.pos)
-      }
-    }
-    const actors: MotionSnapshotActor[] = activeScene.scene.entities.map((entity) => {
-      const actor = { kind: 'entity' as const, id: entity.id }
-      const gates = entityLifecycleGates(entity)
-      const carrierOffsets = extraFootprints.get(entity.id) ?? []
-      const hasBody =
-        !mountedChildren.has(entity.id) && (gates.collidable || carrierOffsets.length > 0)
-      const meta = commitMeta.get(motionActorKey(actor))
-      return {
-        actor,
-        pos: { ...entity.pos },
-        facing: entity.facing ?? 'down',
-        footprints: [{ dcol: 0, drow: 0 }, ...carrierOffsets],
-        hasBody,
-        yieldable:
-          hasBody && meta?.source === 'auto' && !entity.hostile && !authority.has(entity.id),
-      }
-    })
+    const actors = snapshotEntityBodies(commitMeta)
     const partyOwner = authority.get('party')
     const partyMount = partyOwner?.kind === 'mount'
     actors.push({
@@ -5734,7 +5690,6 @@ async function bootWorld(
     }
   }
   function hostileBehaviorFor(entityId: string): RuntimeHostileBehavior | undefined {
-    if (!canonicalProject) return undefined
     const canonical = sceneResources.peek(activeScene.scene.id)
     if (!canonical) throw new Error(`script 当前场景未缓存: ${activeScene.scene.id}`)
     return canonical.entities.find((candidate) => candidate.id === entityId)?.hostile
@@ -5905,9 +5860,8 @@ async function bootWorld(
     // the restart dependency until the effective gate really opens; pure state=0→visible flows
     // retain their existing activation and therefore do not restart their canonical cursor.
     if (!targetAutoAllowed) return
-    const restartOwn = motionRuntime.takeLifecycleHiddenAutoTarget(targetId, targetAutoAllowed)
-    if ((restartOwn || hasAuto) && hasAuto && !autoActivations.has(targetId))
-      startAutoRunner(target)
+    motionRuntime.takeLifecycleHiddenAutoTarget(targetId, targetAutoAllowed)
+    if (hasAuto && !autoActivations.has(targetId)) startAutoRunner(target)
     restartAutoOwnersWaitingOnTarget(targetId, targetAutoAllowed)
     // A numeric hidden→visible transition keeps its activation/cursor. Wake that existing
     // waiter now: waking only at the next rAF misses that frame's synchronous movement tick.
@@ -6756,24 +6710,17 @@ async function bootWorld(
 
   /** 已归一化 payload 的统一恢复事务；槽读档与 E2E 文件恢复必须共路。 */
   async function restorePayload(
-    p: StoredSavePayload,
+    payload: StoredSavePayload,
     token: number,
     where: string,
     signal?: AbortSignal,
     reveal?: 'fade-in',
   ): Promise<boolean> {
     assertRunnerActive(signal, `${where} 的 runner 已取消`)
-    if (!payloadBelongsToProject(p, where)) return false
-    const payload = p
-    const canonicalScriptCandidate = structuredClone(
-      payload.world.script ?? emptyWorldScriptState(),
-    )
-    const canonicalWorldCandidate: WorldState = {
-      ...structuredClone(payload.world),
-      script: canonicalScriptCandidate,
-      entityLifecycles: structuredClone(payload.world.entityLifecycles ?? {}),
-    }
-    const candidate = canonicalWorldCandidate
+    if (!payloadBelongsToProject(payload, where)) return false
+    const candidate = structuredClone(payload.world)
+    candidate.script ??= emptyWorldScriptState()
+    candidate.entityLifecycles ??= {}
     if (!candidate.party[0]) {
       showToast(`${where}: 存档队伍为空`)
       return false
@@ -6788,11 +6735,11 @@ async function bootWorld(
     try {
       plan = await scriptWorkIO(
         prepareSceneSwitch(
-          p.position.sceneId,
+          payload.position.sceneId,
           candidate,
-          { pos: p.position.pos, facing: p.position.facing },
+          { pos: payload.position.pos, facing: payload.position.facing },
           false,
-          canonicalScriptCandidate,
+          candidate.script,
         ),
         signal,
       )
@@ -7364,9 +7311,7 @@ async function bootWorld(
     ctx.restore()
   }
 
-  // 移动 + 交互。相机固定（整间屋上屏）。
-  // 静态实体碰撞:collide 实体占其 pos 所在格,玩家目标落该格 → 挡。
-  // 闭包读 entities 当前 pos(将来移动 NPC 也自然生效;静态阶段 pos 不变)。
+  // Sample live positions and lifecycle gates, including riders and moving NPCs.
   const isBlocked = (pos: GridPos): boolean =>
     isBlockedAt(activeScene.map, pos) ||
     activeScene.scene.entities.some(
@@ -7660,19 +7605,15 @@ async function bootWorld(
       },
       followers: world.party.slice(1).map((member, offset) => {
         const partyIndex = offset + 1
-        const owner = followerAuth.get(partyIndex) ?? { kind: 'follow' as const }
+        const mount = followerAuth.get(partyIndex)
         const current = followerPos[partyIndex]
-        const followerAuthority =
-          owner.kind === 'mount'
-            ? { kind: 'mount' as const, parent: owner.parent, dx: owner.dx, dy: owner.dy }
-            : { kind: owner.kind }
         return {
           partyIndex,
           id: member.id,
           template: member.template,
           pos: { ...(current?.pos ?? player.pos) },
           facing: current?.facing ?? facing,
-          authority: followerAuthority,
+          authority: mount ? { ...mount } : { kind: 'follow' as const },
         }
       }),
       extraFollowers: (runtimeScript.followers ?? []).map((spriteId, runtimeSlot) => {
@@ -7762,7 +7703,10 @@ async function bootWorld(
           ? { col: expectDefined(coordinates[0]), row: expectDefined(coordinates[1]), height: 0 }
           : undefined
       await runDetachedScriptChain(controller.signal, (runtime, signal) =>
-        runtime.runCommands([{ kind: 'loadScene', scene, ...(pos && { pos }) }], { signal }),
+        runtime.runCommands(
+          [pos ? { kind: 'loadScene', scene, pos } : { kind: 'loadScene', scene }],
+          { signal },
+        ),
       )
       controller.signal.throwIfAborted()
       checkpointLoad = 'loaded'
@@ -7961,10 +7905,6 @@ async function bootWorld(
       console.warn('[debug-tools] 安装失败:', error)
     }
   }
-
-  console.log(
-    '[reforge] room#0 可玩：方向键走（10fps 步进 + 朝向 + 走帧）/ 撞墙，靠近老者按空格搭话',
-  )
 
   /** A scripted transfer is a landing. Its destination hook can still place, hide or arm the actor. */
   function paintArrivalBeforeTouch(signal: AbortSignal): Promise<void> | undefined {
