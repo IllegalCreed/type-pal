@@ -61,3 +61,13 @@ test('a missing friend-death entry prevents publishing the actor overlays', () =
     '期望角色 0 friendDeath 入口缺失',
   )
 })
+
+test('when a later actor lacks battle data, earlier actors keep their prior scripts', () => {
+  const input = casualtyFixture()
+  delete input.actors[2]!.battler
+  const before = structuredClone(input)
+  expect(() => applyPalCasualtyOverlays(input.actors, input.commands, input.objectPlayers)).toThrow(
+    'B11-1 casualty: 角色 2 缺 battler',
+  )
+  expect(input).toEqual(before)
+})

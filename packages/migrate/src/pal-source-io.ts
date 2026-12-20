@@ -76,7 +76,6 @@ export function loadPalSourcePartitions(repo: string): PalContentSupplySources {
     assetCatalog: assets.catalog,
     binaryAssets: assets.binaries,
     worldSpriteFrameCounts: assets.worldSpriteFrameCounts,
-    assetReport: assets.report,
     stores: readPalSourceJson(repo, 'data/extracted/data/stores.json'),
   }
 }

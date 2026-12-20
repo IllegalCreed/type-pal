@@ -1,7 +1,7 @@
 import type { AssetCatalogV1, MapIndexV1, SpriteDef, TilesetDef } from '@type-pal/content'
 import { palTilesetAssetId } from '@type-pal/content'
 import type { MigrationJson } from './migration-files.js'
-import type { PalAssetMigrationReport, PalBinaryAssetSource } from './pal-assets.js'
+import type { PalBinaryAssetSource } from './pal-assets.js'
 import { applyPalCasualtyOverlays } from './pal-casualty-scripts.js'
 import { buildPalItemMessageSources } from './pal-item-message-source.js'
 import { mapNameFromSourceNumber } from './pal-map-names.js'
@@ -29,7 +29,6 @@ export interface PalContentSupplySources {
   assetCatalog: AssetCatalogV1
   binaryAssets: PalBinaryAssetSource[]
   worldSpriteFrameCounts: number[]
-  assetReport: PalAssetMigrationReport
   stores: SourceStore[]
 }
 

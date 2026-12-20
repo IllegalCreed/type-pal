@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest'
+import { itemMessageSources } from './__tests__/pal-publication-sources.js'
 import { unchanged } from './__tests__/pal-source-fixtures.js'
 import {
+  applyPalItemMessageSources,
+  buildPalItemMessageSources,
   buildSourceAddressLabelIndex,
   translateCraftRecipeScript,
   translateResourcePoolScript,
@@ -156,5 +159,43 @@ describe('原始资源池读取', () => {
     const commands = poolCommands()
     commands[address] = command
     expect(pool(commands)).toBeUndefined()
+  })
+})
+
+describe('炼蛊皿和紫金葫芦的来源与作者用途', () => {
+  test.each([0, 2])('拒绝 %i 份奖励表', (count) => {
+    const { items, commands, stores } = itemMessageSources()
+    const rewards = stores.find((store) => store.id === 0)!
+    const input = [
+      ...stores.filter((store) => store.id !== 0),
+      ...Array.from({ length: count }, () => structuredClone(rewards)),
+    ]
+    expect(() => buildPalItemMessageSources(items, commands, input)).toThrow(
+      `PAL 窄物品提示源: Store0 数量 ${count} != 1`,
+    )
+  })
+
+  test.each(['missing', 'unusable', 'duplicate'])('rejects a %s source vessel', (fault) => {
+    const { items, commands, stores } = itemMessageSources()
+    const vessel = items.find((entry) => entry.id === 268)!
+    if (fault === 'missing') items.splice(items.indexOf(vessel), 1)
+    if (fault === 'unusable') vessel.flags.usable = false
+    if (fault === 'duplicate') items.push(structuredClone(vessel))
+    expect(() => buildPalItemMessageSources(items, commands, stores)).toThrow(
+      'PAL 窄物品提示源: item268 缺唯一可用定义',
+    )
+  })
+
+  test('缺少作者用途时不得给现有物品补造用途', () => {
+    const { items, commands, stores } = itemMessageSources()
+    const sources = buildPalItemMessageSources(items, commands, stores)
+    const current = [
+      { id: '268', name: '炼蛊皿', desc: [], buyPrice: 0, sellPrice: 0, sellable: false },
+    ]
+    const before = structuredClone(current)
+    expect(() => applyPalItemMessageSources(current, sources)).toThrow(
+      'PAL 窄物品提示源: current 缺物品 268 用途',
+    )
+    expect(current).toEqual(before)
   })
 })

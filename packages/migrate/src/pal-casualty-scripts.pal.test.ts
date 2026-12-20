@@ -10,7 +10,7 @@ const palActors = validateActors(
   ),
 )
 
-test('preserves a real casualty page portrait, row boundary and automatic tail', () => {
+function readCommands() {
   const raw = JSON.parse(
     readFileSync(new URL('../../../data/extracted/events/all.json', import.meta.url), 'utf8'),
   ) as {
@@ -18,7 +18,11 @@ test('preserves a real casualty page portrait, row boundary and automatic tail',
   }
   const [global] = raw.segments
   if (!global) throw new Error('PAL global command segment is missing')
-  const commands = global.commands
+  return global.commands
+}
+const commands = readCommands()
+
+test('preserves a real casualty page portrait, row boundary and automatic tail', () => {
   const locale: Record<string, string> = {}
   const script = translateCasualtyScript(commands, 43374, locale)
   expect(script.gates[0]?.branch.lines).toEqual([
@@ -33,6 +37,50 @@ test('preserves a real casualty page portrait, row boundary and automatic tail',
   ])
   expect(locale['dlg.13471']).toBe('灵儿～你还好吧？')
   expect(locale['dlg.13473']).toBe('这点伤．．我还捱得了')
+})
+
+test('林月如濒死第二分支保留续行、左右肖像与计时，去除已译作时长的控制尾码', () => {
+  const locale: Record<string, string> = {}
+  const script = translateCasualtyScript(commands, 43400, locale)
+  expect(script.gates[1]).toEqual({
+    chance: 66,
+    branch: {
+      lines: [
+        {
+          text: 'dlg.13484',
+          style: 'top',
+          portrait: { asset: 'portrait.pal.022', side: 'left' },
+        },
+        { text: 'dlg.13485', style: 'top', sameCue: true, autoAdvance: 685 },
+        {
+          text: 'dlg.13486',
+          style: 'bottom',
+          portrait: { asset: 'portrait.pal.008', side: 'right' },
+          autoAdvance: 685,
+        },
+        {
+          text: 'dlg.13487',
+          style: 'top',
+          portrait: { asset: 'portrait.pal.022', side: 'left' },
+          autoAdvance: 685,
+        },
+        {
+          text: 'dlg.13488',
+          style: 'bottom',
+          portrait: { asset: 'portrait.pal.010', side: 'right' },
+          autoAdvance: 685,
+        },
+      ],
+      effects: [],
+    },
+  })
+  expect(locale).toMatchObject({
+    'dlg.13484': '喂～人家不行了啦！',
+    'dlg.13485': '你看见了没有？',
+    'dlg.13486': '我的大小姐，你还真麻烦呢',
+    'dlg.13487': '呜．．你根本就不关心我',
+    'dlg.13488': '这．．你说到哪去了',
+  })
 })
 
 describe('PAL canonical casualty actors', () => {

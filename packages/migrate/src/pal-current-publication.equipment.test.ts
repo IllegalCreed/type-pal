@@ -1,20 +1,15 @@
 import { type ItemData, validateAuthorItems } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { syntheticBaselineFiles, syntheticSupply } from './__tests__/glm-o/supply-fixture.js'
-import type { MigrationSnapshot } from './migration-baseline.js'
-import type { MigrationJson } from './migration-files.js'
+import {
+  baselineFromEntries,
+  syntheticBaselineFiles,
+} from './__tests__/pal-publication-baseline.js'
+import { syntheticSupply } from './__tests__/pal-publication-sources.js'
 import {
   buildPalCurrentPublication,
   validatePalCurrentPublication,
 } from './pal-current-publication.js'
 import { buildPalCurrentManifest } from './pal-manifest.js'
-
-function baselineFromEntries(entries: Iterable<readonly [string, unknown]>): MigrationSnapshot {
-  const files = new Map<string, MigrationJson>()
-  for (const [path, value] of entries)
-    files.set(path, JSON.parse(JSON.stringify(value)) as MigrationJson)
-  return { files, managedFiles: new Set(files.keys()) }
-}
 
 describe('PAL publication validates equipment battle sprite overrides', () => {
   const equipItem = (byActor: Record<string, string>): ItemData => ({
@@ -32,7 +27,7 @@ describe('PAL publication validates equipment battle sprite overrides', () => {
   })
 
   function publicationWithEquip(item: ItemData) {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     const entries = syntheticBaselineFiles()
     const items = validateAuthorItems(entries.get('content/items.json'))
     entries.set('content/items.json', [...items, item])

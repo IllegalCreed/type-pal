@@ -1,4 +1,4 @@
-import { type ItemData, type ShopDef, validateItems, validateShops } from '@type-pal/content'
+import { type ItemData, validateItems, validateShops } from '@type-pal/content'
 import { describe, expect, it } from 'vitest'
 import { migratePalShops, type SourceStore } from './pal-shop-projection.js'
 import {
@@ -63,16 +63,19 @@ function items(): ItemData[] {
 function sourceStores(): SourceStore[] {
   return [
     { id: 0, items: rewards.map(Number) },
-    ...Array.from({ length: 20 }, (_, index) => ({ id: index + 1, items: [100 + index] })),
+    ...Array.from({ length: 20 }, (_, index) => ({
+      id: index + 1,
+      items: [Number(rewards[index % rewards.length])],
+    })),
   ]
 }
 
-function validArgs(overrides: { shops?: ShopDef[]; items?: ItemData[] } = {}) {
+function validArgs() {
   const stores = sourceStores()
   return {
     sourceStores: stores,
-    shops: validateShops(overrides.shops ?? migratePalShops(stores)),
-    items: validateItems(overrides.items ?? items()),
+    shops: validateShops(migratePalShops(stores)),
+    items: validateItems(items()),
   }
 }
 
@@ -81,31 +84,34 @@ describe('PAL generated shop and Store0 boundaries', () => {
     expect(() => assertPalStoreBoundaryInvariant(validArgs())).not.toThrow()
   })
 
-  it('rejects publishing ShopDef0 or changing a real shop id', () => {
+  it('rejects publishing ShopDef0 as part of the generated directory', () => {
     expect(() =>
       assertPalStoreBoundaryInvariant({
         ...validArgs(),
         shops: [{ id: 0, items: rewards }, ...migratePalShops(sourceStores())],
       }),
     ).toThrow(/禁止发布 ShopDef0/)
-
+  })
+  it('rejects a changed shop id even with 20 distinct stores', () => {
     const changed = migratePalShops(sourceStores())
-    changed[0] = { id: 2, items: changed[0]!.items }
+    changed[0] = { id: 21, items: changed[0]!.items }
     expect(() => assertPalStoreBoundaryInvariant({ ...validArgs(), shops: changed })).toThrow(
       /真实商店 id\/顺序漂移/,
     )
   })
 
-  it('rejects missing or duplicate source Store0 rows', () => {
+  it('rejects a missing Store0 reward table', () => {
     const stores = sourceStores()
     const withoutRewardTable = stores.filter(({ id }) => id !== 0)
-    const rewardTable = { id: 0, items: rewards.map(Number) }
     expect(() =>
       assertPalAlchemyBoundaryInvariant({ sourceStores: withoutRewardTable, items: items() }),
     ).toThrow('PAL Store0 invariant: 源 Store0 数量 0 != 1')
+  })
+  it('rejects duplicate source Store0 rows', () => {
+    const stores = sourceStores()
     expect(() =>
       assertPalAlchemyBoundaryInvariant({
-        sourceStores: [rewardTable, ...stores],
+        sourceStores: [stores[0]!, ...stores],
         items: items(),
       }),
     ).toThrow('PAL Store0 invariant: 源 Store0 数量 2 != 1')
@@ -133,7 +139,7 @@ describe('PAL generated shop and Store0 boundaries', () => {
     )
   })
 
-  it('rejects drift in the spirit-gourd tiers or mixing the vessel with a resource pool', () => {
+  it('rejects drift in the spirit-gourd tiers', () => {
     const gourdDrift = items()
     const gourd = gourdDrift.find(({ id }) => id === '270')!
     const pool = gourd.use!.effects[0]!
@@ -142,7 +148,8 @@ describe('PAL generated shop and Store0 boundaries', () => {
     expect(() => assertPalStoreBoundaryInvariant({ ...validArgs(), items: gourdDrift })).toThrow(
       /item270 奖励档位漂移/,
     )
-
+  })
+  it('rejects a vessel mixed with a resource pool', () => {
     const vesselDrift = items()
     const vessel = vesselDrift.find(({ id }) => id === '268')!
     vessel.use!.effects.push({
@@ -168,7 +175,7 @@ describe('PAL generated shop and Store0 boundaries', () => {
     if (message === undefined) delete pool.unavailableMessage
     else pool.unavailableMessage = message
     expect(() => assertPalStoreBoundaryInvariant({ ...validArgs(), items: changed })).toThrow(
-      /item270 unavailableMessage/,
+      `item270 unavailableMessage=${String(message)}`,
     )
   })
 
@@ -184,18 +191,69 @@ describe('PAL generated shop and Store0 boundaries', () => {
     if (message === undefined) delete craft.unavailableMessage
     else craft.unavailableMessage = message
     expect(() => assertPalStoreBoundaryInvariant({ ...validArgs(), items: changed })).toThrow(
-      /item268 unavailableMessage/,
+      `item268 unavailableMessage=${String(message)}`,
     )
   })
 
-  it('rejects item268 recipe order or amount drift', () => {
-    const changed = items()
-    const vessel = changed.find(({ id }) => id === '268')!
-    const craft = vessel.use!.effects[0]!
-    if (craft.kind !== 'craftRecipe') throw new Error('expected craftRecipe')
-    craft.recipes[0]!.ingredients[0] = { itemId: '118', count: 1 }
-    expect(() => assertPalStoreBoundaryInvariant({ ...validArgs(), items: changed })).toThrow(
-      /item268 recipes drift/,
+  it.each([
+    { axis: 'different ingredient', itemId: '118', count: 1 },
+    { axis: 'extra unit', itemId: '117', count: 2 },
+  ])('rejects a recipe with a $axis', ({ itemId, count }) => {
+    const args = validArgs()
+    const craft = args.items
+      .find((i) => i.id === '268')!
+      .use!.effects.find((e) => e.kind === 'craftRecipe')!
+    craft.recipes[0]!.ingredients[0] = { itemId, count }
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow('item268 recipes drift')
+  })
+  it.each([
+    { entry: [0], reason: '源 Store0 奖励不得为 0' },
+    {
+      entry: [105, 100, 95, 112, 72, 131, 97, 102, 111],
+      reason: '源 Store0 九档漂移 105,100,95,112,72,131,97,102,111',
+    },
+  ])('rejects $reason', ({ entry, reason }) => {
+    const args = validArgs()
+    args.sourceStores[0]!.items = entry
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow(reason)
+  })
+  it.each(['112', '72'])('preserves the zero purchase price of reward %s', (id) => {
+    const args = validArgs()
+    args.items.find((i) => i.id === id)!.buyPrice = 5
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow(
+      '试炼果/舍利子原始 buyPrice 应保持 0',
     )
+  })
+  it('reports a missing vessel instead of skipping the recipe check', () => {
+    const args = validArgs()
+    args.items = args.items.filter((item) => item.id !== '268')
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow('缺物品 268')
+  })
+  it.each([
+    { id: '268', reason: 'item268 craftRecipe=2/recipes=5/resourcePool=0' },
+    { id: '270', reason: 'item270 resource pool 数量 2 != 1' },
+  ])('rejects two copies of the same mechanism on item $id', ({ id, reason }) => {
+    const args = validArgs()
+    const effects = args.items.find((i) => i.id === id)!.use!.effects
+    effects.push(structuredClone(effects[0]!))
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow(reason)
+  })
+  it('reports the shortened recipe table separately from a missing craft effect', () => {
+    const args = validArgs()
+    const craft = args.items
+      .find((i) => i.id === '268')!
+      .use!.effects.find((e) => e.kind === 'craftRecipe')!
+    craft.recipes.splice(3)
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow(
+      'item268 craftRecipe=1/recipes=3/resourcePool=0',
+    )
+  })
+  it('rejects a roll range that cannot reach the last reward', () => {
+    const args = validArgs()
+    const pool = args.items
+      .find((i) => i.id === '270')!
+      .use!.effects.find((e) => e.kind === 'drawFromResourcePool')!
+    pool.maxRoll = 8
+    expect(() => assertPalAlchemyBoundaryInvariant(args)).toThrow('item270 奖励档位漂移')
   })
 })

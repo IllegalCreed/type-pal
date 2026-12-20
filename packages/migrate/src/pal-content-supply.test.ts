@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { syntheticSupply } from './__tests__/glm-o/supply-fixture.js'
+import { syntheticSupply } from './__tests__/pal-publication-sources.js'
 import { buildPalContentSupply } from './pal-content-supply.js'
 
 describe('PAL source projections', () => {
   test('同一 EventObject 出现在多个场景时 fail-loud（全局实体唯一）', () => {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     const [first] = sources.scenes
     sources.scenes = [
       ...sources.scenes,
@@ -16,7 +16,7 @@ describe('PAL source projections', () => {
   })
 
   test('源地图 tileset 路径漂移时 fail-loud（期望 tileset/<mapNum>.rle）', () => {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     sources.tilemaps = [
       {
         ...sources.tilemaps[0]!,
@@ -29,14 +29,14 @@ describe('PAL source projections', () => {
   })
 
   test('生成精灵分区只保留角色资产定义（overlay/场景变体不入分区）', () => {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     const generated = buildPalContentSupply(sources)
     const ids = generated.roleDefinitions.map(({ id }) => id).sort()
     expect(ids).toEqual(['anu', 'gai-luojiao', 'li-xiaoyao', 'lin-yueru', 'wu-hou', 'zhao-linger'])
   })
 
   test('scenes 按 sceneId 升序进入生成侧（与源数组顺序无关）', () => {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     sources.scenes = [
       { sceneId: 42, mapNum: 1, eventObjects: [] },
       { sceneId: 3, mapNum: 1, eventObjects: [] },
@@ -47,7 +47,7 @@ describe('PAL source projections', () => {
   })
 
   test('实体 spriteNum<=0 不产生场景实体', () => {
-    const { sources } = syntheticSupply()
+    const sources = syntheticSupply()
     sources.scenes = [
       {
         sceneId: 4,
