@@ -5,6 +5,7 @@
  */
 import type { ActorDef } from './actor.js'
 import { type CharacterInstance, HIDDEN_STAT_KEYS, type HiddenStatKey } from './character.js'
+import { checkLevelGrowthCount, MAX_GROWTH_STEPS } from './growth-limit.js'
 import type { LevelUpSkill } from './skill.js'
 
 const MAX_LEVEL = 99
@@ -47,8 +48,9 @@ export function applyLevelGrowth(
   levels: number,
   rng: () => number = Math.random,
 ): LevelGrowthDelta {
-  const before = { ...target }
   const count = Math.max(0, Math.floor(levels))
+  checkLevelGrowthCount(count)
+  const before = { ...target }
   for (let index = 0; index < count; index++) {
     target.level = Math.min(MAX_LEVEL, target.level + 1)
     target.maxHP = Math.min(STAT_CAP, target.maxHP + 10 + rollGrowth(rng, 0, 7))
@@ -90,7 +92,7 @@ function snapshotStats(c: CharacterInstance): StatSnapshot {
 export interface RewardInput {
   exp: number
   cash: number
-  /** B7c 战斗内隐藏经验行为计数(characterId → 池计数;缺 = 无隐藏成长)。 */
+  /** 每个角色的战斗行为计数。无记录时跳过隐藏成长。 */
   hiddenCounts?: Record<string, HiddenCounts>
   /** 世界战斗需等战后脚本结束才半恢复。独立结算默认立即恢复。 */
   deferRecovery?: boolean
@@ -117,7 +119,7 @@ export interface LevelUpReport {
   characterId: string
   from: number
   to: number
-  /** 升级屏 old→cur(8 属性;原版 Phase B box)。 */
+  /** 升级前的属性快照，供结算画面对照。 */
   before: StatSnapshot
   after: StatSnapshot
 }
@@ -126,7 +128,7 @@ export interface RewardReport {
   exp: number
   cash: number
   levelUps: LevelUpReport[]
-  /** B7c 隐藏经验属性提升(过阈值的单项 +N;结算屏逐条一屏)。 */
+  /** 按结算顺序记录隐藏属性的实际增幅，每条单独显示。 */
   hiddenUps: HiddenUpReport[]
   /** 本次新增的习得，可独立于主等级提升。 */
   learned: { characterId: string; skillId: string }[]
@@ -142,45 +144,67 @@ export interface HiddenUpReport {
 /** 战斗内行为计数(per 角色;attack+1/血+R(2,3)、防+2、法+R(2,3)/灵+1 —— fight.c 考证)。 */
 export type HiddenCounts = Partial<Record<HiddenStatKey, number>>
 
+type HiddenPlan = Partial<Record<HiddenStatKey, { level: number; exp: number; rolls: number }>>
+
 /**
- * B7c 隐藏经验分配 —— 原版 CHECK_HIDDEN_EXP(battle.c:1226-1293),per 角色在主升级后跑:
- *   total = 7 池 count 之和;<=0 跳过(零行为零成长)
- *   每池:exp = trunc(expGained * count / total) * 2 + 池.exp
- *   while exp >= levelUpExp[池.level]:扣阈值;**属性 += R(1,2)**;level<99 → ++
- *   余数回存池.exp。**无属性 cap**(原版与主升级不同,不封顶)。
- * 阈值表复用主升级 expTable。原地改 c(属性 + hiddenExp 池);返回提升清单。
+ * 先核全队所需的成长次数。超限时不改先结算的角色，也不提前消费随机数。
+ * 沿用 PAL_BattleWon 的 CHECK_HIDDEN_EXP 算序，先截断分摊值再翻倍。
+ * 99 级仍逐次扣门槛，小数门槛不能用整除推算掷点次数。
  */
-export function applyHiddenExp(
+function planHiddenGrowth(
   c: CharacterInstance,
   counts: HiddenCounts,
   expGained: number,
   expTable: readonly number[],
-  rng: () => number = Math.random,
-  initialPoolLevel = c.level,
-): HiddenUpReport[] {
+  initialPoolLevel: number,
+): HiddenPlan | undefined {
   let total = 0
-  for (const k of HIDDEN_STAT_KEYS) total += counts[k] ?? 0
-  if (total <= 0) return []
+  for (const key of HIDDEN_STAT_KEYS) total += counts[key] ?? 0
+  if (total <= 0) return undefined
+  const plan: HiddenPlan = {}
+  for (const key of HIDDEN_STAT_KEYS) {
+    const pool = c.hiddenExp?.[key]
+    let level = Math.min(pool?.level ?? initialPoolLevel, MAX_LEVEL)
+    let exp = Math.trunc((expGained * (counts[key] ?? 0)) / total) * 2 + (pool?.exp ?? 0)
+    let rolls = 0
+    while (true) {
+      const threshold = expTable[level]
+      if (threshold === undefined || threshold <= 0 || exp < threshold) break
+      if (rolls === MAX_GROWTH_STEPS)
+        throw new Error(`${c.id}.${key} 隐藏成长次数不能超过 ${MAX_GROWTH_STEPS}`)
+      rolls++
+      exp -= threshold
+      if (level < MAX_LEVEL) level++
+    }
+    const remainder = exp & 0xffff // 仅池的经验余数按 WORD 回存。
+    if (rolls || pool?.level !== level || pool.exp !== remainder)
+      plan[key] = { level, exp: remainder, rolls }
+  }
+  return plan
+}
+
+/** 主升级之后按固定属性顺序逐次掷点。隐藏成长不受主升级的属性上限约束。 */
+function applyHiddenExp(
+  c: CharacterInstance,
+  plan: HiddenPlan,
+  rng: () => number,
+): HiddenUpReport[] {
   const ups: HiddenUpReport[] = []
   c.hiddenExp ??= {}
   const pools = c.hiddenExp
   for (const k of HIDDEN_STAT_KEYS) {
-    const count = counts[k] ?? 0
-    pools[k] ??= { exp: 0, level: initialPoolLevel }
+    const step = plan[k]
+    if (!step) continue
+    pools[k] ??= { level: step.level, exp: 0 }
     const pool = pools[k]
-    if (pool.level > MAX_LEVEL) pool.level = MAX_LEVEL
-    let exp = Math.trunc((expGained * count) / total) * 2 + pool.exp
     let delta = 0
-    while (true) {
-      const threshold = expTable[pool.level]
-      if (threshold === undefined || threshold <= 0 || exp < threshold) break
-      exp -= threshold
+    for (let i = 0; i < step.rolls; i++) {
       const inc = rollGrowth(rng, 1, 2)
       c[k] += inc
       delta += inc
-      if (pool.level < MAX_LEVEL) pool.level++
     }
-    pool.exp = exp & 0xffff // WORD 截断(原版同)
+    pool.level = step.level
+    pool.exp = step.exp
     if (delta > 0) ups.push({ characterId: c.id, stat: k, delta })
   }
   return ups
@@ -201,10 +225,19 @@ export function grantBattleRewards(
   const levelUps: LevelUpReport[] = []
   const hiddenUps: HiddenUpReport[] = []
   const learned: RewardReport['learned'] = []
-  for (const c of party) {
-    if (c.hp <= 0) continue // 死者不获经验(原版 alive gate)
-    const battler = actorsById[c.template]?.battler
-    const expTable = battler?.leveling?.expTable
+  const awards = party
+    .filter((c) => c.hp > 0)
+    .map((c) => {
+      const battler = actorsById[c.template]?.battler
+      const expTable = battler?.leveling?.expTable
+      const counts = input.hiddenCounts?.[c.id]
+      const hidden =
+        expTable && counts
+          ? planHiddenGrowth(c, counts, input.exp, expTable, battler.baseStats.level)
+          : undefined
+      return { c, expTable, hidden }
+    })
+  for (const { c, expTable, hidden } of awards) {
     if (!expTable) {
       c.exp += input.exp
       continue
@@ -215,8 +248,12 @@ export function grantBattleRewards(
     while (true) {
       const threshold = expTable[c.level]
       if (threshold === undefined || threshold <= 0 || exp < threshold) break
+      if (c.level >= MAX_LEVEL) {
+        // 满级不再成长。直接取余，避免极小门槛的减法永远无法推进。
+        exp %= threshold
+        break
+      }
       exp -= threshold
-      if (c.level >= MAX_LEVEL) continue // 满级:继续扣 exp 不再升(battle.c:1110)
       applyLevelGrowth(c, 1, rng)
       c.hp = c.maxHP // 升级回满(battle.c:1115-1116)
       c.mp = c.maxMP
@@ -231,12 +268,8 @@ export function grantBattleRewards(
         before,
         after: snapshotStats(c),
       })
-    // B7c 隐藏经验分配(原版 CHECK_HIDDEN_EXP:主升级之后、per 角色)
-    const counts = input.hiddenCounts?.[c.id]
-    if (counts) {
-      // Original actor creation seeds hidden pools at the template level.
-      const initialPoolLevel = battler?.baseStats.level ?? from
-      hiddenUps.push(...applyHiddenExp(c, counts, input.exp, expTable, rng, initialPoolLevel))
+    if (hidden) {
+      hiddenUps.push(...applyHiddenExp(c, hidden, rng))
       // 原版 battle.c:1289–1292 在隐藏成长后同步本次主升级角色的当前 HP/MP。
       if (leveledUp) {
         c.hp = c.maxHP

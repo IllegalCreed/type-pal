@@ -183,3 +183,19 @@ test('rejects a private script mixed with a battle-only hiding effect', () => {
     'items[0].use.effects: 效果组合不存在可执行的世界/战斗上下文',
   )
 })
+
+test('物品升级按单次成长上限准入，并指出超限的效果位置', () => {
+  const input = [
+    {
+      ...item(),
+      use: { target: 'oneAlly', consuming: true, effects: [{ kind: 'levelUp', levels: 65535 }] },
+    },
+  ]
+  expectAcceptsUnchanged(validateAuthorItems, input)
+  input[0]!.use.effects[0]!.levels = 65536
+  expectRejectUnchanged(
+    validateAuthorItems,
+    input,
+    'items[0].use.effects[0].levels: 单次升级次数不能超过 65535',
+  )
+})
