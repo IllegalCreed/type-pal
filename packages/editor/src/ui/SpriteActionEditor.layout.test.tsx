@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
 import { act } from 'react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import {
-  installDsScrollToStub,
-  uninstallDsScrollToStub,
-} from '../__tests__/cursor-asset-r1/design-system-harness.js'
+import { beforeEach, expect, test, vi } from 'vitest'
 import {
   clickButtonByText,
   controlByAriaLabel,
@@ -23,8 +19,20 @@ import {
 import { setupWorldSpriteLibrarySuite } from '../__tests__/world-sprite-library-gestures.js'
 
 const suite = setupWorldSpriteLibrarySuite()
-beforeEach(installDsScrollToStub)
-afterEach(uninstallDsScrollToStub)
+beforeEach(() => {
+  const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo')
+  Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+    configurable: true,
+    value(this: HTMLElement, options: ScrollToOptions) {
+      this.scrollTop = options.top ?? 0
+      this.dispatchEvent(new Event('scroll'))
+    },
+  })
+  return () => {
+    if (previous) Object.defineProperty(HTMLElement.prototype, 'scrollTo', previous)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
+  }
+})
 const poses = {
   idle: { label: '待机', order: 0, steps: [{ frame: 0, durationMs: 150 }] },
   wave: { label: '挥手', order: 1, steps: [{ frame: 1, durationMs: 200 }] },

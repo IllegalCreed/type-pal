@@ -105,35 +105,3 @@ export function installAudioContextPort(
   vi.stubGlobal('AudioContext', PortAudioContext)
   return { contexts }
 }
-
-/** 与硬件端口配套的 rAF 手动节拍队列（组件走 window.requestAnimationFrame）。 */
-export interface ManualAnimationFrames {
-  /** 取走并执行当前全部在途帧回调（每个回调执行期注册的新帧留到下一拍）。 */
-  pump(): void
-  /** 在途帧数量（进入见证：0 表示组件尚未排帧）。 */
-  readonly pending: number
-}
-
-export function installManualAnimationFrames(): ManualAnimationFrames {
-  const queue = new Map<number, FrameRequestCallback>()
-  let nextId = 1
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback): number => {
-    const id = nextId
-    nextId += 1
-    queue.set(id, callback)
-    return id
-  })
-  vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
-    queue.delete(id)
-  })
-  return {
-    pump() {
-      const pending = [...queue.values()]
-      queue.clear()
-      for (const callback of pending) callback(0)
-    },
-    get pending() {
-      return queue.size
-    },
-  }
-}
