@@ -258,8 +258,8 @@
       "path": "packages/content/src/rewards.ts",
       "anchor": "export function recoverBattleParty(",
       "role": "post-world-script-half-recovery",
-      "lines": "271",
-      "sha256": "9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62"
+      "lines": "304-309",
+      "sha256": "9bab1aaef7c454a739576b2758b4cbd9bad88805cc7322eddbdebc9ed16c574b"
     },
     {
       "path": "scripts/e2e/battle-world-bee-game.config.mts",
@@ -14619,6 +14619,22 @@
           "role": "真实存读档后按世界拍观察可见性及返回接敌",
           "lines": "155",
           "sha256": "5857ddc9607f2ff58249486776f2b1c931b7508dd292a4e74f9aadb96997a427"
+        }
+      ]
+    },
+    {
+      "action": "reward-growth-source-rebinding",
+      "base": "41335ebc9236463c2bfaabc03d41a739d1beecb1",
+      "date": "2026-12-20",
+      "evidence": "docs/tasks/cards/QUALITY-PAL-REIMPORT-1.md",
+      "scope": "复核战后脚本之后的半恢复。成长校验移动了函数位置，原执行与判定保留。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/content/src/rewards.ts",
+          "anchor": "export function recoverBattleParty(",
+          "role": "post-world-script-half-recovery",
+          "lines": "271",
+          "sha256": "9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62"
         }
       ]
     }

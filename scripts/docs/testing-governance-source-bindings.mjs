@@ -40,6 +40,24 @@ const formEvent = {
   scope: '核对指令表单的四类分派和提交时的种类与对白身份检查。保留原运行记录和判定。',
 }
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
+const recoverySource = 'packages/content/src/rewards.ts'
+const recoveryEvent = {
+  action: 'reward-growth-source-rebinding',
+  base: '41335ebc9236463c2bfaabc03d41a739d1beecb1',
+  date: '2026-12-20',
+  evidence: 'docs/tasks/cards/QUALITY-PAL-REIMPORT-1.md',
+  scope: '复核战后脚本之后的半恢复。成长校验移动了函数位置，原执行与判定保留。',
+  // The intervening battle tool update retained this reference from the first rebinding.
+  previousSourceRefs: [
+    {
+      path: recoverySource,
+      anchor: 'export function recoverBattleParty(',
+      role: 'post-world-script-half-recovery',
+      lines: '271',
+      sha256: '9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62',
+    },
+  ],
+}
 
 // Each range belongs to one existing claim. The original execution and all other
 // sources, including chapter one's earlier main.ts, keep their published identity.
@@ -54,7 +72,7 @@ const ranges = new Map([
   ],
   ['game-script-corrections', new Map([[farewellTest, '5-5']])],
   ['legacy-flat-audit', new Map([['scripts/docs/classify-testing-legacy.mjs', '24-45']])],
-  ['q2-battle-foundation', new Map([['packages/content/src/rewards.ts', '271']])],
+  [battleFoundationPublication.id, new Map([[recoverySource, '304-309']])],
 ])
 
 function updatePointer(claims, id, old, replacement) {
@@ -125,6 +143,7 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
   assert(readCurrent(receipt)?.length, 'governance source receipt missing')
   const catalog = parseTerminalJson(readBase(testingCatalogPath))
   assert(readCurrent(battleEvent.evidence)?.length, 'battle tool source receipt missing')
+  assert(readCurrent(recoveryEvent.evidence)?.length, 'battle recovery source receipt missing')
   const tools = battleTools(
     catalog,
     parseTerminalJson(readCurrent(testingCatalogPath)),
@@ -187,7 +206,8 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
       previousSourceRefs,
       scope: '复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。',
     }
-    entries.set(id, { entry, sourceRefs, events: battle ? [event, tools.event] : [event] })
+    const events = battle ? [event, tools.event, recoveryEvent] : [event]
+    entries.set(id, { entry, sourceRefs, events })
   }
 
   function expectedRecord(previous, id, kind) {

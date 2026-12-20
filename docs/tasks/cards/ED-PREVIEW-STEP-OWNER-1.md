@@ -1,9 +1,9 @@
 # ED-PREVIEW-STEP-OWNER-1 — 不同实体的预览步骤隔离
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 编辑器的场景脚本预览选择与初态编排返回。预览侧车、游戏运行时及作者内容不改。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 编辑器的场景脚本预览选择与初态编排返回。预览侧车、游戏运行时及作者内容不改。
 
 ## 前提与证据
 
@@ -25,4 +25,14 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
+### 前批取证时点
+
 workspace-life-red 的 punctuation 用例切换实体后焦点已变，选中游标实际为 second，期望 start。未核实常规项目使用这种命名。显示变化待裁定。同轮另一个失败属于组件卸载回调，由父卡独立处理。
+
+### 本批执行
+
+用户已裁定。按完整地址区分预览步骤。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的指令与预览](QUALITY-PAL-REIMPORT-1.md#指令与预览)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

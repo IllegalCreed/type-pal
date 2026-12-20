@@ -34,9 +34,6 @@ Template: governance-index-v1 / 1.0.0
 |---|---|---|
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [CONTENT-ENTITY-ACTION-INPUTS-1 — 预制动作在工程读写时的检查](CONTENT-ENTITY-ACTION-INPUTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [CONTENT-GROWTH-BOUNDS-1 — 满级经验扣减与单次成长次数](CONTENT-GROWTH-BOUNDS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [CONTENT-ITEM-SKILL-INPUTS-1 — 物品与技能表的作者输入边界](CONTENT-ITEM-SKILL-INPUTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-SHOES-1 — 首次出客栈的丁秀兰赠布靴支线](E2E-005-SHOES-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-018-1 — 客栈守门与卧房救人](E2E-018-1-inn-bedroom-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -53,14 +50,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
-| [ED-BATTLEFIELD-ID-EXHAUSTION-1 — 战场建议编号耗尽](ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [ED-HOSTILE-CHASE-FIELDS-1 — 明雷追逐参数与保存校验](ED-HOSTILE-CHASE-FIELDS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [ED-PREVIEW-STEP-OWNER-1 — 不同实体的预览步骤隔离](ED-PREVIEW-STEP-OWNER-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [ED-REORDER-FOCUS-SCOPE-1 — 排序后切换对象的键盘焦点](ED-REORDER-FOCUS-SCOPE-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [ED-SCENE-TOOLBAR-HINT-1 — 场景操作说明可读性](ED-SCENE-TOOLBAR-HINT-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [ED-SCRIPT-INSERT-DEFAULTS-1 — 搭话模板和预制动作插入](ED-SCRIPT-INSERT-DEFAULTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [ED-SPRITE-FRAME-ACTION-REF-1 — 删除源帧时保留动作引用](ED-SPRITE-FRAME-ACTION-REF-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-BATTLEFIELD-PREVIEW-REVISION-1 — 战场背景预览的编辑资源归属](EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-DOCUMENT-LOOKUP-1 — 作者地图查表与原字节复制](EDITOR-MAP-DOCUMENT-LOOKUP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-PATCH-VALUE-DOMAIN-1 — 地图选区修改的整数边界](EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -68,7 +58,6 @@ Template: governance-index-v1 / 1.0.0
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [GAME-RIX-BUILD-OUTPUT-1 — DOS 音源重建保护](GAME-RIX-BUILD-OUTPUT-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1 — 占位精灵与 FBP 预览的输出所有权](MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-PAL-HANDKERCHIEF-SCHEME-1 — 凤纹手绢旧自动方案退役](MIGRATION-PAL-HANDKERCHIEF-SCHEME-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [PAL-CH1-ACTOR-CURATION-1 — 第一章人物提取与实体关联](PAL-CH1-ACTOR-CURATION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -83,8 +72,6 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-RLE-COMMAND-TRUTH-1 — PAL RLE高位literal判定前提核验](QUALITY-RLE-COMMAND-TRUTH-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [REFORGE-BATTLE-SOUND-READINESS-1 — 战斗单回合音效准备上限](REFORGE-BATTLE-SOUND-READINESS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [REFORGE-HIDDEN-CHASE-RESTORE-1 — 隐藏中的跨实体追逐恢复](REFORGE-HIDDEN-CHASE-RESTORE-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [REFORGE-SCRIPT-ENTRY-IDENTITY-1 — 脚本调用目标和自动进度的身份](REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [SCRIPT-AUTHOR-2 — 客栈脚本语义命名与坐标走位](SCRIPT-AUTHOR-2-readable-inn-choreography.md) | build | 以任务卡当前准入与看板分工为准。 |
 
 ## 已完成（historical）
@@ -515,7 +502,10 @@ Template: governance-index-v1 / 1.0.0
 | [CONTENT-ACTOR-WORLD-INITIAL-SKILLS-1 — 角色首次入队的技能归属](CONTENT-ACTOR-WORLD-INITIAL-SKILLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-DEFEATED-REFERENCE-DIAGNOSTICS-1 — 战后条件引用的诊断归属](CONTENT-DEFEATED-REFERENCE-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-ENEMY-COMMAND-DOMAINS-1 — 敌脚本字段与命令诊断](CONTENT-ENEMY-COMMAND-DOMAINS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-ENTITY-ACTION-INPUTS-1 — 预制动作在工程读写时的检查](CONTENT-ENTITY-ACTION-INPUTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-GROWTH-BOUNDS-1 — 满级经验扣减与单次成长次数](CONTENT-GROWTH-BOUNDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-ITEM-ALL-ALLIES-EFFECTS-1 — 大世界全队物品效果](CONTENT-ITEM-ALL-ALLIES-EFFECTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-ITEM-SKILL-INPUTS-1 — 物品与技能表的作者输入边界](CONTENT-ITEM-SKILL-INPUTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-MIGRATION-DIAGNOSTIC-CAPABILITY-1 — 迁移诊断能力应为字符串](CONTENT-MIGRATION-DIAGNOSTIC-CAPABILITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-REWARD-THRESHOLD-SHAPE-1 — 战后经验阈值输入校验](CONTENT-REWARD-THRESHOLD-SHAPE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SCENE-REFERENCE-OWN-KEY-1 — 命名落点与入口方案存在性](CONTENT-SCENE-REFERENCE-OWN-KEY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -549,6 +539,13 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-Q2-1 — Q2 战斗专项与首批小闭环](E2E-Q2-1-battle-foundation.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-BATTLEFIELD-ID-EXHAUSTION-1 — 战场建议编号耗尽](ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-HOSTILE-CHASE-FIELDS-1 — 明雷追逐参数与保存校验](ED-HOSTILE-CHASE-FIELDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-PREVIEW-STEP-OWNER-1 — 不同实体的预览步骤隔离](ED-PREVIEW-STEP-OWNER-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-REORDER-FOCUS-SCOPE-1 — 排序后切换对象的键盘焦点](ED-REORDER-FOCUS-SCOPE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-SCENE-TOOLBAR-HINT-1 — 场景操作说明可读性](ED-SCENE-TOOLBAR-HINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-SCRIPT-INSERT-DEFAULTS-1 — 搭话模板和预制动作插入](ED-SCRIPT-INSERT-DEFAULTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ED-SPRITE-FRAME-ACTION-REF-1 — 删除源帧时保留动作引用](ED-SPRITE-FRAME-ACTION-REF-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-ADD-PICKER-ACTIVE-SELECTION-1 — 候选高亮与待提交选择](EDITOR-ADD-PICKER-ACTIVE-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1 — 战斗精灵导入只应用最后选择](EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-ENTITY-PAGE-ACTION-1 — 实体页预制动作的作者归属](EDITOR-ENTITY-PAGE-ACTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -607,6 +604,7 @@ Template: governance-index-v1 / 1.0.0
 | [GAME-OPENING-CANCEL-CURSOR-1 — 标题读档取消默认光标](GAME-OPENING-CANCEL-CURSOR-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-PLAYER-POISON-SLOT-COMPACTION-1 — 卸装备后的毒列表压缩差异](GAME-PLAYER-POISON-SLOT-COMPACTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-PRE94-MENU-PIXEL-PARITY-1 — pre94三处既有菜单显示分歧](GAME-PRE94-MENU-PIXEL-PARITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [GAME-RIX-BUILD-OUTPUT-1 — DOS 音源重建保护](GAME-RIX-BUILD-OUTPUT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-SAVE-EXPERIENCE-DOMAIN-1 — 导入经验余数与结算终止性](GAME-SAVE-EXPERIENCE-DOMAIN-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-SAVE-IDB-COMMIT-1 — 第一阶段存档事务提交与失败传播](GAME-SAVE-IDB-COMMIT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-SAVE-IMPORT-PAYLOAD-VALIDATION-1 — 第一阶段导入内容合法性](GAME-SAVE-IMPORT-PAYLOAD-VALIDATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -617,6 +615,8 @@ Template: governance-index-v1 / 1.0.0
 | [GAME-TOOLS-SAVE-IO-ERROR-FEEDBACK-1 — 工具面板导出失败提示](GAME-TOOLS-SAVE-IO-ERROR-FEEDBACK-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-UI-ASSET-FRAME-IDENTITY-1 — UI 单帧加载失败后的编号漂移](GAME-UI-ASSET-FRAME-IDENTITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [GAME-VIDEO-PUBLISH-BOUNDARY-1 — 视频转码子路径所有权与失败发布](GAME-VIDEO-PUBLISH-BOUNDARY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [MIGRATE-PAL-CATALOG-INPUTS-1 — 立绘来源和氛围发布边界](MIGRATE-PAL-CATALOG-INPUTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [MIGRATE-PAL-RETIREMENT-PATH-1 — PAL 旧资源的路径所有权](MIGRATE-PAL-RETIREMENT-PATH-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [MIGRATION-CHROME-BAKE-PREFLIGHT-1 — 引擎素材重建的失败前置检查](MIGRATION-CHROME-BAKE-PREFLIGHT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [MIGRATION-ITEM-SCHEME-ORDINAL-1 — PAL 物品方案编号归属](MIGRATION-ITEM-SCHEME-ORDINAL-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [MIGRATION-LEGACY-SCRIPT-DISCOVERY-1 — 退役脚本索引与托管范围](MIGRATION-LEGACY-SCRIPT-DISCOVERY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -687,6 +687,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-MIGRATION-SOURCE-PROJECTIONS-1 — 迁移来源投影与专测质量复审](QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1 — 无生产调用的非托管哈希接口](QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-NAMING-ORGANIZATION-1 — 命名与文件职责补审](QUALITY-NAMING-ORGANIZATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-PAL-REIMPORT-1 — PAL 重导输入与作者工程边界](QUALITY-PAL-REIMPORT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PAL-SCRIPT-HOSTS-1 — 剧情交互、运行宿主与作者工具](QUALITY-PAL-SCRIPT-HOSTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-1 — 约百文件代码治理窗口](QUALITY-PENDING-100-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-2 — 第二个百文件代码治理窗口](QUALITY-PENDING-100-2.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -710,6 +711,7 @@ Template: governance-index-v1 / 1.0.0
 | [REFORGE-ENTITY-ADDRESS-WRITES-1 — 场景实体状态与坐标按登记地址写入](REFORGE-ENTITY-ADDRESS-WRITES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-FRAME-SEQUENCE-INVALIDATION-1 — 过场素材换版后旧解码重写缓存](REFORGE-FRAME-SEQUENCE-INVALIDATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-FSA-URL-OWNERSHIP-1 — 本地工程的对象 URL 归属](REFORGE-FSA-URL-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REFORGE-HIDDEN-CHASE-RESTORE-1 — 隐藏中的跨实体追逐恢复](REFORGE-HIDDEN-CHASE-RESTORE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-IMAGE-CACHE-DISPOSAL-1 — 静态图片在途解码的释放生命周期](REFORGE-IMAGE-CACHE-DISPOSAL-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-MENU-SAVE-REFRESH-OWNERSHIP-1 — 存档完成只更新当前浏览界面的元数据](REFORGE-MENU-SAVE-REFRESH-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-OPENING-LOAD-ERROR-1 — 标题读档IO失败的悬空拒绝](REFORGE-OPENING-LOAD-ERROR-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -718,6 +720,7 @@ Template: governance-index-v1 / 1.0.0
 | [REFORGE-SAVE-OPEN-RETRY-1 — 存档数据库打开失败后的再次访问](REFORGE-SAVE-OPEN-RETRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-SAVE-SCENE-REFERENCES-1 — 保存现场按真实实体记录验证引用](REFORGE-SAVE-SCENE-REFERENCES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-SCENE-NAMED-ENTRY-OWNERSHIP-1 — 运行时只解析工程登记的命名落点](REFORGE-SCENE-NAMED-ENTRY-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REFORGE-SCRIPT-ENTRY-IDENTITY-1 — 脚本调用目标和自动进度的身份](REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-VIDEO-PLAY-RETRY-1 — 二阶段视频多次播放重试](REFORGE-VIDEO-PLAY-RETRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REPO-SLIM-PLAN-1 仓库瘦身总纲](REPO-SLIM-PLAN-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [TEST-GLM-GAME-TURN-BOUNDARIES-1 — battle turn and finalization contracts](TEST-GLM-GAME-TURN-BOUNDARIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |

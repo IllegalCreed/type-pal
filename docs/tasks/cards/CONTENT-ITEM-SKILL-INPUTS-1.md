@@ -1,9 +1,9 @@
 # CONTENT-ITEM-SKILL-INPUTS-1 — 物品与技能表的作者输入边界
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 物品与技能形状校验、编辑器保存入口及直接专测。项目内容和存档无写入。超长成长次数另见[成长上限](CONTENT-GROWTH-BOUNDS-1.md)。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md) 的 Content 物品与技能形状校验、编辑器保存入口及直接专测。项目内容和存档无写入。超长成长次数另见[成长上限](CONTENT-GROWTH-BOUNDS-1.md)。
 
 ## 前提与证据
 
@@ -27,4 +27,18 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
+### 前批取证时点
+
 已将初次探针失配与修正后实测都保留。当前只取证，输入域变化待裁定。
+
+### 本批执行
+
+用户已裁定。打开和保存都核当前物品、装备和技能的数据及重复编号。Codex 复核调用和隔离证据，build allowed。
+
+同一输入表的登记约束延伸到角色。编辑器[新增人物](../../../packages/editor/src/core/actor-commands.ts)已拒空编号和重复，实际[加载器](../../../packages/reforge/src/project-loader.ts)会把作者数组按编号建索引。table-domain 独立反例发现 [角色校验](../../../packages/content/src/validate.ts) 放过空 ID。先核实工程加载保存。只检查空编号与重复身份，不对正常工程重排、更名或补数据。
+
+隔离实测 actor-index-before 的同名探针缺 battler，被开局队员检查拒绝，不能据此认定覆盖。actor-shadow-before 改用同样合法的战斗资料、仅换名称的第二条角色，加载成功，作者行 9 条、运行索引 8 条，李逍遥映射成林月如的名称。空编号也被读入。未改动的 8 行工程和名为 constructor 的合法新增项均成功。沿用非空、同表唯一的既有登记规则和用户对同类问题的自主修复委托，build allowed 限 Content 角色表和保存入口，保留新增的本地化提示。真实装载与保存均先补反例。
+
+定向验收及复验入口见[重导批次的打开与保存校验](QUALITY-PAL-REIMPORT-1.md#打开与保存校验)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

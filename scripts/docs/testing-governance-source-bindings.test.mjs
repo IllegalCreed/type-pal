@@ -189,3 +189,30 @@ test('the form bridge preserves the previous callers and rejects a stale locatio
     /hash mismatch.*CommandForm/,
   )
 })
+
+test('the reward binding retains the original run and the last published half-recovery reference', () => {
+  const source = 'packages/content/src/rewards.ts'
+  const file = 'docs/testing/domains/cross-phase/battle-foundation/evidence.json'
+  const revision = '41335ebc9236463c2bfaabc03d41a739d1beecb1'
+  const prior = JSON.parse(readFixed(revision, file))
+  const current = JSON.parse(read(file))
+  const oldRef = prior.sourceRefs.find((ref) => ref.path === source)
+  const ref = current.sourceRefs.find((row) => row.path === source)
+  assert.equal(ref.lines, '304-309')
+  assert.equal(oldRef.lines, '271')
+  assert.deepEqual(
+    read(source).toString().split('\n').slice(303, 309),
+    readFixed(revision, source).toString().split('\n').slice(270, 276),
+  )
+  const event = current.history.at(-1)
+  assert.equal(event.base, revision)
+  assert.deepEqual(event.previousSourceRefs, [oldRef])
+  const replay = loadGovernanceSourceBindings(admission, base, read)
+  const bytes = () => Buffer.from(JSON.stringify(current))
+  event.previousSourceRefs[0] = ref
+  assert.throws(() => replay.restore(file, bytes()), /evidence changed outside/)
+  event.previousSourceRefs[0] = oldRef
+  current.history.pop()
+  Object.assign(ref, oldRef)
+  assert.deepEqual(current, prior)
+})

@@ -1,9 +1,9 @@
 # ED-HOSTILE-CHASE-FIELDS-1 — 明雷追逐参数与保存校验
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Coding Owner: 未分派
+Coding Owner: Codex
 Last reviewed: 2026-12-20
 Template: task-card-v1 / 1.0.0
 
@@ -13,7 +13,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-[本批](QUALITY-PAL-SCRIPT-HOSTS-1.md)的 App 实体检查器和专测。不改工程文件、追逐逻辑与保存校验。
+[前批](QUALITY-PAL-SCRIPT-HOSTS-1.md)的 App 实体检查器和专测。不改工程文件、追逐逻辑与保存校验。
 
 ## 前提与证据
 
@@ -25,4 +25,14 @@ app-chase-persist 从已通过加载的本地工程启用追逐，分别输入�
 
 ## 状态与交接
 
+### 前批取证时点
+
 输入行为待裁定。错误在保存前拦截，未观测到无效文件落盘。
+
+### 本批执行
+
+用户已裁定。输入时拒绝无效范围和速度，保留原值和历史。Codex 复核调用和隔离证据，build allowed。
+
+定向验收及复验入口见[重导批次的检查器和面板](QUALITY-PAL-REIMPORT-1.md#检查器和面板)。
+
+本次范围已核。统一检查及证据边界见[本批验收](QUALITY-PAL-REIMPORT-1.md#本批验收)。

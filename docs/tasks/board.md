@@ -49,19 +49,6 @@ Template: governance-index-v1 / 1.0.0
 
 | ID | 原任务入口 | 状态 | 阶段 | 依赖 | Owner / 下一步 |
 |---|---|---|---|---|---|
-| GAME-RIX-BUILD-OUTPUT-1 | [DOS 音源重建保护](cards/GAME-RIX-BUILD-OUTPUT-1.md) | draft | 第一阶段 | 隔离重建探针 | Codex / 生成物写入待裁定 |
-| REFORGE-SCRIPT-ENTRY-IDENTITY-1 | [交互和等待身份](cards/REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | build | 第二阶段 | 合法实体名、开发检查点 | Codex / 登记键和工具可修，交互分派待裁定 |
-| ED-BATTLEFIELD-ID-EXHAUSTION-1 | [战场建议编号耗尽](cards/ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | draft | 第二阶段 | 编号已达上限 | Codex / 新建入口待裁定 |
-| ED-HOSTILE-CHASE-FIELDS-1 | [明雷追逐参数](cards/ED-HOSTILE-CHASE-FIELDS-1.md) | draft | 第二阶段 | 输入和保存范围 | Codex / 提交前检查待裁定 |
-| ED-SCRIPT-INSERT-DEFAULTS-1 | [搭话模板与动作插入](cards/ED-SCRIPT-INSERT-DEFAULTS-1.md) | draft | 第二阶段 | 说话人与精灵用途 | Codex / 两种插入的默认值待裁定 |
-| ED-SPRITE-FRAME-ACTION-REF-1 | [删除源帧与动作引用](cards/ED-SPRITE-FRAME-ACTION-REF-1.md) | draft | 第二阶段 | 动作只剩一帧 | Codex / 仍在引用时的删除行为待裁定 |
-| ED-PREVIEW-STEP-OWNER-1 | [不同实体预览步骤](cards/ED-PREVIEW-STEP-OWNER-1.md) | draft | 第二阶段 | 预览完整来源 | Codex / 切换对象的选择待裁定 |
-| ED-SCENE-TOOLBAR-HINT-1 | [场景工具栏操作说明](cards/ED-SCENE-TOOLBAR-HINT-1.md) | draft | 第二阶段 | 窄屏长文本 | Codex / 完整呈现待裁定 |
-| ED-REORDER-FOCUS-SCOPE-1 | [排序后切换对象的焦点](cards/ED-REORDER-FOCUS-SCOPE-1.md) | draft | 第二阶段 | 同名图层切换 | Codex / 焦点回调待裁定 |
-| CONTENT-ENTITY-ACTION-INPUTS-1 | [预制动作输入](cards/CONTENT-ENTITY-ACTION-INPUTS-1.md) | draft | 第二阶段 | 作者页与播放指令 | Codex / 播放器拒绝的动作起点待裁定 |
-| CONTENT-ITEM-SKILL-INPUTS-1 | [物品与技能输入](cards/CONTENT-ITEM-SKILL-INPUTS-1.md) | draft | 第二阶段 | 打开和保存工程 | Codex / 价格、施法及习得异常待裁定 |
-| CONTENT-GROWTH-BOUNDS-1 | [满级经验与单次成长](cards/CONTENT-GROWTH-BOUNDS-1.md) | draft | 第二阶段 | 自定义工程 | Codex / 已以有界回放确认超长计算，待裁定 |
-| REFORGE-HIDDEN-CHASE-RESTORE-1 | [隐藏中的追逐恢复](cards/REFORGE-HIDDEN-CHASE-RESTORE-1.md) | draft | 第二阶段 | 存档现场 | Codex / 已复现重复写入差异 |
 | REFORGE-BATTLE-SOUND-READINESS-1 | [战斗回合音效准备](cards/REFORGE-BATTLE-SOUND-READINESS-1.md) | draft | 第二阶段 | 预算保留 64 | Codex / 先核实际选招与工作集 |
 
 ### 文档治理：已完成批次
