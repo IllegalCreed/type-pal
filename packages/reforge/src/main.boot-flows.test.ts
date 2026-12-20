@@ -93,6 +93,7 @@ test('failed chrome read rejects the real boot; repaired source boots on a fresh
     async () => new Response('broken', { status: 503 }),
   )
   const fixture = await shellProject()
+  const resume = vi.spyOn((await import('./audio/sfx.js')).SfxPlayer.prototype, 'resume')
   const failure = await (await import('./main.js'))
     .bootGame(fixture.project, { kind: 'project', projectId: 'shell-project' })
     .then(
@@ -102,6 +103,15 @@ test('failed chrome read rejects the real boot; repaired source boots on a fresh
   expect(failure).toContain('503')
   expect(host.frames.size).toBe(0)
   expect(Reflect.has(window, '__reforge')).toBe(false)
+  // Check before fixture teardown closes any leaked contexts and removes listeners.
+  window.dispatchEvent(new Event('pointerdown'))
+  host.key('x')
+  await drain()
+  expect(host.audioContexts.map(({ state, resumeCalls }) => [state, resumeCalls])).toEqual([
+    ['closed', 0],
+    ['closed', 0],
+  ])
+  expect(resume).not.toHaveBeenCalled()
   await host.close()
   host = await installShellHost()
   await (await import('./main.js')).bootGame((await shellProject()).project, {

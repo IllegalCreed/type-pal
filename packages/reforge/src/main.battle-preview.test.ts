@@ -18,6 +18,7 @@ async function preview(query: string, enemies?: ScenarioOptions['enemies']) {
   const start = () => bootGame(project, { kind: 'project', projectId: project.manifest.id })
   function positions() {
     expect(host.frames.size).toBe(0)
+    expect(host.audioContexts).toHaveLength(0)
     expect(Reflect.has(window, '__reforge')).toBe(false)
     expect(projectData(project)).toEqual(before)
     return host.draws

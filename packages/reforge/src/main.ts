@@ -50,8 +50,7 @@ import {
   SpriteAssetCache,
 } from './assets.js'
 import { AsyncIntentController, asyncIntentAbortError, isAbortError } from './async-intent.js'
-import { createBgmPlayer } from './audio/bgm.js'
-import { SfxPlayer } from './audio/sfx.js'
+import { type GamePageAudio, startWithGameAudio } from './audio/game-page.js'
 import { collectSceneSoundAssets, collectScriptSoundAssets } from './audio/sfx-readiness.js'
 import { executeAutomaticTargetCommand } from './automatic-target-command.js'
 import { curePoisons } from './battle/battle-core.js'
@@ -248,13 +247,10 @@ import {
 import { chaseWaitMs, WORLD_STEP_MS as STEP_MS } from './world-motion-timing.js'
 import { WorldScenePresentation } from './world-scene-presentation.js'
 
-// 切片 1 · 第一步：把真实 map 56（黑水镇民居）整张渲染出来，看清里头几间民居、挑一间。
-// 下一步：定裁剪矩形（只取一间）+ 放李逍遥/鬼 + 走路/对话。
+// Collision and trigger overlays use the same logical tile dimensions.
 const TILE_W = 32
 const TILE_H = 16
-const _MARGIN = 32
 
-// 移动手感（port sdlpal）。帧下标计算已数据化 → sprite-anim.ts(读 SpriteDef.layout,C0)。
 function get2dContext(
   c: HTMLCanvasElement,
   options?: CanvasRenderingContext2DSettings,
@@ -264,35 +260,79 @@ function get2dContext(
   return context
 }
 
-// 画布延迟到 bootGame 取(曾模块级 getElementById → 导入即抓 DOM,无 #screen 的页面
-// import 本模块直接炸;拆成可复用启动函数后,编辑器 play 页同源试玩也走 bootGame)。
-let canvas!: HTMLCanvasElement
-let ctx!: CanvasRenderingContext2D
-
-/**
- * 引擎启动(页面无关的可复用入口):调用方备好 `<canvas id="screen">` + 已加载的工程。
- * 独立 reforge 页(boot.ts)传 loadProject(VITE_PROJECT_ID);编辑器 play 页(同源试玩)
- * 传 FSA/HTTP source 装出的工程 —— 本地工程句柄跨不了源,试玩必须同源,这就是拆出本函数的原因。
- * ! 模块级严禁碰 DOM/location:barrel 导出后,node 测试环境 import 本模块即执行模块级代码。
- */
+/** Both boot.ts and the editor play page supply a loaded project. Importing the package needs no DOM. */
 export async function bootGame(
   inputProject: LoadedCurrentProject,
   saveScope: SaveScope,
 ): Promise<void> {
   const boundSaveScope = assertSaveScopeProject(saveScope, inputProject.manifest.id)
-  const startupParameters = new URLSearchParams(location.search)
-  if (startupParameters.has('battle-trial') || startupParameters.has('skill'))
+  const params = new URLSearchParams(location.search)
+  if (params.has('battle-trial') || params.has('skill'))
     throw new Error('旧试放链接或未授权独立试打请求；请从编辑器的战斗模拟器重新开始')
-  const trial = parseShopTrialParameters(new URLSearchParams(location.search))
+  const trial = parseShopTrialParameters(params)
   if (trial) {
     await runShopTrial(inputProject, trial)
     return
   }
-  // Product input has exactly one current shape. The renderer still consumes a flattened scene
-  // view, but that projection is never an alternate project version or persistence authority.
-  const canonicalProject = inputProject
+  const canvas = document.getElementById('screen')
+  if (!(canvas instanceof HTMLCanvasElement))
+    throw new Error('bootGame: 页面缺 <canvas id="screen">')
+  // Canvas settings apply only on first acquisition. Fades repeatedly read the screen.
+  const ctx = get2dContext(canvas, { willReadFrequently: true })
+  assertEngineChromeComplete()
+  document.title = `${inputProject.manifest.name} · reforge`
+
   const canonicalScript = emptyWorldScriptState()
-  const project: RuntimeProjectView = runtimeProjectView(canonicalProject, canonicalScript)
+  const project = runtimeProjectView(inputProject, canonicalScript)
+  if (params.has('gallery') || params.has('battle-preview')) {
+    await loadPageImages(project)
+    if (params.has('gallery'))
+      await renderSpriteGallery(ctx, project, await loadStandardPalette(project.assetBase))
+    else await renderBattlePreview(ctx, project, params)
+    return
+  }
+  await startWithGameAudio(project.assetResolver, (audio, failed) =>
+    bootWorld(
+      { inputProject, canonicalScript, project, boundSaveScope, params, ctx },
+      audio,
+      failed,
+    ),
+  )
+}
+
+async function loadPageImages(project: RuntimeProjectView) {
+  // ── 引擎 chrome(跨场景不变)──
+  const [glyphs, cursorFrames] = await Promise.all([loadGlyphs(), loadCursorFrames()])
+  // face 只有角色显式声明的少量资源；菜单与战斗同步绘制，启动时一次预载并 fail-loud。
+  const faceImages = new Map<AssetId, ImageBitmap>()
+  await Promise.all(
+    Object.values(project.actorsById).map(async (actor) => {
+      if (actor.face) faceImages.set(actor.face, await project.imageCache.load(actor.face, 'face'))
+    }),
+  )
+  return { glyphs, cursorFrames, faceImages }
+}
+
+interface GamePage {
+  inputProject: LoadedCurrentProject
+  canonicalScript: WorldScriptState
+  project: RuntimeProjectView
+  boundSaveScope: SaveScope
+  params: URLSearchParams
+  ctx: CanvasRenderingContext2D
+}
+
+async function bootWorld(
+  { inputProject, canonicalScript, project, boundSaveScope, params, ctx }: GamePage,
+  audio: GamePageAudio,
+  failed: AbortSignal,
+): Promise<void> {
+  const { bgm, sfx } = audio
+  const { canvas } = ctx
+  // The flattened view serves renderers. Scripts and saves always use the canonical project.
+  const canonicalProject = inputProject
+  const debugLayers = { collision: params.has('collision'), triggers: false }
+  const motionProbeEntityId = import.meta.env.DEV ? params.get('motion-entity') : null
   const itemEquipDescribeCtx = {
     skillName: (id) => project.skills[id]?.name,
     actorName: (id) => {
@@ -301,47 +341,6 @@ export async function bootGame(
     },
     battleSpriteName: (id) => project.battleSpritesById[id]?.label,
   } satisfies EquipDescribeCtx
-  canvas = document.getElementById('screen') as HTMLCanvasElement
-  if (!canvas) throw new Error('bootGame: 页面缺 <canvas id="screen">')
-  // Fades and battle transitions repeatedly read the screen. Canvas settings
-  // take effect on first acquisition, before the initial world draw.
-  ctx = get2dContext(canvas, { willReadFrequently: true })
-  assertEngineChromeComplete()
-  // 调试:?collision 把障碍格(0x2000)染色盖在画面上,肉眼比对禁入格 vs 视觉墙。
-  // D13-1:debugLayers 供 ?debug overlay 动态开关(collision / triggers 触发区叠加层)。
-  const debugLayers = {
-    collision: new URLSearchParams(location.search).has('collision'),
-    triggers: false,
-  }
-  document.title = `${project.manifest.name} · reforge` // 标题随工程(index.html 只是加载占位)
-  const params = new URLSearchParams(location.search)
-  const motionProbeEntityId = import.meta.env.DEV ? params.get('motion-entity') : null
-  const sfx = new SfxPlayer(project.assetResolver) // 应用级单例(解码缓存跨战斗复用)
-  const bgm = createBgmPlayer(project.assetResolver)
-  // autoplay 解锁:BGM/SFX 都可能在 boot 时建出 suspended context。每次真实手势都允许重试，
-  // 避免首次 resume 被浏览器拒绝后永久静音；播放器内部负责并发去重。
-  const resumeAudio = (): void => {
-    bgm.resume()
-    void sfx.resume().catch((error: unknown) => {
-      console.warn('[sfx] AudioContext resume 失败；下一次用户手势将重试', error)
-    })
-  }
-  for (const ev of ['pointerdown', 'keydown'] as const)
-    window.addEventListener(ev, resumeAudio, { capture: true })
-  // 音乐/音效开关持久(应用级配置 localStorage,不随存档 —— 原版 sdlpal.cfg 同性质)
-  const audioPrefs = { music: true, sound: true }
-  try {
-    const raw = localStorage.getItem('reforge:audio')
-    if (raw) {
-      const p = JSON.parse(raw) as { music?: boolean; sound?: boolean }
-      audioPrefs.music = p.music !== false
-      audioPrefs.sound = p.sound !== false
-    }
-  } catch {
-    /* 坏数据 → 默认全开 */
-  }
-  bgm.setEnabled(audioPrefs.music)
-  sfx.setEnabled(audioPrefs.sound)
   // M4d-2:命中特效精灵 + 特效帧基表(跨战斗不变,懒载一次;demo 无此资产 → undefined 跳过 overlay)
   let effectSpriteP: Promise<import('./assets.js').LoadedSprite | undefined> | null = null
   const loadEffectOnce = () => {
@@ -349,17 +348,9 @@ export async function bootGame(
     return effectSpriteP
   }
 
-  // ── 引擎 chrome(跨场景不变)──
-  const [glyphs, cursorFrames] = await Promise.all([loadGlyphs(), loadCursorFrames()])
-  // 立绘按引用惰性读取；DialogBox 持有这张可变 AssetId 表。
+  const { glyphs, cursorFrames, faceImages } = await loadPageImages(project)
+  // DialogBox observes this cache as portraits load on demand.
   const portraits = new Map<AssetId, ImageBitmap>()
-  // face 只有角色显式声明的少量资源；菜单与战斗同步绘制，启动时一次预载并 fail-loud。
-  const faceImages = new Map<AssetId, ImageBitmap>()
-  await Promise.all(
-    Object.values(project.actorsById).map(async (actor) => {
-      if (actor.face) faceImages.set(actor.face, await project.imageCache.load(actor.face, 'face'))
-    }),
-  )
 
   const sceneResources = new SceneResources(canonicalProject.entryScene, {
     loadScene: (id) => loadScene(canonicalProject, id),
@@ -381,17 +372,6 @@ export async function bootGame(
   }
   /** RLE 索引帧组缓存；AssetId 共享解码，record 签名变化自动失效。 */
   const spriteCache = new SpriteAssetCache(96)
-
-  // 静态预览绘制完成即返回，不创建世界态或安排主循环。
-  if (params.has('gallery')) {
-    await renderSpriteGallery(ctx, project, await getStandardPalette())
-    return
-  }
-
-  if (params.has('battle-preview')) {
-    await renderBattlePreview(ctx, project, params)
-    return
-  }
 
   const WORLD_SCALE = 4 // 逻辑 320×200 → 物理 1280×800;整数倍 + pixelated 保点阵锐利
 
@@ -476,9 +456,14 @@ export async function bootGame(
       checkpointLoad,
     })
   if (import.meta.env.DEV) {
-    ;(window as unknown as { __tpObserve: unknown }).__tpObserve = Object.freeze({
+    const observation = Object.freeze({
       readBoot: readBootObservation,
       readRuntime: () => (runtimeObservationReady ? captureRuntimeObservation() : null),
+    })
+    Reflect.set(window, '__tpObserve', observation)
+    failed.addEventListener('abort', () => {
+      if (Reflect.get(window, '__tpObserve') === observation)
+        Reflect.deleteProperty(window, '__tpObserve')
     })
   }
   // 存档存储 + 菜单 UI 资产提前建(菜单读档界面即用;总加载量与原先一致,仅提前到菜单前)。
@@ -890,18 +875,21 @@ export async function bootGame(
       c.hp = c.maxHP
       c.mp = c.maxMP
     }
-  // DEV 调试口(__rfBattle 同款):验收/自动化直读世界态(party HP/MP、money、learnedSkills)
   if (import.meta.env.DEV) {
-    Object.defineProperty(window, '__rfWorld', { get: () => world, configurable: true })
-    Object.defineProperty(window, '__rfScene', { get: () => activeScene.scene, configurable: true })
-    Object.defineProperty(window, '__rfDither', {
-      get: ditherDebugState,
-      configurable: true,
+    // A late startup failure can only withdraw the getters it installed.
+    const probes = {
+      __rfWorld: () => world,
+      __rfScene: () => activeScene.scene,
+      __rfDither: ditherDebugState,
+      __rfSceneEntry: sceneEntryDebugState,
+    }
+    failed.addEventListener('abort', () => {
+      for (const [name, get] of Object.entries(probes))
+        if (Object.getOwnPropertyDescriptor(window, name)?.get === get)
+          Reflect.deleteProperty(window, name)
     })
-    Object.defineProperty(window, '__rfSceneEntry', {
-      get: sceneEntryDebugState,
-      configurable: true,
-    })
+    for (const [name, get] of Object.entries(probes))
+      Object.defineProperty(window, name, { get, configurable: true })
   }
   const currentWorldSnapshot = (): WorldState => structuredClone(world)
   syncRuntimeScriptScratch(project.entryScene.id)
@@ -6410,17 +6398,8 @@ export async function bootGame(
         host.dialog({ slot: 'narration', rows: [{ text }], autoAdvance: 1400 }, signal),
       showToast,
       report: (message) => host.report(message),
-      audioPreferences: () => audioPrefs,
-      setAudioPreference: (kind, on) => {
-        audioPrefs[kind] = on
-        if (kind === 'music') bgm.setEnabled(on)
-        else sfx.setEnabled(on)
-        try {
-          localStorage.setItem('reforge:audio', JSON.stringify(audioPrefs))
-        } catch {
-          /* 私隐模式等写失败 → 本次会话内仍生效 */
-        }
-      },
+      audioPreferences: audio.preferences,
+      setAudioPreference: audio.setPreference,
       saveMetadata: () => saveMetas,
       lastSaveSlot: () => lastSaveSlot,
       writeSlot: browserWrite,

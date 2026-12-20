@@ -47,6 +47,21 @@ test.each([
   expect(soundPreferences).toHaveBeenCalledExactlyOnceWith(sound)
 })
 
+test('a failed second audio context releases the first one and propagates the startup error', async () => {
+  host = await installShellHost()
+  const { project } = await shellProject()
+  const cause = new DOMException('audio device unavailable', 'NotSupportedError')
+  vi.spyOn(await import('./audio/bgm.js'), 'createBgmPlayer').mockImplementationOnce(() => {
+    throw cause
+  })
+  const { bootGame } = await import('./main.js')
+  await expect(bootGame(project, { kind: 'project', projectId: project.manifest.id })).rejects.toBe(
+    cause,
+  )
+  expect(host.audioContexts.map(({ state }) => state)).toEqual(['closed'])
+  expect(host.frames.size).toBe(0)
+})
+
 test('pointer and keyboard events wake both real playback adapters', async () => {
   host = await installShellHost()
   const fixture = await shellProject()

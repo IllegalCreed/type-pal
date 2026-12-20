@@ -254,9 +254,17 @@ export async function installShellHost(query = '') {
     for (const bitmap of liveBitmaps) bitmap.close()
     for (const database of databases) database.close()
     audio.close()
-    Reflect.deleteProperty(window, '__reforge')
-    Reflect.deleteProperty(window, '__tpE2e')
-    Reflect.deleteProperty(window, '__tpObserve')
+    for (const name of [
+      '__reforge',
+      '__tpE2e',
+      '__tpObserve',
+      '__rfScene',
+      '__rfWorld',
+      '__rfDither',
+      '__rfSceneEntry',
+      '__rfBattle',
+    ])
+      Reflect.deleteProperty(window, name)
     document.body.replaceChildren()
     vi.restoreAllMocks()
     Object.defineProperty(IDBDatabase.prototype, 'transaction', transactionDescriptor)

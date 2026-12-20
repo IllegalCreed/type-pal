@@ -30,4 +30,5 @@ test.each([
   expect(log).toHaveBeenCalledExactlyOnceWith('[reforge] sprite gallery 1 catalog assets rendered')
   expect(Reflect.has(window, '__reforge')).toBe(false)
   expect(host.frames.size).toBe(0)
+  expect(host.audioContexts).toHaveLength(0)
 })

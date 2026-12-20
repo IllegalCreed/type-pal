@@ -53,7 +53,7 @@ test('runtime observation is detached/read-only and preserves actual world and p
   expect(probe().readRuntime()).toEqual(initial)
   expect(observation().world).toEqual(before)
   await live.close()
-  expect(Reflect.has(window, '__tpObserve')).toBe(false)
+  expect(publishedProbes()).toEqual([])
 })
 
 test('real checkpoint restore reports loaded; rejected input is explicitly failed even when boot falls back', async () => {
@@ -113,3 +113,31 @@ test.each([
     present ? { id, present: true, pos: { col: 4, row: 4 } } : { id, present: false },
   )
 })
+
+test('a failed first map read releases early probes without exposing an unusable world', async () => {
+  host = await installShellHost()
+  const fixture = await shellProject()
+  const unavailable = new Error('entry map unavailable')
+  fixture.hooks.read = (path) => {
+    if (path === 'content/maps/a.json') throw unavailable
+  }
+  const { bootGame } = await import('./main.js')
+  await expect(
+    bootGame(fixture.project, { kind: 'project', projectId: 'shell-project' }),
+  ).rejects.toThrow('entry map unavailable')
+  expect(host.frames.size).toBe(0)
+  expect(host.audioContexts.map((c) => c.state)).toEqual(['closed', 'closed'])
+  expect(publishedProbes()).toEqual([])
+})
+
+function publishedProbes() {
+  return [
+    '__tpObserve',
+    '__tpE2e',
+    '__reforge',
+    '__rfWorld',
+    '__rfScene',
+    '__rfDither',
+    '__rfSceneEntry',
+  ].filter((name) => Reflect.has(window, name))
+}

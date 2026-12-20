@@ -260,7 +260,7 @@ test('host snapshot hooks are installed before boot recovery and activation', as
   const code = instrumentOpeningTrace(source, file).code
   const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
   const boot = ast.statements.find(
-    (n) => ts.isFunctionDeclaration(n) && n.name?.text === 'bootGame',
+    (n) => ts.isFunctionDeclaration(n) && n.name?.text === 'bootWorld',
   )
   assert.equal(ast.parseDiagnostics.length, 0)
   const statements = boot.body.statements

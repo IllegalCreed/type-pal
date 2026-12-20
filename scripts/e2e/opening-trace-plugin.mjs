@@ -271,8 +271,8 @@ export function instrumentOpeningTrace(code, file) {
         ';\n__openingPoint("render:world", {atMs:performance.now(),tick:motion.worldTick,gameplayNow:frames.now,actors:globalThis.__e2eNpcDrawPasses?.get(sprites)??null,view:globalThis.__e2eNpcDrawViews?.get(sprites)??null});\n',
       )
     }
-    if (ts.isFunctionDeclaration(node) && node.name?.text === 'bootGame') {
-      count('bootGame')
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'bootWorld') {
+      count('bootWorld')
       insert(
         node.body.end - 1,
         `\nfunction __openingPoint(source, renderEvidence) {
@@ -381,7 +381,7 @@ export function instrumentOpeningTrace(code, file) {
               'player.pos': 7,
               render: 1,
               worldDrawCompleted: 1,
-              bootGame: 1,
+              bootWorld: 1,
               causalSnapshotInstalled: 1,
               actualRuntimeProjection: 1,
               inactiveDialogueDraw: 1,
