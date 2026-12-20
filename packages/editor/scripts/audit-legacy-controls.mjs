@@ -50,7 +50,7 @@ else {
     'DsMenuItem',
   ])
 
-  // Keep this matcher and token boundary identical to design-system/boundary.test.ts.
+  // The inventory reports literal class matches. The UI boundary suite checks actual tags.
   const classNamePattern = /className\s*=\s*(?:"[^"]*"|'[^']*'|\{`[\s\S]*?`\}|\{"[^"]*"\})/g
   const legacyTokens = [
     'in',

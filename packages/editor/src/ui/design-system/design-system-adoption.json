@@ -1386,12 +1386,12 @@
         {
           "region": "catalog",
           "axis": "none",
-          "owner": "N/A: 项目概览是只读摘要，不是可选择目录。",
+          "owner": "N/A: 项目概览侧栏只列摘要，项目设置在主区编辑。",
           "source": "ProjectWorkbenchTab.tsx",
           "component": "ProjectOverviewPage",
           "callsite": "class:project-summary-list",
           "reason": "摘要不应伪装为 catalog owner。",
-          "verification": "route-live overview 只渲染 project-summary-list。"
+          "verification": "ProjectOverviewPage 以 project-summary-list 展示项目摘要，不渲染可选目录。"
         }
       ],
       "scroll": [
@@ -1590,7 +1590,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接当前目录与行。",
           "callsite": "tag:DsCatalogWorkspace"
         }
       ],
@@ -1602,7 +1602,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接该区域的纵向滚动。",
           "callsite": "tag:DsCatalogWorkspace"
         },
         {
@@ -1612,7 +1612,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsObjectWorkspaceContent 承接该区域的纵向滚动。",
           "callsite": "tag:DsObjectWorkspaceContent"
         }
       ]
@@ -1627,7 +1627,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接当前目录与行。",
           "callsite": "tag:DsCatalogWorkspace"
         }
       ],
@@ -1639,7 +1639,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接该区域的纵向滚动。",
           "callsite": "tag:DsCatalogWorkspace"
         },
         {
@@ -1649,7 +1649,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsObjectWorkspaceContent 承接该区域的纵向滚动。",
           "callsite": "tag:DsObjectWorkspaceContent"
         }
       ]
@@ -1664,7 +1664,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接当前目录与行。",
           "callsite": "tag:DsCatalogWorkspace"
         }
       ],
@@ -1676,7 +1676,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接该区域的纵向滚动。",
           "callsite": "tag:DsCatalogWorkspace"
         },
         {
@@ -1686,7 +1686,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsObjectWorkspaceContent 承接该区域的纵向滚动。",
           "callsite": "tag:DsObjectWorkspaceContent"
         }
       ]
@@ -1701,7 +1701,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接当前目录与行。",
           "callsite": "tag:DsCatalogWorkspace"
         }
       ],
@@ -1713,7 +1713,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsCatalogWorkspace 承接该区域的纵向滚动。",
           "callsite": "tag:DsCatalogWorkspace"
         },
         {
@@ -1723,7 +1723,7 @@
           "source": "BattleSimulatorWorkbench.tsx",
           "component": "BattleSimulatorWorkbench",
           "reason": "模拟器四目录复用正式目录/对象工作区，记录通过统一命令修改。",
-          "verification": "battle-simulator-ui.test.tsx 与 Codex 6011 功能视觉。",
+          "verification": "BattleSimulatorWorkbench 的 DsObjectWorkspaceContent 承接该区域的纵向滚动。",
           "callsite": "tag:DsObjectWorkspaceContent"
         }
       ]
@@ -1822,6 +1822,7 @@
       "components": [
         "App.tsx",
         "BattleFieldPicker.tsx",
+        "EntityFacingHelp.tsx",
         "EntityNameField.tsx",
         "EntityPageAnimationEditor.tsx",
         "EntityStateSelect.tsx",
@@ -1843,11 +1844,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "N/A: single project mechanism",
-        "scroll": "editor shell center / Inspector single owners",
+        "catalog": "custom:.tree",
+        "scroll": "DsInspectorTabs + custom:.canonical-script-drawer-body + custom:.inspector + custom:.tree",
         "overlay": "DsDialog + DsFloatingLayer",
-        "field": "DsCheckbox + DsControlGroup + DsDraftNumberInput + DsDraftTextInput + DsField + DsNumberInput + DsPropertyRow + DsReadonlyValue + DsRepeatRow + DsSelect + DsTextArea + DsTextInput + DsSelectField + DsDraftNumberField + DsFieldGroup + DsTextField",
-        "action": "DsButton + DsIconButton"
+        "field": "DsAddPickerDialog + DsCheckbox + DsControlGroup + DsDraftNumberField + DsDraftNumberInput + DsDraftTextInput + DsField + DsFieldGroup + DsNumberInput + DsPropertyRow + DsReadonlyValue + DsRepeatRow + DsSelect + DsSelectField + DsTextArea + DsTextField + DsTextInput",
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton + DsToolbar"
       },
       "ownerEvidence": {
         "field": [
@@ -1871,7 +1872,7 @@
       "status": "adopted",
       "owners": {
         "catalog": "custom:.initial-state-groups",
-        "scroll": "initial-state groups / participants / DsInspectorTabs",
+        "scroll": "DsInspectorTabs + custom:.initial-state-entities + custom:.initial-state-groups",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsDraftNumberInput + DsDraftTextField + DsFieldGroup + DsMultiSelect + DsPropertyRow + DsSelect + DsTextInput",
         "action": "DsActionGroup + DsButton + DsIconButton + DsPressable"
@@ -1897,11 +1898,11 @@
       "components": ["AmbienceScenePreview.tsx", "AmbienceTab.tsx", "AmbienceTintFields.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "N/A: single project mechanism",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsColorInput + DsField + DsNumberInput + DsReadoutList + DsSelectField + DsTextField + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -1934,11 +1935,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "IsometricEditorSurface + Inspector single owner",
+        "catalog": "custom:.map-asset-list",
+        "scroll": "DsInspectorTabs + custom:.map-asset-list + custom:.map-layer-list + custom:.map-stamp-grid + custom:.tile-picker-grid",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsCheckbox + DsControlGroup + DsField + DsFieldGroup + DsNumberInput + DsPropertyRow + DsRangeInput + DsSelect + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -1961,11 +1962,11 @@
       "components": ["TilesetTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.tileset-library-list + custom:.tileset-workspace-scroll + custom:.inspector + DsInspectorTabs",
+        "catalog": "custom:.tileset-library-list",
+        "scroll": "DsInspectorTabs + custom:.inspector + custom:.tileset-library-list + custom:.tileset-workspace-scroll",
         "overlay": "DsFloatingLayer",
         "field": "DsFileInput + DsNumberInput + DsPropertyRow + DsReadonlyValue + DsSelect + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton + DsPressable"
       },
       "ownerEvidence": {
         "field": [
@@ -1995,11 +1996,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.stamp-library-list + custom:.stamp-workspace-scroll + DsInspectorTabs",
+        "catalog": "custom:.stamp-library-list",
+        "scroll": "DsInspectorTabs + custom:.map-layer-list + custom:.stamp-library-list + custom:.stamp-workspace-scroll + custom:.tile-picker-grid",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsCheckbox + DsControlGroup + DsField + DsNumberInput + DsPropertyRow + DsRangeInput + DsSelect + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2037,11 +2038,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
+        "catalog": "DsCatalogWorkspace",
         "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + custom:.shared-script-inspector",
         "overlay": "DsDialog + DsFloatingLayer",
-        "field": "DsCheckbox + DsControlGroup + DsDraftTextArea + DsDraftTextInput + DsField + DsNumberInput + DsRepeatRow + DsSelect + DsTextArea + DsTextInput + DsSelectField + DsDraftNumberField + DsFieldGroup + DsTextField",
-        "action": "DsButton + DsIconButton"
+        "field": "DsAddPickerDialog + DsCheckbox + DsControlGroup + DsDraftNumberField + DsDraftTextArea + DsDraftTextInput + DsField + DsFieldGroup + DsNumberInput + DsRepeatRow + DsSelect + DsSelectField + DsTextArea + DsTextField + DsTextInput",
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2064,11 +2065,11 @@
       "components": ["VarsTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.world-variable-catalog + DsObjectWorkspaceContent + custom:.world-variable-reference-panel",
+        "catalog": "custom:.world-variable-catalog",
+        "scroll": "DsObjectWorkspaceContent + custom:.world-variable-catalog + custom:.world-variable-reference-panel",
         "overlay": "DsFloatingLayer",
         "field": "DsCheckbox + DsField + DsNumberField + DsSelect + DsTextAreaField + DsTextField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2091,11 +2092,11 @@
       "components": ["EventLibTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls",
-        "scroll": "event library content",
+        "catalog": "custom:.catalog",
+        "scroll": "custom:.et-scroll",
         "overlay": "N/A: no route-live anchored popup or modal",
         "field": "N/A: read-only catalog",
-        "action": "N/A: read-only catalog"
+        "action": "N/A: 指令手册只提供目录与说明。"
       },
       "ownerEvidence": {
         "field": [
@@ -2119,16 +2120,17 @@
         "ActorMode.tsx",
         "CasualtyEditor.tsx",
         "ConnectedEditorPages.tsx",
+        "EffectEditorCard.tsx",
         "ImageAssetPicker.tsx",
         "PortraitEditor.tsx"
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.actor-list + custom:.actor-workspace-scroll + custom:.dscroll + casualty responsive owners + DsInspectorTabs",
+        "catalog": "custom:.actor-list",
+        "scroll": "DsInspectorTabs + custom:.actor-list + custom:.actor-workspace-scroll + custom:.casualty-branch-editor + custom:.casualty-branch-panel + custom:.casualty-workbench + custom:.dscroll",
         "overlay": "DsDialog + DsFloatingLayer",
-        "field": "DsAddPickerDialog + DsControlGroup + DsDraftNumberField + DsDraftTextField + DsDraftTextInput + DsField + DsPropertyRow + DsRepeatRow + DsSelect + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "field": "DsAddPickerDialog + DsControlGroup + DsDraftNumberField + DsDraftNumberInput + DsDraftTextField + DsDraftTextInput + DsField + DsPropertyRow + DsRepeatRow + DsSelect + DsTextInput",
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2148,14 +2150,33 @@
     },
     {
       "registry": "item/item",
-      "components": ["FireEffectPreview.tsx", "ItemTab.tsx", "SkillAnimationEditor.tsx"],
+      "components": [
+        "BattleFieldPicker.tsx",
+        "EffectEditorCard.tsx",
+        "EntityStateSelect.tsx",
+        "FireEffectPreview.tsx",
+        "ImageAssetPicker.tsx",
+        "ItemAcquisitionEditor.tsx",
+        "ItemTab.tsx",
+        "ItemUseEffectEditor.tsx",
+        "MusicPicker.tsx",
+        "NamedIdPicker.tsx",
+        "ScriptEditor.tsx",
+        "SkillAnimationEditor.tsx",
+        "actor-condition-command-fields.tsx",
+        "command-form-actor.tsx",
+        "command-form-control.tsx",
+        "command-form-controls.tsx",
+        "command-form-dialogue.tsx",
+        "command-form-world.tsx"
+      ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + custom:.item-icon-browser-grid + DsInspectorTabs",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent + custom:.item-icon-browser-grid",
         "overlay": "DsDialog + DsFloatingLayer",
-        "field": "DsCheckbox + DsDraftNumberField + DsDraftTextArea + DsDraftTextInput + DsField + DsFieldGroup + DsFileInput + DsPropertyRow + DsReadoutList + DsSelect + DsSwitch + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "field": "DsAddPickerDialog + DsCheckbox + DsControlGroup + DsDraftNumberField + DsDraftNumberInput + DsDraftTextArea + DsDraftTextField + DsDraftTextInput + DsField + DsFieldGroup + DsFileInput + DsNumberInput + DsPropertyRow + DsReadonlyValue + DsReadoutList + DsRepeatRow + DsSelect + DsSelectField + DsSwitch + DsTextArea + DsTextField + DsTextInput",
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2178,11 +2199,11 @@
       "components": ["ItemAlchemyEditors.tsx", "ItemAlchemyTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "N/A: single mechanism page has no object catalog",
-        "scroll": "DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "N/A: 炼蛊皿是单一项目机制，不是对象目录。",
+        "scroll": "DsInspectorTabs + DsObjectWorkspaceContent",
         "overlay": "DsFloatingLayer",
         "field": "DsDraftNumberField + DsDraftTextField + DsFieldGroup + DsPropertyRow + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2205,11 +2226,11 @@
       "components": ["ItemAlchemyEditors.tsx", "ItemAlchemyTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "N/A: single mechanism page has no object catalog",
-        "scroll": "DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "N/A: 紫金葫芦是单一项目机制，不是对象目录。",
+        "scroll": "DsInspectorTabs + DsObjectWorkspaceContent",
         "overlay": "DsFloatingLayer",
         "field": "DsDraftNumberField + DsDraftTextField + DsFieldGroup + DsPropertyRow + DsSelect",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2232,11 +2253,11 @@
       "components": ["ShopTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + DsInspectorTabs",
-        "overlay": "DsDialog",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent",
+        "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsFieldGroup + DsNumberField + DsPropertyRow + DsReadoutList",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2249,7 +2270,7 @@
           {
             "source": "ShopTab.tsx",
             "component": "ShopTab",
-            "kinds": ["modal"]
+            "kinds": ["anchored-popup", "modal"]
           }
         ]
       }
@@ -2257,6 +2278,7 @@
     {
       "registry": "battle/skill",
       "components": [
+        "EffectEditorCard.tsx",
         "FireEffectPreview.tsx",
         "NamedIdPicker.tsx",
         "SkillAnimationEditor.tsx",
@@ -2264,11 +2286,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent",
         "overlay": "DsFloatingLayer",
-        "field": "DsCheckbox + DsDraftNumberField + DsDraftNumberInput + DsDraftTextAreaField + DsDraftTextField + DsField + DsSelect + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "field": "DsCheckbox + DsDraftNumberField + DsDraftNumberInput + DsDraftTextAreaField + DsDraftTextField + DsDraftTextInput + DsField + DsSelect + DsSelectField",
+        "action": "DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2296,11 +2318,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + custom:.bsu-frame-grid + DsInspectorTabs",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent + custom:.bsu-frame-grid",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsCheckbox + DsDraftNumberField + DsDraftNumberInput + DsDraftTextInput + DsField + DsFieldGroup + DsFilePicker + DsNumberInput + DsRepeatRow + DsSelect",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2323,11 +2345,11 @@
       "components": ["EnemyTeamTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.enemy-team-catalog + DsObjectWorkspaceContent + custom:.inspector",
+        "catalog": "custom:.enemy-team-catalog",
+        "scroll": "DsObjectWorkspaceContent + custom:.enemy-team-catalog + custom:.inspector",
         "overlay": "DsFloatingLayer",
         "field": "DsField + DsRepeatRow + DsSelect + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2350,11 +2372,11 @@
       "components": ["PoisonTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "DsCatalogWorkspace",
+        "scroll": "DsCatalogWorkspace + DsInspectorTabs + DsObjectWorkspaceContent",
         "overlay": "DsFloatingLayer",
         "field": "DsCheckbox + DsDraftNumberInput + DsDraftTextInput + DsField + DsRepeatRow + DsSelect",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2377,8 +2399,8 @@
       "components": ["BattleFieldTab.tsx", "ImageAssetPicker.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.tree + DsObjectWorkspaceContent + custom:.bf-reference-panel",
+        "catalog": "custom:.bf-catalog",
+        "scroll": "DsObjectWorkspaceContent + custom:.bf-reference-panel + custom:.tree",
         "overlay": "DsFloatingLayer",
         "field": "DsControlGroup + DsDraftNumberField + DsDraftTextInput + DsField + DsSelect + DsTextInput",
         "action": "DsButton + DsIconButton"
@@ -2413,11 +2435,11 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "DsVirtualList + DsObjectWorkspaceContent + custom:.dscroll + custom:.bsu-frame-grid + DsInspectorTabs",
+        "catalog": "DsVirtualList",
+        "scroll": "DsInspectorTabs + DsObjectWorkspaceContent + DsVirtualList + custom:.bsu-frame-grid + custom:.dscroll + custom:.sprite-action-detail-pane",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsCheckbox + DsControlGroup + DsDraftNumberInput + DsDraftTextInput + DsField + DsFieldGroup + DsFileInput + DsFilePicker + DsNumberInput + DsPropertyRow + DsRangeInput + DsSelect + DsSelectField + DsTextField + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2449,11 +2471,11 @@
       "components": ["ImageTab.tsx", "MediaAssetLifecycle.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "image workspace + DsInspectorTabs",
+        "catalog": "custom:.image-asset-list",
+        "scroll": "DsInspectorTabs + custom:.image-asset-list + custom:.image-preview-stage",
         "overlay": "DsDialog",
         "field": "DsDraftTextInput + DsField + DsFileInput + DsPropertyRow + DsReadoutList + MediaAssetNameField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2481,8 +2503,8 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow + DsVirtualList",
-        "scroll": "DsVirtualList + DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "DsVirtualList",
+        "scroll": "DsInspectorTabs + DsObjectWorkspaceContent + DsVirtualList",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsDraftTextInput + DsField + DsFileInput + DsRangeInput + DsReadoutList + MediaAssetNameField",
         "action": "DsButton + DsIconButton"
@@ -2513,8 +2535,8 @@
       ],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow + DsVirtualList",
-        "scroll": "DsVirtualList + DsObjectWorkspaceContent + DsInspectorTabs",
+        "catalog": "DsVirtualList",
+        "scroll": "DsInspectorTabs + DsObjectWorkspaceContent + DsVirtualList",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsDraftTextInput + DsField + DsFileInput + DsRangeInput + DsReadoutList + MediaAssetNameField",
         "action": "DsButton + DsIconButton"
@@ -2540,11 +2562,11 @@
       "components": ["CutsceneTab.tsx", "FrameAnimationEditor.tsx", "MediaAssetLifecycle.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
-        "scroll": "custom:.cutscene-asset-list + custom:.fa-preview-stage + custom:.fa-error + DsInspectorTabs",
+        "catalog": "DsCatalogGroupList + custom:.cutscene-asset-list",
+        "scroll": "DsInspectorTabs + custom:.cutscene-asset-list + custom:.fa-error + custom:.fa-preview-stage",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsCheckbox + DsDraftTextInput + DsField + DsFieldGroup + DsFileInput + DsNumberField + DsNumberInput + DsPropertyRow + DsReadoutList + DsSelect + DsSelectField + MediaAssetNameField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton + DsIconButton + DsPressable + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2567,11 +2589,11 @@
       "components": ["ProjectWorkbenchTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "N/A: project form",
-        "scroll": "DsObjectWorkspaceContent",
+        "catalog": "N/A: 项目概览侧栏只列摘要，项目设置在主区编辑。",
+        "scroll": "DsObjectWorkspaceContent + custom:.project-outliner",
         "overlay": "DsFloatingLayer",
         "field": "DsDraftTextField + DsFieldGroup + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2591,11 +2613,11 @@
     },
     {
       "registry": "project/startup",
-      "components": ["ProjectWorkbenchTab.tsx"],
+      "components": ["ProjectAudioPreviewButton.tsx", "ProjectWorkbenchTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogRow",
-        "scroll": "DsObjectWorkspaceContent",
+        "catalog": "DsCatalogGroupList",
+        "scroll": "DsObjectWorkspaceContent + custom:.project-outliner",
         "overlay": "DsFloatingLayer",
         "field": "DsControlGroup + DsField + DsFieldGroup + DsSelect",
         "action": "DsButton + DsIconButton"
@@ -2621,11 +2643,11 @@
       "components": ["ProjectWorkbenchTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogRow",
-        "scroll": "custom:.project-entry-list + custom:.project-outliner(repair only) + DsObjectWorkspaceContent",
+        "catalog": "custom:.project-entry-list",
+        "scroll": "DsObjectWorkspaceContent + custom:.project-entry-list + custom:.project-outliner",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsCheckbox + DsControlGroup + DsDraftNumberField + DsDraftNumberInput + DsDraftTextField + DsField + DsFieldGroup + DsRepeatRow + DsSelect + DsSelectField + DsTextInput",
-        "action": "DsButton + DsIconButton"
+        "action": "DsActionGroup + DsButton + DsIconButton + DsReorderMoveButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2648,11 +2670,11 @@
       "components": ["ProjectWorkbenchTab.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogGroupList + DsCatalogRow",
-        "scroll": "DsObjectWorkspaceContent",
+        "catalog": "DsCatalogGroupList",
+        "scroll": "DsObjectWorkspaceContent + custom:.project-outliner",
         "overlay": "N/A: no route-live anchored popup or modal",
         "field": "N/A: diagnostics-only project route",
-        "action": "DsButton + DsIconButton"
+        "action": "N/A: 通过目录行导航，未直接渲染操作按钮。"
       },
       "ownerEvidence": {
         "field": [
@@ -2675,11 +2697,11 @@
       "components": ["BattleSimulatorForms.tsx", "BattleSimulatorWorkbench.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
+        "catalog": "DsCatalogWorkspace",
         "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsCheckbox + DsDraftNumberField + DsDraftTextAreaField + DsDraftTextField + DsField + DsFieldGroup + DsMultiSelect + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2702,11 +2724,11 @@
       "components": ["BattleSimulatorForms.tsx", "BattleSimulatorWorkbench.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
+        "catalog": "DsCatalogWorkspace",
         "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsCheckbox + DsDraftNumberField + DsDraftTextAreaField + DsDraftTextField + DsField + DsFieldGroup + DsMultiSelect + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2729,11 +2751,11 @@
       "components": ["BattleSimulatorForms.tsx", "BattleSimulatorWorkbench.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
+        "catalog": "DsCatalogWorkspace",
         "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsCheckbox + DsDraftNumberField + DsDraftTextAreaField + DsDraftTextField + DsField + DsFieldGroup + DsMultiSelect + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [
@@ -2756,11 +2778,11 @@
       "components": ["BattleSimulatorForms.tsx", "BattleSimulatorWorkbench.tsx"],
       "status": "adopted",
       "owners": {
-        "catalog": "DsCatalogControls + DsCatalogRow",
+        "catalog": "DsCatalogWorkspace",
         "scroll": "DsCatalogWorkspace + DsObjectWorkspaceContent",
         "overlay": "DsDialog + DsFloatingLayer",
         "field": "DsAddPickerDialog + DsCheckbox + DsDraftNumberField + DsDraftTextAreaField + DsDraftTextField + DsField + DsFieldGroup + DsMultiSelect + DsSelectField",
-        "action": "DsButton + DsIconButton"
+        "action": "DsButton"
       },
       "ownerEvidence": {
         "field": [

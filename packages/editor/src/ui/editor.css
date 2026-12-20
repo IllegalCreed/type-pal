@@ -391,32 +391,11 @@ html[data-panel-resize="horizontal"] * {
   gap: 5px;
   min-width: 0;
 }
-.linked-control > .in,
-.linked-control > .ds-control-group__control,
-.linked-control > .map-file {
+.linked-control > .ds-control-group__control {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.linked-value-open {
-  display: grid;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 4px;
-  background: var(--panel3);
-  color: var(--dim);
-  cursor: pointer;
-  font: 600 14px / 1 var(--mono);
-}
-.linked-value-open:hover,
-.linked-value-open:focus-visible {
-  color: var(--fg);
-  outline: 1px solid var(--accent);
 }
 .missing-editor-target {
   display: flex;
@@ -1652,49 +1631,6 @@ html[data-panel-resize="horizontal"] * {
   gap: 6px;
   padding: 7px 10px 10px;
 }
-.project-button-row .btn,
-.project-card .btn {
-  flex: none;
-}
-.project-outliner .btn,
-.project-center .btn,
-.project-center .linked-value-open,
-.project-outliner .linked-value-open {
-  min-height: 28px;
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--panel2);
-  color: var(--fg);
-  font: inherit;
-  font-size: 11px;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.project-outliner .btn:hover:not(:disabled),
-.project-center .btn:hover:not(:disabled),
-.project-center .linked-value-open:hover:not(:disabled),
-.project-outliner .linked-value-open:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
-  color: var(--accent);
-}
-.project-outliner .btn:focus-visible,
-.project-center .btn:focus-visible,
-.project-center .linked-value-open:focus-visible,
-.project-outliner .linked-value-open:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 1px;
-}
-.project-outliner .btn:disabled,
-.project-center .btn:disabled {
-  opacity: 0.42;
-  cursor: default;
-}
-.project-list-stack > .btn {
-  justify-self: start;
-}
 .project-entry-list {
   flex: 1;
   min-height: 0;
@@ -1713,9 +1649,6 @@ html[data-panel-resize="horizontal"] * {
     justify-self: end;
   }
 }
-.project-entry-list .node {
-  gap: 6px;
-}
 .project-entry-divider {
   margin-top: 5px;
   padding: 8px 10px 5px;
@@ -1724,15 +1657,6 @@ html[data-panel-resize="horizontal"] * {
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.05em;
-}
-.project-entry-list .node code {
-  margin-left: auto;
-  max-width: 46%;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .project-summary-list {
   display: grid;
@@ -2293,32 +2217,6 @@ html[data-panel-resize="horizontal"] * {
   place-items: center;
   font-size: 14px;
   flex: 0 0 auto;
-}
-.arow .nm {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-.arow .nm b {
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 20px;
-}
-.arow .nm b,
-.arow .nm span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.arow .nm span {
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--faint);
 }
 .abadge {
   font-size: 9px;
@@ -5902,8 +5800,7 @@ button.sprite-frame-cell[draggable="true"]:active {
 .sprite-resource-frame-grid > .sprite-frame-cell {
   width: 100%;
 }
-.semantic-frame-shelf,
-.instance-behavior-shelf {
+.semantic-frame-shelf {
   min-width: 0;
   margin-top: 14px;
   overflow: hidden;
@@ -5925,8 +5822,7 @@ button.sprite-frame-cell[draggable="true"]:active {
   padding-inline: 0;
 }
 .semantic-frame-shelf > header,
-.semantic-frame-shelf.empty > div,
-.instance-behavior-shelf > header {
+.semantic-frame-shelf.empty > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5938,37 +5834,31 @@ button.sprite-frame-cell[draggable="true"]:active {
   border-bottom: 0;
 }
 .semantic-frame-shelf > header > div,
-.semantic-frame-shelf.empty > div,
-.instance-behavior-shelf > header > div {
+.semantic-frame-shelf.empty > div {
   min-width: 0;
 }
 .semantic-frame-shelf > header span,
-.semantic-frame-shelf.empty span,
-.instance-behavior-shelf > header span {
+.semantic-frame-shelf.empty span {
   display: block;
   margin-top: 2px;
   color: var(--faint);
   font-size: 10px;
 }
-.semantic-frame-shelf > header > b,
-.instance-behavior-shelf > header > b {
+.semantic-frame-shelf > header > b {
   flex: none;
   color: var(--dim);
   font: 10px / 1 var(--mono);
 }
-.semantic-frame-groups,
-.instance-behavior-groups {
+.semantic-frame-groups {
   display: grid;
 }
-.semantic-frame-group + .semantic-frame-group,
-.instance-behavior-group + .instance-behavior-group {
+.semantic-frame-group + .semantic-frame-group {
   border-top: 1px solid var(--line);
 }
 .semantic-frame-group.active {
   box-shadow: inset 3px 0 var(--accent);
 }
-.semantic-frame-group-head,
-.instance-behavior-group-head {
+.semantic-frame-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5984,56 +5874,29 @@ button.sprite-frame-cell[draggable="true"]:active {
   font: inherit;
   text-align: left;
 }
-.semantic-frame-group-head > span,
-.instance-behavior-group-head > span {
+.semantic-frame-group-head > span {
   display: grid;
   min-width: 0;
   gap: 2px;
 }
 .semantic-frame-group-head b,
-.semantic-frame-group-head code,
-.instance-behavior-group-head b,
-.instance-behavior-group-head code {
+.semantic-frame-group-head code {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.semantic-frame-group-head code,
-.instance-behavior-group-head code {
+.semantic-frame-group-head code {
   color: var(--faint);
   font-size: 9px;
 }
-.semantic-frame-group-head em,
-.instance-behavior-group-head em {
+.semantic-frame-group-head em {
   flex: none;
   padding: 3px 6px;
   border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
   border-radius: 999px;
   color: #a9ceff;
   font: normal 9px / 1 var(--sans);
-}
-.instance-behavior-shelf {
-  border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
-}
-.instance-behavior-shelf > header {
-  background: color-mix(in srgb, var(--warn) 7%, var(--panel2));
-}
-.instance-behavior-group-head {
-  cursor: default;
-}
-.instance-behavior-group-head em {
-  border-color: color-mix(in srgb, var(--warn) 52%, var(--line));
-  color: color-mix(in srgb, var(--warn) 88%, white);
-}
-.instance-behavior-group-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 9px;
-}
-.instance-behavior-location-link {
-  white-space: nowrap;
 }
 .semantic-frame-rows {
   display: grid;
@@ -7318,12 +7181,6 @@ button.sprite-frame-cell[draggable="true"]:active {
   align-items: center;
   gap: 6px;
 }
-.ef-fields .sound-effect-field {
-  flex: 1 1 320px;
-}
-.ef-fields .sound-effect-field > span {
-  white-space: nowrap;
-}
 .music-table {
   width: 100%;
   max-width: 560px;
@@ -7541,42 +7398,6 @@ button.sprite-frame-cell[draggable="true"]:active {
   color: var(--fg);
   font-size: 14px;
 }
-.cutscene-main .btn,
-.cutscene-inspector .btn {
-  min-height: 28px;
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel3);
-  color: var(--fg);
-  cursor: pointer;
-  font: 500 11px / 1.2 var(--sans);
-  white-space: nowrap;
-}
-.cutscene-main .btn:hover:not(:disabled),
-.cutscene-inspector .btn:hover:not(:disabled),
-.cutscene-main .btn:focus-visible,
-.cutscene-inspector .btn:focus-visible {
-  border-color: var(--accent);
-  outline: none;
-}
-.cutscene-main .btn:disabled,
-.cutscene-inspector .btn:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-.cutscene-main .btn.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #07121f;
-  font-weight: 700;
-}
-.cutscene-main .btn.danger:hover:not(:disabled),
-.cutscene-inspector .btn.danger:hover:not(:disabled) {
-  border-color: var(--err);
-  color: #ff8b8b;
-}
-
 .fa-editor {
   display: grid;
   flex: 1;
@@ -9415,39 +9236,6 @@ button.sprite-frame-cell[draggable="true"]:active {
 .item-catalog-create {
   width: 100%;
   min-height: 28px;
-}
-.item-catalog-row {
-  align-items: flex-start;
-  content-visibility: auto;
-  contain-intrinsic-size: 66px;
-}
-.item-catalog-row > .face {
-  margin-top: 2px;
-}
-.item-catalog-row > .nm {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-.item-catalog-row .nm > .item-row-title,
-.item-catalog-row .nm > small {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.item-catalog-row .nm > .item-row-title {
-  color: var(--fg);
-  font: 650 14px / 20px var(--sans);
-}
-.item-catalog-row .nm > .item-row-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 2px;
-  overflow: visible;
-  white-space: normal;
 }
 .item-catalog-empty,
 .item-workbench-empty {
@@ -11779,23 +11567,6 @@ button.sprite-frame-cell[draggable="true"]:active {
   border-color: var(--line);
   background: var(--panel2);
 }
-.map-step-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: -2px 0 9px 68px;
-}
-.map-step-actions .hint2 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.map-step-actions .map-step-button {
-  width: 36px;
-  min-width: 36px;
-  padding-inline: 5px;
-}
 .map-selection-notice {
   margin: var(--ds-space-5) var(--ds-space-6);
   padding: var(--ds-space-4);
@@ -13377,16 +13148,8 @@ button.sprite-frame-cell[draggable="true"]:active {
   color: var(--fg);
 }
 
-/*
- * Canonical Inspector content bridge.
- *
- * The shared Tab shell is already mandatory on every first-class Inspector.
- * Complex scene/project editors still contain historical semantic markup, so this
- * bridge makes their sections, property rows, empty states and actions consume
- * the same geometry and state tokens as DsInspectorSection/DsPropertyRow and
- * the shared controls. Domain CSS may arrange specialized editors, but it may
- * no longer create another Inspector visual grammar.
- */
+/* Older scene Inspectors still use .section and .insp-empty.
+ * Shared controls and property rows supply their own geometry. */
 :is(.inspector, .scene-entity-inspector) .section {
   min-width: 0;
   margin: 0;
@@ -13401,85 +13164,6 @@ button.sprite-frame-cell[draggable="true"]:active {
   font: var(--ds-font-title-md);
   letter-spacing: 0;
   text-transform: none;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(div, span).in {
-  display: flex;
-  min-height: var(--ds-control-height-compact);
-  align-items: center;
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border: 1px solid var(--ds-border-control);
-  border-radius: var(--ds-radius-control);
-  color: var(--ds-text-primary);
-  background: var(--ds-surface-raised);
-  font: var(--ds-font-caption);
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn, .mini-txt) {
-  display: inline-flex;
-  width: auto;
-  min-height: var(--ds-control-height-compact);
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border: 1px solid var(--ds-border-control);
-  border-radius: var(--ds-radius-control);
-  color: var(--ds-text-primary);
-  background: var(--ds-surface-raised);
-  font: var(--ds-font-caption);
-  font-weight: 500;
-  line-height: normal;
-  white-space: nowrap;
-  touch-action: manipulation;
-  cursor: pointer;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn, .mini-txt):hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ds-action-primary) 48%, var(--ds-border-control));
-  color: var(--ds-text-primary);
-  background: var(--ds-surface-overlay);
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn, .mini-txt):focus-visible,
-:is(.inspector, .scene-entity-inspector) .mini:focus-visible {
-  outline: 2px solid var(--ds-focus-ring);
-  outline-offset: 2px;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn, .mini-txt):disabled,
-:is(.inspector, .scene-entity-inspector) .mini:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn).primary,
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn).active {
-  border-color: var(--ds-action-primary);
-  color: var(--ds-surface-canvas);
-  background: var(--ds-action-primary);
-  font-weight: 650;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn).danger,
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn).danger-action,
-:is(.inspector, .scene-entity-inspector) .mini.danger {
-  border-color: var(--ds-status-danger);
-  color: var(--ds-status-danger);
-  background: transparent;
-}
-
-:is(.inspector, .scene-entity-inspector) :is(.tool, .btn).icon-only,
-:is(.inspector, .scene-entity-inspector) .mini {
-  width: var(--ds-control-height-compact);
-  height: var(--ds-control-height-compact);
-  min-height: var(--ds-control-height-compact);
-  padding: 0;
-  border: 1px solid var(--ds-border-control);
-  border-radius: var(--ds-radius-control);
-  color: var(--ds-text-primary);
-  background: var(--ds-surface-raised);
 }
 
 :is(.inspector, .scene-entity-inspector) .insp-empty {

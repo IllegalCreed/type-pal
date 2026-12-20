@@ -599,7 +599,7 @@
         "value": "auto minmax(0, 1fr) auto",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "三轨分别承载执行序号、完整只读事件文案与引用异常状态，不是 label/control 表单。",
-        "responsiveEvidence": "文案轨使用 minmax(0,1fr) 与 anywhere 换行，720px 弹窗无横向滚动。",
+        "responsiveEvidence": "文案轨使用 minmax(0,1fr)，标题和明细均通过 overflow-wrap: anywhere 换行。",
         "removalCondition": "事件树改由公共只读序列 recipe 接管或开始承载编辑字段时删除。"
       },
       {
@@ -610,7 +610,7 @@
         "value": "30px minmax(0, 1fr)",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "第一轨是回合序号，第二轨承载完整毒回合字段集合，不是标签与控件的私有对齐轨。",
-        "responsiveEvidence": "720px 视口下字段列保持 140px，输入、选择、复选与动作组均完整且无横向溢出。",
+        "responsiveEvidence": "容器宽度不超过 520px 时序号占 30px，字段和操作组排到第二列，字段用 112px 弹性基准换行。",
         "removalCondition": "毒回合编辑项由新的公共序列字段 recipe 接管外层响应式结构时删除。"
       },
       {
@@ -709,7 +709,7 @@
         "value": "minmax(0, 1.5fr) minmax(0, 0.7fr)",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "两轨排列完整的文本 ID 与显示方式字段单元，不拆分标签和控件。",
-        "responsiveEvidence": "1000px 以下切单列并保持每个字段单元内部完整。",
+        "responsiveEvidence": "视口宽度不超过 1120px 时切为单列，保留每个字段内部的标签和控件。",
         "removalCondition": "台词编辑行迁入公共重复字段 recipe 后删除。"
       },
       {
@@ -720,7 +720,7 @@
         "value": "minmax(0, 2fr) minmax(120px, 1fr)",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "两轨排列完整的物品选择和数量 DsField，而非一个标签对应一个控件。",
-        "responsiveEvidence": "460px 以下整个字段组切单列，子字段语义保持完整。",
+        "responsiveEvidence": "容器宽度不超过 720px 时整组切为单列，子字段语义保持完整。",
         "removalCondition": "物品与数量采用公共复合字段 recipe 后删除。"
       },
       {
@@ -775,7 +775,7 @@
         "value": "44px minmax(0, 1fr)",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "中宽态保留站位与敌人选择，动作组整组下沉。",
-        "responsiveEvidence": "900px 下动作组位于第二列且每枚命中区不小于 32px。",
+        "responsiveEvidence": "视口宽度不超过 900px 时动作组位于第二列，容器宽度不超过 480px 时再移到第一列。",
         "removalCondition": "敌队槽位不再使用中宽两轨布局时删除。"
       },
       {
@@ -984,7 +984,7 @@
         "value": "56px minmax(0, 1fr) auto",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "三轨是步骤序号、完整步骤编辑区和动作槽，不是字段标签轨。",
-        "responsiveEvidence": "步骤内容可收缩，360px 容器规则把动作换行并保留序号语义。",
+        "responsiveEvidence": "详情容器宽度小于 520px 时序号改为 48px，动作组另占一行并从第二列开始。",
         "removalCondition": "步骤行由公共可排序对象行 recipe 接管时删除。"
       },
       {
@@ -1061,7 +1061,7 @@
         "value": "30px minmax(0, 1fr)",
         "owner": "card:ED-FIELD-LAYOUT-1",
         "reason": "窄货单保留序号与完整 identity，三枚动作整组下沉。",
-        "responsiveEvidence": "720px 实机 identity 可见且动作组 3×32px 完整位于行内。",
+        "responsiveEvidence": "容器宽度不超过 560px 时序号占 30px，动作组另起一行，在第二列靠右排列。",
         "removalCondition": "Shop 不再使用窄态 edge-to-edge 行时删除。"
       },
       {

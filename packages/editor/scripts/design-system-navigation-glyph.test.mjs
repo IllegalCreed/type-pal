@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'vitest'
+import { expect, test } from 'vitest'
 import {
   findEmbeddedNavigationGlyphActions,
   isEmbeddedNavigationGlyphAction,
@@ -28,4 +28,15 @@ test('a self-contained TSX scan returns only matching navigation tags with their
     { line: 4, tag: 'DsButton' },
     { line: 7, tag: 'DsReferenceRow' },
   ])
+})
+
+test('rejects navigation glyphs embedded in standard action labels without blocking direction controls', () => {
+  expect(isEmbeddedNavigationGlyphAction('DsReferenceRow', '打开 ↗')).toBe(true)
+  expect(isEmbeddedNavigationGlyphAction('DsButton', '← 返回')).toBe(true)
+  expect(isEmbeddedNavigationGlyphAction('DsButton', '跳转 →')).toBe(true)
+  expect(
+    findEmbeddedNavigationGlyphActions(
+      `<DsDiagnosticRow action={{ label: '跳转 ↗', onActivate }} />`,
+    ),
+  ).toEqual([{ line: 1, tag: 'DsDiagnosticRow' }])
 })

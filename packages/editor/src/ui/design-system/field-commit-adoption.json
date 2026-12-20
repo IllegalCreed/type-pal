@@ -31,6 +31,7 @@
           "id": "scene-entity-and-entry-fields",
           "kind": "field-draft",
           "fields": [
+            "scene.name",
             "scene.entities.*.pages.*.triggerActivation.range",
             "scene.entities.*.pos.*",
             "scene.entities.*.hostile.chase.*",
@@ -40,9 +41,9 @@
             "scene.entry.pos.*",
             "scene.entries.*.label",
             "scene.entries.*.pos.*",
-            "scriptFlow.states.*.label"
+            "scriptFlow.stages.*.label"
           ],
-          "verification": "App.reference-navigation.test.tsx + EntityPageAnimationEditor.test.tsx"
+          "verification": "App.reference-navigation.test.tsx + EntityPageAnimationEditor.test.tsx + ScriptEditor.test.tsx"
         },
         {
           "id": "canonical-command-dialog",
@@ -106,7 +107,11 @@
           "kind": "field-draft",
           "fields": [
             "scriptPreview.states.*.name",
+            "scriptPreview.states.*.scenes.*.player.pos.*",
+            "scriptPreview.states.*.scenes.*.player.frame",
             "scriptPreview.states.*.scenes.*.entities.*.pos.*",
+            "scriptPreview.states.*.scenes.*.entities.*.frame",
+            "scriptPreview.states.*.scenes.*.entities.*.entityState",
             "scriptPreview.states.*.scenes.*.entities.*.zBias"
           ],
           "verification": "InitialStateWorkspace.test.tsx + ../core/author-save-conflict.test.ts"
@@ -160,6 +165,7 @@
           "files": ["StampTemplateDialog.tsx"],
           "controlOwners": ["StampTemplateDialog"],
           "fields": [
+            "stamps.*.id",
             "stamps.*.name",
             "stamps.*.category",
             "stamps.*.slotNames",
@@ -193,7 +199,7 @@
           "id": "stamp-fields",
           "kind": "field-draft",
           "fields": ["stamps.*.name", "stamps.*.category", "stamps.*.width", "stamps.*.height"],
-          "verification": "StampLibraryTab.test.tsx"
+          "verification": "StampLibraryTab.test.tsx + StampContentEditor.test.tsx"
         }
       ]
     },
@@ -413,7 +419,7 @@
     {
       "registry": "item/shop",
       "status": "not-applicable",
-      "reason": "货单只使用 select/button 离散提交；无 canonical text/number/textarea。"
+      "reason": "货单通过选择和按钮离散提交。初始金钱只在独立试买弹窗内使用，不写入工程。"
     },
     {
       "registry": "battle/skill",
@@ -641,6 +647,18 @@
           "files": ["ProjectWorkbenchTab.tsx"],
           "controlOwners": ["EntryPointEditor"],
           "fields": ["entryPoints.*.id"],
+          "verification": "ProjectWorkbenchTab.test.tsx"
+        },
+        {
+          "id": "entrypoint-condition-seed",
+          "kind": "aggregate-draft",
+          "owner": "ActorConditionSeedDialog.draft",
+          "files": ["ProjectWorkbenchTab.tsx"],
+          "controlOwners": ["ActorConditionSeedDialog"],
+          "fields": [
+            "entryPoints.*.startWorld.seedConditions.*.statuses.*.turns",
+            "entryPoints.*.startWorld.seedConditions.*.poisonResistance"
+          ],
           "verification": "ProjectWorkbenchTab.test.tsx"
         }
       ]

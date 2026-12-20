@@ -55,7 +55,7 @@ export interface SemanticFrameRow {
   frames: readonly number[]
   /** 引擎真正的播放步序；缺省时与 frames 相同。 */
   playbackFrames?: readonly number[]
-  /** 各帧可使用不同停留时间；实例脚本预览用它表达显式 wait。 */
+  /** 预制动作的每一步独立计时，优先于统一的 frameMs。 */
   playbackSteps?: readonly { frame: number; holdMs: number }[]
   /** 有值时播到末尾回到该步；缺省表示单次并停在末帧。 */
   loopFrom?: number
@@ -69,19 +69,6 @@ export interface SemanticFrameGroup {
   typeLabel: string
   active?: boolean
   rows: readonly SemanticFrameRow[]
-}
-
-export interface InstanceBehaviorFrameRow extends SemanticFrameRow {
-  instanceCount: number
-  sceneCount: number
-}
-
-export interface InstanceBehaviorFrameGroup {
-  id: string
-  label: string
-  /** 同一随机行为可拆成多行可能路径，实例数不能按行重复相加。 */
-  instanceCount?: number
-  rows: readonly InstanceBehaviorFrameRow[]
 }
 
 export function SpriteFrameCanvas(props: {
@@ -182,7 +169,6 @@ function FrameCell(props: {
   draggable?: boolean
   onDragStart?: (event: ReactDragEvent<HTMLButtonElement>, index: number) => void
   tabIndex?: number
-  buttonRef?: (element: HTMLButtonElement | null) => void
   onKeyDown?: (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => void
 }) {
   const exists = props.index >= 0 && props.index < props.frames.length
@@ -201,7 +187,6 @@ function FrameCell(props: {
     return <figure className={`sprite-frame-cell${exists ? '' : ' missing'}`}>{body}</figure>
   return (
     <DsPressable
-      ref={props.buttonRef}
       type="button"
       className={`sprite-frame-cell${props.selected ? ' selected' : ''}${exists ? '' : ' missing'}`}
       aria-pressed={props.selected}
@@ -473,8 +458,6 @@ function FrameRowView(props: {
   row: SemanticFrameRow
   frames: readonly SpriteFrameView[]
   onFrameSelect?: (index: number) => void
-  action?: React.ReactNode
-  emptyLabel?: string
   onActivate?: () => void
 }) {
   const playback = props.row.playbackFrames ?? props.row.frames
@@ -493,7 +476,6 @@ function FrameRowView(props: {
           <b>{props.row.label}</b>
         )}
         {props.row.note ? <span>{props.row.note}</span> : null}
-        {props.action}
       </div>
       <div className="semantic-frame-track">
         {animated ? (
@@ -520,7 +502,7 @@ function FrameRowView(props: {
             />
           ))
         ) : (
-          <span className="semantic-frame-unconfigured">{props.emptyLabel ?? '尚未设置'}</span>
+          <span className="semantic-frame-unconfigured">尚未设置</span>
         )}
       </div>
     </div>
@@ -560,7 +542,7 @@ export function SemanticFrameShelf(props: {
         <header>
           <div>
             <strong>用途定义与动作</strong>
-            <span>每个用途如何解释同一组源帧；场景实例脚本行为在下方单独列出。</span>
+            <span>每个用途如何解释同一组源帧。</span>
           </div>
           <b>{groupIds.size} 个用途定义</b>
         </header>
@@ -603,75 +585,6 @@ export function SemanticFrameShelf(props: {
             </div>
           </article>
         ))}
-      </div>
-    </section>
-  )
-}
-
-export function InstanceBehaviorShelf(props: {
-  frames: readonly SpriteFrameView[]
-  groups: readonly InstanceBehaviorFrameGroup[]
-  onFrameSelect?: (index: number) => void
-  onOpenLocations?: (definitionId: string) => void
-}) {
-  if (!props.groups.length) return null
-  const instanceCount = props.groups.reduce(
-    (total, group) =>
-      total +
-      (group.instanceCount ??
-        group.rows.reduce((groupTotal, row) => groupTotal + row.instanceCount, 0)),
-    0,
-  )
-  return (
-    <section className="instance-behavior-shelf" aria-label="场景实例自动行为">
-      <header>
-        <div>
-          <strong>场景实例自动行为</strong>
-          <span>从场景第 0 页自动脚本派生；只读展示，不会改写用途定义。</span>
-        </div>
-        <b>{instanceCount} 个实例</b>
-      </header>
-      <div className="instance-behavior-groups">
-        {props.groups.map((group) => {
-          const groupInstanceCount =
-            group.instanceCount ?? group.rows.reduce((total, row) => total + row.instanceCount, 0)
-          return (
-            <article className="instance-behavior-group" key={group.id}>
-              <div className="instance-behavior-group-head">
-                <span>
-                  <b>{group.label}</b>
-                  <code>{group.id}</code>
-                </span>
-                <div className="instance-behavior-group-actions">
-                  <em>实例脚本</em>
-                  {props.onOpenLocations ? (
-                    <DsButton
-                      size="compact"
-                      variant="quiet"
-                      icon="open"
-                      className="instance-behavior-location-link"
-                      onClick={() => props.onOpenLocations?.(group.id)}
-                    >
-                      查看全部 {groupInstanceCount} 个使用位置
-                    </DsButton>
-                  ) : null}
-                </div>
-              </div>
-              <div className="semantic-frame-rows">
-                {group.rows.map((row) => (
-                  <FrameRowView
-                    key={row.id}
-                    groupLabel={group.label}
-                    row={row}
-                    frames={props.frames}
-                    onFrameSelect={props.onFrameSelect}
-                    emptyLabel="脚本行为无法安全生成帧预览"
-                  />
-                ))}
-              </div>
-            </article>
-          )
-        })}
       </div>
     </section>
   )
