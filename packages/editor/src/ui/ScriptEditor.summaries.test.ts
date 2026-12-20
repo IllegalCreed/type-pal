@@ -1,4 +1,5 @@
 import type { AuthorCommand, AuthorCondition, AuthorSceneDef } from '@type-pal/content'
+import { checkAuthorCommands } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { type CanonicalScriptEditorContext, describeCanonicalCommand } from './ScriptEditor.js'
@@ -399,4 +400,16 @@ test('挂载与走一步的摘要按指令各自显示实际目标和方向', ()
   expect(mount.label).toBe('挂载 → 大厅李大娘 · e56')
   expect(step.label).toBe('大厅李大娘 · e56 走一步')
   expect(step.detail).toMatch(/上/)
+})
+
+test('命名落点只解析目标场景实际定义的同名项，缺失时仍能显示待修的指令', () => {
+  const entryId = 'constructor'
+  const command: AuthorCommand = { kind: 'loadScene', scene: scene.id, entryId }
+  checkAuthorCommands([command], 'flow.body')
+  const door = { label: '后门', pos: { col: 6, row: 3, height: 1 } }
+  const destination = { ...scene, entities: [], entries: { door } }
+  const summary = (entries: Record<string, typeof door>) =>
+    describeCanonicalCommand(command, { ...context, shellScenes: [{ ...destination, entries }] })
+  expect(summary({ [entryId]: door }).detail).toBe('后门 · constructor · (6,3,h1) · 现代过渡')
+  expect(summary(destination.entries).detail).toBe('constructor (落点缺失) · 现代过渡')
 })

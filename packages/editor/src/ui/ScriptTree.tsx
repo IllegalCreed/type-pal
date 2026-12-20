@@ -199,7 +199,10 @@ export function describeScriptCommand(
       return { icon: '📍', label: '队伍瞬移', detail: `(${cmd.pos.col},${cmd.pos.row})` }
     case 'loadScene': {
       const target = scenes?.find((scene) => scene.id === cmd.scene)
-      const entry = cmd.entryId ? target?.entries?.[cmd.entryId] : undefined
+      const entry =
+        cmd.entryId && target?.entries && Object.hasOwn(target.entries, cmd.entryId)
+          ? target.entries[cmd.entryId]
+          : undefined
       const detail = cmd.entryId
         ? entry
           ? `${entry.label || cmd.entryId} · ${cmd.entryId} · (${entry.pos.col},${entry.pos.row},h${entry.pos.height ?? 0})`
