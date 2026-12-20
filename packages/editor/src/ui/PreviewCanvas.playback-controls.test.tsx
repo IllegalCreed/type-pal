@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { installManualAnimationFrames } from '../__tests__/animation-frames.js'
 import { buttonByText, pickCombobox } from '../__tests__/form-gestures.js'
 import {
   type MountedPreviewCanvas,
@@ -29,6 +30,7 @@ async function press(session: MountedPreviewCanvas, label: string): Promise<void
 }
 
 test('the first Step admits a single authored command and Pause holds the tail after the wait', async () => {
+  const frames = installManualAnimationFrames()
   const mounted = await readyPreviewCanvas(legal, {
     flow: flowOf([
       { kind: 'setPartyFacing', facing: 'left' },
@@ -49,7 +51,11 @@ test('the first Step admits a single authored command and Pause holds the tail a
   expect(playback.activePath).toBe('main/1')
   await press(mounted, '暂停')
   await act(async () => {
-    playback.tick(5_000)
+    // The first frame can predate the effect. It must not extend an in-flight wait.
+    frames.pump()
+    playback.tick(4_999)
+    expect(playback.tick(1)).toBe(true)
+    expect(playback.tick(0)).toBe(false)
     await settle()
   })
   expect(playback.view.player.facing).toBe('left')

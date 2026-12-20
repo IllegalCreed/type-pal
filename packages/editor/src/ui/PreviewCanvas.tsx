@@ -356,7 +356,8 @@ export function PreviewCanvas(props: {
     }
 
     const frame = (now: number): void => {
-      const dt = Math.min(100, now - last)
+      // 首帧时间戳可能早于 effect 采样，计时和镜头都只能向前推进。
+      const dt = Math.max(0, Math.min(100, now - last))
       last = now
       playback.tick(dt)
       // The controller commits synchronously; React installs the matching map on its next render.
