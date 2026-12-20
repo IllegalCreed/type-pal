@@ -2,10 +2,10 @@
   "version": 1,
   "baseline": {
     "files": 43,
-    "leafCalls": 128,
+    "leafCalls": 127,
     "controls": {
       "DsNumberInput": 53,
-      "DsDraftNumberInput": 35,
+      "DsDraftNumberInput": 34,
       "DsNumberField": 5,
       "DsDraftNumberField": 35
     }
@@ -1058,18 +1058,35 @@
     },
     {
       "source": "SceneInitialStateEditor.tsx",
-      "component": "PreviewPlayerStartInspector",
+      "component": "PreviewPositionRows",
       "match": {
         "context": "property-row",
         "fieldClass": ""
       },
-      "count": 2,
+      "count": 1,
       "mode": "coordinate-frame",
       "control": "DsDraftNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-ENTITY-STATE-PLAN-1",
-      "reason": "初态编排的紧凑属性组编辑预览玩家的三轴坐标和定帧偏移。",
+      "reason": "预览玩家和实体的三轴坐标在各自的紧凑属性组共用同一控件。",
+      "verification": "InitialStateWorkspace.test.tsx",
+      "removalCondition": "预览落点移出 Inspector 时采用数字字段主表单合同。"
+    },
+    {
+      "source": "SceneInitialStateEditor.tsx",
+      "component": "PreviewPlayerStartInspector",
+      "match": {
+        "context": "property-row",
+        "fieldClass": ""
+      },
+      "count": 1,
+      "mode": "coordinate-frame",
+      "control": "DsDraftNumberInput",
+      "measure": "property-grid",
+      "grid": "property-grid",
+      "owner": "card:ED-ENTITY-STATE-PLAN-1",
+      "reason": "初态编排的紧凑属性组编辑预览玩家的定帧偏移。",
       "verification": "InitialStateWorkspace.test.tsx",
       "removalCondition": "预览落点移出 Inspector 时采用数字字段主表单合同。"
     },
@@ -1080,14 +1097,14 @@
         "context": "property-row",
         "fieldClass": ""
       },
-      "count": 4,
+      "count": 3,
       "mode": "coordinate-frame",
       "control": "DsDraftNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-ENTITY-STATE-PLAN-1",
-      "reason": "三轴坐标、定帧偏移、脚本状态值与画序偏置位于右侧初始状态 Inspector，仅提交预览侧车。",
-      "verification": "SceneScriptWorkspace.test.tsx + core/editor-history-coordinator.test.ts",
+      "reason": "定帧偏移、脚本状态值与画序偏置位于右侧初始状态 Inspector，仅提交预览侧车。",
+      "verification": "InitialStateWorkspace.test.tsx + core/editor-history-coordinator.test.ts",
       "removalCondition": "状态属性移出 Inspector 时改用数字字段主表单合同。"
     },
     {
@@ -1143,6 +1160,16 @@
     }
   ],
   "wrappers": [
+    {
+      "source": "SceneInitialStateEditor.tsx",
+      "component": "PreviewPositionRows",
+      "consumerCount": 2,
+      "context": "property-grid",
+      "owner": "card:ED-ENTITY-STATE-PLAN-1",
+      "reason": "两处预览落点均编辑列、行与高度，玩家和实体分别提交。",
+      "verification": "InitialStateWorkspace.test.tsx",
+      "removalCondition": "玩家起点与实体位置不再共用这组坐标时复核。"
+    },
     {
       "source": "ActorMode.tsx",
       "component": "ActorStatField",

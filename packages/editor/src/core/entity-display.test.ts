@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
-import { entityDisplayLabel, entityDisplayName } from './entity-display.js'
+import { entityDisplayLabel, entityDisplayName, previewEntityName } from './entity-display.js'
 
 test('instance name overrides actor name without altering actor identity and clear restores inheritance', async () => {
   const { state } = await loadBlankCommandProject('entity-display-precedence')
@@ -30,6 +30,11 @@ test('only an actual actor definition supplies a fallback entity name', async ()
   const actors = { hero: initialActor }
 
   expect(entityDisplayName(entity, actors, state.locale)).toBe('counter')
+  expect(previewEntityName(entity, actors, state.locale)).toBe('未命名对象 · counter')
   const registered = { ...actors, constructor: { ...initialActor, id: 'constructor' } }
+  expect(previewEntityName(entity, registered, state.locale)).toBe('主角')
+  expect(previewEntityName({ ...entity, label: entity.id }, registered, state.locale)).toBe(
+    'counter',
+  )
   expect(entityDisplayLabel(entity, registered, state.locale)).toBe('主角 · counter')
 })

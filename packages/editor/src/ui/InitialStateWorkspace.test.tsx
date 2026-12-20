@@ -3,7 +3,7 @@ import type { AuthorSceneHooks } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -25,16 +25,16 @@ import {
   clickCheckboxByLabel,
   comboboxByAriaLabel,
   setInputValue,
-  useActEnvironment,
 } from './__tests__/dom-gestures.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { InitialStateWorkspace } from './InitialStateWorkspace.js'
 import type { SceneCanvas } from './SceneCanvas.js'
-import { previewEntityName } from './SceneInitialStateEditor.js'
 
-const probes = vi.hoisted(() => ({ canvas: vi.fn() }))
+type CanvasProps = Parameters<typeof SceneCanvas>[0]
+const probes = vi.hoisted(() => ({ canvas: vi.fn<(props: CanvasProps) => void>() }))
 // Replace asset rendering only; the actual selector, state list and Inspector remain mounted.
 vi.mock('./SceneCanvas.js', () => ({
-  SceneCanvas: (props: Parameters<typeof SceneCanvas>[0]) => {
+  SceneCanvas: (props: CanvasProps) => {
     probes.canvas(props)
     return <div />
   },
@@ -44,55 +44,19 @@ let root: Root
 let host: HTMLDivElement
 let inspector: HTMLDivElement
 let history: EditorHistoryCoordinator
-beforeEach(async () => {
-  useActEnvironment()
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    callback(0)
-    return 1
-  })
-  Element.prototype.scrollIntoView = vi.fn()
-  // The jsdom host needs Node's streaming Blob and Web Crypto for the real project loader.
-  const [buffer, { webcrypto }] = await Promise.all([
-    vi.importActual<{ Blob: typeof Blob }>('node:buffer'),
-    vi.importActual<{ webcrypto: Crypto }>('node:crypto'),
-  ])
-  vi.stubGlobal('Blob', buffer.Blob)
-  vi.stubGlobal('crypto', webcrypto)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  )
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute('open', '')
-    },
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute('open')
-      this.dispatchEvent(new Event('close'))
-    },
-  })
-  window.localStorage.clear()
+beforeEach(() => {
+  installWorkspacePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  probes.canvas.mockClear()
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  history?.dispose()
-  host.remove()
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    probes.canvas.mockClear()
+  }
 })
 
 async function workspace(
@@ -111,11 +75,13 @@ async function workspace(
   files['content/scenes/start.json'] = startScene
   files['content/scenes/outside.json'] = { ...previewAuthorScene(), id: 'outside' }
   const project = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
+  onTestFinished(() => project.source.dispose?.())
   const scenes = await loadAllAuthorScenes(project)
   const main = new EditSession(toEditorState(project, scenes, {}, {}, [], undefined, library))
   const script = new ScriptEditSession({ scenes, items: [], sharedScripts: {} })
   assertProjectSaveValid(main.getState())
   history = new EditorHistoryCoordinator(main, script)
+  onTestFinished(() => history.dispose())
   const before = structuredClone(main.getState().scenes)
   const reader = createEditorAssetReader(project.source, () => main.getState())
   function Harness() {
@@ -137,7 +103,7 @@ async function workspace(
   }
   await act(async () => root.render(<Harness />))
   inspector = host.querySelector<HTMLDivElement>('[data-ds-inspector-host]')!
-  return { main, script, before, actors: project.actorsById, source: project.source }
+  return { main, script, before, source: project.source }
 }
 async function click(label: string, scope: ParentNode = document.body) {
   await act(async () => buttonByLabel(scope, label).click())
@@ -153,7 +119,7 @@ async function addScene() {
   const dialog = await selectAddScene()
   await click('添加所选场景', dialog)
 }
-const canvas = () => probes.canvas.mock.lastCall![0] as Parameters<typeof SceneCanvas>[0]
+const canvas = () => probes.canvas.mock.lastCall![0]
 
 test('the preview projects the actor frame and script state and restores the manual gates on clear', async () => {
   const rig = await workspace()
@@ -346,11 +312,9 @@ test.each([
     },
   }
   const opened: ScriptPreviewUsage[] = []
-  await expect(
-    workspace(library, { ...previewAuthorScene(), hooks: { onEnter } }, (usage) =>
-      opened.push(usage),
-    ),
-  ).resolves.toBeDefined()
+  await workspace(library, { ...previewAuthorScene(), hooks: { onEnter } }, (usage) =>
+    opened.push(usage),
+  )
   const tab = [...inspector.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((element) =>
     element.textContent?.includes('引用'),
   )
@@ -378,20 +342,6 @@ test('participant picker preserves existing overrides and adds new entities with
   library.states[0]!.scenes[0]!.entities = library.states[0]!.scenes[0]!.entities.slice(0, 1)
   const originalHost = structuredClone(library.states[0]!.scenes[0]!.entities[0]!)
   const rig = await workspace(library)
-  const entity = rig.before[0]!.entities[1]!
-  expect(previewEntityName(entity, rig.actors, rig.main.getState().locale)).toBe(
-    '未命名对象 · guest',
-  )
-  expect(
-    previewEntityName({ ...entity, actor: 'hero' }, rig.actors, rig.main.getState().locale),
-  ).toBe('主角')
-  expect(
-    previewEntityName(
-      { ...entity, actor: 'hero', label: 'guest' },
-      rig.actors,
-      rig.main.getState().locale,
-    ),
-  ).toBe('guest')
   const chosen = () => rig.main.getState().scriptPreview!.states[0]!.scenes[0]!
   const picker = () =>
     document.querySelector<HTMLElement>('[role="dialog"][aria-label="选择添加或移出角色与物件"]')!

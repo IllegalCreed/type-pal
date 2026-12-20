@@ -7,11 +7,20 @@ import { installReactActEnvironment } from '../../__tests__/react-io-wait.js'
 export function installWorkspacePorts() {
   const restoreAct = installReactActEnvironment()
   const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
-  const key = 'type-pal:editor:canonical-script-drawer-height'
-  const prior = localStorage.getItem(key)
+  const keys = [
+    'type-pal:editor:canonical-script-drawer-height',
+    'type-pal:editor:initial-state-entities-height',
+    'type-pal:editor:layout-v2:outliner-width',
+    'type-pal:editor:layout-v2:inspector-width',
+    'type-pal:editor:layout-v2:outliner-collapsed',
+    'type-pal:editor:layout-v2:inspector-collapsed',
+  ]
+  const prior = keys.map((key) => [key, localStorage.getItem(key)] as const)
   onTestFinished(() => {
-    if (prior === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, prior)
+    for (const [key, value] of prior) {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    }
     if (scroll) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scroll)
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     vi.restoreAllMocks()
@@ -23,6 +32,7 @@ export function installWorkspacePorts() {
     'ResizeObserver',
     class {
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   )
