@@ -1,0 +1,290 @@
+import { resolveAuthorDialogueTree, validateActors, validateAuthorScenes } from '@type-pal/content'
+import { expect, test } from 'vitest'
+import actorsJson from '../../../projects/pal/content/actors.json' with { type: 'json' }
+import scene009 from '../../../projects/pal/content/scenes/s009.json' with { type: 'json' }
+import scene023 from '../../../projects/pal/content/scenes/s023.json' with { type: 'json' }
+import scene050 from '../../../projects/pal/content/scenes/s050.json' with { type: 'json' }
+import scene084 from '../../../projects/pal/content/scenes/s084.json' with { type: 'json' }
+import scene100 from '../../../projects/pal/content/scenes/s100.json' with { type: 'json' }
+import scene111 from '../../../projects/pal/content/scenes/s111.json' with { type: 'json' }
+import scene127 from '../../../projects/pal/content/scenes/s127.json' with { type: 'json' }
+import scene148 from '../../../projects/pal/content/scenes/s148.json' with { type: 'json' }
+import scene249 from '../../../projects/pal/content/scenes/s249.json' with { type: 'json' }
+import scene250 from '../../../projects/pal/content/scenes/s250.json' with { type: 'json' }
+import scene257 from '../../../projects/pal/content/scenes/s257.json' with { type: 'json' }
+import scene277 from '../../../projects/pal/content/scenes/s277.json' with { type: 'json' }
+import scene285 from '../../../projects/pal/content/scenes/s285.json' with { type: 'json' }
+import { normalizeInteractiveWaits, traceVisits } from './__tests__/pal-interaction-trace.js'
+import traces from './__tests__/pal-interaction-traces.json' with { type: 'json' }
+import { expectDefined } from './defined.js'
+import { sha256Bytes } from './hash.js'
+
+const confirmations = [
+  ['s023/e437/default', 1],
+  ['s050/e845/default', 1],
+  ['s050/e846/default', 1],
+  ['s084/e1583/legacy-001', 1],
+  ['s084/e1584/legacy-001', 1],
+  ['s100/e1837/default', 1],
+  ['s111/e2085/default', 1],
+  ['s127/e2224/default', 1],
+  ['s009/e188/default', 3],
+  ['s100/e1817/default', 2],
+  ['s100/e1825/default', 3],
+  ['s148/e2433/default', 2],
+] as const
+const scenes = validateAuthorScenes([
+  scene009,
+  scene023,
+  scene050,
+  scene084,
+  scene100,
+  scene111,
+  scene127,
+  scene148,
+  scene249,
+  scene250,
+  scene257,
+  scene277,
+  scene285,
+])
+const actors = Object.fromEntries(validateActors(actorsJson).map((actor) => [actor.id, actor]))
+function source(key: keyof typeof traces) {
+  const [sceneId, entityId, behaviorId] = key.split('/')
+  const behavior = scenes
+    .find((scene) => scene.id === sceneId)
+    ?.entities.find((entity) => entity.id === entityId)?.behaviors?.trigger?.[
+    expectDefined(behaviorId)
+  ]
+  if (!behavior || behavior.flow.kind !== 'stages') throw new Error(`missing ordinary flow ${key}`)
+  return behavior.flow
+}
+
+const approvedStageLabels: Record<string, Record<string, string>> = {
+  's023/e437/default': { initial: '确认购买并支付二十文' },
+  's050/e845/default': { initial: '确认购买并支付一百文' },
+  's050/e846/default': { initial: '确认购买并支付一百文' },
+  's084/e1583/legacy-001': { initial: '确认交费后两名衙役放行' },
+  's084/e1584/legacy-001': { initial: '确认交费后两名衙役放行' },
+  's111/e2085/default': { initial: '确认购买并支付三十文' },
+  's127/e2224/default': { initial: '确认买酒并支付一百文' },
+  's100/e1825/default': {
+    initial: '施舍半数钱财，打听刘府传闻',
+    'legacy-002': '支付一百文，打听小莲儿',
+    'legacy-003': '今日生意的复读',
+  },
+}
+
+type Interaction = ReturnType<typeof source>
+
+// 旧轨迹见 70cbe05f2，379304503 修订了 e1837 和 e2433 的同意分支。
+// 先核准新演出，再在副本上还原历史字段，避免把后来改错的内容也一并滤掉。
+function checkCandiedFruit(flow: Interaction) {
+  const body = flow.stages[0]?.body
+  const target = { scene: 's023', entity: 'e437' }
+  expect(body?.splice(0, 2)).toEqual([
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ])
+  const question = body?.[0]
+  const payment = body?.[2]
+  const shortfall = payment?.kind === 'branch' && payment.then[1]
+  if (
+    question?.kind !== 'dialog' ||
+    body?.[1]?.kind !== 'confirm' ||
+    !shortfall ||
+    shortfall.kind !== 'dialog'
+  )
+    throw new Error('missing candied fruit question or price')
+  expect(question.cue).toMatchObject({
+    slot: 'top',
+    autoAdvance: 0,
+    identity: { kind: 'narration' },
+    rows: [{ text: 'dlg.2679' }],
+  })
+  expect(shortfall.cue).toMatchObject({
+    slot: 'top',
+    rows: [{ text: 'dlg.2681' }, { text: 'dlg.2682' }],
+  })
+  delete question.cue.slot
+  delete question.cue.autoAdvance
+  delete shortfall.cue.slot
+}
+
+function checkHuangfu(flow: Interaction) {
+  const [initial, reunion, farewell] = flow.stages
+  if (!initial || !reunion || !farewell) throw new Error('missing Huangfu conversation steps')
+  const target = { scene: 's009', entity: 'e188' }
+  expect(initial.body.splice(0, 2)).toEqual([
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ])
+  const firstDecision = initial.body[1]
+  const secondDecision = initial.body[4]
+  if (firstDecision?.kind !== 'confirm' || secondDecision?.kind !== 'confirm') {
+    throw new Error('missing Huangfu confirmation prompts')
+  }
+  for (const prompt of [initial.body[0], initial.body[3]]) {
+    if (prompt?.kind !== 'dialog') throw new Error('missing Huangfu question')
+    expect(prompt.cue.autoAdvance).toBe(0)
+    delete prompt.cue.autoAdvance
+  }
+  const lastSpeech = farewell.body[0]
+  const topPanel = [
+    initial.body[0],
+    firstDecision.onNo[1],
+    initial.body[3],
+    secondDecision.onNo[1],
+    initial.body[6],
+    initial.body[8],
+    initial.body[10],
+    reunion.body[0],
+    lastSpeech,
+  ]
+  for (const dialogue of topPanel) {
+    if (dialogue?.kind !== 'dialog') throw new Error('missing Huangfu top-panel dialogue')
+    expect(dialogue.cue.slot).toBe('top')
+    delete dialogue.cue.slot
+  }
+  for (const position of [14, 16, 18, 20, 22]) {
+    const dialogue = initial.body[position]
+    if (dialogue?.kind !== 'dialog') throw new Error('missing Huangfu recollection dialogue')
+    expect(dialogue.cue.portraitLayout).toBe(true)
+    expect(dialogue.cue.identity).toEqual({ kind: 'unbound', speaker: 'spk.中年人' })
+    delete dialogue.cue.portraitLayout
+    dialogue.cue.identity = {
+      kind: 'unbound',
+      speaker: 'spk.中年人',
+      portrait: { asset: 'portrait.pal.001', side: 'right' },
+    }
+  }
+  if (lastSpeech?.kind !== 'dialog') throw new Error('missing corrected farewell')
+  // 旧轨迹包含损坏的第四行，现行告别对白只显示前三行。
+  expect(lastSpeech.cue.rows.map((row) => ('text' in row ? row.text : undefined))).toEqual([
+    'dlg.1501',
+    'dlg.1502',
+    'dlg.1503',
+  ])
+  lastSpeech.cue.rows.push({ text: 'dlg.1504' })
+}
+
+function checkBattleIntro(flow: Interaction) {
+  const body = flow.stages[0]?.body
+  const opening = body?.[0]
+  const response = body?.[2]
+  const challenge = body?.[16]
+  const battle = body?.[17]
+  const narration = body?.[43]
+  if (
+    opening?.kind !== 'dialog' ||
+    response?.kind !== 'dialog' ||
+    challenge?.kind !== 'dialog' ||
+    battle?.kind !== 'startBattle' ||
+    narration?.kind !== 'dialog'
+  )
+    throw new Error('missing Tian Gui Huang dialogue or battle')
+  expect(opening.cue.slot).toBe('top')
+  expect(response.cue.autoAdvance).toBe(0)
+  expect(challenge.cue.autoAdvance).toBe(0)
+  expect(battle.choreography).toEqual([
+    {
+      at: 'battleStart',
+      body: [
+        {
+          kind: 'dialog',
+          cue: {
+            identity: {
+              kind: 'unbound',
+              speaker: 'spk.天鬼皇',
+              portrait: { asset: 'portrait.pal.043', side: 'left' },
+            },
+            rows: [
+              { text: 'dlg.8692', speed: 0 },
+              { text: 'dlg.8693', speed: 0 },
+            ],
+            slot: 'top',
+          },
+        },
+        { kind: 'clearDialog' },
+      ],
+    },
+  ])
+  expect(narration.cue).toEqual({
+    identity: { kind: 'narration' },
+    rows: [{ text: 'dlg.8731' }, { text: 'dlg.8732' }, { text: 'dlg.8733.v-cd81cb9e' }],
+    slot: 'center',
+  })
+  delete opening.cue.slot
+  delete response.cue.autoAdvance
+  delete challenge.cue.autoAdvance
+  delete battle.choreography
+  narration.cue.identity = { kind: 'unbound', speaker: 'spk.李逍遥心里想' }
+  narration.cue.rows.shift()
+}
+
+async function expectHistory(key: keyof typeof traces, author: Interaction) {
+  const flow = resolveAuthorDialogueTree(author, actors)
+  expect(traces[key].length).toBeGreaterThan(0)
+  for (const sample of traces[key]) {
+    const visits = await traceVisits(flow, sample)
+    const hash = await sha256Bytes(new TextEncoder().encode(JSON.stringify(visits)))
+    expect(hash, JSON.stringify({ answers: sample.answers, condition: sample.condition })).toBe(
+      sample.sha256,
+    )
+  }
+}
+
+test.each(
+  confirmations,
+)('%s 的 %i 步确认交互保留四次访问的指令、选择与下次入口', async (key, steps) => {
+  const flow = structuredClone(source(key))
+  expect(flow.stages).toHaveLength(steps)
+  for (const [id, label] of Object.entries(approvedStageLabels[key] ?? {})) {
+    expect(flow.stages.find((stage) => stage.id === id)?.label).toBe(label)
+  }
+  if (key === 's023/e437/default') checkCandiedFruit(flow)
+  if (key === 's009/e188/default') checkHuangfu(flow)
+  if (key === 's148/e2433/default') checkBattleIntro(flow)
+  await expectHistory(key, flow)
+})
+
+test.each([
+  's249/e4394/default',
+  's250/e4411/default',
+  's257/e4550/default',
+  's277/e4736/default',
+  's285/e4807/default',
+] as const)('%s 单步交互连续四次访问的指令与游标', async (key) => {
+  const flow = source(key)
+  expect(flow.initial).toBe('initial')
+  expect(flow.stages).toHaveLength(1)
+  const stage = expectDefined(flow.stages[0])
+  expect(stage.id).toBe('initial')
+  expect(stage.next).toBeUndefined()
+  expect(stage.entry).toBeUndefined()
+  expect(stage.body.length).toBeGreaterThan(0)
+  await expectHistory(key, flow)
+})
+
+test('只合并相邻的显式等待，保留叶指令、条件和宿主等待的边界', () => {
+  expect(
+    normalizeInteractiveWaits([
+      ['command', { kind: 'wait', ms: 40 }],
+      ['command', { kind: 'wait', ms: 320 }],
+      ['command', { kind: 'giveMoney', delta: 1 }],
+      ['command', { kind: 'wait', ms: 100 }],
+      ['condition', { kind: 'chance', percent: 10 }],
+      ['command', { kind: 'wait', ms: 200 }],
+      ['wait', 100],
+      ['command', { kind: 'wait', ms: 40 }],
+    ]),
+  ).toEqual([
+    ['command', { kind: 'wait', ms: 360 }],
+    ['command', { kind: 'giveMoney', delta: 1 }],
+    ['command', { kind: 'wait', ms: 100 }],
+    ['condition', { kind: 'chance', percent: 10 }],
+    ['command', { kind: 'wait', ms: 200 }],
+    ['wait', 100],
+    ['command', { kind: 'wait', ms: 40 }],
+  ])
+})

@@ -34,7 +34,7 @@ test('a loadScene occurrence cannot authorize an extra gameplay wait after its f
     ],
   }
   // Legal timer/run/occurrence fields do not make the old un-authored 340ms wait intentional.
-  // The positive producer runs through the actual fade in main.auto-pose-authority.test.ts.
+  // The positive producer runs through the actual fade in main.auto-scene-transitions.test.ts.
   assert.throws(() => verifyStoryWaits(base), /un-authored scene-load gameplay wait/)
 })
 
