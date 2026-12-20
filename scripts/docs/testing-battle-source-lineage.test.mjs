@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
   testingBattleSessionCasualtyDialogueBase,
@@ -14,28 +12,12 @@ import {
   loadTestingBattleSourceLineage,
 } from './testing-battle-source-lineage.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
+import { fixedPublicationTree } from './testing-publication.test-support.mjs'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
 const afterDisplay = '10378100a33013d8c2030ca266e125b913e9c6a7'
 
 function publicationFixture(admission = documentLocationAdmission) {
-  const cache = new Map()
-  const loadTree = (revision) => ({
-    read(path) {
-      const object = `${revision}:${path}`
-      if (!cache.has(object)) {
-        cache.set(
-          object,
-          execFileSync('git', ['show', object], {
-            cwd: root,
-            maxBuffer: 16 * 1024 * 1024,
-            stdio: ['ignore', 'pipe', 'pipe'],
-          }),
-        )
-      }
-      return Buffer.from(cache.get(object))
-    },
-  })
+  const loadTree = fixedPublicationTree
   const live = loadTree(afterDisplay).read
   const versionAdmission = admission.testingContentVersionRebinding
   const version = loadTestingContentVersionRebinding({

@@ -3,6 +3,7 @@ import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pa
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -18,38 +19,22 @@ import {
   chooseComboboxOption,
   comboboxByAriaLabel,
 } from './__tests__/dom-gestures.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 // Asset rasterization is outside this navigation contract. The workspace, commands and controls
 // stay real, and the source scene must still pass the current project's save validation.
 vi.mock('./PreviewCanvas.js', () => ({ PreviewCanvas: () => <div data-testid="preview" /> }))
-vi.mock('./SceneCanvas.js', () => ({ SceneCanvas: () => <div data-testid="prepare" /> }))
 
 let host: HTMLDivElement
 let root: Root
-beforeEach(async () => {
-  await stubNodeTestHost()
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  Element.prototype.scrollIntoView = vi.fn()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  )
-  window.localStorage.clear()
+beforeEach(() => {
+  installWorkspacePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
-afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-  vi.unstubAllGlobals()
-})
+afterEach(() => unmountHost({ host, root }))
 
 async function mountWorkspace(library = previewLibrary(), withFadeEntry = false) {
   const files = await buildBlankProject('preview-context')
@@ -189,7 +174,6 @@ test('step details selection writes the exact binding, restores it on return, an
   library.bindings = []
   library.states[1]!.scenes = []
   const rig = await mountWorkspace(library)
-  await rig.focus('host')
   await openStep(1)
   const select = () => comboboxByAriaLabel<HTMLElement>(document.body, '此步骤的预览初始状态')
   await chooseComboboxOption(select(), '迎客前')
@@ -226,7 +210,6 @@ test('an invalid binding blocks playback until the user explicitly selects a val
   const library = previewLibrary()
   library.bindings[0]!.stateId = 'deleted'
   const rig = await mountWorkspace(library)
-  await rig.focus('host')
   await openStep(1)
   expect(host.querySelector('[role="alert"]')!.textContent).toContain('deleted')
   expect(host.querySelector('[data-testid="preview"]')).toBeNull()

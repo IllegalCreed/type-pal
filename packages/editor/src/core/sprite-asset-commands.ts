@@ -1,7 +1,12 @@
 /** Register, revise, and remove a sprite's physical resource and its undo snapshot. */
 import type { AssetId, AssetRecordV1, SpriteDef } from '@type-pal/content'
-import { spriteDefinitionFrameDemand } from '@type-pal/content'
-import { AssetInUseError, assertSpriteRecord, sameAssetRecord } from './command-asset-record.js'
+import { findAssetRecord, spriteDefinitionFrameDemand } from '@type-pal/content'
+import {
+  AssetInUseError,
+  assertSpriteRecord,
+  sameAssetRecord,
+  sameSpriteConsumers,
+} from './command-asset-record.js'
 import type { Command } from './command-contract.js'
 import type { EditorState } from './edit-session.js'
 import {
@@ -29,7 +34,7 @@ export class AddSpriteCommand implements Command {
       throw new Error(`精灵定义 id 已存在: ${this.def.id}`)
     if (!this.def.asset) throw new Error('精灵定义缺 AssetId')
     assertSpriteRecord(this.record, this.blob)
-    const existing = state.assetCatalog.assets[this.def.asset]
+    const existing = findAssetRecord(state.assetCatalog, this.def.asset)
     if (existing && !sameAssetRecord(existing, this.record))
       throw new Error(`精灵 AssetId 已存在且记录不同: ${this.def.asset}`)
     const pathOwner = Object.entries(state.assetCatalog.assets).find(
@@ -112,7 +117,7 @@ export class ReplaceSpriteAssetCommand implements Command {
       : undefined
     if (this.spriteId && (!target || target.asset !== this.asset))
       throw new Error('精灵定义与待替换 AssetId 不一致')
-    const previous = state.assetCatalog.assets[this.asset]
+    const previous = findAssetRecord(state.assetCatalog, this.asset)
     if (!previous || previous.kind !== 'sprite') throw new Error('待替换精灵资源不在 catalog')
     assertSpriteRecord(this.record, this.bytes)
     if (this.proof.asset !== this.asset || this.proof.previousSha256 !== previous.sha256)
@@ -127,10 +132,10 @@ export class ReplaceSpriteAssetCommand implements Command {
     const consumers = state.sprites
       .filter((sprite) => sprite.asset === this.asset)
       .map((sprite) => sprite.id)
-      .sort()
+
     if (!this.spriteId && consumers.length)
       throw new Error('待替换精灵资源已有语义消费者，请重新确认影响范围')
-    if (consumers.join('\0') !== [...this.proof.consumerIds].sort().join('\0'))
+    if (!sameSpriteConsumers(consumers, this.proof.consumerIds))
       throw new Error('共享精灵消费者已变化，请重新确认影响范围')
     let nextSprites = state.sprites
     if (this.proof.nextFrameCount < this.proof.previousFrameCount) {
@@ -138,36 +143,35 @@ export class ReplaceSpriteAssetCommand implements Command {
       const snapshots = this.proof.consumerSnapshots
       if (!repairs || !snapshots)
         throw new Error('精灵替换不得减少有效帧；缩帧需使用显式布局修复事务')
-      const repairedIds = Object.keys(repairs).sort()
-      const snapshotIds = Object.keys(snapshots).sort()
       if (
-        repairedIds.join('\0') !== consumers.join('\0') ||
-        snapshotIds.join('\0') !== consumers.join('\0')
+        !sameSpriteConsumers(consumers, Object.keys(repairs)) ||
+        !sameSpriteConsumers(consumers, Object.keys(snapshots))
       )
         throw new Error('缩帧事务必须显式修复全部共享精灵消费者')
-      nextSprites = state.sprites.map((sprite) => {
-        if (sprite.asset !== this.asset) return sprite
-        const snapshot = snapshots[sprite.id]
-        if (
-          !snapshot ||
-          JSON.stringify({ layout: sprite.layout, poses: sprite.poses }) !==
-            JSON.stringify({ layout: snapshot.layout, poses: snapshot.poses })
-        )
-          throw new Error(`缩帧消费者 ${sprite.id} 的布局或姿势已变化，请重新确认`)
-        const repair = repairs[sprite.id]
-        if (!repair) throw new Error(`缩帧事务缺少消费者 ${sprite.id} 的布局修复`)
-        const next = {
-          ...sprite,
-          layout: structuredClone(repair.layout),
-          poses: repair.poses ? structuredClone(repair.poses) : undefined,
-        }
-        assertSpriteEditShape(next)
-        if (spriteDefinitionFrameDemand(next) > this.proof.nextFrameCount)
-          throw new Error(
-            `缩帧后 ${sprite.id} 的布局/姿势仍需 ${spriteDefinitionFrameDemand(next)} 帧，资源只有 ${this.proof.nextFrameCount} 帧`,
+      if (consumers.length)
+        nextSprites = state.sprites.map((sprite) => {
+          if (sprite.asset !== this.asset) return sprite
+          const snapshot = snapshots[sprite.id]
+          if (
+            !snapshot ||
+            JSON.stringify({ layout: sprite.layout, poses: sprite.poses }) !==
+              JSON.stringify({ layout: snapshot.layout, poses: snapshot.poses })
           )
-        return next
-      })
+            throw new Error(`缩帧消费者 ${sprite.id} 的布局或姿势已变化，请重新确认`)
+          const repair = repairs[sprite.id]
+          if (!repair) throw new Error(`缩帧事务缺少消费者 ${sprite.id} 的布局修复`)
+          const next = {
+            ...sprite,
+            layout: structuredClone(repair.layout),
+            poses: repair.poses ? structuredClone(repair.poses) : undefined,
+          }
+          assertSpriteEditShape(next)
+          if (spriteDefinitionFrameDemand(next) > this.proof.nextFrameCount)
+            throw new Error(
+              `缩帧后 ${sprite.id} 的布局/姿势仍需 ${spriteDefinitionFrameDemand(next)} 帧，资源只有 ${this.proof.nextFrameCount} 帧`,
+            )
+          return next
+        })
     }
     const pathOwner = Object.entries(state.assetCatalog.assets).find(
       ([id, candidate]) => id !== this.asset && candidate.path === this.record.path,
@@ -200,7 +204,7 @@ export class ReplaceSpriteAssetCommand implements Command {
 
   invert(state: EditorState): EditorState {
     if (!this.oldCatalog || !this.oldBlobs) return state
-    const oldRecord = this.oldCatalog.assets[this.asset]
+    const oldRecord = findAssetRecord(this.oldCatalog, this.asset)
     const assetBlobs = { ...this.oldBlobs }
     if (oldRecord) assetBlobs[oldRecord.path] = this.previousBytes.slice(0)
     return {
@@ -225,7 +229,7 @@ export class DeleteUnusedSpriteAssetCommand implements Command {
   ) {}
 
   apply(state: EditorState): EditorState {
-    const record = state.assetCatalog.assets[this.asset]
+    const record = findAssetRecord(state.assetCatalog, this.asset)
     if (!record) return state
     if (state.sprites.some((sprite) => sprite.asset === this.asset))
       throw new Error(`精灵资产 ${this.asset} 仍被定义引用`)
@@ -252,7 +256,7 @@ export class DeleteUnusedSpriteAssetCommand implements Command {
   invert(state: EditorState): EditorState {
     if (!this.oldCatalog || !this.oldBlobs) return state
     const assetBlobs = { ...this.oldBlobs }
-    const record = this.oldCatalog.assets[this.asset]
+    const record = findAssetRecord(this.oldCatalog, this.asset)
     if (record && this.persistedBytes) assetBlobs[record.path] = this.persistedBytes.slice(0)
     return { ...state, assetCatalog: this.oldCatalog, assetBlobs }
   }

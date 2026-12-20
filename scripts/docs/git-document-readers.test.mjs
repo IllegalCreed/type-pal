@@ -8,6 +8,7 @@ import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { readPinnedGitDocuments } from './git-document-batch.mjs'
 import { readGitDocumentSource } from './git-document-source.mjs'
+import { loadGitDocumentTree } from './git-document-tree.mjs'
 
 function gitFixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'type-pal-git-document-source-'))
@@ -36,6 +37,8 @@ function pinDocument(t, path, bytes) {
   git('-c', 'core.autocrlf=false', 'add', '--', path)
   return {
     root,
+    git,
+    commit,
     pin: {
       path,
       gitObject: git('rev-parse', `:${path}`),
@@ -95,4 +98,35 @@ test('the batch reader releases its own scratch directory when opening the input
     syncBuiltinESMExports()
     if (spool) rmSync(spool, { recursive: true, force: true })
   }
+})
+
+test('a local Git replacement must not substitute another commit for a fixed document', async (t) => {
+  const bytes = Buffer.from('{"value":"published"}\n')
+  const { root, pin, git, commit } = pinDocument(t, 'docs/entry.json', bytes)
+  writeFileSync(join(root, pin.path), '{"value":"local"}\n')
+  git('add', '--', pin.path)
+  const local = commit()
+  git('replace', pin.revision, local)
+  assert.equal(git('rev-parse', `refs/replace/${pin.revision}`), local)
+  await t.test('tree', () => {
+    assert.deepEqual(loadGitDocumentTree(root, pin.revision, [pin.path]).read(pin.path), bytes)
+  })
+  await t.test('single source', () => {
+    assert.equal(readGitDocumentSource(root, pin)?.text, bytes.toString())
+  })
+  await t.test('pinned batch', () => {
+    assert.deepEqual(readPinnedGitDocuments(root, [pin])(pin)?.buffer, bytes)
+  })
+})
+
+test('an unrelated filename with a newline cannot interrupt a fixed tree read', (t) => {
+  const { root, git, commit } = gitFixture(t)
+  const path = 'docs/source.json'
+  writeFileSync(join(root, path), '{}')
+  writeFileSync(join(root, 'two\nlines'), 'other path')
+  git('add', '--', path, 'two\nlines')
+  const tree = loadGitDocumentTree(root, commit(), [])
+  assert.equal(tree.read(path)?.toString(), '{}')
+  assert.equal(tree.read('two\nlines')?.toString(), 'other path')
+  assert.equal(tree.read('two'), undefined)
 })

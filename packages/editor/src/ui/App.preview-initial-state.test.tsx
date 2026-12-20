@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -17,15 +17,16 @@ import {
   comboboxByAriaLabel,
   setInputValue,
 } from './__tests__/dom-gestures.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { App } from './App.js'
 import type { SceneCanvas } from './SceneCanvas.js'
 
-const probes = vi.hoisted(() => ({ canvas: vi.fn() }))
+type CanvasProps = Parameters<typeof SceneCanvas>[0]
+const probes = vi.hoisted(() => ({ canvas: vi.fn<(props: CanvasProps) => void>() }))
 // App, workspace, real command history and Inspector portal stay mounted. Only asset rasterization
 // is omitted; viewport-region inputs are observed, not treated as visual acceptance.
 vi.mock('./SceneCanvas.js', () => ({
-  SceneCanvas: (props: Parameters<typeof SceneCanvas>[0]) => {
+  SceneCanvas: (props: CanvasProps) => {
     probes.canvas(props)
     return <div />
   },
@@ -34,10 +35,8 @@ vi.mock('./PreviewCanvas.js', () => ({ PreviewCanvas: () => <div /> }))
 
 let host: HTMLDivElement
 let root: Root
-beforeEach(async () => {
-  await stubNodeTestHost()
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  Element.prototype.scrollIntoView = vi.fn()
+beforeEach(() => {
+  installWorkspacePorts()
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -46,32 +45,27 @@ beforeEach(async () => {
       disconnect() {}
     },
   )
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
-  localStorage.clear()
+  const { href } = window.location
+  const { state } = window.history
+  onTestFinished(() => window.history.replaceState(state, '', href))
   window.history.replaceState({}, '', '/?module=scene&page=workspace')
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  probes.canvas.mockClear()
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    probes.canvas.mockClear()
+  }
 })
 
 async function click(label: string) {
   await act(async () => buttonByLabel(document.body, label).click())
 }
-const canvas = () => probes.canvas.mock.lastCall![0] as Parameters<typeof SceneCanvas>[0]
+const canvas = () => probes.canvas.mock.lastCall![0]
 
 async function mountApp(unavailableScenes = false) {
   const files = await buildBlankProject('preview-inspector')
@@ -118,7 +112,7 @@ async function mountApp(unavailableScenes = false) {
   const later = outside.entities[0]!.behaviors!.trigger!.later!
   if (later.flow.kind !== 'stages') throw new Error('expected ordinary stages fixture')
   outside.entities[0]!.behaviors!.auto = {
-    later: { ...structuredClone(later), flow: structuredClone(later.flow) },
+    later: structuredClone({ ...later, flow: later.flow }),
   }
   files['content/scenes/index.json'] = {
     version: 1,
@@ -156,6 +150,7 @@ async function mountApp(unavailableScenes = false) {
   files['content/scenes/outside.json'] = outside
   files['editor/script-preview.json'] = library
   const opened = await openLocalProject(memoryAuthorDirectory(files).dir)
+  onTestFinished(() => opened.project.source.dispose?.())
   const scenes = unavailableScenes ? [] : opened.scenes
   const main = new EditSession(
     toEditorState(opened.project, scenes, {}, {}, [], undefined, opened.scriptPreview),
@@ -164,6 +159,7 @@ async function mountApp(unavailableScenes = false) {
   const before = structuredClone(main.getState().scenes)
   const authorBefore = structuredClone(script.getState())
   const history = new EditorHistoryCoordinator(main, script)
+  onTestFinished(() => history.dispose())
   await act(async () =>
     root.render(
       <App
@@ -192,7 +188,7 @@ async function openStep(index: number) {
     host.querySelector<HTMLButtonElement>(`[aria-label^="打开“步骤 ${index} ·"]`)!.click(),
   )
 }
-async function usage(kind: string) {
+async function usage(source: string, kind: string) {
   await act(async () =>
     inspector()
       .querySelector<HTMLButtonElement>('#initial-state-inspector-tab-references')!
@@ -200,9 +196,7 @@ async function usage(kind: string) {
   )
   const button = [
     ...host.querySelectorAll<HTMLButtonElement>('.ds-reference-row[data-actionable]'),
-  ].find(
-    (button) => button.textContent?.includes('院外守卫') && button.textContent?.includes(kind),
-  )!
+  ].find((button) => button.textContent?.includes(source) && button.textContent?.includes(kind))!
   await act(async () => button.click())
 }
 
@@ -242,7 +236,7 @@ test('independent workspace edits the selected scene only and project usages reo
   await click('关闭')
   await openStep(1)
   await click('在初态编排中查看 / 编辑')
-  await usage('方案默认')
+  await usage('院外守卫 / 交互脚本', '方案默认')
   expect(dialog().querySelector<HTMLInputElement>('[aria-label="方案名称"]')!.value).toBe(
     '夜间交谈',
   )
@@ -290,7 +284,7 @@ test('independent workspace edits the selected scene only and project usages reo
         label.includes('方案默认'),
     ),
   ).toBe(true)
-  await usage('自动行为')
+  await usage('院外守卫 / 自动行为', '方案默认')
   expect(
     [...host.querySelectorAll('[role="tab"]')]
       .find((tab) => tab.textContent === '自动行为')
@@ -300,7 +294,7 @@ test('independent workspace edits the selected scene only and project usages reo
     '夜间交谈',
   )
   await click('在初态编排中查看 / 编辑')
-  await usage('继承步骤')
+  await usage('院外守卫 / 交互脚本', '继承步骤')
   expect(dialog().textContent).toContain('关门后')
   expect(comboboxByAriaLabel(dialog(), '此步骤的预览初始状态').textContent).toContain(
     '继承方案默认',
@@ -350,7 +344,7 @@ test('non-current scheme draft survives workspace navigation; cancel and paired 
     '晚间问候',
   )
   expect(rig.main.getState().scriptPreview!.schemeDefaults.at(-1)).toMatchObject({
-    entry: { sceneId: 'start', schemeId: 'later' },
+    entry: { sceneId: 'start', entityId: 'host', channel: 'trigger', schemeId: 'later' },
     stateId: 'room',
   })
   await act(async () => rig.history.undo())
@@ -436,9 +430,7 @@ test('scene-hook drafts retain runtime default and preview-only saves; deleted r
 test('initial-state workspace remains reachable when no author scene is available', async () => {
   // The editor may expose an unavailable scene with repairable sidecar references; no save is attempted.
   window.history.replaceState({}, '', '/?module=scene&page=initial-states')
-  const mounted = mountApp(true)
-  await expect(mounted).resolves.toBeDefined()
-  const rig = await mounted
+  const rig = await mountApp(true)
   await act(async () => host.querySelector<HTMLButtonElement>('.initial-state-row')!.click())
   await act(async () =>
     inspector()

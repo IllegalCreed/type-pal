@@ -1,11 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, it } from 'vitest'
 import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
-import {
-  checkCommands,
-  checkEntityPages,
-  checkStages,
-  SCENE_ENTRY_PREPARE_SAFETY,
-} from './script.js'
+import { type Command, checkCommands, checkEntityPages, checkStages } from './script.js'
 
 const checkProjected = (commands: unknown) => checkCommands(commands, 'script')
 
@@ -70,355 +65,239 @@ describe('projected timing and presentation fields', () => {
   })
 })
 
-describe('projected script command validation', () => {
-  it('auto stages 递归拒绝 loadScene，trigger stages 仍允许剧情切场', () => {
-    expect(() =>
-      checkEntityPages(
-        [
-          {
-            auto: {
-              stages: [
-                {
-                  body: [
-                    {
-                      kind: 'branch',
-                      then: [{ kind: 'loadScene', scene: 's002' }],
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-        ],
-        'entity.pages',
-      ),
-    ).toThrow(/auto 脚本禁止 loadScene/)
-    expect(() =>
-      checkEntityPages(
-        [
-          {
-            trigger: {
-              on: 'interact',
-              stages: [{ body: [{ kind: 'loadScene', scene: 's002' }] }],
-            },
-          },
-        ],
-        'entity.pages',
-      ),
-    ).not.toThrow()
+describe('投影命令的嵌套和换页', () => {
+  const jump: Command = { kind: 'loadScene', scene: 's002' }
+  const branch: Command = {
+    kind: 'branch',
+    cond: { kind: 'flag', flag: 'ready', is: true },
+    then: [jump],
+  }
+  const stages = [{ body: [branch] }]
+  it('换页只按新通道判断能否切场，不继承调用方限制', () => {
+    const install = { entity: 'guard', stages }
+    expectAcceptsUnchanged(
+      (value) => checkCommands(value, 'owner', { forbidLoadScene: true }),
+      [{ kind: 'setEntityTrigger', ...install }],
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: 'setEntityAuto', ...install }],
+      'script[0].stages[0].body[0].then[0]: auto 脚本禁止 loadScene，请由 trigger/onEnter 切换场景',
+    )
+    expectAcceptsUnchanged(checkProjected, [{ kind: 'setEntityAuto', entity: 'guard', stages: [] }])
   })
 
-  it('stage 同时支持 inline、call/jump 与 ref 换页', () => {
-    expect(() =>
-      checkStages(
-        [{ body: [{ kind: 'callScript', ref: { chunk: 'scene/s001', id: 'scene/s001/root' } }] }],
-        'stages',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkStages(
-        [
-          {
-            body: [
-              {
-                kind: 'setEntityAuto',
-                entity: 'e1',
-                script: { chunk: 'shared/c00', id: 'shared/auto/e1' },
-              },
-            ],
-          },
-        ],
-        'stages',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkStages([{ body: [{ kind: 'jumpScript', ref: { chunk: '', id: 'bad' } }] }], 'stages'),
-    ).toThrow(/ScriptRef/)
+  it('内联调用与尾转移都要求完整的脚本引用，安装时不能同时提供步骤', () => {
+    const ref = { chunk: 'scene/s001', id: 'scene/s001/root' }
+    const binding = { kind: 'setEntityTrigger', entity: 'guard', script: ref }
+    expectAcceptsUnchanged(checkProjected, [
+      { kind: 'callScript', ref },
+      { kind: 'jumpScript', ref },
+      binding,
+    ])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: 'jumpScript', ref: { ...ref, chunk: '' } }],
+      'script[0].ref: 期望 {chunk,id} ScriptRef',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...binding, stages }],
+      'script[0]: stages 与 script 不能同时存在',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...binding, script: { ...ref, id: '' } }],
+      'script[0].script: 期望 {chunk,id} ScriptRef',
+    )
   })
 
-  it('scene entry 只准用于 onEnter，prepare 复用穷尽能力目录', () => {
-    const entryStage = {
-      entry: {
-        prepare: [
-          { kind: 'playMusic' as const, asset: 'music.pal.031' },
-          {
-            kind: 'teleportParty' as const,
-            pos: { col: 59, row: -23, height: 0 },
-          },
-        ],
-        reveal: {
-          kind: 'dither' as const,
-          ms: 2160,
-          source: 'previousPresentedFrame' as const,
-        },
-      },
-      body: [{ kind: 'dialog' as const, cue: { rows: [{ text: 'after' }] } }],
+  it('只有场景进入钩子能安装含准备段的步骤', () => {
+    const entry = {
+      prepare: [{ kind: 'playMusic', asset: 'music.pal.031' }],
+      reveal: { kind: 'dither', ms: 2160, source: 'previousPresentedFrame' },
     }
-    expect(() =>
-      checkStages([entryStage], 'scene.onEnter', { allowSceneEntry: true }),
-    ).not.toThrow()
-    expect(() => checkStages([entryStage], 'entity.trigger')).toThrow(/只允许出现在场景 onEnter/)
-    expect(SCENE_ENTRY_PREPARE_SAFETY.playMusic).toBe('safe')
-    expect(SCENE_ENTRY_PREPARE_SAFETY.wait).toBe('safe')
-    expect(() =>
-      checkStages(
-        [
-          {
-            ...entryStage,
-            entry: { ...entryStage.entry, prepare: [{ kind: 'wait', ms: 1 }] },
-          },
-        ],
-        'scene.onEnter',
-        { allowSceneEntry: true },
-      ),
-    ).not.toThrow()
-  })
-
-  it('scene entry reveal rejects negative time while an ordinary stage can omit entry', () => {
-    expect(() =>
-      checkStages([{ body: [] }], 'legacy.onEnter', { allowSceneEntry: true }),
-    ).not.toThrow()
-    expect(() =>
-      checkStages(
-        [
-          {
-            entry: {
-              prepare: [],
-              reveal: { kind: 'dither', ms: -1, source: 'previousPresentedFrame' },
-            },
-            body: [],
-          },
-        ],
-        'scene.onEnter',
-        { allowSceneEntry: true },
-      ),
-    ).toThrow(/非负有限数/)
-  })
-
-  it('拒绝旧工程的 unmigrated 节点并提示重新迁移', () => {
-    expect(() =>
-      checkCommands([{ kind: 'unmigrated', opcode: 0x78, operands: [0, 0, 0] }], 'legacy-script'),
-    ).toThrow(/旧工程产物,请用迁移器重新生成/)
-  })
-
-  it('过场命令只接受稳定 AssetId，并拒绝退役的 playRng', () => {
-    expect(() =>
-      checkCommands(
-        [
-          { kind: 'playVideo', asset: 'video.pal.001' },
-          {
-            kind: 'playFrameAnimation',
-            asset: 'frame-animation.pal.003',
-            startFrame: 2,
-            endFrame: 8,
-            frameRate: 25,
-          },
-        ],
-        'script',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands([{ kind: 'playRng', chunkIdx: 3, speed: 25 }], 'legacy-script'),
-    ).toThrow(/未知命令/)
-    expect(() =>
-      checkCommands(
-        [{ kind: 'playFrameAnimation', asset: 'frame-animation.pal.003', endFrame: -1 }],
-        'script',
-      ),
-    ).toThrow(/非负整数/)
-  })
-
-  it('playSound 只接受稳定 AssetId，并拒绝旧 soundId', () => {
-    expect(() =>
-      checkCommands([{ kind: 'playSound', asset: 'sound.pal.045' }], 'script'),
-    ).not.toThrow()
-    expect(() => checkCommands([{ kind: 'playSound', soundId: 45 }], 'legacy-script')).toThrow(
-      /soundId.*已退役/,
+    const slot = { scene: 's001', stages: [{ entry, body: [] }] }
+    expectAcceptsUnchanged(checkProjected, [{ kind: 'setSceneOnEnter', ...slot }])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: 'setSceneOnTeleport', ...slot }],
+      'script[0].stages[0].entry: 只允许出现在场景 onEnter stage',
     )
-    expect(() => checkCommands([{ kind: 'playSound', asset: '' }], 'script')).toThrow(
-      /期望非空 AssetId/,
+    expectRejectUnchanged(
+      (value) => checkStages(value, 'scene.onEnter', { allowSceneEntry: true }),
+      [{ entry: { ...entry, reveal: { ...entry.reveal, ms: -1 } }, body: [] }],
+      'scene.onEnter[0].entry.reveal.ms: 期望非负有限数',
     )
   })
 
-  it('setFollowers 只接受稳定 SpriteDef.id，拒绝旧数字精灵号', () => {
-    expect(() =>
-      checkCommands([{ kind: 'setFollowers', sprites: ['sprite-82'] }], 'script'),
-    ).not.toThrow()
-    expect(() => checkCommands([{ kind: 'setFollowers', sprites: [82] }], 'legacy-script')).toThrow(
-      /期望非空 SpriteDef\.id/,
+  it('页上直接声明的自动行为也要限制嵌套切场', () => {
+    const validate = (value: unknown) => checkEntityPages(value, 'entity.pages')
+    expectAcceptsUnchanged(validate, [{ trigger: { on: 'interact', stages } }])
+    expectRejectUnchanged(
+      validate,
+      [{ auto: { stages } }],
+      'entity.pages[0].auto.stages[0].body[0].then[0]: auto 脚本禁止 loadScene，请由 trigger/onEnter 切换场景',
     )
-    expect(() =>
-      checkCommands(
-        [{ kind: 'setFollowers', sprites: ['sprite-1', 'sprite-2', 'sprite-3'] }],
-        'script',
-      ),
-    ).toThrow(/最多允许 2/)
   })
+})
 
-  it('对话与持久形象只接受立绘 AssetId，拒绝旧数字字段', () => {
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'dialog',
-            cue: {
-              rows: [{ text: 'dlg.test' }],
-              portrait: { asset: 'portrait.pal.001', side: 'left' },
-            },
-          },
-          {
-            kind: 'setActorAppearance',
-            actor: 'li-xiaoyao',
-            portrait: 'portrait.pal.002',
-          },
-        ],
-        'script',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'dialog',
-            cue: { rows: [{ text: 'dlg.test' }], portrait: { icon: 1, side: 'left' } },
-          },
-        ],
-        'legacy-script',
-      ),
-    ).toThrow(/portrait\.icon.*已退役/)
-    expect(() =>
-      checkCommands(
-        [{ kind: 'setActorAppearance', actor: 'li-xiaoyao', portrait: 2 }],
-        'legacy-script',
-      ),
-    ).toThrow(/portrait.*AssetId/)
-  })
-
-  it('loadScene 支持默认、命名落点、显式坐标和原地切场', () => {
-    expect(() =>
-      checkCommands([{ kind: 'loadScene', scene: 's001', pos: 'current' }], 'script'),
-    ).not.toThrow()
-    expect(() => checkCommands([{ kind: 'loadScene', scene: 's001' }], 'script')).not.toThrow()
-    expect(() =>
-      checkCommands([{ kind: 'loadScene', scene: 's001', entryId: 'pal-entry-a1' }], 'script'),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands(
-        [{ kind: 'loadScene', scene: 's001', pos: { col: 1, row: 2, height: 0 } }],
-        'script',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'loadScene',
-            scene: 's001',
-            entryId: 'pal-entry-a1',
-            pos: { col: 1, row: 2, height: 0 },
-          },
-        ],
-        'script',
-      ),
-    ).toThrow(/entryId 与 pos 不能同时存在/)
-    expect(() =>
-      checkCommands([{ kind: 'loadScene', scene: 's001', entryId: '' }], 'script'),
-    ).toThrow(/非空命名落点 id/)
-  })
-
-  it('loadScene 支持有证据的过渡 profile，hold/reveal 必须有 token', () => {
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'loadScene',
-            scene: 's001',
-            transition: { kind: 'modern', outMs: 260, inMs: 260, color: 'black' },
-          },
-          { kind: 'holdScreen', color: 'black', token: 'fbp-1' },
-          { kind: 'revealScreen', token: 'fbp-1' },
-          { kind: 'revealScreen', token: 'fbp-1', ditherMs: 2880 },
-        ],
-        'script',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands([{ kind: 'holdScreen', color: 'black', token: '' }], 'script'),
-    ).toThrow('token')
-    for (const ditherMs of [0, Number.POSITIVE_INFINITY, '2880']) {
-      expect(() =>
-        checkCommands([{ kind: 'revealScreen', token: 'fbp-1', ditherMs }], 'script'),
-      ).toThrow('script[0].ditherMs')
+describe('投影命令的资源与呈现边界', () => {
+  it('拒绝未转换指令和已退役的片段播放方式', () => {
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: 'unmigrated', opcode: 0x78, operands: [0, 0, 0] }],
+      'script[0]: 旧工程产物,请用迁移器重新生成',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: 'playRng', chunkIdx: 3, speed: 25 }],
+      'script[0].kind: 未知命令 "playRng"',
+    )
+    const animation = {
+      kind: 'playFrameAnimation',
+      asset: 'frame-animation.pal.003',
+      startFrame: 2,
+      endFrame: 8,
+      frameRate: 25,
     }
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'loadScene',
-            scene: 's001',
-            transition: { kind: 'modern', outMs: 300, inMs: 260, color: 'black' },
-          },
-        ],
-        'script',
-      ),
-    ).toThrow('modern')
+    expectAcceptsUnchanged(checkProjected, [
+      { kind: 'playVideo', asset: 'video.pal.001' },
+      animation,
+    ])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...animation, endFrame: -1 }],
+      'script[0].endFrame: 期望非负整数',
+    )
   })
 
-  it('动作命令与页默认绑定 fail-loud，循环动作不能等待', () => {
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'playEntityAction',
-            entity: 'e1',
-            sprite: 'sprite-8',
-            action: 'idle',
-            loop: false,
-            startAtMs: 200,
-          },
-          { kind: 'stopEntityAction', entity: 'e1', reset: true },
-        ],
-        'script',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkCommands(
-        [
-          {
-            kind: 'playEntityAction',
-            entity: 'e1',
-            sprite: 'sprite-8',
-            action: 'idle',
-            loop: true,
-            wait: true,
-          },
-        ],
-        'script',
-      ),
-    ).toThrow(/循环动作不得 wait/)
-    expect(() => checkCommands([{ kind: 'stopEntityAction', entity: 'e1' }], 'script')).toThrow(
-      /reset: 期望 boolean/,
+  it('音效要求非空资源编号，旧数字字段不能混用', () => {
+    const sound = { kind: 'playSound', asset: 'sound.pal.045' }
+    expectAcceptsUnchanged(checkProjected, [sound])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...sound, soundId: 45 }],
+      'script[0].soundId: 旧数字音效字段已退役，请升级为 asset',
     )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...sound, asset: '' }],
+      'script[0].asset: 期望非空 AssetId',
+    )
+  })
 
-    expect(() =>
-      checkEntityPages(
-        [
-          {
-            animation: { sprite: 'sprite-8', action: 'idle', loop: true, startAtMs: 100 },
-          },
-        ],
-        'entity.pages',
-      ),
-    ).not.toThrow()
-    expect(() =>
-      checkEntityPages(
-        [
-          {
-            animation: { sprite: 'sprite-8', action: 'idle', loop: true, index: 0 },
-          },
-        ],
-        'entity.pages',
-      ),
-    ).toThrow(/index: 未知字段/)
+  it('编外跟随者最多两个，按精灵编号引用', () => {
+    const followers = { kind: 'setFollowers', sprites: ['sprite-82', 'sprite-83'] }
+    expectAcceptsUnchanged(checkProjected, [followers])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...followers, sprites: ['sprite-82', 83] }],
+      'script[0].sprites[1]: 期望非空 SpriteDef.id',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...followers, sprites: [...followers.sprites, 'sprite-84'] }],
+      'script[0].sprites: 最多允许 2 个编外跟随者',
+    )
+  })
+
+  it('对白头像与角色形象分别检查立绘资源编号', () => {
+    const portrait = { asset: 'portrait.pal.001', side: 'left' }
+    const dialog = { kind: 'dialog', cue: { rows: [{ text: 'dlg.test' }], portrait } }
+    const appearance = {
+      kind: 'setActorAppearance',
+      actor: 'li-xiaoyao',
+      portrait: 'portrait.pal.002',
+    }
+    expectAcceptsUnchanged(checkProjected, [dialog, appearance])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...dialog, cue: { ...dialog.cue, portrait: { ...portrait, icon: 1 } } }],
+      'script[0].cue.portrait.icon: 旧数字字段已退役，请升级为 asset',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...appearance, portrait: 2 }],
+      'script[0].portrait: 期望非空 AssetId',
+    )
+  })
+
+  it('命名落点不能与坐标同时指定', () => {
+    const load = { kind: 'loadScene', scene: 's001' }
+    const pos = { col: 1, row: 2, height: 0 }
+    const named = { ...load, entryId: 'pal-entry-a1' }
+    expectAcceptsUnchanged(checkProjected, [
+      load,
+      named,
+      { ...load, pos },
+      { ...load, pos: 'current' },
+    ])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...named, pos }],
+      'script[0]: entryId 与 pos 不能同时存在',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...named, entryId: '' }],
+      'script[0].entryId: 期望非空命名落点 id',
+    )
+  })
+
+  it('标准切场固定为黑色各 260 毫秒', () => {
+    const transition = { kind: 'modern', outMs: 260, inMs: 260, color: 'black' }
+    const load = { kind: 'loadScene', scene: 's001', transition }
+    expectAcceptsUnchanged(checkProjected, [load])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...load, transition: { ...transition, outMs: 300 } }],
+      'script[0].transition: modern 必须是 260/260 black',
+    )
+  })
+
+  it('持有黑屏必须有标记，指定揭幕时长时须为正有限值', () => {
+    const hold = { kind: 'holdScreen', color: 'black', token: 'fbp-1' }
+    const reveal = { kind: 'revealScreen', token: hold.token }
+    expectAcceptsUnchanged(checkProjected, [hold, reveal])
+    expectAcceptsUnchanged(checkProjected, [hold, { ...reveal, ditherMs: 2880 }])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...hold, token: '' }],
+      'script[0].token: 期望非空 token',
+    )
+    for (const ditherMs of [0, Number.POSITIVE_INFINITY, '2880'])
+      expectRejectUnchanged(
+        checkProjected,
+        [{ ...reveal, ditherMs }],
+        'script[0].ditherMs: 期望正数毫秒',
+      )
+  })
+
+  it('循环动作不能等待，停止时须明确是否重置', () => {
+    const play = {
+      kind: 'playEntityAction',
+      entity: 'e1',
+      sprite: 'sprite-8',
+      action: 'idle',
+      loop: true,
+      startAtMs: 200,
+    }
+    const stop = { kind: 'stopEntityAction', entity: 'e1', reset: true }
+    expectAcceptsUnchanged(checkProjected, [play, stop])
+    expectRejectUnchanged(checkProjected, [{ ...play, wait: true }], 'script[0]: 循环动作不得 wait')
+    expectRejectUnchanged(
+      checkProjected,
+      [{ kind: stop.kind, entity: stop.entity }],
+      'script[0].reset: 期望 boolean',
+    )
+    const validate = (value: unknown) => checkEntityPages(value, 'entity.pages')
+    const animation = { sprite: play.sprite, action: play.action, loop: true, startAtMs: 100 }
+    expectAcceptsUnchanged(validate, [{ animation }])
+    expectRejectUnchanged(
+      validate,
+      [{ animation: { ...animation, index: 0 } }],
+      'entity.pages[0].animation.index: 未知字段',
+    )
   })
 })

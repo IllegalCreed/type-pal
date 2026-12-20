@@ -16,6 +16,33 @@ import { createPortal } from 'react-dom'
 import { DsIconButton, dsClasses } from './controls.js'
 import { resolveDsPortalHost } from './floating-layer.js'
 import { DsIcon } from './icons.js'
+import type { DsReorderIntent, DsReorderStrategy } from './reorder-keys.js'
+import {
+  type DsReorderOrientation,
+  projectReorderPreview,
+  type ReorderGeometry,
+  type ReorderItemLayout,
+  type ReorderPreviewOffset,
+  type ReorderPreviewProjection,
+  targetAtPoint,
+} from './reorder-preview.js'
+import {
+  captureViewportOrigin,
+  currentViewportShift,
+  ownedItemAtPoint,
+  type ReorderViewportOrigin,
+  scrollAtEdge,
+  scrollOwners,
+} from './reorder-viewport.js'
+
+export {
+  type DsReorderIntent,
+  type DsReorderKeysController,
+  type DsReorderStrategy,
+  reorderDsItems,
+  sameDsSerializableValue,
+  useDsReorderKeys,
+} from './reorder-keys.js'
 
 export interface DsReorderEntry {
   key: string
@@ -23,64 +50,6 @@ export interface DsReorderEntry {
   disabled?: boolean
   dropDisabled?: boolean
 }
-
-export interface DsReorderIntent {
-  adoptionId: string
-  scopeKey: string
-  sourceKey: string
-  targetKey: string
-  fromIndex: number
-  toIndex: number
-  placement: 'before' | 'after'
-  input: 'pointer' | 'keyboard' | 'button'
-}
-
-export interface DsReorderKeysController {
-  keys: string[]
-  move(intent: Pick<DsReorderIntent, 'fromIndex' | 'toIndex'>, strategy?: DsReorderStrategy): void
-  remove(index: number): void
-  /** Keep one occurrence token when a business rule replaces the whole chain with that item. */
-  retain(index: number): void
-  /** Drop every occurrence token after an external history/object replacement makes identity unknowable. */
-  reset(): void
-}
-
-export function reorderDsItems<T>(
-  items: readonly T[],
-  intent: Pick<DsReorderIntent, 'fromIndex' | 'toIndex'>,
-  strategy: DsReorderStrategy = 'insert',
-  equal: (left: T, right: T) => boolean = Object.is,
-): readonly T[] {
-  if (
-    intent.fromIndex === intent.toIndex ||
-    intent.fromIndex < 0 ||
-    intent.toIndex < 0 ||
-    intent.fromIndex >= items.length ||
-    intent.toIndex >= items.length
-  )
-    return items
-  const next = [...items]
-  if (strategy === 'swap') {
-    ;[next[intent.fromIndex], next[intent.toIndex]] = [
-      next[intent.toIndex]!,
-      next[intent.fromIndex]!,
-    ]
-    return next.every((item, index) => equal(item, items[index]!)) ? items : next
-  }
-  const [moved] = next.splice(intent.fromIndex, 1)
-  if (moved === undefined) return items
-  next.splice(intent.toIndex, 0, moved)
-  return next.every((item, index) => equal(item, items[index]!)) ? items : next
-}
-
-/** Equality for persisted JSON-shaped editor values. Never use it for File/Blob/DOM transfer values. */
-export function sameDsSerializableValue<T>(left: T, right: T): boolean {
-  return JSON.stringify(left) === JSON.stringify(right)
-}
-
-type DsReorderRevision = unknown
-type DsReorderOrientation = 'vertical' | 'horizontal'
-export type DsReorderStrategy = 'insert' | 'swap'
 
 function moveTargetIndex(
   entries: readonly DsReorderEntry[],
@@ -94,8 +63,7 @@ function moveTargetIndex(
         ? entries.length - 1
         : fromIndex + (direction === 'backward' ? -1 : 1)
   target = Math.max(0, Math.min(entries.length - 1, target))
-  const step =
-    direction === 'backward' ? -1 : direction === 'forward' ? 1 : direction === 'first' ? 1 : -1
+  const step = direction === 'forward' || direction === 'first' ? 1 : -1
   while (
     target !== fromIndex &&
     target >= 0 &&
@@ -106,63 +74,22 @@ function moveTargetIndex(
   return target >= 0 && target < entries.length ? target : fromIndex
 }
 
-interface ReorderSnapshot {
-  scopeKey: string
-  sourceKey: string
+interface ReorderSnapshot extends ReorderBaseline, ReorderGeometry {
   sourceLabel: string
-  keys: string[]
-  revision: DsReorderRevision
-  fromIndex: number
-  projectedIndex: number
   targetKey: string
   placement: 'before' | 'after'
-  layouts: Readonly<Record<string, ReorderItemLayout>>
   viewportOrigin: ReorderViewportOrigin
-}
-
-interface ReorderItemLayout {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-interface ReorderPreviewOffset {
-  x: number
-  y: number
-}
-
-interface ReorderPreviewPlaceholder extends ReorderItemLayout {
-  gapBefore: number
-}
-
-interface ReorderPreviewProjection {
-  offsets: Readonly<Record<string, ReorderPreviewOffset>>
-  placeholder?: ReorderPreviewPlaceholder
-}
-
-interface ReorderScrollOrigin {
-  owner: HTMLElement
-  left: number
-  top: number
-}
-
-interface ReorderViewportOrigin {
-  windowX: number
-  windowY: number
-  scrollOwners: readonly ReorderScrollOrigin[]
 }
 
 interface ReorderBaseline {
   scopeKey: string
-  revision: DsReorderRevision
-  keys: string[]
+  revision: unknown
+  keys: readonly string[]
 }
 
 interface PointerSession {
   sourceKey: string
   pointerId: number
-  pointerType: string
   startX: number
   startY: number
   handle: HTMLButtonElement
@@ -179,7 +106,7 @@ interface ReorderView {
   sourceKey: string
   projectedIndex: number
   input: 'pointer' | 'keyboard'
-  offsets: Readonly<Record<string, ReorderPreviewOffset>>
+  offsets: ReadonlyMap<string, ReorderPreviewOffset>
 }
 
 interface IndicatorLayout {
@@ -213,211 +140,11 @@ export type DsReorderMoveDirection = 'backward' | 'forward' | 'first' | 'last'
 
 const ReorderContext = createContext<ReorderContextValue | null>(null)
 const POINTER_THRESHOLD_PX = 6
-const AUTO_SCROLL_EDGE_PX = 36
-const AUTO_SCROLL_STEP_PX = 14
-
-function projectReorderPreview(
-  snapshot: ReorderSnapshot,
-  strategy: DsReorderStrategy,
-  orientation: DsReorderOrientation,
-  toIndex: number,
-  pointerDelta?: ReorderPreviewOffset,
-  viewportShift: ReorderPreviewOffset = { x: 0, y: 0 },
-): ReorderPreviewProjection {
-  const projectedIndex = Math.max(0, Math.min(snapshot.keys.length - 1, toIndex))
-  const projectedKeys = [...snapshot.keys]
-  if (strategy === 'swap') {
-    ;[projectedKeys[snapshot.fromIndex], projectedKeys[projectedIndex]] = [
-      projectedKeys[projectedIndex]!,
-      projectedKeys[snapshot.fromIndex]!,
-    ]
-  } else {
-    const [sourceKey] = projectedKeys.splice(snapshot.fromIndex, 1)
-    if (sourceKey) projectedKeys.splice(projectedIndex, 0, sourceKey)
-  }
-
-  const first = snapshot.layouts[snapshot.keys[0]!]
-  if (!first) {
-    return {
-      offsets: pointerDelta ? { [snapshot.sourceKey]: pointerDelta } : {},
-    }
-  }
-  const axisStart =
-    orientation === 'vertical' ? first.top + viewportShift.y : first.left + viewportShift.x
-  const positionalGaps = snapshot.keys.slice(0, -1).map((key, index) => {
-    const current = snapshot.layouts[key]
-    const next = snapshot.layouts[snapshot.keys[index + 1]!]
-    if (!current || !next) return 0
-    const gap =
-      orientation === 'vertical'
-        ? next.top - (current.top + current.height)
-        : next.left - (current.left + current.width)
-    return Number.isFinite(gap) ? Math.max(0, gap) : 0
-  })
-  const offsets: Record<string, ReorderPreviewOffset> = {}
-  let cursor = axisStart
-  let placeholder: ReorderPreviewPlaceholder | undefined
-  for (const [slot, key] of projectedKeys.entries()) {
-    const layout = snapshot.layouts[key]
-    if (!layout) continue
-    const originalStart =
-      orientation === 'vertical' ? layout.top + viewportShift.y : layout.left + viewportShift.x
-    const delta = cursor - originalStart
-    offsets[key] = orientation === 'vertical' ? { x: 0, y: delta } : { x: delta, y: 0 }
-    if (key === snapshot.sourceKey) {
-      placeholder = {
-        left: layout.left + viewportShift.x + (orientation === 'horizontal' ? delta : 0),
-        top: layout.top + viewportShift.y + (orientation === 'vertical' ? delta : 0),
-        width: layout.width,
-        height: layout.height,
-        gapBefore: slot > 0 ? (positionalGaps[slot - 1] ?? 0) : 0,
-      }
-    }
-    cursor +=
-      (orientation === 'vertical' ? layout.height : layout.width) + (positionalGaps[slot] ?? 0)
-  }
-  if (pointerDelta)
-    offsets[snapshot.sourceKey] = {
-      x: pointerDelta.x - viewportShift.x,
-      y: pointerDelta.y - viewportShift.y,
-    }
-  return { offsets, ...(placeholder ? { placeholder } : {}) }
-}
-
-function captureViewportOrigin(item: HTMLElement): ReorderViewportOrigin {
-  const scrollOwners: ReorderScrollOrigin[] = []
-  let current = item.parentElement
-  while (current && current !== document.body && current !== document.documentElement) {
-    scrollOwners.push({ owner: current, left: current.scrollLeft, top: current.scrollTop })
-    current = current.parentElement
-  }
-  return {
-    windowX: typeof window === 'undefined' ? 0 : window.scrollX,
-    windowY: typeof window === 'undefined' ? 0 : window.scrollY,
-    scrollOwners,
-  }
-}
-
-function currentViewportShift(origin: ReorderViewportOrigin): ReorderPreviewOffset {
-  let x = -(typeof window === 'undefined' ? 0 : window.scrollX - origin.windowX)
-  let y = -(typeof window === 'undefined' ? 0 : window.scrollY - origin.windowY)
-  for (const scroll of origin.scrollOwners) {
-    x -= scroll.owner.scrollLeft - scroll.left
-    y -= scroll.owner.scrollTop - scroll.top
-  }
-  return { x, y }
-}
-
-function snapshotContainsPoint(
-  snapshot: ReorderSnapshot,
-  orientation: DsReorderOrientation,
-  clientX: number,
-  clientY: number,
-  viewportShift: ReorderPreviewOffset,
-): boolean {
-  const layouts = Object.values(snapshot.layouts)
-  if (layouts.length === 0) return false
-  const left = Math.min(...layouts.map((layout) => layout.left)) + viewportShift.x
-  const right = Math.max(...layouts.map((layout) => layout.left + layout.width)) + viewportShift.x
-  const top = Math.min(...layouts.map((layout) => layout.top)) + viewportShift.y
-  const bottom = Math.max(...layouts.map((layout) => layout.top + layout.height)) + viewportShift.y
-  return orientation === 'vertical'
-    ? clientX >= left && clientX <= right && clientY >= top && clientY <= bottom
-    : clientY >= top && clientY <= bottom && clientX >= left && clientX <= right
-}
-
-function insertIndexAtCoordinate(
-  snapshot: ReorderSnapshot,
-  orientation: DsReorderOrientation,
-  coordinate: number,
-  viewportShift: ReorderPreviewOffset,
-): number {
-  const currentProjection = projectReorderPreview(
-    snapshot,
-    'insert',
-    orientation,
-    snapshot.projectedIndex,
-    undefined,
-    viewportShift,
-  )
-  let index = 0
-  for (const key of snapshot.keys) {
-    if (key === snapshot.sourceKey) continue
-    const layout = snapshot.layouts[key]
-    if (!layout) continue
-    const offset = currentProjection.offsets[key] ?? { x: 0, y: 0 }
-    const midpoint =
-      orientation === 'vertical'
-        ? layout.top + viewportShift.y + offset.y + layout.height / 2
-        : layout.left + viewportShift.x + offset.x + layout.width / 2
-    if (coordinate >= midpoint) index += 1
-  }
-  return Math.max(0, Math.min(snapshot.keys.length - 1, index))
-}
-
-function swapIndexAtCoordinate(
-  snapshot: ReorderSnapshot,
-  orientation: DsReorderOrientation,
-  coordinate: number,
-  viewportShift: ReorderPreviewOffset,
-): number {
-  let closest = snapshot.fromIndex
-  let closestDistance = Number.POSITIVE_INFINITY
-  snapshot.keys.forEach((key, index) => {
-    const layout = snapshot.layouts[key]
-    if (!layout) return
-    const midpoint =
-      orientation === 'vertical'
-        ? layout.top + viewportShift.y + layout.height / 2
-        : layout.left + viewportShift.x + layout.width / 2
-    const distance = Math.abs(coordinate - midpoint)
-    if (distance < closestDistance) {
-      closest = index
-      closestDistance = distance
-    }
-  })
-  return closest
-}
-
-function scrollOwners(
-  start: Element | null,
-  orientation: DsReorderOrientation,
-  scopeRoot: HTMLElement | null,
-): HTMLElement[] {
-  const owners: HTMLElement[] = []
-  const dialogBoundary =
-    scopeRoot?.closest(
-      'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]',
-    ) ?? null
-  let current = start?.parentElement ?? null
-  while (current && current !== document.body && current !== document.documentElement) {
-    const style = getComputedStyle(current)
-    const overflow = orientation === 'vertical' ? style.overflowY : style.overflowX
-    const scrollable =
-      orientation === 'vertical'
-        ? current.scrollHeight > current.clientHeight
-        : current.scrollWidth > current.clientWidth
-    if (scrollable && /auto|scroll/.test(overflow)) owners.push(current)
-    if (current === dialogBoundary) break
-    current = current.parentElement
-  }
-  return owners
-}
-
-function ownedItemAtPoint(hit: Element | null, scopeRoot: HTMLElement | null): HTMLElement | null {
-  let item = hit?.closest<HTMLElement>('[data-ds-reorder-item]') ?? null
-  while (item) {
-    if (item.closest('[data-ds-reorder-scope]') === scopeRoot) return item
-    item = item.parentElement?.closest<HTMLElement>('[data-ds-reorder-item]') ?? null
-  }
-  return null
-}
-
 export function DsReorderCollection(props: {
   adoptionId: string
   scopeKey: string
   entries: readonly DsReorderEntry[]
-  revision: DsReorderRevision
+  revision: unknown
   children: ReactNode
   /** Return false when the domain adapter proves the projected order is a canonical no-op. */
   onReorder:
@@ -540,10 +267,10 @@ export function DsReorderCollection(props: {
       !Object.is(baseline.revision, revisionRef.current)
     )
       return false
-    const keys = entriesRef.current.map((entry) => entry.key)
+    const entries = entriesRef.current
     return (
-      keys.length === baseline.keys.length &&
-      keys.every((key, index) => key === baseline.keys[index])
+      entries.length === baseline.keys.length &&
+      entries.every((entry, index) => entry.key === baseline.keys[index])
     )
   }, [])
 
@@ -556,24 +283,23 @@ export function DsReorderCollection(props: {
       if (!source || source.disabled || disabledRef.current || entries.length < 2) return null
       const sourceItem = registryRef.current.get(sourceKey)?.item
       if (!sourceItem) return null
-      const layouts: Record<string, ReorderItemLayout> = {}
+      // Layer IDs come from the author. Every valid ID, including __proto__, must own a box.
+      const layouts = new Map<string, ReorderItemLayout>()
       for (const key of baseline.keys) {
         const item = registryRef.current.get(key)?.item
         if (!item) continue
         const rect = item.getBoundingClientRect()
-        layouts[key] = {
+        layouts.set(key, {
           left: rect.left,
           top: rect.top,
           width: rect.width,
           height: rect.height,
-        }
+        })
       }
       return {
-        scopeKey: baseline.scopeKey,
+        ...baseline,
         sourceKey,
         sourceLabel: source.label,
-        keys: baseline.keys,
-        revision: baseline.revision,
         fromIndex,
         projectedIndex: fromIndex,
         targetKey: sourceKey,
@@ -584,19 +310,6 @@ export function DsReorderCollection(props: {
     },
     [currentBaseline, sameBaseline],
   )
-
-  const sameSnapshot = useCallback((snapshot: ReorderSnapshot) => {
-    if (
-      snapshot.scopeKey !== scopeKeyRef.current ||
-      !Object.is(snapshot.revision, revisionRef.current)
-    )
-      return false
-    const currentKeys = entriesRef.current.map((entry) => entry.key)
-    return (
-      currentKeys.length === snapshot.keys.length &&
-      currentKeys.every((key, index) => key === snapshot.keys[index])
-    )
-  }, [])
 
   const focusLogicalItem = useCallback((sourceKey: string, toIndex: number) => {
     const restore = () => {
@@ -643,7 +356,7 @@ export function DsReorderCollection(props: {
 
   const commit = useCallback(
     (snapshot: ReorderSnapshot, input: 'pointer' | 'keyboard' | 'button') => {
-      if (!sameSnapshot(snapshot)) {
+      if (!sameBaseline(snapshot)) {
         cancel('排序已取消：列表已更新。')
         return
       }
@@ -695,7 +408,7 @@ export function DsReorderCollection(props: {
       )
       focusLogicalItem(snapshot.sourceKey, snapshot.projectedIndex)
     },
-    [beginSettling, cancel, focusLogicalItem, props.adoptionId, sameSnapshot, stopAutoScroll],
+    [beginSettling, cancel, focusLogicalItem, props.adoptionId, sameBaseline, stopAutoScroll],
   )
 
   const runAutoScroll = useCallback(() => {
@@ -709,30 +422,7 @@ export function DsReorderCollection(props: {
     )
       return
     const coordinate = orientation === 'vertical' ? session.lastClientY : session.lastClientX
-    let selected: { owner: HTMLElement; direction: -1 | 1 } | null = null
-    for (const owner of session.scrollOwners) {
-      const rect = owner.getBoundingClientRect()
-      const start = orientation === 'vertical' ? rect.top : rect.left
-      const end = orientation === 'vertical' ? rect.bottom : rect.right
-      const direction: -1 | 0 | 1 =
-        coordinate - start < AUTO_SCROLL_EDGE_PX
-          ? -1
-          : end - coordinate < AUTO_SCROLL_EDGE_PX
-            ? 1
-            : 0
-      if (!direction) continue
-      const position = orientation === 'vertical' ? owner.scrollTop : owner.scrollLeft
-      const extent = orientation === 'vertical' ? owner.scrollHeight : owner.scrollWidth
-      const viewport = orientation === 'vertical' ? owner.clientHeight : owner.clientWidth
-      if ((direction < 0 && position > 0) || (direction > 0 && position < extent - viewport)) {
-        selected = { owner, direction }
-        break
-      }
-    }
-    if (!selected) return
-    if (orientation === 'vertical')
-      selected.owner.scrollTop += selected.direction * AUTO_SCROLL_STEP_PX
-    else selected.owner.scrollLeft += selected.direction * AUTO_SCROLL_STEP_PX
+    if (!scrollAtEdge(session.scrollOwners, orientation, coordinate)) return
     projectPointerRef.current(session, session.lastClientX, session.lastClientY)
   }, [orientation, props.autoScroll])
 
@@ -766,13 +456,9 @@ export function DsReorderCollection(props: {
           scopeRoot &&
           (ownedItem || hit === scopeRoot || hit === visualParent || hitScope === scopeRoot),
       )
-      const validGeometry = snapshotContainsPoint(
-        snapshot,
-        orientation,
-        clientX,
-        clientY,
-        viewportShift,
-      )
+      const projectedIndex = ownedVisualPoint
+        ? targetAtPoint(snapshot, orientation, strategy, clientX, clientY, viewportShift)
+        : undefined
       const invalidate = () => {
         snapshot.projectedIndex = snapshot.fromIndex
         snapshot.targetKey = snapshot.sourceKey
@@ -797,15 +483,10 @@ export function DsReorderCollection(props: {
         })
         setIndicator(null)
       }
-      if (!ownedVisualPoint || !validGeometry) {
+      if (projectedIndex === undefined) {
         invalidate()
         return
       }
-      const coordinate = orientation === 'vertical' ? clientY : clientX
-      const projectedIndex =
-        strategy === 'swap'
-          ? swapIndexAtCoordinate(snapshot, orientation, coordinate, viewportShift)
-          : insertIndexAtCoordinate(snapshot, orientation, coordinate, viewportShift)
       const targetKey = snapshot.keys[projectedIndex] ?? snapshot.sourceKey
       const targetEntry = entriesRef.current[projectedIndex]
       if (projectedIndex !== snapshot.fromIndex && targetEntry?.dropDisabled) {
@@ -864,7 +545,6 @@ export function DsReorderCollection(props: {
       const session: PointerSession = {
         sourceKey: key,
         pointerId: event.pointerId,
-        pointerType: event.pointerType,
         startX: event.clientX,
         startY: event.clientY,
         handle: event.currentTarget,
@@ -908,7 +588,7 @@ export function DsReorderCollection(props: {
           sourceKey: snapshot.sourceKey,
           projectedIndex: snapshot.fromIndex,
           input: 'pointer',
-          offsets: {},
+          offsets: new Map(),
         })
       }
       event.preventDefault()
@@ -1051,17 +731,11 @@ export function DsReorderCollection(props: {
     [],
   )
 
-  const signature = props.entries.map((entry) => entry.key).join('\u0000')
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision/key changes invalidate ref-held sessions even when callback identities remain stable.
+  // Only an active gesture holds a baseline. Compare keys directly after each commit.
   useEffect(() => {
-    const pointer = pointerRef.current
-    const snapshot = pointer?.snapshot ?? keyboardRef.current
-    if (
-      (pointer?.baseline && !sameBaseline(pointer.baseline)) ||
-      (snapshot && !sameSnapshot(snapshot))
-    )
-      cancel('排序已取消：列表已更新。')
-  }, [cancel, props.revision, sameBaseline, sameSnapshot, signature])
+    const baseline = pointerRef.current?.baseline ?? keyboardRef.current
+    if (baseline && !sameBaseline(baseline)) cancel('排序已取消：列表已更新。')
+  })
 
   const previousScopeRef = useRef(props.scopeKey)
   useEffect(() => {
@@ -1181,7 +855,7 @@ export function DsReorderItem(props: {
   const active = context.view?.sourceKey === props.itemKey
   const target = context.view?.projectedIndex === entryIndex
   const disabled = Boolean(context.disabled || entry.disabled || context.entries.length < 2)
-  const previewOffset = context.view?.offsets[props.itemKey]
+  const previewOffset = context.view?.offsets.get(props.itemKey)
   const previewMoving = Boolean(
     previewOffset && (Math.abs(previewOffset.x) > 0.01 || Math.abs(previewOffset.y) > 0.01),
   )
@@ -1259,16 +933,7 @@ export function DsReorderMoveButton(props: {
   if (!entry)
     throw new Error(`DsReorderMoveButton key is not registered in its collection: ${props.itemKey}`)
   const targetIndex = moveTargetIndex(context.entries, index, props.direction)
-  const target = context.entries[targetIndex]
-  const disabled = Boolean(
-    context.disabled ||
-      entry.disabled ||
-      index < 0 ||
-      targetIndex < 0 ||
-      targetIndex >= context.entries.length ||
-      targetIndex === index ||
-      target?.dropDisabled,
-  )
+  const disabled = Boolean(context.disabled || entry.disabled || targetIndex === index)
   const isBackward = props.direction === 'backward' || props.direction === 'first'
   const label =
     props.label ??
@@ -1296,119 +961,4 @@ export function DsReorderMoveButton(props: {
       onClick={() => context.move(props.itemKey, props.direction)}
     />
   )
-}
-
-/**
- * Stable editor-local tokens for ordered values that do not own schema IDs.
- * Object identity is preserved across ordinary array moves; an optional identity keeps tokens stable
- * across immutable record replacement. No token is serialized.
- */
-export function useDsReorderKeys<T>(
-  items: readonly T[],
-  identity: (item: T) => string | number | undefined = () => undefined,
-): DsReorderKeysController {
-  const stateRef = useRef<Array<{ item: T; identity?: string | number; key: string }>>([])
-  const nextIdRef = useRef(1)
-  const [, setResetVersion] = useState(0)
-  const previous = stateRef.current
-  const unused = new Set(previous)
-  const identityCounts = new Map<string | number, number>()
-  const previousIdentityCounts = new Map<string | number, number>()
-  const itemIdentities = items.map((item) => identity(item))
-  for (const value of itemIdentities) {
-    if (value !== undefined) identityCounts.set(value, (identityCounts.get(value) ?? 0) + 1)
-  }
-  for (const entry of previous) {
-    if (entry.identity !== undefined)
-      previousIdentityCounts.set(
-        entry.identity,
-        (previousIdentityCounts.get(entry.identity) ?? 0) + 1,
-      )
-  }
-  const assigned = new Array<(typeof previous)[number] | undefined>(items.length)
-  const assign = (itemIndex: number, entry: (typeof previous)[number] | undefined): void => {
-    if (!entry || !unused.has(entry)) return
-    assigned[itemIndex] = entry
-    unused.delete(entry)
-  }
-  // Reserve every exact object/value match before any positional fallback can steal its token.
-  items.forEach((item, itemIndex) => {
-    assign(
-      itemIndex,
-      previous.find((entry) => unused.has(entry) && Object.is(entry.item, item)),
-    )
-  })
-  // Immutable record replacement can opt into a unique semantic identity.
-  items.forEach((_item, itemIndex) => {
-    if (assigned[itemIndex]) return
-    const itemIdentity = itemIdentities[itemIndex]
-    if (
-      itemIdentity === undefined ||
-      identityCounts.get(itemIdentity) !== 1 ||
-      previousIdentityCounts.get(itemIdentity) !== 1
-    )
-      return
-    assign(
-      itemIndex,
-      previous.find((entry) => unused.has(entry) && entry.identity === itemIdentity),
-    )
-  })
-  // Only genuinely unresolved values fall back to their old position, then remaining order.
-  items.forEach((_item, itemIndex) => {
-    if (assigned[itemIndex]) return
-    assign(itemIndex, previous[itemIndex])
-    if (!assigned[itemIndex]) assign(itemIndex, unused.values().next().value)
-  })
-  const next = items.map((item, itemIndex) => {
-    const matched = assigned[itemIndex]
-    return {
-      item,
-      identity: itemIdentities[itemIndex],
-      key: matched?.key ?? `reorder-${nextIdRef.current++}`,
-    }
-  })
-  stateRef.current = next
-  const move = useCallback(
-    (
-      intent: Pick<DsReorderIntent, 'fromIndex' | 'toIndex'>,
-      strategy: DsReorderStrategy = 'insert',
-    ) => {
-      const current = [...stateRef.current]
-      if (
-        intent.fromIndex === intent.toIndex ||
-        intent.fromIndex < 0 ||
-        intent.toIndex < 0 ||
-        intent.fromIndex >= current.length ||
-        intent.toIndex >= current.length
-      )
-        return
-      if (strategy === 'swap') {
-        ;[current[intent.fromIndex], current[intent.toIndex]] = [
-          current[intent.toIndex]!,
-          current[intent.fromIndex]!,
-        ]
-      } else {
-        const [moved] = current.splice(intent.fromIndex, 1)
-        if (!moved) return
-        current.splice(intent.toIndex, 0, moved)
-      }
-      stateRef.current = current
-    },
-    [],
-  )
-  const remove = useCallback((index: number) => {
-    if (index < 0 || index >= stateRef.current.length) return
-    const current = [...stateRef.current]
-    current.splice(index, 1)
-    stateRef.current = current
-  }, [])
-  const retain = useCallback((index: number) => {
-    const entry = stateRef.current[index]
-    stateRef.current = entry ? [entry] : []
-  }, [])
-  const reset = useCallback(() => {
-    stateRef.current = []
-    setResetVersion((version) => version + 1)
-  }, [])
-  return { keys: next.map((entry) => entry.key), move, remove, retain, reset }
 }

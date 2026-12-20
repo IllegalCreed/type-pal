@@ -1,14 +1,11 @@
 import type { ActorDef, AuthorSceneDef, Locale } from '@type-pal/content'
+import { previewEntityName } from '../core/entity-display.js'
 import { authorFlowPreviewStages } from '../core/script-flow-preview.js'
 import {
   type ScriptPreviewEntry,
   type ScriptPreviewSchemeEntry,
-  type ScriptPreviewUsage,
-  scriptPreviewEntryExists,
-  scriptPreviewSchemeExists,
   scriptPreviewSource,
 } from '../core/script-preview-library.js'
-import { previewEntityName } from './SceneInitialStateEditor.js'
 import type { ScriptPreviewDetailsRequest, ScriptSchemeDetailsDraft } from './ScriptEditor.js'
 
 export type InitialStateReturn = {
@@ -38,7 +35,8 @@ export function previewEntryLabel(
   actors: Record<string, ActorDef>,
   locale: Locale,
 ): string {
-  return Object.values(previewEntryDetails(entry, scene, actors, locale)).join(' / ')
+  const { owner, channel, scheme, step } = previewEntryDetails(entry, scene, actors, locale)
+  return [owner, channel, scheme, step].filter((part) => part !== undefined).join(' / ')
 }
 
 /** Human labels stay separate so reference rows can distinguish title, source and channel. */
@@ -47,11 +45,12 @@ export function previewEntryDetails(
   scene: AuthorSceneDef | undefined,
   actors: Record<string, ActorDef>,
   locale: Locale,
-): { owner: string; channel: string; scheme: string; step?: string } {
+): { owner: string; channel: string; scheme: string; step?: string; exists: boolean } {
   const { entity, scheme } = scriptPreviewSource(entry, scene)
   const stages = entry.stageId && scheme ? authorFlowPreviewStages(scheme.flow) : []
   const index = stages.findIndex((stage) => stage.id === entry.stageId)
   return {
+    exists: entry.stageId ? index >= 0 : scheme?.flow !== undefined,
     owner: entry.entityId
       ? entity
         ? previewEntityName(entity, actors, locale)
@@ -67,13 +66,4 @@ export function previewEntryDetails(
         }
       : {}),
   }
-}
-
-export function previewUsageExists(
-  usage: ScriptPreviewUsage,
-  scenes: readonly AuthorSceneDef[],
-): boolean {
-  return usage.kind === 'scheme-default'
-    ? scriptPreviewSchemeExists(usage.entry, scenes)
-    : scriptPreviewEntryExists(usage.entry, scenes)
 }

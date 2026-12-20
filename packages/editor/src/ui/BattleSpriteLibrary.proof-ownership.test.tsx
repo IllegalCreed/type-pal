@@ -33,8 +33,8 @@ import {
   enemyProfile,
   loadBattleSpriteProject,
 } from '../__tests__/battle-sprite-project.js'
-import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/cursor-asset-r1/image-ports.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/png-fixtures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { deferred } from '../__tests__/test-promises.js'
 import { UpdateBattleSpriteDefinitionCommand } from '../core/commands.js'

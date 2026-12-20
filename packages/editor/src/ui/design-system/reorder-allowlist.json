@@ -67,10 +67,10 @@
     {
       "file": "PreviewCanvas.tsx",
       "rule": "pan-zoom-gesture",
-      "fingerprint": "panX: pd.panX - (e.clientX - pd.sx) / zoom,",
+      "fingerprint": "panX: origin.panX - dx / view.zoom,",
       "owner": "card:ED-REORDER-DRAG-1",
       "reason": "拖动只平移预览视口，不改变任何作者集合顺序。",
-      "verification": "PreviewCanvas pointer move 只更新 panX/panY 视口状态。",
+      "verification": "PreviewCanvas.view-restoration 核起始触点，共用捕获后仍由该组件按镜头缩放换算偏移。",
       "removalCondition": "预览 pan/zoom 被公共 viewport owner 替代或入口移除。"
     },
     {

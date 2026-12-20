@@ -9,12 +9,10 @@ import {
 } from '@type-pal/reforge'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  installBrowserHardwarePorts,
-  pngFileOf,
-  solidRgba,
-} from '../__tests__/cursor-asset-r1/image-ports.js'
-import { gatedFileSource, loadFilesIntoInput } from '../__tests__/cursor-asset-r1/kit.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { loadFilesIntoInput } from '../__tests__/form-gestures.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { pngFileOf, solidRgba } from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { gatePalette, installGatedBitmapPort } from '../__tests__/sprite-import-test-ports.js'
 import {

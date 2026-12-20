@@ -4,6 +4,7 @@ import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pa
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { UpdateActorCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
@@ -21,7 +22,6 @@ import {
 } from '../core/project-reference.js'
 import { ScriptEditSession, UpdateSharedScriptMetadataCommand } from '../core/script-editor.js'
 import { buildBlankProject } from '../core/seed.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { ConnectedActorMode, ConnectedDataMode } from './ConnectedEditorPages.js'
 import type { DataTab } from './DataMode.js'
 
@@ -121,7 +121,7 @@ describe('ConnectedEditorPages reference snapshots', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-    await stubNodeTestHost()
+    installNodeFilePorts()
     let frame = 0
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       const id = ++frame

@@ -3,6 +3,7 @@ import { type ItemData, type ItemRecipe, validateAuthorItems } from '@type-pal/c
 import { act, createElement, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { expect, vi } from 'vitest'
+import { installNodeFilePorts } from '../../__tests__/node-file-ports.js'
 import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import type { Command } from '../../core/commands.js'
 import { EditSession } from '../../core/edit-session.js'
@@ -11,7 +12,6 @@ import type { ItemAlchemySurface } from '../../core/item-alchemy.js'
 import type { ProjectReferenceIndex } from '../../core/project-reference.js'
 import { ItemAlchemyTab } from '../ItemAlchemyTab.js'
 import { loadLegalUiProject } from './authoring-project-fixture.js'
-import { stubNodeTestHost } from './glm-leaf-workflows/node-bridge.js'
 
 export interface AlchemyWorkbenchHost {
   host: HTMLDivElement
@@ -20,7 +20,7 @@ export interface AlchemyWorkbenchHost {
 
 /** jsdom 挂载环境 + Node 测试宿主桥；afterEach 必须配对 destroyBoundaryHost 释放。 */
 export async function createAlchemyWorkbenchHost(): Promise<AlchemyWorkbenchHost> {
-  await stubNodeTestHost()
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     callback(0)

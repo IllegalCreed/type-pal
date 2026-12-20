@@ -20,13 +20,13 @@ import {
   waitProof,
 } from '../__tests__/battle-sprite-library-gestures.js'
 import { decodeBattleAsset } from '../__tests__/battle-sprite-project.js'
-import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/cursor-asset-r1/image-ports.js'
 import {
-  controlByLabel,
   fillAndBlur,
+  inputByLabel,
   loadFilesIntoInput,
   typeDraft,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
+import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/png-fixtures.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 
 const suite = setupBattleSuite()
@@ -80,7 +80,7 @@ test('改名提交→undo→redo：输入框与切换用途列表随规范值回
 test('玩家施法特效基帧：草稿不动规范值，提交后 undo/redo 在 0↔4 间回流到数字框', async () => {
   const m = await suite.mount('c02-g05-02', { focus: 'shared-fighter-a' })
   await waitProof(m.host, 12, 2)
-  const field = () => controlByLabel<HTMLInputElement>(m.host, '施法特效基帧')
+  const field = () => inputByLabel(m.host, '施法特效基帧')
   await fillAndBlur(field(), '4')
   expect(castBase(m.session.getState(), 'shared-fighter-a')).toBe(0)
   expect(m.session.getHistoryVersion()).toBe(0)
@@ -189,7 +189,7 @@ test('三步历史（改名→特效基帧→删用途）逐级 undo 再逐级 r
   await renameUsage(m.host, '甲·链')
   await act(async () => applyButton(m.host).click())
   snapshots.push(structuredClone(m.session.getState().battleSprites))
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '攻击特效基帧'), '2')
+  await fillAndBlur(inputByLabel(m.host, '攻击特效基帧'), '2')
   await act(async () => applyButton(m.host).click())
   snapshots.push(structuredClone(m.session.getState().battleSprites))
   await act(async () => deleteUsageButton(m.host)!.click())

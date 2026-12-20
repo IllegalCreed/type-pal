@@ -13,6 +13,7 @@ import type {
 } from './script.js'
 import { checkCameraPanStart, checkSceneReveal, SCENE_ENTRY_PREPARE_SAFETY } from './script.js'
 import {
+  checkFacing,
   checkGridPos,
   checkTriggerActivation,
   exactKeys,
@@ -551,11 +552,6 @@ const ENTITY_TARGET_KINDS = new Set([
 ])
 
 export type { CommandValidationOptions } from './command-validation-options.js'
-
-function checkFacing(value: unknown, path: string): void {
-  if (value !== 'up' && value !== 'down' && value !== 'left' && value !== 'right')
-    throw new Error(`${path}: 期望 up/down/left/right`)
-}
 
 function checkSceneTransition(value: unknown, path: string): void {
   const transition = record(value, path)

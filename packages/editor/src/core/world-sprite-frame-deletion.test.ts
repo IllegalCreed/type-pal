@@ -80,3 +80,20 @@ describe('大世界精灵源帧删除', () => {
     })
   })
 })
+
+test('保留与对象原型同名的用途和动作，重排精确帧号', () => {
+  const key = '__proto__'
+  const usage: SpriteDef = {
+    id: key,
+    label: '门',
+    asset: 'sprite.door',
+    layout: { kind: 'static' },
+    poses: { [key]: { label: '开门', steps: [{ frame: 2, durationMs: 80 }] } },
+  }
+  const plan = planWorldSpriteFrameDeletion([usage], 1, 3)
+  expect(Object.keys(plan.consumerSnapshots)).toEqual([key])
+  expect(Object.keys(plan.repairs)).toEqual([key])
+  expect(Object.entries(plan.repairs[key]!.poses!)).toEqual([
+    [key, { label: '开门', steps: [{ frame: 1, durationMs: 80 }] }],
+  ])
+})

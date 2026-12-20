@@ -19,6 +19,7 @@ import type {
 import {
   ACTOR_STATUS_DEFINITIONS,
   CARRYABLE_STATUS_IDS,
+  findAssetRecord,
   isCarryableStatusId,
   lookupText,
 } from '@type-pal/content'
@@ -50,9 +51,7 @@ import { findDefaultEntry } from '../core/startup-entries.js'
 import {
   ActorPickerThumbnail,
   ItemPickerThumbnail,
-  itemAbilitySummary,
-  itemPickerDescription,
-  itemPickerSearchText,
+  itemPickerText,
 } from './add-picker-option-presentation.js'
 import {
   DsActionGroup,
@@ -104,8 +103,6 @@ import {
   projectAssetRoleStatus,
   projectAssetRoleStatuses,
 } from './project-asset-roles.js'
-
-export { PROJECT_ASSET_ROLE_GROUPS } from './project-asset-roles.js'
 
 export type ProjectWorkbenchPage = 'overview' | 'startup' | 'entrypoint' | 'advanced'
 
@@ -502,7 +499,7 @@ function RoleBindings(props: {
         const candidates = Object.entries(assetCatalog.assets)
           .filter(([, record]) => record.kind === expected)
           .sort(([left], [right]) => left.localeCompare(right))
-        const currentRecord = current ? assetCatalog.assets[current] : undefined
+        const currentRecord = status.record
         const targetSubpage =
           expected === 'music'
             ? 'music'
@@ -1008,9 +1005,7 @@ export function StartWorldFields(props: {
   const pendingPartyFocusRef = useRef<{ actorId?: string } | undefined>(undefined)
   const resourceSectionRef = useRef<HTMLElement>(null)
   const resourceValueRefs = useRef(new Map<string, HTMLInputElement>())
-  const pendingResourceFocusRef = useRef<
-    { inputKey?: string; preferComposer?: boolean } | undefined
-  >(undefined)
+  const pendingResourceFocusRef = useRef<{ inputKey?: string } | undefined>(undefined)
   const conditionEditorScopeRef = useRef({ draftScope, syncToken })
   const partyReorderKeys = useDsReorderKeys(value.party)
   const inventoryReorderKeys = useDsReorderKeys(value.inventory ?? [])
@@ -1052,7 +1047,7 @@ export function StartWorldFields(props: {
     const trigger = rootRef.current?.querySelector<HTMLButtonElement>(
       '[data-ds-add-picker-adoption="project/startup-resource"] button',
     )
-    const target = valueInput ?? (pending.preferComposer ? trigger : undefined) ?? trigger
+    const target = valueInput ?? trigger
     queueMicrotask(() => (target ?? resourceSectionRef.current)?.focus())
   }, [value.resources])
   const patch = (next: Partial<StartWorld>): void => onChange({ ...value, ...next })
@@ -1171,7 +1166,7 @@ export function StartWorldFields(props: {
     setAnnouncement(`已添加${candidate.label}使用的初始世界资源。`)
   }
   const removeActiveResource = (candidate: StartWorldResourceCandidate): void => {
-    pendingResourceFocusRef.current = { preferComposer: true }
+    pendingResourceFocusRef.current = {}
     patchResource(candidate.key, undefined)
     setAnnouncement(`已删除${candidate.label}使用的初始世界资源。`)
   }
@@ -1458,12 +1453,12 @@ export function StartWorldFields(props: {
               description="搜索道具并确认加入当前入口的初始库存；新增数量默认为 1。"
               confirmLabel="添加道具"
               options={addableItems.map((item) => {
-                const ability = itemAbilitySummary(item)
+                const { ability, description, searchText } = itemPickerText(item)
                 return {
                   id: item.id,
                   label: item.name,
-                  description: itemPickerDescription(item),
-                  searchText: itemPickerSearchText(item),
+                  description,
+                  searchText,
                   leading: (
                     <ItemPickerThumbnail item={item} catalog={assetCatalog} reader={assetReader} />
                   ),
@@ -1773,7 +1768,7 @@ function EntryPointEditor(props: ProjectWorkbenchTabProps & { issues: ProjectIss
   }, [entryPoints, focusObjectId, manifest.defaultEntryId])
   const selected = selectedId ? entryPoints.find((entry) => entry.id === selectedId) : undefined
   const selectedIntroVideoAsset = selected?.introVideo
-    ? assetCatalog.assets[selected.introVideo]
+    ? findAssetRecord(assetCatalog, selected.introVideo)
     : undefined
   const sceneIds = useMemo(() => scenes.map((scene) => scene.id).sort(), [scenes])
   const sceneChoices = useMemo(
@@ -2065,7 +2060,7 @@ function EntryPointEditor(props: ProjectWorkbenchTabProps & { issues: ProjectIss
                           value={selected.introVideo ?? ''}
                           options={[
                             { value: '', label: '无（由场景脚本负责叙事）' },
-                            ...(selected.introVideo && !assetCatalog.assets[selected.introVideo]
+                            ...(selected.introVideo && !selectedIntroVideoAsset
                               ? [
                                   {
                                     value: selected.introVideo,

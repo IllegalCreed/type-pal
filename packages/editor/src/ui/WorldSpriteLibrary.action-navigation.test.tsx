@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { expect, test } from 'vitest'
-import { clickButtonByText, fillAndBlur, typeDraft } from '../__tests__/cursor-asset-r1/kit.js'
+import { clickButtonByText, fillAndBlur, typeDraft } from '../__tests__/form-gestures.js'
 import {
   ACTION_SPRITE,
   actionDialog,

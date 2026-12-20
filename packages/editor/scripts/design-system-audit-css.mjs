@@ -2,51 +2,53 @@ import Specificity from '@bramus/specificity'
 import { JSDOM } from 'jsdom'
 import { requiredTargetClasses } from './selector-prefilter.mjs'
 
-function textOverflowCssConditionForRule(rule) {
-  if (!rule?.cssRules) return undefined
-  if (rule.constructor.name === 'CSSMediaRule') return `@media ${rule.conditionText}`
-  if (rule.constructor.name === 'CSSContainerRule') return `@container ${rule.conditionText}`
-  if (rule.constructor.name === 'CSSSupportsRule') return `@supports ${rule.conditionText}`
-  return undefined
+function visitStyleRules(css, visit) {
+  const dom = new JSDOM('<!doctype html><style></style>')
+  try {
+    const doc = dom.window.document
+    doc.querySelector('style').textContent = css
+    const sheet = doc.styleSheets[0]
+    if (!sheet) throw new Error('Cannot audit missing stylesheet')
+    function walk(rules, conditions) {
+      for (const rule of rules) {
+        if (typeof rule.selectorText === 'string') {
+          visit(rule, conditions.join(' && ') || 'default')
+        } else if (rule.cssRules) {
+          const condition = cssConditionForRule(rule)
+          walk(rule.cssRules, condition ? [...conditions, condition] : conditions)
+        }
+      }
+    }
+    walk(sheet.cssRules, [])
+  } finally {
+    dom.window.close()
+  }
 }
 
 /** CSSOM is the sole inventory source; selector arms are normalized by the specificity parser. */
 export function deriveTextOverflowCssCensus(cssSources) {
   const entries = []
   for (const [sourceOrder, { source, css }] of cssSources.entries()) {
-    const dom = new JSDOM('<!doctype html><html><head><style></style></head><body></body></html>')
-    dom.window.document.querySelector('style').textContent = css
     let ruleOrder = 0
-    const walk = (cssRules, conditionStack = []) => {
-      for (const rule of cssRules ?? []) {
-        if (typeof rule.selectorText === 'string') {
-          const declarations = []
-          if (rule.style.getPropertyValue('text-overflow').trim() === 'ellipsis')
-            declarations.push('text-overflow:ellipsis')
-          if (rule.style.getPropertyValue('white-space').trim() === 'nowrap')
-            declarations.push('white-space:nowrap')
-          if (!declarations.length) continue
-          ruleOrder += 1
-          const condition = conditionStack.length ? conditionStack.join(' && ') : 'default'
-          for (const specificity of Specificity.calculate(rule.selectorText))
-            entries.push({
-              source,
-              selectorText: specificity.selectorString(),
-              condition,
-              declarations,
-              specificity: specificity.toArray(),
-              sourceOrder,
-              ruleOrder,
-            })
-          continue
-        }
-        if (!rule.cssRules) continue
-        const condition = textOverflowCssConditionForRule(rule)
-        walk(rule.cssRules, condition ? [...conditionStack, condition] : conditionStack)
-      }
-    }
-    walk(dom.window.document.styleSheets[0]?.cssRules)
-    dom.window.close()
+    visitStyleRules(css, (rule, condition) => {
+      const declarations = []
+      if (rule.style.getPropertyValue('text-overflow').trim() === 'ellipsis')
+        declarations.push('text-overflow:ellipsis')
+      if (rule.style.getPropertyValue('white-space').trim() === 'nowrap')
+        declarations.push('white-space:nowrap')
+      if (!declarations.length) return
+      ruleOrder += 1
+      for (const specificity of Specificity.calculate(rule.selectorText))
+        entries.push({
+          source,
+          selectorText: specificity.selectorString(),
+          condition,
+          declarations,
+          specificity: specificity.toArray(),
+          sourceOrder,
+          ruleOrder,
+        })
+    })
   }
   return entries.sort(
     (left, right) =>
@@ -188,55 +190,85 @@ function cssConditionScenarios(conditions) {
   return scenarios
 }
 
+// Only the rightmost compound can constrain the target tag. A nested :is(), a namespace,
+// an escaped name or a wildcard still goes through the DOM selector engine.
+function requiredHtmlTag(selector) {
+  let tag
+  for (const part of selector?.children ?? []) {
+    if (part.type === 'Combinator') tag = undefined
+    if (part.type === 'TypeSelector' && /^[A-Za-z][A-Za-z0-9-]*$/.test(part.name))
+      tag = part.name.toLowerCase()
+  }
+  return tag
+}
+
 export function parsedCssScrollRules(css) {
   const cached = parsedCssScrollRuleCache.get(css)
   if (cached) return cached
-  const dom = new JSDOM('<!doctype html><html><head><style></style></head><body></body></html>')
-  dom.window.document.querySelector('style').textContent = css
-  const sheet = dom.window.document.styleSheets[0]
   const rules = []
-  const conditions = new Set()
+  const overlaySelectors = []
   let order = 0
-  const walk = (cssRules, conditionStack = []) => {
-    for (const rule of cssRules ?? []) {
-      if (typeof rule.selectorText === 'string') {
-        const declarations = []
-        for (let index = 0; index < rule.style.length; index += 1) {
-          const property = rule.style[index]
-          if (!cssContractProperties.has(property)) continue
-          declarations.push({
-            property,
-            value: rule.style.getPropertyValue(property).trim(),
-            important: rule.style.getPropertyPriority(property) === 'important',
-            declarationOrder: index,
-          })
-        }
-        if (!declarations.length) continue
-        order += 1
-        const condition = conditionStack.length ? conditionStack.join(' && ') : 'default'
-        if (condition !== 'default') conditions.add(condition)
-        for (const specificity of Specificity.calculate(rule.selectorText))
-          rules.push({
-            condition,
-            declarations,
-            order,
-            selector: specificity.selectorString(),
-            specificity: specificity.toArray(),
-            requiredTargetClasses: requiredTargetClasses(specificity.selectorString()),
-          })
-        continue
+  visitStyleRules(css, (rule, condition) => {
+    // An exception belongs to one selector arm, never to its comma-separated siblings.
+    if (
+      ['fixed', 'absolute'].includes(rule.style.getPropertyValue('position').trim().toLowerCase())
+    )
+      for (const arm of Specificity.calculate(rule.selectorText)) {
+        const selector = arm.selectorString()
+        if (/(?:menu|popover|dialog|tooltip|overlay|tray|backdrop)/.test(selector))
+          overlaySelectors.push(selector)
       }
-      if (!rule.cssRules) continue
-      const condition = cssConditionForRule(rule)
-      walk(rule.cssRules, condition ? [...conditionStack, condition] : conditionStack)
+    const declarations = []
+    for (let index = 0; index < rule.style.length; index += 1) {
+      const property = rule.style[index]
+      if (!cssContractProperties.has(property)) continue
+      declarations.push({
+        property,
+        value: rule.style.getPropertyValue(property).trim(),
+        important: rule.style.getPropertyPriority(property) === 'important',
+        declarationOrder: index,
+      })
     }
-  }
-  walk(sheet?.cssRules)
-  const result = { conditions: [...conditions].sort(), document: dom.window.document, rules }
+    if (!declarations.length) return
+    order += 1
+    for (const specificity of Specificity.calculate(rule.selectorText))
+      rules.push({
+        condition,
+        declarations,
+        order,
+        selector: specificity.selectorString(),
+        specificity: specificity.toArray(),
+        requiredTag: requiredHtmlTag(specificity.selector),
+        requiredTargetClasses: requiredTargetClasses(specificity.selectorString()),
+      })
+  })
+  const result = { rules, overlaySelectors }
   parsedCssScrollRuleCache.set(css, result)
   if (parsedCssScrollRuleCache.size > 8)
     parsedCssScrollRuleCache.delete(parsedCssScrollRuleCache.keys().next().value)
   return result
+}
+
+// Editor styles use horizontal writing. Logical and physical block dimensions
+// compete in the same cascade, including inline declarations.
+function axisKey(property) {
+  if (property === 'block-size') return 'height'
+  if (property === 'max-block-size') return 'max-height'
+  return property
+}
+
+function applyDeclaration(winners, declaration) {
+  const setWinner = (property, value) => {
+    const key = axisKey(property)
+    const current = winners.get(key)
+    if (!current || cssCascadeOrder(current, declaration) <= 0)
+      winners.set(key, { ...declaration, property, value })
+  }
+  if (declaration.property === 'overflow') {
+    const [x, y = x] = declaration.value.split(/\s+/)
+    setWinner('overflow-x', x)
+    setWinner('overflow-y', y)
+  } else setWinner(declaration.property, declaration.value)
 }
 
 function cssCascadeOrder(left, right) {
@@ -248,11 +280,6 @@ function cssCascadeOrder(left, right) {
     left.order - right.order ||
     left.declarationOrder - right.declarationOrder
   )
-}
-
-function overflowAxisValues(value) {
-  const values = value.split(/\s+/).filter(Boolean)
-  return { x: values[0], y: values[1] ?? values[0] }
 }
 
 export function selectorClassTokens(selector) {
@@ -327,31 +354,38 @@ function selectorHasVariantCorrelationRisk(selector, elementPath) {
   return sensitiveElements > 1
 }
 
-function buildVirtualElement(metadata, elements, document, classPath) {
+// Selector matching needs a standards-mode ancestor chain, never a live window or a stylesheet.
+const documentForSelectors = JSDOM.fragment('').ownerDocument.implementation.createHTMLDocument()
+// Variants change only the classes along one fixed path. Build its DOM once per analysis.
+function buildVirtualPath(elementPath) {
+  const document = documentForSelectors
   document.body.replaceChildren()
   let parent = document.body
-  const append = (elementMetadata, classes = elementMetadata?.classes ?? []) => {
-    const intrinsicTag = /^[a-z][A-Za-z0-9-]*$/.test(elementMetadata?.tag ?? '')
-      ? elementMetadata.tag
-      : 'div'
-    const element = document.createElement(intrinsicTag)
-    for (const token of classes) element.classList.add(token)
-    for (const [name, value] of Object.entries(elementMetadata?.attributes ?? {}))
-      try {
-        element.setAttribute(name, value)
-      } catch {
-        // Invalid or framework-only JSX attribute names cannot contribute selector evidence.
-      }
+  const nodes = elementPath.map((site) => {
+    const tag = /^[a-z][A-Za-z0-9-]*$/.test(site?.tag ?? '') ? site.tag : 'div'
+    const element = document.createElement(tag)
     parent.appendChild(element)
     parent = element
     return element
-  }
-  const path = [...(metadata.ancestorSites ?? []), metadata.elementSite]
-  let target = parent
-  path.forEach((site, index) => {
-    target = append(site === metadata.elementSite ? metadata : elements.get(site), classPath[index])
   })
-  return target
+  let previous = []
+  return (classPath) => {
+    classPath.forEach((classes, index) => {
+      if (previous[index] === classes) return
+      const element = nodes[index]
+      element.removeAttribute('class')
+      if (classes.length) element.classList.add(...classes)
+      // Explicit class attributes win over the variant, including in ancestor selectors.
+      for (const [name, value] of Object.entries(elementPath[index]?.attributes ?? {}))
+        try {
+          element.setAttribute(name, value)
+        } catch {
+          // Invalid or framework-only JSX attribute names cannot contribute selector evidence.
+        }
+    })
+    previous = classPath
+    return nodes.at(-1)
+  }
 }
 
 export function cssElementScrollContracts(metadata, elements, css) {
@@ -366,13 +400,16 @@ export function cssElementScrollContracts(metadata, elements, css) {
   if (results.has(key)) return results.get(key)
   const analysis = parsedCssScrollRules(css)
   const { classPaths, elementPath, truncated } = virtualElementClassPaths(metadata, elements)
+  const selectVariant = buildVirtualPath(elementPath)
   const scenarios = classPaths.flatMap((classPath, classVariant) => {
     const targetClasses = classPath.at(-1) ?? []
-    const element = buildVirtualElement(metadata, elements, analysis.document, classPath)
+    const element = selectVariant(classPath)
     // Read the actual DOM after attributes have been applied; JSX attributes may
     // replace the initially assigned classes. This only rejects impossible matches.
     const elementClasses = new Set(element.classList)
+    const tag = element.localName
     const matchedRules = analysis.rules.filter((rule) => {
+      if (rule.requiredTag && rule.requiredTag !== tag) return false
       if (rule.requiredTargetClasses.some((token) => !elementClasses.has(token))) return false
       try {
         return element.matches(rule.selector)
@@ -387,42 +424,21 @@ export function cssElementScrollContracts(metadata, elements, css) {
       const winners = new Map()
       for (const rule of matchedRules) {
         if (rule.condition !== 'default' && !activeConditions.has(rule.condition)) continue
-        for (const declaration of rule.declarations) {
-          const candidates = []
-          if (declaration.property === 'overflow') {
-            const values = overflowAxisValues(declaration.value)
-            candidates.push(['overflow-x', values.x], ['overflow-y', values.y])
-          } else candidates.push([declaration.property, declaration.value])
-          for (const [property, value] of candidates) {
-            const candidate = { ...rule, ...declaration, property, value }
-            const winner = winners.get(property)
-            if (!winner || cssCascadeOrder(winner, candidate) <= 0) winners.set(property, candidate)
-          }
-        }
+        for (const declaration of rule.declarations)
+          applyDeclaration(winners, { ...rule, ...declaration })
       }
       for (const [declarationOrder, declaration] of (
         metadata.inlineScrollStyle?.declarations ?? []
-      ).entries()) {
-        const candidates = []
-        if (declaration.property === 'overflow') {
-          const values = overflowAxisValues(declaration.value)
-          candidates.push(['overflow-x', values.x], ['overflow-y', values.y])
-        } else candidates.push([declaration.property, declaration.value])
-        for (const [property, value] of candidates) {
-          const candidate = {
-            condition: 'default',
-            declarationOrder,
-            important: false,
-            order: Number.MAX_SAFE_INTEGER,
-            property,
-            selector: '<inline style>',
-            specificity: [Number.MAX_SAFE_INTEGER, 0, 0],
-            value,
-          }
-          const winner = winners.get(property)
-          if (!winner || cssCascadeOrder(winner, candidate) <= 0) winners.set(property, candidate)
-        }
-      }
+      ).entries())
+        applyDeclaration(winners, {
+          ...declaration,
+          condition: 'default',
+          declarationOrder,
+          important: false,
+          order: Number.MAX_SAFE_INTEGER,
+          selector: '<inline style>',
+          specificity: [Number.MAX_SAFE_INTEGER, 0, 0],
+        })
       const axis = (name) => {
         const winner = winners.get(`overflow-${name}`)
         return {
@@ -438,12 +454,7 @@ export function cssElementScrollContracts(metadata, elements, css) {
           value: winner?.value,
         }
       }
-      const boundaryWinners = [
-        winners.get('height'),
-        winners.get('max-height'),
-        winners.get('block-size'),
-        winners.get('max-block-size'),
-      ].filter(Boolean)
+      const boundaryWinners = [winners.get('height'), winners.get('max-height')].filter(Boolean)
       const finiteBoundary = boundaryWinners.find((winner) => finiteBlockBoundary(winner.value))
       return {
         activeConditions: [...activeConditions].sort(),

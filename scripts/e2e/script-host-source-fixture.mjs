@@ -3,7 +3,7 @@ import ts from 'typescript'
 import { source } from './trace-source-fixture.mjs'
 
 // These effects run the original host, without recorder hooks. Resolve its
-// declarations in bootGame so a preview or a nested host cannot stand in.
+// declarations in bootWorld so a preview or a nested host cannot stand in.
 const file = 'packages/reforge/src/main.ts'
 const ast = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true)
 assert.equal(ast.parseDiagnostics.length, 0)
@@ -13,8 +13,10 @@ function unique(name, matches) {
   return matches[0]
 }
 const boot = unique(
-  'bootGame',
-  ast.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'bootGame'),
+  'bootWorld',
+  ast.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'bootWorld',
+  ),
 )
 const statements = boot.body.statements
 const variables = statements.flatMap((s) =>

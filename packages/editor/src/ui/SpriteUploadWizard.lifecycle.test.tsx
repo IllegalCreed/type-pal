@@ -2,9 +2,7 @@
 /** File decode, cancellation and palette ownership in the sprite import wizard. */
 import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { atlasColors, pngFileOf } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { type LegalProject, loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
-import { atlasFile, gridAtlasPng } from '../__tests__/png-fixtures.js'
+import { atlasColors, atlasFile, gridAtlasPng, pngFileOf } from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
   failingPalette,
@@ -32,6 +30,7 @@ import {
   waitForWizardPalette,
 } from '../__tests__/world-sprite-import-test-host.js'
 import { EditSession } from '../core/edit-session.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 let project: LegalProject
 let port: GatedBitmapPort
@@ -39,7 +38,7 @@ let mounted: MountedWizard | undefined
 
 beforeAll(async () => {
   installGatedBitmapPort()
-  project = await loadLegalProject('world-sprite-import-lifecycle')
+  project = await loadLegalUiProject('world-sprite-import-lifecycle')
   vi.unstubAllGlobals()
 })
 

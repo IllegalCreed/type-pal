@@ -152,6 +152,16 @@ describe('ImageTab battle-background', () => {
     const record = mounted.session.getState().assetCatalog.assets[id]!
     const blob = mounted.session.getState().assetBlobs[record.path]
     expect(blob).toBeDefined()
+    // 确认入库和重做都会异步重建画布与缩略图。等两者都就绪再离开 act 做字节核验。
+    async function waitForBackground() {
+      await waitPreviewSize('320 × 200')
+      await waitForReact(() => {
+        expect(host.querySelector('.image-asset-thumb img')?.getAttribute('src')).toMatch(/^blob:/)
+        expect(dom().liveObjectUrls()).toBe(1)
+        expect(bitmaps().liveBitmaps()).toBe(0)
+      })
+    }
+    await waitForBackground()
     const sha = await sha256Hex(blob!)
     expect(record).toEqual({
       kind: 'battle-background',
@@ -191,7 +201,6 @@ describe('ImageTab battle-background', () => {
     expect(badPixel, '存储图必须逐像素满足索引灰度合同').toBe(-1)
 
     // 预览按项目标准色彩重映射：画布像素是色盘颜色而非灰度索引。
-    await waitPreviewSize('320 × 200')
     const canvas = previewCanvasPixels()
     const canvasPixel = (x: number, y: number): number[] =>
       Array.from(canvas.rgba.slice((y * 320 + x) * 4, (y * 320 + x) * 4 + 4))
@@ -199,12 +208,6 @@ describe('ImageTab battle-background', () => {
     expect(canvasPixel(150, 100)).toEqual([...palette.colors[7]!, 255])
     expect(canvasPixel(300, 100)).toEqual([...palette.colors[10]!, 255])
     expect(canvasPixel(50, 100)[0]).not.toBe(canvasPixel(50, 100)[1])
-    // 战场背景缩略图经同一色盘链路上图（真实解码 + 重编码 + object URL）。
-    await waitForReact(() => {
-      expect(host.querySelector('.image-asset-thumb img')).not.toBeNull()
-    })
-    expect(dom().liveObjectUrls()).toBe(1)
-    expect(bitmaps().liveBitmaps()).toBe(0)
 
     await act(async () => {
       expect(mounted.session.undo()).toBe(true)
@@ -218,6 +221,7 @@ describe('ImageTab battle-background', () => {
       expect(mounted.session.redo()).toBe(true)
     })
     expect(mounted.session.getState().assetCatalog.assets[id]).toEqual(record)
+    await waitForBackground()
     expect(await sha256Hex(mounted.session.getState().assetBlobs[record.path]!)).toBe(sha)
     assertProjectSaveValid(mounted.session.getState())
   })

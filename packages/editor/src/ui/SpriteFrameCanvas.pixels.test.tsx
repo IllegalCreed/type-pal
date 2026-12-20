@@ -3,12 +3,8 @@ import { bakeFrame, loadStandardPalette } from '@type-pal/reforge'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test, vi } from 'vitest'
+import { colorCensus, opaqueBounds, requireRealCanvas2d } from '../__tests__/canvas-pixels.js'
 import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
-import {
-  colorCensus,
-  opaqueBounds,
-  requireRealCanvas2d,
-} from '../__tests__/cursor-asset-r1/canvas-pixels.js'
 import { loadSpriteCommandFixture } from '../__tests__/world-sprite-command-fixture.js'
 import { SpriteFrameCanvas } from './SpriteFrameWorkbench.js'
 

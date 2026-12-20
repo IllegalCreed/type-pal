@@ -14,7 +14,7 @@ import {
   setupBattleSuite,
   usageNameInput,
 } from '../__tests__/battle-sprite-library-gestures.js'
-import { pickCombobox } from '../__tests__/cursor-asset-r1/kit.js'
+import { pickCombobox } from '../__tests__/form-gestures.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 
 const suite = setupBattleSuite()

@@ -1,6 +1,6 @@
 import type { ActorDef, GridPos, Locale, SceneDef, SpriteDef } from '@type-pal/content'
 import { deriveEntityLifecycleGates } from '@type-pal/reforge/entity-lifecycle'
-import { entityDisplayName } from '../core/entity-display.js'
+import { previewEntityName } from '../core/entity-display.js'
 import type {
   PreviewEntityState,
   PreviewPlayerStart,
@@ -16,14 +16,37 @@ import {
 } from './design-system/index.js'
 import { ENTITY_FACING_OPTIONS } from './EntityFacingHelp.js'
 
-export function previewEntityName(
-  entity: { id: string; label?: string; actor?: string; pos: GridPos },
-  actors: Record<string, ActorDef>,
-  locale: Locale,
-): string {
-  return entity.label || (entity.actor && actors[entity.actor])
-    ? entityDisplayName(entity, actors, locale)
-    : `未命名对象 · ${entity.id}`
+function PreviewPositionRows({
+  labelPrefix,
+  draftKey,
+  revision,
+  pos,
+  onChange,
+}: {
+  labelPrefix: string
+  draftKey: string
+  revision: string
+  pos: GridPos
+  onChange(pos: GridPos): void
+}) {
+  return (['col', 'row', 'height'] as const).map((axis) => {
+    const label = { col: '列坐标', row: '行坐标', height: '高度' }[axis]
+    return (
+      <DsPropertyRow key={axis} label={label}>
+        <DsDraftNumberInput
+          aria-label={`${labelPrefix}${label}`}
+          size="compact"
+          draftKey={`${draftKey}:${axis}`}
+          syncToken={revision}
+          step={axis === 'height' ? 1 : 0.5}
+          value={pos[axis]}
+          onCommit={(value) => {
+            if (value !== undefined) onChange({ ...pos, [axis]: value })
+          }}
+        />
+      </DsPropertyRow>
+    )
+  })
 }
 
 export function PreviewPlayerStartInspector(props: {
@@ -58,25 +81,13 @@ export function PreviewPlayerStartInspector(props: {
         </DsPropertyRow>
         {player ? (
           <>
-            {(['col', 'row', 'height'] as const).map((axis) => {
-              const label = { col: '列坐标', row: '行坐标', height: '高度' }[axis]
-              return (
-                <DsPropertyRow key={axis} label={label}>
-                  <DsDraftNumberInput
-                    aria-label={`预览玩家${label}`}
-                    size="compact"
-                    draftKey={`${draftKey}:${axis}`}
-                    syncToken={revision}
-                    step={axis === 'height' ? 1 : 0.5}
-                    value={player.pos[axis]}
-                    onCommit={(value) => {
-                      if (value !== undefined)
-                        onChange({ ...player, pos: { ...player.pos, [axis]: value } })
-                    }}
-                  />
-                </DsPropertyRow>
-              )
-            })}
+            <PreviewPositionRows
+              labelPrefix="预览玩家"
+              draftKey={draftKey}
+              revision={revision}
+              pos={player.pos}
+              onChange={(pos) => onChange({ ...player, pos })}
+            />
             <DsPropertyRow label="朝向">
               <DsSelect
                 aria-label="预览玩家朝向"
@@ -133,20 +144,18 @@ export function PreviewPlayerStartInspector(props: {
 }
 
 export function SceneInitialStateInspector(props: {
-  state?: ScriptPreviewState
+  state?: Pick<ScriptPreviewState, 'name' | 'id'>
+  entry?: PreviewEntityState
   sceneId: string
   entity?: SceneDef['entities'][number]
   entityId?: string
   actorsById: Record<string, ActorDef>
   locale: Locale
-  revision: string | number
+  revision: string
   onChange(entry: PreviewEntityState): void
   onRemove(entityId: string): void
 }) {
-  const { state, entity, entityId } = props
-  const entry = state?.scenes
-    .find((slice) => slice.sceneId === props.sceneId)
-    ?.entities.find((e) => e.entityId === entityId)
+  const { state, entity, entityId, entry } = props
   if (!state)
     return (
       <DsInspectorSection title="初始状态" description="先在初始状态库中新建或选择一份状态。">
@@ -165,11 +174,11 @@ export function SceneInitialStateInspector(props: {
       </DsInspectorSection>
     )
   const name = previewEntityName(entity, props.actorsById, props.locale)
-  const prefix = `initial-state:${state.id}:${props.sceneId}:${entity.id}`
+  const prefix = JSON.stringify(['initial-state', state.id, props.sceneId, entity.id])
   const change = (patch: Partial<PreviewEntityState>) => {
     const next = { ...entry, entityId: entity.id, ...patch }
-    for (const key of Object.keys(next) as (keyof PreviewEntityState)[])
-      if (next[key] === undefined) delete next[key]
+    for (const [key, value] of Object.entries(next))
+      if (value === undefined) Reflect.deleteProperty(next, key)
     props.onChange(next)
   }
   const pos = entry?.pos ?? entity.pos
@@ -187,24 +196,13 @@ export function SceneInitialStateInspector(props: {
       >
         {entry ? (
           <DsPropertyGrid>
-            {(['col', 'row', 'height'] as const).map((axis) => {
-              const label = { col: '列坐标', row: '行坐标', height: '高度' }[axis]
-              return (
-                <DsPropertyRow key={axis} label={label}>
-                  <DsDraftNumberInput
-                    aria-label={`初始${label}`}
-                    size="compact"
-                    draftKey={`${prefix}:${axis}`}
-                    syncToken={props.revision}
-                    step={axis === 'height' ? 1 : 0.5}
-                    value={pos[axis]}
-                    onCommit={(value) => {
-                      if (value !== undefined) change({ pos: { ...pos, [axis]: value } })
-                    }}
-                  />
-                </DsPropertyRow>
-              )
-            })}
+            <PreviewPositionRows
+              labelPrefix="初始"
+              draftKey={prefix}
+              revision={props.revision}
+              pos={pos}
+              onChange={(pos) => change({ pos })}
+            />
             {!('zone' in entity) ? (
               <DsPropertyRow label="朝向">
                 <DsSelect

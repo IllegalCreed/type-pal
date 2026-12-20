@@ -3,12 +3,12 @@ import type { AmbienceDef } from '@type-pal/content'
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { AddAmbienceCommand, UpdateAmbienceCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { AmbienceTab } from './AmbienceTab.js'
 
 const previewProbe = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }))
@@ -23,9 +23,9 @@ vi.mock('./AmbienceScenePreview.js', () => ({
 let root: Root
 let host: HTMLDivElement
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  await stubNodeTestHost()
+  installNodeFilePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)

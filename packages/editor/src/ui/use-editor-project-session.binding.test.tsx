@@ -2,6 +2,7 @@
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import {
@@ -15,7 +16,6 @@ import { toEditorState } from '../core/project-io.js'
 import { ProjectLeaveGuard } from '../core/project-leave-guard.js'
 import { ScriptEditSession } from '../core/script-editor.js'
 import { buildBlankProject } from '../core/seed.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { type EditorProjectSession, useEditorProjectSession } from './use-editor-project-session.js'
 
 vi.mock('../core/author-save-store.js', async (original) =>
@@ -27,8 +27,8 @@ let root: Root
 let host: HTMLDivElement
 let disconnect: (() => void) | undefined
 
-beforeEach(async () => {
-  await stubNodeTestHost()
+beforeEach(() => {
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   authorSaveStorage.receipts.clear()
   records.install()

@@ -51,7 +51,7 @@ test('actual DEV zero-argument export survives JSON and the current codec/restor
   })
   expect(h.world).toEqual(before)
   expect(h.capture).toHaveBeenCalledTimes(1)
-  const normalized = await h.api.normalizeStoredPayload(result, 'checkpoint')
+  const normalized = await h.api.normalizeStoredPayload(result)
   expect(normalized.world.money).toBe(10)
   expect(normalized.world.script).toEqual({
     ...before.script,
@@ -67,6 +67,12 @@ test('actual DEV zero-argument export survives JSON and the current codec/restor
   expect(h.env.scene.id).toBe('target')
   expect(h.env.player.pos).toEqual(result.position.pos)
   expect(h.env.facing).toBe('down')
+  await h.runtime.runCommands(
+    [{ kind: 'setEntityLayer', target: { scene: 'target', entity: 'entity' }, layer: 2 }],
+    { signal: new AbortController().signal },
+  )
+  expect((await h.hooks.dumpSave()).world.script?.entityLayer).toEqual({ target: { entity: 2 } })
+  expect(normalized.world.script?.entityLayer).toBeUndefined()
 })
 
 test('export is deeply isolated in both directions, including absent optional actor fields', async () => {
@@ -309,7 +315,7 @@ test('queued export sees a whole later committed world and position, never a mix
     'checkpoint',
   )
   raw.world.money = 321
-  const normalized = await h.api.normalizeStoredPayload(raw, 'new world')
+  const normalized = await h.api.normalizeStoredPayload(raw)
   expect(await h.api.restorePayload(normalized, h.env.loadIntent.begin(), 'new world')).toBe(true)
   expect(h.capture).not.toHaveBeenCalled()
   gate.resolve()

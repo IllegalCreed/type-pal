@@ -15,7 +15,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -32,7 +32,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -49,7 +49,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -67,7 +67,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "design-system/primitives.css",
@@ -83,7 +83,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -100,7 +100,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -118,7 +118,7 @@
       "contentKind": "compact-token",
       "reveal": "none",
       "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "design-system/primitives.css",
@@ -134,7 +134,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -152,7 +152,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "design-system/primitives.css",
@@ -169,7 +169,7 @@
       "contentKind": "identifier-path-hash",
       "reveal": "DsOverflowText",
       "reason": "信息值保持单行；仅在真实截断时由公共组件披露同一完整 DOM 文本。",
-      "verification": "design-system/overflow-text.test.tsx#reveals the same selectable DOM value"
+      "verification": "design-system/overflow-text.test.tsx#reveals the same selectable DOM value on hover or focus and Escape keeps focus"
     },
     {
       "source": "design-system/primitives.css",
@@ -185,7 +185,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -202,7 +202,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -219,7 +219,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -236,7 +236,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -253,7 +253,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -271,7 +271,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "design-system/primitives.css",
@@ -288,7 +288,7 @@
       "contentKind": "compact-token",
       "reveal": "none",
       "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "design-system/primitives.css",
@@ -305,7 +305,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "design-system/recipes.css",
@@ -321,7 +321,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -338,7 +338,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -355,7 +355,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -373,7 +373,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "design-system/recipes.css",
@@ -389,7 +389,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -407,24 +407,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ":is(.inspector,.scene-entity-inspector) :is(.tool,.btn,.mini-txt)",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "App.tsx",
-        "component": "SceneEntityInspectorTabs",
-        "callsite": "class:scene-entity-inspector"
-      },
-      "policy": "command-label",
-      "contentKind": "command",
-      "reveal": "none",
-      "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -440,7 +423,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -458,7 +441,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -474,7 +457,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -491,41 +474,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".arow .nm b",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 1],
-      "producer": {
-        "source": "App.tsx",
-        "component": "PlacePalette",
-        "callsite": "class:nm"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".arow .nm span",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 1],
-      "producer": {
-        "source": "App.tsx",
-        "component": "PlacePalette",
-        "callsite": "class:nm"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -542,7 +491,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -559,7 +508,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -577,7 +526,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -593,7 +542,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -610,7 +559,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -627,7 +576,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -644,7 +593,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -661,7 +610,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -679,7 +628,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -730,7 +679,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -746,7 +695,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -763,7 +712,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -781,7 +730,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -798,7 +747,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -814,7 +763,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -831,42 +780,8 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".cutscene-inspector .btn",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "CutsceneTab.tsx",
-        "component": "CutsceneTab",
-        "callsite": "class:cutscene-inspector"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".cutscene-main .btn",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "CutsceneTab.tsx",
-        "component": "CutsceneTab",
-        "callsite": "class:cutscene-main"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
     },
     {
       "source": "editor.css",
@@ -883,7 +798,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -899,25 +814,8 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".ef-fields .sound-effect-field>span",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 1],
-      "producer": {
-        "source": "PoisonTab.tsx",
-        "component": "PoisonTickRow",
-        "callsite": "class:ef-fields"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
     },
     {
       "source": "editor.css",
@@ -933,7 +831,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -951,7 +849,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -962,64 +860,13 @@
       "producer": {
         "source": "ActorMode.tsx",
         "component": "ActorInspector",
-        "callsite": "class:who"
+        "callsite": "class:insp-head"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".instance-behavior-group-head b",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 1, 1],
-      "producer": {
-        "source": "SpriteFrameWorkbench.tsx",
-        "component": "InstanceBehaviorShelf",
-        "callsite": "class:instance-behavior-group-head"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".instance-behavior-group-head code",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 1, 1],
-      "producer": {
-        "source": "SpriteFrameWorkbench.tsx",
-        "component": "InstanceBehaviorShelf",
-        "callsite": "class:instance-behavior-group-head"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".instance-behavior-location-link",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 1, 0],
-      "producer": {
-        "source": "SpriteFrameWorkbench.tsx",
-        "component": "InstanceBehaviorShelf",
-        "callsite": "class:instance-behavior-location-link"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
     },
     {
       "source": "editor.css",
@@ -1035,7 +882,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1052,41 +899,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".item-catalog-row .nm>.item-row-title",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 3, 0],
-      "producer": {
-        "source": "App.tsx",
-        "component": "PlacePalette",
-        "callsite": "class:nm"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".item-catalog-row .nm>small",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 1],
-      "producer": {
-        "source": "App.tsx",
-        "component": "PlacePalette",
-        "callsite": "class:nm"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1103,7 +916,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1120,7 +933,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1137,7 +950,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1155,7 +968,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1171,7 +984,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1188,7 +1001,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1205,41 +1018,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".linked-control>.in",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "command-form-world.tsx",
-        "component": "WorldCommandForm",
-        "callsite": "class:in"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".linked-control>.map-file",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "MapMode.tsx",
-        "component": "MapMode",
-        "callsite": "class:map-file"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1257,7 +1036,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1273,7 +1052,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1290,7 +1069,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1307,7 +1086,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1324,7 +1103,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1341,7 +1120,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1358,7 +1137,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1376,24 +1155,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".map-step-actions .hint2",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "App.tsx",
-        "component": "EntityInspector",
-        "callsite": "class:hint2"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1410,7 +1172,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1426,7 +1188,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1443,7 +1205,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1460,7 +1222,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1472,13 +1234,13 @@
       "producer": {
         "source": "App.tsx",
         "component": "App",
-        "callsite": "class:k"
+        "callsite": "class:outliner"
       },
       "policy": "compact-token",
       "contentKind": "compact-token",
       "reveal": "none",
       "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1489,12 +1251,12 @@
       "producer": {
         "source": "App.tsx",
         "component": "PlacePalette",
-        "callsite": "class:nm"
+        "callsite": "class:palette-row"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1512,7 +1274,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1529,58 +1291,7 @@
       "contentKind": "compact-token",
       "reveal": "none",
       "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".project-center .btn",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "ProjectWorkbenchTab.tsx",
-        "component": "ProjectPageWorkspace",
-        "callsite": "class:project-center"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".project-center .linked-value-open",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "ProjectWorkbenchTab.tsx",
-        "component": "ProjectPageWorkspace",
-        "callsite": "class:project-center"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".project-entry-list .node code",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 1],
-      "producer": {
-        "source": "App.tsx",
-        "component": "App",
-        "callsite": "class:node"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1597,7 +1308,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -1613,7 +1324,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1630,42 +1341,8 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".project-outliner .btn",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "ProjectWorkbenchTab.tsx",
-        "component": "ProjectAdvancedPage",
-        "callsite": "class:project-outliner"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".project-outliner .linked-value-open",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 2, 0],
-      "producer": {
-        "source": "ProjectWorkbenchTab.tsx",
-        "component": "ProjectAdvancedPage",
-        "callsite": "class:project-outliner"
-      },
-      "policy": "structural-nowrap",
-      "contentKind": "layout-structure",
-      "reveal": "none",
-      "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
     },
     {
       "source": "editor.css",
@@ -1681,7 +1358,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1698,7 +1375,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1715,7 +1392,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1732,7 +1409,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1750,7 +1427,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1767,7 +1444,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -1784,7 +1461,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1801,41 +1478,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".scene-entry-section>summary>span:last-child",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 2],
-      "producer": {
-        "source": "ScriptTree.tsx",
-        "component": "SceneEntrySections",
-        "callsite": "class:scene-entry-section"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".script-behavior-heading code",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 1, 1],
-      "producer": {
-        "source": "ScriptBehaviorInspector.tsx",
-        "component": "ScriptBehaviorInspector",
-        "callsite": "class:script-behavior-heading"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -1851,7 +1494,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1868,7 +1511,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1885,7 +1528,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1902,7 +1545,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1919,7 +1562,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1936,7 +1579,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -1953,7 +1596,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "动作目录保持固定宽度；选中动作的完整稳定 ID 会在右侧详情中显示。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "SpriteActionEditor.catalog.test.tsx#使用过滤后的标题栏移动动作仍重排完整目录且保留固定 ID"
     },
     {
@@ -1970,7 +1613,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "动作目录保持固定宽度；选中动作的完整名称会在右侧详情中显示。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "SpriteActionEditor.catalog.test.tsx#使用过滤后的标题栏移动动作仍重排完整目录且保留固定 ID"
     },
     {
@@ -1987,7 +1630,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2005,24 +1648,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".stage-head",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 1, 0],
-      "producer": {
-        "source": "ScriptTree.tsx",
-        "component": "ScriptTree",
-        "callsite": "class:stage-head"
-      },
-      "policy": "compact-token",
-      "contentKind": "compact-token",
-      "reveal": "none",
-      "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -2033,12 +1659,12 @@
       "producer": {
         "source": "StampTemplateDialog.tsx",
         "component": "StampTemplateDialog",
-        "callsite": "class:mono"
+        "callsite": "class:stamp-dialog-summary"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2055,7 +1681,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2065,14 +1691,14 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 2, 0],
       "producer": {
-        "source": "ActorMode.tsx",
-        "component": "ActorInspector",
-        "callsite": "class:what"
+        "source": "StampPlacementSelectionInspector.tsx",
+        "component": "StampPlacementSelectionInspector",
+        "callsite": "class:stamp-group-selection-head"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2082,14 +1708,14 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 2, 0],
       "producer": {
-        "source": "ActorMode.tsx",
-        "component": "ActorInspector",
-        "callsite": "class:who"
+        "source": "StampPlacementSelectionInspector.tsx",
+        "component": "StampPlacementSelectionInspector",
+        "callsite": "class:stamp-group-selection-head"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2106,7 +1732,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2116,14 +1742,14 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 3, 0],
       "producer": {
-        "source": "ActorMode.tsx",
-        "component": "ActorInspector",
-        "callsite": "class:who"
+        "source": "StampLibraryTab.tsx",
+        "component": "StampLibraryTab",
+        "callsite": "class:stamp-inspector"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2140,7 +1766,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2157,7 +1783,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2175,7 +1801,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -2192,7 +1818,7 @@
       "contentKind": "compact-token",
       "reveal": "none",
       "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -2208,7 +1834,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2225,7 +1851,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2243,7 +1869,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -2259,7 +1885,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2271,12 +1897,12 @@
       "producer": {
         "source": "TilesetTab.tsx",
         "component": "TilesetTab",
-        "callsite": "class:mono"
+        "callsite": "class:tileset-library-copy"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2293,7 +1919,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2311,7 +1937,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -2327,7 +1953,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2345,7 +1971,7 @@
       "contentKind": "command",
       "reveal": "none",
       "reason": "命令标签不得用省略号掩盖布局错误；单行只由可滚动或溢出菜单结构承载。",
-      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels"
+      "verification": "design-system/text-overflow-adoption.test.ts#rejects ellipsis on command labels and fake informational disclosure"
     },
     {
       "source": "editor.css",
@@ -2362,7 +1988,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -2378,7 +2004,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2390,12 +2016,12 @@
       "producer": {
         "source": "EditorDiagnosticsBar.tsx",
         "component": "EditorDiagnosticsBar",
-        "callsite": "class:msg"
+        "callsite": "class:valbar"
       },
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2413,7 +2039,7 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
+      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap without disclosure"
     },
     {
       "source": "editor.css",
@@ -2429,7 +2055,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     },
     {
@@ -2446,7 +2072,7 @@
       "policy": "selection-summary",
       "contentKind": "selection-summary",
       "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
+      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
       "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
     }
   ]

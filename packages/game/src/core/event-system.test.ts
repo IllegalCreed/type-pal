@@ -2030,7 +2030,7 @@ describe('opcode 0x0015 setPartyDirectionAndFrame(sdlpal script.c:732-739)— fi
 
   it('member index 非 0 → 写到对应槽位', () => {
     const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
-
+    gs.partyMembers = [0, 1, 2]
     loadEvent(gs, [
       { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [1, 2, 2] },
       { op: 'end' },
@@ -2511,16 +2511,34 @@ describe('opcode 0x006E playerWalkOneStep(sdlpal script.c:2091-2113)', () => {
     expect(gs.walkingFrame.walking).toBe(false)
   })
 
-  it('0x15 给 follower(member>0)设 pose 不清 leader walking(只 leader 帧被 0x15 覆盖)', () => {
-    const gs = createInitialGameState({ x: 100, y: 50, facing: 'down' })
-
+  it('0x6E 后转向在队同伴，四帧队长保留迈步时的朝向与画面', () => {
+    const gs = createInitialGameState({ x: 100, y: 50, facing: 'left' })
+    gs.partyMembers = [1, 0]
+    gs.PlayerRolesRuntime.rgwWalkFrames[1] = 4
+    gs.PlayerRolesRuntime.rgwWalkFrames[0] = 3
     loadEvent(gs, [
-      { op: 'raw', opcode: OP_PLAYER_WALK_ONE_STEP, operands: [0, 16, 0] }, // walking=true
-      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [0, 4, 1] }, // member 1(follower)
+      { op: 'raw', opcode: OP_PLAYER_WALK_ONE_STEP, operands: [0, 16, 0] },
+      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [2, 1, 1] },
       { op: 'end' },
     ])
     tickEventSystem(gs, snap())
-    expect(gs.walkingFrame.walking).toBe(true) // leader walking 不被 follower 的 0x15 清(gate member===0)
+    expect(gs.walkingFrame.walking).toBe(false)
+    expect(gs.party.facing).toBe('up')
+    // Leader was on the first step facing west (4+1). The script sets slot 1 to north (6+1).
+    expect(gs.partyScriptedFrame).toEqual({ 0: 5, 1: 7 })
+  })
+
+  it('0x15 指向空队员槽位时，保留单人队长的迈步状态', () => {
+    const gs = createInitialGameState({ x: 100, y: 50, facing: 'down' })
+    gs.partyMembers = [0]
+    loadEvent(gs, [
+      { op: 'raw', opcode: OP_PLAYER_WALK_ONE_STEP, operands: [0, 16, 0] },
+      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [0, 1, 1] },
+      { op: 'end' },
+    ])
+    tickEventSystem(gs, snap())
+    expect(gs.walkingFrame.walking).toBe(true)
+    expect(gs.partyScriptedFrame[0]).toBeUndefined()
   })
 })
 

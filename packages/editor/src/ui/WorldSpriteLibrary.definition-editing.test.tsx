@@ -6,9 +6,9 @@ import {
   applyHistoryAction,
   clickButtonByText,
   fillAndBlur,
-  gatedFileSource,
   pickCombobox,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import {
   multiAssetProject,
   setupWorldSpriteLibrarySuite,

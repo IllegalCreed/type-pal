@@ -1,12 +1,8 @@
 import ts from 'typescript'
 import { expect, test } from 'vitest'
-import {
-  jsxElementFacts,
-  reachableRenderFlow,
-  staticPrimitiveValue,
-  staticUnknown,
-  topLevelFunctionDefinitions,
-} from './design-system-audit-ast.mjs'
+import { jsxElementFacts, topLevelFunctionDefinitions } from './design-system-audit-ast.mjs'
+import { reachableRenderFlow } from './design-system-render-flow.mjs'
+import { staticPrimitiveValue, staticUnknown } from './design-system-static-values.mjs'
 
 function functionFlow(sourceText) {
   const source = ts.createSourceFile(
@@ -104,4 +100,36 @@ test('mutually recursive spread aliases terminate while independent fields remai
   expect(staticPrimitiveValue(expression('first.missing'), bindings)).toBe(staticUnknown)
   expect(staticPrimitiveValue(expression('first.visible'), bindings)).toBe(false)
   expect(staticPrimitiveValue(expression('second.active'), bindings)).toBe(true)
+})
+
+test.each([
+  ['null === undefined', false],
+  ['null !== undefined', true],
+  ["'0' == false", true],
+  ["'1' != 1", false],
+  ['({live:true,...{unused:1}}).live', true],
+  ['({live:true,...{live:undefined}}).live', undefined],
+  ['({live:true,...input}).live', staticUnknown],
+  ['({live:true,[key]:false}).live', staticUnknown],
+  ['([1,...rows,3])[1]', staticUnknown],
+])('preserves the JavaScript branch for %s', (input, expected) => {
+  expect(staticPrimitiveValue(expression(input), new Map())).toBe(expected)
+})
+
+test.each([
+  ['for (; false ;) return <Dead />; return <Live />', ['<Live />']],
+  ['while (true) return <Live />; return <Dead />', ['<Live />']],
+  ['do { return <Live /> } while (false); return <Dead />', ['<Live />']],
+  ['try {return <Dead />} finally {return <Live />}', ['<Live />']],
+  [
+    'const state = {ok:false}; if (show) {state.ok = true}; if(state.ok) return <Live />; return <Fallback />',
+    ['<Live />', '<Fallback />'],
+  ],
+  [
+    'switch (true) {case flag: return <Live />; default: return <Fallback />}',
+    ['<Live />', '<Fallback />'],
+  ],
+])('keeps only possible returns in %s', (body, expected) => {
+  const { source, flow } = functionFlow(`function Probe(show,flag){${body}}`)
+  expect(flow.expressions.map((node) => node.getText(source))).toEqual(expected)
 })

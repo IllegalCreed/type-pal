@@ -67,3 +67,18 @@ test('removing the last learning row undoes back to the exact registered rows', 
   expect(session.undo()).toBe(true)
   expect(session.getState().levelUp.hero).toEqual([firstRow])
 })
+
+test('replacing a registered schedule drops obsolete levels and restores their order on undo', async () => {
+  const session = await actorSession()
+  session.dispatch(new AddSkillCommand('leap', '飞跃'))
+  const original = [firstRow, { level: 7, skillId: 'leap' }]
+  session.dispatch(new UpdateLevelUpCommand(actorId, original))
+  const before = session.getState()
+  const next = [{ level: 10, skillId: 'leap' }]
+  session.dispatch(new UpdateLevelUpCommand(actorId, next))
+  expect(session.getState().levelUp[actorId]).toEqual(next)
+  assertProjectSaveValid(session.getState())
+  expect(before.levelUp[actorId]).toEqual(original)
+  session.undo()
+  expect(session.getState().levelUp[actorId]).toEqual(original)
+})

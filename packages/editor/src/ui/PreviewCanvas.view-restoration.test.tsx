@@ -1,34 +1,40 @@
 // @vitest-environment jsdom
 import * as reforge from '@type-pal/reforge'
 import { act } from 'react'
-import { afterEach, expect, test, vi } from 'vitest'
-import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { requireRealCanvas2d } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { loadLegalProject, stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
-import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
+import { expect, test, vi } from 'vitest'
+import { pointerOn } from '../__tests__/canvas-stage-test-ports.js'
 import {
-  type MountedPreviewCanvas,
-  mountPreviewCanvas,
+  previewCanvasProject,
   pumpPreviewRaf,
+  readyPreviewCanvas,
 } from '../__tests__/preview-canvas-fixture.js'
 
-let mounted: MountedPreviewCanvas | undefined
-afterEach(async () => {
-  await mounted?.unmount()
-  mounted = undefined
-  if (vi.isFakeTimers()) vi.useRealTimers()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+test('only the captured pointer moves the preview until capture is lost or cancelled', async () => {
+  const legal = await previewCanvasProject('preview-drag-owner')
+  const { host, canvas } = await readyPreviewCanvas(legal)
+  const pointer = (event: Parameters<typeof pointerOn>[1], pointerId: number, clientX: number) =>
+    act(async () => pointerOn(canvas(), event, { pointerId, clientX, clientY: 32 }))
+  const reset = () => host.querySelector<HTMLButtonElement>('[aria-label="回正视图"]')
+  await pointer('pointerdown', 4, 20)
+  await pointer('pointermove', 9, 32)
+  expect(reset()).toBeNull()
+  await pointer('pointerup', 9, 32)
+  await pointer('pointermove', 4, 24)
+  expect(reset()).not.toBeNull()
+  await pointer('pointercancel', 4, 24)
+  await act(async () => reset()!.click())
+  await pointer('pointermove', 4, 36)
+  expect(reset()).toBeNull()
+
+  await pointer('pointerdown', 7, 30)
+  await act(async () => canvas().releasePointerCapture(7))
+  await pointer('pointermove', 7, 50)
+  expect(reset()).toBeNull()
 })
 
 test('an immediate playback completion restores the pre-play pan and zoom even when React batches running away', async () => {
-  await stubNodeTestHost()
-  installBrowserHardwarePorts()
-  installJsdomStageSemantics()
-  requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-view-restoration')
-  mounted = await mountPreviewCanvas(legal, {
+  const legal = await previewCanvasProject('preview-view-restoration')
+  const m = await readyPreviewCanvas(legal, {
     flow: {
       kind: 'stages',
       initial: 'start',
@@ -40,8 +46,6 @@ test('an immediate playback completion restores the pre-play pan and zoom even w
       ],
     },
   })
-  const m = mounted
-  await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
   const canvas = m.canvas()
   await act(async () => {
     canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }))
@@ -68,11 +72,7 @@ test('an immediate playback completion restores the pre-play pan and zoom even w
 })
 
 test('the first rendered reveal uses the game viewport at the map edge, even with a different scene entry', async () => {
-  await stubNodeTestHost()
-  installBrowserHardwarePorts()
-  installJsdomStageSemantics()
-  requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-arrival-camera')
+  const legal = await previewCanvasProject('preview-arrival-camera')
   // Use one time origin for the renderer and rAF. Flush the play event before the first
   // browser paint so a pending idle callback cannot run inside a batched React update.
   vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
@@ -81,10 +81,8 @@ test('the first rendered reveal uses the game viewport at the map edge, even wit
   if (!scene) throw new Error('Expected an authored arrival scene')
   scene.entry = entry
   scene.entities = []
-  mounted = await mountPreviewCanvas(legal)
-  expect(mounted.scene.entry).toEqual(entry)
-  const m = mounted
-  await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
+  const m = await readyPreviewCanvas(legal)
+  expect(m.scene.entry).toEqual(entry)
   const source = { id: m.scene.id, mapId: m.scene.mapId, entry, entities: [] }
   const landing = { col: 0, row: 0, height: 0 }
   const draw = vi.spyOn(reforge, 'renderSceneFrame')
@@ -132,14 +130,8 @@ test('the first rendered reveal uses the game viewport at the map edge, even wit
 })
 
 test('a failed target load reports interruption beside its error and leaves the original canvas available', async () => {
-  await stubNodeTestHost()
-  installBrowserHardwarePorts()
-  installJsdomStageSemantics()
-  requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-scene-failure')
-  mounted = await mountPreviewCanvas(legal)
-  const m = mounted
-  await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
+  const legal = await previewCanvasProject('preview-scene-failure')
+  const m = await readyPreviewCanvas(legal)
   const source = { id: m.scene.id, mapId: m.scene.mapId, entry: m.scene.entry, entities: [] }
   const target = { ...source, id: 'target', mapId: 'unavailable-map' }
   await act(async () => {

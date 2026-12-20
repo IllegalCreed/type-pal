@@ -37,7 +37,7 @@ const mutations = [
   },
   {
     id: 'switch-path-coalescing',
-    source: 'scripts/design-system-audit-ast.mjs',
+    source: 'scripts/design-system-render-flow.mjs',
     test: tests.ast,
     title: titles.switch,
     from: '        pathStarts.add(firstExecutable)',
@@ -45,7 +45,7 @@ const mutations = [
   },
   {
     id: 'terminal-empty-case',
-    source: 'scripts/design-system-audit-ast.mjs',
+    source: 'scripts/design-system-render-flow.mjs',
     test: tests.ast,
     title: titles.terminal,
     from: `        if (start === clauses.length) {
@@ -133,6 +133,13 @@ for (const [exit, entries] of [
 const productFiles = [
   'packages/editor/scripts/design-system-audit.mjs',
   'packages/editor/scripts/design-system-audit-ast.mjs',
+  'packages/editor/scripts/design-system-render-flow.mjs',
+  'packages/editor/scripts/design-system-static-values.mjs',
+  'packages/editor/scripts/design-system-effect-cards.mjs',
+  'packages/editor/scripts/design-system-dispatch.mjs',
+  'packages/editor/scripts/design-system-overlay-owners.mjs',
+  'packages/editor/scripts/design-system-scroll-owners.mjs',
+  'packages/editor/scripts/design-system-text-overflow.mjs',
   'packages/editor/scripts/design-system-audit-css.mjs',
   'packages/editor/scripts/design-system-audit-report.mjs',
   'packages/editor/scripts/design-system-audit-rules.mjs',

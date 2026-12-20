@@ -1,48 +1,35 @@
 // @vitest-environment jsdom
-import {
-  type AuthorCommand,
-  type AuthorSceneDef,
-  gridToPixel,
-  spriteScreenY,
-  validateAuthorScenes,
-  validateSprites,
-} from '@type-pal/content'
+import { type AuthorCommand, gridToPixel, spriteScreenY, validateSprites } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
-import authorInn from '../../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import authorSprites from '../../../projects/pal/content/sprites.json' with { type: 'json' }
+import { innEntity } from './__tests__/inn-script.js'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { projectData, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
+import { quickRestoreAfterStep } from './__tests__/runtime-shell/quick-restore.js'
 import { advance, installShellHost, state } from './__tests__/runtime-shell/scenarios.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
-import { IndexedDbSaveStore } from './save/store.js'
 
 const doors = ['e73', 'e74']
-type AuthorSceneEntity = AuthorSceneDef['entities'][number]
 let host: ShellHost | undefined
 afterEach(async () => {
   await host?.close()
   host = undefined
 })
 
-function innEntities(): AuthorSceneEntity[] {
-  const scene = validateAuthorScenes([structuredClone(authorInn)])[0]
-  if (!scene) throw new Error('canonical inn missing')
-  return scene.entities
-}
-
-function door(id: string): AuthorSceneEntity {
-  const entity = innEntities().find((candidate) => candidate.id === id)
-  if (!entity || !('sprite' in entity)) throw new Error(`canonical door ${id} missing`)
-  return entity
+function door(id: string) {
+  const entity = innEntity('s003', id)
+  if (!('sprite' in entity)) throw new Error(`canonical door ${id} has no sprite`)
+  // 缩小地图时会重写位置和触发方案，不能改动其他用例共用的作者对象。
+  return structuredClone(entity)
 }
 
 function opening(caller: string): AuthorCommand[] {
-  const owner = innEntities().find((entity) => entity.id === caller)
+  const owner = innEntity('s003', caller)
   const flow =
     caller === 'e60'
-      ? owner?.behaviors?.auto?.['legacy-003']?.flow
-      : owner?.behaviors?.trigger?.default?.flow
+      ? owner.behaviors?.auto?.['legacy-003']?.flow
+      : owner.behaviors?.trigger?.default?.flow
   if (!flow || flow.kind !== 'stages') throw new Error(`canonical opening ${caller} missing`)
   const stage = flow.stages.find((candidate) => candidate.id === flow.initial)
   if (!stage) throw new Error('canonical opening stage missing')
@@ -57,13 +44,11 @@ function opening(caller: string): AuthorCommand[] {
 }
 
 function fixtureOpening(caller: string): AuthorCommand[] {
-  // Only the source address is adapted to the small legal shell map. Keep actual author order,
-  // page selections, state/facing values and (before the fix) the failing transient frame leaves.
+  // 只把门的指令地址映射到小地图。随从的开门片段也由门触发，行走与转身时机另测。
   return opening(caller).map((command) => {
     switch (command.kind) {
       case 'setEntityState':
       case 'setEntityFacing':
-      case 'setEntityFrame':
       case 'selectEntityPage':
         if (command.target === 'self') throw new Error('door command requires a concrete address')
         return { ...command, target: { scene: 'a', entity: command.target.entity } }
@@ -74,12 +59,13 @@ function fixtureOpening(caller: string): AuthorCommand[] {
 }
 
 async function bootDoors(caller: string, afterOpening: AuthorCommand[] = []) {
-  host = await installShellHost()
+  const shell = await installShellHost()
+  host = shell
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')
-  // Calls through the real frame-selection/renderer input; this is not a replacement or pixel oracle.
+  // 读取 sprites 提交的实体帧。画布像素另由实机演出验收。
   const render = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
   const first = shellScene('a')
-  const interactingDoor = caller === 'e74' ? 'e74' : 'e73'
+  const interactingDoor = caller === 'e60' ? 'e73' : caller
   first.entities = doors.map((id) => {
     const entity = door(id)
     if (!entity.behaviors?.trigger?.default) throw new Error('canonical door trigger missing')
@@ -144,10 +130,10 @@ async function bootDoors(caller: string, afterOpening: AuthorCommand[] = []) {
     projectId: 'shell-project',
   })
   await advance(
-    host,
+    shell,
     () => state().world.script?.behaviors.scenes?.a?.onEnter?.cursor?.at?.kind === 'completed',
   )
-  await host.frame(100)
+  await shell.frame(100)
   await drain()
   const frame = (id: string): number | undefined => {
     const input = render.mock.calls.at(-1)?.[0]
@@ -160,39 +146,30 @@ async function bootDoors(caller: string, afterOpening: AuthorCommand[] = []) {
     if (!loaded) throw new Error('actual door sprite not loaded')
     const pixel = gridToPixel(entity.pos)
     const draw = result.value.find(
-      (sprite) => sprite.worldX === pixel.x && sprite.worldY === spriteScreenY(entity.pos),
+      (sprite) =>
+        sprite.eventObject &&
+        sprite.worldX === pixel.x &&
+        sprite.worldY === spriteScreenY(entity.pos),
     )
     return draw ? loaded.frames.indexOf(draw.frame) : undefined
   }
-  return { frame, assertPristine: () => expect(projectData(project)).toEqual(pristine) }
+  return {
+    host: shell,
+    interactingDoor,
+    frame,
+    assertPristine: () => expect(projectData(project)).toEqual(pristine),
+  }
 }
 
 async function saveAndRestore(h: ShellHost) {
-  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
-  await key(h, 'F5')
-  for (let i = 0; i < 40 && !(await store.getPayload('quick')); i++) {
-    await h.frame(100)
-    await drain()
-    await h.settleIO()
-  }
-  const payload = await store.getPayload('quick')
-  expect(payload).not.toBeNull()
-  await key(h, 'F9')
-  for (let i = 0; i < 12; i++) {
-    await h.frame(100)
-    await drain()
-    await h.settleIO()
-  }
-  // Compare the entire persistent script tree, including all cursors and selections. Full World
-  // (including canonical audio/use-count defaults) and RGBA equality remain formal 002 E2E gates.
-  expect(state().world.script).toStrictEqual(payload?.world.script)
+  const payload = await quickRestoreAfterStep(h)
+  expect(state().player.pos).toEqual(payload.position.pos)
   expect(state().world.money).toBe(57)
-  return payload
 }
 
 test('untouched doors remain closed after real F5/F9 while the saved explicit NPC pose is retained', async () => {
   const booted = await bootDoors('e73')
-  if (!host) throw new Error('host missing')
+  const { host } = booted
   for (const id of doors) expect(booted.frame(id)).toBe(0)
   expect(booted.frame('temporary')).toBe(1)
   await saveAndRestore(host)
@@ -208,9 +185,9 @@ test.each([
   'e73',
   'e74',
   'e60',
-])('actual %s opening survives real F5/F9 with its page and the other NPC pose intact, without reward replay', async (caller) => {
+])('%s 的开门指令经 F5、移动和 F9 后保留门页和旁人姿势，不重复发钱', async (caller) => {
   const booted = await bootDoors(caller)
-  if (!host) throw new Error('host missing')
+  const { host, interactingDoor: target } = booted
   await key(host, 'Enter')
   await advance(host, () => !state().script.running && doors.every((id) => booted.frame(id) === 1))
   expect(booted.frame('temporary')).toBe(1)
@@ -219,17 +196,20 @@ test.each([
     expect(booted.frame(id), `${caller}/${id} actual rendered frame after restore`).toBe(1)
     expect(state().world.script?.entityState.a?.[id]).toBe(1)
     expect(state().world.script?.behaviors.entities?.a?.[id]?.page).toBe('open')
-    expect(state().world.script?.behaviors.entities?.a?.[id]?.trigger?.cursor?.at?.kind).not.toBe(
-      'completed',
+    expect(state().world.script?.behaviors.entities?.a?.[id]?.trigger?.cursor).toEqual(
+      id === target ? { behavior: 'default', at: { kind: 'stage', stage: 'initial' } } : undefined,
     )
   }
   expect(booted.frame('temporary')).toBe(1)
-  // Same trigger remains interactive after selecting open, including a second actual invocation.
+  // 打开页仍由同一扇门响应输入，不能只凭画面未变判断二次交互成功。
   const { ScriptRunnerCore } = await import('./script-runner-core.js')
   const invocations = vi.spyOn(ScriptRunnerCore.prototype, 'runFlow')
   await key(host, 'Enter')
-  expect(invocations).toHaveBeenCalledOnce()
   await advance(host, () => !state().script.running)
+  expect(invocations).toHaveBeenCalledOnce()
+  const call = invocations.mock.calls[0]
+  expect(call?.[1].self).toEqual({ scene: 'a', entity: target })
+  expect(call?.[0].timing).toBe('interactive')
   for (const id of doors) expect(booted.frame(id)).toBe(1)
   expect(state().world.money).toBe(57)
   booted.assertPristine()
@@ -239,8 +219,7 @@ test.each([
   'hidden',
   'closed',
 ] as const)('existing page/state model restores %s doors without inventing a canonical close storyline', async (mode) => {
-  // Synthetic controls exercise the existing model after the real opening body; current PAL has
-  // no close caller. Hidden state must gate an open action; inherit/default must restore closed.
+  // 人工追加隐藏或继承页，仅验证已有的状态模型。
   const controls: AuthorCommand[] = doors.flatMap((entity) => [
     ...(mode === 'closed'
       ? [
@@ -254,7 +233,7 @@ test.each([
     { kind: 'setEntityState', target: { scene: 'a', entity }, state: mode === 'hidden' ? 0 : 2 },
   ])
   const booted = await bootDoors('e73', controls)
-  if (!host) throw new Error('host missing')
+  const { host } = booted
   await key(host, 'Enter')
   await advance(host, () => !state().script.running)
   await host.frame(100)
@@ -285,9 +264,9 @@ test('all three canonical opening chains select pages at the original frame leav
       ]),
     )
   }
+  const sprites = validateSprites(authorSprites)
   for (const id of doors) {
     const entity = door(id)
-    if (!('sprite' in entity)) throw new Error('door sprite missing')
     expect(entity.initialPage).toBe('default')
     expect(entity.collide).toBe(true)
     const closed = entity.pages?.find((page) => page.id === 'default')
@@ -300,9 +279,7 @@ test('all three canonical opening chains select pages at the original frame leav
       triggerActivation: { on: 'interact', range: 1 },
       animation: { sprite: entity.sprite, action: 'open', loop: false },
     })
-    const sprite = validateSprites(authorSprites).find(
-      (definition) => definition.id === entity.sprite,
-    )
+    const sprite = sprites.find((definition) => definition.id === entity.sprite)
     expect(sprite?.poses?.open).toEqual({ label: '已打开', steps: [{ frame: 1, durationMs: 100 }] })
   }
 })

@@ -27,7 +27,7 @@ const manifestPath = 'projects/pal/content/scenes/index.json'
 function censusCommandFixture(t) {
   const temporary = mkdtempSync(join(realpathSync(tmpdir()), 'type-pal-census-command-'))
   t.after(() => rmSync(temporary, { recursive: true, force: true }))
-  const root = join(temporary, 'checkout')
+  const root = join(temporary, 'checkout with spaces')
   const outside = join(temporary, 'other-checkout')
   mkdirSync(root)
   mkdirSync(outside)
@@ -76,11 +76,15 @@ function censusCommandFixture(t) {
     write(`data/extracted/data/${name}.json`, '[]')
   write(manifestPath, '{"scenes":[]}')
   write('projects/pal/content/items.json', '[]')
-  const run = () => {
-    const result = spawnSync(process.execPath, [join(root, 'scripts/script-governance/run.mjs')], {
-      cwd: root,
-      encoding: 'utf8',
-    })
+  const run = (...args) => {
+    const result = spawnSync(
+      process.execPath,
+      [join(root, 'scripts/script-governance/run.mjs'), ...args],
+      {
+        cwd: root,
+        encoding: 'utf8',
+      },
+    )
     assert.ifError(result.error)
     assert.equal(result.signal, null)
     return result
@@ -88,41 +92,53 @@ function censusCommandFixture(t) {
   return { root, outside, write, run }
 }
 
-test('CLI rejects repair and arbitrary input/output paths', () => {
-  const run = new URL('./run.mjs', import.meta.url)
-  for (const option of ['--repair', '--out=projects/pal/content/scenes/s010.json']) {
-    const result = spawnSync(process.execPath, [run.pathname, option], { encoding: 'utf8' })
-    assert.notEqual(result.status, 0)
+test('CLI rejects path overrides and repair before creating a report', (t) => {
+  const { root, run } = censusCommandFixture(t)
+  const output = 'projects/pal/content/scenes/s010.json'
+  for (const option of ['--repair', '--input=missing.json', `--out=${output}`]) {
+    const result = run(option)
+    assert.equal(result.status, 1, option)
+    assert.equal(result.stdout, '', option)
     assert.match(result.stderr, /No input, output, repair, or write-project overrides/)
+    assert.equal(existsSync(join(root, 'build')), false, option)
+    assert.equal(existsSync(join(root, output)), false, option)
   }
 })
 
-test('canonical scenes come from the manifest, not the directory containing index.json', async () => {
+test('the manifest selects the scene file and its body must identify the requested scene', async () => {
+  const scene = { id: 's010', entities: [] }
+  const path = 'content/scenes/custom.json'
+  const index = { scenes: [{ id: scene.id, path }] }
   const calls = []
-  const index = { scenes: [{ id: 's010', path: 'content/scenes/custom.json' }] }
-  const scenes = await loadCanonicalScenes(index, async (path) => {
-    calls.push(path)
-    return { id: 's010', entities: [] }
+  const scenes = await loadCanonicalScenes(index, async (file) => {
+    calls.push(file)
+    return scene
   })
-  assert.equal(scenes.length, 1)
-  assert.deepEqual(calls, ['content/scenes/custom.json'])
+  assert.deepEqual(calls, [path])
+  assert.deepEqual(scenes, [scene])
   await assert.rejects(
     loadCanonicalScenes(index, async () => ({ id: 's999' })),
-    /identity mismatch/,
+    /identity mismatch: s010/,
   )
-  await assert.rejects(
-    loadCanonicalScenes({ scenes: [...index.scenes, ...index.scenes] }, async () => ({
-      id: 's010',
-    })),
-    /Duplicate/,
-  )
-  await assert.rejects(
-    loadCanonicalScenes(
-      { scenes: [{ id: 'bad', path: 'content/scenes/../../index.json' }] },
-      async () => ({}),
-    ),
-    /outside/,
-  )
+})
+
+test('a duplicate scene ID, shared path or directory escape fails before reading the offending file', async () => {
+  const first = { id: 's010', path: 'content/scenes/a.json' }
+  for (const [next, error] of [
+    [{ id: first.id, path: 'content/scenes/b.json' }, /Duplicate/],
+    [{ id: 's011', path: first.path }, /Duplicate/],
+    [{ id: 's011', path: 'content/scenes/../../index.json' }, /outside/],
+  ]) {
+    const calls = []
+    await assert.rejects(
+      loadCanonicalScenes({ scenes: [first, next] }, async (path) => {
+        calls.push(path)
+        return { id: first.id }
+      }),
+      error,
+    )
+    assert.deepEqual(calls, [first.path], JSON.stringify(next))
+  }
 })
 
 test('normal census writes its report and input failure preserves the previous bytes', (t) => {
@@ -132,6 +148,8 @@ test('normal census writes its report and input failure preserves the previous b
   assert.equal(previous.stderr, '')
   const summary = JSON.parse(previous.stdout)
   assert.equal(summary.output, reportPath)
+  assert.equal(summary.rawEdges, 1)
+  assert.deepEqual(summary.byChannel, { trigger: 1 })
   const report = join(root, reportPath)
   assert.equal(lstatSync(report).isFile(), true)
   const original = readFileSync(report)
@@ -139,6 +157,7 @@ test('normal census writes its report and input failure preserves the previous b
   assert.equal(parsed.reportVersion, 1)
   assert.equal(parsed.totals.rawEdges, 1)
   assert.deepEqual(parsed.totals.byChannel, { trigger: 1 })
+  assert.equal(parsed.edges.length, 1)
   assert.equal(parsed.edges[0].target, 3)
   assert.deepEqual(parsed.edges[0].callers, [{ root: 's010/e191/trigger', entry: 1, owner: 191 }])
   assert.deepEqual(readdirSync(dirname(report)), ['install-census.json'])
@@ -150,6 +169,7 @@ test('normal census writes its report and input failure preserves the previous b
   assert.equal(replacement.stderr, '')
   assert.deepEqual(readFileSync(report), original)
   assert.equal(lstatSync(report).mode & 0o777, 0o640)
+  assert.deepEqual(readdirSync(dirname(report)), ['install-census.json'])
 
   write(manifestPath, '{"scenes":[{"id":"s010","path":"content/scenes/missing.json"}]}')
   const failed = run()
@@ -219,6 +239,9 @@ test('census refuses linked directories before making any report directories', (
     assert.deepEqual(readFileSync(marker), original)
     assert.equal(readlinkSync(directory), outside)
     assert.equal(existsSync(join(root, reportPath)), false)
-    assert.match(result.stderr, /symlink.*build(?:\/script-governance)?/i)
+    assert.ok(
+      result.stderr.includes(`Refusing a symlinked census report path: ${path}`),
+      result.stderr,
+    )
   }
 })

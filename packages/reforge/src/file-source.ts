@@ -21,19 +21,28 @@ function joinUrl(base: string, rel: string): string {
   return `${base.replace(/\/$/, '')}/${rel}`
 }
 
+// Only optional project metadata can translate a tagged 204 into NotFoundError.
+// Other files (including ordinary JSON in editor/) must reach the decoder as received.
+function absenceHeader(path: string): string | undefined {
+  if (path === PROJECT_SAVE_STATE_PATH) return 'X-Type-Pal-Save-State'
+  if (path === 'editor/battle-simulator.json' || path === 'editor/script-preview.json')
+    return 'X-Type-Pal-Editor-Metadata'
+  return undefined
+}
+
 /** HTTP 文件源(fetch);baseUrl 如 'projects/pal'。用于 dev 与种子下载。 */
 export function httpSource(baseUrl: string): FileSource {
   const get = async (rel: string, signal?: AbortSignal): Promise<Response> => {
     const url = joinUrl(baseUrl, rel)
-    const saveState = rel === PROJECT_SAVE_STATE_PATH
-    const res = saveState
+    const header = absenceHeader(rel)
+    const res = header
       ? await fetch(`${url}?optional`, { cache: 'no-store', ...(signal ? { signal } : {}) })
       : signal
         ? await fetch(url, { signal })
         : await fetch(url)
     // A generic 204 (or empty 200) must still fail parsing. Only local servers
     // that observed ENOENT can explicitly report this optional file absent.
-    if (saveState && res.status === 204 && res.headers.get('X-Type-Pal-Save-State') === 'absent')
+    if (header && res.status === 204 && res.headers.get(header) === 'absent')
       throw new DOMException(`httpSource ${url} -> absent`, 'NotFoundError')
     if (res.status === 404) throw new DOMException(`httpSource ${url} -> 404`, 'NotFoundError')
     if (!res.ok) throw new Error(`httpSource ${url} -> ${res.status}`)

@@ -1,19 +1,11 @@
 // @vitest-environment jsdom
 import { validateAssetCatalog } from '@type-pal/content'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import {
-  installBrowserHardwarePorts,
-  pngFileOf,
-  pngRgba,
-  solidRgba,
-} from '../__tests__/cursor-asset-r1/image-ports.js'
-import { stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { pngFileOf, pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { nextAuthoredImageId, prepareAuthoredImage } from './image-import.js'
 
-beforeEach(async () => {
-  await stubNodeTestHost()
-  installBrowserHardwarePorts()
-})
+beforeEach(installBrowserHardwarePorts)
 
 afterEach(() => {
   vi.unstubAllGlobals()

@@ -1,5 +1,5 @@
-import type { AuthorSceneDef, FlowCursor } from '@type-pal/content'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FlowCursor } from '@type-pal/content'
+import { useState } from 'react'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import {
@@ -13,6 +13,7 @@ import {
   type ScriptEditorState,
   UpdateSceneHookCommand,
 } from '../core/script-editor.js'
+import { registeredValue } from '../core/script-editor-state.js'
 import { DsButton, DsHelpTip } from './design-system/index.js'
 import { type DsReorderIntent, reorderDsItems } from './design-system/reorder.js'
 import {
@@ -23,25 +24,9 @@ import {
   type ScriptPreviewDetailsRequest,
   ScriptSchemeCreateDialog,
   ScriptSchemeDetailsDialog,
-  type ScriptSchemeDetailsDraft,
   ScriptSchemeStrip,
 } from './ScriptEditor.js'
-
-type AuthorSceneHook = NonNullable<
-  NonNullable<NonNullable<AuthorSceneDef['hooks']>['onEnter']>['variants']
->[string]
-
-function defaultHook(label: string): AuthorSceneHook {
-  return {
-    label,
-    order: 0,
-    flow: {
-      kind: 'stages',
-      initial: 'start',
-      stages: [{ id: 'start', body: [] }],
-    },
-  }
-}
+import { emptyScriptScheme, selectScriptScheme, useSchemeInspector } from './script-scheme.js'
 
 function sourceCopy(slot: SceneHookSlot): {
   title: string
@@ -68,7 +53,6 @@ export function ScriptSceneHookInspector(props: {
   state: ScriptEditorState
   sceneId: string
   slot: SceneHookSlot
-  onSlotChange?: (slot: SceneHookSlot) => void
   selectedHookId?: string
   previewCursor?: FlowCursor
   previewDetails?: ScriptPreviewDetails
@@ -86,61 +70,39 @@ export function ScriptSceneHookInspector(props: {
   const scene = props.state.scenes.find((candidate) => candidate.id === props.sceneId)
   const channel = scene?.hooks?.[props.slot]
   const variants = channel?.variants ?? {}
-  const entries = useMemo(
-    () =>
-      Object.entries(variants).sort(
-        ([leftId, left], [rightId, right]) =>
-          left.order - right.order || leftId.localeCompare(rightId),
-      ),
-    [variants],
-  )
-  const selectedId =
-    (props.selectedHookId && variants[props.selectedHookId]
-      ? props.selectedHookId
-      : entries[0]?.[0]) ?? ''
-  const selected = variants[selectedId]
-  const [detailsId, setDetailsId] = useState<string>()
-  const [detailsDraft, setDetailsDraft] = useState<ScriptSchemeDetailsDraft>()
-  const appliedDetailsRequest = useRef<number | undefined>(undefined)
-  useEffect(() => {
-    const request = props.detailsRequest
-    if (!request || request.kind !== 'scheme' || appliedDetailsRequest.current === request.revision)
-      return
-    appliedDetailsRequest.current = request.revision
-    setDetailsId(request.schemeId)
-    setDetailsDraft(request.draft)
-  }, [props.detailsRequest])
+  const { entries, selectedId, selected } = selectScriptScheme(variants, props.selectedHookId)
+  const { details, openDetails, closeDetails, dispatch } = useSchemeInspector(props)
+  const detailsId = details?.id
   const preview = detailsId ? props.previewDetails?.scheme(detailsId) : undefined
-  const detailsScheme = detailsId ? variants[detailsId] : undefined
+  const detailsScheme = detailsId ? registeredValue(variants, detailsId) : undefined
   const referencesReady = props.referenceStatus === 'current' && props.referenceIndex !== undefined
   const detailsReferences =
-    detailsScheme && props.referenceIndex
+    detailsId && detailsScheme && props.referenceIndex
       ? props.referenceIndex.referencesTo({
           kind: 'scene-hook',
           sceneId: props.sceneId,
           slot: props.slot,
-          hookId: detailsId!,
+          hookId: detailsId,
         })
       : []
+  const focus =
+    props.focusCommand?.locator.owner.kind === 'scene-hook' &&
+    props.focusCommand.locator.owner.sceneId === props.sceneId &&
+    props.focusCommand.locator.owner.slot === props.slot &&
+    props.focusCommand.locator.owner.hookId === selectedId
+      ? props.focusCommand
+      : undefined
   const [createOpen, setCreateOpen] = useState(false)
   const copy = sourceCopy(props.slot)
-
-  const dispatch = (command: ScriptEditorCommand): boolean => {
-    try {
-      props.onDispatch(command)
-      return true
-    } catch (error) {
-      props.onError?.(error instanceof Error ? error.message : String(error))
-      return false
-    }
-  }
 
   const createScheme = (label: string): void => {
     const id = nextGeneratedScriptSchemeId(
       Object.keys(variants),
       props.slot === 'onEnter' ? 'entry' : 'teleport',
     )
-    if (dispatch(new AddSceneHookCommand(props.sceneId, props.slot, id, defaultHook(label)))) {
+    if (
+      dispatch(new AddSceneHookCommand(props.sceneId, props.slot, id, emptyScriptScheme(label)))
+    ) {
       props.onSelectHook?.(id)
       setCreateOpen(false)
     }
@@ -189,10 +151,7 @@ export function ScriptSceneHookInspector(props: {
               setCreateOpen(false)
               props.onSelectHook?.(id)
             }}
-            onDetails={(id) => {
-              setDetailsDraft(undefined)
-              setDetailsId(id)
-            }}
+            onDetails={openDetails}
             onCreate={() => setCreateOpen(true)}
             reorder={{
               kind: 'hook',
@@ -218,22 +177,8 @@ export function ScriptSceneHookInspector(props: {
             flow={selected.flow}
             context={props.editorContext}
             onError={props.onError}
-            focusLocator={
-              props.focusCommand?.locator.owner.kind === 'scene-hook' &&
-              props.focusCommand.locator.owner.sceneId === props.sceneId &&
-              props.focusCommand.locator.owner.slot === props.slot &&
-              props.focusCommand.locator.owner.hookId === selectedId
-                ? props.focusCommand.locator
-                : undefined
-            }
-            focusRevision={
-              props.focusCommand?.locator.owner.kind === 'scene-hook' &&
-              props.focusCommand.locator.owner.sceneId === props.sceneId &&
-              props.focusCommand.locator.owner.slot === props.slot &&
-              props.focusCommand.locator.owner.hookId === selectedId
-                ? props.focusCommand.revision
-                : undefined
-            }
+            focusLocator={focus?.locator}
+            focusRevision={focus?.revision}
             onChange={(flow) =>
               flow.kind === 'stages' &&
               dispatch(new UpdateSceneHookCommand(props.sceneId, props.slot, selectedId, { flow }))
@@ -253,13 +198,13 @@ export function ScriptSceneHookInspector(props: {
       {detailsId && detailsScheme ? (
         <ScriptSchemeDetailsDialog
           selectedName={detailsScheme.label}
-          initialDraft={detailsDraft}
+          initialDraft={details?.draft}
           preview={
             preview
               ? {
                   ...preview,
                   onOpenLibrary: (draft) => {
-                    setDetailsId(undefined)
+                    closeDetails()
                     preview.onOpenLibrary(draft)
                   },
                 }
@@ -277,10 +222,10 @@ export function ScriptSceneHookInspector(props: {
             inactiveCopy: copy.defaultInactiveCopy,
           }}
           onOpenReference={(reference) => {
-            setDetailsId(undefined)
+            closeDetails()
             props.onOpenReference?.(reference)
           }}
-          onClose={() => setDetailsId(undefined)}
+          onClose={closeDetails}
           onSave={(label, isDefault, previewState) =>
             preview && previewState !== undefined
               ? preview.onSave(label, isDefault, previewState)
@@ -298,7 +243,7 @@ export function ScriptSceneHookInspector(props: {
             if (dispatch(new DeleteSceneHookCommand(props.sceneId, props.slot, detailsId))) {
               if (selectedId === detailsId)
                 props.onSelectHook?.(entries.find(([id]) => id !== detailsId)?.[0])
-              setDetailsId(undefined)
+              closeDetails()
             }
           }}
         />

@@ -8,7 +8,7 @@ import {
   loadSpriteCommandFixture,
   makeSpriteAssetRevision,
 } from '../__tests__/world-sprite-command-fixture.js'
-import { AddEntityCommand } from './commands.js'
+import { AddEntityCommand, UpdateAssetLabelCommand } from './commands.js'
 import type { EditorState, EditSession } from './edit-session.js'
 import { assertProjectSaveValid } from './project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
@@ -133,6 +133,13 @@ test('作者布局按实际帧数放行，精确列出新超界的帧', async ()
   expect(definition(exact.session.getState()).layout).toEqual(layout)
   expect(exact.session.undo()).toBe(true)
   expect(definition(exact.session.getState()).layout).toEqual({ kind: 'static' })
+  exact.session.redo()
+  exact.session.dispatch(
+    new UpdateSpriteCommand(COMMAND_SPRITE_ID, { layout: { kind: 'static' } }, exact.proof),
+  )
+  expect(definition(exact.session.getState()).layout).toEqual({ kind: 'static' })
+  exact.session.undo()
+  expect(definition(exact.session.getState()).layout).toEqual(layout)
   const small = await loadSpriteCommandFixture('sprite-definition-layout-overflow', {
     frameCount: 6,
   })
@@ -222,6 +229,8 @@ test('非法布局、动作和时间线字段在作者状态上不产生写入',
   ).toThrow('布局会新增越界帧 6，资源实际只有 6 帧')
   expect(definition(session.getState()).poses).toEqual({ valid: onBoundary })
   expect(session.getHistoryVersion()).toBe(1)
+  expect(session.undo()).toBe(true)
+  expect(definition(session.getState()).poses).toBeUndefined()
 })
 
 test('新用途绑定已解码的资源，独立撤销，拒绝过期证明与超出上一帧的动作', async () => {
@@ -237,6 +246,13 @@ test('新用途绑定已解码的资源，独立撤销，拒绝过期证明与�
     poses: { last: draft('最后一帧', 4) },
   }
   const add = new AddSpriteDefinitionCommand(second, proof)
+  const duplicate = new AddSpriteDefinitionCommand({ ...second, id: COMMAND_SPRITE_ID }, proof)
+  expect(() => session.dispatch(duplicate)).toThrow('精灵定义 id 已存在')
+  const tooLong = new AddSpriteDefinitionCommand(
+    { ...second, layout: { kind: 'directional', framesPerDir: 2 } },
+    proof,
+  )
+  expect(() => session.dispatch(tooLong)).toThrow('需要 8 帧，资源实际只有 5 帧')
   const missing = new AddSpriteDefinitionCommand(
     { ...second, poses: { late: draft('无此帧', 5) } },
     proof,
@@ -360,4 +376,93 @@ test('移除无引用用途保留共享源帧和原顺序，引用错误只展�
   expect(caught.references).toHaveLength(21)
   expect(session.getState()).toBe(before)
   expect(session.getHistoryVersion()).toBe(version)
+})
+
+test('retaining another action must not bypass reference checks for a registered constructor action', async () => {
+  const actionId = 'constructor'
+  const idle = draft('待机')
+  const { session, proof } = await loadSpriteCommandFixture('in-use-action', {
+    poses: { idle, [actionId]: draft('挥手', 1) },
+  })
+  addSceneReference(session, 'greeter', actionId)
+  const before = session.getState()
+  const remove = new UpdateSpriteCommand(
+    COMMAND_SPRITE_ID,
+    { poses: { idle } },
+    proof,
+    collectCurrentProjectReferenceIndex,
+  )
+  expect(() => session.dispatch(remove)).toThrow('动作 constructor 仍被 1 处引用')
+  expect(session.getState()).toBe(before)
+})
+
+test('旧动作可以保留原越界帧或解除绑定，不能换成另一个越界帧', async () => {
+  const { session, proof } = await loadSpriteCommandFixture('legacy-action-frame', {
+    frameCount: 6,
+  })
+  const original = definition(session.getState())
+  // Simulate an old broken cross-reference after the current loader validated the physical source.
+  original.poses = { wave: draft('挥手', 9) }
+  const patch = (frame: number) =>
+    new UpdateSpriteCommand(COMMAND_SPRITE_ID, { poses: { wave: draft('招手', frame) } }, proof)
+  expect(() => session.dispatch(patch(8))).toThrow('新增越界帧 8')
+  expect(session.getHistoryVersion()).toBe(0)
+  session.dispatch(patch(9))
+  expect(definition(session.getState()).poses).toEqual({ wave: draft('招手', 9) })
+  session.dispatch(
+    new UpdateSpriteCommand(
+      COMMAND_SPRITE_ID,
+      { poses: undefined },
+      proof,
+      collectCurrentProjectReferenceIndex,
+    ),
+  )
+  expect(definition(session.getState()).poses).toBeUndefined()
+  assertProjectSaveValid(session.getState())
+  session.undo()
+  expect(definition(session.getState()).poses).toEqual({ wave: draft('招手', 9) })
+})
+
+test('两种用途独立改名，帧源名称只随资源命令变化', async () => {
+  const { session, record } = await loadSpriteCommandFixture('shared-source-label', {
+    secondDefinition: { id: 'prop', label: '定格', layout: { kind: 'static' } },
+  })
+  const snapshots = () => [
+    definition(session.getState()).label,
+    definition(session.getState(), 'prop').label,
+    session.getState().assetCatalog.assets[COMMAND_SPRITE_ASSET]?.label,
+  ]
+  session.dispatch(new UpdateSpriteCommand(COMMAND_SPRITE_ID, { label: '走路' }))
+  expect(snapshots()).toEqual(['走路', '定格', record.label])
+  session.dispatch(new UpdateAssetLabelCommand(COMMAND_SPRITE_ASSET, '外观帧源'))
+  expect(snapshots()).toEqual(['走路', '定格', '外观帧源'])
+  session.undo()
+  session.undo()
+  expect(snapshots()).toEqual([COMMAND_SPRITE_LABEL, '定格', record.label])
+})
+
+test('运行时投影中嵌套的跟队精灵阻断移除用途', async () => {
+  const { session } = await loadSpriteCommandFixture('projected-followers')
+  const state = session.getState()
+  state.scriptChunks = {
+    party: {
+      id: 'party',
+      version: 1,
+      scripts: {
+        visit: [
+          {
+            kind: 'branch',
+            cond: { kind: 'currentScene', scene: 'start' },
+            then: [{ kind: 'setFollowers', sprites: [COMMAND_SPRITE_ID] }],
+          },
+        ],
+      },
+    },
+  }
+  expect(() =>
+    session.dispatch(
+      new RemoveSpriteDefinitionCommand(COMMAND_SPRITE_ID, collectCurrentProjectReferenceIndex),
+    ),
+  ).toThrow(/仍被 1 处引用.*scriptChunks/s)
+  expect(session.getHistoryVersion()).toBe(0)
 })

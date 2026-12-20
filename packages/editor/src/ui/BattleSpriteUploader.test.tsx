@@ -4,19 +4,15 @@ import { decompressGzip, loadStandardPalette, parseSpriteChunkStrict } from '@ty
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { type MountedUploader, mountUploader } from '../__tests__/battle-sprite-import-test-host.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { loadFilesIntoInput, typeDraft } from '../__tests__/form-gestures.js'
 import {
   atlasColors,
-  installBrowserHardwarePorts,
+  atlasFile,
+  gridAtlasPng,
   pngFileOf,
   solidAtlasPng,
-} from '../__tests__/cursor-asset-r1/image-ports.js'
-import {
-  type LegalProject,
-  loadFilesIntoInput,
-  loadLegalProject,
-  typeDraft,
-} from '../__tests__/cursor-asset-r1/kit.js'
-import { atlasFile, gridAtlasPng } from '../__tests__/png-fixtures.js'
+} from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import {
@@ -25,6 +21,7 @@ import {
   installGatedBitmapPort,
   installGatedCompressPort,
 } from '../__tests__/sprite-import-test-ports.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 function bsuPicker(host: ParentNode): HTMLInputElement {
   const input = host.querySelector<HTMLInputElement>('input[aria-label="选择战斗精灵图片"]')
@@ -63,7 +60,7 @@ let restoreAct: () => void
 beforeEach(async () => {
   restoreAct = installReactActEnvironment()
   installBrowserHardwarePorts()
-  project = await loadLegalProject('battle-sprite-uploader')
+  project = await loadLegalUiProject('battle-sprite-uploader')
 })
 
 afterEach(async () => {

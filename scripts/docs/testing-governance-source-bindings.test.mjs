@@ -12,7 +12,7 @@ const root = new URL('../../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root))
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
-test('replays the nine published carriers and preserves the previous reader only for unchanged sources', () => {
+test('replays the catalog and each affected report and evidence pair and preserves the previous reader only for unchanged sources', () => {
   const replay = loadGovernanceSourceBindings(admission, base, read)
   const catalog = JSON.parse(read(testingCatalogPath))
   const previous = JSON.parse(base(testingCatalogPath))
@@ -22,6 +22,7 @@ test('replays the nine published carriers and preserves the previous reader only
   )
   for (const id of [
     'runtime-active-scene',
+    'editor-command-form-families',
     'legacy-flat-audit',
     'q2-battle-foundation',
     'game-script-corrections',
@@ -149,5 +150,42 @@ test('the current farewell oracle cannot replace the archived run or borrow its 
   assert.throws(
     () => loadGovernanceSourceBindings(admission, base, old),
     /hash mismatch.*pal-story-corrections/,
+  )
+})
+
+test('the form bridge preserves the previous callers and rejects a stale location or changed author claim', () => {
+  const replay = loadGovernanceSourceBindings(admission, base, read)
+  const entry = JSON.parse(read(testingCatalogPath)).entries.find(
+    (row) => row.id === 'editor-command-form-families',
+  )
+  const source = 'packages/editor/src/ui/CommandForm.tsx'
+  const contract = 'packages/editor/src/ui/command-form-contract.ts'
+  const evidence = `docs/testing/${entry.evidence}`
+  const report = `docs/testing/${entry.canonical}`
+  const doc = JSON.parse(read(evidence))
+  const event = doc.history.at(-1)
+  assert.equal(event.base, '84e65b5c5a759000517996f3038cdfce48caaa82')
+  for (const path of [source, contract]) {
+    assert.deepEqual(replay.priorSource(path), readFixed(event.base, path))
+    assert.equal(replay.publishedEntry(entry, path), entry)
+  }
+  const text = read(report).toString()
+  assert(text.includes(`${source}:43-120`))
+  const stale = text.replace(`${source}:43-120`, `${source}:50-135`)
+  assert.throws(() => replay.restore(report, Buffer.from(stale)), /report text changed/)
+  const claim = doc.claims.find((row) => row.id === 'editor-command-form-families-source-contract')
+  const slot = claim.evidence.indexOf(`${contract}:62-73`)
+  assert.notEqual(slot, -1)
+  claim.evidence[slot] = `${contract}:66-78`
+  assert.throws(
+    () => replay.restore(evidence, Buffer.from(JSON.stringify(doc))),
+    /evidence changed outside/,
+  )
+  assert.throws(
+    () =>
+      loadGovernanceSourceBindings(admission, base, (path) =>
+        path === source ? base(source) : read(path),
+      ),
+    /hash mismatch.*CommandForm/,
   )
 })

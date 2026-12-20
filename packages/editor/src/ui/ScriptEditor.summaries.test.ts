@@ -1,7 +1,14 @@
-import type { AuthorCommand, AuthorCondition, AuthorSceneDef } from '@type-pal/content'
+import type {
+  AuthorCommand,
+  AuthorCondition,
+  AuthorSceneDef,
+  AuthorScriptLibrary,
+} from '@type-pal/content'
+import { checkAuthorCommands } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import type { EditorAssetReader } from '../core/editor-asset-reader.js'
-import { type CanonicalScriptEditorContext, describeCanonicalCommand } from './ScriptEditor.js'
+import { summaryContext } from './__tests__/script-summary-context.js'
+import type { CanonicalScriptEditorContext } from './ScriptEditor.js'
+import { describeCanonicalCommand } from './script-command-description.js'
 
 const scene: AuthorSceneDef = {
   id: 's003',
@@ -26,19 +33,8 @@ const scene: AuthorSceneDef = {
     },
   ],
 }
-const assetReader: EditorAssetReader = {
-  projectId: 'test',
-  record: () => {
-    throw new Error('summary must not read assets')
-  },
-  readBytes: async () => {
-    throw new Error('summary must not read assets')
-  },
-  readRoleBytes: async () => {
-    throw new Error('summary must not read assets')
-  },
-}
 const context: CanonicalScriptEditorContext = {
+  ...summaryContext(),
   state: {
     scenes: [scene],
     items: [],
@@ -49,11 +45,6 @@ const context: CanonicalScriptEditorContext = {
   currentSceneId: 's003',
   shellScenes: [],
   locale: { greeting: '吃饭啦' },
-  assetCatalog: { version: 1, assets: {} },
-  assetReader,
-  audioResolver: assetReader,
-  references: { choices: () => [], has: () => false, label: (_kind, id) => id },
-  battleSprites: [],
 }
 const target = { scene: 's003', entity: 'e56' }
 
@@ -160,30 +151,14 @@ test('mixed nested conditions keep named references, thresholds and full entity 
 })
 
 test('canonical movement summary reads unsaved instance labels from the property session', () => {
-  const namedContext = {
-    ...context,
-    shellScenes: [
-      {
-        ...scene,
-        entities: [
-          {
-            id: 'e56',
-            sprite: 'aunt',
-            label: '大厅李大娘',
-            pos: { col: 2, row: 3, height: 0 },
-          },
-        ],
-      },
-    ],
-  }
   const command = {
     kind: 'moveEntity' as const,
     target,
     to: { col: 9, row: 8, height: 0 },
     speed: 'fast' as const,
   }
-  expect(describeCanonicalCommand(command, namedContext).label).toContain('大厅李大娘')
-  expect(describeCanonicalCommand(command, namedContext).label).toContain('e56')
+  expect(describeCanonicalCommand(command, conditionContext).label).toContain('大厅李大娘')
+  expect(describeCanonicalCommand(command, conditionContext).label).toContain('e56')
   expect(describeCanonicalCommand(command, context).label).not.toContain('大厅李大娘')
 })
 
@@ -199,48 +174,14 @@ test.each([
   { kind: 'restoreEntity', target },
   { kind: 'removeEntity', target },
 ] satisfies AuthorCommand[])('all entity command paths show the current instance name: $kind', (command) => {
-  const namedContext = {
-    ...context,
-    shellScenes: [
-      {
-        ...scene,
-        entities: [
-          {
-            id: 'e56',
-            sprite: 'aunt',
-            label: '大厅李大娘',
-            pos: { col: 2, row: 3, height: 0 },
-          },
-        ],
-      },
-    ],
-  }
-  expect(describeCanonicalCommand(command, namedContext).label).toContain('大厅李大娘 · e56')
+  expect(describeCanonicalCommand(command, conditionContext).label).toContain('大厅李大娘 · e56')
 })
 
 test('cross-scene equal IDs and nested conditions resolve their full address', () => {
-  const nextContext = {
-    ...context,
-    shellScenes: [
-      {
-        ...scene,
-        entities: [
-          { id: 'e56', sprite: 'aunt', label: '大厅李大娘', pos: { col: 1, row: 2, height: 0 } },
-        ],
-      },
-      {
-        ...scene,
-        id: 's001',
-        entities: [
-          { id: 'e56', sprite: 'aunt', label: '厨房李大娘', pos: { col: 1, row: 2, height: 0 } },
-        ],
-      },
-    ],
-  }
   expect(
     describeCanonicalCommand(
       { kind: 'setEntityState', target: { scene: 's001', entity: 'e56' }, state: 2 },
-      nextContext,
+      conditionContext,
     ).label,
   ).toContain('s001 / 厨房李大娘 · e56')
   const described = describeCanonicalCommand(
@@ -258,7 +199,7 @@ test('cross-scene equal IDs and nested conditions resolve their full address', (
       },
       then: [],
     },
-    nextContext,
+    conditionContext,
   )
   expect(described.label).toContain('大厅李大娘 · e56')
   expect(described.label).toContain('s001 / 厨房李大娘 · e56')
@@ -399,4 +340,56 @@ test('挂载与走一步的摘要按指令各自显示实际目标和方向', ()
   expect(mount.label).toBe('挂载 → 大厅李大娘 · e56')
   expect(step.label).toBe('大厅李大娘 · e56 走一步')
   expect(step.detail).toMatch(/上/)
+})
+
+test('命名落点只解析目标场景实际定义的同名项，缺失时仍能显示待修的指令', () => {
+  const entryId = 'constructor'
+  const command: AuthorCommand = { kind: 'loadScene', scene: scene.id, entryId }
+  checkAuthorCommands([command], 'flow.body')
+  const door = { label: '后门', pos: { col: 6, row: 3, height: 1 } }
+  const destination = { ...scene, entities: [] }
+  const summary = (entries: Record<string, typeof door>) =>
+    describeCanonicalCommand(command, { ...context, shellScenes: [{ ...destination, entries }] })
+  expect(summary({ [entryId]: door }).detail).toBe('后门 · constructor · (6,3,h1) · 现代过渡')
+  expect(summary({ door }).detail).toBe('constructor (落点缺失) · 现代过渡')
+})
+
+test('shared script lookup distinguishes an absent identifier from the registered body', () => {
+  const script = 'constructor'
+  const defined: AuthorScriptLibrary[string] = { name: '开门', self: 'none', body: [] }
+  const command: AuthorCommand = { kind: 'callScript', script }
+  checkAuthorCommands([command], 'shared.body')
+  expect(describeCanonicalCommand(command, context).label).toBe(
+    '调用共享脚本：constructor（未找到）',
+  )
+  expect(
+    describeCanonicalCommand(command, {
+      ...context,
+      state: {
+        ...context.state,
+        sharedScripts: { [script]: defined },
+      },
+    }).label,
+  ).toBe('调用共享脚本：开门')
+})
+
+test('choices preserve distinct labels, paths and bodies in display order', () => {
+  const left: AuthorCommand[] = [{ kind: 'wait', ms: 40 }]
+  const right: AuthorCommand[] = [{ kind: 'wait', ms: 80 }]
+  const branch: AuthorCommand = {
+    kind: 'branch',
+    cond: { kind: 'allFullHp' },
+    then: left,
+    else: right,
+  }
+  const confirm: AuthorCommand = { kind: 'confirm', onYes: right, onNo: left }
+  checkAuthorCommands([branch, confirm], 'flow.body')
+  expect(describeCanonicalCommand(branch, context).children).toEqual([
+    { key: 'then', label: '满足条件', body: [{ kind: 'wait', ms: 40 }] },
+    { key: 'else', label: '不满足条件', body: [{ kind: 'wait', ms: 80 }] },
+  ])
+  expect(describeCanonicalCommand(confirm, context).children).toEqual([
+    { key: 'onYes', label: '选择“是”', body: [{ kind: 'wait', ms: 80 }] },
+    { key: 'onNo', label: '选择“否”', body: [{ kind: 'wait', ms: 40 }] },
+  ])
 })

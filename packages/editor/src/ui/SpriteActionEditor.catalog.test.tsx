@@ -9,7 +9,7 @@ import {
   controlByAriaLabel,
   fillAndBlur,
   typeDraft,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
 import {
   actionDialog,
   actionPoses,
@@ -42,7 +42,7 @@ async function selectAction(dialog: ParentNode, actionId: string): Promise<void>
 test('目录分别匹配 ActionId 和忽略大小写的标签，Escape 还原完整目录', async () => {
   const library = await mountActionWorkspace(suite, 'sprite-action-search', poses)
   await openActionEditor(library)
-  const search = () => controlByAriaLabel<HTMLInputElement>(actionDialog(library), '搜索预制动作')
+  const search = () => controlByAriaLabel(actionDialog(library), '搜索预制动作')
   await typeDraft(search(), 'trea')
   expect(directoryIds(actionDialog(library))).toEqual(['retreat'])
   await selectAction(actionDialog(library), 'retreat')

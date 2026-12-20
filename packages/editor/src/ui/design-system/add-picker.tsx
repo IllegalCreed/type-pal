@@ -73,8 +73,9 @@ export function DsAddPickerDialog(props: DsAddPickerDialogProps) {
   const [busy, setBusy] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
   const filteredOptions = useMemo(
-    () => filterDsCollection(props.options, query, searchParts),
-    [props.options, query],
+    // DsDialog keeps its children mounted while closed. Only visible rows own thumbnail URLs.
+    () => (open ? filterDsCollection(props.options, query, searchParts) : []),
+    [open, props.options, query],
   )
   const selectedOption = filteredOptions.find((option) => option.id === selectedId)
   const filteredEnabledCount = filteredOptions.filter((option) => !option.disabledReason).length

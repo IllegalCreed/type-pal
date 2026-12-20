@@ -20,8 +20,9 @@ export function planWorldSpriteFrameDeletion(
     throw new Error('待删除的源帧不存在')
   if (previousFrameCount <= 1) throw new Error('源帧容器至少必须保留 1 帧')
   const nextFrameCount = previousFrameCount - 1
-  const repairs: NonNullable<SpriteReplacementProof['repairs']> = {}
-  const consumerSnapshots: NonNullable<SpriteReplacementProof['consumerSnapshots']> = {}
+  const repairs: NonNullable<SpriteReplacementProof['repairs']> = Object.create(null)
+  const consumerSnapshots: NonNullable<SpriteReplacementProof['consumerSnapshots']> =
+    Object.create(null)
   const changes: string[] = []
 
   for (const consumer of consumers) {
@@ -52,7 +53,7 @@ export function planWorldSpriteFrameDeletion(
         `${consumer.label}：循环 ${consumer.layout.frameCount} → ${layout.frameCount} 帧`,
       )
 
-    const poses: Record<string, SpriteActionDef> = {}
+    const poses: Record<string, SpriteActionDef> = Object.create(null)
     for (const [actionId, action] of Object.entries(consumer.poses ?? {})) {
       const retained = action.steps.flatMap((step, position) =>
         step.frame === deletedIndex

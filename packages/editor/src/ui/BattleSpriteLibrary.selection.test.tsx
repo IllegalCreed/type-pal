@@ -23,7 +23,7 @@ import {
   usageNameInput,
   waitProof,
 } from '../__tests__/battle-sprite-library-gestures.js'
-import { pickCombobox, typeDraft } from '../__tests__/cursor-asset-r1/kit.js'
+import { pickCombobox, typeDraft } from '../__tests__/form-gestures.js'
 import { DeleteUnusedBattleSpriteAssetCommand } from '../core/commands.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 

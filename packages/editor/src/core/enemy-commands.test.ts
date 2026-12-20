@@ -90,3 +90,25 @@ test('deletion exposes the actual blocking enemy team with its typed error', asy
   expect(session.getState()).toBe(original)
   expect(session.canUndo()).toBe(false)
 })
+
+test('enemy AI takes its own copy of nested rule parameters and undo restores no rules', async () => {
+  const first = makeEnemyDefinition('first')
+  const state = await loadEnemyCommandState({ enemies: [first] })
+  const session = new EditSession(state)
+  const ai = {
+    ...first.ai,
+    rules: [{ at: 'act', do: { kind: 'divide', copies: 1 } }],
+  } satisfies typeof first.ai
+  const command = new UpdateEnemyCommand('first', { ai })
+  ai.rules[0]!.do.copies = 2
+  session.dispatch(command)
+  expect(session.getState().enemies?.[0]?.ai.rules).toEqual([
+    { at: 'act', do: { kind: 'divide', copies: 1 } },
+  ])
+  assertProjectSaveValid(session.getState())
+  expect(state.enemies?.[0]?.ai).toEqual(first.ai)
+  session.undo()
+  expect(session.getState().enemies?.[0]?.ai).not.toHaveProperty('rules')
+})
+
+import { assertProjectSaveValid } from './project-diagnostics.js'

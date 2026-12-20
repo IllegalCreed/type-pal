@@ -3,6 +3,7 @@ import type { AssetBase } from '@type-pal/reforge'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import type { EditorState, EditSession } from '../core/edit-session.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
+import { previewEntityName } from '../core/entity-display.js'
 import {
   applySceneInitialState,
   emptyScriptPreviewLibrary,
@@ -39,10 +40,27 @@ import { clampPanelSize } from './panel-layout.js'
 import { SceneCanvas } from './SceneCanvas.js'
 import {
   PreviewPlayerStartInspector,
-  previewEntityName,
   SceneInitialStateInspector,
 } from './SceneInitialStateEditor.js'
-import { previewEntryDetails, previewUsageExists } from './script-preview-navigation.js'
+import { previewEntryDetails } from './script-preview-navigation.js'
+
+function groupStatesByScene(states: readonly ScriptPreviewState[], search: string) {
+  const groups = new Map<string, { state: ScriptPreviewState; entityCount: number }[]>()
+  const query = search.trim().toLocaleLowerCase()
+  for (const state of states) {
+    if (!state.name.toLocaleLowerCase().includes(query)) continue
+    const row = {
+      state,
+      entityCount: state.scenes.reduce((count, slice) => count + slice.entities.length, 0),
+    }
+    for (const id of state.scenes.length ? state.scenes.map((slice) => slice.sceneId) : ['']) {
+      const group = groups.get(id)
+      if (group) group.push(row)
+      else groups.set(id, [row])
+    }
+  }
+  return groups
+}
 
 export function InitialStateWorkspace(props: {
   state: EditorState
@@ -60,7 +78,7 @@ export function InitialStateWorkspace(props: {
   onReturn?(): void
 }) {
   const library = props.state.scriptPreview ?? emptyScriptPreviewLibrary()
-  const revision = JSON.stringify(library)
+  const revision = useMemo(() => JSON.stringify(library), [library])
   const selected = library.states.find((state) => state.id === props.stateId)
   const [search, setSearch] = useState('')
   const [inspectorTab, setInspectorTab] = useState('properties')
@@ -103,14 +121,19 @@ export function InitialStateWorkspace(props: {
     selection && selection.stateId === selected?.id && selection.sceneId === sceneId
       ? selection.entityId
       : slice?.entities[0]?.entityId
-  const entity = scene?.entities.find((candidate) => candidate.id === entityId)
+  const entities = new Map(scene?.entities.map((entity) => [entity.id, entity]))
+  const overrides = new Map(slice?.entities.map((entry) => [entry.entityId, entry]))
+  const entity = entityId ? entities.get(entityId) : undefined
   const usage = useMemo(
     () => scriptPreviewStateUsages(library, props.authorScenes),
     [library, props.authorScenes],
   )
   const references = selected ? (usage.get(selected.id) ?? []) : []
-  const sceneName = (id: string) =>
-    props.state.sceneIndex.scenes.find((entry) => entry.id === id)?.name || '未命名场景'
+  const sceneNames = useMemo(
+    () => new Map(props.state.sceneIndex.scenes.map((entry) => [entry.id, entry.name])),
+    [props.state.sceneIndex.scenes],
+  )
+  const sceneName = (id: string) => sceneNames.get(id) || '未命名场景'
   const [listHeight, setListHeight] = useStoredPanelNumber(
     'type-pal:editor:initial-state-entities-height',
     240,
@@ -170,7 +193,7 @@ export function InitialStateWorkspace(props: {
   const changeEntity = (next: PreviewEntityState) => {
     if (!slice) return
     updateEntities(
-      slice.entities.some((entry) => entry.entityId === next.entityId)
+      overrides.has(next.entityId)
         ? slice.entities.map((entry) => (entry.entityId === next.entityId ? next : entry))
         : [...slice.entities, next],
     )
@@ -186,12 +209,7 @@ export function InitialStateWorkspace(props: {
     )
     props.onSelectState(next.id)
   }
-  const groups = new Map<string, ScriptPreviewState[]>()
-  for (const state of library.states) {
-    if (!state.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) continue
-    for (const id of state.scenes.length ? state.scenes.map((slice) => slice.sceneId) : [''])
-      groups.set(id, [...(groups.get(id) ?? []), state])
-  }
+  const groups = groupStatesByScene(library.states, search)
   let projected: SceneDef | undefined
   let projectionError: string | undefined
   try {
@@ -199,6 +217,7 @@ export function InitialStateWorkspace(props: {
   } catch (error) {
     projectionError = error instanceof Error ? error.message : String(error)
   }
+  const projectedById = new Map(projected?.entities.map((entity) => [entity.id, entity]))
   const maximumListHeight = Math.max(140, centerHeight - 180)
   return (
     <>
@@ -234,7 +253,7 @@ export function InitialStateWorkspace(props: {
               <summary>
                 {id ? sceneName(id) : '未添加场景'} · {states.length}
               </summary>
-              {states.map((state) => (
+              {states.map(({ state, entityCount }) => (
                 <DsPressable
                   key={state.id}
                   className="initial-state-row"
@@ -252,9 +271,7 @@ export function InitialStateWorkspace(props: {
                 >
                   <strong>{state.name}</strong>
                   <span>
-                    {state.scenes.length} 个场景 ·{' '}
-                    {state.scenes.reduce((count, slice) => count + slice.entities.length, 0)}{' '}
-                    个角色/物件
+                    {state.scenes.length} 个场景 · {entityCount} 个角色/物件
                   </span>
                 </DsPressable>
               ))}
@@ -289,7 +306,7 @@ export function InitialStateWorkspace(props: {
                   aria-label="初始状态名称"
                   value={selected.name}
                   draftKey={`initial-state:${selected.id}:name`}
-                  syncToken={JSON.stringify(library)}
+                  syncToken={revision}
                   validate={(name) => (name.trim() ? undefined : '名称不能为空')}
                   onCommit={(name) => update({ ...selected, name: name.trim() })}
                 />
@@ -362,10 +379,10 @@ export function InitialStateWorkspace(props: {
                   }}
                   onSelectEntity={selectEntity}
                   onMoveEntity={(id, cell) => {
-                    const target = projected.entities.find((entity) => entity.id === id)
+                    const target = projectedById.get(id)
                     if (target) {
                       changeEntity({
-                        ...slice?.entities.find((entry) => entry.entityId === id),
+                        ...overrides.get(id),
                         entityId: id,
                         pos: { ...target.pos, ...cell },
                       })
@@ -498,7 +515,7 @@ export function InitialStateWorkspace(props: {
                         updateEntities(
                           ids.map(
                             (id) =>
-                              slice.entities.find((entry) => entry.entityId === id) ?? {
+                              overrides.get(id) ?? {
                                 entityId: id,
                               },
                           ),
@@ -512,11 +529,9 @@ export function InitialStateWorkspace(props: {
                     aria-label="开场时的角色与物件"
                   >
                     {slice.entities.map((entry) => {
-                      const target = scene.entities.find((entity) => entity.id === entry.entityId)
+                      const target = entities.get(entry.entityId)
                       const pos = entry.pos ?? target?.pos
-                      const appearance = projected?.entities.find(
-                        (entity) => entity.id === entry.entityId,
-                      )
+                      const appearance = projectedById.get(entry.entityId)
                       const hidden = appearance?.hidden ?? entry.hidden ?? target?.hidden
                       return (
                         <DsPressable
@@ -570,7 +585,7 @@ export function InitialStateWorkspace(props: {
                       player={slice.player}
                       sceneEntry={scene.entry}
                       sprites={props.state.sprites}
-                      draftKey={`initial-state:${selected.id}:${scene.id}:player`}
+                      draftKey={JSON.stringify(['initial-state', selected.id, scene.id, 'player'])}
                       revision={revision}
                       onChange={(player) => {
                         const { player: _previous, ...entitiesAndScene } = slice
@@ -580,6 +595,7 @@ export function InitialStateWorkspace(props: {
                   ) : null}
                   <SceneInitialStateInspector
                     state={selected}
+                    entry={entityId ? overrides.get(entityId) : undefined}
                     sceneId={sceneId ?? ''}
                     entity={entity}
                     entityId={entityId}
@@ -600,100 +616,116 @@ export function InitialStateWorkspace(props: {
               label: '引用',
               count: references.length,
               panel: (
-                <DsInspectorSection
-                  title="整份初态的引用"
-                  description={selected?.name ?? '先选择一份初始状态。'}
-                >
-                  <DsReferencePanel
-                    state={references.length ? 'ready' : 'empty'}
-                    count={{ kind: 'exact', value: references.length }}
-                    impact={{
-                      kind: 'blocking',
-                      description: references.length
-                        ? '这些脚本使用整份初态，与当前选中的场景或人物无关。解除全部引用后才能删除初态。'
-                        : '尚未被脚本使用。请在方案或步骤详情选择这份初始状态。',
-                    }}
-                  >
-                    {references.length ? (
-                      <DsReferenceList>
-                        {references.map((reference) => {
-                          const entry = reference.entry
-                          const detail = previewEntryDetails(
-                            entry,
-                            props.authorScenes.find((scene) => scene.id === entry.sceneId),
-                            props.actorsById,
-                            props.state.locale,
-                          )
-                          const label = [detail.scheme, detail.step].filter(Boolean).join(' / ')
-                          const source = [
-                            sceneName(entry.sceneId),
-                            detail.owner,
-                            detail.channel,
-                          ].join(' / ')
-                          const exists = previewUsageExists(reference, props.authorScenes)
-                          const key =
-                            reference.kind === 'scheme-default'
-                              ? scriptPreviewSchemeKey(entry)
-                              : scriptPreviewEntryKey(reference.entry)
-                          return (
-                            <DsReferenceRow
-                              key={`${reference.kind}:${key}`}
-                              title={detail.step ?? detail.scheme}
-                              detail={detail.step ? detail.scheme : undefined}
-                              path={
-                                exists
-                                  ? source
-                                  : [
-                                      source,
-                                      `场景 ID: ${entry.sceneId}`,
-                                      entry.entityId ? `实体 ID: ${entry.entityId}` : undefined,
-                                      `通道: ${entry.channel}`,
-                                      `方案 ID: ${entry.schemeId}`,
-                                      'stageId' in entry ? `步骤 ID: ${entry.stageId}` : undefined,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' / ')
-                              }
-                              labels={[
-                                {
-                                  label: {
-                                    'scheme-default': '方案默认',
-                                    'step-direct': '直接步骤',
-                                    'step-inherited': '继承步骤',
-                                  }[reference.kind],
-                                },
-                              ]}
-                              action={
-                                exists
-                                  ? {
-                                      label: '打开',
-                                      ariaLabel: `打开引用：${source} / ${label}`,
-                                      onActivate: () => props.onOpenUsage(reference),
-                                    }
-                                  : undefined
-                              }
-                              status={
-                                exists
-                                  ? undefined
-                                  : {
-                                      label: '暂不可定位',
-                                      reason:
-                                        '来源场景、角色、脚本方案或步骤已不存在；引用仍保留，需修复或解除。',
-                                      tone: 'warning',
-                                    }
-                              }
-                            />
-                          )
-                        })}
-                      </DsReferenceList>
-                    ) : null}
-                  </DsReferencePanel>
-                </DsInspectorSection>
+                <InitialStateReferences
+                  stateName={selected?.name}
+                  references={references}
+                  authorScenes={props.authorScenes}
+                  actorsById={props.actorsById}
+                  locale={props.state.locale}
+                  sceneName={sceneName}
+                  onOpenUsage={props.onOpenUsage}
+                />
               ),
             },
           ]}
         />
       </DsInspectorHost>
     </>
+  )
+}
+
+function InitialStateReferences(props: {
+  stateName?: string
+  references: readonly ScriptPreviewUsage[]
+  authorScenes: readonly AuthorSceneDef[]
+  actorsById: Record<string, ActorDef>
+  locale: EditorState['locale']
+  sceneName(id: string): string
+  onOpenUsage(usage: ScriptPreviewUsage): void
+}) {
+  const { references, sceneName } = props
+  const scenes = new Map(props.authorScenes.map((scene) => [scene.id, scene]))
+  return (
+    <DsInspectorSection
+      title="整份初态的引用"
+      description={props.stateName ?? '先选择一份初始状态。'}
+    >
+      <DsReferencePanel
+        state={references.length ? 'ready' : 'empty'}
+        count={{ kind: 'exact', value: references.length }}
+        impact={{
+          kind: 'blocking',
+          description: references.length
+            ? '这些脚本使用整份初态，与当前选中的场景或人物无关。解除全部引用后才能删除初态。'
+            : '尚未被脚本使用。请在方案或步骤详情选择这份初始状态。',
+        }}
+      >
+        {references.length ? (
+          <DsReferenceList>
+            {references.map((reference) => {
+              const entry = reference.entry
+              const scene = scenes.get(entry.sceneId)
+              const detail = previewEntryDetails(entry, scene, props.actorsById, props.locale)
+              const label = [detail.scheme, detail.step].filter(Boolean).join(' / ')
+              const source = [sceneName(entry.sceneId), detail.owner, detail.channel].join(' / ')
+              const { exists } = detail
+              const key =
+                reference.kind === 'scheme-default'
+                  ? scriptPreviewSchemeKey(entry)
+                  : scriptPreviewEntryKey(reference.entry)
+              return (
+                <DsReferenceRow
+                  key={`${reference.kind}:${key}`}
+                  title={detail.step ?? detail.scheme}
+                  detail={detail.step ? detail.scheme : undefined}
+                  path={
+                    exists
+                      ? source
+                      : [
+                          source,
+                          `场景 ID: ${entry.sceneId}`,
+                          entry.entityId ? `实体 ID: ${entry.entityId}` : undefined,
+                          `通道: ${entry.channel}`,
+                          `方案 ID: ${entry.schemeId}`,
+                          'stageId' in entry ? `步骤 ID: ${entry.stageId}` : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(' / ')
+                  }
+                  labels={[
+                    {
+                      label: {
+                        'scheme-default': '方案默认',
+                        'step-direct': '直接步骤',
+                        'step-inherited': '继承步骤',
+                      }[reference.kind],
+                    },
+                  ]}
+                  action={
+                    exists
+                      ? {
+                          label: '打开',
+                          ariaLabel: `打开引用：${source} / ${label}`,
+                          onActivate: () => props.onOpenUsage(reference),
+                        }
+                      : undefined
+                  }
+                  status={
+                    exists
+                      ? undefined
+                      : {
+                          label: '暂不可定位',
+                          reason:
+                            '来源场景、角色、脚本方案或步骤已不存在；引用仍保留，需修复或解除。',
+                          tone: 'warning',
+                        }
+                  }
+                />
+              )
+            })}
+          </DsReferenceList>
+        ) : null}
+      </DsReferencePanel>
+    </DsInspectorSection>
   )
 }

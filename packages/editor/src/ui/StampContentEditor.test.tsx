@@ -4,13 +4,13 @@ import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { controlByAriaLabel, typeDraft } from '../__tests__/form-gestures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { ReplaceStampTemplateCommand } from '../core/stamp-commands.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
-import { setInputValue } from './__tests__/dom-gestures.js'
 import { StampContentEditor } from './StampContentEditor.js'
 
 let root: Root
@@ -94,14 +94,13 @@ async function mount(template = stamp) {
   )
   const label = 'canvas[aria-label="组合地图编辑画布"]'
   await waitForReact(() => expect(host.querySelector(label)).not.toBeNull())
-  const canvas = host.querySelector<HTMLCanvasElement>(label)!
+  const canvas = host.querySelector<HTMLCanvasElement>(label)
+  if (!canvas) throw new Error('Missing stamp canvas')
   return { canvas, session }
 }
 
-function field(label: string): HTMLInputElement {
-  const input = properties.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
-  if (!input) throw new Error(`Missing stamp field ${label}`)
-  return input
+function field(label: string) {
+  return controlByAriaLabel(properties, label)
 }
 
 async function dispatchPointer(
@@ -129,10 +128,20 @@ function installCapture(canvas: HTMLCanvasElement): void {
 }
 
 describe('组合内容编辑与会话历史', () => {
-  test('名称和标签提交独立历史，稳定 ID、画布与来源不变', async () => {
+  test('名称和标签只在失焦时提交独立历史，稳定 ID、画布与来源不变', async () => {
     const { session } = await mount()
-    await setInputValue(field('组合名称'), '地形新名称')
-    await setInputValue(field('组合标签'), '道路')
+    const history = session.getHistoryVersion()
+    const name = field('组合名称')
+    await typeDraft(name, '地形新')
+    await typeDraft(name, '地形新名称')
+    expect(name.value).toBe('地形新名称')
+    expect(session.getState().stamps).toEqual([stamp])
+    expect(session.getHistoryVersion()).toBe(history)
+    await act(async () => name.blur())
+    const category = field('组合标签')
+    await typeDraft(category, '道路')
+    expect(session.getState().stamps).toEqual([{ ...stamp, name: '地形新名称' }])
+    await act(async () => category.blur())
     expect(host.querySelector('.stamp-error')?.textContent).toBeUndefined()
     expect(session.getState().stamps).toEqual([{ ...stamp, name: '地形新名称', category: '道路' }])
     await act(async () => expect(session.undo()).toBe(true))
@@ -145,7 +154,8 @@ describe('组合内容编辑与会话历史', () => {
     const original = { ...stamp, origin: 'migrated' as const }
     const { session } = await mount(original)
     expect(field('组合名称').disabled).toBe(true)
-    const takeover = properties.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    const takeover = properties.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    if (!takeover) throw new Error('Missing takeover checkbox')
     await act(async () => takeover.click())
     expect(host.querySelector('.stamp-error')?.textContent).toBeUndefined()
     expect(field('组合名称').disabled).toBe(false)
@@ -157,8 +167,11 @@ describe('组合内容编辑与会话历史', () => {
   test('图层可见性和锁定只影响工具，保持项目历史', async () => {
     const { session } = await mount()
     const history = session.getHistoryVersion()
-    const toggle = (prefix: string) =>
-      layers.querySelector<HTMLButtonElement>(`button[aria-label^="${prefix}"]`)!
+    const toggle = (prefix: string) => {
+      const button = layers.querySelector<HTMLButtonElement>(`button[aria-label^="${prefix}"]`)
+      if (!button) throw new Error(`Missing layer button: ${prefix}`)
+      return button
+    }
     await act(async () => toggle('图层可见').click())
     expect(host.textContent).toContain('已隐藏')
     await act(async () => toggle('图层可见').click())

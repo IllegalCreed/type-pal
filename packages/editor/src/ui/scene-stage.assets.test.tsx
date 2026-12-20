@@ -289,11 +289,11 @@ describe('scene stage asset publication', () => {
     expect(statuses.at(-1)!.loaded).toBeNull()
   })
   test.each([
-    { change: 'map identity', mapId: 'next', sourceKey: 'same-project', expectedWidth: 8 },
+    { change: 'map identity', mapId: 'constructor', sourceKey: 'same-project', expectedWidth: 8 },
     { change: 'source identity', mapId: MAP_ID, sourceKey: 'reopened-project', expectedWidth: 12 },
   ])('disk fallback ignores a late previous map after a change of $change', async (next) => {
     const legal = await loadLegalProjectWithDiskMaps('stage-source-order', [
-      { id: 'next', map: buildBlankProjectMap(8, 8, 'starter') },
+      { id: 'constructor', map: buildBlankProjectMap(8, 8, 'starter') },
       { id: 'previous', map: buildBlankProjectMap(16, 16, 'starter') },
     ])
     const session = new EditSession(legal.state)

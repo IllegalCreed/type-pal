@@ -2,24 +2,20 @@
 import { validateAuthorScenes } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
 import { flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { Playback } from '../core/playback.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-})
-
 test('卸载工作区会停下正在等待的那次画布预览', async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installWorkspacePorts()
   installBrowserHardwarePorts()
-  const project = await loadLegalProject('preview-unmount')
+  const project = await loadLegalUiProject('preview-unmount')
   const { state } = project
   const scene = state.scenes[0]
   if (!scene) throw new Error('missing scene')
@@ -42,17 +38,8 @@ test('卸载工作区会停下正在等待的那次画布预览', async () => {
     },
   }
   validateAuthorScenes(scenes)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
   const restore = installJsdomStageSemantics()
   const start = vi.spyOn(Playback.prototype, 'playCanonical')
-  const stop = vi.spyOn(Playback.prototype, 'stop')
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
@@ -93,17 +80,19 @@ test('卸载工作区会停下正在等待的那次画布预览', async () => {
     const instance = start.mock.contexts[0]
     if (!(instance instanceof Playback)) throw new Error('preview did not start')
     expect(instance.mode).toBe('running')
+    expect(instance.onUi).toBeTypeOf('function')
     expect(instance.activePath).toBe('main/0')
-    // 启动前也会 stop，单独观察卸载对同一个实例的清理。
-    stop.mockClear()
-    await act(async () => root.unmount())
     mounted = false
-    expect(stop.mock.contexts).toContain(instance)
+    await act(async () => root.unmount())
     expect(instance.mode).toBe('idle')
     expect(instance.activePath).toBeNull()
+    expect(instance.onUi).toBeUndefined()
   } finally {
-    if (mounted) await act(async () => root.unmount())
-    host.remove()
-    restore()
+    try {
+      if (mounted) await act(async () => root.unmount())
+    } finally {
+      host.remove()
+      restore()
+    }
   }
 })

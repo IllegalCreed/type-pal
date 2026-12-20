@@ -1,28 +1,30 @@
-import type { ActorDef, AssetCatalogV1, ItemData } from '@type-pal/content'
+import {
+  type ActorDef,
+  type AssetCatalogV1,
+  findAssetRecord,
+  type ItemData,
+} from '@type-pal/content'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { ImageAssetThumbnail } from './ImageAssetPicker.js'
 
-export function itemAbilitySummary(item: ItemData): string | undefined {
+export function itemPickerText(item: ItemData) {
   const abilities = [
     item.equip ? '装备' : '',
     item.use ? '使用' : '',
     item.throw ? '投掷' : '',
   ].filter(Boolean)
-  return abilities.length ? abilities.join(' / ') : undefined
-}
-
-/** Picker 的第二行只放最有助于辨认用途的一条短说明，完整说明仍进入搜索。 */
-export function itemPickerDescription(item: ItemData): string {
-  const detail = [...(item.desc ?? [])]
-    .reverse()
-    .map((line) => line.trim())
-    .find(Boolean)
-  return detail ?? itemAbilitySummary(item) ?? '暂无说明'
-}
-
-export function itemPickerSearchText(item: ItemData): string[] {
-  const ability = itemAbilitySummary(item)
-  return [...(item.desc ?? []), ...(ability ? [ability] : [])]
+  const ability = abilities.length ? abilities.join(' / ') : undefined
+  // 只显示最末一条非空说明，较早的文字和能力仍可检索。
+  const lines = item.desc ?? []
+  let description = ability ?? '暂无说明'
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i]!.trim()
+    if (line) {
+      description = line
+      break
+    }
+  }
+  return { ability, description, searchText: ability ? [...lines, ability] : lines }
 }
 
 function ThumbnailFallback(props: { label: '无图' | '缺图'; ariaLabel: string }) {
@@ -43,7 +45,7 @@ export function ItemPickerThumbnail(props: {
   reader?: EditorAssetReader
 }) {
   const { item, catalog, reader } = props
-  const record = item.icon ? catalog?.assets[item.icon] : undefined
+  const record = item.icon && catalog ? findAssetRecord(catalog, item.icon) : undefined
   if (!item.icon || !reader || record?.kind !== 'item-icon') {
     return (
       <ThumbnailFallback
@@ -71,9 +73,9 @@ export function ActorPickerThumbnail(props: {
   reader?: EditorAssetReader
 }) {
   const { actor, actorName, catalog, reader } = props
-  const faceRecord = actor.face ? catalog?.assets[actor.face] : undefined
+  const faceRecord = actor.face && catalog ? findAssetRecord(catalog, actor.face) : undefined
   const portrait = actor.portraits?.default
-  const portraitRecord = portrait ? catalog?.assets[portrait] : undefined
+  const portraitRecord = portrait && catalog ? findAssetRecord(catalog, portrait) : undefined
   if (reader && actor.face && faceRecord?.kind === 'face') {
     return (
       <ImageAssetThumbnail

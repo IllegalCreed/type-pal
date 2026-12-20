@@ -50,6 +50,24 @@ test('the CSS fact layer treats the scroll keyword as a bounded vertical owner',
   })
 })
 
+test('scroll owners follow each ancestor and target variant without leaking the previous classes', () => {
+  const parent = { tag: 'section', classVariants: [['open'], []] }
+  const target = {
+    tag: 'div',
+    elementSite: 'body',
+    ancestorSites: ['panel'],
+    classVariants: [['active'], []],
+  }
+  const rules = `
+    section.open > :is(div, span).active { overflow-y: auto }
+    section.open > div:not([class]) { overflow-y: hidden }
+    section:not([class]) > div.active { overflow-y: scroll }
+    section > button.active { overflow-y: visible }
+  `
+  const scenarios = cssElementScrollContracts(target, new Map([['panel', parent]]), rules)
+  expect(scenarios.map(({ y }) => y.value)).toEqual(['auto', 'hidden', 'scroll', undefined])
+})
+
 function reportPorts(overrides = {}) {
   return {
     paths: {

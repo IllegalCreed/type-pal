@@ -1,16 +1,9 @@
 import { describe, test } from 'vitest'
+import { rawItem } from './__tests__/item-world-fixtures.js'
 import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import { validateItems } from './validate.js'
 
-const item = <T>(use: T) => ({
-  id: 'item',
-  name: '测试物品',
-  desc: [],
-  buyPrice: 0,
-  sellPrice: 0,
-  sellable: false,
-  use,
-})
+const item = <T>(use: T) => ({ ...rawItem({ id: 'item' }), use })
 
 /** 角色效果载体（同型正控/负例共用）。 */
 const useEffects = (effects: readonly unknown[]) =>
@@ -39,60 +32,20 @@ describe('item use effects', () => {
     )
   })
 
-  test('角色与场景两类同型合法正控通过且输入保真', () => {
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [
-        useEffects([
-          { kind: 'extraPoisonRes', amount: 30 },
-          { kind: 'applyStatus', status: 'sleep', turns: 1 },
-          { kind: 'removeStatus', statuses: ['sleep'] },
-          { kind: 'applyPoison', poisonId: 'poison.551' },
-          { kind: 'curePoison', curesTier: 'common' },
-          { kind: 'permanentStatBoost', stat: 'luck', delta: 2 },
-          { kind: 'scaleCurrentHp', numerator: 1, denominator: 2 },
-          { kind: 'levelUp', levels: 1 },
-          { kind: 'dieIfNotPoisoned' },
-        ]),
-      ],
-    )
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [sceneItem([{ kind: 'runSceneHook', hook: 'onTeleport' }])],
-    )
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [
-        sceneItem([
-          {
-            kind: 'craftRecipe',
-            recipes: [
-              {
-                ingredients: [{ itemId: 'item.y', count: 2 }],
-                products: [{ itemId: 'item.x', count: 1 }],
-              },
-            ],
-          },
-        ]),
-      ],
-    )
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [
-        sceneItem([
-          {
-            kind: 'drawFromResourcePool',
-            resource: 'pool.x',
-            maxRoll: 1,
-            rewards: [{ itemId: 'item.y', count: 1 }],
-          },
-        ]),
-      ],
-    )
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [sceneItem([{ kind: 'modifyHostileAwareness', rangeMultiplier: 3, durationMs: 1 }])],
-    )
+  test('角色用途允许多种兼容效果按序组合', () => {
+    expectAcceptsUnchanged(validateItems, [
+      useEffects([
+        { kind: 'extraPoisonRes', amount: 30 },
+        { kind: 'applyStatus', status: 'sleep', turns: 1 },
+        { kind: 'removeStatus', statuses: ['sleep'] },
+        { kind: 'applyPoison', poisonId: 'poison.551' },
+        { kind: 'curePoison', curesTier: 'common' },
+        { kind: 'permanentStatBoost', stat: 'luck', delta: 2 },
+        { kind: 'scaleCurrentHp', numerator: 1, denominator: 2 },
+        { kind: 'levelUp', levels: 1 },
+        { kind: 'dieIfNotPoisoned' },
+      ]),
+    ])
   })
 
   test.each([
@@ -110,12 +63,42 @@ describe('item use effects', () => {
     ],
   ] as const)('use 效果 %s拒绝', (_label, kind, error) => {
     const control = { kind: 'healHp', amount: 1 }
-    expectAcceptsUnchanged((value) => validateItems(value), [useEffects([control])])
+    expectAcceptsUnchanged(validateItems, [useEffects([control])])
     const bad = [useEffects([{ kind }])]
-    expectRejectUnchanged((value) => validateItems(value), bad, error)
+    expectRejectUnchanged(validateItems, bad, error)
   })
 
   test.each([
+    {
+      label: 'healHp 零回复',
+      control: { kind: 'healHp', amount: 1 },
+      bad: { kind: 'healHp', amount: 0 },
+      error: 'items[0].use.effects[0].amount: 不得为 0',
+    },
+    {
+      label: 'revive 超过上限',
+      control: { kind: 'revive', hpPercent: 100 },
+      bad: { kind: 'revive', hpPercent: 101 },
+      error: 'items[0].use.effects[0].hpPercent: 不得大于 100',
+    },
+    {
+      label: 'removeStatus 空列表',
+      control: { kind: 'removeStatus', statuses: ['sleep'] },
+      bad: { kind: 'removeStatus', statuses: [] },
+      error: 'items[0].use.effects[0].statuses: 不得为空',
+    },
+    {
+      label: 'curePoison 缺解毒条件',
+      control: { kind: 'curePoison', curesTier: 'common' },
+      bad: { kind: 'curePoison' },
+      error: 'items[0].use.effects[0]: curesTier/poisonId 至少需要一个',
+    },
+    {
+      label: 'gate chance 下界',
+      control: { kind: 'gate', chance: 1 },
+      bad: { kind: 'gate', chance: 0 },
+      error: 'items[0].use.effects[0].chance: 期望正数',
+    },
     {
       label: 'extraPoisonRes amount',
       control: { kind: 'extraPoisonRes', amount: 30 },
@@ -193,8 +176,8 @@ describe('item use effects', () => {
     bad,
     error,
   }) => {
-    expectAcceptsUnchanged((value) => validateItems(value), [useEffects([control])])
-    expectRejectUnchanged((value) => validateItems(value), [useEffects([bad])], error)
+    expectAcceptsUnchanged(validateItems, [useEffects([control])])
+    expectRejectUnchanged(validateItems, [useEffects([bad])], error)
   })
 
   test.each([
@@ -257,66 +240,68 @@ describe('item use effects', () => {
     bad,
     error,
   }) => {
-    expectAcceptsUnchanged((value) => validateItems(value), [sceneItem(control)])
-    expectRejectUnchanged((value) => validateItems(value), [sceneItem(bad)], error)
+    expectAcceptsUnchanged(validateItems, [sceneItem(control)])
+    expectRejectUnchanged(validateItems, [sceneItem(bad)], error)
   })
 
-  test('craftRecipe 配方材料叶拒绝（scene 载体、完整配方正控）', () => {
-    const control = [
-      item({
-        target: 'scene',
-        consuming: false,
-        effects: [
-          {
-            kind: 'craftRecipe',
-            recipes: [
-              {
-                ingredients: [{ itemId: 'item.y', count: 2 }],
-                products: [{ itemId: 'item.x', count: 1 }],
-              },
-            ],
-          },
-        ],
-      }),
+  test('配方拒绝空材料表及没有物品编号的材料', () => {
+    const inputs = (ingredients: unknown[]) => [
+      sceneItem([
+        {
+          kind: 'craftRecipe',
+          recipes: [{ ingredients, products: [{ itemId: 'item.x', count: 1 }] }],
+        },
+      ]),
     ]
-    expectAcceptsUnchanged((value) => validateItems(value), control)
-    const bad = [
-      item({
-        target: 'scene',
-        consuming: false,
-        effects: [
-          {
-            kind: 'craftRecipe',
-            recipes: [
-              {
-                ingredients: [{ itemId: '', count: 2 }],
-                products: [{ itemId: 'item.x', count: 1 }],
-              },
-            ],
-          },
-        ],
-      }),
-    ]
+    expectAcceptsUnchanged(validateItems, inputs([{ itemId: 'item.y', count: 2 }]))
     expectRejectUnchanged(
-      (value) => validateItems(value),
-      bad,
+      validateItems,
+      inputs([]),
+      'items[0].use.effects[0].recipes[0].ingredients: 不得为空',
+    )
+    expectRejectUnchanged(
+      validateItems,
+      inputs([{ itemId: '', count: 2 }]),
       'items[0].use.effects[0].recipes[0].ingredients[0].itemId: 期望非空 string',
     )
   })
 
-  test('placeEntityInFront 唯一效果正控', () => {
-    expectAcceptsUnchanged(
-      (value) => validateItems(value),
-      [
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [
-            { kind: 'placeEntityInFront', target: { scene: 'scene.a', entity: 'ent.1' }, state: 0 },
-          ],
-        }),
-      ],
-    )
+  test('资源池的奖励数与可掷出的档位一一对应', () => {
+    const rewards = [
+      { itemId: 'one', count: 1 },
+      { itemId: 'two', count: 1 },
+      { itemId: 'unreachable', count: 1 },
+    ]
+    const input = (size: number) => [
+      sceneItem([
+        {
+          kind: 'drawFromResourcePool',
+          resource: 'collectValue',
+          maxRoll: 2,
+          rewards: rewards.slice(0, size),
+        },
+      ]),
+    ]
+    expectAcceptsUnchanged(validateItems, input(2))
+    for (const size of [1, 3]) {
+      expectRejectUnchanged(
+        validateItems,
+        input(size),
+        `items[0].use.effects[0].rewards: 档位数必须恰好等于 maxRoll（${size} != 2）`,
+      )
+    }
+  })
+
+  test('实体放置作为唯一场景效果时可通过', () => {
+    expectAcceptsUnchanged(validateItems, [
+      item({
+        target: 'scene',
+        consuming: false,
+        effects: [
+          { kind: 'placeEntityInFront', target: { scene: 'scene.a', entity: 'ent.1' }, state: 0 },
+        ],
+      }),
+    ])
   })
 })
 
@@ -342,35 +327,18 @@ describe('item and use field types', () => {
     )
   })
 
-  test('顶层 id/battleOnly/menuAfterUse 叶拒绝', () => {
-    expectAcceptsUnchanged((value) => validateItems(value), [legalUseItem()])
-    const badId = [{ id: 42, name: 'x', desc: [], buyPrice: 0, sellPrice: 0, sellable: false }]
-    expectRejectUnchanged((value) => validateItems(value), badId, 'items[0]: id 非string')
-    const badBattleOnly = [
-      item({
-        target: 'oneAlly',
-        consuming: true,
-        battleOnly: 'yes',
-        effects: [{ kind: 'healHp', amount: 1 }],
-      }),
-    ]
-    expectRejectUnchanged(
-      (value) => validateItems(value),
-      badBattleOnly,
-      'items[0].use.battleOnly: 期望 boolean',
-    )
-    const badMenu = [
-      item({
-        target: 'oneAlly',
-        consuming: true,
-        menuAfterUse: 'bogus',
-        effects: [{ kind: 'healHp', amount: 1 }],
-      }),
-    ]
-    expectRejectUnchanged(
-      (value) => validateItems(value),
-      badMenu,
-      'items[0].use.menuAfterUse: 期望 keep/close',
-    )
+  test('物品编号必须是字符串', () => {
+    expectRejectUnchanged(validateItems, [{ ...legalUseItem(), id: 42 }], 'items[0]: id 非string')
+  })
+
+  test.each([
+    ['无目标', {}, 'target: 期望 oneAlly/allAllies/self/scene'],
+    ['敌方目标', { target: 'enemy' }, 'target: 期望 oneAlly/allAllies/self/scene'],
+    ['消耗开关', { target: 'oneAlly', consuming: 'yes' }, 'consuming: 期望 boolean'],
+    ['战斗专用开关', { target: 'oneAlly', battleOnly: 'yes' }, 'battleOnly: 期望 boolean'],
+    ['菜单去向', { target: 'oneAlly', menuAfterUse: 'bogus' }, 'menuAfterUse: 期望 keep/close'],
+  ] as const)('拒绝错误的用途字段 %s', (_reason, fields, reason) => {
+    const use = { consuming: true, effects: [{ kind: 'healHp', amount: 1 }], ...fields }
+    expectRejectUnchanged(validateItems, [item(use)], `items[0].use.${reason}`)
   })
 })

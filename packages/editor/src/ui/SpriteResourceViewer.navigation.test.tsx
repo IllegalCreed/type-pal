@@ -3,7 +3,7 @@
 import type { AssetId } from '@type-pal/content'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
   currentFrameLabel,
@@ -249,7 +249,7 @@ describe('大世界源帧检查器', () => {
         (node) => node.textContent,
       ),
     ).toEqual(['#1', '#2'])
-    expect(shelf?.querySelector('.instance-behavior-shelf')).toBeNull()
+    expect(shelf?.querySelector('header span')?.textContent).toBe('每个用途如何解释同一组源帧。')
     const choose = action.querySelector<HTMLButtonElement>('button')
     await act(async () => choose?.click())
     expect(m().actionSelects).toEqual([['use-alpha', 'flame']])

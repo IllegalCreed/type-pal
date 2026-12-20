@@ -1,9 +1,10 @@
-// @ts-nocheck -- Vitest-only source census; editor production bundle intentionally has no Node types.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import manifest from './reorder-adoption.json' with { type: 'json' }
+import allowlist from './reorder-allowlist.json' with { type: 'json' }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
@@ -45,12 +46,15 @@ function literalAttribute(
   source: string,
 ): string {
   const initializer = attribute.initializer
-  if (ts.isStringLiteral(initializer)) return initializer.text
+  if (initializer && ts.isStringLiteral(initializer) && initializer.text.trim())
+    return initializer.text
   if (
+    initializer &&
     ts.isJsxExpression(initializer) &&
     initializer.expression &&
     (ts.isStringLiteral(initializer.expression) ||
-      ts.isNoSubstitutionTemplateLiteral(initializer.expression))
+      ts.isNoSubstitutionTemplateLiteral(initializer.expression)) &&
+    initializer.expression.text.trim()
   )
     return initializer.expression.text
   throw new Error(
@@ -101,6 +105,14 @@ function reorderCallsites(file: string, content: string) {
       isCollectionExpression(node.initializer)
     )
       aliases.push(node.name.text)
+    if (
+      ts.isBindingElement(node) &&
+      node.propertyName &&
+      (ts.isIdentifier(node.propertyName) || ts.isStringLiteral(node.propertyName)) &&
+      node.propertyName.text === 'DsReorderCollection' &&
+      node.name.getText(sourceFile) !== 'DsReorderCollection'
+    )
+      aliases.push(node.name.getText(sourceFile))
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(sourceFile)
       if (tag === 'DsReorderCollection') openings.push(node)
@@ -128,6 +140,8 @@ function reorderCallsites(file: string, content: string) {
     const byName = new Map(
       attributes.map((attribute) => [attribute.name.getText(sourceFile), attribute]),
     )
+    if (byName.size !== attributes.length)
+      throw new Error(`${source}: duplicate collection attribute`)
     for (const required of ['adoptionId', 'scopeKey', 'entries', 'revision', 'onReorder']) {
       if (!byName.has(required))
         throw new Error(`${source}: DsReorderCollection is missing required ${required}`)
@@ -177,7 +191,6 @@ function staticTestTitles(file: string): string[] {
 
 describe('reorder adoption gate', () => {
   test('binds the machine census to every public collection callsite', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'reorder-adoption.json'), 'utf8'))
     const registered = manifest.families.flatMap((family) => family.adoptions)
     const callsites = productionRegistry()
     const dataPathCount = registered.reduce(
@@ -188,9 +201,9 @@ describe('reorder adoption gate', () => {
     expect(manifest.version).toBe(2)
     expect(manifest.baseline).toEqual({
       families: 18,
-      adoptions: 28,
-      dataPaths: 32,
-      interactionOwnerFiles: 21,
+      adoptions: 27,
+      dataPaths: 31,
+      interactionOwnerFiles: 20,
     })
     expect(manifest.families).toHaveLength(manifest.baseline.families)
     expect(registered).toHaveLength(manifest.baseline.adoptions)
@@ -259,7 +272,6 @@ describe('reorder adoption gate', () => {
   })
 
   test('keeps canonical order declarations represented by two adoptions and one selected-item exception', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'reorder-adoption.json'), 'utf8'))
     const registeredIds = new Set(
       manifest.families.flatMap((family) =>
         family.adoptions.map((adoption) => adoption.adoptionId),
@@ -281,7 +293,6 @@ describe('reorder adoption gate', () => {
     ])
     for (const adoptionId of ['story/entity-behavior-schemes', 'story/scene-hook-variants'])
       expect(registeredIds.has(adoptionId), adoptionId).toBe(true)
-    const allowlist = JSON.parse(readFileSync(join(here, 'reorder-allowlist.json'), 'utf8'))
     expect(
       allowlist.entries.filter(
         (entry: { rule: string }) => entry.rule === 'selected-item-reorder-action',
@@ -296,7 +307,6 @@ describe('reorder adoption gate', () => {
   })
 
   test('keeps native transfer and spatial movement exceptions evidence-bound and fresh', () => {
-    const allowlist = JSON.parse(readFileSync(join(here, 'reorder-allowlist.json'), 'utf8'))
     const files = productionTsxFiles(uiRoot)
     const contents = new Map(
       files.map((file) => [relativePath(uiRoot, file), readFileSync(file, 'utf8')]),
@@ -402,11 +412,11 @@ describe('reorder adoption gate', () => {
   })
 
   test('rejects private movement actions, handles, glyphs, and hand-built button intents', () => {
-    const allowlist = JSON.parse(readFileSync(join(here, 'reorder-allowlist.json'), 'utf8'))
     const spatial = allowlist.entries.filter((entry) => entry.rule === 'spatial-move-action')
     const selectedItem = allowlist.entries.filter(
       (entry) => entry.rule === 'selected-item-reorder-action',
     )
+    const selectedActions: string[] = []
     const movement = /上移|下移|前移|后移(?!除)|移到最前|移到最后|置顶|置底/
     const actionTags = new Set(['button', 'DsButton', 'DsIconButton', 'DsPressable'])
     const violations: string[] = []
@@ -429,17 +439,26 @@ describe('reorder adoption gate', () => {
             ts.isJsxOpeningElement(node) && ts.isJsxElement(node.parent) ? node.parent : node
           const text = normalized(fullNode.getText(sourceFile))
           if (actionTags.has(tag) && movement.test(text)) {
-            let ancestor: ts.Node | undefined = node
-            const selectedAllowed = selectedItem.some((entry) => {
-              if (entry.file !== source) return false
-              ancestor = node
-              while (ancestor) {
-                if (normalized(ancestor.getText(sourceFile)).includes(entry.fingerprint))
-                  return true
-                ancestor = ancestor.parent
-              }
-              return false
-            })
+            // A file may also contain a catalog. Only the two direct title actions
+            // are exempt, never arbitrary buttons elsewhere in this module.
+            const parent = fullNode.parent
+            const selectedAllowed =
+              tag === 'DsIconButton' &&
+              ts.isJsxElement(parent) &&
+              parent.openingElement.tagName.getText(sourceFile) === 'DsActionGroup' &&
+              selectedItem.some(
+                (entry) =>
+                  entry.file === source &&
+                  parent.openingElement.attributes.properties.some(
+                    (attr) =>
+                      ts.isJsxAttribute(attr) && attr.getText(sourceFile) === entry.fingerprint,
+                  ),
+              )
+            if (selectedAllowed) {
+              const action = text.match(/(前移|后移)预制动作：/)
+              if (action) selectedActions.push(action[1]!)
+              else violations.push(`${source}: unexpected selected-item action ${text}`)
+            }
             const allowed =
               selectedAllowed ||
               spatial.some((entry) => entry.file === source && text.includes(entry.fingerprint))
@@ -470,6 +489,7 @@ describe('reorder adoption gate', () => {
     }
 
     expect(violations).toEqual([])
+    expect(selectedActions).toEqual(['前移', '后移'])
   })
 
   test('keeps the grip physically inside the item boundary and outside catalog media', () => {
@@ -490,6 +510,23 @@ describe('reorder adoption gate', () => {
     expect(catalogGate).toContain('reorder ownership must stay outside DsCatalogRow')
   })
 
+  test('rejects ambiguous or missing collection identities and destructured aliases', () => {
+    const probe = (attrs: string) => () =>
+      reorderCallsites(
+        join(uiRoot, 'Synthetic.tsx'),
+        `<DsReorderCollection ${attrs} scopeKey="rows" entries={entries} revision={version} onReorder={move}/>`,
+      )
+    expect(probe('adoptionId="first" adoptionId="last"')).toThrow('duplicate collection attribute')
+    expect(probe('adoptionId')).toThrow('static string literal')
+    expect(probe('adoptionId={"  "}')).toThrow('static string literal')
+    expect(probe('adoptionId={id}')).toThrow('static string literal')
+    expect(() =>
+      reorderCallsites(
+        join(uiRoot, 'Alias.tsx'),
+        'const {DsReorderCollection: Hidden} = ui; const row=<Hidden/>',
+      ),
+    ).toThrow('aliases evade')
+  })
   test('fails closed when a collection is aliased or hides required evidence behind spread props', () => {
     expect(() =>
       reorderCallsites(

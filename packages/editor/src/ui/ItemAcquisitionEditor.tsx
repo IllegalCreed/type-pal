@@ -98,7 +98,7 @@ function RewardList(props: {
       title="领取内容"
       contentLayout="list"
       actions={
-        <DsActionGroup density="default">
+        <DsActionGroup density="default" className="acquisition-add-actions">
           <DsAddPickerDialog
             adoptionId="script/item-rewards"
             title="添加奖励物品"
@@ -248,7 +248,7 @@ function NoticeTextButton(props: {
           title={props.label}
           onClose={() => setDraft(undefined)}
           footer={
-            <DsActionGroup density="default">
+            <DsActionGroup density="default" className="acquisition-notice-actions">
               <DsButton variant="secondary" onClick={() => setDraft(undefined)}>
                 取消
               </DsButton>
@@ -634,7 +634,7 @@ export function AcquisitionFlowEditor(props: {
           title="展开为普通脚本"
           onClose={() => setDetachOpen(false)}
           footer={
-            <DsActionGroup density="default">
+            <DsActionGroup density="default" className="acquisition-detach-actions">
               <DsButton variant="secondary" onClick={() => setDetachOpen(false)}>
                 取消
               </DsButton>

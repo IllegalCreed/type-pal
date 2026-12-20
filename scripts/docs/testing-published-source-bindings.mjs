@@ -255,7 +255,7 @@ export function createPublicationReplay(catalog, readBase, entries, expectedReco
       )
       assert.equal(
         reportWithoutTestingMetadata(current),
-        reportWithoutTestingMetadata(previous),
+        entries.get(carrier.id).expectedReportText ?? reportWithoutTestingMetadata(previous),
         'report text changed',
       )
       const metadata = (bytes) => parseTerminalJson(readPublishedTestingMetadata(bytes).json)

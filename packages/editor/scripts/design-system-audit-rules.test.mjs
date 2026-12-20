@@ -120,3 +120,26 @@ test('invalid allowlist shapes return problems and do not classify violations', 
   assert.deepEqual(nullDocument, beforeNullDocument)
   assert.deepEqual(nullRows, beforeNullRows)
 })
+
+test('a card can authorize exactly its current violation, never a stale entry', () => {
+  const approved = { ...entry, owner: 'card:ED-DS-3' }
+  const document = { version: 1, entries: [approved] }
+  assert.deepEqual(evaluateAllowlist({ version: 1, entries: [] }, [violation]), {
+    code: 1,
+    active: [],
+    unapproved: [violation],
+    stale: [],
+    problems: [],
+  })
+  assert.equal(evaluateAllowlist(document, [violation]).code, 0)
+  assert.deepEqual(evaluateAllowlist(document, []), {
+    code: 2,
+    active: [],
+    unapproved: [],
+    stale: ['Example.tsx:7:native-button'],
+    problems: [],
+  })
+  const incomplete = evaluateAllowlist({ version: 1, entries: [{ file: entry.file }] }, [])
+  assert.equal(incomplete.code, 2)
+  assert.ok(incomplete.problems.includes('entries[0].rule must be non-empty'))
+})

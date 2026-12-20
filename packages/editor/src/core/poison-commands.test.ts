@@ -88,3 +88,26 @@ test('reversing deletion rejects an ID now owned by a different poison', async (
   expect(occupied.poisons?.[0]?.name).toBe('占位')
   expect(remove.invert(removed).poisons).toEqual(session.getState().poisons)
 })
+
+test('clearing a lethal pairing preserves a different counter and undoes the whole tick sequence', async () => {
+  const session = await sessionWithPoisons([551, 556, 557])
+  session.dispatch(new UpdatePoisonCommand(551, { lethalWith: 556, counters: 557 }))
+  const original = structuredClone(validatePoisons(session.getState().poisons))
+  session.dispatch(
+    new UpdatePoisonCommand(551, {
+      name: '赤毒',
+      lethalWith: undefined,
+      playerTicks: [{ hpDelta: -9 }, { hpDelta: -18, selfCure: true }],
+    }),
+  )
+  const current = validatePoisons(session.getState().poisons)[0]!
+  expect(current).not.toHaveProperty('lethalWith')
+  expect(current).toMatchObject({
+    id: 551,
+    name: '赤毒',
+    counters: 557,
+    playerTicks: [{ hpDelta: -9 }, { hpDelta: -18, selfCure: true }],
+  })
+  session.undo()
+  expect(session.getState().poisons).toEqual(original)
+})

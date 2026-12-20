@@ -22,7 +22,7 @@ describe('throwing item shape', () => {
   })
 
   test('投掷效果全分支正控（含完整 magicDamage/casterAttack 强度）', () => {
-    expectAcceptsUnchanged((value) => checkThrowSpec(value), {
+    expectAcceptsUnchanged(checkThrowSpec, {
       target: 'oneEnemy',
       effects: [
         { kind: 'fixedDamage', amount: 5 },
@@ -124,7 +124,7 @@ describe('throwing item shape', () => {
         strength: {
           kind: 'casterAttack',
           bonus: 0,
-          multiplier: { kind: 'uniformInt', min: 3, max: 1 },
+          multiplier: { kind: 'uniformInt', min: 4, max: 3 },
         },
       },
       error: 'throw.effects[0].strength.multiplier: min 不得大于 max',
@@ -159,7 +159,7 @@ describe('throwing item shape', () => {
     {
       label: 'currentHpDamage 分子',
       control: { kind: 'currentHpDamage', numerator: 1, denominator: 2, bonus: 0, cap: 9 },
-      bad: { kind: 'currentHpDamage', numerator: 0, denominator: 2 },
+      bad: { kind: 'currentHpDamage', numerator: 0, denominator: 2, bonus: 0, cap: 9 },
       error: 'throw.effects[0].numerator: 期望正数',
     },
     {
@@ -171,7 +171,7 @@ describe('throwing item shape', () => {
     {
       label: 'applyStatus 未知状态',
       control: { kind: 'applyStatus', status: 'sleep', turns: 1, onResist: 'continue' },
-      bad: { kind: 'applyStatus', status: 'bogus', turns: 1 },
+      bad: { kind: 'applyStatus', status: 'bogus', turns: 1, onResist: 'continue' },
       error: 'throw.effects[0].status: 未知状态 bogus',
     },
     {
@@ -209,15 +209,11 @@ describe('throwing item shape', () => {
     bad,
     error,
   }) => {
-    expectAcceptsUnchanged((value) => checkThrowSpec(value), {
+    expectAcceptsUnchanged(checkThrowSpec, {
       target: 'oneEnemy',
       effects: [control],
     })
-    expectRejectUnchanged(
-      (value) => checkThrowSpec(value),
-      { target: 'oneEnemy', effects: [bad] },
-      error,
-    )
+    expectRejectUnchanged(checkThrowSpec, { target: 'oneEnemy', effects: [bad] }, error)
   })
 
   test('投掷效果可显式留空，字段缺失会报错', () => {
@@ -236,24 +232,16 @@ describe('throwing item shape', () => {
       presentation: { kind: 'magic', animation: { effectSprite: 1, speed: -1 } },
       effects: [{ kind: 'fixedDamage', amount: 5 }],
     }
-    expectAcceptsUnchanged((value) => checkThrowSpec(value), legalPresentation)
+    expectAcceptsUnchanged(checkThrowSpec, legalPresentation)
     const badTarget = { ...legalPresentation, target: 'random' }
-    expectRejectUnchanged(
-      (value) => checkThrowSpec(value),
-      badTarget,
-      'throw.target: 期望 oneEnemy/allEnemies',
-    )
+    expectRejectUnchanged(checkThrowSpec, badTarget, 'throw.target: 期望 oneEnemy/allEnemies')
     const badPresentation = {
       ...legalPresentation,
       presentation: { ...legalPresentation.presentation, kind: 'firework' },
     }
+    expectRejectUnchanged(checkThrowSpec, badPresentation, 'throw.presentation.kind: 期望 magic')
     expectRejectUnchanged(
-      (value) => checkThrowSpec(value),
-      badPresentation,
-      'throw.presentation.kind: 期望 magic',
-    )
-    expectRejectUnchanged(
-      (value) => checkThrowSpec(value),
+      checkThrowSpec,
       {
         ...legalPresentation,
         presentation: { kind: 'magic', animation: { effectSprite: 1, speed: -5 } },

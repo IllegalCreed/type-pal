@@ -22,8 +22,9 @@ export function planBattleSpriteFrameDeletion(
     throw new Error('待删除的战斗精灵帧不存在')
   if (previousFrameCount <= 1) throw new Error('战斗精灵至少必须保留 1 帧')
   const nextFrameCount = previousFrameCount - 1
-  const repairs: NonNullable<BattleSpriteReplacementProof['repairs']> = {}
-  const consumerSnapshots: NonNullable<BattleSpriteReplacementProof['consumerSnapshots']> = {}
+  const repairs: NonNullable<BattleSpriteReplacementProof['repairs']> = Object.create(null)
+  const consumerSnapshots: NonNullable<BattleSpriteReplacementProof['consumerSnapshots']> =
+    Object.create(null)
   const changes: string[] = []
   for (const consumer of consumers) {
     consumerSnapshots[consumer.id] = { profile: structuredClone(consumer.profile) }

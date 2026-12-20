@@ -99,29 +99,28 @@ for (const { config, plugins, path } of cases) {
       expect(fileBoundary.read).not.toHaveBeenCalled()
     })
 
-    if (path === '.type-pal/save-state.json') {
-      test(`${config} ${phase}: only a missing optional save marker gets a tagged empty response`, async () => {
-        fileBoundary.stat.mockImplementation(() => {
-          throw Object.assign(new Error('missing'), { code: 'ENOENT' })
-        })
-        const { headers, status, body } = await run({}, 'optional')
-        expect(status).toBe(204)
-        expect(headers.get('X-Type-Pal-Save-State')).toBe('absent')
-        expect(headers.get('Cache-Control')).toBe('no-store')
-        expect(body).toBe('')
-        expect(fileBoundary.read).not.toHaveBeenCalled()
+    const absentHeader =
+      path === '.type-pal/save-state.json' ? 'X-Type-Pal-Save-State' : 'X-Type-Pal-Editor-Metadata'
+    test(`${config} ${phase} ${path}: only a missing optional file gets a tagged empty response`, async () => {
+      fileBoundary.stat.mockImplementation(() => {
+        throw Object.assign(new Error('missing'), { code: 'ENOENT' })
       })
+      const { headers, status, body } = await run({}, 'optional')
+      expect(status).toBe(204)
+      expect(headers.get(absentHeader)).toBe('absent')
+      expect(headers.get('Cache-Control')).toBe('no-store')
+      expect(body).toBe('')
+      expect(fileBoundary.read).not.toHaveBeenCalled()
+    })
 
-      test(`${config} ${phase}: optional save probes still report a denied read`, async () => {
-        fileBoundary.stat.mockImplementation(() => {
-          throw Object.assign(new Error('denied'), { code: 'EACCES' })
-        })
-        const { headers, status } = await run({}, 'optional')
-        expect(status).toBe(500)
-        expect(headers.has('X-Type-Pal-Save-State')).toBe(false)
+    test(`${config} ${phase} ${path}: optional probes still report a denied read`, async () => {
+      fileBoundary.stat.mockImplementation(() => {
+        throw Object.assign(new Error('denied'), { code: 'EACCES' })
       })
-    }
-
+      const { headers, status } = await run({}, 'optional')
+      expect(status).toBe(500)
+      expect(headers.has(absentHeader)).toBe(false)
+    })
     test(`${config} ${phase} ${path}: present metadata uses JSON with no caching`, async () => {
       const bytes = '{"fixture":"exact UTF-8 素材"}\n'
       fileBoundary.stat.mockReturnValue({ isFile: () => true })

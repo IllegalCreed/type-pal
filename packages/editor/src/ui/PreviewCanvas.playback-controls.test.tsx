@@ -1,41 +1,25 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import {
-  type LegalProject,
-  loadLegalProject,
-  stubNodeTestHost,
-} from '../__tests__/cursor-asset-r1/kit.js'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { installManualAnimationFrames } from '../__tests__/animation-frames.js'
+import { buttonByText, pickCombobox } from '../__tests__/form-gestures.js'
 import {
   type MountedPreviewCanvas,
-  mountPreviewCanvas,
+  previewCanvasProject,
+  readyPreviewCanvas,
 } from '../__tests__/preview-canvas-fixture.js'
-import { flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
+import { dialogue, flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import type { LegalProject } from './__tests__/authoring-project-fixture.js'
 
-let mounted: MountedPreviewCanvas | undefined
 let legal: LegalProject
 
 beforeEach(async () => {
-  await stubNodeTestHost()
-  installBrowserHardwarePorts()
-  installJsdomStageSemantics()
-  legal = await loadLegalProject('preview-controls')
-})
-
-afterEach(async () => {
-  await mounted?.unmount()
-  mounted = undefined
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+  legal = await previewCanvasProject('preview-controls')
 })
 
 function button(session: MountedPreviewCanvas, label: string): HTMLButtonElement {
-  const match = session.host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
-  if (!match) throw new Error(`Missing preview button ${label}`)
-  return match
+  return buttonByText(session.host, label)
 }
 
 async function press(session: MountedPreviewCanvas, label: string): Promise<void> {
@@ -46,7 +30,8 @@ async function press(session: MountedPreviewCanvas, label: string): Promise<void
 }
 
 test('the first Step admits a single authored command and Pause holds the tail after the wait', async () => {
-  mounted = await mountPreviewCanvas(legal, {
+  const frames = installManualAnimationFrames()
+  const mounted = await readyPreviewCanvas(legal, {
     flow: flowOf([
       { kind: 'setPartyFacing', facing: 'left' },
       { kind: 'wait', ms: 5_000 },
@@ -66,7 +51,11 @@ test('the first Step admits a single authored command and Pause holds the tail a
   expect(playback.activePath).toBe('main/1')
   await press(mounted, '暂停')
   await act(async () => {
-    playback.tick(5_000)
+    // The first frame can predate the effect. It must not extend an in-flight wait.
+    frames.pump()
+    playback.tick(4_999)
+    expect(playback.tick(1)).toBe(true)
+    expect(playback.tick(0)).toBe(false)
     await settle()
   })
   expect(playback.view.player.facing).toBe('left')
@@ -81,7 +70,7 @@ test('the first Step admits a single authored command and Pause holds the tail a
 })
 
 test('a scene without an authored flow can start and reset an empty preview', async () => {
-  mounted = await mountPreviewCanvas(legal)
+  const mounted = await readyPreviewCanvas(legal)
   await press(mounted, '播放')
   expect(mounted.sessionPlayback.mode).toBe('done')
   expect(mounted.sessionPlayback.stepNumber).toBe(0)
@@ -98,7 +87,7 @@ test('engine trial requests the focused entity landing in the same project and s
   scene.entities.push({ id: 'guide', zone: true, pos: { col: 3, row: 4, height: 0 } })
   assertProjectSaveValid(legal.state)
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
-  mounted = await mountPreviewCanvas(legal, { focusEntityId: 'guide' })
+  const mounted = await readyPreviewCanvas(legal, { focusEntityId: 'guide' })
 
   await press(mounted, '引擎试玩')
 
@@ -107,8 +96,9 @@ test('engine trial requests the focused entity landing in the same project and s
   if (!address) throw new Error('Missing engine trial URL')
   const url = new URL(address, 'https://preview.test/')
   expect(url.pathname).toBe('/play.html')
-  expect(Object.fromEntries(url.searchParams)).toMatchObject({
+  expect(Object.fromEntries(url.searchParams)).toEqual({
     project: legal.state.manifest.id,
+    'save-workspace': '11111111-1111-4111-8111-111111111111',
     scene: scene.id,
     pos: '3,5',
     facing: 'up',
@@ -124,7 +114,7 @@ test('authored actor dialogue resolves its name and advances through the visible
     [actor.name]: '旅人',
     'dialog.preview.greeting': '请进',
   }
-  mounted = await mountPreviewCanvas(legal, {
+  const mounted = await readyPreviewCanvas(legal, {
     flow: flowOf([
       {
         kind: 'dialog',
@@ -161,7 +151,7 @@ test('预演对白绘制颜色标记，保留行分隔、字面文字和奖励�
     'preview.replies': '怎么了？<cyan>说话</cyan><red>退开</red><redAlt>快走</redAlt>',
     'preview.item': '灵山仙芝',
   }
-  mounted = await mountPreviewCanvas(legal, {
+  const mounted = await readyPreviewCanvas(legal, {
     flow: flowOf([
       {
         kind: 'dialog',
@@ -189,4 +179,140 @@ test('预演对白绘制颜色标记，保留行分隔、字面文字和奖励�
     ['退开', 'rgb(190, 73, 60)'],
     ['快走', 'rgb(150, 32, 24)'],
   ])
+})
+
+test('toolbar follows the selected step and renamed actor, and applies the selected speed', async () => {
+  const scene = legal.state.scenes[0]!
+  const leader = {
+    id: 'e59',
+    label: '苗人头领',
+    sprite: 'hero',
+    pos: { col: 0, row: 0, height: 0 },
+  }
+  scene.entities.push(leader)
+  assertProjectSaveValid(legal.state)
+  const mounted = await readyPreviewCanvas(legal, {
+    cursor: { kind: 'stage', stage: 'second' },
+    flow: {
+      kind: 'stages',
+      initial: 'first',
+      stages: [
+        { id: 'first', body: [] },
+        {
+          id: 'second',
+          label: '走到房门',
+          body: [
+            {
+              kind: 'branch',
+              cond: { kind: 'flag', flag: 'move', is: true },
+              then: [{ kind: 'moveParty', to: { col: 3, row: 4, height: 0 }, speed: 'normal' }],
+            },
+            { kind: 'teleportParty', pos: { col: 9, row: 0, height: 0 } },
+            {
+              kind: 'moveEntity',
+              target: { scene: scene.id, entity: 'e59' },
+              to: { col: 3, row: 4, height: 0 },
+              speed: 'normal',
+            },
+          ],
+        },
+      ],
+    },
+  })
+  const { host } = mounted
+  const toolbar = host.querySelector<HTMLElement>('[role="toolbar"][aria-label="演出预览控制"]')
+  expect(toolbar).not.toBeNull()
+  expect(toolbar?.querySelector('.pv-btn, .pv-speed')).toBeNull()
+  expect(toolbar?.querySelectorAll('.ds-toolbar__group')).toHaveLength(1)
+  expect(toolbar?.querySelector('.preview-toolbar__trailing')).not.toBeNull()
+  const legend = host.querySelector('[role="note"][aria-label="移动轨迹"]')
+  expect(legend?.textContent).toContain('轨迹 · 步骤 2 · 走到房门')
+  expect(legend?.textContent).not.toContain('编排参考')
+  expect(legend?.textContent).not.toContain('菱形节点')
+  expect(legend?.textContent).toContain('主角队伍')
+  expect(legend?.textContent).toContain('苗人头领 · e59')
+  leader.label = '苗人头领（进房）'
+  await mounted.refreshScene()
+  expect(host.querySelector('[aria-label="移动轨迹"]')).toBe(legend)
+  expect(legend?.textContent).toContain('苗人头领（进房） · e59')
+  expect(legend?.textContent).not.toContain('苗人头领 · e59')
+  expect(legend?.textContent).toContain('┄ 条件/动态')
+  expect(legend?.textContent).toContain('◇ 瞬移')
+  expect(legend?.getAttribute('title')).toContain('非避障路径')
+  expect(legend?.getAttribute('title')).toContain('菱形节点')
+  expect(legend?.querySelector('button')).toBeNull()
+  const fitButton = [...toolbar!.querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.textContent === '显示完整轨迹',
+  )!
+  expect(fitButton).toBeDefined()
+  await act(async () => fitButton.click())
+  const recenter = toolbar?.querySelector<HTMLButtonElement>('[aria-label="回正视图"]')
+  expect(recenter).not.toBeNull()
+  expect(host.querySelector('.preview-stage button')).toBeNull()
+  await act(async () => recenter?.click())
+  expect(toolbar?.querySelector('[aria-label="回正视图"]')).toBeNull()
+
+  const speed = button(mounted, '预览速度')
+  expect(speed.classList.contains('ds-select--compact')).toBe(true)
+  await pickCombobox(speed, '2×')
+  expect(mounted.sessionPlayback.speed).toBe(2)
+  expect(speed.textContent).toBe('2×')
+  await act(async () => speed.click())
+  const list = document.getElementById(speed.getAttribute('aria-controls')!)
+  expect(list?.querySelector('[role="option"][aria-selected="true"]')?.textContent).toBe('2×')
+  await act(async () => speed.click())
+  await press(mounted, '单步')
+  expect(mounted.sessionPlayback.activePath).toBe('second/0')
+})
+
+test('confirmation holds the question, defaults to no, and runs only the chosen branch', async () => {
+  const mounted = await readyPreviewCanvas(legal, {
+    flow: flowOf([
+      dialogue('要选择「是」吗？'),
+      {
+        kind: 'confirm',
+        onYes: [{ kind: 'setPartyFacing', facing: 'left' }],
+        onNo: [{ kind: 'setPartyFacing', facing: 'right' }],
+      },
+    ]),
+  })
+  const { host, sessionPlayback: playback } = mounted
+  const openPrompt = async () => {
+    await press(mounted, '播放')
+    await press(mounted, '下一句')
+    return { no: button(mounted, '否'), yes: button(mounted, '是') }
+  }
+  const key = async (target: HTMLButtonElement, key: string) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    await act(async () => {
+      target.dispatchEvent(event)
+      await settle()
+    })
+    expect(event.defaultPrevented).toBe(true)
+  }
+  const { no, yes } = await openPrompt()
+  const group = host.querySelector('fieldset.preview-confirm-actions')
+  expect(group?.querySelector('legend')?.textContent).toBe('脚本二选一')
+  expect([...(group?.querySelectorAll('button') ?? [])]).toEqual([no, yes])
+  expect([no, yes].every((button) => button.classList.contains('ds-button'))).toBe(true)
+  expect(host.querySelector('.preview-dialog .txt')?.textContent).toBe('要选择「是」吗？')
+  expect(button(mounted, '单步').disabled).toBe(true)
+  expect(document.activeElement).toBe(no)
+  await key(no, 'ArrowRight')
+  expect(playback.view.confirm?.selectedYes).toBe(true)
+  await key(no, 'Enter')
+  expect(playback.view.player.facing).toBe('left')
+  expect(playback.mode).toBe('done')
+  expect(host.querySelector('.preview-dialog')).toBeNull()
+
+  const second = await openPrompt()
+  await key(second.no, 'ArrowRight')
+  await key(second.yes, 'Escape')
+  expect(playback.view.player.facing).toBe('right')
+  await openPrompt()
+  await press(mounted, '是')
+  expect(playback.view.player.facing).toBe('left')
+  await openPrompt()
+  await press(mounted, '否')
+  expect(playback.view.player.facing).toBe('right')
 })

@@ -1,12 +1,12 @@
 import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { vi } from 'vitest'
+import { installNodeFilePorts } from '../../__tests__/node-file-ports.js'
 import { EditSession } from '../../core/edit-session.js'
 import { createEditorAssetReader } from '../../core/editor-asset-reader.js'
 import { collectCurrentProjectReferenceIndex } from '../../core/project-reference-adapters.js'
 import { DataMode } from '../DataMode.js'
 import type { LegalProject } from './authoring-project-fixture.js'
-import { stubNodeTestHost } from './glm-leaf-workflows/node-bridge.js'
 
 type DataModeProps = ComponentProps<typeof DataMode>
 
@@ -52,7 +52,7 @@ export function dataModeProps(project: LegalProject, session = new EditSession(p
 }
 
 export async function mountDataMode() {
-  await stubNodeTestHost()
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
   document.body.append(host)

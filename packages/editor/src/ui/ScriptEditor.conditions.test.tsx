@@ -10,7 +10,7 @@ import {
   commandForm,
   input as setField,
 } from './__tests__/script-command-dialog-fixture.js'
-import { describeCanonicalCommand } from './ScriptEditor.js'
+import { describeCanonicalCommand } from './script-command-description.js'
 
 type Branch = Extract<AuthorCommand, { kind: 'branch' }>
 const initial = (): Branch => ({

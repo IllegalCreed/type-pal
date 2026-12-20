@@ -1,353 +1,141 @@
-import { describe, expect, test } from 'vitest'
-import { itemUseSupportsContext } from './item.js'
+import { expect, test } from 'vitest'
+import { rawItem } from './__tests__/item-world-fixtures.js'
+import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
+import { itemUseSupportsContext, type UseSpec } from './item.js'
 import { runtimeItemPrivateScriptRef } from './item-script-runtime-ref.js'
 import { validateItems } from './validate.js'
 
-describe('item use capability and effect composition', () => {
-  const item = (use: unknown) => ({
-    id: 'item',
-    name: '测试物品',
-    desc: [],
-    buyPrice: 0,
-    sellPrice: 0,
-    sellable: false,
-    use,
-  })
+const heal = { kind: 'healHp', amount: 10 } as const
+const teleport = { kind: 'runSceneHook', hook: 'onTeleport' } as const
+const hiding = { kind: 'hideParty', turns: 3 } as const
+const externalError =
+  'effects: 外部脚本/场景钩子必须作为唯一效果；复杂编排请放入被引用脚本，以免失败时提交半套世界修改'
 
-  test('合法的世界、战斗和剧情用途均通过，gate 缺省 chance 表示原版 100 阈值', () => {
-    expect(() =>
-      validateItems([
-        item({
-          target: 'oneAlly',
-          consuming: true,
-          effects: [{ kind: 'gate' }, { kind: 'healHp', amount: 10 }],
-        }),
-        {
-          ...item({
-            target: 'allAllies',
-            consuming: true,
-            battleOnly: true,
-            effects: [{ kind: 'hideParty', turns: 3 }],
-          }),
-          id: 'battle',
-        },
-        {
-          ...item({
-            target: 'scene',
-            consuming: false,
-            menuAfterUse: 'close',
-            effects: [
-              { kind: 'runSceneHook', hook: 'onTeleport', unavailableMessage: '这里不能使用' },
-            ],
-          }),
-          id: 'scene',
-        },
-      ]),
-    ).not.toThrow()
-  })
+function item(use: unknown, id = 'item') {
+  return { ...rawItem({ id }), use }
+}
 
-  test('傀儡不能成为大世界携带状态，显式 battleOnly 仍可用', () => {
-    const puppet = {
-      target: 'oneAlly',
-      consuming: true,
-      effects: [{ kind: 'applyStatus', status: 'puppet', turns: 3 }],
-    }
-    expect(() => validateItems([item(puppet)])).toThrow(/battleOnly/)
-    expect(() => validateItems([item({ ...puppet, battleOnly: true })])).not.toThrow()
-  })
-
-  test.each([
-    [{ consuming: true, effects: [{ kind: 'healHp', amount: 1 }] }, /target: 期望/],
-    [
-      { target: 'oneAlly', consuming: 'yes', effects: [{ kind: 'healHp', amount: 1 }] },
-      /consuming: 期望 boolean/,
-    ],
-    [
-      { target: 'enemy', consuming: true, effects: [{ kind: 'healHp', amount: 1 }] },
-      /target: 期望/,
-    ],
-    [{ target: 'oneAlly', consuming: true, effects: [{ kind: 'healHp', amount: 0 }] }, /不得为 0/],
-    [
-      { target: 'oneAlly', consuming: true, effects: [{ kind: 'revive', hpPercent: 101 }] },
-      /不得大于 100/,
-    ],
-    [
-      { target: 'oneAlly', consuming: true, effects: [{ kind: 'removeStatus', statuses: [] }] },
-      /不得为空/,
-    ],
-    [{ target: 'oneAlly', consuming: true, effects: [{ kind: 'curePoison' }] }, /至少需要一个/],
-    [{ target: 'oneAlly', consuming: true, effects: [{ kind: 'gate', chance: 0 }] }, /期望正数/],
-    [
-      { target: 'oneAlly', consuming: true, effects: [{ kind: 'hideParty', turns: 1 }] },
-      /必须使用 allAllies/,
-    ],
-    [
-      {
-        target: 'scene',
-        consuming: true,
-        battleOnly: true,
-        effects: [{ kind: 'runSceneHook', hook: 'onTeleport' }],
-      },
-      /battleOnly 用途包含不可用于战斗/,
-    ],
-    [
-      {
-        target: 'oneAlly',
-        consuming: true,
-        effects: [{ kind: 'runScript', script: { chunk: 'c', id: 's' } }],
-      },
-      /必须使用 scene/,
-    ],
-    [
-      {
-        target: 'scene',
-        consuming: true,
-        effects: [
-          { kind: 'runSceneHook', hook: 'onTeleport' },
-          { kind: 'healHp', amount: 1 },
-        ],
-      },
-      /必须作为唯一效果/,
-    ],
-    [
-      { target: 'scene', consuming: true, effects: [{ kind: 'healHp', amount: 1 }] },
-      /scene 目标必须包含/,
-    ],
-    [
+test('世界、战斗和场景用途可同表登记，保留未填概率与使用后菜单去向', () => {
+  const table = [
+    item({ target: 'oneAlly', consuming: true, effects: [{ kind: 'gate' }, heal] }),
+    item({ target: 'allAllies', consuming: true, battleOnly: true, effects: [hiding] }, 'battle'),
+    item(
       {
         target: 'scene',
         consuming: false,
-        effects: [
-          {
-            kind: 'craftRecipe',
-            recipes: [
-              {
-                ingredients: [{ itemId: 'in', count: 1 }],
-                products: [{ itemId: 'out', count: 1 }],
-              },
-            ],
-          },
-          { kind: 'healHp', amount: 1 },
-        ],
+        menuAfterUse: 'close',
+        effects: [{ ...teleport, unavailableMessage: '这里不能使用' }],
       },
-      /不能与角色或战斗效果混合/,
-    ],
-  ] as const)('拒绝非法用途 %#', (use, expected) => {
-    expect(() => validateItems([item(use)])).toThrow(expected)
-  })
+      'scene',
+    ),
+  ]
+  expectAcceptsUnchanged(validateItems, table)
+})
 
-  test('空效果链可保存，空用途不可使用', () => {
-    expect(() =>
-      validateItems([item({ target: 'scene', consuming: true, effects: [] })]),
-    ).not.toThrow()
-    expect(itemUseSupportsContext({ target: 'scene', consuming: true, effects: [] }, 'world')).toBe(
-      false,
-    )
-    expect(
-      itemUseSupportsContext({ target: 'oneAlly', consuming: true, effects: [] }, 'battle'),
-    ).toBe(false)
-  })
+test('允许保存空草稿，两个使用入口均不开放', () => {
+  const use: UseSpec = { target: 'scene', consuming: true, effects: [] }
+  expectAcceptsUnchanged(validateItems, [item(use)])
+  expect(itemUseSupportsContext(use, 'world')).toBe(false)
+  expect(itemUseSupportsContext({ ...use, target: 'oneAlly' }, 'battle')).toBe(false)
+})
 
-  test('运行时投影允许当前物品私有脚本与普通效果组合', () => {
-    const privateRuntime = {
-      kind: 'runScript' as const,
-      script: runtimeItemPrivateScriptRef('item'),
-    }
-    expect(privateRuntime.script).toEqual({ chunk: '__author-item-private-runtime', id: 'item' })
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [privateRuntime],
-        }),
-        {
-          ...item(undefined),
-          id: 'mixed',
-          use: {
-            target: 'oneAlly',
-            consuming: true,
-            effects: [
-              {
-                kind: 'runScript',
-                script: { chunk: '__author-item-private-runtime', id: 'mixed' },
-              },
-              { kind: 'healHp', amount: 1 },
-            ],
-          },
-        },
-      ]),
-    ).not.toThrow()
-    expect(() =>
-      validateItems([
-        item({
-          target: 'oneAlly',
-          consuming: true,
-          effects: [privateRuntime, { kind: 'healHp', amount: 1 }],
-        }),
-      ]),
-    ).not.toThrow()
-    expect(() =>
-      validateItems([
-        item({
-          target: 'oneAlly',
-          consuming: true,
-          effects: [
-            {
-              kind: 'runScript',
-              script: { chunk: '__author-script-runtime', id: 'item:other:use' },
-            },
-            { kind: 'healHp', amount: 1 },
-          ],
-        }),
-      ]),
-    ).toThrow(/必须作为唯一效果/)
-  })
+test('傀儡只能登记为战斗专用', () => {
+  const use = {
+    target: 'oneAlly',
+    consuming: true,
+    effects: [{ kind: 'applyStatus', status: 'puppet', turns: 3 }],
+  }
+  expectAcceptsUnchanged(validateItems, [item({ ...use, battleOnly: true })])
+  expectRejectUnchanged(
+    validateItems,
+    [item(use)],
+    'items[0].use.effects: 傀儡只能用于战斗中已倒下的队员，必须标记 battleOnly',
+  )
+})
 
-  test('合法 item: 前缀共享脚本仍是外部效果，不因同名 owner 获得私有混合权限', () => {
-    expect(() =>
-      validateItems([
-        item({
-          target: 'oneAlly',
-          consuming: true,
-          effects: [
-            {
-              kind: 'runScript',
-              script: { chunk: '__author-script-runtime', id: 'item:item:use' },
-            },
-            { kind: 'healHp', amount: 1 },
-          ],
-        }),
-      ]),
-    ).toThrow('必须作为唯一效果')
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: true,
-          effects: [
-            {
-              kind: 'runScript',
-              script: { chunk: '__author-script-runtime', id: 'item:item:use' },
-            },
-          ],
-        }),
-      ]),
-    ).not.toThrow()
-  })
+test.each([
+  [
+    '隐身指定单人',
+    { target: 'oneAlly', effects: [hiding] },
+    'target: hideParty 必须使用 allAllies',
+  ],
+  [
+    '场景钩子标作战斗专用',
+    { target: 'scene', battleOnly: true, effects: [teleport] },
+    'effects: battleOnly 用途包含不可用于战斗的效果',
+  ],
+  [
+    '共享脚本指定队员',
+    { target: 'oneAlly', effects: [{ kind: 'runScript', script: { chunk: 'c', id: 's' } }] },
+    'target: 场景/剧情效果必须使用 scene',
+  ],
+  ['钩子后接回复', { target: 'scene', effects: [teleport, heal] }, externalError],
+  [
+    '对场景回复体力',
+    { target: 'scene', effects: [heal] },
+    'target: scene 目标必须包含场景/剧情效果',
+  ],
+] as const)('拒绝%s', (_case, use, reason) => {
+  expectRejectUnchanged(
+    validateItems,
+    [item({ ...use, consuming: true })],
+    `items[0].use.${reason}`,
+  )
+})
 
-  test('配方与资源池完整校验，投掷拒绝世界专用效果', () => {
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [
-            {
-              kind: 'drawFromResourcePool',
-              resource: 'collectValue',
-              maxRoll: 2,
-              rewards: [
-                { itemId: 'one', count: 1 },
-                { itemId: 'two', count: 1 },
-              ],
-            },
-          ],
-        }),
-      ]),
-    ).not.toThrow()
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [
-            {
-              kind: 'craftRecipe',
-              recipes: [{ ingredients: [], products: [{ itemId: 'out', count: 1 }] }],
-            },
-          ],
-        }),
-      ]),
-    ).toThrow(/ingredients: 不得为空/)
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [
-            {
-              kind: 'drawFromResourcePool',
-              resource: 'collectValue',
-              maxRoll: 2,
-              rewards: [{ itemId: 'one', count: 1 }],
-            },
-          ],
-        }),
-      ]),
-    ).toThrow(/档位数必须恰好等于 maxRoll/)
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: false,
-          effects: [
-            {
-              kind: 'drawFromResourcePool',
-              resource: 'collectValue',
-              maxRoll: 2,
-              rewards: [
-                { itemId: 'one', count: 1 },
-                { itemId: 'two', count: 1 },
-                { itemId: 'unreachable', count: 1 },
-              ],
-            },
-          ],
-        }),
-      ]),
-    ).toThrow(/档位数必须恰好等于 maxRoll/)
-    expect(() =>
-      validateItems([
-        {
-          ...item(undefined),
-          throw: {
-            target: 'oneEnemy',
-            effects: [
-              {
-                kind: 'craftRecipe',
-                recipes: [
-                  {
-                    ingredients: [{ itemId: 'in', count: 1 }],
-                    products: [{ itemId: 'out', count: 1 }],
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ]),
-    ).toThrow(/未知投掷效果/)
-  })
+test('仅当前物品的专有脚本可与角色效果混排，单独执行时可指定场景', () => {
+  const script = runtimeItemPrivateScriptRef('item')
+  expect(script).toEqual({ chunk: '__author-item-private-runtime', id: 'item' })
+  const run = { kind: 'runScript', script }
+  const mixed = { target: 'oneAlly', consuming: true, effects: [run, heal] }
+  expectAcceptsUnchanged(validateItems, [
+    item({ target: 'scene', consuming: false, effects: [run] }),
+  ])
+  expectAcceptsUnchanged(validateItems, [item(mixed)])
+  expectRejectUnchanged(validateItems, [item(mixed, 'other')], `items[0].use.${externalError}`)
+})
 
-  test('消耗型配方工具不能又把自身列为材料', () => {
-    expect(() =>
-      validateItems([
-        item({
-          target: 'scene',
-          consuming: true,
-          effects: [
-            {
-              kind: 'craftRecipe',
-              recipes: [
-                {
-                  ingredients: [{ itemId: 'item', count: 1 }],
-                  products: [{ itemId: 'out', count: 1 }],
-                },
-              ],
-            },
-          ],
-        }),
-      ]),
-    ).toThrow(/不能同时作为自身配方材料/)
-  })
+test.each(['item:item:use', 'item:other:use'])('共享脚本 %s 不因名称近似取得混排权限', (id) => {
+  const run = { kind: 'runScript', script: { chunk: '__author-script-runtime', id } }
+  expectAcceptsUnchanged(validateItems, [
+    item({ target: 'scene', consuming: true, effects: [run] }),
+  ])
+  expectRejectUnchanged(
+    validateItems,
+    [item({ target: 'oneAlly', consuming: true, effects: [run, heal] })],
+    `items[0].use.${externalError}`,
+  )
+})
+
+const recipe = {
+  kind: 'craftRecipe',
+  recipes: [
+    { ingredients: [{ itemId: 'item', count: 1 }], products: [{ itemId: 'out', count: 1 }] },
+  ],
+}
+const recipeUse = { target: 'scene', consuming: false, effects: [recipe] }
+
+test('工具本身作材料时不能再扣一次使用消耗', () => {
+  expectAcceptsUnchanged(validateItems, [item(recipeUse)])
+  expectRejectUnchanged(
+    validateItems,
+    [item({ ...recipeUse, consuming: true })],
+    'items[0].use.effects[0].recipes[0]: consuming 工具不能同时作为自身配方材料',
+  )
+})
+
+test('配方不能与角色效果混用', () => {
+  expectRejectUnchanged(
+    validateItems,
+    [item({ ...recipeUse, effects: [recipe, heal] })],
+    'items[0].use.effects: 场景/剧情效果不能与角色或战斗效果混合',
+  )
+})
+
+test('整表校验也禁止投掷合成配方', () => {
+  expectRejectUnchanged(
+    validateItems,
+    [{ ...rawItem({ id: 'tool' }), throw: { target: 'oneEnemy', effects: [recipe] } }],
+    'items[0].throw.effects[0].kind: 未知投掷效果 craftRecipe',
+  )
 })

@@ -10,7 +10,8 @@ import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pa
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { pickCombobox, stubNodeTestHost } from '../__tests__/glm-m/kit.js'
+import { pickCombobox } from '../__tests__/form-gestures.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { loadFixtureProjectMaps } from '../__tests__/project-map-fixtures.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import type { EditorState } from '../core/edit-session.js'
@@ -128,9 +129,9 @@ function useSpec(session: EditSession, itemId: string): ItemData['use'] {
   return item!.use
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  await stubNodeTestHost()
+  installNodeFilePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)

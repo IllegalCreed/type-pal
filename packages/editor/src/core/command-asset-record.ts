@@ -78,3 +78,13 @@ export function assertSpriteRecord(record: AssetRecordV1, bytes: ArrayBuffer): v
 export function assertBattleSpriteRecord(record: AssetRecordV1, bytes: ArrayBuffer): void {
   assertRleRecord(record, bytes, 'battle-sprite', '战斗精灵资源')
 }
+
+/** Compare complete IDs. A single authored ID can contain a delimiter between two other IDs. */
+export function sameSpriteConsumers(
+  current: readonly string[],
+  confirmed: readonly string[],
+): boolean {
+  if (current.length !== confirmed.length) return false
+  const remaining = new Set(current)
+  return confirmed.every((id) => remaining.delete(id))
+}

@@ -16,14 +16,6 @@ export interface EditorLayoutCommandState {
   inspectorVisible: boolean
 }
 
-export interface SceneScriptPanelState {
-  open: boolean
-  src: string | null
-  internalScriptId: string | null
-  commandPath: string | null
-  focusRevision: number
-}
-
 type PanelAvailability = Pick<
   EditorLayoutCommandState,
   'outlinerAvailable' | 'scriptPanelAvailable' | 'inspectorAvailable'
@@ -75,21 +67,6 @@ const panelCommands: readonly LayoutPanelCommand[] = [
 
 export function editorPanelToolbarCommandIds(state: PanelAvailability): readonly string[] {
   return panelCommands.filter((panel) => panel.isAvailable(state)).map((panel) => panel.id)
-}
-
-/** 所有纯开关入口共享该状态变换，避免菜单/快捷键残留陈旧的内部命令焦点。 */
-export function toggleSceneScriptPanelState(state: SceneScriptPanelState): SceneScriptPanelState {
-  return { ...closeSceneScriptPanelState(state), open: !state.open }
-}
-
-export function closeSceneScriptPanelState(state: SceneScriptPanelState): SceneScriptPanelState {
-  return {
-    open: false,
-    src: state.src,
-    internalScriptId: null,
-    commandPath: null,
-    focusRevision: state.focusRevision,
-  }
 }
 
 export function createEditorLayoutCommands(

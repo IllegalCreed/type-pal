@@ -1,318 +1,71 @@
-// @ts-nocheck -- Vitest-only Node/TypeScript AST audit; the editor bundle has no Node dependency.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import {
+  hasDraftControl,
+  isTestFile,
+  readFieldSources,
+  sourceDeclaresControlOwner,
+  type Violation,
+  verificationTestPaths,
+  violationsInSource,
+} from '../../../scripts/design-system-field-commits.mjs'
+import { required } from '../__tests__/adoption-registry.js'
 import { EDITOR_MODULES } from '../editor-navigation.js'
+import adoption from './field-commit-adoption.json' with { type: 'json' }
 
-const here = dirname(fileURLToPath(import.meta.url))
-const uiRoot = dirname(here)
-function verificationTestPaths(text: string): string[] {
-  return (text.match(/[\w./-]+\.test\.tsx?/g) ?? []).map((file) => {
-    const absolute = resolve(uiRoot, file)
-    const inPackage = relative(resolve(uiRoot, '../..'), absolute)
-    if (inPackage.startsWith('..')) throw new Error(`verification escapes editor package: ${file}`)
-    return absolute
-  })
-}
-
+const uiRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 test('field verification accepts package-local integration tests but rejects cross-package paths', () => {
   expect(
     verificationTestPaths('ActorMode.test.tsx + ../../scripts/battle-simulator-ui.test.tsx'),
   ).toEqual([
     join(uiRoot, 'ActorMode.test.tsx'),
-    resolve(uiRoot, '../../scripts/battle-simulator-ui.test.tsx'),
+    join(uiRoot, '../../scripts/battle-simulator-ui.test.tsx'),
   ])
   expect(() => verificationTestPaths('../../../reforge/src/other.test.ts')).toThrow('escapes')
 })
 
-interface AdoptionTransaction {
-  id: string
-  kind: 'field-draft' | 'aggregate-draft'
-  owner?: string
-  files?: string[]
-  controlOwners?: string[]
-  fields: string[]
-  verification: string
-}
-
-type AdoptionPage =
-  | {
-      registry: string
-      status: 'adopted'
-      productionFiles: string[]
-      transactions: AdoptionTransaction[]
-    }
-  | {
-      registry: string
-      status: 'not-applicable'
-      reason: string
-    }
-
-interface AllowlistEntry {
-  file: string
-  line: number
-  rule: string
+interface AllowlistEntry extends Violation {
   owner: string
   reason: string
   verification: string
   removalCondition: string
 }
+const production = readFieldSources()
+const adoptedFiles = new Set(adoption.pages.flatMap((page) => page.productionFiles ?? []))
+const sourceFor = (file: string) => required(production.get(file), file)
 
-interface AdoptionInventory {
-  version: number
-  pages: AdoptionPage[]
-  allowlist: AllowlistEntry[]
+function evidence(verification: string) {
+  const paths = verificationTestPaths(verification)
+  expect(paths.length, verification).toBeGreaterThan(0)
+  for (const path of paths) expect(isTestFile(path), path).toBe(true)
 }
 
-interface Violation {
-  file: string
-  line: number
-  rule: 'continuous-onchange-project-mutation'
+function ownedFile(files: string[], owner: string) {
+  const matches = files.filter((file) => sourceDeclaresControlOwner(sourceFor(file), owner))
+  expect(matches, `${owner} must belong to exactly one file`).toHaveLength(1)
+  return required(matches[0], owner)
 }
 
-const adoption = JSON.parse(
-  readFileSync(join(here, 'field-commit-adoption.json'), 'utf8'),
-) as AdoptionInventory
-
-function filesUnder(root: string): string[] {
-  return readdirSync(root).flatMap((entry) => {
-    const path = join(root, entry)
-    return statSync(path).isDirectory() ? filesUnder(path) : [path]
-  })
-}
-
-function sourceFile(path: string): ts.SourceFile {
-  return ts.createSourceFile(
-    path,
-    readFileSync(path, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  )
-}
-
-function tagName(node: ts.JsxOpeningLikeElement): string {
-  return node.tagName.getText()
-}
-
-function attribute(node: ts.JsxOpeningLikeElement, name: string): ts.JsxAttribute | undefined {
-  return node.attributes.properties.find(
-    (property): property is ts.JsxAttribute =>
-      ts.isJsxAttribute(property) && property.name.getText() === name,
-  )
-}
-
-function literalAttribute(node: ts.JsxOpeningLikeElement, name: string): string | undefined {
-  const initializer = attribute(node, name)?.initializer
-  return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined
-}
-
-const draftControls = new Set([
-  'DsDraftTextInput',
-  'DsDraftNumberInput',
-  'DsDraftTextArea',
-  'DsDraftTextField',
-  'DsDraftNumberField',
-  'DsDraftTextAreaField',
-])
-
-function isContinuousControl(node: ts.JsxOpeningLikeElement): boolean {
-  const tag = tagName(node)
-  if (draftControls.has(tag)) return false
-  if (
-    [
-      'DsTextInput',
-      'DsNumberInput',
-      'DsTextArea',
-      'DsTextField',
-      'DsNumberField',
-      'DsTextAreaField',
-    ].includes(tag)
-  )
-    return true
-  if (tag === 'textarea') return true
-  if (tag !== 'input') return false
-  return !['checkbox', 'radio', 'file', 'range', 'color', 'button', 'submit'].includes(
-    literalAttribute(node, 'type') ?? 'text',
-  )
-}
-
-function callName(node: ts.CallExpression): string {
-  const expression = node.expression
-  if (ts.isIdentifier(expression)) return expression.text
-  if (ts.isPropertyAccessExpression(expression)) return expression.name.text
-  return expression.getText()
-}
-
-function namedHandlers(source: ts.SourceFile): Map<string, ts.Node> {
-  const handlers = new Map<string, ts.Node>()
-  const visit = (node: ts.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name) handlers.set(node.name.text, node)
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer &&
-      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
-    )
-      handlers.set(node.name.text, node.initializer)
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  return handlers
-}
-
-function handlerTargets(
-  node: ts.JsxOpeningLikeElement,
-  handlers: ReadonlyMap<string, ts.Node>,
-): string[] {
-  const initializer = attribute(node, 'onChange')?.initializer
-  if (!initializer || !ts.isJsxExpression(initializer) || !initializer.expression) return []
-  const targets: string[] = []
-  const visitedHandlers = new Set<string>()
-  const visit = (candidate: ts.Node): void => {
-    if (ts.isCallExpression(candidate)) {
-      const name = callName(candidate)
-      targets.push(name)
-      if (ts.isIdentifier(candidate.expression)) {
-        const handler = handlers.get(candidate.expression.text)
-        if (handler && !visitedHandlers.has(candidate.expression.text)) {
-          visitedHandlers.add(candidate.expression.text)
-          visit(handler)
-        }
+function aggregateOwners() {
+  const owners = new Map<string, Set<string>>()
+  for (const page of adoption.pages) {
+    for (const transaction of page.transactions ?? []) {
+      if (transaction.kind !== 'aggregate-draft') continue
+      const files = required(transaction.files, transaction.id)
+      for (const owner of required(transaction.controlOwners, transaction.id)) {
+        const file = ownedFile(files, owner)
+        const local = owners.get(file) ?? new Set<string>()
+        local.add(owner)
+        owners.set(file, local)
       }
     }
-    ts.forEachChild(candidate, visit)
   }
-  const expression = initializer.expression
-  if (ts.isIdentifier(expression)) {
-    targets.push(expression.text)
-    const handler = handlers.get(expression.text)
-    if (handler) {
-      visitedHandlers.add(expression.text)
-      visit(handler)
-    }
-  } else if (ts.isPropertyAccessExpression(expression)) targets.push(expression.getText())
-  else visit(expression)
-  return targets
+  return owners
 }
 
-function containingFunctionName(node: ts.Node): string | undefined {
-  for (let current = node.parent; current; current = current.parent) {
-    if (ts.isFunctionDeclaration(current) && current.name) return current.name.text
-    if (
-      (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) &&
-      ts.isVariableDeclaration(current.parent) &&
-      ts.isIdentifier(current.parent.name)
-    )
-      return current.parent.name.text
-  }
-  return undefined
-}
-
-const indirectProjectMutations = new Set([
-  'on',
-  'onChange',
-  'patch',
-  'patchResource',
-  'patchSeed',
-  'patchStats',
-  'props.onChange',
-  'setAction',
-  'setCostItems',
-  'setDefeatedReward',
-  'setEffect',
-  'setRules',
-  'setStat',
-])
-
-function violationsInSource(
-  source: ts.SourceFile,
-  file: string,
-  enforceIndirect: boolean,
-  aggregateControlOwners: ReadonlySet<string>,
-): Violation[] {
-  const handlers = namedHandlers(source)
-  const failures: Violation[] = []
-  const visit = (node: ts.Node): void => {
-    if (
-      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
-      isContinuousControl(node)
-    ) {
-      for (const name of handlerTargets(node, handlers)) {
-        const directDispatch = name === 'dispatch'
-        const scopedToAggregateOwner = aggregateControlOwners.has(
-          containingFunctionName(node) ?? '',
-        )
-        if (
-          !directDispatch &&
-          !(enforceIndirect && !scopedToAggregateOwner && indirectProjectMutations.has(name))
-        )
-          continue
-        failures.push({
-          file,
-          line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-          rule: 'continuous-onchange-project-mutation',
-        })
-        break
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  return failures
-}
-
-function violations(
-  path: string,
-  enforceIndirect: boolean,
-  aggregateControlOwners: ReadonlySet<string>,
-): Violation[] {
-  return violationsInSource(
-    sourceFile(path),
-    relative(uiRoot, path),
-    enforceIndirect,
-    aggregateControlOwners,
-  )
-}
-
-function sourceDeclaresControlOwner(source: ts.SourceFile, owner: string): boolean {
-  let declared = false
-  const visit = (node: ts.Node): void => {
-    if (
-      (ts.isFunctionDeclaration(node) && node.name?.text === owner) ||
-      (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === owner)
-    ) {
-      declared = true
-      return
-    }
-    if (!declared) ts.forEachChild(node, visit)
-  }
-  visit(source)
-  return declared
-}
-
-function declaresControlOwner(path: string, owner: string): boolean {
-  return sourceDeclaresControlOwner(sourceFile(join(uiRoot, path)), owner)
-}
-
-function hasDraftControl(path: string): boolean {
-  const source = sourceFile(path)
-  let found = false
-  const visit = (node: ts.Node): void => {
-    if (
-      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
-      draftControls.has(tagName(node))
-    )
-      found = true
-    if (!found) ts.forEachChild(node, visit)
-  }
-  visit(source)
-  return found
-}
-
-function violationKey(value: Pick<Violation, 'file' | 'line' | 'rule'>): string {
+function violationKey(value: Violation): string {
   return `${value.file}:${value.line}:${value.rule}`
 }
 
@@ -328,83 +81,52 @@ describe('editor field draft/commit static boundary', () => {
 
     for (const page of adoption.pages) {
       if (page.status === 'not-applicable') {
-        expect(page.reason.trim(), `${page.registry} reason`).not.toBe('')
+        expect(required(page.reason, page.registry).trim()).not.toBe('')
         expect(page).not.toHaveProperty('productionFiles')
         expect(page).not.toHaveProperty('transactions')
         continue
       }
-      expect(page.productionFiles.length, `${page.registry} productionFiles`).toBeGreaterThan(0)
-      expect(new Set(page.productionFiles).size, `${page.registry} duplicate production file`).toBe(
-        page.productionFiles.length,
+      expect(page.status).toBe('adopted')
+      const files = required(page.productionFiles, page.registry)
+      expect(files.length, page.registry).toBeGreaterThan(0)
+      expect(new Set(files).size, page.registry).toBe(files.length)
+      for (const file of files) sourceFor(file)
+      const transactions = required(page.transactions, page.registry)
+      expect(transactions.length, page.registry).toBeGreaterThan(0)
+      expect(new Set(transactions.map(({ id }) => id)).size, page.registry).toBe(
+        transactions.length,
       )
-      expect(page.transactions.length, `${page.registry} transactions`).toBeGreaterThan(0)
-      expect(new Set(page.transactions.map(({ id }) => id)).size).toBe(page.transactions.length)
-      for (const file of page.productionFiles)
-        expect(existsSync(join(uiRoot, file)), `${page.registry}: ${file}`).toBe(true)
-      for (const transaction of page.transactions) {
+      for (const transaction of transactions) {
+        const label = `${page.registry}/${transaction.id}`
         expect(['field-draft', 'aggregate-draft']).toContain(transaction.kind)
         expect(transaction.id.trim()).not.toBe('')
-        expect(
-          transaction.fields.length,
-          `${page.registry}/${transaction.id} fields`,
-        ).toBeGreaterThan(0)
-        expect(new Set(transaction.fields).size).toBe(transaction.fields.length)
-        const evidenceFiles = verificationTestPaths(transaction.verification)
-        expect(
-          evidenceFiles.length,
-          `${page.registry}/${transaction.id} verification`,
-        ).toBeGreaterThan(0)
-        for (const file of evidenceFiles)
-          expect(existsSync(file), `${transaction.id}: ${file}`).toBe(true)
-        if (transaction.kind !== 'aggregate-draft') continue
-        expect(transaction.owner?.trim(), `${page.registry}/${transaction.id} owner`).toBeTruthy()
-        expect(
-          transaction.files?.length,
-          `${page.registry}/${transaction.id} files`,
-        ).toBeGreaterThan(0)
-        expect(
-          transaction.controlOwners?.length,
-          `${page.registry}/${transaction.id} controlOwners`,
-        ).toBeGreaterThan(0)
-        for (const file of transaction.files!)
-          expect(page.productionFiles, `${page.registry}/${transaction.id}: ${file}`).toContain(
-            file,
-          )
-        const aggregateSource = transaction
-          .files!.map((file) => readFileSync(join(uiRoot, file), 'utf8'))
-          .join('\n')
-        for (const token of transaction.owner!.split('.'))
-          expect(
-            aggregateSource,
-            `${page.registry}/${transaction.id} owner token ${token}`,
-          ).toContain(token)
-        for (const owner of transaction.controlOwners!) {
-          const ownerFiles = transaction.files!.filter((file) => declaresControlOwner(file, owner))
-          expect(
-            ownerFiles,
-            `${page.registry}/${transaction.id} control owner ${owner} must belong to exactly one file`,
-          ).toHaveLength(1)
+        expect(transaction.fields.length, label).toBeGreaterThan(0)
+        expect(new Set(transaction.fields).size, label).toBe(transaction.fields.length)
+        for (const field of transaction.fields) expect(field.trim(), label).not.toBe('')
+        evidence(transaction.verification)
+        if (transaction.kind !== 'aggregate-draft') {
+          if (transaction.owner) ownedFile(files, transaction.owner)
+          continue
         }
+        const ownerFiles = required(transaction.files, label)
+        expect(ownerFiles.length, label).toBeGreaterThan(0)
+        for (const file of ownerFiles) expect(files, label).toContain(file)
+        ownedFile(ownerFiles, required(transaction.owner, label))
+        const controls = required(transaction.controlOwners, label)
+        expect(controls.length, label).toBeGreaterThan(0)
+        expect(new Set(controls).size, label).toBe(controls.length)
       }
     }
   })
 
   test('binds every production DsDraft control file to an adopted registry page', () => {
-    const production = filesUnder(uiRoot).filter(
-      (path) =>
-        path.endsWith('.tsx') && !path.endsWith('.test.tsx') && !path.includes('/design-system/'),
+    const unowned = [...production].filter(
+      ([file, source]) => hasDraftControl(source) && !adoptedFiles.has(file),
     )
-    const adoptedFiles = new Set(
-      adoption.pages.flatMap((page) => (page.status === 'adopted' ? page.productionFiles : [])),
-    )
-    const unownedDraftFiles = production
-      .filter(hasDraftControl)
-      .map((path) => relative(uiRoot, path))
-      .filter((file) => !adoptedFiles.has(file))
-    expect(unownedDraftFiles).toEqual([])
+    expect(unowned.map(([file]) => file)).toEqual([])
   })
 
-  test('consumes evidence-bound allowlist entries and rejects direct or one-hop mutations', () => {
+  test('consumes evidence-bound allowlist entries and rejects direct or local callback writes', () => {
     const allowlistKeys = [
       'file',
       'line',
@@ -414,78 +136,41 @@ describe('editor field draft/commit static boundary', () => {
       'verification',
       'removalCondition',
     ]
-    const allowed = new Map<string, AllowlistEntry>()
-    for (const entry of adoption.allowlist) {
+    const allowed = new Set<string>()
+    const entries: AllowlistEntry[] = adoption.allowlist
+    for (const entry of entries) {
       expect(Object.keys(entry).sort()).toEqual([...allowlistKeys].sort())
-      expect(existsSync(join(uiRoot, entry.file)), entry.file).toBe(true)
+      expect(production.has(entry.file), entry.file).toBe(true)
       expect(Number.isInteger(entry.line) && entry.line > 0).toBe(true)
       for (const key of ['owner', 'reason', 'verification', 'removalCondition'] as const)
         expect(entry[key].trim(), `${entry.file}:${entry.line} ${key}`).not.toBe('')
-      const key = violationKey(entry as Violation)
+      evidence(entry.verification)
+      const key = violationKey(entry)
       expect(allowed.has(key), `duplicate allowlist ${key}`).toBe(false)
-      allowed.set(key, entry)
+      allowed.add(key)
     }
 
-    const production = filesUnder(uiRoot).filter(
-      (path) =>
-        path.endsWith('.tsx') && !path.endsWith('.test.tsx') && !path.includes('/design-system/'),
-    )
-    const adoptedFiles = new Set(
-      adoption.pages.flatMap((page) => (page.status === 'adopted' ? page.productionFiles : [])),
-    )
-    const aggregateControlOwners = new Map<string, Set<string>>()
-    for (const page of adoption.pages) {
-      if (page.status !== 'adopted') continue
-      for (const transaction of page.transactions) {
-        if (transaction.kind !== 'aggregate-draft') continue
-        for (const owner of transaction.controlOwners ?? []) {
-          const ownerFiles = (transaction.files ?? []).filter((file) =>
-            declaresControlOwner(file, owner),
-          )
-          expect(
-            ownerFiles,
-            `${page.registry}/${transaction.id} control owner ${owner} must belong to exactly one file`,
-          ).toHaveLength(1)
-          const file = ownerFiles[0]!
-          const owners = aggregateControlOwners.get(file) ?? new Set<string>()
-          owners.add(owner)
-          aggregateControlOwners.set(file, owners)
-        }
-      }
-    }
-    const used = new Set<string>()
-    const failures = production.flatMap((path) =>
-      violations(
-        path,
-        adoptedFiles.has(relative(uiRoot, path)),
-        aggregateControlOwners.get(relative(uiRoot, path)) ?? new Set(),
-      ),
+    const owners = aggregateOwners()
+    const failures = [...production].flatMap(([file, source]) =>
+      violationsInSource(source, file, adoptedFiles.has(file), owners.get(file) ?? new Set()),
     )
     const unexpected = failures.filter((failure) => {
       const key = violationKey(failure)
-      if (!allowed.has(key)) return true
-      used.add(key)
-      return false
+      return !allowed.delete(key)
     })
     expect(unexpected).toEqual([])
-    expect(
-      [...allowed.keys()].filter((key) => !used.has(key)),
-      'stale allowlist entries',
-    ).toEqual([])
+    expect([...allowed], 'stale allowlist entries').toEqual([])
   })
 
   test('scopes aggregate exemptions to their declaring function and file', () => {
-    const source = ts.createSourceFile(
-      'fixture.tsx',
-      `
+    const source = fixture(`
         const AggregateOwner = (props) => <DsTextInput onChange={() => props.onChange()} />
         const OutsideOwner = (props) => <DsTextInput onChange={() => props.onChange()} />
         const DirectOwner = (session) => <DsTextInput onChange={() => session.dispatch()} />
-      `,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    )
+        function Nested(props){
+          function AggregateOwner() {return <DsTextInput onChange={props.onChange}/>}
+          return <AggregateOwner/>
+        }`)
     expect(
       violationsInSource(
         source,
@@ -493,21 +178,109 @@ describe('editor field draft/commit static boundary', () => {
         true,
         new Set(['AggregateOwner', 'DirectOwner']),
       ).map(({ line }) => line),
-    ).toEqual([3, 4])
+    ).toEqual([3, 4, 6])
     expect(
       sourceDeclaresControlOwner(
-        ts.createSourceFile(
-          'comments.tsx',
-          `
-            // const PretendOwner = () => null
-            const text = 'function PretendOwner() {}'
-          `,
-          ts.ScriptTarget.Latest,
-          true,
-          ts.ScriptKind.TSX,
-        ),
+        fixture(`// const PretendOwner = () => null
+            const text = 'function PretendOwner() {}'`),
         'PretendOwner',
       ),
     ).toBe(false)
   })
+})
+
+function fixture(text: string) {
+  return ts.createSourceFile('fields.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+}
+function failureLines(text: string) {
+  return violationsInSource(fixture(text), 'fields.tsx', true, new Set()).map(({ line }) => line)
+}
+
+test('follows a field handler in its own component even with another handler of the same name', () => {
+  expect(
+    failureLines(`
+function Write({session}) {
+  const change = event => session.dispatch(event.target.value)
+  return <DsTextField onChange={change} />
+}
+function Draft({setDraft}) {
+  const change = event => setDraft(event.target.value)
+  return <DsTextField onChange={change} />
+}`),
+  ).toEqual([4])
+})
+
+test('a dormant local declaration and a shadowed handler cannot turn draft edits into writes', () => {
+  expect(
+    failureLines(`
+function change() { session.dispatch() }
+function Draft({change,setDraft}) {
+  return <><DsTextInput onChange={e => { function later(){ session.dispatch() }; setDraft(e.target.value) }} />
+    <textarea onChange={change} /></>
+}`),
+  ).toEqual([])
+})
+
+test('detects dispatch through property references and calls, but permits discrete changes', () => {
+  expect(
+    failureLines(`
+const change = session.dispatch
+const Field = () => <>
+  <input onChange={session.dispatch}/>
+  <DsTextField onChange={change}/>
+  <DsNumberField onChange={e => session["dispatch"](e.target.value)} />
+  <input type="checkbox" onChange={change} />
+</>`),
+  ).toEqual([4, 5, 6])
+})
+
+test('a variable with the registered name is insufficient to own aggregate controls', () => {
+  expect(sourceDeclaresControlOwner(fixture('const CommandForm = 1'), 'CommandForm')).toBe(false)
+})
+
+test('a backup filename cannot borrow a test as evidence', () => {
+  expect(verificationTestPaths('ActorMode.test.tsx.bak')).toEqual([])
+})
+
+test('the named draft must be declared by its registered component', () => {
+  const source = fixture(
+    'function Wrong(){ const [draft] = useState(0) } function Right(){ const text="draft" }',
+  )
+  expect(sourceDeclaresControlOwner(source, 'Right.draft')).toBe(false)
+  expect(sourceDeclaresControlOwner(source, 'Wrong.draft')).toBe(true)
+})
+
+test('follows a recursive local callback through a destructured alias without looping', () => {
+  expect(
+    failureLines(`
+function Editor({session}) {
+  const {dispatch: send} = session
+  const proxy=send
+  function loop(n) { if (n) loop(n-1); else proxy(n) }
+  return <DsNumberField onChange={e => loop(e.target.valueAsNumber)} />
+}`),
+  ).toEqual([6])
+})
+
+test('an effective spread handler counts, but an explicit local override replaces it', () => {
+  expect(
+    failureLines(`
+const write = { onChange: (e) => session.dispatch(e.target.value) }
+const Row = ({ local }) => <>
+  <input {...write}/>
+  <input {...write} onChange={local}/>
+  <input onChange={local} {...write}/>
+  <input onChange={session.dispatch.bind(session)}/>
+  <input onChange={session.dispatch} {...{onChange: undefined}}/>
+</>`),
+  ).toEqual([4, 6, 7])
+})
+
+test('only an actual DsField child supplies field metadata without a change handler', () => {
+  const imported = "import {DsField} from './design-system/index.js'"
+  const field = '<DsField label="帧数">{field=><DsNumberInput {...field}/>}</DsField>'
+  expect(failureLines(`${imported}; const Form=()=>${field}`)).toEqual([])
+  expect(() => failureLines(`${imported}; const Form=({DsField})=>${field}`)).toThrow(
+    'Unresolved field spread',
+  )
 })

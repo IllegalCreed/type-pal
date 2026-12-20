@@ -6,7 +6,6 @@ import type {
   Facing,
   FadeColor,
   GridPos,
-  RuntimeScriptBinding,
   SceneReveal,
   SceneSpawn,
   SceneTransitionProfile,
@@ -54,10 +53,7 @@ export interface ScriptHost {
     signal?: AbortSignal,
     transition?: SceneTransitionProfile,
   ): Promise<void>
-  /**
-   * 0x15:朝向 + 脚本姿势帧。gesture 缺省 = 清姿势(站立);>0 = 姿势帧
-   * (渲染 = dir*framesPerDir + gesture,走路/传送时清)。member 0 = 队长。
-   */
+  /** member 0 为队长。姿势是相对站姿的帧偏移，显式 0 同样覆盖步相，缺省时清除队长姿势。 */
   setPartyFacing(facing: Facing, gesture?: number, member?: number): void
   /** 0x65:换角色大世界精灵(异步:精灵可能需加载)。持续到下一次显式切换。 */
   setActorSprite(actor: string, sprite: string, signal?: AbortSignal): Promise<void>
@@ -133,13 +129,6 @@ export interface ScriptHost {
     startImmediately?: true,
   ): Promise<void>
   cameraSnap(to?: GridPos): void
-  setEntityAuto(entity: string, script: RuntimeScriptBinding): void
-  setEntityTrigger(entity: string, script: RuntimeScriptBinding): void
-  setEntityTriggerMode(
-    entity: string,
-    on: 'interact' | 'touch' | undefined,
-    range: number | undefined,
-  ): void
   startBattle(
     enemyTeamId: string,
     opts?: {
@@ -186,8 +175,6 @@ export interface ScriptHost {
     entityInScene(id: string): boolean
     entitiesNear(from: string, to: string, range: number): boolean
     facingEntity(id: string, range: number): boolean
-    /** 预览或渲染端当前场景的标识。 */
-    sceneId?(): string
   }
   /** 宿主能力或内容异常上报(dev toast + console;生产静默日志)。 */
   report(msg: string): void

@@ -10,15 +10,15 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   buttonByText,
-  controlByLabel,
   fillAndBlur,
-  loadLegalProject,
+  inputByLabel,
   pickCombobox,
-  stubNodeTestHost,
-} from '../__tests__/glm-m/kit.js'
+} from '../__tests__/form-gestures.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { UpdateItemCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { ItemUseEffectChainEditor } from './ItemUseEffectEditor.js'
 
 function makeItem(id: string, name: string): ItemData {
@@ -28,7 +28,7 @@ function makeItem(id: string, name: string): ItemData {
 const emptyUseSpec: UseSpec = { target: 'oneAlly', consuming: true, effects: [] }
 
 async function legalSessionWithUse(): Promise<EditSession> {
-  const { state } = await loadLegalProject('glm-wave-m-use-effects')
+  const { state } = await loadLegalUiProject('item-use-effects')
   const items: ItemData[] = [
     { ...makeItem('item-use-m', '醒神丹'), use: structuredClone(emptyUseSpec) },
     makeItem('item-use-other', '旁证物品'),
@@ -68,10 +68,10 @@ let root: Root
 let host: HTMLDivElement
 let effectErrors: string[]
 
-beforeEach(async () => {
+beforeEach(() => {
   effectErrors = []
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  await stubNodeTestHost()
+  installNodeFilePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -124,7 +124,7 @@ describe('ItemUseEffectChainEditor 字段与历史', () => {
       { kind: 'permanentStatBoost', stat: 'magicAttack', delta: 5 },
     ])
 
-    await fillAndBlur(controlByLabel<HTMLInputElement>(host, '增量'), '12')
+    await fillAndBlur(inputByLabel(host, '增量'), '12')
     expect(session.getState().items[0]!.use?.effects).toEqual([
       { kind: 'permanentStatBoost', stat: 'magicAttack', delta: 12 },
     ])
@@ -177,7 +177,7 @@ describe('ItemUseEffectChainEditor 字段与历史', () => {
       { kind: 'modifyHostileAwareness', rangeMultiplier: 3, durationMs: 60_000 },
     ])
 
-    await fillAndBlur(controlByLabel<HTMLInputElement>(host, '持续毫秒'), '120000')
+    await fillAndBlur(inputByLabel(host, '持续毫秒'), '120000')
     expect(session.getState().items[0]!.use?.effects).toEqual([
       { kind: 'modifyHostileAwareness', rangeMultiplier: 3, durationMs: 120_000 },
     ])

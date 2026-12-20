@@ -1,24 +1,18 @@
-import type {
-  AuthorAcquisitionFlow,
-  AuthorSceneDef,
-  EntityAddress,
-  FlowCursor,
-  Selection,
-} from '@type-pal/content'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import type { AuthorAcquisitionFlow, EntityAddress, FlowCursor } from '@type-pal/content'
+import { useState } from 'react'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import {
   AddEntityBehaviorCommand,
   DeleteEntityBehaviorCommand,
-  presentSelection,
   ReorderEntityBehaviorSchemesCommand,
   type ScriptCommandLocator,
   type ScriptEditorCommand,
   type ScriptEditorState,
   UpdateEntityBehaviorCommand,
 } from '../core/script-editor.js'
-import { DsButton, DsHelpTip, DsSelect } from './design-system/controls.js'
+import { registeredValue } from '../core/script-editor-state.js'
+import { DsButton, DsHelpTip } from './design-system/controls.js'
 import { type DsReorderIntent, reorderDsItems } from './design-system/reorder.js'
 import {
   type CanonicalScriptEditorContext,
@@ -28,94 +22,14 @@ import {
   type ScriptPreviewDetailsRequest,
   ScriptSchemeCreateDialog,
   ScriptSchemeDetailsDialog,
-  type ScriptSchemeDetailsDraft,
   ScriptSchemeStrip,
 } from './ScriptEditor.js'
+import { emptyScriptScheme, selectScriptScheme, useSchemeInspector } from './script-scheme.js'
 
 type BehaviorChannel = 'trigger' | 'auto'
-type AuthorEntityBehavior = NonNullable<
-  NonNullable<AuthorSceneDef['entities'][number]['behaviors']>['trigger']
->[string]
-
 function entityOf(state: ScriptEditorState, target: EntityAddress) {
   const scene = state.scenes.find((candidate) => candidate.id === target.scene)
   return scene?.entities.find((candidate) => candidate.id === target.entity)
-}
-
-function defaultBehavior(label: string): AuthorEntityBehavior {
-  return {
-    label,
-    order: 0,
-    flow: {
-      kind: 'stages',
-      initial: 'start',
-      stages: [{ id: 'start', body: [] }],
-    },
-  }
-}
-
-export function BehaviorSelectionEditor(props: {
-  selection: Selection<string>
-  behaviors: Readonly<Record<string, AuthorEntityBehavior>>
-  onChange: (selection: Selection<string>) => void
-  label?: string
-}) {
-  const entries = useMemo(
-    () =>
-      Object.entries(props.behaviors).sort(
-        ([leftId, left], [rightId, right]) =>
-          left.order - right.order || leftId.localeCompare(rightId),
-      ),
-    [props.behaviors],
-  )
-  const value =
-    props.selection.kind === 'inherit'
-      ? '__inherit'
-      : props.selection.kind === 'disabled'
-        ? '__disabled'
-        : props.selection.value
-  const danglingValue =
-    props.selection.kind === 'use' && props.behaviors[props.selection.value] === undefined
-      ? props.selection.value
-      : undefined
-  const presentation = presentSelection(props.selection, (id) => {
-    const behavior = props.behaviors[id]
-    return behavior ? behavior.label : `${id}（引用失效）`
-  })
-
-  return (
-    <div className="script-selection">
-      <span className="field-label">{props.label ?? '当前使用的脚本'}</span>
-      <DsSelect
-        aria-label={props.label ?? '当前使用的脚本'}
-        value={value}
-        options={[
-          { value: '__inherit', label: '使用实体页面原本的脚本' },
-          { value: '__disabled', label: '不运行脚本' },
-          ...(danglingValue
-            ? [{ value: danglingValue, label: `${danglingValue}（引用失效）` }]
-            : []),
-          ...entries.map(([id, behavior]) => ({ value: id, label: behavior.label })),
-        ]}
-        onValueChange={(nextValue) => {
-          if (nextValue === '__inherit') props.onChange({ kind: 'inherit' })
-          else if (nextValue === '__disabled') props.onChange({ kind: 'disabled' })
-          else props.onChange({ kind: 'use', value: nextValue })
-        }}
-      />
-      <small
-        className={
-          presentation.tone === 'disabled'
-            ? 'script-selection-status disabled'
-            : presentation.tone === 'use'
-              ? 'script-selection-status use'
-              : 'script-selection-status'
-        }
-      >
-        {presentation.label}
-      </small>
-    </div>
-  )
 }
 
 export function ScriptBehaviorInspector(props: {
@@ -130,7 +44,6 @@ export function ScriptBehaviorInspector(props: {
   onSelectBehavior?: (behaviorId: string) => void
   onDispatch: (command: ScriptEditorCommand) => void
   onOpenReference?: (reference: ProjectReferenceEdge) => void
-  onOpenFlow?: (behaviorId: string) => void
   focusCommand?: { locator: ScriptCommandLocator; revision: number }
   onError?: (message: string) => void
   editorContext?: CanonicalScriptEditorContext
@@ -139,43 +52,30 @@ export function ScriptBehaviorInspector(props: {
 }) {
   const entity = entityOf(props.state, props.target)
   const registry = entity?.behaviors?.[props.channel] ?? {}
-  const entries = useMemo(
-    () =>
-      Object.entries(registry).sort(
-        ([leftId, left], [rightId, right]) =>
-          left.order - right.order || leftId.localeCompare(rightId),
-      ),
-    [registry],
-  )
-  const selectedId =
-    (props.selectedBehaviorId && registry[props.selectedBehaviorId]
-      ? props.selectedBehaviorId
-      : entries[0]?.[0]) ?? ''
-  const selected = registry[selectedId]
-  const [detailsId, setDetailsId] = useState<string>()
-  const [detailsDraft, setDetailsDraft] = useState<ScriptSchemeDetailsDraft>()
-  const appliedDetailsRequest = useRef<number | undefined>(undefined)
-  useEffect(() => {
-    const request = props.detailsRequest
-    if (!request || request.kind !== 'scheme' || appliedDetailsRequest.current === request.revision)
-      return
-    appliedDetailsRequest.current = request.revision
-    setDetailsId(request.schemeId)
-    setDetailsDraft(request.draft)
-  }, [props.detailsRequest])
+  const { entries, selectedId, selected } = selectScriptScheme(registry, props.selectedBehaviorId)
+  const { details, openDetails, closeDetails, dispatch } = useSchemeInspector(props)
+  const detailsId = details?.id
   const preview = detailsId ? props.previewDetails?.scheme(detailsId) : undefined
-  const detailsScheme = detailsId ? registry[detailsId] : undefined
+  const detailsScheme = detailsId ? registeredValue(registry, detailsId) : undefined
   const referencesReady = props.referenceStatus === 'current' && props.referenceIndex !== undefined
   const detailsReferences =
-    detailsScheme && props.referenceIndex
+    detailsId && detailsScheme && props.referenceIndex
       ? props.referenceIndex.referencesTo({
           kind: 'entity-behavior',
           sceneId: props.target.scene,
           entityId: props.target.entity,
           channel: props.channel,
-          behaviorId: detailsId!,
+          behaviorId: detailsId,
         })
       : []
+  const focus =
+    props.focusCommand?.locator.owner.kind === 'entity-behavior' &&
+    props.focusCommand.locator.owner.sceneId === props.target.scene &&
+    props.focusCommand.locator.owner.entityId === props.target.entity &&
+    props.focusCommand.locator.owner.channel === props.channel &&
+    props.focusCommand.locator.owner.behaviorId === selectedId
+      ? props.focusCommand
+      : undefined
   const [createOpen, setCreateOpen] = useState(false)
   const title = props.channel === 'trigger' ? '交互脚本' : '自动行为'
   const description =
@@ -183,22 +83,12 @@ export function ScriptBehaviorInspector(props: {
       ? '玩家与当前实体交互或接触时执行。'
       : '当前实体在场景中自行巡逻、转向或播放动作。是否重复执行由方案的结束方式决定。'
 
-  const dispatch = (command: ScriptEditorCommand): boolean => {
-    try {
-      props.onDispatch(command)
-      return true
-    } catch (error) {
-      props.onError?.(error instanceof Error ? error.message : String(error))
-      return false
-    }
-  }
-
   const createScheme = (label: string, flow?: AuthorAcquisitionFlow): void => {
     const id = nextGeneratedScriptSchemeId(Object.keys(registry), props.channel)
     if (
       dispatch(
         new AddEntityBehaviorCommand(props.target, props.channel, id, {
-          ...defaultBehavior(label),
+          ...emptyScriptScheme(label),
           ...(flow ? { flow } : {}),
         }),
       )
@@ -252,10 +142,7 @@ export function ScriptBehaviorInspector(props: {
               setCreateOpen(false)
               props.onSelectBehavior?.(id)
             }}
-            onDetails={(id) => {
-              setDetailsDraft(undefined)
-              setDetailsId(id)
-            }}
+            onDetails={openDetails}
             onCreate={() => setCreateOpen(true)}
             reorder={{
               kind: 'behavior',
@@ -281,24 +168,8 @@ export function ScriptBehaviorInspector(props: {
             flow={selected.flow}
             context={props.editorContext}
             onError={props.onError}
-            focusLocator={
-              props.focusCommand?.locator.owner.kind === 'entity-behavior' &&
-              props.focusCommand.locator.owner.sceneId === props.target.scene &&
-              props.focusCommand.locator.owner.entityId === props.target.entity &&
-              props.focusCommand.locator.owner.channel === props.channel &&
-              props.focusCommand.locator.owner.behaviorId === selectedId
-                ? props.focusCommand.locator
-                : undefined
-            }
-            focusRevision={
-              props.focusCommand?.locator.owner.kind === 'entity-behavior' &&
-              props.focusCommand.locator.owner.sceneId === props.target.scene &&
-              props.focusCommand.locator.owner.entityId === props.target.entity &&
-              props.focusCommand.locator.owner.channel === props.channel &&
-              props.focusCommand.locator.owner.behaviorId === selectedId
-                ? props.focusCommand.revision
-                : undefined
-            }
+            focusLocator={focus?.locator}
+            focusRevision={focus?.revision}
             onChange={(flow) =>
               dispatch(
                 new UpdateEntityBehaviorCommand(props.target, props.channel, selectedId, {
@@ -321,13 +192,13 @@ export function ScriptBehaviorInspector(props: {
       {detailsId && detailsScheme ? (
         <ScriptSchemeDetailsDialog
           selectedName={detailsScheme.label}
-          initialDraft={detailsDraft}
+          initialDraft={details?.draft}
           preview={
             preview
               ? {
                   ...preview,
                   onOpenLibrary: (draft) => {
-                    setDetailsId(undefined)
+                    closeDetails()
                     preview.onOpenLibrary(draft)
                   },
                 }
@@ -340,10 +211,10 @@ export function ScriptBehaviorInspector(props: {
           }))}
           referencesKnown={referencesReady}
           onOpenReference={(reference) => {
-            setDetailsId(undefined)
+            closeDetails()
             props.onOpenReference?.(reference)
           }}
-          onClose={() => setDetailsId(undefined)}
+          onClose={closeDetails}
           onSave={(label, isDefault, previewState) =>
             preview && previewState !== undefined
               ? preview.onSave(label, isDefault, previewState)
@@ -359,7 +230,7 @@ export function ScriptBehaviorInspector(props: {
                 const next = entries.find(([id]) => id !== detailsId)?.[0]
                 if (next) props.onSelectBehavior?.(next)
               }
-              setDetailsId(undefined)
+              closeDetails()
             }
           }}
         />

@@ -2,9 +2,9 @@
   "version": 2,
   "baseline": {
     "families": 18,
-    "adoptions": 28,
-    "dataPaths": 32,
-    "interactionOwnerFiles": 21
+    "adoptions": 27,
+    "dataPaths": 31,
+    "interactionOwnerFiles": 20
   },
   "interactionOwnerFiles": [
     "ActorMode.tsx",
@@ -23,7 +23,6 @@
     "ScriptBehaviorInspector.tsx",
     "ScriptEditor.tsx",
     "ScriptSceneHookInspector.tsx",
-    "ScriptTree.tsx",
     "ShopTab.tsx",
     "SkillTab.tsx",
     "SpriteActionEditor.tsx",
@@ -33,7 +32,7 @@
     {
       "id": "project-entry-party",
       "integrationVerification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.entries.test.tsx",
         "marker": "[reorder-family:project-entry-party]"
       },
       "adoptions": [
@@ -45,7 +44,7 @@
           "identity": "entry.id",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.entries.test.tsx"],
           "contentSurface": "continuous-structure",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
@@ -65,7 +64,7 @@
           "identity": "editor-local-token",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.party.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
@@ -82,7 +81,7 @@
     {
       "id": "startup-inventory",
       "integrationVerification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.inventory.test.tsx",
         "marker": "[reorder-family:startup-inventory]"
       },
       "adoptions": [
@@ -94,7 +93,7 @@
           "identity": "editor-local-token",
           "commandOwner": "SetStartupEntriesCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ProjectWorkbenchTab.test.tsx"],
+          "verification": ["ui/ProjectWorkbenchTab.inventory.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "ProjectWorkbenchTab.tsx",
@@ -417,26 +416,6 @@
             "file": "design-system/reorder.css",
             "fingerprint": ".ds-reorder-item[data-layout=\"inline\"]"
           }
-        },
-        {
-          "adoptionId": "script/legacy-siblings",
-          "source": "ScriptTree.tsx",
-          "dataPaths": ["legacy stage/block/entry.prepare sibling bodies"],
-          "adapter": "same-sibling",
-          "identity": "editor-local-token",
-          "commandOwner": "ScriptTree.onReorder callback (retained view; no author-session owner)",
-          "revisionOwner": "caller-supplied reorderRevision or body reference",
-          "verification": ["ui/ScriptTree.test.ts"],
-          "contentSurface": "continuous-structure",
-          "contentOwner": {
-            "file": "ScriptTree.tsx",
-            "fingerprint": "cmd-row"
-          },
-          "railLayout": "inline",
-          "railOwner": {
-            "file": "design-system/reorder.css",
-            "fingerprint": ".ds-reorder-item[data-layout=\"inline\"]"
-          }
         }
       ]
     },
@@ -454,8 +433,8 @@
           "adapter": "stack-insert",
           "identity": "layer.id",
           "commandOwner": "MoveProjectMapLayerCommand|ReplaceStampTemplateCommand",
-          "revisionOwner": "historyVersion|draft.layers",
-          "verification": ["core/stamp-draft.test.ts"],
+          "revisionOwner": "EditSession.getMapRevision(mapId)|draft.layers",
+          "verification": ["ui/MapMode.layer-editing.test.tsx", "core/stamp-draft.test.ts"],
           "contentSurface": "continuous-structure",
           "contentOwner": {
             "file": "LayerStackControls.tsx",

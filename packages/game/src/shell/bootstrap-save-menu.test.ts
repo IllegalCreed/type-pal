@@ -10,6 +10,31 @@ import { bootstrap } from './bootstrap.js'
 import * as resources from './bootstrap-resources.js'
 import * as loop from './main-loop.js'
 
+// Change one persisted field after a legal save. Keep the original slot metadata.
+async function corruptFirstSlotCash(): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('type-pal', 2)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction('save-slots', 'readwrite')
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () => reject(transaction.error)
+      const store = transaction.objectStore('save-slots')
+      const request = store.get(1)
+      request.onsuccess = () => {
+        const slot: { gs: object } = request.result
+        Object.assign(slot.gs, { dwCash: 'corrupt' })
+        store.put(slot)
+      }
+    })
+  } finally {
+    db.close()
+  }
+}
+
 test('the native load menu rejects corrupt cash and can still load the next slot', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   const registered = vi.spyOn(window, 'addEventListener')
@@ -42,26 +67,8 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   saved.dwCash = 22
   await Save.saveSlot(1, saved)
   await Save.saveSlot(2, saved)
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('type-pal', 2)
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction('save-slots', 'readwrite')
-      transaction.oncomplete = () => resolve()
-      transaction.onabort = () => reject(transaction.error)
-      const store = transaction.objectStore('save-slots')
-      const request = store.get(1)
-      request.onsuccess = () => {
-        const corrupt: object = request.result
-        store.put(Object.assign(corrupt, { gs: { ...saved, dwCash: 'corrupt' } }))
-      }
-    })
-  } finally {
-    db.close()
-  }
+  await corruptFirstSlotCash()
+  expect((await Save.loadSlot(1))?.dwCash).toBe('corrupt')
 
   const assets = legalLoadedAssets('load menu')
   const frame = { width: 1, height: 1, indices: new Uint8Array([1]), opaque: new Uint8Array([1]) }
@@ -116,22 +123,30 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   press('ArrowDown')
   press('Enter')
   expect(gs.menuStack.at(-1)?.kind).toBe('save-slot')
-  const active = { cash: gs.dwCash, track: gs.wNumMusic, scene: gs.wNumScene }
+  const sceneRequests = () =>
+    fetch.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/extracted/data/scene/'))
+  const active = {
+    dwCash: gs.dwCash,
+    wNumMusic: gs.wNumMusic,
+    wNumScene: gs.wNumScene,
+    currentSaveSlot: gs.currentSaveSlot,
+  }
   press('Enter')
   await vi.waitFor(() => {
-    expect(document.querySelector('.tp-toast-error') !== null || gs.mode === 'explore').toBe(true)
+    expect(document.querySelector('.tp-toast-error')?.textContent).toContain('存档损坏')
   })
-  expect({ cash: gs.dwCash, track: gs.wNumMusic, scene: gs.wNumScene }).toEqual(active)
+  expect(gs).toMatchObject(active)
   expect(gs.menuStack.at(-1)?.kind).toBe('save-slot')
-  expect(document.querySelector('.tp-toast-error')?.textContent).toContain('存档损坏')
-  expect(fetch).not.toHaveBeenCalledWith('/extracted/data/scene/0.json')
+  expect(sceneRequests()).toEqual([])
 
   press('ArrowDown')
   press('Enter')
-  await vi.waitFor(() => expect(gs.sceneLoading).toBe(false))
-  expect(gs.mode).toBe('explore')
+  await vi.waitFor(() => {
+    expect(gs.mode).toBe('explore')
+    expect(gs.sceneLoading).toBe(false)
+  })
   expect(gs.menuStack).toEqual([])
   expect([gs.currentSaveSlot, gs.dwCash, gs.wNumMusic]).toEqual([2, 22, 16])
   expect(gs.party).toMatchObject({ x: 16, y: 8, facing: 'left' })
-  expect(fetch).toHaveBeenCalledWith('/extracted/data/scene/0.json')
+  expect(sceneRequests()).toEqual(['/extracted/data/scene/0.json'])
 })

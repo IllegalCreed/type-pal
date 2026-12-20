@@ -3,7 +3,8 @@ import type { AuthorSceneHooks } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
+import { typeDraft } from '../__tests__/form-gestures.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -25,16 +26,16 @@ import {
   clickCheckboxByLabel,
   comboboxByAriaLabel,
   setInputValue,
-  useActEnvironment,
 } from './__tests__/dom-gestures.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { InitialStateWorkspace } from './InitialStateWorkspace.js'
 import type { SceneCanvas } from './SceneCanvas.js'
-import { previewEntityName } from './SceneInitialStateEditor.js'
 
-const probes = vi.hoisted(() => ({ canvas: vi.fn() }))
+type CanvasProps = Parameters<typeof SceneCanvas>[0]
+const probes = vi.hoisted(() => ({ canvas: vi.fn<(props: CanvasProps) => void>() }))
 // Replace asset rendering only; the actual selector, state list and Inspector remain mounted.
 vi.mock('./SceneCanvas.js', () => ({
-  SceneCanvas: (props: Parameters<typeof SceneCanvas>[0]) => {
+  SceneCanvas: (props: CanvasProps) => {
     probes.canvas(props)
     return <div />
   },
@@ -44,55 +45,19 @@ let root: Root
 let host: HTMLDivElement
 let inspector: HTMLDivElement
 let history: EditorHistoryCoordinator
-beforeEach(async () => {
-  useActEnvironment()
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    callback(0)
-    return 1
-  })
-  Element.prototype.scrollIntoView = vi.fn()
-  // The jsdom host needs Node's streaming Blob and Web Crypto for the real project loader.
-  const [buffer, { webcrypto }] = await Promise.all([
-    vi.importActual<{ Blob: typeof Blob }>('node:buffer'),
-    vi.importActual<{ webcrypto: Crypto }>('node:crypto'),
-  ])
-  vi.stubGlobal('Blob', buffer.Blob)
-  vi.stubGlobal('crypto', webcrypto)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  )
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute('open', '')
-    },
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute('open')
-      this.dispatchEvent(new Event('close'))
-    },
-  })
-  window.localStorage.clear()
+beforeEach(() => {
+  installWorkspacePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  probes.canvas.mockClear()
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  history?.dispose()
-  host.remove()
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    probes.canvas.mockClear()
+  }
 })
 
 async function workspace(
@@ -111,11 +76,13 @@ async function workspace(
   files['content/scenes/start.json'] = startScene
   files['content/scenes/outside.json'] = { ...previewAuthorScene(), id: 'outside' }
   const project = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
+  onTestFinished(() => project.source.dispose?.())
   const scenes = await loadAllAuthorScenes(project)
   const main = new EditSession(toEditorState(project, scenes, {}, {}, [], undefined, library))
   const script = new ScriptEditSession({ scenes, items: [], sharedScripts: {} })
   assertProjectSaveValid(main.getState())
   history = new EditorHistoryCoordinator(main, script)
+  onTestFinished(() => history.dispose())
   const before = structuredClone(main.getState().scenes)
   const reader = createEditorAssetReader(project.source, () => main.getState())
   function Harness() {
@@ -137,7 +104,7 @@ async function workspace(
   }
   await act(async () => root.render(<Harness />))
   inspector = host.querySelector<HTMLDivElement>('[data-ds-inspector-host]')!
-  return { main, script, before, actors: project.actorsById, source: project.source }
+  return { main, script, before, source: project.source }
 }
 async function click(label: string, scope: ParentNode = document.body) {
   await act(async () => buttonByLabel(scope, label).click())
@@ -153,7 +120,7 @@ async function addScene() {
   const dialog = await selectAddScene()
   await click('添加所选场景', dialog)
 }
-const canvas = () => probes.canvas.mock.lastCall![0] as Parameters<typeof SceneCanvas>[0]
+const canvas = () => probes.canvas.mock.lastCall![0]
 
 test('the preview projects the actor frame and script state and restores the manual gates on clear', async () => {
   const rig = await workspace()
@@ -240,6 +207,11 @@ test('the preview player start is an undoable scene-slice setting', async () => 
   const chooseSprite = (label: string) =>
     chooseComboboxOption(comboboxByAriaLabel(inspector, '预览玩家造型'), label)
   const pose = { pos: { ...rig.before[0]!.entry.pos, row: -16 }, facing: 'right' }
+  // Deliver the selector's pending frame only after editing the next field.
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
   await chooseSprite('占位主角（hero）')
   const frameInput = () =>
     inspector.querySelector<HTMLInputElement>('input[aria-label="预览玩家定帧偏移"]')!
@@ -249,12 +221,11 @@ test('the preview player start is an undoable scene-slice setting', async () => 
   const selectedPlayer = () => current().states[0]!.scenes[0]!.player
   expect(selectedPlayer()).toEqual(player)
   const beforeCancel = history.getVersion()
+  await typeDraft(frameInput(), '9')
   await act(async () => {
-    const input = frameInput()
-    input.focus()
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '9')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    vi.advanceTimersToNextFrame()
   })
+  expect(document.activeElement).toBe(frameInput())
   expect(frameInput().value).toBe('9')
   expect(selectedPlayer()).toEqual(player)
   await act(async () =>
@@ -346,11 +317,9 @@ test.each([
     },
   }
   const opened: ScriptPreviewUsage[] = []
-  await expect(
-    workspace(library, { ...previewAuthorScene(), hooks: { onEnter } }, (usage) =>
-      opened.push(usage),
-    ),
-  ).resolves.toBeDefined()
+  await workspace(library, { ...previewAuthorScene(), hooks: { onEnter } }, (usage) =>
+    opened.push(usage),
+  )
   const tab = [...inspector.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((element) =>
     element.textContent?.includes('引用'),
   )
@@ -378,20 +347,6 @@ test('participant picker preserves existing overrides and adds new entities with
   library.states[0]!.scenes[0]!.entities = library.states[0]!.scenes[0]!.entities.slice(0, 1)
   const originalHost = structuredClone(library.states[0]!.scenes[0]!.entities[0]!)
   const rig = await workspace(library)
-  const entity = rig.before[0]!.entities[1]!
-  expect(previewEntityName(entity, rig.actors, rig.main.getState().locale)).toBe(
-    '未命名对象 · guest',
-  )
-  expect(
-    previewEntityName({ ...entity, actor: 'hero' }, rig.actors, rig.main.getState().locale),
-  ).toBe('主角')
-  expect(
-    previewEntityName(
-      { ...entity, actor: 'hero', label: 'guest' },
-      rig.actors,
-      rig.main.getState().locale,
-    ),
-  ).toBe('guest')
   const chosen = () => rig.main.getState().scriptPreview!.states[0]!.scenes[0]!
   const picker = () =>
     document.querySelector<HTMLElement>('[role="dialog"][aria-label="选择添加或移出角色与物件"]')!
@@ -486,6 +441,10 @@ test('[add-picker:scene/initial-state-scene] confirms one slice, cancels without
   expect(dispatch).not.toHaveBeenCalled()
   dialog = await selectAddScene()
   await click('添加所选场景', dialog)
+  // Finish the picker's focus restoration before a new keyboard interaction owns focus.
+  await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  const addSceneButton = buttonByLabel(host, '添加场景')
+  expect(addSceneButton.disabled).toBe(true)
   expect(dispatch).toHaveBeenCalledTimes(1)
   expect(canvas().scene.id).toBe('outside')
   const slices = () => rig.main.getState().scriptPreview!.states[0]!.scenes
@@ -494,20 +453,28 @@ test('[add-picker:scene/initial-state-scene] confirms one slice, cancels without
   expect(rig.main.getState().scriptPreview).toEqual(baseline)
   await act(async () => history.redo())
   await act(async () => canvas().onSelectEntity('guest'))
-  const inactive = host.querySelector<HTMLButtonElement>('[aria-label="移除场景：客栈"]')!
-  await act(async () => inactive.focus())
-  await act(async () => inactive.click())
+  const removeScene = async (name: string) => {
+    const remove = buttonByLabel(host, `移除场景：${name}`)
+    await act(async () => {
+      remove.focus()
+      expect(document.activeElement).toBe(remove)
+      remove.click()
+    })
+  }
+  await removeScene('客栈')
   expect(canvas().scene.id).toBe('outside')
   expect(canvas().selectedEntityId).toBe('guest')
   expect(slices().map((slice) => slice.sceneId)).toEqual(['outside'])
   expect(document.activeElement?.textContent).toBe('院外')
   await act(async () => history.undo())
   expect(slices().map((slice) => slice.sceneId)).toEqual(['start', 'outside'])
-  await click('移除场景：院外')
+  await removeScene('院外')
   expect(canvas().scene.id).toBe('start')
-  await click('移除场景：客栈')
+  expect(document.activeElement?.textContent).toBe('客栈')
+  await removeScene('客栈')
   expect(slices()).toEqual([])
-  expect(document.activeElement?.textContent).toBe('添加场景')
+  expect(addSceneButton.disabled).toBe(false)
+  expect(document.activeElement).toBe(addSceneButton)
   expect(rig.main.getState().scriptPreview!.bindings).toEqual(baseline!.bindings)
   expect(rig.main.getState().scenes).toEqual(rig.before)
   await act(async () => history.undo())

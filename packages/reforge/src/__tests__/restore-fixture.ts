@@ -15,6 +15,7 @@ import {
   refreshSceneViewBindings,
   runtimeSceneView,
 } from '../runtime-project-view.js'
+import { validatedBaseScene } from '../runtime-scene-bindings.js'
 import { type ProjectScriptHostOptions, ScriptProjectRuntime } from '../runtime-script-project.js'
 import {
   normalizeCurrentSave,
@@ -34,6 +35,7 @@ import { resolveSceneSpawn } from '../scene-transition.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
 import { ScriptWakeGate } from '../script-wake-gate.js'
 import { scriptWorkIO } from '../script-work-queue.js'
+import { installWorldSnapshot } from '../world-snapshot.js'
 import { instantiateMainBindings } from './main-binding-fixture.js'
 import { digest, hero, hostOptions } from './script-world-fixture.js'
 
@@ -54,7 +56,6 @@ const restoreBindings = [
   'savedSceneRuntime',
   'assertRunnerActive',
   'awaitRunner',
-  'replaceCanonicalScript',
   'syncRuntimeScriptScratch',
   'replaceWorld',
   'requireSpriteDef',
@@ -83,6 +84,7 @@ const restoreBindings = [
   'syncAmbience',
   'refreshCurrentCanonicalBindings',
   'refreshCurrentScriptBindings',
+  'entityLifecycleGates',
   'applyWorldEntityGatesToScene',
   'applyWorldEntityPositionToScene',
   'matchesCurrentAutoCursor',
@@ -161,6 +163,7 @@ export function restoreFixture(
   const empty = () => {}
   const env: Record<string, unknown> = {
     ...content,
+    installWorldSnapshot,
     scriptWorkIO,
     normalizeCurrentSave,
     preflightCurrentSave,
@@ -180,6 +183,7 @@ export function restoreFixture(
     projectedWorldScriptScratch,
     runtimeSceneView,
     refreshSceneViewBindings,
+    validatedBaseScene,
     seedFormationTrail,
     Canvas2DRenderer,
     ScenePreparer,

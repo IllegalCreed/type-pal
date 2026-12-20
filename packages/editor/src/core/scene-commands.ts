@@ -12,6 +12,7 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectDeletionImpact,
 } from './project-reference-adapters.js'
+import { registeredValue } from './script-editor-state.js'
 
 /** UpdateScene 的 patch 范围(entry / music / entries / mapId / battleFieldId)。 */
 export type ScenePatch = Partial<
@@ -71,8 +72,8 @@ export class UpdateSceneCommand implements Command {
 /** 新增或修改一个命名落点；稳定 id 是 record key，不随 label 修改。 */
 export class UpsertSceneEntryCommand implements Command {
   readonly label = '修改落点'
-  private previous: SceneEntryPoint | undefined
-  private existed: boolean | undefined
+  // 初次应用时捕获一次。null 表示新增，undefined 表示尚未应用。
+  private previous: SceneEntryPoint | null | undefined
 
   constructor(
     private readonly sceneId: string,
@@ -86,11 +87,9 @@ export class UpsertSceneEntryCommand implements Command {
   apply(state: EditorState): EditorState {
     const scene = findScene(state, this.sceneId)
     if (!scene) return state
-    if (this.existed === undefined) {
-      this.existed = scene.entries?.[this.entryId] !== undefined
-      this.previous = scene.entries?.[this.entryId]
-        ? structuredClone(scene.entries[this.entryId])
-        : undefined
+    if (this.previous === undefined) {
+      const entry = registeredValue(scene.entries, this.entryId)
+      this.previous = entry ? structuredClone(entry) : null
     }
     return withScene(state, this.sceneId, {
       ...scene,
@@ -100,10 +99,11 @@ export class UpsertSceneEntryCommand implements Command {
 
   invert(state: EditorState): EditorState {
     const scene = findScene(state, this.sceneId)
-    if (!scene || this.existed === undefined) return state
-    const entries = { ...(scene.entries ?? {}) }
-    if (this.existed && this.previous) entries[this.entryId] = structuredClone(this.previous)
-    else delete entries[this.entryId]
+    if (!scene || this.previous === undefined) return state
+    const entries = this.previous
+      ? { ...scene.entries, [this.entryId]: structuredClone(this.previous) }
+      : { ...scene.entries }
+    if (!this.previous) delete entries[this.entryId]
     return withScene(state, this.sceneId, {
       ...scene,
       entries: Object.keys(entries).length ? entries : undefined,
@@ -135,8 +135,9 @@ export class DeleteSceneEntryCommand implements Command {
 
   apply(state: EditorState): EditorState {
     const scene = findScene(state, this.sceneId)
-    const entry = scene?.entries?.[this.entryId]
-    if (!scene || !entry) return state
+    if (!scene) return state
+    const entry = registeredValue(scene.entries, this.entryId)
+    if (!entry) return state
     const references = this.currentReferences(state).deletionImpact({
       kind: 'scene-entry',
       sceneId: this.sceneId,
@@ -166,7 +167,7 @@ export class DeleteSceneEntryCommand implements Command {
 }
 
 /**
- * 新建场景 shell + SceneIndex 元数据；canonical 正文由同一跨会话事务的脚本命令持有。
+ * 场景目录的文件位置由当前项目清单指定。
  */
 function validateEditorSceneIndex(
   state: EditorState,

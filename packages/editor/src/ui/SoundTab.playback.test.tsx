@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
+
 import { act } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
 import {
-  type AudioContextPort,
-  installAudioContextPort,
   installManualAnimationFrames,
   type ManualAnimationFrames,
-} from '../__tests__/audio-ports.js'
+} from '../__tests__/animation-frames.js'
+import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { type AudioContextPort, installAudioContextPort } from '../__tests__/audio-ports.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { claimEditorAudioPreview } from '../core/audio-preview-session.js'
 import {

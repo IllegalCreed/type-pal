@@ -9,6 +9,13 @@ import {
 
 describe('项目资源角色注册表', () => {
   test('ASSET_ROLES 全量且只进入一个可见分组，并显式锁住结构前缀', () => {
+    expect(PROJECT_ASSET_ROLE_GROUPS.map((group) => group.id)).toEqual([
+      'startup',
+      'battle',
+      'audio-base',
+      'battle-sfx',
+      'visual-base',
+    ])
     const grouped = PROJECT_ASSET_ROLE_GROUPS.flatMap((group) => group.roles)
     expect(PROJECT_ASSET_ROLE_REGISTRY.map((definition) => definition.role)).toEqual(ASSET_ROLES)
     expect(grouped.map((definition) => definition.role).sort()).toEqual([...ASSET_ROLES].sort())

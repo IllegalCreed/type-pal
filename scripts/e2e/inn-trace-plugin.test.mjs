@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { tsImport } from 'tsx/esm/api'
 import ts from 'typescript'
+import { readOwnEntry } from '../../packages/reforge/src/scene-entity-values.ts'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
@@ -300,6 +301,7 @@ test('actual transformed restore reads committed World before real auto call, no
     import.meta.url,
   )
   const scope = {
+    readOwnEntry,
     screenShake: new ScreenShakePresentation(),
     scriptWorkIO: new Function(
       'executions',
@@ -338,7 +340,7 @@ test('actual transformed restore reads committed World before real auto call, no
       Object.assign(world, structuredClone(value))
       Object.assign(canonicalScript, world.script)
       world.script = canonicalScript
-      // A deliberately wrong production commit must remain observable rather than be replaced by p.
+      // A deliberately wrong production commit must remain observable even when the input and eventual value agree.
       world.money = 499
       calls.push('world')
     },

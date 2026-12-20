@@ -27,6 +27,7 @@ import type { SaveMeta, StoredSavePayload } from '../save/types.js'
 import { readOwnEntry, writeSceneEntityValue } from '../scene-entity-values.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
 import { scriptWorkIO } from '../script-work-queue.js'
+import { installWorldSnapshot } from '../world-snapshot.js'
 import { instantiateMainBindings, mainSource } from './main-binding-fixture.js'
 import { digest, hostOptions, sceneFixture, worldFixture } from './script-world-fixture.js'
 
@@ -39,7 +40,7 @@ interface Hooks {
 interface Api {
   quickSave(): Promise<void>
   doSave(slot: string, thumb: Blob | Promise<Blob>): Promise<void>
-  normalizeStoredPayload(raw: StoredSavePayload, where: string): Promise<StoredSavePayload>
+  normalizeStoredPayload(raw: StoredSavePayload, signal?: AbortSignal): Promise<StoredSavePayload>
   restorePayload(raw: StoredSavePayload, token: number, where: string): Promise<boolean>
 }
 
@@ -101,6 +102,7 @@ export function checkpointHarness(overrides: Partial<ProjectScriptHostOptions> =
   )
   const env = {
     dev,
+    installWorldSnapshot,
     scriptWorkIO,
     window: {} as { __tpE2e?: Hooks },
     world,
@@ -219,7 +221,6 @@ export function checkpointHarness(overrides: Partial<ProjectScriptHostOptions> =
       'payloadBelongsToProject',
       'normalizeStoredPayload',
       'restorePayload',
-      'replaceCanonicalScript',
       'replaceWorld',
       'syncRuntimeScriptScratch',
       'commitSceneSwitch',

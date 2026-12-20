@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { AuthorCommand } from '@type-pal/content'
 import { loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
+import { act } from 'react'
 import { describe, expect, test } from 'vitest'
 import { fixtureSource } from '../core/__tests__/battle-trial-project.js'
 import { serializeProjectWithMapCopies, toEditorState } from '../core/project-io.js'
@@ -70,17 +71,39 @@ describe('切场景的落点与过渡', () => {
     await choose('朝向', 'right')
     await reopenedForm.finish({ ...expected, facing: 'right' })
   })
-  test('retargeting through the dialog clears old entry and preserves facing and source timing', async () => {
+  test.each([
+    { name: 'default', target: {} },
+    { name: 'named', target: { entryId: 'back' } },
+    { name: 'temporary', target: { pos: { col: 7, row: 8, height: 1 } } },
+    { name: 'current', target: { pos: 'current' } },
+  ] as const)('retargeting $name clears the old destination and preserves facing and source timing', async ({
+    target,
+  }) => {
     const f = await commandForm({
       kind: 'loadScene',
       scene: 'start',
-      entryId: 'back',
+      ...target,
       facing: 'up',
       transition,
     })
     await choose('目标场景', 'other')
     await f.finish({ kind: 'loadScene', scene: 'other', facing: 'up', transition })
   })
+  test('a missing named entry stays visible until the author chooses a registered one', async () => {
+    const f = await commandForm({ kind: 'loadScene', scene: 'start', entryId: 'constructor' })
+    const field = row('命名落点').querySelector<HTMLButtonElement>('[role="combobox"]')
+    if (!field) throw new Error('missing entry selector')
+    await act(async () => field.click())
+    const choices = [...document.querySelectorAll('[role="option"]')]
+    expect(choices.map((choice) => choice.textContent)).toEqual([
+      'constructor (缺失)',
+      expect.stringContaining('正门'),
+      expect.stringContaining('后门'),
+    ])
+    await choose('命名落点', '正门')
+    await f.finish({ kind: 'loadScene', scene: 'start', entryId: 'door' })
+  })
+
   test('named mode chooses the first actual entry then permits another named destination', async () => {
     const f = await commandForm({
       kind: 'loadScene',
@@ -103,7 +126,11 @@ describe('切场景的落点与过渡', () => {
   test('temporary coordinates start at the target default including its height', async () => {
     const f = await commandForm({ kind: 'loadScene', scene: 'start', entryId: 'door' })
     await choose('落点', '临时坐标')
-    await f.finish({ kind: 'loadScene', scene: 'start', pos: { col: 4, row: 3, height: 2 } })
+    const target = f.context.shellScenes[0]!.entry.pos
+    target.col = 97
+    await input('col / row / h', 5, 1)
+    target.col = 4
+    await f.finish({ kind: 'loadScene', scene: 'start', pos: { col: 4, row: 5, height: 2 } })
   })
   test.each([
     'col',

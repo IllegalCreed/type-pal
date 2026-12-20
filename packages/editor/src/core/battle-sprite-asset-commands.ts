@@ -1,10 +1,16 @@
 /** Authoring commands for physical battle frame sources and their undo state. */
-import type { AssetId, AssetRecordV1, BattleSpriteDef } from '@type-pal/content'
+import {
+  type AssetId,
+  type AssetRecordV1,
+  type BattleSpriteDef,
+  findAssetRecord,
+} from '@type-pal/content'
 import { assertBattleSpriteDefinition } from './battle-sprite-commands.js'
 import {
   AssetInUseError,
   assertBattleSpriteRecord,
   sameAssetRecord,
+  sameSpriteConsumers,
 } from './command-asset-record.js'
 import type { Command } from './command-contract.js'
 import type { EditorState } from './edit-session.js'
@@ -38,7 +44,7 @@ export class AddBattleSpriteCommand implements Command {
       throw new Error(`战斗精灵定义 id 已存在: ${this.definition.id}`)
     assertBattleSpriteRecord(this.record, this.bytes)
     if (this.definition.asset.trim().length === 0) throw new Error('战斗精灵定义缺 AssetId')
-    const existing = state.assetCatalog.assets[this.definition.asset]
+    const existing = findAssetRecord(state.assetCatalog, this.definition.asset)
     if (existing && !sameAssetRecord(existing, this.record))
       throw new Error(`战斗精灵 AssetId 已存在且记录不同: ${this.definition.asset}`)
     const pathOwner = Object.entries(state.assetCatalog.assets).find(
@@ -116,7 +122,7 @@ export class ReplaceBattleSpriteAssetCommand implements Command {
       : undefined
     if (this.definitionId && (!target || target.asset !== this.asset))
       throw new Error('战斗精灵定义与待替换 AssetId 不一致')
-    const previous = state.assetCatalog.assets[this.asset]
+    const previous = findAssetRecord(state.assetCatalog, this.asset)
     if (!previous || previous.kind !== 'battle-sprite')
       throw new Error('待替换战斗精灵资源不在 catalog')
     assertBattleSpriteRecord(this.record, this.bytes)
@@ -132,10 +138,10 @@ export class ReplaceBattleSpriteAssetCommand implements Command {
     const consumers = state.battleSprites
       .filter((entry) => entry.asset === this.asset)
       .map((entry) => entry.id)
-      .sort()
+
     if (!this.definitionId && consumers.length)
       throw new Error('待替换战斗精灵资源已有语义消费者，请重新确认影响范围')
-    if (consumers.join('\0') !== [...this.proof.consumerIds].sort().join('\0'))
+    if (!sameSpriteConsumers(consumers, this.proof.consumerIds))
       throw new Error('共享战斗精灵消费者已变化，请重新确认影响范围')
     let definitions = state.battleSprites
     if (this.proof.nextFrameCount < this.proof.previousFrameCount) {
@@ -144,30 +150,31 @@ export class ReplaceBattleSpriteAssetCommand implements Command {
       if (!repairs || !snapshots)
         throw new Error('战斗精灵替换不得减少有效帧；缩帧需使用显式 ABI 修复事务')
       if (
-        Object.keys(repairs).sort().join('\0') !== consumers.join('\0') ||
-        Object.keys(snapshots).sort().join('\0') !== consumers.join('\0')
+        !sameSpriteConsumers(consumers, Object.keys(repairs)) ||
+        !sameSpriteConsumers(consumers, Object.keys(snapshots))
       )
         throw new Error('缩帧事务必须显式修复全部共享战斗精灵消费者')
-      definitions = state.battleSprites.map((entry) => {
-        if (entry.asset !== this.asset) return entry
-        const snapshot = snapshots[entry.id]
-        if (!snapshot || JSON.stringify(entry.profile) !== JSON.stringify(snapshot.profile))
-          throw new Error(`缩帧消费者 ${entry.id} 的 profile 已变化，请重新确认`)
-        const repair = repairs[entry.id]
-        if (!repair) throw new Error(`缩帧事务缺少消费者 ${entry.id} 的 ABI 修复`)
-        if (repair.profile.kind !== entry.profile.kind)
-          throw new Error(`缩帧修复不得改变消费者 ${entry.id} 的 profile 类型`)
-        const next = { ...entry, profile: structuredClone(repair.profile) }
-        assertBattleSpriteDefinition(
-          next,
-          {
-            ...state.assetCatalog,
-            assets: { ...state.assetCatalog.assets, [this.asset]: this.record },
-          },
-          this.proof.nextFrameCount,
-        )
-        return next
-      })
+      if (consumers.length)
+        definitions = state.battleSprites.map((entry) => {
+          if (entry.asset !== this.asset) return entry
+          const snapshot = snapshots[entry.id]
+          if (!snapshot || JSON.stringify(entry.profile) !== JSON.stringify(snapshot.profile))
+            throw new Error(`缩帧消费者 ${entry.id} 的 profile 已变化，请重新确认`)
+          const repair = repairs[entry.id]
+          if (!repair) throw new Error(`缩帧事务缺少消费者 ${entry.id} 的 ABI 修复`)
+          if (repair.profile.kind !== entry.profile.kind)
+            throw new Error(`缩帧修复不得改变消费者 ${entry.id} 的 profile 类型`)
+          const next = { ...entry, profile: structuredClone(repair.profile) }
+          assertBattleSpriteDefinition(
+            next,
+            {
+              ...state.assetCatalog,
+              assets: { ...state.assetCatalog.assets, [this.asset]: this.record },
+            },
+            this.proof.nextFrameCount,
+          )
+          return next
+        })
     } else {
       for (const entry of definitions.filter((candidate) => candidate.asset === this.asset))
         assertBattleSpriteDefinition(
@@ -208,7 +215,7 @@ export class ReplaceBattleSpriteAssetCommand implements Command {
 
   invert(state: EditorState): EditorState {
     if (!this.oldCatalog || !this.oldBlobs) return state
-    const oldRecord = this.oldCatalog.assets[this.asset]
+    const oldRecord = findAssetRecord(this.oldCatalog, this.asset)
     const assetBlobs = { ...this.oldBlobs }
     if (oldRecord) assetBlobs[oldRecord.path] = this.previousBytes.slice(0)
     return {
@@ -233,7 +240,7 @@ export class DeleteUnusedBattleSpriteAssetCommand implements Command {
   ) {}
 
   apply(state: EditorState): EditorState {
-    const record = state.assetCatalog.assets[this.asset]
+    const record = findAssetRecord(state.assetCatalog, this.asset)
     if (!record) return state
     if (state.battleSprites.some((entry) => entry.asset === this.asset))
       throw new Error(`战斗精灵资产 ${this.asset} 仍被定义引用`)
@@ -260,7 +267,7 @@ export class DeleteUnusedBattleSpriteAssetCommand implements Command {
   invert(state: EditorState): EditorState {
     if (!this.oldCatalog || !this.oldBlobs) return state
     const assetBlobs = { ...this.oldBlobs }
-    const record = this.oldCatalog.assets[this.asset]
+    const record = findAssetRecord(this.oldCatalog, this.asset)
     if (record && this.persistedBytes) assetBlobs[record.path] = this.persistedBytes.slice(0)
     return { ...state, assetCatalog: this.oldCatalog, assetBlobs }
   }

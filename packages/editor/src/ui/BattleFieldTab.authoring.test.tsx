@@ -94,17 +94,25 @@ describe('战场目录编辑', () => {
     expect(session.getState().battleFields).toEqual(fields)
   })
 
-  test('复制分配一个新编号，保留原记录并且用一步撤销', async () => {
-    const fields = [{ ...field(6), screenWave: 3 }, field(24, '默认战场')]
-    const { session } = await workspace.mount({ fields })
+  test('复制分配一个新编号，共享原背景并且用一步撤销', async () => {
+    const fields = [
+      { ...field(6), screenWave: 3, background: TEST_BACKGROUND.id },
+      field(24, '默认战场'),
+    ]
+    const { session } = await workspace.mount({ fields, withBackground: true })
+    const catalog = session.getState().assetCatalog
+    const blobs = session.getState().assetBlobs
     const before = session.getHistoryVersion()
 
     await clickButton(host, '复制当前战场')
     expect(session.getState().battleFields).toMatchObject([
       fields[0],
       fields[1],
-      { ...field(6), id: 25, screenWave: 3 },
+      { ...field(6), id: 25, screenWave: 3, background: TEST_BACKGROUND.id },
     ])
+    expect(session.getState().assetCatalog).toBe(catalog)
+    expect(session.getState().assetBlobs).toBe(blobs)
+    assertProjectSaveValid(session.getState())
     expect(session.getHistoryVersion()).toBe(before + 1)
     expect(host.querySelector('.ds-object-hero__id')?.textContent).toBe('#025')
     act(() => expect(session.undo()).toBe(true))

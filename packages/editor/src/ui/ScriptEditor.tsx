@@ -1,5 +1,4 @@
 import type {
-  ActorDef,
   AmbienceDef,
   AssetCatalogV1,
   AuthorCommand,
@@ -8,14 +7,10 @@ import type {
   AuthorScriptFlow,
   BattleFieldDef,
   BattleSpriteDef,
-  Command,
   EnemyTeamDef,
   EntityAddress,
   FlowCursor,
-  Locale,
-  SceneDef,
   SceneIndexV1,
-  ScriptCondition,
   ShopDef,
   SpriteDef,
   WorldVariableRegistryV1,
@@ -33,7 +28,6 @@ import type { AssetBase, AudioAssetReader } from '@type-pal/reforge'
 import type { ReactElement, ReactNode } from 'react'
 import { cloneElement, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
-  type AuthorCommandChildKey,
   type AuthorCommandPath,
   authorLoopAncestors,
   collectAuthorLoopIds,
@@ -49,7 +43,6 @@ import {
 } from '../core/author-command-edit.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { entityDisplayLabel } from '../core/entity-display.js'
-import { effectiveTriggerRange } from '../core/entity-placement.js'
 import type { ProjectReferenceEdge } from '../core/project-reference.js'
 import type { ScriptCommandLocator, ScriptEditorState } from '../core/script-editor.js'
 import { previewFlowCursor, previewStepLabel } from '../core/script-flow-preview.js'
@@ -80,18 +73,21 @@ import {
   DsWorkbenchSection,
   useDsReorderKeys,
 } from './design-system/index.js'
-import { ENTITY_FACING_OPTIONS } from './EntityFacingHelp.js'
 import { EntityStateSelect } from './EntityStateSelect.js'
 import {
   AcquisitionFields,
   AcquisitionFlowEditor,
   createAcquisitionFlow,
   GrantRewardFields,
-  rewardSummary,
 } from './ItemAcquisitionEditor.js'
 import { musicAssets } from './MusicPicker.js'
-import { describeScriptCommand, describeScriptCondition } from './ScriptTree.js'
 import { soundAssets } from './SoundPicker.js'
+import {
+  addressLabel,
+  type CommandDescriptionContext,
+  commandChildren,
+  describeCanonicalCommand,
+} from './script-command-description.js'
 
 type AuthorHostileBehavior = NonNullable<AuthorSceneDef['entities'][number]['hostile']>
 
@@ -111,26 +107,14 @@ function CanonicalField(props: {
   )
 }
 
-export type EditorCommandScope =
-  | { kind: 'flow'; currentStep: string; steps: readonly { id: string; label?: string }[] }
-  | { kind: 'script' | 'prepare' }
-
-export interface CanonicalScriptEditorContext {
-  commandScope?: EditorCommandScope
-  enclosingLoops?: readonly { id?: string; label?: string }[]
+export interface CanonicalScriptEditorContext extends CommandDescriptionContext {
   loopIds?: readonly string[]
-  state: ScriptEditorState
-  currentSceneId?: string
-  shellScenes: SceneDef[]
   sceneIndex?: SceneIndexV1
-  locale: Locale
   assetCatalog: AssetCatalogV1
   audioResolver: AudioAssetReader
   assetReader: EditorAssetReader
-  references: ScriptReferenceCatalog
   worldVariables?: WorldVariableRegistryV1
   assetBase?: AssetBase
-  actors?: Record<string, ActorDef>
   battleSprites: readonly BattleSpriteDef[]
   battleFields?: readonly BattleFieldDef[]
   enemyTeams?: readonly EnemyTeamDef[]
@@ -146,7 +130,6 @@ export interface CanonicalScriptEditorContext {
   onOpenImage?: (id: string) => void
   onOpenBattleSprite?: (id: string) => void
   onOpenBattleField?: (id: number) => void
-  onOpenSpriteAction?: (spriteId: string, actionId: string) => void
   onOpenEntity?: (address: EntityAddress) => void
 }
 
@@ -173,32 +156,16 @@ export function CanonicalScriptDialog(props: {
   title: string
   children: ReactNode
   onClose: () => void
-  className?:
-    | 'canonical-flow-settings-dialog'
-    | 'canonical-hostile-script-dialog'
-    | 'canonical-shared-script-create-dialog'
-    | 'canonical-stage-create-dialog'
-    | 'canonical-stage-delete-dialog'
-    | 'script-scheme-create-dialog'
-    | 'script-scheme-details-dialog'
+  layout?:
+    | 'flow-settings'
+    | 'hostile'
+    | 'shared-script-create'
+    | 'stage-create'
+    | 'stage-delete'
+    | 'scheme-create'
+    | 'scheme-details'
   footer?: ReactNode
 }) {
-  const bodyClassName =
-    props.className === 'canonical-flow-settings-dialog'
-      ? 'canonical-script-modal-body canonical-flow-settings-dialog'
-      : props.className === 'canonical-hostile-script-dialog'
-        ? 'canonical-script-modal-body canonical-hostile-script-dialog'
-        : props.className === 'canonical-shared-script-create-dialog'
-          ? 'canonical-script-modal-body canonical-shared-script-create-dialog'
-          : props.className === 'canonical-stage-create-dialog'
-            ? 'canonical-script-modal-body canonical-stage-create-dialog'
-            : props.className === 'canonical-stage-delete-dialog'
-              ? 'canonical-script-modal-body canonical-stage-delete-dialog'
-              : props.className === 'script-scheme-create-dialog'
-                ? 'canonical-script-modal-body script-scheme-create-dialog'
-                : props.className === 'script-scheme-details-dialog'
-                  ? 'canonical-script-modal-body script-scheme-details-dialog'
-                  : 'canonical-script-modal-body'
   return (
     <DsDialog
       open
@@ -210,7 +177,9 @@ export function CanonicalScriptDialog(props: {
         ) : undefined
       }
     >
-      <div className={bodyClassName}>{props.children}</div>
+      <div className="canonical-script-modal-body" data-script-dialog={props.layout}>
+        {props.children}
+      </div>
     </DsDialog>
   )
 }
@@ -397,7 +366,7 @@ export function ScriptSchemeDetailsDialog(props: {
   return (
     <CanonicalScriptDialog
       title={`${props.selectedName} · 方案详情`}
-      className="script-scheme-details-dialog"
+      layout="scheme-details"
       onClose={props.onClose}
       footer={
         confirmDelete ? (
@@ -558,7 +527,7 @@ export function ScriptSchemeCreateDialog(props: {
   return (
     <CanonicalScriptDialog
       title={`${props.title} · 新建方案`}
-      className="script-scheme-create-dialog"
+      layout="scheme-create"
       onClose={props.onClose}
       footer={
         <>
@@ -646,18 +615,7 @@ export function ScriptSchemeCreateDialog(props: {
   )
 }
 
-interface DescribedCommand {
-  icon: string
-  label: string
-  detail?: string
-  children: Array<{
-    key: AuthorCommandChildKey
-    label: string
-    body: readonly AuthorCommand[]
-  }>
-}
-
-export const AUTHOR_COMMAND_PRESENTATION_ = {
+export const AUTHOR_COMMAND_PRESENTATION = {
   addVar: ['🔢', '增减数值'],
   animEntity: ['🎞', '推进实体动画'],
   applyActorCondition: ['🩺', '施加角色当前状态'],
@@ -750,485 +708,6 @@ export const AUTHOR_COMMAND_PRESENTATION_ = {
   wait: ['⏱', '等待'],
 } as const satisfies Record<AuthorCommand['kind'], readonly [icon: string, label: string]>
 
-function addressLabel(address: EntityAddress, context?: CanonicalScriptEditorContext): string {
-  if (!context) return `${address.scene}/${address.entity}`
-  // 普通属性来自主会话，正文来自脚本会话；改名/清名不等保存重开。
-  const scene =
-    context.shellScenes.find((candidate) => candidate.id === address.scene) ??
-    context.state.scenes.find((candidate) => candidate.id === address.scene)
-  const entity = scene?.entities.find((candidate) => candidate.id === address.entity)
-  const name = entity
-    ? entityDisplayLabel(entity, context.actors, context.locale)
-    : `实体 ${address.entity}`
-  return address.scene === context?.currentSceneId ? name : `${address.scene} / ${name}`
-}
-
-function conditionLabel(
-  condition: AuthorCondition,
-  context?: CanonicalScriptEditorContext,
-): string {
-  switch (condition.kind) {
-    case 'entityState':
-      return `${addressLabel(condition.target, context)} 状态 = ${condition.is}`
-    case 'entityInScene':
-      return `${addressLabel(condition.target, context)} 在场`
-    case 'entitiesNear':
-      return `${addressLabel(condition.from, context)} 与 ${addressLabel(condition.to, context)} 距离小于 ${condition.range} 格`
-    case 'facingEntity':
-      return `面向实体 ${addressLabel(condition.target, context)}${condition.range !== undefined ? `（${condition.range} 格内）` : ''}`
-    case 'all':
-      return condition.of.map((child) => conditionLabel(child, context)).join(' 且 ')
-    case 'any':
-      return condition.of.map((child) => conditionLabel(child, context)).join(' 或 ')
-    case 'not':
-      return `非（${conditionLabel(condition.cond, context)}）`
-    default:
-      // 实体复合地址留在作者层；其它条件复用同一中文引用/门槛摘要，不另造简化展示。
-      return describeScriptCondition(
-        condition,
-        context?.locale ?? {},
-        context?.references ?? {
-          choices: () => [],
-          has: () => false,
-          label: (_kind, id) => id,
-        },
-      )
-  }
-}
-
-function commandChildren(command: AuthorCommand): DescribedCommand['children'] {
-  switch (command.kind) {
-    case 'branch':
-      return [
-        { key: 'then', label: '满足条件', body: command.then },
-        { key: 'else', label: '不满足条件', body: command.else ?? [] },
-      ]
-    case 'loop':
-    case 'repeat':
-      return [{ key: 'body', label: '循环正文', body: command.body }]
-    case 'confirm':
-      return [
-        { key: 'onYes', label: '选择“是”', body: command.onYes },
-        { key: 'onNo', label: '选择“否”', body: command.onNo },
-      ]
-    case 'startBattle':
-      return [
-        { key: 'onLose', label: '战败', body: command.onLose ?? [] },
-        { key: 'onFlee', label: '逃跑', body: command.onFlee ?? [] },
-      ]
-    case 'teleportOut':
-      return [{ key: 'onFail', label: '无法传送', body: command.onFail ?? [] }]
-    default:
-      return []
-  }
-}
-
-function presentationCondition(condition: AuthorCondition): ScriptCondition {
-  switch (condition.kind) {
-    case 'entityState':
-    case 'entityInScene':
-    case 'facingEntity': {
-      const { target, ...rest } = condition
-      return { ...rest, entity: target.entity } as ScriptCondition
-    }
-    case 'entitiesNear':
-      return {
-        kind: condition.kind,
-        from: condition.from.entity,
-        to: condition.to.entity,
-        range: condition.range,
-      }
-    case 'all':
-    case 'any':
-      return { ...condition, of: condition.of.map(presentationCondition) }
-    case 'not':
-      return { ...condition, cond: presentationCondition(condition.cond) }
-    default:
-      return structuredClone(condition)
-  }
-}
-
-function presentationCommand(command: AuthorCommand): Command | undefined {
-  switch (command.kind) {
-    case 'faceEntityToParty':
-    case 'suspendEntity':
-    case 'hideEntity':
-    case 'restoreEntity':
-    case 'removeEntity':
-      return undefined
-    case 'setEntityState':
-      return { kind: command.kind, entity: command.target.entity, state: command.state }
-    case 'setMultiEntityState':
-      return {
-        kind: command.kind,
-        entities: command.targets.map((target) => target.entity),
-        state: command.state,
-      }
-    case 'setEntityPos':
-      return { kind: command.kind, entity: command.target.entity, pos: command.pos }
-    case 'setEntityPosRelParty':
-      return {
-        kind: command.kind,
-        entity: command.target.entity,
-        dcol: command.dcol,
-        drow: command.drow,
-      }
-    case 'setEntityLayer':
-      return { kind: command.kind, entity: command.target.entity, layer: command.layer }
-    case 'setEntityFacing':
-    case 'setEntityFrame':
-      return undefined
-    case 'playEntityAction':
-      return {
-        ...command,
-        entity: command.target.entity,
-        target: undefined,
-      } as Command
-    case 'stopEntityAction':
-      return { kind: command.kind, entity: command.target.entity, reset: command.reset }
-    case 'moveEntity':
-      return {
-        kind: command.kind,
-        entity: command.target.entity,
-        to: command.to,
-        speed: command.speed,
-      }
-    case 'stepEntity':
-      return { kind: command.kind, entity: command.target.entity, dir: command.dir }
-    case 'animEntity':
-      return { kind: command.kind, entity: command.target.entity }
-    case 'nudgeEntity':
-      return {
-        kind: command.kind,
-        entity: command.target.entity,
-        dx: command.dx,
-        dy: command.dy,
-      }
-    case 'takeEntity':
-      return { kind: command.kind, entity: command.target.entity }
-    case 'releaseEntity':
-      return {
-        kind: command.kind,
-        ...(command.target ? { entity: command.target.entity } : {}),
-      }
-    case 'mountParty':
-      return {
-        kind: command.kind,
-        entity: command.target.entity,
-        ...(command.dx === undefined ? {} : { dx: command.dx }),
-        ...(command.dy === undefined ? {} : { dy: command.dy }),
-      }
-    case 'ride':
-      return {
-        kind: command.kind,
-        entity: command.target.entity,
-        to: command.to,
-        speed: command.speed,
-      }
-    case 'startBattle':
-      return { ...command, onLose: [], onFlee: [] }
-    case 'teleportOut':
-      return { ...command, onFail: [] }
-    case 'confirm':
-      return undefined
-    case 'branch':
-      return {
-        kind: command.kind,
-        cond: presentationCondition(command.cond),
-        then: [],
-        else: [],
-      }
-    case 'callScript':
-      return {
-        kind: command.kind,
-        ref: { chunk: 'shared', id: command.script },
-        ...(command.self ? { self: command.self.entity } : {}),
-      }
-    case 'setEntityTriggerActivation':
-      return {
-        kind: 'setEntityTriggerMode',
-        entity: command.target.entity,
-        ...(command.selection.kind === 'use'
-          ? {
-              on: command.selection.value.on,
-              ...(command.selection.value.range === undefined
-                ? {}
-                : { range: command.selection.value.range }),
-            }
-          : {}),
-      }
-    case 'loop':
-    case 'repeat':
-    case 'finishStep':
-    case 'returnScript':
-    case 'breakLoop':
-    case 'continueLoop':
-    case 'selectEntityBehavior':
-    case 'runEntityTrigger':
-    case 'selectEntityPage':
-    case 'selectSceneHooks':
-      return undefined
-    default:
-      return command as Command
-  }
-}
-
-export function describeCanonicalCommand(
-  command: AuthorCommand,
-  context?: CanonicalScriptEditorContext,
-): DescribedCommand {
-  const children = commandChildren(command)
-  if (command.kind === 'grantReward')
-    return {
-      icon: '🎁',
-      label: '共享取物：剧情发放奖励',
-      detail: rewardSummary(command.rewards, context),
-      children,
-    }
-  switch (command.kind) {
-    case 'sceneTimeline':
-      return {
-        icon: '🎬',
-        label: command.label,
-        detail: `${command.tracks.length} 条演出轨道`,
-        children,
-      }
-    case 'runEntityTrigger':
-      return {
-        icon: '▶',
-        label: `${addressLabel(command.target, context)} 执行交互方案`,
-        detail: '等执行完成后继续 · 当前场景演出；切场、战斗在调用返回后编排',
-        children,
-      }
-    case 'branch':
-      return { icon: '🔀', label: `如果 ${conditionLabel(command.cond, context)}`, children }
-    case 'loop':
-      return {
-        icon: '🔁',
-        label:
-          command.mode === 'forever'
-            ? '持续循环'
-            : `${command.mode === 'while' ? '当' : '直到'} ${conditionLabel(command.cond, context)}`,
-        children,
-      }
-    case 'repeat':
-      return {
-        icon: '🔁',
-        label: `重复 ${command.count} 次${command.intervalMs ? ` · 每 ${command.intervalMs} ms` : ''}`,
-        children,
-      }
-    case 'confirm':
-      return { icon: '❓', label: '是/否询问', children }
-    case 'finishStep': {
-      const scope = context?.commandScope
-      const step = command.next.kind === 'stage' ? command.next.stage : undefined
-      const target =
-        scope?.kind === 'flow' ? scope.steps.find((candidate) => candidate.id === step) : undefined
-      return {
-        icon: '⛔',
-        label: '结束本次执行',
-        detail:
-          command.next.kind === 'complete'
-            ? '本方案完成，不再执行'
-            : command.next.kind === 'stay'
-              ? '下次仍执行当前步骤'
-              : `下次进入${target?.label ?? step}`,
-        children,
-      }
-    }
-    case 'returnScript':
-      return { icon: '↩', label: '返回调用处', children }
-    case 'breakLoop':
-      return { icon: '↪', label: '退出当前循环', children }
-    case 'continueLoop':
-      return {
-        icon: '🔄',
-        label: '开始下一轮',
-        detail: command.loop
-          ? (context?.enclosingLoops?.find((loop) => loop.id === command.loop)?.label ??
-            command.loop)
-          : '当前循环',
-        children,
-      }
-    case 'selectEntityBehavior':
-      return {
-        icon: '🔗',
-        label: `${addressLabel(command.target, context)} 切换${command.channel === 'trigger' ? '交互脚本' : '自动行为'}`,
-        detail: `${
-          command.selection.kind === 'use'
-            ? (context?.state.scenes
-                .find((scene) => scene.id === command.target.scene)
-                ?.entities.find((entity) => entity.id === command.target.entity)?.behaviors?.[
-                command.channel
-              ]?.[command.selection.value]?.label ?? `方案 ${command.selection.value}（未解析）`)
-            : command.selection.kind === 'disabled'
-              ? '关闭'
-              : '恢复页面默认方案'
-        }`,
-        children,
-      }
-    case 'selectEntityPage':
-      return {
-        icon: '📄',
-        label: `${addressLabel(command.target, context)} 切换实体页面`,
-        detail:
-          command.selection.kind === 'use'
-            ? (context?.state.scenes
-                .find((scene) => scene.id === command.target.scene)
-                ?.entities.find((entity) => entity.id === command.target.entity)
-                ?.pages?.find(
-                  (page) => command.selection.kind === 'use' && page.id === command.selection.value,
-                )?.label ?? `页面 ${command.selection.value}（未解析）`)
-            : '恢复默认页面',
-        children,
-      }
-    case 'setEntityTriggerActivation':
-      return {
-        icon: '🖱',
-        label: `${addressLabel(command.target, context)} 设置触发方式`,
-        detail:
-          command.selection.kind === 'use'
-            ? `${command.selection.value.on === 'interact' ? '主动交互' : '靠近触发'} · ${effectiveTriggerRange(command.selection.value)} 格内`
-            : command.selection.kind === 'disabled'
-              ? '禁用'
-              : '恢复页面默认触发',
-        children,
-      }
-    case 'callScript': {
-      const scripts = context?.state.sharedScripts ?? {}
-      const name = Object.hasOwn(scripts, command.script)
-        ? scripts[command.script]?.name
-        : undefined
-      return {
-        icon: '↪',
-        label: `调用共享脚本：${name ?? `${command.script}（未找到）`}`,
-        children,
-      }
-    }
-    case 'moveEntity':
-    case 'ride':
-    case 'moveParty':
-      return {
-        icon: command.kind === 'ride' ? '🛶' : '🚶',
-        label:
-          command.kind === 'moveParty'
-            ? '队伍走到'
-            : `${addressLabel(command.target, context)} ${command.kind === 'ride' ? '载队伍到' : '走到'}`,
-        detail: `(${command.to.col}, ${command.to.row}) · ${{ slow: '慢走', normal: '正常', fast: '快走', run: '跑步' }[command.speed]}${command.to.height ? ` · 高度 ${command.to.height}` : ''}`,
-        children,
-      }
-    case 'faceEntityToParty':
-      return { icon: '🧭', label: `${addressLabel(command.target, context)} 面向主角`, children }
-    case 'setEntityFrame': {
-      const target = command.target === 'self' ? '调用实体' : addressLabel(command.target, context)
-      return { icon: '🎞', label: `${target} 定帧 ${command.frame}`, children }
-    }
-    case 'setEntityFacing':
-    case 'setPartyFacing':
-    case 'stepEntity': {
-      const dir = command.kind === 'stepEntity' ? command.dir : command.facing
-      const facing = ENTITY_FACING_OPTIONS.find((option) => option.value === dir)
-      return {
-        icon: command.kind === 'stepEntity' ? '👣' : '🧭',
-        label:
-          command.kind === 'setPartyFacing'
-            ? '队伍转向'
-            : `${command.target === 'self' ? '调用实体' : addressLabel(command.target, context)} ${command.kind === 'stepEntity' ? '走一步' : '转向'}`,
-        detail: facing ? `${facing.label} · ${facing.description}` : dir,
-        children,
-      }
-    }
-    case 'selectSceneHooks':
-      return {
-        icon: '📜',
-        label: `${command.scene} 切换场景脚本`,
-        detail: (['onEnter', 'onTeleport'] as const)
-          .flatMap((slot) => {
-            const selection = command.selection[slot]
-            if (!selection) return []
-            const label =
-              selection.kind === 'use'
-                ? (context?.state.scenes.find((scene) => scene.id === command.scene)?.hooks?.[slot]
-                    ?.variants[selection.value]?.label ?? `方案 ${selection.value}（未解析）`)
-                : selection.kind === 'disabled'
-                  ? '关闭'
-                  : '恢复默认方案'
-            return `${slot === 'onEnter' ? '进场' : '传送出口'}：${label}`
-          })
-          .join(' · '),
-        children,
-      }
-    case 'suspendEntity':
-      return {
-        icon: '⏸',
-        label: `暂停 ${addressLabel(command.target, context)}`,
-        detail: `${command.ticks} tick`,
-        children,
-      }
-    case 'hideEntity':
-      return {
-        icon: '🙈',
-        label: `隐藏 ${addressLabel(command.target, context)}`,
-        detail: `${command.ticks} tick 后允许离屏恢复`,
-        children,
-      }
-    case 'restoreEntity':
-      return { icon: '↩', label: `恢复 ${addressLabel(command.target, context)}`, children }
-    case 'removeEntity':
-      return { icon: '⛔', label: `移除 ${addressLabel(command.target, context)}`, children }
-  }
-  const presentation = presentationCommand(command)
-  if (presentation && (context || command.kind !== 'dialog')) {
-    const description = describeScriptCommand(
-      presentation,
-      context?.locale ?? {},
-      context?.shellScenes,
-      context?.references ?? {
-        choices: () => [],
-        has: () => false,
-        label: (_kind, id) => id,
-      },
-      context?.actors,
-      (id) =>
-        addressLabel(
-          'target' in command &&
-            command.target &&
-            typeof command.target === 'object' &&
-            'scene' in command.target
-            ? command.target
-            : { scene: context?.currentSceneId ?? '', entity: id },
-          context,
-        ),
-    )
-    return {
-      icon: description.icon,
-      label: description.label,
-      detail:
-        command.kind === 'dialog'
-          ? `${{ top: '顶部', bottom: '底部', narration: '旁白', center: '居中' }[command.cue.slot ?? 'bottom']}${command.cue.identity.kind !== 'narration' && command.cue.identity.portrait ? ' · 显示立绘' : ''}${command.cue.autoAdvance ? ' · 自动继续' : ''}`
-          : description.detail,
-      children,
-    }
-  }
-  if (command.kind === 'dialog')
-    return {
-      icon: '💬',
-      label:
-        command.cue.rows
-          .map((row) => resolveDialogueRowText(row, context?.locale ?? {}))
-          .join(' / ') || '空对话',
-      detail:
-        command.cue.identity.kind === 'actor'
-          ? (command.cue.identity.speakerOverride ?? command.cue.identity.actor)
-          : command.cue.identity.kind === 'unbound'
-            ? command.cue.identity.speaker
-            : undefined,
-      children,
-    }
-  const [icon, label] = AUTHOR_COMMAND_PRESENTATION_[command.kind]
-  return { icon, label, children }
-}
-
 function commandPathAfterInsert(path: AuthorCommandPath): string {
   const last = path.at(-1)
   if (typeof last !== 'number') return formatAuthorCommandPath(path)
@@ -1269,13 +748,14 @@ function CommandRows(props: {
         添加第一条指令
       </DsButton>
     )
+  const descriptions = props.body.map((command) => describeCanonicalCommand(command, props.context))
   return (
     <DsReorderCollection
       adoptionId="script/canonical-siblings"
       scopeKey={`${props.reorderScopeKey}:${formatAuthorCommandPath(props.parentPath) || 'root'}`}
-      entries={props.body.map((command, index) => ({
+      entries={descriptions.map((description, index) => ({
         key: reorderKeys.keys[index]!,
-        label: describeCanonicalCommand(command, props.context).label,
+        label: description.label,
       }))}
       revision={props.body}
       disabled={props.reorderDisabled}
@@ -1289,7 +769,7 @@ function CommandRows(props: {
         {props.body.map((command, index) => {
           const path = formatAuthorCommandPath([...props.parentPath, index])
           const reorderKey = reorderKeys.keys[index]!
-          const description = describeCanonicalCommand(command, props.context)
+          const description = descriptions[index]!
           const referenceFocusClass =
             props.referenceFocusPath === path && props.referenceFocusRevision !== undefined
               ? ` reference-focus-${Math.abs(props.referenceFocusRevision) % 2 === 0 ? 'even' : 'odd'}`
@@ -2154,36 +1634,29 @@ function CanonicalCommandForm(props: {
     )
 
   const commandFormBridge = context ? createAuthorCommandFormBridge(command) : undefined
-  if (commandFormBridge && context) {
-    const scene =
-      context.shellScenes.find((candidate) => candidate.id === context.currentSceneId) ??
-      context.shellScenes[0]
-    if (scene)
-      return (
-        <CommandForm
-          reorderScopeKey={props.reorderScopeKey}
-          cmd={commandFormBridge.command}
-          scene={scene}
-          locale={context.locale}
-          assetCatalog={context.assetCatalog}
-          audioResolver={context.audioResolver}
-          assetReader={context.assetReader}
-          scenes={context.shellScenes}
-          actors={context.actors}
-          battleSprites={context.battleSprites}
-          sprites={context.sprites}
-          ambiences={context.ambiences}
-          shops={context.shops}
-          references={context.references}
-          worldVariables={context.worldVariables}
-          onOpenWorldVariable={context.onOpenWorldVariable}
-          onOpenSound={context.onOpenSound}
-          onOpenImage={context.onOpenImage}
-          onOpenBattleSprite={context.onOpenBattleSprite}
-          onOpenSpriteAction={context.onOpenSpriteAction}
-          onChange={(next) => props.onChange(commandFormBridge.commit(next))}
-        />
-      )
+  if (commandFormBridge && context?.shellScenes.length) {
+    return (
+      <CommandForm
+        reorderScopeKey={props.reorderScopeKey}
+        cmd={commandFormBridge.command}
+        locale={context.locale}
+        assetCatalog={context.assetCatalog}
+        audioResolver={context.audioResolver}
+        assetReader={context.assetReader}
+        scenes={context.shellScenes}
+        actors={context.actors}
+        battleSprites={context.battleSprites}
+        ambiences={context.ambiences}
+        shops={context.shops}
+        references={context.references}
+        worldVariables={context.worldVariables}
+        onOpenWorldVariable={context.onOpenWorldVariable}
+        onOpenSound={context.onOpenSound}
+        onOpenImage={context.onOpenImage}
+        onOpenBattleSprite={context.onOpenBattleSprite}
+        onChange={(next) => props.onChange(commandFormBridge.commit(next))}
+      />
+    )
   }
 
   if (command.kind === 'finishStep') {
@@ -2354,7 +1827,7 @@ function CanonicalCommandForm(props: {
             size="compact"
             value={command.script}
             options={[
-              ...(!context?.state.sharedScripts[command.script]
+              ...(!scripts.some(([id]) => id === command.script)
                 ? [{ value: command.script, label: `${command.script}（引用失效）` }]
                 : []),
               ...scripts.map(([id, script]) => ({
@@ -3265,12 +2738,15 @@ function visitCommandExamples(
   examples: Map<AuthorCommand['kind'], AuthorCommand>,
 ): void {
   for (const command of commands) {
-    if (!examples.has(command.kind)) examples.set(command.kind, structuredClone(command))
+    if (!examples.has(command.kind)) examples.set(command.kind, command)
     for (const child of commandChildren(command)) visitCommandExamples(child.body, examples)
   }
 }
 
-function projectCommandExamples(state: ScriptEditorState): AuthorCommand[] {
+/** 样例只供菜单借读。插入时 insertAuthorCommandAfter 会复制即将写入的指令。 */
+function projectCommandExamples(
+  state: ScriptEditorState,
+): Map<AuthorCommand['kind'], AuthorCommand> {
   const examples = new Map<AuthorCommand['kind'], AuthorCommand>()
   for (const scene of state.scenes) {
     for (const entity of scene.entities)
@@ -3295,7 +2771,7 @@ function projectCommandExamples(state: ScriptEditorState): AuthorCommand[] {
   for (const item of state.items)
     for (const effect of item.use?.effects ?? [])
       if (effect.kind === 'itemPrivateScript') visitCommandExamples(effect.script.body, examples)
-  return [...examples.values()]
+  return examples
 }
 
 function cleanInsertionExample(
@@ -3303,7 +2779,7 @@ function cleanInsertionExample(
   target: EntityAddress | undefined,
   sceneId: string | undefined,
 ): AuthorCommand {
-  let next = structuredClone(command)
+  let next = command
   switch (next.kind) {
     case 'branch':
       next = { ...next, then: [], else: [] }
@@ -3325,13 +2801,11 @@ function cleanInsertionExample(
       if (target) next = { ...next, targets: [target] }
       break
     case 'selectSceneHooks':
-      if (sceneId) next = { ...next, scene: sceneId }
-      break
     case 'loadScene':
       if (sceneId) next = { ...next, scene: sceneId }
       break
   }
-  if (target && 'target' in next && next.target) next = { ...next, target } as AuthorCommand
+  if (target && 'target' in next && next.target) next = { ...next, target }
   return next
 }
 
@@ -3340,7 +2814,7 @@ function fallbackInsertionChoice(
   context: CanonicalScriptEditorContext | undefined,
   target: EntityAddress | undefined,
 ): InsertionChoice {
-  const [icon, label] = AUTHOR_COMMAND_PRESENTATION_[kind]
+  const [icon, label] = AUTHOR_COMMAND_PRESENTATION[kind]
   const unavailable = (reason: string): InsertionChoice => ({
     kind,
     label: `${icon} ${label}`,
@@ -3396,8 +2870,9 @@ function fallbackInsertionChoice(
     case 'endBattle':
       return enabled({ kind, result: 'terminate' })
     case 'fleeBattle':
-      return enabled({ kind })
     case 'gameOver':
+    case 'clearFrameAnimation':
+    case 'unmountParty':
       return enabled({ kind })
     case 'playEntityAction': {
       const sprite = context?.sprites?.find(
@@ -3424,12 +2899,11 @@ function fallbackInsertionChoice(
     case 'releaseEntity':
       return enabled({ kind, ...(target ? { target } : {}) })
     case 'suspendEntity':
-      return target ? enabled({ kind, target, ticks: 1 }) : unavailable('请先选择一个场景实体')
     case 'hideEntity':
       return target ? enabled({ kind, target, ticks: 1 }) : unavailable('请先选择一个场景实体')
     case 'restoreEntity':
-      return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
     case 'removeEntity':
+    case 'takeEntity':
       return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
     case 'selectEntityPage':
       return target
@@ -3437,12 +2911,6 @@ function fallbackInsertionChoice(
         : unavailable('请先选择一个场景实体')
     case 'stopEntityAction':
       return target ? enabled({ kind, target, reset: true }) : unavailable('请先选择一个场景实体')
-    case 'takeEntity':
-      return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
-    case 'unmountParty':
-      return enabled({ kind })
-    case 'clearFrameAnimation':
-      return enabled({ kind })
     default:
       return unavailable('当前项目没有这种指令的可复用样例')
   }
@@ -3503,11 +2971,11 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                 label: '🚶 实体走到',
                 commands: [
                   { kind: 'moveEntity', target, to: { ...pos }, speed: 'normal' },
-                ] as AuthorCommand[],
+                ] satisfies AuthorCommand[],
               },
               {
                 label: '👁 实体显隐',
-                commands: [{ kind: 'setEntityState', target, state: 1 }] as AuthorCommand[],
+                commands: [{ kind: 'setEntityState', target, state: 1 }] satisfies AuthorCommand[],
               },
             ]
           : []),
@@ -3523,7 +2991,9 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
           ? [
               {
                 label: '🧭 实体面向主角',
-                commands: [{ kind: 'faceEntityToParty', target: facingTarget }] as AuthorCommand[],
+                commands: [
+                  { kind: 'faceEntityToParty', target: facingTarget },
+                ] satisfies AuthorCommand[],
               },
             ]
           : []),
@@ -3541,7 +3011,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🎵 播放音乐',
                 commands: [{ kind: 'playMusic', asset: music }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         ...(sound
@@ -3549,7 +3019,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🔊 播放音效',
                 commands: [{ kind: 'playSound', asset: sound }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         { label: '⏹ 停止音乐', commands: [{ kind: 'stopMusic' }] },
@@ -3558,7 +3028,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🚪 切换场景',
                 commands: [{ kind: 'loadScene', scene: currentScene.id }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3626,11 +3096,11 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🎁 获得物品',
                 commands: [{ kind: 'giveItem', itemId: item }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
               {
                 label: '📤 失去物品',
                 commands: [{ kind: 'loseItem', itemId: item }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3651,7 +3121,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '↪ 调用共享脚本',
                 commands: [{ kind: 'callScript', script: shared }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
       ],
@@ -3686,7 +3156,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                   },
                   { kind: 'wait', ms: 400 },
                 ],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
               {
                 label: '👀 四向张望',
                 commands: (['down', 'left', 'up', 'right'] as const).flatMap((facing) => [
@@ -3694,7 +3164,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                   { kind: 'setEntityFrame', target: facingTarget, frame: 0 },
                   { kind: 'wait', ms: 600 },
                 ]),
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3715,13 +3185,8 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
       group.choices.flatMap((choice) => choice.commands.map((command) => command.kind)),
     ),
   )
-  const examples = new Map(
-    (context ? projectCommandExamples(context.state) : []).map((command) => [
-      command.kind,
-      command,
-    ]),
-  )
-  const more = (Object.keys(AUTHOR_COMMAND_PRESENTATION_) as AuthorCommand['kind'][])
+  const examples = context ? projectCommandExamples(context.state) : undefined
+  const more = (Object.keys(AUTHOR_COMMAND_PRESENTATION) as AuthorCommand['kind'][])
     .filter(
       (kind) =>
         allowed(kind) && !represented.has(kind) && kind !== 'holdScreen' && kind !== 'revealScreen',
@@ -3730,22 +3195,24 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
       if ((kind === 'setEntityFacing' || kind === 'faceEntityToParty') && !facingTarget)
         return {
           kind,
-          label: `🧭 ${AUTHOR_COMMAND_PRESENTATION_[kind][1]}`,
+          label: `🧭 ${AUTHOR_COMMAND_PRESENTATION[kind][1]}`,
           commands: [],
           unavailableReason: '触发区没有朝向；请先选择一个可见实体',
         } satisfies InsertionChoice
-      const command = examples.get(kind)
+      const command = examples?.get(kind)
       if (
         kind === 'sceneTimeline' ||
         !command ||
         ('target' in command && command.target === 'self' && !target)
       )
         return fallbackInsertionChoice(kind, context, target)
-      const [icon, label] = AUTHOR_COMMAND_PRESENTATION_[kind]
+      const [icon, label] = AUTHOR_COMMAND_PRESENTATION[kind]
       return {
         kind,
         label: `${icon} ${label}`,
-        commands: [cleanInsertionExample(command, target, currentScene?.id)] as AuthorCommand[],
+        commands: [
+          cleanInsertionExample(command, target, currentScene?.id),
+        ] satisfies AuthorCommand[],
       }
     })
     .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
@@ -3772,7 +3239,7 @@ function insertCommandsAfter(
   let nextBody = [...body]
   let cursor = path
   for (const command of commands) {
-    nextBody = insertAuthorCommandAfter(nextBody, cursor, structuredClone(command))
+    nextBody = insertAuthorCommandAfter(nextBody, cursor, command)
     cursor = parseAuthorCommandPath(commandPathAfterInsert(cursor))
   }
   return { body: nextBody, selectedPath: formatAuthorCommandPath(cursor) }
@@ -3813,13 +3280,17 @@ export function CanonicalScriptBodyEditor(props: {
   const [insertSearch, setInsertSearch] = useState('')
   const editing = editingDraft?.command
   const loopIds = useMemo(() => collectAuthorLoopIds(props.body), [props.body])
-  const insertionContext = props.context
-    ? {
-        ...props.context,
-        loopIds,
-        enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(insertPath ?? '')),
-      }
-    : undefined
+  // 探索样例要遍历场景和私有脚本。仅在菜单打开时读取，搜索复用同一份结果。
+  const groups = useMemo(() => {
+    if (!insertPath) return []
+    const context = props.context
+    return insertionGroups(
+      context && {
+        ...context,
+        enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(insertPath)),
+      },
+    )
+  }, [props.context, props.body, insertPath])
   const editingContext = props.context
     ? {
         ...props.context,
@@ -3827,7 +3298,6 @@ export function CanonicalScriptBodyEditor(props: {
         enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(editingPath ?? '')),
       }
     : undefined
-  const groups = insertionGroups(insertionContext)
   const visibleGroups = useMemo(() => {
     const query = insertSearch.trim().toLocaleLowerCase()
     if (!query) return groups
@@ -4278,7 +3748,7 @@ export function CanonicalHostileOnLoseEditor(props: {
       {open && body ? (
         <CanonicalScriptDialog
           title="战败后脚本"
-          className="canonical-hostile-script-dialog"
+          layout="hostile"
           onClose={() => setOpen(false)}
           footer={
             <DsButton size="compact" variant="primary" onClick={() => setOpen(false)}>
@@ -4706,7 +4176,7 @@ function CanonicalStagesFlowEditor(
       {stage && detailsOpen ? (
         <CanonicalScriptDialog
           title={`${stageLabel(stage.id)} · 详情`}
-          className="canonical-flow-settings-dialog"
+          layout="flow-settings"
           onClose={() => setDetailsOpen(false)}
           footer={
             <>
@@ -4865,7 +4335,7 @@ function CanonicalStagesFlowEditor(
       {stage && createOpen ? (
         <CanonicalScriptDialog
           title="新建执行步骤"
-          className="canonical-stage-create-dialog"
+          layout="stage-create"
           onClose={() => setCreateOpen(false)}
         >
           <div className="canonical-stage-create-form">
@@ -4900,7 +4370,7 @@ function CanonicalStagesFlowEditor(
       {stage && replacement && deleteOpen ? (
         <CanonicalScriptDialog
           title={`删除${stageLabel(stage.id)}？`}
-          className="canonical-stage-delete-dialog"
+          layout="stage-delete"
           onClose={() => setDeleteOpen(false)}
         >
           <div className="canonical-stage-delete-confirm" role="alert">

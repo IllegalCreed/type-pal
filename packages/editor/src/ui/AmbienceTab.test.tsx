@@ -4,11 +4,11 @@ import type { AmbienceDef } from '@type-pal/content'
 import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { type EditorState, EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { AmbienceTab } from './AmbienceTab.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 
@@ -73,7 +73,7 @@ describe('AmbienceTab creation dialog', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-    await stubNodeTestHost()
+    installNodeFilePorts()
     legal = (await loadLegalUiProject('ambience-tab')).state
     host = document.createElement('div')
     document.body.append(host)

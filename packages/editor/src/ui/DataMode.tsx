@@ -67,6 +67,9 @@ function isBattleSpriteFocus(
   )
 }
 
+// 页面只负责将位置交给宿主。来源说明、删除策略与快照编号由引用索引持有。
+export type ProjectReferenceDestination = Pick<ProjectReferenceEdge, 'locator' | 'target' | 'where'>
+
 export function DataMode(props: {
   sprites: SpriteDef[]
   battleSprites: readonly BattleSpriteDef[]
@@ -105,7 +108,7 @@ export function DataMode(props: {
   projectReferenceIndex?: ProjectReferenceIndex
   projectReferenceStatus: 'checking' | 'stale' | 'current' | 'failed'
   getCurrentProjectReferenceIndex: CurrentProjectReferenceIndexProvider
-  onOpenProjectReference: (reference: ProjectReferenceEdge) => void
+  onOpenProjectReference: (reference: ProjectReferenceDestination) => void
   workspaceId?: string
   playIdentity: EditorPlayIdentity
   onBattleTrial?: (subject: BattleTrialSubject) => void
@@ -659,8 +662,6 @@ export function DataMode(props: {
             onOpenImage,
             onOpenBattleSprite,
             onOpenBattleField,
-            onOpenSpriteAction: (spriteId, actionId) =>
-              onSpriteLocation?.('world', 'definition', spriteId, actionId),
           }}
         />
       )

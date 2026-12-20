@@ -243,7 +243,7 @@ test('替换要求当前修订、实际帧数、消费者与路径都匹配', as
   expect(session.getHistoryVersion()).toBe(0)
 })
 
-test('没有语义用途的源帧可以独立替换并撤销，保留作者指定命令名称', async () => {
+test.each([2, 3])('无用途的源帧替换为 %i 帧后可独立撤销和重做', async (count) => {
   const asset = 'sprite.authored.no-consumer'
   const project = await loadWorldSpriteProject('sprite-assets-replace-no-consumer', [
     { asset, label: '独立源文件', frameCount: 3, definitions: [] },
@@ -251,7 +251,7 @@ test('没有语义用途的源帧可以独立替换并撤销，保留作者指�
   const before = project.state
   const session = new EditSession(before)
   const previous = before.assetCatalog.assets[asset]!
-  const next = await makeSpriteAssetRevision(asset, 3, 4)
+  const next = await makeSpriteAssetRevision(asset, count, 4)
   const command = new ReplaceSpriteAssetCommand(
     undefined,
     asset,
@@ -262,7 +262,8 @@ test('没有语义用途的源帧可以独立替换并撤销，保留作者指�
       asset,
       previousSha256: previous.sha256,
       previousFrameCount: 3,
-      nextFrameCount: 3,
+      nextFrameCount: count,
+      ...(count < 3 ? { repairs: {}, consumerSnapshots: {} } : {}),
       consumerIds: [],
     },
     '替换未配置源文件',
@@ -275,5 +276,58 @@ test('没有语义用途的源帧可以独立替换并撤销，保留作者指�
   expect(session.undo()).toBe(true)
   expect(session.getState().assetCatalog).toBe(before.assetCatalog)
   expect(await sha256Hex(session.getState().assetBlobs[previous.path]!)).toBe(previous.sha256)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().assetBlobs[previous.path]).toBeUndefined()
+  expect(await sha256Hex(session.getState().assetBlobs[next.record.path]!)).toBe(next.record.sha256)
   assertProjectSaveValid(session.getState())
+})
+
+test('删掉无引用动作的最后一帧后，可撤回到原动作和实际帧源', async () => {
+  const fixture = await loadSpriteCommandFixture('shrink-last-action-frame', {
+    frameCount: 3,
+    poses: { open: actionFromFrames('开门', [2]) },
+  })
+  const { session, reader } = fixture
+  const { next, previous, proof } = await replacementInputs(fixture, 2)
+  const before = session.getState().sprites.find((entry) => entry.id === COMMAND_SPRITE_ID)!
+  const plan = planWorldSpriteFrameDeletion([before], 2, 3)
+  session.dispatch(
+    replace(next, previous, {
+      ...proof,
+      consumerSnapshots: plan.consumerSnapshots,
+      repairs: plan.repairs,
+    }),
+  )
+  expect(
+    session.getState().sprites.find((entry) => entry.id === COMMAND_SPRITE_ID)?.poses,
+  ).toBeUndefined()
+  assertProjectSaveValid(session.getState())
+  session.undo()
+  expect(session.getState().sprites.find((entry) => entry.id === COMMAND_SPRITE_ID)?.poses).toEqual(
+    { open: actionFromFrames('开门', [2]) },
+  )
+  expect(await sha256Hex(await reader.readBytes(COMMAND_SPRITE_ASSET, 'sprite'))).toBe(
+    proof.previousSha256,
+  )
+})
+
+import { planWorldSpriteFrameDeletion } from './world-sprite-frame-deletion.js'
+
+test('two previously confirmed usages cannot stand in for a new single ID containing their separator', async () => {
+  const fixture = await loadSpriteCommandFixture('consumers-changed', {
+    secondDefinition: { id: 'tail\0wind', label: '新用途', layout: { kind: 'static' } },
+  })
+  const { next, previous, proof } = await replacementInputs(fixture, 6)
+  const before = fixture.session.getState()
+  const stale = replace(next, previous, {
+    ...proof,
+    consumerIds: [COMMAND_SPRITE_ID, 'tail', 'wind'],
+  })
+  expect(() => fixture.session.dispatch(stale)).toThrow('共享精灵消费者已变化')
+  expect(fixture.session.getState()).toBe(before)
+  expect(
+    fixture.session.dispatch(
+      replace(next, previous, { ...proof, consumerIds: ['tail\0wind', COMMAND_SPRITE_ID] }),
+    ),
+  ).toBe(true)
 })

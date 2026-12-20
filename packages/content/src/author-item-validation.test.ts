@@ -98,19 +98,6 @@ test('rejects more than one private use slot', () => {
   ).toThrow(new Error('items[0].use.effects: item-private use 槽只能出现一次'))
 })
 
-test('requires a registered status when equipment grants a status', () => {
-  const base = item()
-  const equip = { slot: 'weapon', equipableBy: ['hero'] }
-  expectAcceptsUnchanged(validateAuthorItems, [
-    { ...base, equip: { ...equip, effects: [{ kind: 'grantStatus', status: 'dualAttack' }] } },
-  ])
-  expectRejectUnchanged(
-    validateAuthorItems,
-    [{ ...base, equip: { ...equip, effects: [{ kind: 'grantStatus', status: 'missing' }] } }],
-    'items[0].equip.effects[0].status: 未知状态 missing',
-  )
-})
-
 test('requires a shared script effect to stand alone and target the scene', () => {
   const base = item()
   const { shared } = scriptEffects()
@@ -194,23 +181,5 @@ test('rejects a private script mixed with a battle-only hiding effect', () => {
     validateAuthorItems,
     [{ ...hide, use: { ...hide.use, effects: [privateUse, hiding] } }],
     'items[0].use.effects: 效果组合不存在可执行的世界/战斗上下文',
-  )
-})
-
-test('an authored equipment list must contain actor IDs', () => {
-  const { use: _use, ...base } = item()
-  const equipment = {
-    ...base,
-    equip: {
-      slot: 'weapon',
-      equipableBy: ['hero'],
-      effects: [{ kind: 'statBonus', stat: 'attack', delta: 1 }],
-    },
-  } satisfies AuthorItemData
-  expectAcceptsUnchanged(validateAuthorItems, [equipment])
-  expectRejectUnchanged(
-    validateAuthorItems,
-    [{ ...equipment, equip: { ...equipment.equip, equipableBy: [42] } }],
-    'items[0].equip.equipableBy[0]: 期望非空 ActorDef.id',
   )
 })

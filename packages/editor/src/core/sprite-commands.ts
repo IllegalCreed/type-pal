@@ -14,6 +14,7 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectDeletionImpact,
 } from './project-reference-adapters.js'
+import { findSpriteAction } from './sprite-actions.js'
 
 /** 不可变:替换 spriteId 精灵;旁精灵同引用。 */
 function withSprite(state: EditorState, spriteId: string, newSprite: SpriteDef): EditorState {
@@ -147,7 +148,7 @@ export class UpdateSpriteCommand implements Command {
       assertSpriteEditShape(next)
       if ('poses' in this.patch) {
         const removedActionIds = Object.keys(sp.poses ?? {}).filter(
-          (actionId) => !next.poses?.[actionId],
+          (actionId) => !findSpriteAction(next, actionId),
         )
         if (removedActionIds.length) {
           if (!this.currentReferences)

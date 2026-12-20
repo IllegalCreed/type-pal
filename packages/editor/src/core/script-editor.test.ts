@@ -29,7 +29,6 @@ import {
   DeleteSceneHookCommand,
   DeleteSharedScriptCommand,
   describeCanonicalScriptReference,
-  presentSelection,
   ReorderEntityBehaviorSchemesCommand,
   ReorderSceneHookVariantsCommand,
   resolveCanonicalScriptCommand,
@@ -1087,22 +1086,5 @@ describe('canonical script editor commands', () => {
     expect(session.getState().scenes[0]!.entities.some((entry) => entry.id === entity.id)).toBe(
       false,
     )
-  })
-})
-
-describe('canonical script editor presentation', () => {
-  test('renders explicit scheme selections', () => {
-    expect(presentSelection({ kind: 'inherit' }, String)).toEqual({
-      tone: 'inherit',
-      label: '继承静态定义',
-    })
-    expect(presentSelection({ kind: 'disabled' }, String)).toEqual({
-      tone: 'disabled',
-      label: '显式禁用',
-    })
-    expect(presentSelection({ kind: 'use', value: 'talk' }, String)).toEqual({
-      tone: 'use',
-      label: '使用：talk',
-    })
   })
 })

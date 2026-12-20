@@ -1,4 +1,3 @@
-// @ts-nocheck -- Vitest-only CSS/route audit; production editor intentionally has no Node types.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,11 +8,19 @@ import {
   validateTextOverflowAdoption,
 } from '../../../scripts/design-system-audit.mjs'
 
+import manifest from './text-overflow-adoption.json' with { type: 'json' }
+
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
 
 function registry() {
-  return JSON.parse(readFileSync(join(here, 'text-overflow-adoption.json'), 'utf8'))
+  return structuredClone(manifest)
+}
+
+function entryFor(document: typeof manifest, selector: string) {
+  const entry = document.entries.find((row) => row.selectorText === selector)
+  if (!entry) throw new Error(`Missing fixture ${selector}`)
+  return entry
 }
 
 describe('text-overflow adoption gate', () => {
@@ -28,10 +35,10 @@ describe('text-overflow adoption gate', () => {
       ).size,
     ).toBe(document.entries.length)
     expect(new Set(census.map((entry) => entry.condition))).toEqual(new Set(['default']))
+    const draft = deriveTextOverflowAdoptionSeed()
+    expect(draft.filter((row) => !row.producer.callsite)).toEqual([])
     expect(
-      deriveTextOverflowAdoptionSeed().map(
-        (entry) => `${entry.source}|${entry.condition}|${entry.selectorText}`,
-      ),
+      draft.map((entry) => `${entry.source}|${entry.condition}|${entry.selectorText}`),
     ).toEqual(census.map((entry) => `${entry.source}|${entry.condition}|${entry.selectorText}`))
   }, 30_000)
 
@@ -43,17 +50,20 @@ describe('text-overflow adoption gate', () => {
     )
 
     const stale = structuredClone(document)
-    stale.entries.push({ ...stale.entries[0], selectorText: '.stale-text-overflow-owner' })
+    stale.entries.push({
+      ...entryFor(stale, '.ds-tag'),
+      selectorText: '.stale-text-overflow-owner',
+    })
     expect(validateTextOverflowAdoption(stale).join('\n')).toContain('stale text-overflow registry')
 
     const drift = structuredClone(document)
-    drift.entries[0].declarations = ['white-space:nowrap']
+    entryFor(drift, '.ds-tag').declarations = ['text-overflow:ellipsis']
     expect(validateTextOverflowAdoption(drift).join('\n')).toContain(
       'declaration signature is stale',
     )
 
     const duplicate = structuredClone(document)
-    duplicate.entries.push(structuredClone(duplicate.entries[0]))
+    duplicate.entries.push(structuredClone(entryFor(duplicate, '.ds-tag')))
     expect(validateTextOverflowAdoption(duplicate).join('\n')).toContain(
       'duplicate text-overflow registry',
     )
@@ -69,14 +79,8 @@ describe('text-overflow adoption gate', () => {
   })
 
   test('rejects ellipsis on command labels and fake informational disclosure', () => {
-    const document = registry()
-    const ellipsis = document.entries.find((entry) =>
-      entry.declarations.includes('text-overflow:ellipsis'),
-    )
-    const command = structuredClone(document)
-    const commandEntry = command.entries.find(
-      (entry) => entry.source === ellipsis.source && entry.selectorText === ellipsis.selectorText,
-    )
+    const command = registry()
+    const commandEntry = entryFor(command, '.ds-readonly-value')
     commandEntry.policy = 'command-label'
     commandEntry.contentKind = 'command'
     commandEntry.reveal = 'none'
@@ -84,17 +88,15 @@ describe('text-overflow adoption gate', () => {
       'command-label must not use text-overflow:ellipsis',
     )
 
-    const informational = structuredClone(document)
-    const overflow = informational.entries.find(
-      (entry) => entry.policy === 'informational-truncate',
-    )
+    const informational = registry()
+    const overflow = entryFor(informational, '.ds-overflow-text')
     overflow.reveal = 'aria-label'
     expect(validateTextOverflowAdoption(informational).join('\n')).toContain('reveal is invalid')
   }, 30_000)
 
   test('rejects a route-unreachable producer and policies that require CSS removal', () => {
     const unreachable = registry()
-    unreachable.entries[0].producer = {
+    entryFor(unreachable, '.ds-tag').producer = {
       source: 'Unreachable.tsx',
       component: 'Unreachable',
       callsite: 'class:unreachable',
@@ -105,7 +107,7 @@ describe('text-overflow adoption gate', () => {
 
     for (const policy of ['wrap-required', 'stale-css']) {
       const invalid = registry()
-      invalid.entries[0].policy = policy
+      entryFor(invalid, '.ds-tag').policy = policy
       expect(validateTextOverflowAdoption(invalid).join('\n')).toContain(
         `${policy} must be fixed in CSS instead of registered`,
       )
@@ -133,18 +135,16 @@ describe('text-overflow adoption gate', () => {
       selectionEntries.every((entry) => ['lazy', 'selected-detail'].includes(entry.reveal)),
     ).toBe(true)
 
-    const productionOverflowOwners = [
-      'WorldSpriteLibrary.tsx',
-      'BattleSpriteLibrary.tsx',
-      'ActorMode.tsx',
-      'SpriteActionEditor.tsx',
-    ].reduce(
-      (count, source) =>
-        count +
-        (readFileSync(join(uiRoot, source), 'utf8').match(/<DsOverflowText\b/g) ?? []).length,
-      0,
-    )
-    expect(productionOverflowOwners).toBe(8)
+    for (const [source, count] of Object.entries({
+      'WorldSpriteLibrary.tsx': 3,
+      'BattleSpriteLibrary.tsx': 3,
+      'ActorMode.tsx': 1,
+      'SpriteActionEditor.tsx': 1,
+    }))
+      expect(
+        readFileSync(join(uiRoot, source), 'utf8').match(/<DsOverflowText\b/g) ?? [],
+        source,
+      ).toHaveLength(count)
     for (const source of [
       'catalog.tsx',
       'diagnostic-panel.tsx',
@@ -158,10 +158,11 @@ describe('text-overflow adoption gate', () => {
       'virtual-listbox.tsx',
     ])
       expect(readFileSync(join(here, source), 'utf8'), source).not.toContain('<DsOverflowText')
-    const virtualization = ['virtual-list.tsx', 'virtual-listbox.tsx', 'virtual-window.ts']
-      .map((source) => readFileSync(join(here, source), 'utf8'))
-      .join('\n')
-    expect(virtualization.match(/new ResizeObserver\b/g) ?? []).toHaveLength(1)
+    for (const source of ['virtual-list.tsx', 'virtual-listbox.tsx', 'virtual-window.ts'])
+      expect(
+        readFileSync(join(here, source), 'utf8').match(/new ResizeObserver\b/g) ?? [],
+        source,
+      ).toHaveLength(source === 'virtual-window.ts' ? 1 : 0)
   })
 
   test('keeps Design Lab and reforge debug CSS outside the production registry', () => {
@@ -175,4 +176,76 @@ describe('text-overflow adoption gate', () => {
     expect(designLabCss).toContain('.lab-overflow-value--narrow')
     expect(designLabCss).toContain('.lab-overflow-value--wide')
   })
+})
+
+describe('text registry evidence', () => {
+  test.each([
+    [
+      'the wrong selector',
+      { callsite: 'class:ds-readonly-value', component: 'DsReadonlyValue' },
+      'selector',
+    ],
+    ['a sibling component', { component: 'DsReadonlyValue' }, 'class owner'],
+  ] as const)(
+    'rejects borrowing a live class from %s',
+    (_, change, reason) => {
+      const copy = registry()
+      const row = entryFor(copy, '.ds-tag')
+      Object.assign(row.producer, change)
+      expect(validateTextOverflowAdoption(copy).join('\n')).toContain(`.producer ${reason}`)
+    },
+    30000,
+  )
+
+  test('an unused component in a route file cannot vouch for a business selector', () => {
+    const copy = registry()
+    const row = entryFor(copy, '.valbar .msg')
+    const source = row.producer.source
+    row.producer.component = 'UnusedBanner'
+    const code = readFileSync(join(uiRoot, source), 'utf8')
+    expect(
+      validateTextOverflowAdoption(copy, {
+        [source]: `${code}\nfunction UnusedBanner(){return <div className="valbar msg"/>}`,
+      }).join('\n'),
+    ).toContain('not reachable from a registered editor route')
+  }, 30000)
+
+  test('a string outside a class attribute cannot replace the rendered tag', () => {
+    const source = 'design-system/status-values.tsx'
+    const original = readFileSync(join(uiRoot, source), 'utf8')
+    const code = original.replace(
+      "className={classes('ds-tag',",
+      "title='ds-tag' className={classes('other',",
+    )
+    expect(code).not.toEqual(original)
+    expect(validateTextOverflowAdoption(registry(), { [source]: code }).join('\n')).toContain(
+      '.producer class owner',
+    )
+  }, 30000)
+
+  test.each([
+    [
+      { verification: 'design-system/overflow-text.test.tsx#vitest' },
+      '.verification marker is stale',
+    ],
+    [{ verification: null }, '.verification must be non-empty'],
+    [
+      { producer: { source: null, component: 'DsTag', callsite: 'class:ds-tag' } },
+      '.producer.source must be non-empty',
+    ],
+    [{ declarations: null }, '.declarations must be a non-empty array'],
+    [{ contentKind: 'command' }, '.contentKind does not match'],
+    [
+      { verification: '../ui/design-system/text-overflow-adoption.test.ts#vitest' },
+      '.verification must use',
+    ],
+  ] as const)(
+    'reports the invalid registry field %j',
+    (patch, reason) => {
+      const copy = registry()
+      Object.assign(entryFor(copy, '.ds-tag'), patch)
+      expect(validateTextOverflowAdoption(copy).join('\n')).toContain(reason)
+    },
+    30000,
+  )
 })

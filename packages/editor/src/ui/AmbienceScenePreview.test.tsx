@@ -9,10 +9,10 @@ import {
   pointerOn,
   wheelOn,
 } from '../__tests__/canvas-stage-test-ports.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { AmbienceScenePreview, type AmbienceScenePreviewProps } from './AmbienceScenePreview.js'
 
 const mocks = vi.hoisted(() => ({
@@ -103,7 +103,7 @@ describe('AmbienceScenePreview', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-    await stubNodeTestHost()
+    installNodeFilePorts()
     legal = await loadLegalUiProject('ambience-scene-preview')
     restorePorts = installJsdomStageSemantics()
     vi.clearAllMocks()

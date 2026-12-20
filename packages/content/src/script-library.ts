@@ -1,5 +1,8 @@
 import { validateProjectRelativePath } from './asset.js'
 import { type Command, checkCommands } from './script.js'
+import { isScriptRef, type ScriptRef } from './script-validation-shapes.js'
+
+export { checkScriptRef, isScriptRef, type ScriptRef } from './script-validation-shapes.js'
 
 export const AUTHORED_SCRIPT_PREFIX = 'shared/user/'
 
@@ -10,12 +13,6 @@ export interface SharedScriptMetaV1 {
   name: string
   description?: string
   self: SharedScriptSelf
-}
-
-/** 脚本体的稳定引用。chunk 是加载提示，id 才是持久身份。 */
-export interface ScriptRef {
-  chunk: string
-  id: string
 }
 
 /** 脚本分片。每个脚本体在全库中只存一份。 */
@@ -60,21 +57,6 @@ export function utf8ByteLength(value: string): number {
     total += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4
   }
   return total
-}
-
-export function isScriptRef(value: unknown): value is ScriptRef {
-  if (typeof value !== 'object' || value === null) return false
-  const ref = value as Partial<ScriptRef>
-  return (
-    typeof ref.chunk === 'string' &&
-    ref.chunk.length > 0 &&
-    typeof ref.id === 'string' &&
-    ref.id.length > 0
-  )
-}
-
-export function checkScriptRef(value: unknown, path: string): asserts value is ScriptRef {
-  if (!isScriptRef(value)) throw new Error(`${path}: 期望 {chunk,id} ScriptRef`)
 }
 
 /** 递归访问结构中的 ScriptRef；场景根、命令嵌套臂与 chunk body 共用。 */

@@ -29,7 +29,7 @@
       "mutationOwner": "SetStartupEntriesCommand",
       "callsiteFingerprint": "7254fed9a0e239e5",
       "verification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.party.test.tsx",
         "marker": "[add-picker:project/startup-party]"
       }
     },
@@ -40,9 +40,9 @@
       "dataPaths": ["manifest.entryPoints[*].startWorld.inventory"],
       "candidateOwner": "live items",
       "mutationOwner": "SetStartupEntriesCommand",
-      "callsiteFingerprint": "f88c257df77cc641",
+      "callsiteFingerprint": "4c4b8df5077adda9",
       "verification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.inventory.test.tsx",
         "marker": "[add-picker:project/startup-inventory]"
       }
     },
@@ -55,7 +55,7 @@
       "mutationOwner": "SetStartupEntriesCommand",
       "callsiteFingerprint": "e949f9ce7602cd09",
       "verification": {
-        "file": "ui/ProjectWorkbenchTab.test.tsx",
+        "file": "ui/ProjectWorkbenchTab.resources.test.tsx",
         "marker": "[add-picker:project/startup-resource]"
       }
     },

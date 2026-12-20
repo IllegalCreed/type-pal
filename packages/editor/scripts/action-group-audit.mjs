@@ -1,29 +1,27 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
+import { JSDOM } from 'jsdom'
 import ts from 'typescript'
 
-const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const uiRoot = join(packageRoot, 'src/ui')
+const uiRoot = fileURLToPath(new URL('../src/ui/', import.meta.url))
 
-function filesUnder(directory) {
-  return readdirSync(directory).flatMap((entry) => {
-    const path = join(directory, entry)
-    return statSync(path).isDirectory() ? filesUnder(path) : [path]
+// Registry paths use '/' on every platform. Only open files discovered in the UI tree.
+function uiFiles(directory = '') {
+  return readdirSync(join(uiRoot, directory), { withFileTypes: true }).flatMap((entry) => {
+    const name = directory + entry.name
+    if (entry.isSymbolicLink()) throw new Error(`Unexpected link in UI census: ${name}`)
+    return entry.isDirectory() ? uiFiles(`${name}/`) : entry.isFile() ? [name] : []
   })
 }
 
-function productionSources() {
-  return filesUnder(uiRoot)
-    .filter(
-      (path) =>
-        path.endsWith('.tsx') && !path.endsWith('.test.tsx') && !path.includes('/design-system/'),
-    )
-    .sort()
+function isProduction(name) {
+  return name.endsWith('.tsx') && !name.endsWith('.test.tsx') && !name.startsWith('design-system/')
 }
 
 function actionGroupSource(name, overrides) {
-  return overrides[name] ?? readFileSync(join(uiRoot, name), 'utf8')
+  return Object.hasOwn(overrides, name) ? overrides[name] : readFileSync(join(uiRoot, name), 'utf8')
 }
 
 function actionGroupStaticAttribute(opening, name, sourceFile) {
@@ -54,14 +52,53 @@ function actionGroupFingerprintParts(fingerprint) {
   return match ? { name: match[1], value: match[2] } : undefined
 }
 
-function actionGroupCssRule(css, selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 's').exec(css)?.[1] ?? ''
+const requiredGeometry = {
+  display: 'inline-flex',
+  'min-width': 'max-content',
+  'flex-wrap': 'nowrap',
+  gap: 'var(--ds-space-2)',
+  'white-space': 'nowrap',
 }
 
-function actionGroupCssDeclaration(body, property) {
-  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?:^|;)\\s*${escaped}\\s*:\\s*([^;]+)`, 's').exec(body)?.[1]?.trim()
+// Read the unconditional rule. The breakpoint-specific reflows are covered by boundary.test.ts.
+function equivalentGeometry(css, selector) {
+  const dom = new JSDOM('<style></style>')
+  try {
+    dom.window.document.querySelector('style').textContent = css
+    const rules = Array.from(dom.window.document.styleSheets[0]?.cssRules ?? []).filter(
+      (rule) => rule.selectorText === selector,
+    )
+    if (rules.length !== 1) return
+    return Object.fromEntries(
+      Object.keys(requiredGeometry).map((property) => [
+        property,
+        rules[0].style.getPropertyValue(property).trim(),
+      ]),
+    )
+  } finally {
+    dom.window.close()
+  }
+}
+
+function checkEquivalentOwner(entry, owner, sourceFile, overrides, problems) {
+  const label = `action-group equivalent candidate ${entry.id}`
+  const evidence = entry.equivalentEvidence
+  const parent = owner.parent
+  if (
+    !ts.isJsxElement(parent) ||
+    parent.openingElement.getText(sourceFile) !== evidence.parentFingerprint
+  ) {
+    problems.push(`${label} parent evidence is stale`)
+  }
+  const actual = equivalentGeometry(
+    actionGroupSource(evidence.cssSource, overrides),
+    evidence.selector,
+  )
+  if (!actual) problems.push(`${label} CSS owner is stale`)
+  for (const [property, value] of Object.entries(requiredGeometry)) {
+    if (evidence.requiredDeclarations[property] !== value || actual?.[property] !== value)
+      problems.push(`${label} requires ${property}:${value}`)
+  }
 }
 
 function actionGroupMatchesFingerprint(opening, sourceFile, fingerprint) {
@@ -83,42 +120,104 @@ function actionGroupContains(ancestor, node) {
   return false
 }
 
-function actionGroupMode(element, sourceFile, problems, sourceName) {
+function hasAttribute(opening, name) {
+  return opening.attributes.properties.some(
+    (prop) => ts.isJsxAttribute(prop) && prop.name.text === name,
+  )
+}
+
+function unparenthesized(expression) {
+  return ts.isParenthesizedExpression(expression) ? expression.expression : expression
+}
+
+function jsxChildren(node) {
+  return node.children.filter((child) => !ts.isJsxText(child) || !!child.text.trim())
+}
+
+// DS-C.4e renders the trigger in the header. Only status text and a separate
+// native dialog may accompany it. Do not infer a wrapper's mode from its name.
+function hasSinglePickerTrigger(overrides) {
+  const file = 'design-system/add-picker.tsx'
+  const source = ts.createSourceFile(
+    file,
+    actionGroupSource(file, overrides),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
+  const picker = source.statements.find(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'DsAddPickerDialog',
+  )
+  const result = picker?.body?.statements.find(ts.isReturnStatement)?.expression
+  if (!result) return false
+  const root = unparenthesized(result)
+  if (!ts.isJsxElement(root) || root.openingElement.tagName.getText(source) !== 'span') return false
+  const children = jsxChildren(root)
+  if (children.length !== 3) return false
+  const [trigger, status, dialog] = children
+  if (
+    !ts.isJsxElement(trigger) ||
+    !ts.isJsxElement(dialog) ||
+    !ts.isJsxExpression(status) ||
+    !status.expression ||
+    !ts.isConditionalExpression(status.expression)
+  )
+    return false
+  const text = unparenthesized(status.expression.whenTrue)
+  if (
+    !ts.isJsxElement(text) ||
+    text.openingElement.tagName.getText(source) !== 'span' ||
+    status.expression.whenFalse.kind !== ts.SyntaxKind.NullKeyword
+  )
+    return false
+  return (
+    trigger.openingElement.tagName.getText(source) === 'DsButton' &&
+    !trigger.openingElement.attributes.properties.some(ts.isJsxSpreadAttribute) &&
+    actionGroupStaticAttribute(trigger.openingElement, 'icon', source) === 'add' &&
+    trigger.children
+      .map((child) => child.getText(source))
+      .join('')
+      .trim() === '{props.triggerLabel}' &&
+    text.children
+      .map((child) => child.getText(source))
+      .join('')
+      .trim() === '{ownerStatusMessage}' &&
+    dialog.openingElement.tagName.getText(source) === 'DsDialog'
+  )
+}
+
+function actionGroupMode(element, sourceFile, problems, pickerVerified) {
+  const sourceName = sourceFile.fileName
   const modes = []
-  for (const child of element.children) {
-    if (ts.isJsxText(child)) {
-      if (!child.getText(sourceFile).trim()) continue
-      problems.push(`${sourceName}: DsActionGroup contains non-action text`)
-      continue
-    }
-    if (ts.isJsxExpression(child)) {
-      if (child.expression)
-        problems.push(`${sourceName}: DsActionGroup children must remain statically auditable`)
-      continue
-    }
+  for (const child of jsxChildren(element)) {
+    if (ts.isJsxExpression(child) && !child.expression) continue
     if (!ts.isJsxElement(child) && !ts.isJsxSelfClosingElement(child)) {
-      problems.push(`${sourceName}: DsActionGroup contains an unsupported child`)
+      problems.push(`${sourceName}: DsActionGroup children must remain statically auditable`)
       continue
     }
     const opening = actionGroupOpening(child)
     const tag = opening.tagName.getText(sourceFile)
-    if (!['DsIconButton', 'DsReorderMoveButton', 'DsButton'].includes(tag)) {
-      problems.push(`${sourceName}: DsActionGroup contains non-action child ${tag}`)
-      continue
-    }
-    if (
-      opening.attributes.properties.some(
-        (property) => ts.isJsxAttribute(property) && property.name.getText(sourceFile) === 'size',
-      )
-    )
+    if (hasAttribute(opening, 'size'))
       problems.push(`${sourceName}: ${tag} size must be owned by DsActionGroup density`)
-    if (tag === 'DsIconButton' || tag === 'DsReorderMoveButton') modes.push('icon-only')
-    else {
-      const icon = opening.attributes.properties.find(
-        (property) => ts.isJsxAttribute(property) && property.name.getText(sourceFile) === 'icon',
-      )
+    if (tag === 'DsAddPickerDialog') {
+      if (
+        !pickerVerified ||
+        !ts.isJsxSelfClosingElement(child) ||
+        !actionGroupStaticAttribute(opening, 'adoptionId', sourceFile) ||
+        !actionGroupStaticAttribute(opening, 'triggerLabel', sourceFile)
+      ) {
+        problems.push(`${sourceName}: picker must expose a single add action outside its dialog`)
+      }
+      if (hasAttribute(opening, 'triggerSize'))
+        problems.push(`${sourceName}: triggerSize must be owned by DsActionGroup density`)
+      modes.push('icon-text')
+    } else if (tag === 'DsIconButton' || tag === 'DsReorderMoveButton') modes.push('icon-only')
+    else if (tag === 'DsButton') {
+      const icon = hasAttribute(opening, 'icon')
+      if (icon && !actionGroupStaticAttribute(opening, 'icon', sourceFile))
+        problems.push(`${sourceName}: DsButton icon must be static`)
       modes.push(icon ? 'icon-text' : 'text')
-    }
+    } else problems.push(`${sourceName}: DsActionGroup contains non-action child ${tag}`)
   }
   const distinct = [...new Set(modes)]
   if (distinct.length !== 1)
@@ -126,263 +225,210 @@ function actionGroupMode(element, sourceFile, problems, sourceName) {
   return distinct.length === 1 ? distinct[0] : 'mixed'
 }
 
-/** Production ActionGroup and raw reorder-action census used by Vitest and the CLI gate. */
-export function validateActionGroupAdoption(document, overrides = {}) {
-  const problems = []
+const expectedBaseline = {
+  groups: 20,
+  moveButtons: 42,
+  adoptedMoveButtons: 26,
+  rawMoveButtons: 16,
+  candidateSurfaces: 8,
+}
+const commonKeys = ['id', 'source', 'fingerprint', 'occurrence', 'verification', 'moveButtonCount']
+const adoptedKeys = [...commonKeys, 'density', 'actionMode'].sort()
+const candidateKeys = [...commonKeys, 'owner', 'reason', 'disposition']
+const nonempty = (value) => typeof value === 'string' && !!value.trim()
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+function validateCandidate(entry, files, problems) {
+  const label = `action-group candidate ${entry.id}`
+  const expectedKeys = [...candidateKeys]
+  if (entry.disposition === 'deferred') {
+    expectedKeys.push('removalCondition')
+    if (!nonempty(entry.removalCondition))
+      problems.push(`action-group deferred candidate ${entry.id} needs a removalCondition`)
+  } else if (entry.disposition === 'equivalent-owner') {
+    expectedKeys.push('equivalentEvidence')
+    const evidence = entry.equivalentEvidence
+    if (
+      !record(evidence) ||
+      evidence.parentSource !== entry.source ||
+      !nonempty(evidence.parentFingerprint) ||
+      !files.has(evidence.cssSource) ||
+      !evidence.cssSource.endsWith('.css') ||
+      evidence.selector !== `.${entry.owner}` ||
+      !record(evidence.requiredDeclarations) ||
+      !nonempty(evidence.responsiveEvidence)
+    )
+      problems.push(`action-group equivalent candidate ${entry.id} needs structured evidence`)
+  } else if (entry.disposition !== 'N/A') problems.push(`${label} has invalid disposition`)
+  if (!isDeepStrictEqual(Object.keys(entry).sort(), expectedKeys.sort()))
+    problems.push(`${label} must use exactly ${expectedKeys.join(', ')}`)
+  if (entry.moveButtonCount !== 2) problems.push(`${label} must own exactly two move buttons`)
+  for (const key of ['owner', 'reason'])
+    if (!nonempty(entry[key])) problems.push(`${label} ${key} must be non-empty`)
+}
+
+function validateAdopted(entry, problems) {
+  const label = `action-group ${entry.id}`
+  if (!isDeepStrictEqual(Object.keys(entry).sort(), adoptedKeys))
+    problems.push(`${label} must use exactly ${adoptedKeys.join(', ')}`)
+  if (!['default', 'compact'].includes(entry.density)) problems.push(`${label} has invalid density`)
+  if (!['icon-only', 'icon-text', 'text'].includes(entry.actionMode))
+    problems.push(`${label} has invalid actionMode`)
+  if (!Number.isInteger(entry.moveButtonCount) || entry.moveButtonCount < 0)
+    problems.push(`${label} moveButtonCount must be a non-negative integer`)
+}
+
+function registryProblems(document, files) {
   if (
-    !document ||
-    document.version !== 1 ||
-    !document.baseline ||
+    document?.version !== 1 ||
+    !record(document.baseline) ||
     !Array.isArray(document.adopted) ||
     !Array.isArray(document.candidates)
   )
     return [
       'action-group-adoption.json must contain { version: 1, baseline: {}, adopted: [], candidates: [] }',
     ]
-
-  const expectedBaseline = {
-    groups: 17,
-    moveButtons: 44,
-    adoptedMoveButtons: 26,
-    rawMoveButtons: 18,
-    candidateSurfaces: 9,
-  }
-  if (JSON.stringify(document.baseline) !== JSON.stringify(expectedBaseline))
+  const problems = []
+  if (!isDeepStrictEqual(document.baseline, expectedBaseline))
     problems.push(`action-group baseline must equal ${JSON.stringify(expectedBaseline)}`)
-
-  const adoptedKeys = [
-    'actionMode',
-    'density',
-    'fingerprint',
-    'id',
-    'moveButtonCount',
-    'occurrence',
-    'source',
-    'verification',
-  ].sort()
-  const candidateKeys = [
-    'disposition',
-    'fingerprint',
-    'id',
-    'moveButtonCount',
-    'occurrence',
-    'owner',
-    'reason',
-    'source',
-    'verification',
-  ]
   const ids = new Set()
-  const adoptedIdentities = new Set()
-  for (const [index, entry] of document.adopted.entries()) {
-    if (!entry || typeof entry !== 'object') {
-      problems.push(`action-group adopted[${index}] must be an object`)
-      continue
-    }
-    if (JSON.stringify(Object.keys(entry).sort()) !== JSON.stringify(adoptedKeys))
-      problems.push(`action-group adopted[${index}] must use exactly ${adoptedKeys.join(', ')}`)
-    if (ids.has(entry.id)) problems.push(`duplicate action-group id ${entry.id}`)
-    ids.add(entry.id)
-    if (!['default', 'compact'].includes(entry.density))
-      problems.push(`action-group ${entry.id} has invalid density ${entry.density}`)
-    if (!['icon-only', 'icon-text', 'text'].includes(entry.actionMode))
-      problems.push(`action-group ${entry.id} has invalid actionMode ${entry.actionMode}`)
-    if (!Number.isInteger(entry.moveButtonCount) || entry.moveButtonCount < 0)
-      problems.push(`action-group ${entry.id} moveButtonCount must be a non-negative integer`)
-    if (!Number.isInteger(entry.occurrence) || entry.occurrence < 1)
-      problems.push(`action-group ${entry.id} occurrence must be a positive integer`)
-    if (!actionGroupFingerprintParts(entry.fingerprint))
-      problems.push(`action-group ${entry.id} fingerprint must be a static JSX attribute`)
-    const identity = `${entry.source}:${entry.fingerprint}:${entry.occurrence}`
-    if (adoptedIdentities.has(identity))
-      problems.push(`duplicate action-group identity ${identity}`)
-    adoptedIdentities.add(identity)
-    if (!entry.verification || !readFileSync(join(uiRoot, entry.verification), 'utf8').trim())
-      problems.push(`action-group ${entry.id} verification must resolve to a non-empty test`)
-  }
-  const allowedDispositions = new Set(['equivalent-owner', 'deferred', 'N/A'])
-  const candidateIdentities = new Set()
-  for (const [index, entry] of document.candidates.entries()) {
-    if (!entry || typeof entry !== 'object') {
-      problems.push(`action-group candidates[${index}] must be an object`)
-      continue
-    }
-    const expectedKeys = [
-      ...candidateKeys,
-      ...(entry.disposition === 'deferred' ? ['removalCondition'] : []),
-      ...(entry.disposition === 'equivalent-owner' ? ['equivalentEvidence'] : []),
-    ].sort()
-    if (JSON.stringify(Object.keys(entry).sort()) !== JSON.stringify(expectedKeys))
-      problems.push(
-        `action-group candidate ${entry.id} must use exactly ${expectedKeys.join(', ')}`,
-      )
-    if (ids.has(entry.id)) problems.push(`duplicate action-group id ${entry.id}`)
-    ids.add(entry.id)
-    if (!allowedDispositions.has(entry.disposition))
-      problems.push(
-        `action-group candidate ${entry.id} has invalid disposition ${entry.disposition}`,
-      )
-    if (entry.moveButtonCount !== 2)
-      problems.push(`action-group candidate ${entry.id} must own exactly two move buttons`)
-    if (!Number.isInteger(entry.occurrence) || entry.occurrence < 1)
-      problems.push(`action-group candidate ${entry.id} occurrence must be a positive integer`)
-    if (!actionGroupFingerprintParts(entry.fingerprint))
-      problems.push(`action-group candidate ${entry.id} fingerprint must be a static JSX attribute`)
-    for (const key of ['owner', 'reason', 'verification'])
-      if (typeof entry[key] !== 'string' || !entry[key].trim())
-        problems.push(`action-group candidate ${entry.id} ${key} must be non-empty`)
-    if (
-      entry.disposition === 'deferred' &&
-      (typeof entry.removalCondition !== 'string' || !entry.removalCondition.trim())
-    )
-      problems.push(`action-group deferred candidate ${entry.id} needs a removalCondition`)
-    if (entry.disposition === 'equivalent-owner') {
-      const evidence = entry.equivalentEvidence
+  for (const section of ['adopted', 'candidates']) {
+    const identities = new Set()
+    for (const [index, entry] of document[section].entries()) {
+      const location = `action-group ${section}[${index}]`
+      if (!record(entry)) {
+        problems.push(`${location} must be an object`)
+        continue
+      }
+      if (!nonempty(entry.id) || !nonempty(entry.source) || !nonempty(entry.fingerprint)) {
+        problems.push(`${location} needs a nonempty id, source and fingerprint`)
+        continue
+      }
+      if (ids.has(entry.id)) problems.push(`duplicate action-group id ${entry.id}`)
+      ids.add(entry.id)
+      const label =
+        section === 'adopted' ? `action-group ${entry.id}` : `action-group candidate ${entry.id}`
+      if (!Number.isInteger(entry.occurrence) || entry.occurrence < 1)
+        problems.push(`${label} occurrence must be a positive integer`)
+      if (!actionGroupFingerprintParts(entry.fingerprint))
+        problems.push(`${label} fingerprint must be a static JSX attribute`)
+      const identity = JSON.stringify([entry.source, entry.fingerprint, entry.occurrence])
+      if (identities.has(identity)) problems.push(`duplicate action-group identity ${identity}`)
+      identities.add(identity)
       if (
-        !evidence ||
-        typeof evidence !== 'object' ||
-        typeof evidence.parentSource !== 'string' ||
-        typeof evidence.parentFingerprint !== 'string' ||
-        typeof evidence.cssSource !== 'string' ||
-        typeof evidence.selector !== 'string' ||
-        !evidence.requiredDeclarations ||
-        typeof evidence.requiredDeclarations !== 'object' ||
-        typeof evidence.responsiveEvidence !== 'string' ||
-        !evidence.responsiveEvidence.trim()
+        !files.has(entry.verification) ||
+        !/\.test\.tsx?$/.test(entry.verification) ||
+        !readFileSync(join(uiRoot, entry.verification), 'utf8').trim()
       )
-        problems.push(`action-group equivalent candidate ${entry.id} needs structured evidence`)
-      else {
-        const parent = actionGroupSource(evidence.parentSource, overrides)
-        if (!parent.includes(evidence.parentFingerprint))
-          problems.push(`action-group equivalent candidate ${entry.id} parent evidence is stale`)
-        const css = actionGroupSource(evidence.cssSource, overrides)
-        const body = actionGroupCssRule(css, evidence.selector)
-        if (!body) problems.push(`action-group equivalent candidate ${entry.id} CSS owner is stale`)
-        for (const [property, value] of Object.entries(evidence.requiredDeclarations))
-          if (actionGroupCssDeclaration(body, property) !== value)
-            problems.push(
-              `action-group equivalent candidate ${entry.id} requires ${property}:${value}`,
-            )
-      }
+        problems.push(`${label} verification must resolve to a non-empty test`)
+      if (section === 'adopted') validateAdopted(entry, problems)
+      else validateCandidate(entry, files, problems)
     }
-    if (!entry.verification || !readFileSync(join(uiRoot, entry.verification), 'utf8').trim())
-      problems.push(
-        `action-group candidate ${entry.id} verification must resolve to a non-empty test`,
+  }
+  return problems
+}
+
+const auditedTags = new Set(['DsActionGroup', 'DsReorderMoveButton'])
+function rejectAlias(node, name, problems) {
+  if (
+    ts.isImportSpecifier(node) &&
+    auditedTags.has(node.propertyName?.text) &&
+    node.name.text !== node.propertyName.text
+  )
+    problems.push(`${name}: ${node.propertyName.text} import aliases evade the action-group gate`)
+  const value = ts.isVariableDeclaration(node) ? node.initializer : undefined
+  const alias = ts.isBindingElement(node)
+    ? node.propertyName?.text
+    : value && ts.isPropertyAccessExpression(value)
+      ? value.name.text
+      : value && ts.isIdentifier(value)
+        ? value.text
+        : undefined
+  if (auditedTags.has(alias)) problems.push(`${name}: ${alias} variable aliases evade the gate`)
+}
+
+function collectGroup(node, sourceFile, occurrences, problems, pickerVerified) {
+  const source = sourceFile.fileName
+  if (ts.isJsxSelfClosingElement(node)) {
+    problems.push(`${source}: DsActionGroup cannot be self-closing`)
+    return
+  }
+  const opening = node.openingElement
+  if (
+    opening.attributes.properties.some(
+      (property) => ts.isJsxAttribute(property) && property.name.getText(sourceFile) === 'role',
+    )
+  )
+    problems.push(`${source}: DsActionGroup must remain a neutral layout wrapper`)
+  const density = actionGroupStaticAttribute(opening, 'density', sourceFile)
+  if (!['default', 'compact'].includes(density))
+    problems.push(`${source}: DsActionGroup density must be static default|compact`)
+  const fingerprint = actionGroupFingerprint(opening, sourceFile)
+  if (!fingerprint) problems.push(`${source}: DsActionGroup needs a static className fingerprint`)
+  const occurrence = (occurrences.get(fingerprint) ?? 0) + 1
+  occurrences.set(fingerprint, occurrence)
+  return {
+    source,
+    fingerprint,
+    occurrence,
+    density,
+    actionMode: actionGroupMode(node, sourceFile, problems, pickerVerified),
+    moveButtonCount: 0,
+  }
+}
+
+function censusFile(name, source, census, problems) {
+  const sourceFile = ts.createSourceFile(
+    name,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
+  const elements = []
+  census.files.set(name, { sourceFile, elements })
+  const occurrences = new Map()
+  function visit(node) {
+    rejectAlias(node, name, problems)
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = actionGroupOpening(node)
+      const tag = opening.tagName.getText(sourceFile)
+      elements.push(node)
+      if (tag.endsWith('.DsActionGroup') || tag.endsWith('.DsReorderMoveButton'))
+        problems.push(`${name}: namespace action-group tags evade the gate: ${tag}`)
+      // JSX passed in a prop is not a direct button child. Still visit it for raw move ownership.
+      const parentGroup = census.groups.get(node.parent)
+      if (
+        (auditedTags.has(tag) || parentGroup) &&
+        opening.attributes.properties.some(ts.isJsxSpreadAttribute)
       )
-    const identity = `${entry.source}:${entry.fingerprint}:${entry.occurrence}`
-    if (candidateIdentities.has(identity))
-      problems.push(`duplicate action-group candidate ${identity}`)
-    candidateIdentities.add(identity)
-  }
-
-  const files = new Map()
-  const groups = []
-  const moveButtons = []
-  for (const absolutePath of productionSources()) {
-    const sourceName = relative(uiRoot, absolutePath)
-    const source = actionGroupSource(sourceName, overrides)
-    const sourceFile = ts.createSourceFile(
-      sourceName,
-      source,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    )
-    const elements = []
-    files.set(sourceName, { source, sourceFile, elements })
-    for (const statement of sourceFile.statements) {
-      if (!ts.isImportDeclaration(statement) || !statement.importClause) continue
-      const bindings = statement.importClause.namedBindings
-      if (!bindings) continue
-      if (ts.isNamedImports(bindings)) {
-        for (const specifier of bindings.elements) {
-          const imported = specifier.propertyName?.text ?? specifier.name.text
-          if (
-            ['DsActionGroup', 'DsReorderMoveButton'].includes(imported) &&
-            specifier.name.text !== imported
-          )
-            problems.push(`${sourceName}: ${imported} import aliases evade the action-group gate`)
-        }
+        problems.push(`${name}: ${tag} spread props evade the gate`)
+      if (tag === 'DsActionGroup') {
+        const group = collectGroup(node, sourceFile, occurrences, problems, census.pickerVerified)
+        if (group) census.groups.set(node, group)
+      }
+      if (tag === 'DsReorderMoveButton') {
+        if (parentGroup) parentGroup.moveButtonCount++
+        else census.rawMoves.push({ source: name, node })
       }
     }
-    const occurrenceByFingerprint = new Map()
-    const visit = (node, currentGroup) => {
-      if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.initializer)) {
-        if (['DsActionGroup', 'DsReorderMoveButton'].includes(node.initializer.text))
-          problems.push(`${sourceName}: ${node.initializer.text} variable aliases evade the gate`)
-      }
-      if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
-        const opening = actionGroupOpening(node)
-        const tag = opening.tagName.getText(sourceFile)
-        elements.push(node)
-        if (tag.endsWith('.DsActionGroup') || tag.endsWith('.DsReorderMoveButton'))
-          problems.push(`${sourceName}: namespace action-group tags evade the gate: ${tag}`)
-        let nextGroup = currentGroup
-        if (tag === 'DsActionGroup') {
-          if (ts.isJsxSelfClosingElement(node)) {
-            problems.push(`${sourceName}: DsActionGroup cannot be self-closing`)
-          } else {
-            if (opening.attributes.properties.some((property) => ts.isJsxSpreadAttribute(property)))
-              problems.push(`${sourceName}: DsActionGroup spread props evade the gate`)
-            if (
-              opening.attributes.properties.some(
-                (property) =>
-                  ts.isJsxAttribute(property) && property.name.getText(sourceFile) === 'role',
-              )
-            )
-              problems.push(`${sourceName}: DsActionGroup must remain a neutral layout wrapper`)
-            const density = actionGroupStaticAttribute(opening, 'density', sourceFile)
-            if (!['default', 'compact'].includes(density))
-              problems.push(`${sourceName}: DsActionGroup density must be static default|compact`)
-            const fingerprint = actionGroupFingerprint(opening, sourceFile)
-            if (!fingerprint)
-              problems.push(`${sourceName}: DsActionGroup needs a static className fingerprint`)
-            const occurrence = fingerprint ? (occurrenceByFingerprint.get(fingerprint) ?? 0) + 1 : 1
-            if (fingerprint) occurrenceByFingerprint.set(fingerprint, occurrence)
-            const record = {
-              source: sourceName,
-              node,
-              opening,
-              fingerprint,
-              occurrence,
-              density,
-              actionMode: actionGroupMode(node, sourceFile, problems, sourceName),
-              moveButtonCount: 0,
-            }
-            groups.push(record)
-            nextGroup = record
-          }
-        }
-        if (tag === 'DsReorderMoveButton') {
-          const record = { source: sourceName, node, group: nextGroup }
-          moveButtons.push(record)
-          if (nextGroup) nextGroup.moveButtonCount += 1
-        }
-        if (ts.isJsxElement(node)) {
-          for (const child of node.children) visit(child, nextGroup)
-        }
-        return
-      }
-      ts.forEachChild(node, (child) => visit(child, currentGroup))
-    }
-    visit(sourceFile, undefined)
+    ts.forEachChild(node, visit)
   }
+  visit(sourceFile)
+}
 
-  if (groups.length !== document.baseline.groups)
-    problems.push(`action-group production groups ${groups.length} != ${document.baseline.groups}`)
-  if (moveButtons.length !== document.baseline.moveButtons)
-    problems.push(
-      `action-group production move buttons ${moveButtons.length} != ${document.baseline.moveButtons}`,
-    )
-  const groupedMoves = moveButtons.filter((entry) => entry.group)
-  const rawMoves = moveButtons.filter((entry) => !entry.group)
-  if (groupedMoves.length !== document.baseline.adoptedMoveButtons)
-    problems.push(
-      `action-group adopted move buttons ${groupedMoves.length} != ${document.baseline.adoptedMoveButtons}`,
-    )
-  if (rawMoves.length !== document.baseline.rawMoveButtons)
-    problems.push(
-      `action-group raw move buttons ${rawMoves.length} != ${document.baseline.rawMoveButtons}`,
-    )
+function compareAdoptions(document, groups, rawMoves, problems) {
+  const adopted = groups.reduce((n, group) => n + group.moveButtonCount, 0)
+  for (const [key, description, count] of [
+    ['groups', 'production groups', groups.length],
+    ['moveButtons', 'production move buttons', adopted + rawMoves.length],
+    ['adoptedMoveButtons', 'adopted move buttons', adopted],
+    ['rawMoveButtons', 'raw move buttons', rawMoves.length],
+    ['candidateSurfaces', 'candidate surfaces', document.candidates.length],
+  ]) {
+    if (count !== document.baseline[key])
+      problems.push(`action-group ${description} ${count} != ${document.baseline[key]}`)
+  }
 
   const matchedGroups = new Set()
   for (const entry of document.adopted) {
@@ -414,7 +460,9 @@ export function validateActionGroupAdoption(document, overrides = {}) {
       problems.push(
         `unregistered action-group ${group.source}:${group.fingerprint}:${group.occurrence}`,
       )
+}
 
+function compareCandidates(document, { rawMoves, files }, overrides, problems) {
   const rawMoveOwners = new Map(rawMoves.map((move) => [move, []]))
   for (const entry of document.candidates) {
     const file = files.get(entry.source)
@@ -434,6 +482,8 @@ export function validateActionGroupAdoption(document, overrides = {}) {
       problems.push(`stale action-group candidate ${entry.id}`)
       continue
     }
+    if (entry.disposition === 'equivalent-owner')
+      checkEquivalentOwner(entry, owner, file.sourceFile, overrides, problems)
     const ownedMoves = rawMoves.filter(
       (move) => move.source === entry.source && actionGroupContains(owner, move.node),
     )
@@ -443,13 +493,27 @@ export function validateActionGroupAdoption(document, overrides = {}) {
       )
     for (const move of ownedMoves) rawMoveOwners.get(move)?.push(entry.id)
   }
-  if (document.candidates.length !== document.baseline.candidateSurfaces)
-    problems.push(
-      `action-group candidate surfaces ${document.candidates.length} != ${document.baseline.candidateSurfaces}`,
-    )
+
   for (const [move, owners] of rawMoveOwners)
     if (owners.length !== 1)
       problems.push(`${move.source}: raw move button must map to exactly one candidate owner`)
+}
 
+/** Validate registry inputs before using their paths or matching JSX ownership. */
+export function validateActionGroupAdoption(document, overrides = {}) {
+  const files = new Set(uiFiles())
+  const problems = registryProblems(document, files)
+  if (problems.length) return problems
+  const census = {
+    pickerVerified: hasSinglePickerTrigger(overrides),
+    files: new Map(),
+    groups: new Map(),
+    rawMoves: [],
+  }
+  for (const name of Array.from(files).filter(isProduction).sort()) {
+    censusFile(name, actionGroupSource(name, overrides), census, problems)
+  }
+  compareAdoptions(document, Array.from(census.groups.values()), census.rawMoves, problems)
+  compareCandidates(document, census, overrides, problems)
   return problems
 }

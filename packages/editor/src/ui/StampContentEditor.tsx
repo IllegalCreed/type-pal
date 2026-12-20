@@ -245,21 +245,28 @@ export function StampContentEditor(props: {
     [assets, props.onChange, takeOwnership],
   )
 
+  // Text fields and paint gestures own their draft until blur or pointerup.
   const updateDraft = useCallback(
-    (change: (current: StampTemplate) => StampTemplate, commit = true): void => {
+    (change: (current: StampTemplate) => StampTemplate): StampTemplate | undefined => {
       try {
         const next = change(draftRef.current)
         draftRef.current = next
         dirtyRef.current = true
         setDraft(next)
         setError('')
-        if (commit) commitDraft(next)
+        return next
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))
+        return undefined
       }
     },
-    [commitDraft],
+    [],
   )
+
+  const commitEdit = (change: (current: StampTemplate) => StampTemplate): void => {
+    const next = updateDraft(change)
+    if (next) commitDraft(next)
+  }
 
   const commitCanvasSize = (width: number, height: number): boolean => {
     try {
@@ -297,27 +304,23 @@ export function StampContentEditor(props: {
       if (paintedRef.current.has(key)) return
       paintedRef.current.add(key)
       if (tool === 'collision')
-        updateDraft(
-          (current) =>
-            collisionPaint === 'set'
-              ? setStampDraftCollision(current, point, 1)
-              : eraseStampDraftCollision(current, point),
-          false,
+        updateDraft((current) =>
+          collisionPaint === 'set'
+            ? setStampDraftCollision(current, point, 1)
+            : eraseStampDraftCollision(current, point),
         )
       else if (tool === 'erase')
-        updateDraft((current) => eraseStampDraftVisual(current, activeLayer.id, point), false)
+        updateDraft((current) => eraseStampDraftVisual(current, activeLayer.id, point))
       else
-        updateDraft(
-          (current) =>
-            setStampDraftVisual(
-              current,
-              activeLayer.id,
-              point,
-              selectedTileId,
-              selectedTilesetId,
-              paintHeight,
-            ),
-          false,
+        updateDraft((current) =>
+          setStampDraftVisual(
+            current,
+            activeLayer.id,
+            point,
+            selectedTileId,
+            selectedTilesetId,
+            paintHeight,
+          ),
         )
     },
     [
@@ -468,12 +471,12 @@ export function StampContentEditor(props: {
       onSelect={setActiveLayerId}
       onAdd={() => {
         const id = nextStampLayerSlotId(draft)
-        updateDraft((current) =>
+        commitEdit((current) =>
           addStampDraftLayer(current, { id, name: `图层 ${current.layers.length + 1}` }),
         )
         setActiveLayerId(id)
       }}
-      onDelete={() => updateDraft((current) => deleteStampDraftLayer(current, activeLayerId))}
+      onDelete={() => commitEdit((current) => deleteStampDraftLayer(current, activeLayerId))}
       deleteDisabledReason={deleteLayerDisabledReason}
       onToggleVisible={(id) =>
         setHiddenLayerIds((current) => {
@@ -495,7 +498,7 @@ export function StampContentEditor(props: {
       reorderRevision={draft.layers}
       stackOrder="bottom-first"
       onReorder={(id, toIndex) =>
-        updateDraft((current) => moveStampDraftLayerTo(current, id, toIndex))
+        commitEdit((current) => moveStampDraftLayerTo(current, id, toIndex))
       }
       footer={
         activeLayer ? (
@@ -524,7 +527,7 @@ export function StampContentEditor(props: {
             value={draft.name}
             disabled={!editingAllowed}
             onChange={(event) =>
-              updateDraft((current) => ({ ...current, name: event.target.value }), false)
+              updateDraft((current) => ({ ...current, name: event.target.value }))
             }
             onBlur={() => dirtyRef.current && commitDraft()}
           />
@@ -542,7 +545,7 @@ export function StampContentEditor(props: {
             placeholder="例如：道路"
             disabled={!editingAllowed}
             onChange={(event) =>
-              updateDraft((current) => ({ ...current, category: event.target.value }), false)
+              updateDraft((current) => ({ ...current, category: event.target.value }))
             }
             onBlur={() => dirtyRef.current && commitDraft()}
           />
@@ -689,7 +692,7 @@ export function StampContentEditor(props: {
                 title={selectedPoint ? '将当前选中格设为组合锚点' : '先在画布中选择一个格子'}
                 onClick={() =>
                   selectedPoint &&
-                  updateDraft((current) => reanchorStampDraft(current, selectedPoint))
+                  commitEdit((current) => reanchorStampDraft(current, selectedPoint))
                 }
               >
                 设为锚点

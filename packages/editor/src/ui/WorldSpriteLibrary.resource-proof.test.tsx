@@ -6,7 +6,7 @@ import { type FileSource, loadStandardPalette } from '@type-pal/reforge'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
-import { typeDraft } from '../__tests__/cursor-asset-r1/kit.js'
+import { typeDraft } from '../__tests__/form-gestures.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/png-fixtures.js'
 import {

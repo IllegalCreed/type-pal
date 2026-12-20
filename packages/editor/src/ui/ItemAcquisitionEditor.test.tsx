@@ -12,6 +12,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
 import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { sha256Hex } from '../core/binary-signature.js'
@@ -26,7 +27,6 @@ import {
 } from '../core/script-editor.js'
 import { mergeEditorProjectionWithCurrentAuthorState } from '../core/script-editor-projection.js'
 import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { createAcquisitionFlow } from './ItemAcquisitionEditor.js'
 import {
   CanonicalScriptBodyEditor,
@@ -153,8 +153,8 @@ function context(state: ScriptEditorState): CanonicalScriptEditorContext {
 }
 let host: HTMLDivElement
 let root: Root
-beforeEach(async () => {
-  await stubNodeTestHost()
+beforeEach(() => {
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)
@@ -242,7 +242,7 @@ function FlowHarness({ session, ownerContext, ...preview }: FlowHarnessProps) {
   )
 }
 
-test('edits mixed rewards after reopening and keeps the last reward when removing an item', async () => {
+test('edits mixed rewards, keeps the last reward and undoes removal', async () => {
   const original = createAcquisitionFlow('builtin/item/chest', 'potion')
   const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
@@ -732,7 +732,19 @@ test('[add-picker:script/item-rewards] [reorder-family:script-item-rewards] conf
   expect(session.getHistoryVersion()).toBe(0)
   await input('奖励 1 数量', '2')
   expect(session.getHistoryVersion()).toBe(1)
-  await click('添加物品')
+  const header = host.querySelector('.acquisition-add-actions')!
+  const visibleActions = [...header.querySelectorAll('button')].filter(
+    (button) => !button.closest('dialog'),
+  )
+  expect(visibleActions.map((button) => button.textContent?.trim())).toEqual([
+    '添加物品',
+    '添加金钱',
+  ])
+  for (const button of visibleActions) expect(button.querySelector('svg')).not.toBeNull()
+  await act(async () => visibleActions[0]!.click())
+  expect(
+    header.querySelector('.ds-add-picker-owner > dialog[open] [role="listbox"]'),
+  ).not.toBeNull()
   const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((entry) =>
     entry.textContent?.includes('雪莲子'),
   )

@@ -267,7 +267,12 @@ test('HTTP editor reads record genuine absence and reject missing-to-present rac
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string | URL | Request) => {
-      const bytes = f.disk.files.get(String(url).replace('https://test.invalid/project/', ''))
+      const request = new URL(url instanceof Request ? url.url : url)
+      expect(request.origin).toBe('https://test.invalid')
+      expect(request.pathname).toMatch(/^\/project\//)
+      const path = request.pathname.slice('/project/'.length)
+      if (path === BATTLE_SIMULATOR_PATH) expect(request.search).toBe('?optional')
+      const bytes = f.disk.files.get(path)
       return bytes === undefined
         ? new Response(null, { status: 404 })
         : new Response(bytes.slice(0))
