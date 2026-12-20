@@ -359,6 +359,55 @@ function assertIndexedBattleBackground(bytes: Uint8Array, label: string): void {
   }
 }
 
+// RGM count includes empty slots. Only the extractor's sparse list binds PNGs to IDs.
+function readPortraitChunks(repo: string): number[] {
+  const manifest: unknown = JSON.parse(
+    readFileSync(resolve(repo, 'data/extracted/data/portraits.json'), 'utf8'),
+  )
+  if (
+    !manifest ||
+    typeof manifest !== 'object' ||
+    !('count' in manifest) ||
+    typeof manifest.count !== 'number' ||
+    !Number.isSafeInteger(manifest.count) ||
+    manifest.count <= 0
+  )
+    throw new Error('PAL portraits manifest 期望正整数 count')
+  if (!('portraits' in manifest) || !Array.isArray(manifest.portraits))
+    throw new Error('PAL portraits manifest 期望 portraits 数组')
+  if (manifest.portraits.length !== 88)
+    throw new Error(`PAL 立绘期望 88 张，收到 ${manifest.portraits.length}`)
+
+  const chunks = new Set<number>()
+  for (const [index, entry] of manifest.portraits.entries()) {
+    const chunk: unknown = entry?.chunkIndex
+    if (
+      typeof chunk !== 'number' ||
+      !Number.isInteger(chunk) ||
+      chunk <= 0 ||
+      chunk >= manifest.count
+    )
+      throw new Error(`PAL portraits[${index}].chunkIndex 期望 1 至 ${manifest.count - 1} 的整数`)
+    if (chunks.has(chunk)) throw new Error(`PAL 立绘编号重复 ${chunk}`)
+    chunks.add(chunk)
+  }
+  const names = new Set(
+    readdirSync(resolve(repo, 'data/extracted/images/portraits')).filter((name) =>
+      /\.png$/i.test(name),
+    ),
+  )
+  for (const chunk of chunks) {
+    const name = portraitFilename(chunk)
+    if (!names.delete(name)) throw new Error(`PAL 立绘缺少 ${name}`)
+  }
+  for (const name of names) throw new Error(`PAL 立绘未登记 ${name}`)
+  return [...chunks].sort((a, b) => a - b)
+}
+
+function portraitFilename(chunk: number): string {
+  return `${String(chunk).padStart(2, '0')}.png`
+}
+
 export function loadPalStaticImages(repo: string): {
   binaries: PalBinaryAssetSource[]
   report: Pick<
@@ -376,18 +425,10 @@ export function loadPalStaticImages(repo: string): {
   const palette = readPalette(resolve(repo, 'data/extracted/data/palette/0.json'))
   const binaries: PalBinaryAssetSource[] = []
 
-  const portraitManifest = JSON.parse(
-    readFileSync(resolve(repo, 'data/extracted/data/portraits.json'), 'utf8'),
-  ) as { count?: unknown }
-  if (!Number.isInteger(portraitManifest.count) || (portraitManifest.count as number) <= 0)
-    throw new Error('PAL portraits manifest 期望正整数 count')
   let portraitBytes = 0
-  for (let chunk = 1; chunk <= (portraitManifest.count as number); chunk++) {
-    const sourcePath = resolve(
-      repo,
-      `data/extracted/images/portraits/${String(chunk).padStart(2, '0')}.png`,
-    )
-    if (!existsSync(sourcePath)) continue
+  for (const chunk of readPortraitChunks(repo)) {
+    const ref = `images/portraits/${portraitFilename(chunk)}`
+    const sourcePath = resolve(repo, 'data/extracted', ref)
     const padded = String(chunk).padStart(3, '0')
     const bytes = bakeIndexedPng(sourcePath, palette, `PAL 立绘 ${padded}`)
     portraitBytes += bytes.byteLength
@@ -399,13 +440,12 @@ export function loadPalStaticImages(repo: string): {
         label: `PAL 立绘 ${padded}`,
         origin: {
           kind: 'legacy-migrated',
-          ref: `images/portraits/${String(chunk).padStart(2, '0')}.png`,
+          ref,
         },
       }),
     )
   }
   const portraits = binaries.length
-  if (portraits !== 88) throw new Error(`PAL 立绘期望 88 张，收到 ${portraits}`)
 
   let faceBytes = 0
   for (const [roleId, frame] of PAL_PLAYER_FACE_FRAME_BY_ROLE_ID.entries()) {

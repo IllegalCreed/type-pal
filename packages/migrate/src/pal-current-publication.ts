@@ -1,5 +1,4 @@
 import type {
-  AmbienceDef,
   CurrentManifest,
   EnemyTeamDef,
   ItemData,
@@ -14,6 +13,7 @@ import {
   resolveAuthorDialogueTree,
   sceneAssetById,
   validateActors,
+  validateAmbiences,
   validateAssetCatalog,
   validateAssetReferenceClosure,
   validateAuthorDialogueReferences,
@@ -326,10 +326,8 @@ export function validatePalCurrentPublication(args: {
     required(files, requiredPath(manifest.content.poisons, 'poisons')),
   )
   const shops = validateShops(required(files, requiredPath(manifest.content.shops, 'shops')))
-  const ambiences = required(
-    files,
-    requiredPath(manifest.content.ambiences, 'ambiences'),
-  ) as AmbienceDef[]
+  const ambiencePath = requiredPath(manifest.content.ambiences, 'ambiences')
+  const ambiences = validateAmbiences(required(files, ambiencePath), ambiencePath)
   const migrationDiagnostics = validateMigrationDiagnostics(
     required(files, requiredPath(manifest.content.migrationDiagnostics, 'migrationDiagnostics')),
   ) as MigrationDiagnosticsV1
@@ -344,7 +342,7 @@ export function validatePalCurrentPublication(args: {
     scenes: scenes as never,
     actors,
     skills: skills.skills,
-    levelUp: skills.levelUp as never,
+    levelUp: skills.levelUp,
     items,
     locale,
     sprites,
