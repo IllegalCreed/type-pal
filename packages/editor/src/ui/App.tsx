@@ -3985,6 +3985,7 @@ function EntityInspector(props: {
                             draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:range`}
                             syncToken={syncToken}
                             value={entity.hostile.chase.range}
+                            min={0}
                             onCommit={(range) => {
                               if (range !== undefined && range !== entity.hostile!.chase!.range)
                                 setHostile({
@@ -4000,6 +4001,7 @@ function EntityInspector(props: {
                             draftKey={`scene:${sceneId}:entity:${entity.id}:hostile:chase:speed`}
                             syncToken={syncToken}
                             value={entity.hostile.chase.speed}
+                            validate={(speed) => (speed > 0 ? undefined : '速度必须大于 0。')}
                             onCommit={(speed) => {
                               if (speed !== undefined && speed !== entity.hostile!.chase!.speed)
                                 setHostile({
