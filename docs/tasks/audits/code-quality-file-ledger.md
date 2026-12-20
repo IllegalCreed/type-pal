@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-21
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -18,7 +18,7 @@ Template: governance-index-v1 / 1.0.0
 ## 当前状态
 
 起始基点机器清单：2,962。当前 tracked 清单：4,579。
-当前已闭合核验：4,324；已读但待审：0；尚未逐文件核验：255；合计未闭合：255。
+当前已闭合核验：4,424；已读但待审：0；尚未逐文件核验：155；合计未闭合：155。
 
 2026-12-20，[剧情交互、运行宿主与作者工具](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#逐文件复验)核 97 个原待核路径。另 13 个原待核、2 个新增和 8 个原闭合留审。
 
@@ -4581,3 +4581,103 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-sprite-assets.ts` | product | 已验证 | [执行表第 178 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 按角色、敌人和世界三类编号检查来源。 |
 | `packages/migrate/src/pal-static-images.ts` | product | 已验证 | [执行表第 181 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 逐号对稀疏立绘、角色脸、物品和 52 个背景。 |
 | `scripts/quality/rix-build.test.mjs` | test | 已验证 | [执行表第 209 行](../cards/QUALITY-PAL-REIMPORT-1.md#音源重建) | 编译器版本、链接、无效内核、中断及成功。 |
+| `packages/migrate/baselines/pal/content/scenes/s040.json` | generated | 保留 | [执行表第 2 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e641 触碰开 team-50，自动通道每 140 毫秒播自身。 |
+| `packages/migrate/baselines/pal/content/scenes/s041.json` | generated | 保留 | [执行表第 3 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e671 触碰距离 3，首次改为交互距离 2 后引出 team-45。 |
+| `packages/migrate/baselines/pal/content/scenes/s042.json` | generated | 保留 | [执行表第 4 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场设夜晚并播放 082。 |
+| `packages/migrate/baselines/pal/content/scenes/s043.json` | generated | 保留 | [执行表第 5 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e696 首次触碰后改交互，同为距离 2，后两阶段继续对话。 |
+| `packages/migrate/baselines/pal/content/scenes/s044.json` | generated | 保留 | [执行表第 6 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e702 与 e709 同为 team-49，e708 与 e710 同为 team-301。 |
+| `packages/migrate/baselines/pal/content/scenes/s045.json` | generated | 保留 | [执行表第 7 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 六个开战脚本之外还有九个明雷配置。 |
+| `packages/migrate/baselines/pal/content/scenes/s046.json` | generated | 保留 | [执行表第 8 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 十一块区域加一只交互精灵。 |
+| `packages/migrate/baselines/pal/content/scenes/s047.json` | generated | 保留 | [执行表第 9 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 石门 e757 在 (76,47,0) 原有一页，当前另有 open 页，动画用 sprite-255 的 open。 |
+| `packages/migrate/baselines/pal/content/scenes/s048.json` | generated | 保留 | [执行表第 10 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 捕鹿陷阱 e797 现行改为选中 e796 的领取页。 |
+| `packages/migrate/baselines/pal/content/scenes/s049.json` | generated | 保留 | [执行表第 11 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e814、e815 排在 e842 之后，按原号能逐人还原位置。 |
+| `packages/migrate/baselines/pal/content/scenes/s050.json` | generated | 保留 | [执行表第 12 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 骆员外 e844 两次开 9 号货单。 |
+| `packages/migrate/baselines/pal/content/scenes/s051.json` | generated | 保留 | [执行表第 13 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 六处返村一次走默认入口，另五次使用命名入口。 |
+| `packages/migrate/baselines/pal/content/scenes/s052.json` | generated | 保留 | [执行表第 14 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e897 有两条 8 号店买入和两处 286 号物品，并选择 s053 钩子。 |
+| `packages/migrate/baselines/pal/content/scenes/s053.json` | generated | 保留 | [执行表第 15 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e904 播放 055 并选择 s049 的入口方案。 |
+| `packages/migrate/baselines/pal/content/scenes/s054.json` | generated | 保留 | [执行表第 16 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 三岔路口的入场音乐为 078。 |
+| `packages/migrate/baselines/pal/content/scenes/s055.json` | generated | 保留 | [执行表第 17 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e934、e935 都发起 team-33，在 s053 中分别被引用。 |
+| `packages/migrate/baselines/pal/content/scenes/s056.json` | generated | 保留 | [执行表第 18 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e938 与 e941 的 17 处差异均落在 ms，玩法指令种类和计数不变。 |
+| `packages/migrate/baselines/pal/content/scenes/s057.json` | generated | 保留 | [执行表第 19 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场在 (72,-2,0) 定位，用上一帧做 2160 毫秒渐显，选择 s054/e926 的 legacy-001。 |
+| `packages/migrate/baselines/pal/content/scenes/s058.json` | generated | 保留 | [执行表第 20 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e958 有 team-28 和 team-35 两处开战，也给 274 号物品并转入 s057。 |
+| `packages/migrate/baselines/pal/content/scenes/s059.json` | generated | 保留 | [执行表第 21 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1048 与 e1049 同在 (30,-17,0)。 |
+| `packages/migrate/baselines/pal/content/scenes/s060.json` | generated | 保留 | [执行表第 22 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 序列经 e1129 后接 e1131、e1133，e1130 未缺失。 |
+| `packages/migrate/baselines/pal/content/scenes/s061.json` | generated | 保留 | [执行表第 23 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1179 使用共享的 environment-sound-three-stage，e1189 给 151 号物品。 |
+| `packages/migrate/baselines/pal/content/scenes/s062.json` | generated | 保留 | [执行表第 24 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1196、e1199、e1203 都发 84 号物品。 |
+| `packages/migrate/baselines/pal/content/scenes/s063.json` | generated | 保留 | [执行表第 25 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1206 的三段环境音方案与 s061/e1179 指向同一共享脚本，宿主位置和进度各自保留。 |
+| `packages/migrate/baselines/pal/content/scenes/s064.json` | generated | 保留 | [执行表第 26 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1219 检查 274 号装备。 |
+| `packages/migrate/baselines/pal/content/scenes/s065.json` | generated | 保留 | [执行表第 27 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1302 启动 team-26，与十九个带明雷配置的实例区分。 |
+| `packages/migrate/baselines/pal/content/scenes/s066.json` | generated | 保留 | [执行表第 28 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 同用 map-057，只有 e1336 至 e1338 三人，原各挂自动动作，入场另有一段。 |
+| `packages/migrate/baselines/pal/content/scenes/s067.json` | generated | 保留 | [执行表第 29 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1342 启动 team-34 并使用音乐 033。 |
+| `packages/migrate/baselines/pal/content/scenes/s068.json` | generated | 保留 | [执行表第 30 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1368、e1369 同处第十六行，列号 53、45。 |
+| `packages/migrate/baselines/pal/content/scenes/s069.json` | generated | 保留 | [执行表第 31 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1373 和 e1374 两个时点修改在第 100 行，列号 137、129，不能借用 s068 的地址。 |
+| `packages/migrate/baselines/pal/content/scenes/s070.json` | generated | 保留 | [执行表第 32 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 两处物品分别属于 e1386 与 e1387，对应 158 和 154。 |
+| `packages/migrate/baselines/pal/content/scenes/s071.json` | generated | 保留 | [执行表第 33 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 回 s068 两次落在 (117,29,0)，另一次指向 1ea3be19 的 (82,-8,0)。 |
+| `packages/migrate/baselines/pal/content/scenes/s072.json` | generated | 保留 | [执行表第 34 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1404、e1405 分别发 100 和 158。 |
+| `packages/migrate/baselines/pal/content/scenes/s073.json` | generated | 保留 | [执行表第 35 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 四个明雷与 e1412 的 135 号物品分开，触碰区另有两处。 |
+| `packages/migrate/baselines/pal/content/scenes/s074.json` | generated | 保留 | [执行表第 36 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 仅 e1415 发 133 号物品。 |
+| `packages/migrate/baselines/pal/content/scenes/s075.json` | generated | 保留 | [执行表第 37 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1420 和 e1424 同给 101，另三处给 135、99、133，各有独立实体。 |
+| `packages/migrate/baselines/pal/content/scenes/s076.json` | generated | 保留 | [执行表第 38 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场播 019，e1480 和 e1484 分别给 105 号物品，领取地址不同。 |
+| `packages/migrate/baselines/pal/content/scenes/s077.json` | generated | 保留 | [执行表第 39 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 开门后转用 map-024，唯一出口往 s078。 |
+| `packages/migrate/baselines/pal/content/scenes/s078.json` | generated | 保留 | [执行表第 40 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 密道两块区域分别通 s077 和 s080，默认位置 (48,18,0)。 |
+| `packages/migrate/baselines/pal/content/scenes/s079.json` | generated | 保留 | [执行表第 41 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1500 在 (88,61,0)，由触碰开始，后续去 s082。 |
+| `packages/migrate/baselines/pal/content/scenes/s080.json` | generated | 保留 | [执行表第 42 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 后山的八个明雷与 e1515、e1516 的 99、104 号物品分开。 |
+| `packages/migrate/baselines/pal/content/scenes/s081.json` | generated | 保留 | [执行表第 43 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 官府没有命名落点，onEnter 的 default、legacy-001 均有独立 initial。 |
+| `packages/migrate/baselines/pal/content/scenes/s082.json` | generated | 保留 | [执行表第 44 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1563 打开 12 号商店。 |
+| `packages/migrate/baselines/pal/content/scenes/s083.json` | generated | 保留 | [执行表第 45 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 城外两处触碰区连接 s080 后山与 s079 城内，另有一位可交互精灵。 |
+| `packages/migrate/baselines/pal/content/scenes/s084.json` | generated | 保留 | [执行表第 46 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1577 两次通 s088，e1609 通 s092。 |
+| `packages/migrate/baselines/pal/content/scenes/s085.json` | generated | 保留 | [执行表第 47 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 第一段城墙回 s093 选 a47fa48f，往 s098 有三处命名入口。 |
+| `packages/migrate/baselines/pal/content/scenes/s086.json` | generated | 保留 | [执行表第 48 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1629 发起 team-29，e1630 给 271 号物品，e1631 播 011。 |
+| `packages/migrate/baselines/pal/content/scenes/s087.json` | generated | 保留 | [执行表第 49 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 第二段城墙八个明雷，两次跳转皆到 s098，分别使用 00fb282c、7d5b37f8。 |
+| `packages/migrate/baselines/pal/content/scenes/s088.json` | generated | 保留 | [执行表第 50 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 初到姬三娘家，两块区域分别去 s084 和 s091，命名落点为 2841960d、f34019d8。 |
+| `packages/migrate/baselines/pal/content/scenes/s089.json` | generated | 保留 | [执行表第 51 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1650 选择 s084 的钩子。 |
+| `packages/migrate/baselines/pal/content/scenes/s090.json` | generated | 保留 | [执行表第 52 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 开门后使用 map-120。 |
+| `packages/migrate/baselines/pal/content/scenes/s091.json` | generated | 保留 | [执行表第 53 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1682 有确认、钱数条件和发钱指令。 |
+| `packages/migrate/baselines/pal/content/scenes/s092.json` | generated | 保留 | [执行表第 54 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1688、e1689 都到本图，一个走命名位置。 |
+| `packages/migrate/baselines/pal/content/scenes/s093.json` | generated | 保留 | [执行表第 55 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1749 至 e1756 是四组左右门扇，作者新增打开页。 |
+| `packages/migrate/baselines/pal/content/scenes/s094.json` | generated | 保留 | [执行表第 56 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 仓库仅 e1760 返 s082、e1761 返 s093，各有触碰入口。 |
+| `packages/migrate/baselines/pal/content/scenes/s095.json` | generated | 保留 | [执行表第 57 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1762 往 s082，e1763 往 s093。 |
+| `packages/migrate/baselines/pal/content/scenes/s096.json` | generated | 保留 | [执行表第 58 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1772 和 e1774 分别买入 10、11 号店货物。 |
+| `packages/migrate/baselines/pal/content/scenes/s097.json` | generated | 保留 | [执行表第 59 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 古董商 e1782 有扣除 271 号物品的指令。 |
+| `packages/migrate/baselines/pal/content/scenes/s098.json` | generated | 保留 | [执行表第 60 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 烽火台六个实体都是触碰区。 |
+| `packages/migrate/baselines/pal/content/scenes/s099.json` | generated | 保留 | [执行表第 61 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1794 与 e1795 都进 s084，另有四个可交互精灵。 |
+| `packages/migrate/baselines/pal/content/scenes/s100.json` | generated | 保留 | [执行表第 62 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 守卫 e1812 和情报乞丐 e1825 以角色名辅助定位。 |
+| `packages/migrate/baselines/pal/content/scenes/s101.json` | generated | 保留 | [执行表第 63 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 两条战斗分别是 e1851 的 team-133 和 e1857 的 team-135，另有十七个明雷。 |
+| `packages/migrate/baselines/pal/content/scenes/s102.json` | generated | 保留 | [执行表第 64 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1882 的确认涉及两处给钱，e1892、e1896 的开战目标分别为 131、132。 |
+| `packages/migrate/baselines/pal/content/scenes/s103.json` | generated | 保留 | [执行表第 65 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1908 切换 s101 入口方案并开 team-36。 |
+| `packages/migrate/baselines/pal/content/scenes/s104.json` | generated | 保留 | [执行表第 66 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1927 分别可去 s106 和 s109，不能用栈道地图号判断目的场景。 |
+| `packages/migrate/baselines/pal/content/scenes/s105.json` | generated | 保留 | [执行表第 67 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 四块触碰区中 e1964 至 s102、e1965 至 s084，e1966 和 e1967 都至 s113。 |
+| `packages/migrate/baselines/pal/content/scenes/s106.json` | generated | 保留 | [执行表第 68 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 石长老自动战 team-37 前按原盘 0x75 的 5、6、5 排列阿奴、盖罗娇、阿奴。 |
+| `packages/migrate/baselines/pal/content/scenes/s107.json` | generated | 保留 | [执行表第 69 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1990 可转入 s106、s109，e1991 去 s112。 |
+| `packages/migrate/baselines/pal/content/scenes/s108.json` | generated | 保留 | [执行表第 70 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2002 的金钱交互涉及七处给钱。 |
+| `packages/migrate/baselines/pal/content/scenes/s109.json` | generated | 保留 | [执行表第 71 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 栈道第二状态 e2039 定位 (99,44,0)，并组成月如、逍遥双人队。 |
+| `packages/migrate/baselines/pal/content/scenes/s110.json` | generated | 保留 | [执行表第 72 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2055 仍分赴 s106、s109。 |
+| `packages/migrate/baselines/pal/content/scenes/s111.json` | generated | 保留 | [执行表第 73 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2071 先定位 (97,17,0) 再往 s100，e2084 去 s112，e2085 为糖葫芦小贩。 |
+| `packages/migrate/baselines/pal/content/scenes/s112.json` | generated | 保留 | [执行表第 74 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 同为 map-103，第二状态改用 (78,54,0) 为入口。 |
+| `packages/migrate/baselines/pal/content/scenes/s113.json` | generated | 保留 | [执行表第 75 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2111 和 e2112 都回 s105，一个不指定命名入口，另一个指定。 |
+| `packages/migrate/baselines/pal/content/scenes/s114.json` | generated | 保留 | [执行表第 76 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2122、e2123 对应 s118 和 s100。 |
+| `packages/migrate/baselines/pal/content/scenes/s115.json` | generated | 保留 | [执行表第 77 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2135 两处通 s118 的 eadf9785，历史只有一处显式标 15635，当前两处均已标明。 |
+| `packages/migrate/baselines/pal/content/scenes/s116.json` | generated | 保留 | [执行表第 78 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 回廊 e2148 去花园，e2149 回 s115，另有一只交互精灵。 |
+| `packages/migrate/baselines/pal/content/scenes/s117.json` | generated | 保留 | [执行表第 79 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场脚本涉及 team-38、月如组队和选择 s124 方案。 |
+| `packages/migrate/baselines/pal/content/scenes/s118.json` | generated | 保留 | [执行表第 80 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2163 可进用餐前后的厨房，e2165 确认后给 288。 |
+| `packages/migrate/baselines/pal/content/scenes/s119.json` | generated | 保留 | [执行表第 81 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2186 持 83、81 两处给物品，e2187 给 82，e2188 操作金钱。 |
+| `packages/migrate/baselines/pal/content/scenes/s120.json` | generated | 保留 | [执行表第 82 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场调为月如单人，先定位 (51,14,0)，可转 s121。 |
+| `packages/migrate/baselines/pal/content/scenes/s121.json` | generated | 保留 | [执行表第 83 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 用餐后入口有体力和真气操作，定位 (50,15,0)，组队为月如、逍遥。 |
+| `packages/migrate/baselines/pal/content/scenes/s122.json` | generated | 保留 | [执行表第 84 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2200 与 e2201 在本图分别去 63cadda8 和 6171ccf4，属于有效的图内换位。 |
+| `packages/migrate/baselines/pal/content/scenes/s123.json` | generated | 保留 | [执行表第 85 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2203 先定位 (51,6,0) 再返 s122。 |
+| `packages/migrate/baselines/pal/content/scenes/s124.json` | generated | 保留 | [执行表第 86 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2208 有月如单人与双人组队，选择 s123 钩子。 |
+| `packages/migrate/baselines/pal/content/scenes/s125.json` | generated | 保留 | [执行表第 87 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 卧室第二状态以 (63,9,0) 入场，仅有两个实体，e2213 返 s123。 |
+| `packages/migrate/baselines/pal/content/scenes/s126.json` | generated | 保留 | [执行表第 88 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 卧室第三状态以 (60,9,0) 入场，月如和逍遥重组，选择 s108 钩子。 |
+| `packages/migrate/baselines/pal/content/scenes/s127.json` | generated | 保留 | [执行表第 89 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 酒馆老板 e2224 有确认、金钱和 86 号物品。 |
+| `packages/migrate/baselines/pal/content/scenes/s128.json` | generated | 保留 | [执行表第 90 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2245 关联 20 号店，并有两条选择 s119 钩子再转去二层的路径。 |
+| `packages/migrate/baselines/pal/content/scenes/s129.json` | generated | 保留 | [执行表第 91 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2256 组月如单人，e2257 再调双人并定位 (72,9,0)。 |
+| `packages/migrate/baselines/pal/content/scenes/s130.json` | generated | 保留 | [执行表第 92 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2260 返 s100，e2261 上 s131。 |
+| `packages/migrate/baselines/pal/content/scenes/s131.json` | generated | 保留 | [执行表第 93 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2283 至 e2291 各自通 s132 客房。 |
+| `packages/migrate/baselines/pal/content/scenes/s132.json` | generated | 保留 | [执行表第 94 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2295 至 e2303 皆回 s131。 |
+| `packages/migrate/baselines/pal/content/scenes/s133.json` | generated | 保留 | [执行表第 95 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2314 返回 s131，入口先定位 (106,35,0)。 |
+| `packages/migrate/baselines/pal/content/scenes/s134.json` | generated | 保留 | [执行表第 96 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2317 出房，e2318 选择 s131 钩子，e2319 才负责驱赶闯入者。 |
+| `packages/migrate/baselines/pal/content/scenes/s135.json` | generated | 保留 | [执行表第 97 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 武器铺 e2323 只查 13 号货单，e2322 回 s100。 |
+| `packages/migrate/baselines/pal/content/scenes/s136.json` | generated | 保留 | [执行表第 98 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2328 位于 (57,12,0)，交互与自动均挂 default 通道各自的方案。 |
+| `packages/migrate/baselines/pal/content/scenes/s137.json` | generated | 保留 | [执行表第 99 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2335 排在 e2334 前，给 255 号物品。 |
+| `packages/migrate/baselines/pal/content/scenes/s138.json` | generated | 保留 | [执行表第 100 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2341 发起 team-42，双人改成单人后前往 s140。 |
+| `packages/migrate/baselines/pal/content/scenes/s139.json` | generated | 保留 | [执行表第 101 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2346 启动 team-43，和十个明雷分开。 |
