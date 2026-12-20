@@ -392,6 +392,7 @@ function reachableJsxOwners(sourcePath, rootComponent, options = {}) {
     const designSystemImports = new Set()
     const fragmentTags = new Set()
     const contextFactories = new Set()
+    const reactClones = new Set()
     for (const statement of source.statements) {
       if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
         continue
@@ -403,6 +404,7 @@ function reachableJsxOwners(sourcePath, rootComponent, options = {}) {
             if (element.isTypeOnly) continue
             const name = element.propertyName?.text ?? element.name.text
             if (name === 'Fragment') fragmentTags.add(element.name.text)
+            if (name === 'cloneElement') reactClones.add(element.name.text)
             if (name === 'createContext') contextFactories.add(element.name.text)
           }
         if (bindings && ts.isNamespaceImport(bindings))
@@ -442,6 +444,7 @@ function reachableJsxOwners(sourcePath, rootComponent, options = {}) {
       designSystemImports,
       fragmentTags,
       contextFactories,
+      reactClones,
     }
     modules.set(componentSource, module)
     return module
@@ -911,6 +914,18 @@ function reachableJsxOwners(sourcePath, rootComponent, options = {}) {
         }
       }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+        // DsField supplies control attributes to an existing element. Follow its
+        // identity, never props as rendered children or a shadowing local helper.
+        if (
+          module.reactClones.has(node.expression.text) &&
+          !hasLocalShadow(module, node.expression.text, node) &&
+          node.arguments.length === 2
+        ) {
+          const element = resolveBoundExpression(node.arguments[0], bindings)
+          if (element && ts.isJsxSelfClosingElement(element))
+            visit(element, bindings, visitedInitializers)
+          return
+        }
         const definition = scopedFunctionAt(module, node.expression.text, node)
         if (definition) {
           collect(

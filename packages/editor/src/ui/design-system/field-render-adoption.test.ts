@@ -2,10 +2,30 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
-import { validateAdoption } from '../../../scripts/design-system-audit.mjs'
+import {
+  deriveFieldAdoptionTruth,
+  validateAdoption,
+} from '../../../scripts/design-system-audit.mjs'
 import { adoptionMatrix, pageFor } from '../__tests__/adoption-registry.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
+
+test('field traversal follows React cloneElement through a field callback, not a shadowed alias', () => {
+  const source = readFileSync(join(here, '../ScriptEditor.tsx'), 'utf8')
+  const forwarded = source
+    .replace('import { cloneElement,', 'import { cloneElement as copyField,')
+    .replace('cloneElement(props.children, field)', 'copyField(props.children, field)')
+  const shadowed = forwarded.replace(
+    'copyField(props.children, field)',
+    '((copyField) => copyField(props.children, field))(() => null)',
+  )
+  expect(shadowed).not.toBe(forwarded)
+  const components = (script: string) =>
+    deriveFieldAdoptionTruth({ 'ScriptEditor.tsx': script }, 'story/scripts')['story/scripts']!
+      .components
+  expect(components(forwarded)).toContain('EntityStateSelect.tsx')
+  expect(components(shadowed)).not.toContain('EntityStateSelect.tsx')
+})
 
 test('counts only field owners that reach a component render result', () => {
   const matrix = adoptionMatrix()

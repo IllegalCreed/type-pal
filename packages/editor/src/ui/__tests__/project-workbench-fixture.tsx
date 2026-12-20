@@ -187,8 +187,9 @@ export function conditionCheckbox(host: HTMLElement, text: string): HTMLInputEle
   const label = [...host.querySelectorAll<HTMLLabelElement>('label')].find((candidate) =>
     candidate.textContent?.includes(text),
   )
-  const input = label?.querySelector<HTMLInputElement>('input[type="checkbox"]')
-  if (!input) throw new Error(`缺少复选项 ${text}`)
+  const input = label?.control
+  if (!(input instanceof HTMLInputElement) || input.type !== 'checkbox' || !host.contains(input))
+    throw new Error(`缺少复选项 ${text}`)
   return input
 }
 

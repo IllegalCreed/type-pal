@@ -15,13 +15,13 @@ function audit(...flags) {
 
 test('the editor design gate checks production routes and reports a clean result', () => {
   expect(audit('--gate')).toBe(
-    'design-system gate passed: 115 files, 2 evidence-bound exceptions\n',
+    'design-system gate passed: 118 files, 2 evidence-bound exceptions\n',
   )
 }, 15_000)
 
 test('the raw inventory reports no native controls or retired button classes on business pages', () => {
   const report = JSON.parse(audit())
-  expect(report.scope.files).toBe(115)
+  expect(report.scope.files).toBe(118)
   expect(report.tags).toMatchObject({ button: 0, input: 0, select: 0, textarea: 0, label: 26 })
   expect(report.nativeCheckboxes).toBe(0)
   expect(report.legacyClasses).toEqual({
