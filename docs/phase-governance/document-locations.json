@@ -7896,14 +7896,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "648a41a4099a6adc05448a2fcef8aea8940d7985250efe208da1f50f2292e94e",
+      "afterSha256": "95f2d38988a93d2c38cf6b094a56235ee404dcc768345f89d60a8f54cc107c40",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 424,
-        "acceptanceScope": "相对c8ac1ec1的PR111返工增量：远端两项失败、帧时钟反例、CSS有序对照及两类反控、恢复结果、17次执行和后续门待完成边界"
+        "reviewedLines": 432,
+        "acceptanceScope": "仅核新增“覆盖率任务时限”：本机两门计数、远端45分钟取消、834份同字节样本及1.52中位数、有界耗时估算；工作流仅整项时限45→60，未授新远端结果信用。"
       }
     },
     {
