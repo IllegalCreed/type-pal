@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, resolve } from 'node:path'
 import {
   formatProjectMap,
   formatStampTemplates,
@@ -8,6 +7,7 @@ import {
 } from '@type-pal/content'
 import type { MigrationJson } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
+import { assertMigrationFilePath, isMigrationRelativePath } from './migration-path.js'
 
 export { sha256 }
 
@@ -30,14 +30,11 @@ export type BaselineState = BaselineStateV1
 
 /** Manifest paths are portable identities, not paths to normalize outside the baseline. */
 function assertBaselineRelativePath(path: unknown): asserts path is string {
-  if (
-    typeof path !== 'string' ||
-    isAbsolute(path) ||
-    /^[A-Za-z]:/.test(path) ||
-    path.includes('\\') ||
-    path.split('/').some((part) => !part || part === '.' || part === '..')
-  )
-    throw new Error('PAL baseline 路径必须是规范相对字符串')
+  if (!isMigrationRelativePath(path)) throw new Error('PAL baseline 路径必须是规范相对字符串')
+}
+
+function baselineInput(repo: string, path: string) {
+  return assertMigrationFilePath(repo, `${PAL_BASELINE_REL}/${path}`, 'PAL baseline')
 }
 
 export function isAtomicProjectMapPath(path: string): boolean {
@@ -91,8 +88,7 @@ export function baselineWrites(snapshot: MigrationSnapshot): Map<string, string>
 }
 
 export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
-  const root = resolve(repo, PAL_BASELINE_REL)
-  const statePath = resolve(root, '_state.json')
+  const statePath = baselineInput(repo, '_state.json')
   if (!existsSync(statePath)) return undefined
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as BaselineState
   if (state.version !== 1 || !Array.isArray(state.managedFiles) || !state.files)
@@ -105,7 +101,7 @@ export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
     if (typeof expectedHash !== 'string') throw new Error(`PAL baseline 缺 hash ${path}`)
     hashes.set(path, expectedHash)
     if (isAtomicProjectMapPath(path)) continue
-    const full = resolve(root, path)
+    const full = baselineInput(repo, path)
     if (!existsSync(full)) throw new Error(`PAL baseline 缺文件 ${path}`)
     const text = readFileSync(full, 'utf8')
     if (sha256(text) !== expectedHash) throw new Error(`PAL baseline 哈希不符 ${path}`)
@@ -125,14 +121,13 @@ export function loadPalBaseline(repo: string): MigrationSnapshot | undefined {
  * 原子 map 正文不落 baseline，只由 `_state.json` 中的 hash 代表。
  */
 export function assertPalBaselineSnapshotCurrent(repo: string, snapshot: MigrationSnapshot): void {
-  const root = resolve(repo, PAL_BASELINE_REL)
   const expectedState = serializeMigrationJson(baselineState(snapshot) as unknown as MigrationJson)
-  const statePath = resolve(root, '_state.json')
+  const statePath = baselineInput(repo, '_state.json')
   if (!existsSync(statePath) || readFileSync(statePath, 'utf8') !== expectedState)
     throw new Error('迁移计划后 PAL baseline _state.json 已变更')
   for (const path of snapshot.managedFiles) {
     if (isAtomicProjectMapPath(path)) continue
-    const full = resolve(root, path)
+    const full = baselineInput(repo, path)
     const expected = snapshotFileHash(snapshot, path)
     const actual = existsSync(full) ? sha256(readFileSync(full)) : undefined
     if (actual !== expected) throw new Error(`迁移计划后 PAL baseline 已变更: ${path}`)

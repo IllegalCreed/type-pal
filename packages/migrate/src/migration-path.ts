@@ -1,15 +1,21 @@
 import { lstatSync, realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 
-/** A best-effort local write guard, not an OS-level sandbox or a cross-process lock. */
-export function assertMigrationFilePath(repo: string, path: string, label: string): string {
-  const parts = path.split('/')
-  if (
-    isAbsolute(path) ||
-    path.includes('\\') ||
-    parts.some((part) => !part || part === '.' || part === '..')
+export function isMigrationRelativePath(path: unknown): path is string {
+  return (
+    typeof path === 'string' &&
+    !isAbsolute(path) &&
+    !/^[A-Za-z]:/.test(path) &&
+    !path.includes('\\') &&
+    !path.includes('\0') &&
+    path.split('/').every((part) => part && part !== '.' && part !== '..')
   )
-    throw new Error(`${label} 必须是规范仓库相对路径: ${path}`)
+}
+
+/** Check each owned component before local I/O. No lock spans this check and the open. */
+export function assertMigrationFilePath(repo: string, path: string, label: string): string {
+  if (!isMigrationRelativePath(path)) throw new Error(`${label} 必须是规范仓库相对路径: ${path}`)
+  const parts = path.split('/')
   let current = realpathSync(repo)
   for (let index = 0; index < parts.length; index++) {
     current = resolve(current, parts[index]!)

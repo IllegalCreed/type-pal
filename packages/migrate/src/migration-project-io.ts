@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, resolve, sep } from 'node:path'
 import { validateSceneIndex } from '@type-pal/content'
 import type { MigrationSnapshot } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
+import { assertMigrationFilePath, isMigrationRelativePath } from './migration-path.js'
 
 export const PAL_PROJECT_REL = 'projects/pal'
 
@@ -18,9 +18,8 @@ export interface ProjectMigrationSnapshot extends MigrationSnapshot {
  */
 export function discoverProjectManagedFiles(repo: string, seed: ReadonlySet<string>): Set<string> {
   const managed = new Set(seed)
-  const root = resolve(repo, PAL_PROJECT_REL)
   const readOptional = (path: string): unknown => {
-    const full = resolve(root, path)
+    const full = safeProjectPath(repo, path)
     if (!existsSync(full)) return undefined
     try {
       return JSON.parse(readFileSync(full, 'utf8'))
@@ -45,12 +44,8 @@ export function discoverProjectManagedFiles(repo: string, seed: ReadonlySet<stri
 }
 
 function safeProjectPath(repo: string, path: string): string {
-  if (isAbsolute(path) || path.split('/').some((part) => part === '..'))
-    throw new Error(`工程路径必须是安全相对路径: ${path}`)
-  const root = resolve(repo, PAL_PROJECT_REL)
-  const full = resolve(root, path)
-  if (full !== root && !full.startsWith(`${root}${sep}`)) throw new Error(`工程路径越界: ${path}`)
-  return full
+  if (!isMigrationRelativePath(path)) throw new Error(`工程路径必须是安全相对路径: ${path}`)
+  return assertMigrationFilePath(repo, `${PAL_PROJECT_REL}/${path}`, 'PAL 工程')
 }
 
 export function loadProjectMigrationSnapshot(

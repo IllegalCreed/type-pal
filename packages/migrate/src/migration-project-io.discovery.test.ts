@@ -1,10 +1,10 @@
 /** Managed-file discovery from current indexes and explicit ownership boundaries. */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { afterEach, describe, expect, test } from 'vitest'
-import { guardFixture, put, tree } from './__tests__/migration-guard-fixture.js'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import { tree } from './__tests__/migration-guard-fixture.js'
+import { projectFixture } from './__tests__/migration-project-fixture.js'
 import {
   discoverProjectManagedFiles,
   loadProjectMigrationSnapshot,
@@ -12,28 +12,9 @@ import {
 } from './migration-project-io.js'
 
 describe('current index references and seed ownership', () => {
-  const roots: string[] = []
-
-  const tempRepo = (): string => {
-    const root = mkdtempSync(resolve(tmpdir(), 'type-pal-project-io-'))
-    roots.push(root)
-    return root
-  }
-
-  const put = (repo: string, path: string, text: string): void => {
-    const full = resolve(repo, 'projects/pal', path)
-    mkdirSync(dirname(full), { recursive: true })
-    writeFileSync(full, text)
-  }
-
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
-
   test('只发现当前 index 明示引用的额外场景', () => {
-    const repo = tempRepo()
-    put(
-      repo,
+    const { repo, write } = projectFixture()
+    write(
       'content/scenes/index.json',
       '{"version":1,"scenes":[{"id":"s000","name":"起点","path":"content/scenes/s000.json"},{"id":"manual","name":"手工","path":"content/authored/manual.json"}]}\n',
     )
@@ -48,11 +29,11 @@ describe('current index references and seed ownership', () => {
   })
 
   test('退役脚本索引与引用不参与托管快照，读取保留字节', () => {
-    const repo = tempRepo()
+    const { repo, write } = projectFixture()
     const oldIndex = 'content/scripts/index.json'
     const oldChunk = 'content/scripts/chunks/manual.json'
-    put(repo, oldIndex, '{"chunks":{"manual":{"path":"chunks/manual.json"}}}\n')
-    put(repo, oldChunk, '{"keepFormatting": true}\n')
+    write(oldIndex, '{"chunks":{"manual":{"path":"chunks/manual.json"}}}\n')
+    write(oldChunk, '{"keepFormatting": true}\n')
     const before = tree(repo)
     const managed = discoverProjectManagedFiles(repo, new Set(['content/items.json']))
     expect(managed).toEqual(new Set(['content/items.json']))
@@ -60,16 +41,15 @@ describe('current index references and seed ownership', () => {
     expect(snapshot.files).toEqual(new Map())
     expect(snapshot.hashes).toEqual(new Map())
     expect(tree(repo)).toEqual(before)
-    put(repo, oldIndex, '{old-invalid:')
+    write(oldIndex, '{old-invalid:')
     const invalidBefore = tree(repo)
     expect(discoverProjectManagedFiles(repo, new Set())).toEqual(new Set())
     expect(tree(repo)).toEqual(invalidBefore)
   })
 
   test('工作区 identity 旁车不进入托管快照，读取保留字节', () => {
-    const repo = tempRepo()
-    put(
-      repo,
+    const { repo, write } = projectFixture()
+    write(
       '.type-pal/workspace.json',
       '{"kind":"type-pal-editor-workspace","version":1,"mode":"sandbox"}\n',
     )
@@ -83,9 +63,8 @@ describe('current index references and seed ownership', () => {
   })
 
   test('maps index map path 非字符串 fail-loud', () => {
-    const repo = tempRepo()
-    put(
-      repo,
+    const { repo, write } = projectFixture()
+    write(
       'content/maps/index.json',
       JSON.stringify({ version: 1, maps: [{ id: 'map-001', name: 'm', path: 7 }] }),
     )
@@ -95,9 +74,8 @@ describe('current index references and seed ownership', () => {
   })
 
   test('合法 maps index 精确扩展种子托管集', () => {
-    const repo = tempRepo()
-    put(
-      repo,
+    const { repo, write } = projectFixture()
+    write(
       'content/maps/index.json',
       JSON.stringify({
         version: 1,
@@ -112,7 +90,7 @@ describe('current index references and seed ownership', () => {
   })
 
   test('无任何索引时空工程仅返回种子托管集', () => {
-    const repo = tempRepo()
+    const { repo } = projectFixture()
     mkdirSync(resolve(repo, PAL_PROJECT_REL), { recursive: true })
     expect(discoverProjectManagedFiles(repo, new Set(['seed.json']))).toEqual(
       new Set(['seed.json']),
@@ -121,21 +99,9 @@ describe('current index references and seed ownership', () => {
 })
 
 describe('index parsing and stable identity errors', () => {
-  const roots: string[] = []
-
-  function fixture() {
-    const f = guardFixture()
-    roots.push(f.root)
-    return f
-  }
-
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
-
   test('malformed index JSON retains the index path and parsing cause', () => {
-    const f = fixture()
-    put(join(f.repo, 'projects/pal/content/scenes/index.json'), '{bad')
+    const f = projectFixture()
+    f.write('content/scenes/index.json', '{bad')
     const before = tree(f.root)
     expect(() => discoverProjectManagedFiles(f.repo, new Set())).toThrowError(
       expect.objectContaining({
@@ -160,8 +126,8 @@ describe('index parsing and stable identity errors', () => {
       error: 'content/maps/index.json: maps 期望数组',
     },
   ])('$name is rejected without writes', ({ path, text, error }) => {
-    const f = fixture()
-    put(join(f.repo, 'projects/pal', path), text)
+    const f = projectFixture()
+    f.write(path, text)
     const before = tree(f.root)
     expect(() => discoverProjectManagedFiles(f.repo, new Set())).toThrow(error)
     expect(tree(f.root)).toEqual(before)
