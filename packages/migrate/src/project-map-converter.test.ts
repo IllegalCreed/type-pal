@@ -73,6 +73,7 @@ describe('PAL 地图位与 ProjectMap 转换', () => {
     expect(mapIdFromSourceNumber(1)).toBe('map-001')
     expect(mapIdFromSourceNumber(104)).toBe('map-104')
     expect(tilesetIdFromSourceNumber(1)).toBe('tileset-001')
+    expect(() => tilesetIdFromSourceNumber(0)).toThrow('mapNum: 期望正整数，收到 0')
     expect(() => mapIdFromSourceNumber(0)).toThrow('mapNum: 期望正整数，收到 0')
   })
 })
