@@ -3292,39 +3292,6 @@ async function bootWorld(
         new AbortController().signal,
       )
     },
-    setEntityAuto: (id, binding) => {
-      const e = activeScene.scene.entities.find((x) => x.id === id)
-      if (!e) return
-      entityActions.stop(id, false)
-      const stages = Array.isArray(binding)
-        ? binding
-        : [{ body: [{ kind: 'callScript' as const, ref: binding }] }]
-      e.pages = e.pages?.length ? e.pages : [{}]
-      e.pages[0] = { ...e.pages[0], auto: stages.length ? { stages } : undefined }
-      restartAutoRunner(e) // 停旧起新(空 stages = 仅停)
-    },
-    setEntityTrigger: (id, binding) => {
-      const e = activeScene.scene.entities.find((x) => x.id === id)
-      if (!e) return
-      const stages = Array.isArray(binding)
-        ? binding
-        : [{ body: [{ kind: 'callScript' as const, ref: binding }] }]
-      e.pages = e.pages?.length ? e.pages : [{}]
-      const on = e.pages[0]?.trigger?.on ?? 'interact'
-      const range = e.pages[0]?.trigger?.range
-      e.pages[0] = { ...e.pages[0], trigger: stages.length ? { on, range, stages } : undefined }
-      bumpEntityTriggerRevision(id)
-    },
-    setEntityTriggerMode: (id, on, range) => {
-      const e = activeScene.scene.entities.find((x) => x.id === id)
-      if (!e?.pages?.[0]?.trigger) return
-      if (!on) {
-        e.pages[0] = { ...e.pages[0], trigger: undefined } // 关触发
-      } else {
-        e.pages[0] = { ...e.pages[0], trigger: { ...e.pages[0].trigger, on, range } }
-      }
-      bumpEntityTriggerRevision(id)
-    },
     startBattle: async (team, battleOpts, runnerSignal) =>
       await battleHost.start(team, battleOpts, runnerSignal),
     openShop: (shopId, mode, signal) => {
@@ -3455,7 +3422,6 @@ async function bootWorld(
         }
         return gridDist(front, entity.pos) <= Math.max(0, range)
       },
-      sceneId: () => activeScene.scene.id,
     },
     // 0x99 当前场景即时换底图:预载完成后在一个无 await 提交块中同时写运行态与持久 override。
     reloadMap: async (mapId, signal, commitCanonical) => {
@@ -4329,12 +4295,7 @@ async function bootWorld(
       },
       executeEffect: (command, context, signal, commitControl) => {
         if (isLifecycleRuntimeCommand(command)) return
-        return executeProjectScriptEffect(
-          command as unknown as BaseRuntimeLeafCommand,
-          context,
-          signal,
-          commitControl,
-        )
+        return executeProjectScriptEffect(command, context, signal, commitControl)
       },
       worldChanged: (command, _context, commit, signal) =>
         refreshRuntimeProjection(command, commit, signal),
