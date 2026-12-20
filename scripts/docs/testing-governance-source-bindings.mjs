@@ -5,6 +5,7 @@ import { parseTerminalJson } from './terminal-json.mjs'
 import {
   battleFoundationPublication,
   createPublicationReplay,
+  reportWithoutTestingMetadata,
   testingCatalogPath,
 } from './testing-published-source-bindings.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
@@ -26,11 +27,24 @@ const handoverEvent = {
   evidence: 'docs/tasks/cards/QUALITY-REFORGE-EXECUTION-1.md',
   scope: '交虫扣物与复谈断言补入同文件。鬼阴坛告别正文未变，原执行记录与结论保留。',
 }
+const formId = 'editor-command-form-families'
+const formRanges = new Map([
+  ['packages/editor/src/ui/CommandForm.tsx', '43-120'],
+  ['packages/editor/src/ui/command-form-contract.ts', '62-73'],
+])
+const formEvent = {
+  action: 'command-form-draft-source-rebinding',
+  base: '84e65b5c5a759000517996f3038cdfce48caaa82',
+  date: '2026-12-20',
+  evidence: 'docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md',
+  scope: '核对指令表单的四类分派和提交时的种类与对白身份检查。保留原运行记录和判定。',
+}
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
 // Each range belongs to one existing claim. The original execution and all other
 // sources, including chapter one's earlier main.ts, keep their published identity.
 const ranges = new Map([
+  [formId, formRanges],
   [
     'runtime-active-scene',
     new Map([
@@ -43,13 +57,25 @@ const ranges = new Map([
   ['q2-battle-foundation', new Map([['packages/content/src/rewards.ts', '271']])],
 ])
 
-function updateScenePointer(claims) {
-  const claim = claims.find((row) => row.id === 'runtime-active-scene-source-contract')
+function updatePointer(claims, id, old, replacement) {
+  const claim = claims.find((row) => row.id === `${id}-source-contract`)
   assert.equal(claim?.result, 'source-backed')
-  const old = `${sceneTest}:53-77`
   const index = claim.evidence.indexOf(old)
   assert(index >= 0 && index === claim.evidence.lastIndexOf(old))
-  claim.evidence[index] = `${sceneTest}:54-79`
+  claim.evidence[index] = replacement
+}
+
+function formReport(previous, pointers) {
+  let text = reportWithoutTestingMetadata(previous)
+  for (const [old, next] of [
+    ...pointers,
+    ['Last reviewed: 2026-10-15', 'Last reviewed: 2026-12-20'],
+    ['现行二阶段源常量为content22/minimumSave12', '现行二阶段源常量为content23/minimumSave12'],
+  ]) {
+    assert(text.includes(old) && text.indexOf(old) === text.lastIndexOf(old))
+    text = text.replace(old, next)
+  }
+  return text
 }
 
 const battleEvent = {
@@ -124,6 +150,21 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     })
     assert.deepEqual(new Set(previousSourceRefs.map((ref) => ref.path)), new Set(paths.keys()))
     assert.equal(previousSourceRefs.length, paths.size)
+    if (id === formId) {
+      assert(readCurrent(formEvent.evidence)?.length, 'command form receipt missing')
+      const pointers = previousSourceRefs.map(({ path, lines }) => [
+        `${path}:${lines}`,
+        `${path}:${paths.get(path)}`,
+      ])
+      entries.set(id, {
+        entry,
+        sourceRefs,
+        pointers,
+        events: [{ ...formEvent, previousSourceRefs }],
+        expectedReportText: formReport(readBase(`docs/testing/${entry.canonical}`), pointers),
+      })
+      continue
+    }
     if (id === 'game-script-corrections') {
       assert(readCurrent(handoverEvent.evidence)?.length, 'handover source receipt missing')
       const prior = sourceRefs.find((ref) => ref.path === farewellTest)
@@ -155,7 +196,11 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     assert.deepEqual(previous.sourceRefs, entry.sourceRefs)
     if (kind === 'evidence') {
       const result = structuredClone(previous)
-      if (id === 'runtime-active-scene') updateScenePointer(result.claims)
+      if (id === 'runtime-active-scene')
+        updatePointer(result.claims, id, `${sceneTest}:53-77`, `${sceneTest}:54-79`)
+      if (id === formId)
+        for (const [old, next] of entries.get(id).pointers)
+          updatePointer(result.claims, id, old, next)
       return { ...result, sourceRefs, history: [...previous.history, ...events] }
     }
     const revision = { ...previous.revision, history: [...previous.revision.history, ...events] }
@@ -166,7 +211,9 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
     restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
     // Earlier publications compare these specific callers against their own Git bytes.
     priorSource(path) {
-      return path === farewellTest || tools.previous.has(path) ? before.read(path) : undefined
+      return formRanges.has(path) || path === farewellTest || tools.previous.has(path)
+        ? before.read(path)
+        : undefined
     },
     // Only an exact successor can reuse the previous reader for unchanged refs.
     publishedEntry(entry, path) {

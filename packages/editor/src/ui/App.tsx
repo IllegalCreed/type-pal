@@ -1453,8 +1453,6 @@ export function App(props: {
       onOpenImage: (id) => applyEditorLocation(editorLinks.image(id)),
       onOpenBattleSprite: (id) => applyEditorLocation(editorLinks.battleSprite(id)),
       onOpenBattleField: (id) => applyEditorLocation(editorLinks.battleField(id)),
-      onOpenSpriteAction: (spriteId, actionId) =>
-        applyEditorLocation(editorLinks.worldSpriteAction(spriteId, actionId)),
     }
   }, [
     actorsById,

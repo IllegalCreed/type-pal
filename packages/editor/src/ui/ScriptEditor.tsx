@@ -130,7 +130,6 @@ export interface CanonicalScriptEditorContext extends CommandDescriptionContext 
   onOpenImage?: (id: string) => void
   onOpenBattleSprite?: (id: string) => void
   onOpenBattleField?: (id: number) => void
-  onOpenSpriteAction?: (spriteId: string, actionId: string) => void
   onOpenEntity?: (address: EntityAddress) => void
 }
 
@@ -1635,36 +1634,29 @@ function CanonicalCommandForm(props: {
     )
 
   const commandFormBridge = context ? createAuthorCommandFormBridge(command) : undefined
-  if (commandFormBridge && context) {
-    const scene =
-      context.shellScenes.find((candidate) => candidate.id === context.currentSceneId) ??
-      context.shellScenes[0]
-    if (scene)
-      return (
-        <CommandForm
-          reorderScopeKey={props.reorderScopeKey}
-          cmd={commandFormBridge.command}
-          scene={scene}
-          locale={context.locale}
-          assetCatalog={context.assetCatalog}
-          audioResolver={context.audioResolver}
-          assetReader={context.assetReader}
-          scenes={context.shellScenes}
-          actors={context.actors}
-          battleSprites={context.battleSprites}
-          sprites={context.sprites}
-          ambiences={context.ambiences}
-          shops={context.shops}
-          references={context.references}
-          worldVariables={context.worldVariables}
-          onOpenWorldVariable={context.onOpenWorldVariable}
-          onOpenSound={context.onOpenSound}
-          onOpenImage={context.onOpenImage}
-          onOpenBattleSprite={context.onOpenBattleSprite}
-          onOpenSpriteAction={context.onOpenSpriteAction}
-          onChange={(next) => props.onChange(commandFormBridge.commit(next))}
-        />
-      )
+  if (commandFormBridge && context?.shellScenes.length) {
+    return (
+      <CommandForm
+        reorderScopeKey={props.reorderScopeKey}
+        cmd={commandFormBridge.command}
+        locale={context.locale}
+        assetCatalog={context.assetCatalog}
+        audioResolver={context.audioResolver}
+        assetReader={context.assetReader}
+        scenes={context.shellScenes}
+        actors={context.actors}
+        battleSprites={context.battleSprites}
+        ambiences={context.ambiences}
+        shops={context.shops}
+        references={context.references}
+        worldVariables={context.worldVariables}
+        onOpenWorldVariable={context.onOpenWorldVariable}
+        onOpenSound={context.onOpenSound}
+        onOpenImage={context.onOpenImage}
+        onOpenBattleSprite={context.onOpenBattleSprite}
+        onChange={(next) => props.onChange(commandFormBridge.commit(next))}
+      />
+    )
   }
 
   if (command.kind === 'finishStep') {

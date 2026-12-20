@@ -1,11 +1,7 @@
-/**
- * 指令目录(opcode 库,2026-07-05 作者定义:「能查询都有哪些可用的 opcode」)。
- * 当前作者指令手册:kind / 名 / 参数 / 语义 / 原版 opcode 对照。
- * 条目集合必须与当前 AuthorCommand 词表完全一致，由 EventLibTab.test.tsx 锁定。
- */
+/** 作者指令手册的检索数据。可用词表由 Content 的作者校验器决定，包含运行前才展开的奖励指令。 */
 import type { AuthorCommand } from '@type-pal/content'
 
-export interface CatalogEntry {
+interface CatalogEntry {
   kind: AuthorCommand['kind']
   icon: string
   name: string
@@ -19,10 +15,9 @@ export interface CatalogEntry {
     | '走位/相机'
     | '战斗/商店'
     | '控制流'
-  /** 参数名: 说明。 */
-  params: [string, string][]
+  params: [field: string, description: string][]
   desc: string
-  /** 原版 opcode 对照(无 = clean 新增)。 */
+  /** SDLPal script.c 的对应操作。组合语义标明对应部分。 */
   origin?: string
 }
 
@@ -34,12 +29,14 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '对话',
     group: '演出/对话',
     params: [
-      ['cue.speaker', '说话人(缺省旁白)'],
+      ['cue.identity', '旁白、角色，或独立指定称谓（speaker）和立绘'],
+      ['cue.slot', '对白显示位置或旁白卷轴'],
+      ['cue.portraitLayout', '保留立绘布局'],
       ['cue.rows', '正文行(locale 键或字面量)+ 每行打字速度'],
       ['cue.autoAdvance', '尾停顿自动翻页(ms)'],
       ['cue.cursorFrame', '等键光标形态'],
     ],
-    desc: '弹对话框逐字打印,按键翻页。',
+    desc: '按行显示对白，旁白卷轴整页显示。可按键继续或设定自动推进。',
     origin: '0xFFFF 文本系',
   },
   {
@@ -59,10 +56,10 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     params: [
       ['dir', 'in 淡入 / out 淡出'],
       ['ms', '时长'],
-      ['color', 'black/red(战败红)'],
+      ['color', 'black、red 或 RGB 三元组'],
     ],
-    desc: '整屏渐变;演出转场。',
-    origin: '0x3A/0x3B 系',
+    desc: '整屏渐变，用于演出转场。',
+    origin: '0x50 淡出、0x51 淡入、0x4F 转红',
   },
   {
     kind: 'holdScreen',
@@ -74,7 +71,6 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['token', '与恢复画面配对的事务标识'],
     ],
     desc: '持有表现层黑屏，直到同 token 的恢复画面、切场景或脚本收尾。',
-    origin: '0x76 持续黑屏语义',
   },
   {
     kind: 'revealScreen',
@@ -86,7 +82,6 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['ditherMs', '逐像素揭幕时长（可选）'],
     ],
     desc: '结束配对的黑屏事务；token 不匹配时拒绝执行。',
-    origin: '0x76 收尾语义',
   },
   {
     kind: 'ditherScreen',
@@ -156,7 +151,10 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     icon: '⏱',
     name: '等待',
     group: '演出/对话',
-    params: [['ms', '毫秒']],
+    params: [
+      ['ms', '毫秒'],
+      ['alignWorldCadence', '前景步骤可让正时长的等待对齐世界移动拍'],
+    ],
     desc: '脚本暂停 N 毫秒。',
     origin: '0x09 等待逻辑帧',
   },
@@ -167,7 +165,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '读最近档',
     group: '流程/存档',
     params: [],
-    desc: '读时间最新的存档(auto/quick/manual);无档重开。',
+    desc: '读取最近保存的档位，没有存档时重新启动。',
     origin: '0x4E',
   },
   {
@@ -176,8 +174,8 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '战败流程',
     group: '流程/存档',
     params: [],
-    desc: '渐红 +「胜败乃兵家常事也」+ 读最近档。',
-    origin: 'GameOver 枢纽段',
+    desc: '显示战败演出与提示，淡出后读取最近存档。',
+    origin: '0x4F 转红、0x4E 读档',
   },
   {
     kind: 'quitToTitle',
@@ -186,7 +184,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '流程/存档',
     params: [['videos', '返回前依次播放的视频(可选)']],
     desc: '结束当前流程，可先播放结局视频，再返回标题画面。',
-    origin: '0xA0',
+    origin: '0xA0 结束游戏，当前项目返回标题',
   },
   // 队伍/场景
   {
@@ -209,11 +207,11 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     params: [
       ['scene', '目标场景 id'],
       ['entryId', '命名落点(可选)'],
-      ['pos', '临时坐标(与命名落点互斥)'],
+      ['pos', '临时坐标或 current 沿用当前脚点，与命名落点互斥'],
       ['facing', '朝向'],
       ['transition', 'modern/source 转场时序(可选)'],
     ],
-    desc: '门传送/剧情转场；可用目标场景默认落点、命名落点或一次性坐标。',
+    desc: '切换场景。未指定命名落点或坐标时采用目标场景的默认落点。',
     origin: '0x59(+0x46+0x50 折叠)',
   },
   {
@@ -247,7 +245,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['scene', '目标场景 id(缺省当前场景)'],
       ['mapId', '替换后的地图 id'],
     ],
-    desc: '持久替换场景所用地图；目标为当前场景时立即重载。',
+    desc: '省略场景时立即重载当前地图。指定场景时记录替换，供下次加载使用。',
     origin: '0x99',
   },
   // 实体
@@ -320,7 +318,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['target', '场景 id + 实体 id'],
       ['facing', '四向'],
     ],
-    desc: 'NPC 转身。',
+    desc: '使指定实体转身。可在要求调用实体的共享脚本里用 self 指向调用者。',
     origin: '0x0F/0x16',
   },
   {
@@ -340,7 +338,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['target', '场景 id + 实体 id'],
       ['frame', '帧偏移'],
     ],
-    desc: '演出定格(宝箱开盖帧等);覆盖优先于行走帧。',
+    desc: '定格为指定帧。可在要求调用实体的共享脚本里用 self 指向调用者。',
     origin: '0x14/0x0F',
   },
   {
@@ -392,7 +390,6 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['battleSprite', '战斗精灵 id(可选)'],
     ],
     desc: '持久修改角色的大世界、头像或战斗形象；一条指令至少修改一个维度。',
-    origin: '0x1A',
   },
   {
     kind: 'suspendEntity',
@@ -403,7 +400,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['target', '场景 + 实体地址'],
       ['ticks', '暂停的世界 tick 数'],
     ],
-    desc: '暂时停止目标实体的行为，计时结束后恢复。',
+    desc: '暂停自动行为、触碰和敌对行动。仍可主动交互，计时结束后恢复。',
     origin: '0x4B',
   },
   {
@@ -413,9 +410,9 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '实体',
     params: [
       ['target', '场景 + 实体地址'],
-      ['ticks', '离屏后允许恢复的世界 tick 数'],
+      ['ticks', '隐藏的世界拍数'],
     ],
-    desc: '隐藏目标实体；满足离屏与计时条件后恢复。',
+    desc: '计时结束后，实体在重现范围外才恢复。',
     origin: '0x52',
   },
   {
@@ -424,7 +421,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '恢复实体',
     group: '实体',
     params: [['target', '场景 + 实体地址']],
-    desc: '立即清除目标实体的暂停或隐藏状态。',
+    desc: '清除实体的暂停、隐藏或移除记录。实体自身的显隐状态仍然生效。',
   },
   {
     kind: 'removeEntity',
@@ -432,9 +429,20 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '移除实体',
     group: '实体',
     params: [['target', '场景 + 实体地址']],
-    desc: '从当前世界状态永久移除目标实体。',
+    desc: '移除目标实体，没有自动恢复时限。可用恢复实体指令清除移除记录。',
   },
   // 世界状态
+  {
+    kind: 'grantReward',
+    icon: '🎁',
+    name: '剧情发放奖励',
+    group: '世界状态',
+    params: [
+      ['rewards', '按顺序发放的物品和金钱，至少一项，数量为正整数'],
+      ['notice', '静默、标准提示或自定义对白。提示可在发放前或发放后显示'],
+    ],
+    desc: '在当前步骤发放奖励。入场准备只允许静默发放。',
+  },
   {
     kind: 'giveItem',
     icon: '🎁',
@@ -445,7 +453,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['count', '数量(缺省 1)'],
     ],
     desc: '入背包。',
-    origin: '0x27',
+    origin: '0x1F',
   },
   {
     kind: 'loseItem',
@@ -456,8 +464,8 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['itemId', '物品 id'],
       ['count', '数量'],
     ],
-    desc: '从背包扣除。',
-    origin: '0x26',
+    desc: '优先从背包扣除，不足时从在队角色的装备中扣除。',
+    origin: '0x20',
   },
   {
     kind: 'giveMoney',
@@ -466,7 +474,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '世界状态',
     params: [['delta', '正加负减']],
     desc: '金钱变动(下限 0)。',
-    origin: '0x22 系',
+    origin: '0x1E',
   },
   {
     kind: 'halveMoney',
@@ -474,7 +482,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '金钱减半',
     group: '世界状态',
     params: [],
-    desc: '按执行时的当前金钱计算并扣除一半。',
+    desc: '当前金钱除以二，向下取整。',
     origin: '0x8F',
   },
   {
@@ -495,7 +503,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '复活全队',
     group: '世界状态',
     params: [['tenths', '复活生命比例的十分数']],
-    desc: '复活全队，生命恢复为最大值的指定十分数，并解除重毒。',
+    desc: '只复活队内倒下的角色。按体力上限的指定比例恢复，解除重毒并清除临时状态。',
     origin: '0x22',
   },
   {
@@ -504,10 +512,10 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '学会技能',
     group: '世界状态',
     params: [
-      ['role', '队伍角色序号(0-based)'],
+      ['role', '原版角色编号，从 0 起，与当前站位无关'],
       ['skill', '技能 id'],
     ],
-    desc: '让指定角色永久学会技能。',
+    desc: '让指定角色学会技能，离队角色也可学习。',
     origin: '0x55',
   },
   {
@@ -516,7 +524,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '卸下装备',
     group: '世界状态',
     params: [
-      ['role', '队伍角色序号(0-based)'],
+      ['role', '原版角色编号，从 0 起，与当前站位无关'],
       ['slot', '装备槽序号或 all'],
     ],
     desc: '卸下角色指定槽或全部装备，并把物品退回背包。',
@@ -531,7 +539,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['flag', '开关名'],
       ['value', 'true/false'],
     ],
-    desc: '手工剧情开关(迁移内容走 entityState)。',
+    desc: '设置已登记的剧情开关。',
   },
   {
     kind: 'setVar',
@@ -571,7 +579,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '音乐',
     group: '音频/战斗配置',
     params: [['asset', '音乐 AssetId']],
-    desc: '切 BGM;进场景槽曲被本指令覆盖。',
+    desc: '切换背景音乐。',
     origin: '0x43',
   },
   {
@@ -589,7 +597,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '切氛围(昼夜)',
     group: '音频/战斗配置',
     params: [['ambience', '氛围 id(day 昼/night 夜/自定义)']],
-    desc: '切全局昼夜氛围(全帧色调滤镜);跨场景持续、随存档。',
+    desc: '切换全局氛围，跨场景持续并随存档保存。',
     origin: '0x53(昼)/0x54(夜)',
   },
   {
@@ -601,7 +609,6 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     desc: '在昼夜状态之间切换，并按给定时长完成调色渐变。',
     origin: '0x80',
   },
-  // (overrideSceneBattle 已退役:战场/曲走场景属性 battleFieldId/battleMusic 或 startBattle 一次性参数,无持久覆写)
   // 走位/相机
   {
     kind: 'moveEntity',
@@ -614,7 +621,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['speed', 'slow/normal/fast/run'],
     ],
     desc: '阻塞直线走位。',
-    origin: 'NPCWalkTo 系',
+    origin: '0x10、0x11、0x7C、0x82',
   },
   {
     kind: 'stepEntity',
@@ -647,7 +654,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['dx/dy', '像素'],
     ],
     desc: '瞬时微调(贴合演出)。',
-    origin: '0x7D/0x6C',
+    origin: '0x7D',
   },
   {
     kind: 'moveParty',
@@ -685,7 +692,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['worldStep', '按世界拍直接追逐'],
       ['floating', '追击时忽略地形与阻挡实体'],
     ],
-    desc: '放 auto 里=持续追逐(野怪);数据化版本用实体 hostile 字段。',
+    desc: '尝试追赶队伍一步。可在自动行为中重复执行。',
     origin: '0x4C 拆解',
   },
   {
@@ -698,7 +705,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['frames', '帧数'],
       ['startImmediately', '与同拍的场景动作一起开始'],
     ],
-    desc: '相对平移(阻塞);跨房间演出。⚠ 不许绝对回正打断。',
+    desc: '按给定位移平移镜头，完成后保留相对偏移。',
     origin: '0x7F',
   },
   {
@@ -718,15 +725,15 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '战斗/商店',
     params: [
       ['enemyTeamId', '稳定敌队 id'],
-      ['onLose', '败后指令(缺省 gameOver)'],
+      ['onLose', '战败后执行的指令（可选）'],
       ['onFlee', '逃后指令'],
       ['auto', '全自动(过场战)'],
       ['boss', '首领战规则(可选)'],
       ['fieldId/music', '本场战场与音乐覆盖(可选)'],
       ['choreography', '本次遭遇专属战斗演出(可选)'],
     ],
-    desc: '进战斗;剧情战配 onLose 输了也继续。',
-    origin: '0x30 系',
+    desc: '执行剧情战，根据战斗结果进入对应分支。需要战败流程时显式安排 gameOver。',
+    origin: '0x07',
   },
   {
     kind: 'fleeBattle',
@@ -743,7 +750,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '终止战斗',
     group: '战斗/商店',
     params: [['result', 'terminate/won/lost']],
-    desc: '脚本裁决战斗结果(林天南撑 7 回合)。',
+    desc: '直接结束战斗。terminate 不发奖励，won 和 lost 分别按胜利和战败处理。',
     origin: '0x89',
   },
   {
@@ -756,7 +763,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['mode', 'buy/sell'],
     ],
     desc: '开买/卖界面。',
-    origin: '0x32 系',
+    origin: '0x26 买、0x27 卖',
   },
   {
     kind: 'teleportOut',
@@ -783,15 +790,14 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     desc: '分别编排同意和拒绝正文；所选分支完成后继续下方指令。需要结束时使用明确的结束指令。',
     origin: '0x0A',
   },
-  // 定位权威(E6b)
+  // 实体控制
   {
     kind: 'takeEntity',
     icon: '🔒',
     name: '接管实体',
     group: '控制流',
     params: [['target', '场景 id + 实体 id']],
-    desc: '显式接管实体定位权威:其 auto 巡逻暂停,位置归本脚本控制(位移指令会隐式接管,此指令用于「先锁再演」的精细控制)。',
-    origin: 'E6 新增',
+    desc: '让脚本接管指定实体的位置。可在开始移动前暂停其自动巡逻。',
   },
   {
     kind: 'releaseEntity',
@@ -799,10 +805,9 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '归还实体',
     group: '控制流',
     params: [['target', '场景 + 实体地址(缺省=全部)']],
-    desc: '演出中途归还实体(恢复 auto 巡逻);脚本结束会自动归还全部,不写也不泄漏。',
-    origin: 'E6 新增',
+    desc: '提前解除对指定实体或全部已接管实体的控制。前景演出结束时也会清理接管。',
   },
-  // 载具/挂载(E7)
+  // 载具与乘员
   {
     kind: 'mountParty',
     icon: '🛶',
@@ -812,9 +817,9 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['target', '载具的场景 + 实体地址'],
       ['dx/dy', '偏移(缺省 0=重叠)'],
       ['preserveFormation', '保留队员上船时相对队首的平面站位'],
+      ['riders', '随载具移动的其他实体及各自的偏移'],
     ],
     desc: '队伍挂上载具(位置=载具+偏移,每帧跟随);骑乘不迈步。',
-    origin: '0xA1 聚拢语义',
   },
   {
     kind: 'unmountParty',
@@ -830,7 +835,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     name: '队伍变更',
     group: '队伍/场景',
     params: [['members', '角色模板 id 有序表(站位序)']],
-    desc: '把队伍变成指定阵容:在队保留原实例、reserve 搬回、新人实例化;落选进 reserve 状态不丢(D22)。',
+    desc: '按列表顺序编队。已入队或离队的角色沿用原实例，新角色从模板创建，离队者进入后备队伍。',
     origin: '0x75',
   },
   {
@@ -846,7 +851,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['临时毒抗', '正整数加值'],
     ],
     desc: '给当前已实例化角色施加毒、定时增益/减益或临时毒抗。通常先调整队伍再执行；剧情施毒保证命中，不进行毒抗随机判定。',
-    origin: '0x29 / 0x2D 的稳定 ActorId clean 表达',
+    origin: '0x29 施毒、0x2D 施加状态',
   },
   {
     kind: 'clearActorCondition',
@@ -886,7 +891,6 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['else', '不成立指令'],
     ],
     desc: '结构化条件;可嵌套。',
-    origin: 'jump-on-X 系折叠',
   },
   {
     kind: 'loop',
@@ -895,7 +899,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '控制流',
     params: [
       ['mode', 'while 条件成立时 / until 直到条件成立 / forever 持续循环'],
-      ['cond', '循环条件'],
+      ['cond', 'while 和 until 的循环条件'],
       ['body', '每轮执行的指令'],
       ['id', '供内层继续指令引用的稳定名称（可选）'],
       ['label', '循环的显示名称（可选）'],
@@ -995,11 +999,12 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '控制流',
     params: [
       ['count', '正整数次数'],
+      ['intervalMs', '前景步骤可设相邻两轮的开始间隔（毫秒）'],
       ['body', '循环正文'],
       ['id', '可选稳定标识'],
       ['label', '可选显示名称'],
     ],
-    desc: '固定次数重复正文，不暗加等待。',
+    desc: '按固定次数重复。未设置间隔时，上一轮完成即开始下一轮。',
   },
   {
     kind: 'sceneTimeline',

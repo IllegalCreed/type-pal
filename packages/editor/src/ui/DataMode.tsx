@@ -659,8 +659,6 @@ export function DataMode(props: {
             onOpenImage,
             onOpenBattleSprite,
             onOpenBattleField,
-            onOpenSpriteAction: (spriteId, actionId) =>
-              onSpriteLocation?.('world', 'definition', spriteId, actionId),
           }}
         />
       )

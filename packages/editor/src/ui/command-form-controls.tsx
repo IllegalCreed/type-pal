@@ -1,10 +1,4 @@
-import type {
-  EntityDef,
-  SceneDef,
-  WorldVariableKindV1,
-  WorldVariableRegistryV1,
-} from '@type-pal/content'
-import { entityDisplayLabel } from '../core/entity-display.js'
+import type { WorldVariableKindV1, WorldVariableRegistryV1 } from '@type-pal/content'
 import { DsButton, DsNumberInput, DsSelect, DsTextInput } from './design-system/index.js'
 
 export function Row(props: { label: string; children: React.ReactNode }) {
@@ -115,23 +109,5 @@ export function WorldVariablePicker(props: {
         </DsButton>
       ) : null}
     </div>
-  )
-}
-
-/** Keep an out-of-scene entity ID visible until the author selects an available target. */
-export function EntitySel(props: {
-  value: string
-  scene: SceneDef
-  entityLabel?: (entity: EntityDef) => string
-  onChange: (id: string) => void
-}) {
-  const options = props.scene.entities.map((entity) => ({
-    value: entity.id,
-    label: props.entityLabel?.(entity) ?? entityDisplayLabel(entity),
-  }))
-  if (!props.scene.entities.some((entity) => entity.id === props.value))
-    options.push({ value: props.value, label: `${props.value}(不在场)` })
-  return (
-    <DsSelect size="compact" value={props.value} options={options} onValueChange={props.onChange} />
   )
 }

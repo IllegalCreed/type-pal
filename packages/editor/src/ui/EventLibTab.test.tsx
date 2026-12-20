@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { RUNTIME_COMMAND_KINDS } from '@type-pal/content'
+import { authorCommandValidationOptions } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -31,7 +31,7 @@ afterEach(async () => {
 
 describe('EventLibTab catalog controls', () => {
   test('handbook exactly covers the canonical author command vocabulary', () => {
-    const expected = Object.entries(RUNTIME_COMMAND_KINDS)
+    const expected = Object.entries(authorCommandValidationOptions().commandKinds ?? {})
       .filter(([, available]) => available)
       .map(([kind]) => kind)
       .sort()
@@ -52,12 +52,38 @@ describe('EventLibTab catalog controls', () => {
     await setCatalogSearch(search, 'DITHERSCREEN')
     expect(listedKinds()).toEqual(['ditherScreen'])
 
-    await setCatalogSearch(search, 'cue.speaker')
+    await setCatalogSearch(search, 'cue.identity')
+    expect(listedKinds()).toEqual(['dialog'])
+    await setCatalogSearch(search, 'speaker')
     expect(listedKinds()).toContain('dialog')
 
+    await setCatalogSearch(search, 'grantReward')
+    expect(listedKinds()).toEqual(['grantReward'])
+    expect(host.querySelector('.cat-params')?.textContent).toContain('rewards')
+    expect(host.querySelector('.cat-params')?.textContent).toContain('notice')
+    expect(host.querySelector('.ds-list-header__count')?.textContent).toBe(
+      `${COMMAND_CATALOG.length} 条`,
+    )
     await setCatalogSearch(search, '不存在的指令')
     expect(host.querySelectorAll('.cat-row')).toHaveLength(0)
     await setCatalogSearch(search, '')
     expect(host.querySelectorAll('.cat-row')).toHaveLength(COMMAND_CATALOG.length)
+  })
+
+  test.each([
+    ['0x07', 'startBattle'],
+    ['0x1E', 'giveMoney'],
+    ['0x1F', 'giveItem'],
+    ['0x20', 'loseItem'],
+    ['0x26', 'openShop'],
+    ['0x27', 'openShop'],
+  ] as const)('searching for %s finds the corresponding %s operation', async (opcode, kind) => {
+    await act(async () => root.render(<EventLibTab />))
+    const search = host.querySelector<HTMLInputElement>('input[aria-label="搜索指令手册"]')!
+    await setCatalogSearch(search, opcode)
+    expect(
+      [...host.querySelectorAll('.cat-head .mono')].map((item) => item.textContent),
+      opcode,
+    ).toEqual([kind])
   })
 })

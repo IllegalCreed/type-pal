@@ -44,9 +44,6 @@ export type AuthorFormCommand<Family extends FormFamily = FormFamily> = Extract<
   { kind: FamilyCommandKind<Family> }
 >
 
-/** The world command fields still declare their runtime command shape at this boundary. */
-export type CommandFormCommand = Command | AuthorFormCommand
-
 export function isAuthorFormFamily<Family extends FormFamily>(
   command: AuthorFormCommand,
   family: Family,
@@ -54,9 +51,7 @@ export function isAuthorFormFamily<Family extends FormFamily>(
   return formFamilyByKind[command.kind] === family
 }
 
-function hasAuthoredForm(
-  command: AuthorCommand | CommandFormCommand,
-): command is AuthorFormCommand {
+function hasAuthoredForm(command: AuthorCommand | Command): command is AuthorFormCommand {
   return (
     Object.hasOwn(formFamilyByKind, command.kind) &&
     (command.kind !== 'dialog' || 'identity' in command.cue)
@@ -68,7 +63,7 @@ export function createAuthorCommandFormBridge(command: AuthorCommand) {
   if (!hasAuthoredForm(command)) return undefined
   return {
     command,
-    commit(next: CommandFormCommand): AuthorFormCommand {
+    commit(next: AuthorFormCommand | Command): AuthorFormCommand {
       if (next.kind !== command.kind)
         throw new Error(`CommandForm changed command kind: ${command.kind} -> ${next.kind}`)
       if (!hasAuthoredForm(next)) throw new Error('CommandForm removed canonical dialogue identity')

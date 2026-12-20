@@ -167,7 +167,7 @@ export class DeleteSceneEntryCommand implements Command {
 }
 
 /**
- * 场景目录的文件位置由当前工程清单指定。
+ * 场景目录的文件位置由当前项目清单指定。
  */
 function validateEditorSceneIndex(
   state: EditorState,

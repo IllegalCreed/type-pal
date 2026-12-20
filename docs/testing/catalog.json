@@ -6684,17 +6684,17 @@
       "sourceRefs": [
         {
           "path": "packages/editor/src/ui/CommandForm.tsx",
-          "lines": "50-135",
+          "lines": "43-120",
           "anchor": "export function CommandForm",
           "role": "caller",
-          "sha256": "b8b666140bad231e57c9aaf66f3a81485206af53620a8db152e8a0746128e93b"
+          "sha256": "8225360d4d45a839980052d498fea4071647e010c795e7379df5001c165f0187"
         },
         {
           "path": "packages/editor/src/ui/command-form-contract.ts",
-          "lines": "66-78",
+          "lines": "62-73",
           "anchor": "export function createAuthorCommandFormBridge",
           "role": "contract",
-          "sha256": "5cdd39be9ade24a7066da172eef3aa5ff654c95a6626a80c06a05b762e36fc70"
+          "sha256": "c3286a747a4c56156edd02f3c9c5ade70c6229bad64eefde68004ba13dba448f"
         },
         {
           "path": "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
@@ -6820,6 +6820,29 @@
               }
             ],
             "scope": "更新作者表单类型名、调用来源和实际回归。原结构专测保留在固定基点，原执行和出版结论不变。"
+          },
+          {
+            "action": "command-form-draft-source-rebinding",
+            "base": "84e65b5c5a759000517996f3038cdfce48caaa82",
+            "date": "2026-12-20",
+            "evidence": "docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md",
+            "scope": "核对指令表单的四类分派和提交时的种类与对白身份检查。保留原运行记录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/editor/src/ui/CommandForm.tsx",
+                "lines": "50-135",
+                "anchor": "export function CommandForm",
+                "role": "caller",
+                "sha256": "b8b666140bad231e57c9aaf66f3a81485206af53620a8db152e8a0746128e93b"
+              },
+              {
+                "path": "packages/editor/src/ui/command-form-contract.ts",
+                "lines": "66-78",
+                "anchor": "export function createAuthorCommandFormBridge",
+                "role": "contract",
+                "sha256": "5cdd39be9ade24a7066da172eef3aa5ff654c95a6626a80c06a05b762e36fc70"
+              }
+            ]
           }
         ]
       },
