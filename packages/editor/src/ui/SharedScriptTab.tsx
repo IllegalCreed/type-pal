@@ -431,7 +431,7 @@ export function CanonicalSharedScriptTab(props: {
       {createOpen ? (
         <CanonicalScriptDialog
           title="新建可复用脚本"
-          className="canonical-shared-script-create-dialog"
+          layout="shared-script-create"
           onClose={closeCreate}
           footer={
             <>

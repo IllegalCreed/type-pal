@@ -94,7 +94,7 @@ function jsxOwners(file: string, fingerprint: string): JsxOwner[] {
 }
 
 describe('reorder visible surface adoption gate', () => {
-  test('freezes all 28 adoptions on independently evidenced content and rail axes', () => {
+  test('binds each adoption on independently evidenced content and rail axes', () => {
     const byId = new Map(adoptions.map((entry) => [entry.adoptionId, entry]))
     const surfaces = new Set([
       'repeat-row',
@@ -104,7 +104,7 @@ describe('reorder visible surface adoption gate', () => {
     ])
 
     expect(reorderAdoption.version).toBe(2)
-    expect(adoptions).toHaveLength(28)
+    expect(adoptions).toHaveLength(27)
     expect(
       Object.fromEntries(
         [...surfaces].map((surface) => [
@@ -116,7 +116,7 @@ describe('reorder visible surface adoption gate', () => {
       'repeat-row': 9,
       'object-card': 12,
       'edge-to-edge-list': 3,
-      'continuous-structure': 4,
+      'continuous-structure': 3,
     })
     for (const adoption of adoptions) {
       expect(surfaces.has(adoption.contentSurface), adoption.adoptionId).toBe(true)
@@ -144,12 +144,7 @@ describe('reorder visible surface adoption gate', () => {
         .filter((entry) => entry.contentSurface === 'continuous-structure')
         .map((entry) => entry.adoptionId)
         .sort(),
-    ).toEqual([
-      'map/layer-stack',
-      'project/entry-points',
-      'script/canonical-siblings',
-      'script/legacy-siblings',
-    ])
+    ).toEqual(['map/layer-stack', 'project/entry-points', 'script/canonical-siblings'])
     expect(
       [...byId.values()]
         .filter((entry) => entry.railLayout === 'overlay')

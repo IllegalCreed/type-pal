@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { ScriptEditSession, UpdateSharedScriptCommand } from '../core/script-editor.js'
 import {
-  AUTHOR_COMMAND_PRESENTATION_,
+  AUTHOR_COMMAND_PRESENTATION,
   CanonicalHostileOnLoseEditor,
   CanonicalScriptBodyEditor,
   type CanonicalScriptEditorContext,
@@ -232,10 +232,10 @@ describe('CanonicalScriptEditor author presentation', () => {
       .filter(([, value]) => value)
       .map(([kind]) => kind)
       .sort()
-    expect(Object.keys(AUTHOR_COMMAND_PRESENTATION_).sort()).toEqual(
+    expect(Object.keys(AUTHOR_COMMAND_PRESENTATION).sort()).toEqual(
       [...enabled, 'grantReward'].sort(),
     )
-    for (const [kind, [, label]] of Object.entries(AUTHOR_COMMAND_PRESENTATION_)) {
+    for (const [kind, [, label]] of Object.entries(AUTHOR_COMMAND_PRESENTATION)) {
       expect(label).not.toBe(kind)
       expect(label).toMatch(/[\u3400-\u9fff]/)
     }

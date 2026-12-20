@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
+import { validateProjectMap } from '@type-pal/content'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installManualAnimationFrames } from '../__tests__/animation-frames.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
+import { installPointerCapture, pointerEvent } from '../__tests__/reorder-host.js'
 import { buttonByLabel, setInputValue } from './__tests__/dom-gestures.js'
 import {
   LayerPaintContext,
@@ -32,6 +35,8 @@ afterEach(async () => {
   try {
     await unmountHost({ root, host })
   } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     restoreAct()
   }
 })
@@ -179,6 +184,49 @@ describe('LayerStackControls', () => {
     expect(host.querySelector('[data-layer-id="floor"]')?.getAttribute('aria-pressed')).toBe('true')
     expect(host.querySelector('[aria-label="删除选中图层：地板"]')).not.toBeNull()
     expect(host.querySelector('[aria-label="删除选中图层：上层"]')).toBeNull()
+  })
+
+  test.each([
+    'floor',
+    '__proto__',
+  ])('top-first map stack accepts a drop on the bottom layer %s', async (bottomId) => {
+    const map = validateProjectMap({
+      version: 4,
+      width: 1,
+      height: 1,
+      tilesetRefs: ['tiles'],
+      collision: [[0], [0]],
+      layers: [
+        { id: bottomId, name: '地板', tiles: [[0], [0]] },
+        { id: 'objects', name: '物件', tiles: [[null], [null]] },
+      ],
+    })
+    const dropped = vi.fn()
+    installPointerCapture()
+    installManualAnimationFrames()
+    await renderControls({
+      items: [...map.layers].reverse(),
+      reorderScopeKey: 'map:start:layers',
+      reorderRevision: map,
+      onReorder: dropped,
+    })
+    const rows = host.querySelectorAll<HTMLElement>('[data-ds-reorder-item]')
+    expect(rows).toHaveLength(2)
+    rows.forEach((row, index) => {
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 60, 140, 40))
+    })
+    const handle = rows[0]!.querySelector<HTMLButtonElement>('[data-ds-reorder-handle]')!
+    document.elementFromPoint = () => rows[1]!
+    for (const [type, y] of [
+      ['pointerdown', 10],
+      ['pointermove', 95],
+      ['pointerup', 95],
+    ] as const) {
+      await act(async () => {
+        handle.dispatchEvent(pointerEvent(type, { x: 12, y }))
+      })
+    }
+    expect(dropped.mock.calls).toEqual([['objects', 1]])
   })
 
   test.each([

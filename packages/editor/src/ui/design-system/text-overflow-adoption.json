@@ -1805,23 +1805,6 @@
     },
     {
       "source": "editor.css",
-      "selectorText": ".scene-entry-section>summary>span:last-child",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 2, 2],
-      "producer": {
-        "source": "ScriptTree.tsx",
-        "component": "SceneEntrySections",
-        "callsite": "class:scene-entry-section"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "固定密度摘要可在当前选中对象详情中读取完整值，且不为每个列表项建立 observer。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
       "selectorText": ".script-behavior-heading code",
       "condition": "default",
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
@@ -2005,23 +1988,6 @@
       "contentKind": "layout-structure",
       "reveal": "none",
       "reason": "布局或无障碍结构需要单行，本身不承载需要披露的用户信息。",
-      "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
-    },
-    {
-      "source": "editor.css",
-      "selectorText": ".stage-head",
-      "condition": "default",
-      "declarations": ["white-space:nowrap"],
-      "specificity": [0, 1, 0],
-      "producer": {
-        "source": "ScriptTree.tsx",
-        "component": "ScriptTree",
-        "callsite": "class:stage-head"
-      },
-      "policy": "compact-token",
-      "contentKind": "compact-token",
-      "reveal": "none",
-      "reason": "计数、序号或固定短标签保持单行，不制造重复提示。",
       "verification": "design-system/text-overflow-adoption.test.ts#accepts compact tokens and structural nowrap"
     },
     {

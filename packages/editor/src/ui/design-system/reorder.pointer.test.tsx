@@ -1,62 +1,23 @@
 // @vitest-environment jsdom
 
-import { validateProjectMap } from '@type-pal/content'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
-import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { ManualAnimationFrames } from '../../__tests__/animation-frames.js'
-import { mountReorderHost, ReorderList } from '../../__tests__/reorder-host.js'
-import { LayerStackControls } from '../LayerStackControls.js'
+import {
+  installPointerCapture,
+  mountReorderHost,
+  pointerEvent,
+  ReorderList,
+} from '../../__tests__/reorder-host.js'
 import { DsReorderCollection, DsReorderItem } from './reorder.js'
-
-function pointerEvent(
-  type: string,
-  options: { x: number; y: number; pointerId?: number; pointerType?: string },
-): Event {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    button: 0,
-    clientX: options.x,
-    clientY: options.y,
-  })
-  Object.defineProperties(event, {
-    pointerId: { value: options.pointerId ?? 7 },
-    pointerType: { value: options.pointerType ?? 'mouse' },
-    isPrimary: { value: true },
-  })
-  return event
-}
 
 describe('reorder pointer sessions', () => {
   let root: Root
   let host: HTMLDivElement
   let frames: ManualAnimationFrames
   beforeEach(() => {
-    const originalHit = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
-    const proto = HTMLElement.prototype
-    const saved = ['setPointerCapture', 'hasPointerCapture', 'releasePointerCapture'].map(
-      (name) => ({ name, descriptor: Object.getOwnPropertyDescriptor(proto, name) }),
-    )
-    const captured = new Map<number, HTMLElement>()
-    proto.setPointerCapture = vi.fn(function (this: HTMLElement, id: number) {
-      captured.set(id, this)
-    })
-    proto.hasPointerCapture = vi.fn(function (this: HTMLElement, id: number) {
-      return captured.get(id) === this
-    })
-    proto.releasePointerCapture = vi.fn(function (this: HTMLElement, id: number) {
-      if (captured.get(id) !== this) throw new Error('Cannot release another handle')
-      captured.delete(id)
-    })
-    onTestFinished(() => {
-      if (originalHit) Object.defineProperty(document, 'elementFromPoint', originalHit)
-      else Reflect.deleteProperty(document, 'elementFromPoint')
-      for (const { name, descriptor } of saved) {
-        if (descriptor) Object.defineProperty(proto, name, descriptor)
-        else Reflect.deleteProperty(proto, name)
-      }
-    })
+    installPointerCapture()
     ;({ host, root, frames } = mountReorderHost())
   })
 
@@ -74,58 +35,6 @@ describe('reorder pointer sessions', () => {
       handle.dispatchEvent(pointerEvent(type, { x, y }))
     })
   }
-
-  test.each([
-    'floor',
-    '__proto__',
-  ])('top-first map stack accepts a drop on the bottom layer %s', async (bottomId) => {
-    const map = validateProjectMap({
-      version: 4,
-      width: 1,
-      height: 1,
-      tilesetRefs: ['tiles'],
-      collision: [[0], [0]],
-      layers: [
-        { id: bottomId, name: '地板', tiles: [[0], [0]] },
-        { id: 'objects', name: '物件', tiles: [[null], [null]] },
-      ],
-    })
-    const dropped = vi.fn()
-    await act(async () =>
-      root.render(
-        <LayerStackControls
-          activeId="objects"
-          items={[...map.layers].reverse()}
-          onAdd={() => {}}
-          onDelete={() => {}}
-          onSelect={() => {}}
-          onToggleLocked={() => {}}
-          onToggleVisible={() => {}}
-          reorderScopeKey="map:start:layers"
-          reorderRevision={map}
-          stackOrder="top-first"
-          onReorder={dropped}
-        />,
-      ),
-    )
-    const rows = host.querySelectorAll<HTMLElement>('[data-ds-reorder-item]')
-    expect(rows).toHaveLength(2)
-    rows.forEach((row, index) => {
-      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 60, 140, 40))
-    })
-    const handle = rows[0]!.querySelector<HTMLButtonElement>('[data-ds-reorder-handle]')!
-    document.elementFromPoint = () => rows[1]!
-    for (const [type, y] of [
-      ['pointerdown', 10],
-      ['pointermove', 95],
-      ['pointerup', 95],
-    ] as const) {
-      await act(async () => {
-        handle.dispatchEvent(pointerEvent(type, { x: 12, y }))
-      })
-    }
-    expect(dropped.mock.calls).toEqual([['objects', 1]])
-  })
 
   test.each([
     'mouse',

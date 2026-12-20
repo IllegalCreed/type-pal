@@ -1,9 +1,12 @@
-// @ts-nocheck -- Vitest-only AST/CSS census; production editor intentionally has no Node types.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import manifest from './number-field-adoption.json' with { type: 'json' }
+
+type Entry = (typeof manifest.entries)[number]
+type Sources = Map<string, ts.SourceFile>
 
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
@@ -13,7 +16,7 @@ const governedControls = new Set([
   'DsNumberField',
   'DsDraftNumberField',
 ])
-const watchedComponents = new Set([...governedControls, 'DsNumberFieldGrid'])
+const watchedComponents = new Set([...governedControls, 'DsNumberFieldGrid', 'DsField'])
 const fieldControls = new Set(['DsNumberField', 'DsDraftNumberField'])
 const canonicalModules = new Set([
   './design-system/index.js',
@@ -165,28 +168,71 @@ type NumberCall = {
   control: string
   context: string
   fieldClass: string
-  line: number
   node: ts.JsxOpeningLikeElement
   sourceFile: ts.SourceFile
 }
 
-function scanNumberSource(text: string, source: string): NumberCall[] {
-  const sourceFile = ts.createSourceFile(
-    source,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
+// Only the actual DsField render argument carries the public id and description.
+// A local object named field or control can also contain width or wheel handlers.
+function isFieldArgument(property: ts.JsxSpreadAttribute, bindings: Set<string>): boolean {
+  const value = property.expression
+  if (
+    !ts.isIdentifier(value) ||
+    !['field', 'control'].includes(value.text) ||
+    !bindings.has('DsField')
   )
+    return false
+  const fn = ts.findAncestor(property, ts.isFunctionLike)
+  if (!fn || !ts.isArrowFunction(fn) || fn.parameters.length !== 1) return false
+  const parameter = fn.parameters[0]!.name
+  return (
+    ts.isIdentifier(parameter) &&
+    parameter.text === value.text &&
+    ts.isJsxExpression(fn.parent) &&
+    ts.isJsxElement(fn.parent.parent) &&
+    fn.parent.parent.openingElement.tagName.getText() === 'DsField'
+  )
+}
+
+function scanNumberSource(text: string, source: string) {
+  return scanControls(
+    ts.createSourceFile(source, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
+  )
+}
+
+function scanControls(sourceFile: ts.SourceFile): NumberCall[] {
+  const source = sourceFile.fileName
   const bindings = canonicalBindings(sourceFile, source)
   const counterfeits = localCounterfeits(sourceFile)
   if (counterfeits.length)
     throw new Error(`${source}: local counterfeit number controls: ${counterfeits.join(', ')}`)
   const calls: NumberCall[] = []
   function visit(node: ts.Node): void {
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      const value = unwrap(node.initializer)
+      if (
+        (ts.isIdentifier(value) && watchedComponents.has(value.text)) ||
+        (ts.isPropertyAccessExpression(value) && watchedComponents.has(value.name.text))
+      )
+        throw new Error(`${source}: variable aliases evade the number adoption gate`)
+    }
+    if (
+      ts.isBindingElement(node) &&
+      node.propertyName &&
+      watchedComponents.has(node.propertyName.getText(sourceFile))
+    )
+      throw new Error(`${source}: destructured aliases evade the number adoption gate`)
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(sourceFile)
+      if (
+        ts.isPropertyAccessExpression(node.tagName) &&
+        watchedComponents.has(node.tagName.name.text)
+      )
+        throw new Error(`${source}: namespaced aliases evade the number adoption gate`)
       if (tag === 'input') {
+        if (node.attributes.properties.some(ts.isJsxSpreadAttribute))
+          throw new Error(`${source}: raw input spread may hide type=number`)
+
         const type = literalAttribute(node, 'type', sourceFile, source)
         if (type === 'number') throw new Error(`${source}: raw input[type=number] is forbidden`)
       }
@@ -206,15 +252,14 @@ function scanNumberSource(text: string, source: string): NumberCall[] {
         }
         for (const property of node.attributes.properties) {
           if (!ts.isJsxSpreadAttribute(property)) continue
-          const expression = property.expression.getText(sourceFile)
-          if (expression !== 'field' && expression !== 'control')
+          if (!isFieldArgument(property, bindings))
             throw new Error(`${source}: ${tag} spread props evade the number adoption gate`)
         }
         const style = node.attributes.properties.find(
           (property): property is ts.JsxAttribute =>
             ts.isJsxAttribute(property) && property.name.getText(sourceFile) === 'style',
         )
-        if (style?.initializer?.getText(sourceFile).includes('width'))
+        if (style && /width|inlineSize/i.test(style.getText(sourceFile)))
           throw new Error(`${source}: ${tag} owns a page-private inline width`)
         calls.push({
           source,
@@ -222,7 +267,6 @@ function scanNumberSource(text: string, source: string): NumberCall[] {
           control: tag,
           context: numberContext(node, sourceFile),
           fieldClass: literalAttribute(node, 'fieldClassName', sourceFile, source),
-          line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
           node,
           sourceFile,
         })
@@ -234,22 +278,22 @@ function scanNumberSource(text: string, source: string): NumberCall[] {
   return calls
 }
 
-function productionTruth(overrides = new Map<string, string>()) {
-  const files = recursiveFiles(uiRoot).filter(isProductionTsx)
-  const parsed = new Map<string, { text: string; sourceFile: ts.SourceFile }>()
-  const calls = files.flatMap((file) => {
-    const source = relative(uiRoot, file).split(sep).join('/')
-    const text = overrides.get(source) ?? readFileSync(file, 'utf8')
-    const sourceFile = ts.createSourceFile(
-      source,
-      text,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    )
-    parsed.set(source, { text, sourceFile })
-    return scanNumberSource(text, source)
-  })
+function productionTruth() {
+  const parsed: Sources = new Map()
+  const calls = recursiveFiles(uiRoot)
+    .filter(isProductionTsx)
+    .flatMap((file) => {
+      const source = relative(uiRoot, file).split(sep).join('/')
+      const sourceFile = ts.createSourceFile(
+        source,
+        readFileSync(file, 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
+      parsed.set(source, sourceFile)
+      return scanControls(sourceFile)
+    })
   return { calls, parsed }
 }
 
@@ -279,7 +323,7 @@ function callShape(
   }
 }
 
-function manifestShape(entry: any) {
+function manifestShape(entry: Entry) {
   return {
     source: entry.source,
     component: entry.component,
@@ -290,7 +334,7 @@ function manifestShape(entry: any) {
   }
 }
 
-function validateEntry(entry: any, modes: Set<string>): void {
+function validateEntry(entry: Entry, modes: Set<string>): void {
   expect(Object.keys(entry).sort()).toEqual(
     [
       'component',
@@ -310,7 +354,7 @@ function validateEntry(entry: any, modes: Set<string>): void {
   expect(Object.keys(entry.match).sort()).toEqual(['context', 'fieldClass'])
   expect(modes.has(entry.mode)).toBe(true)
   expect(governedControls.has(entry.control)).toBe(true)
-  expect(entry.count).toBeGreaterThan(0)
+  expect(Number.isInteger(entry.count) && entry.count > 0).toBe(true)
   for (const key of [
     'source',
     'component',
@@ -322,7 +366,7 @@ function validateEntry(entry: any, modes: Set<string>): void {
     'reason',
     'verification',
     'removalCondition',
-  ])
+  ] as const)
     expect(entry[key], `${entry.source}@${entry.component}.${key}`).toBeTruthy()
   if (entry.mode === 'main-form-short' && !fieldControls.has(entry.control))
     throw new Error(
@@ -357,10 +401,10 @@ function resolvedModule(source: string, specifier: string): string {
 
 function wrapperConsumerCount(
   wrapper: { source: string; component: string },
-  parsed: Map<string, { sourceFile: ts.SourceFile }>,
+  parsed: Sources,
 ): number {
   let count = 0
-  for (const [source, { sourceFile }] of parsed) {
+  for (const [source, sourceFile] of parsed) {
     if (source === wrapper.source) {
       count += jsxTagCount(sourceFile, wrapper.component)
       continue
@@ -424,7 +468,7 @@ function enemyStatCount(sourceFile: ts.SourceFile): number {
   if (!ts.isArrayLiteralExpression(expression))
     throw new Error('ENEMY_STAT_GROUPS must stay static')
   return expression.elements.reduce((total, element) => {
-    const object = unwrap(element as ts.Expression)
+    const object = unwrap(element)
     if (!ts.isObjectLiteralExpression(object)) throw new Error('enemy stat group must be an object')
     const fields = object.properties.find(
       (property): property is ts.PropertyAssignment =>
@@ -454,7 +498,7 @@ function cssProperty(body: string, property: string): string | undefined {
   return match?.[1]?.trim()
 }
 
-function assertBusinessCss(css: string, owners: any[]): void {
+function assertBusinessCss(css: string, owners: typeof manifest.businessCssOwners): void {
   const rules = cssRules(css)
   for (const rule of rules) {
     if (/\.ds-number-|\[type\s*=\s*["']?number/.test(rule.selector))
@@ -470,7 +514,7 @@ function assertBusinessCss(css: string, owners: any[]): void {
       'reason',
       'verification',
       'removalCondition',
-    ])
+    ] as const)
       if (!owner[key]) throw new Error(`business CSS owner is missing ${key}`)
     const matches = rules.filter(
       (rule) =>
@@ -523,8 +567,8 @@ function inlineWidthOwners(calls: NumberCall[]) {
 }
 
 describe('number field adoption gate', () => {
+  const { calls, parsed } = productionTruth()
   test('recomputes every production leaf call and classifies it exactly once', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'number-field-adoption.json'), 'utf8'))
     const modes = new Set(manifest.modes)
     expect(manifest.version).toBe(1)
     expect([...modes].sort()).toEqual(
@@ -538,7 +582,6 @@ describe('number field adoption gate', () => {
       ].sort(),
     )
     for (const entry of manifest.entries) validateEntry(entry, modes)
-    const { calls } = productionTruth()
     expect(calls).toHaveLength(manifest.baseline.leafCalls)
     expect(new Set(calls.map((call) => call.source)).size).toBe(manifest.baseline.files)
     const controlCounts = Object.fromEntries(
@@ -559,12 +602,10 @@ describe('number field adoption gate', () => {
   })
 
   test('locks wrapper consumers and representative static expansions', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'number-field-adoption.json'), 'utf8'))
-    const { calls, parsed } = productionTruth()
-    const leafOwners = new Map<string, number>()
+    const leafOwners = new Map<string, NumberCall>()
     for (const call of calls) {
       const key = `${call.source}@${call.component}`
-      leafOwners.set(key, (leafOwners.get(key) ?? 0) + 1)
+      leafOwners.set(key, call)
     }
     for (const wrapper of manifest.wrappers) {
       for (const key of [
@@ -575,26 +616,23 @@ describe('number field adoption gate', () => {
         'reason',
         'verification',
         'removalCondition',
-      ])
+      ] as const)
         expect(wrapper[key], `${wrapper.source}@${wrapper.component}.${key}`).toBeTruthy()
       expect(wrapperConsumerCount(wrapper, parsed), `${wrapper.source}@${wrapper.component}`).toBe(
         wrapper.consumerCount,
       )
     }
     const requiredWrappers = [...leafOwners]
-      .filter(([key]) => {
-        const [source, component] = key.split('@')
-        return wrapperConsumerCount({ source, component }, parsed) > 1
-      })
+      .filter(([, call]) => wrapperConsumerCount(call, parsed) > 1)
       .map(([key]) => key)
       .sort()
     expect(manifest.wrappers.map((entry) => `${entry.source}@${entry.component}`).sort()).toEqual(
       [...new Set([...requiredWrappers, 'ActorMode.tsx@ActorStatField'])].sort(),
     )
 
-    const actor = parsed.get('ActorMode.tsx')!.sourceFile
-    const enemy = parsed.get('EnemyTab.tsx')!.sourceFile
-    const battlefield = parsed.get('BattleFieldTab.tsx')!.sourceFile
+    const actor = parsed.get('ActorMode.tsx')!
+    const enemy = parsed.get('EnemyTab.tsx')!
+    const battlefield = parsed.get('BattleFieldTab.tsx')!
     const computed = new Map([
       ['ActorMode.tsx@ActorStatField', staticArrayCount(actor, 'BASE_STAT_FIELDS')],
       ['EnemyTab.tsx@EnemyTab', enemyStatCount(enemy)],
@@ -618,36 +656,42 @@ describe('number field adoption gate', () => {
         ).length,
       ],
     ])
+    const expansionKeys = manifest.renderMultiplicities.map(
+      (entry) => `${entry.source}@${entry.component}`,
+    )
+    expect(expansionKeys.sort()).toEqual([...computed.keys()].sort())
     for (const expansion of manifest.renderMultiplicities) {
-      expect(expansion.evidence).toBeTruthy()
-      expect(computed.get(`${expansion.source}@${expansion.component}`)).toBe(
-        expansion.renderedCount,
+      const owner = parsed.get(expansion.source)!
+      expect(owner.text).toContain(expansion.evidence)
+      const key = `${expansion.source}@${expansion.component}`
+      const leaves = calls.filter(
+        (call) =>
+          call.source === expansion.source &&
+          call.component === expansion.component &&
+          (call.context === 'number-grid' || call.component === 'ActorStatField'),
       )
+      expect(leaves, key).toHaveLength(expansion.leafCount)
+      expect(computed.get(key), key).toBe(expansion.renderedCount)
     }
-    const actorConsumers = [...parsed.get('ActorMode.tsx')!.sourceFile.statements]
     expect(
       calls.find((call) => call.source === 'ActorMode.tsx' && call.component === 'ActorStatField')
         ?.control,
     ).toBe('DsDraftNumberField')
-    expect(actorConsumers.length).toBeGreaterThan(0)
-    const actorSource = parsed.get('ActorMode.tsx')!.sourceFile
     let actorOutsideGrid = false
     function visitActor(node: ts.Node): void {
       if (
         (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
-        node.tagName.getText(actorSource) === 'ActorStatField' &&
-        !ancestorTags(node, actorSource).includes('DsNumberFieldGrid')
+        node.tagName.getText(actor) === 'ActorStatField' &&
+        !ancestorTags(node, actor).includes('DsNumberFieldGrid')
       )
         actorOutsideGrid = true
       ts.forEachChild(node, visitActor)
     }
-    visitActor(actorSource)
+    visitActor(actor)
     expect(actorOutsideGrid).toBe(false)
   })
 
   test('locks public ownership of wheel, private widths and responsive grids', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'number-field-adoption.json'), 'utf8'))
-    const { calls } = productionTruth()
     const css = readFileSync(join(here, '..', 'editor.css'), 'utf8')
     assertBusinessCss(css, manifest.businessCssOwners)
     for (const owner of manifest.inlineWidthOwners)
@@ -658,11 +702,34 @@ describe('number field adoption gate', () => {
         'reason',
         'verification',
         'removalCondition',
-      ])
+      ] as const)
         expect(owner[key], `${owner.source}@${owner.component}.${key}`).toBeTruthy()
     expect(inlineWidthOwners(calls)).toEqual(
       manifest.inlineWidthOwners.map((entry) => `${entry.source}@${entry.component}`).sort(),
     )
+  })
+
+  test.each([
+    [
+      'unrelated field object',
+      'function X(){const field={onWheel: ()=>{}};return <DsNumberInput {...field} />}',
+      'spread props evade',
+    ],
+    ['local alias', 'const Alias=DsNumberInput;function X(){return <Alias />}', 'aliases evade'],
+    [
+      'native number behind spread',
+      'function X(){const props={type:"number"};return <input {...props} />}',
+      'raw input spread',
+    ],
+    [
+      'inline minimum',
+      'function X(){return <DsNumberInput style={{minWidth:"100%"}} />}',
+      'page-private inline width',
+    ],
+  ])('rejects %s even outside the registered call count', (_reason, code, message) => {
+    expect(() =>
+      scanNumberSource(`import {DsNumberInput} from './design-system/index.js';${code}`, 'X.tsx'),
+    ).toThrow(message)
   })
 
   test('rejects raw, counterfeit, unregistered and page-owned number contracts', () => {

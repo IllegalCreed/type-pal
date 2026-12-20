@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import { encodeFrameAnimationRequest } from '../core/frame-animation-codec.js'
 import { checkbox, commandForm, input } from './__tests__/script-command-dialog-fixture.js'
 import { addCommandProjectAsset } from './__tests__/script-command-project-assets.js'
-import { describeCanonicalCommand } from './ScriptEditor.js'
+import { describeCanonicalCommand } from './script-command-description.js'
 
 test('配置已登记帧动画时，首帧淡入和保留末帧保留帧范围及播放帧率', async () => {
   const command = {

@@ -1,13 +1,14 @@
-// @ts-nocheck -- static production gate imports the CLI audit module intentionally.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { validateActionGroupAdoption } from '../../../scripts/action-group-audit.mjs'
 
+import manifest from './action-group-adoption.json' with { type: 'json' }
+
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
-const manifest = JSON.parse(readFileSync(join(here, 'action-group-adoption.json'), 'utf8'))
+
 const source = (name: string): string => readFileSync(join(uiRoot, name), 'utf8')
 const cloneManifest = () => structuredClone(manifest)
 
@@ -25,113 +26,199 @@ describe('action group adoption gate', () => {
   test('closes all adopted groups and classifies every raw move-button surface', () => {
     expect(validateActionGroupAdoption(manifest)).toEqual([])
     expect(manifest.baseline).toEqual({
-      groups: 17,
-      moveButtons: 44,
+      groups: 20,
+      moveButtons: 42,
       adoptedMoveButtons: 26,
-      rawMoveButtons: 18,
-      candidateSurfaces: 9,
+      rawMoveButtons: 16,
+      candidateSurfaces: 8,
     })
-    expect(manifest.adopted).toHaveLength(17)
-    expect(manifest.candidates).toHaveLength(9)
+    expect(manifest.adopted).toHaveLength(20)
+    expect(manifest.candidates).toHaveLength(8)
     expect(
       Object.fromEntries(
         ['equivalent-owner', 'deferred', 'N/A'].map((disposition) => [
           disposition,
-          manifest.candidates.filter(
-            (entry: { disposition: string }) => entry.disposition === disposition,
-          ).length,
+          manifest.candidates.filter((entry) => entry.disposition === disposition).length,
         ]),
       ),
-    ).toEqual({ 'equivalent-owner': 1, deferred: 8, 'N/A': 0 })
+    ).toEqual({ 'equivalent-owner': 1, deferred: 7, 'N/A': 0 })
     expect(
-      manifest.candidates.find(
-        (entry: { id: string }) => entry.id === 'project/startup-inventory/actions',
-      )?.disposition,
+      manifest.candidates.find((entry) => entry.id === 'project/startup-inventory/actions')
+        ?.disposition,
     ).toBe('equivalent-owner')
+  })
+
+  test('verification must name a test inside the UI tree, even for a nonempty file', () => {
+    const wrong = cloneManifest()
+    wrong.adopted[0]!.verification = 'ShopTab.tsx'
+    wrong.candidates[0]!.verification = '../ui/CasualtyEditor.test.tsx'
+    const problems = validateActionGroupAdoption(wrong)
+    expect(problems).toEqual([
+      'action-group actor/initial-magic/actions verification must resolve to a non-empty test',
+      'action-group candidate actor/casualty-gates/actions verification must resolve to a non-empty test',
+    ])
+  })
+  test('malformed records are reported by location without dereferencing the rejected value', () => {
+    expect(
+      validateActionGroupAdoption({
+        ...manifest,
+        candidates: [null, ...manifest.candidates.slice(1)],
+      }),
+    ).toContain('action-group candidates[0] must be an object')
+  })
+  test('an equivalent owner must belong to the declared repeat row, not a detached sibling', () => {
+    const file = 'ProjectWorkbenchTab.tsx'
+    const header = '<DsRepeatRow density="default" className="project-inventory-row">'
+    const mutated =
+      source(file).replace(header, header.replace('default', 'compact')) +
+      `
+const Decoy=()=>${header}<span /></DsRepeatRow>`
+    expect(validateActionGroupAdoption(manifest, { [file]: mutated }).join('\n')).toMatch(
+      /startup-inventory.*parent evidence is stale/,
+    )
+  })
+  test('removing the gap from both the evidence and the real CSS cannot certify the inventory row', () => {
+    const wrong = cloneManifest()
+    const row = wrong.candidates.find((entry) => entry.id === 'project/startup-inventory/actions')!
+    Reflect.deleteProperty(row.equivalentEvidence!.requiredDeclarations, 'gap')
+    const css = source('editor.css').replace(
+      /(\.project-inventory-actions\s*\{[^}]*?)gap:\s*var\(--ds-space-2\);/s,
+      '$1',
+    )
+    expect(validateActionGroupAdoption(wrong, { 'editor.css': css }).join('\n')).toMatch(
+      /startup-inventory.*gap/,
+    )
+  })
+  test('counts move actions inside render props even when no JSX children are present', () => {
+    const file = 'EnemyAiRuleRow.tsx'
+    const extra =
+      source(file) +
+      `
+      const RenderActions = ({render}:{render:()=>React.ReactNode}) => <>{render()}</>
+      const Extra = () => <RenderActions render={()=> <DsReorderMoveButton itemKey="fixture" direction="backward" />} />
+    `
+    expect(validateActionGroupAdoption(manifest, { [file]: extra })).toContain(
+      'EnemyAiRuleRow.tsx: raw move button must map to exactly one candidate owner',
+    )
+  })
+  test('does not read declarations inside CSS comments as an equivalent owner', () => {
+    const css = source('editor.css').replace(/\.project-inventory-actions\s*\{[^}]+\}/, '/* $& */')
+    expect(validateActionGroupAdoption(manifest, { 'editor.css': css }).join('\n')).toMatch(
+      /startup-inventory.*CSS owner is stale/,
+    )
+  })
+  test('finds a renamed destructured action component', () => {
+    const file = 'EnemyAiRuleRow.tsx'
+    const sourceText = `${source(file)}\nconst {DsReorderMoveButton: Hidden} = buttons\n`
+    expect(validateActionGroupAdoption(manifest, { [file]: sourceText }).join('\n')).toMatch(
+      /DsReorderMoveButton variable aliases evade/,
+    )
+  })
+  test('an extra inline picker control breaks the single trigger contract', () => {
+    const file = 'design-system/add-picker.tsx'
+    const changed = source(file).replace('<DsDialog', '<input aria-label="outside" /><DsDialog')
+    expect(validateActionGroupAdoption(manifest, { [file]: changed })).toContain(
+      'ItemAcquisitionEditor.tsx: picker must expose a single add action outside its dialog',
+    )
   })
 
   test('rejects registry drift and incomplete candidate evidence', () => {
     const stale = cloneManifest()
-    stale.adopted[0].fingerprint = 'className="missing-actions"'
+    stale.adopted[0]!.fingerprint = 'className="missing-actions"'
     expect(validateActionGroupAdoption(stale).join('\n')).toMatch(/must bind exactly one/)
 
     const duplicate = cloneManifest()
-    duplicate.adopted[1].id = duplicate.adopted[0].id
+    duplicate.adopted[1]!.id = duplicate.adopted[0]!.id
     expect(validateActionGroupAdoption(duplicate).join('\n')).toMatch(/duplicate action-group id/)
 
     const noRemovalCondition = cloneManifest()
-    delete noRemovalCondition.candidates.find(
-      (entry: { disposition: string }) => entry.disposition === 'deferred',
-    ).removalCondition
+    const removalConditionTarget = noRemovalCondition.candidates.find(
+      (entry) => entry.removalCondition !== undefined,
+    )!
+    Reflect.deleteProperty(removalConditionTarget, 'removalCondition')
     expect(validateActionGroupAdoption(noRemovalCondition).join('\n')).toMatch(
       /needs a removalCondition|must use exactly/,
     )
 
     const noEquivalentEvidence = cloneManifest()
-    delete noEquivalentEvidence.candidates.find(
-      (entry: { disposition: string }) => entry.disposition === 'equivalent-owner',
-    ).equivalentEvidence
+    const equivalentEvidenceTarget = noEquivalentEvidence.candidates.find(
+      (entry) => entry.equivalentEvidence !== undefined,
+    )!
+    Reflect.deleteProperty(equivalentEvidenceTarget, 'equivalentEvidence')
     expect(validateActionGroupAdoption(noEquivalentEvidence).join('\n')).toMatch(
       /needs structured evidence|must use exactly/,
     )
   })
 
   test('accepts registered zero-move groups and rejects invalid or drifting counts', () => {
-    const zeroMoveGroups = manifest.adopted.filter(
-      (entry: { moveButtonCount: number }) => entry.moveButtonCount === 0,
-    )
-    expect(zeroMoveGroups.map((entry: { id: string }) => entry.id)).toEqual([
+    const zeroMoveGroups = manifest.adopted.filter((entry) => entry.moveButtonCount === 0)
+    expect(zeroMoveGroups.map((entry) => entry.id)).toEqual([
       'map/layer-stack/header-actions',
       'map/layer-stack/state-actions',
       'asset/sprite-action-current/actions',
       'scene/initial-state/actions',
+      'script/acquisition-add/actions',
+      'script/acquisition-notice/actions',
+      'script/acquisition-detach/actions',
     ])
 
     for (const invalid of [-1, 0.5]) {
       const mutated = cloneManifest()
       mutated.adopted.find(
-        (entry: { id: string }) => entry.id === 'map/layer-stack/header-actions',
-      ).moveButtonCount = invalid
+        (entry) => entry.id === 'map/layer-stack/header-actions',
+      )!.moveButtonCount = invalid
       expect(validateActionGroupAdoption(mutated).join('\n')).toMatch(
         /moveButtonCount must be a non-negative integer/,
       )
     }
 
     const drift = cloneManifest()
-    drift.adopted.find(
-      (entry: { id: string }) => entry.id === 'map/layer-stack/header-actions',
-    ).moveButtonCount = 1
+    drift.adopted.find((entry) => entry.id === 'map/layer-stack/header-actions')!.moveButtonCount =
+      1
     expect(validateActionGroupAdoption(drift).join('\n')).toMatch(
       /map\/layer-stack\/header-actions owns 0 move buttons, expected 1/,
     )
 
     const spriteDrift = cloneManifest()
     spriteDrift.adopted.find(
-      (entry: { id: string }) => entry.id === 'asset/sprite-action-current/actions',
-    ).moveButtonCount = 1
+      (entry) => entry.id === 'asset/sprite-action-current/actions',
+    )!.moveButtonCount = 1
     spriteDrift.adopted.find(
-      (entry: { id: string }) => entry.id === 'asset/sprite-action-steps/actions',
-    ).moveButtonCount = 3
+      (entry) => entry.id === 'asset/sprite-action-steps/actions',
+    )!.moveButtonCount = 3
     const spriteProblems = validateActionGroupAdoption(spriteDrift).join('\n')
     expect(spriteProblems).toMatch(/sprite-action-current\/actions owns 0 move buttons, expected 1/)
     expect(spriteProblems).toMatch(/sprite-action-steps\/actions owns 2 move buttons, expected 3/)
 
     const missing = cloneManifest()
     missing.adopted = missing.adopted.filter(
-      (entry: { id: string }) => entry.id !== 'map/layer-stack/header-actions',
+      (entry) => entry.id !== 'map/layer-stack/header-actions',
     )
     expect(validateActionGroupAdoption(missing).join('\n')).toMatch(
       /unregistered action-group LayerStackControls\.tsx:className="map-layer-header-actions":1/,
     )
 
     const candidateZero = cloneManifest()
-    candidateZero.candidates[0].moveButtonCount = 0
+    candidateZero.candidates[0]!.moveButtonCount = 0
     expect(validateActionGroupAdoption(candidateZero).join('\n')).toMatch(
       /candidate .* must own exactly two move buttons/,
     )
   })
 
   test.each([
+    {
+      name: 'a picker trigger overriding the density',
+      file: 'ItemAcquisitionEditor.tsx',
+      mutate: (value: string) =>
+        value.replace('<DsAddPickerDialog', '<DsAddPickerDialog triggerSize="compact"'),
+      error: /triggerSize must be owned/,
+    },
+    {
+      name: 'a text action among the add icons',
+      file: 'ItemAcquisitionEditor.tsx',
+      mutate: (value: string) => value.replace('icon="add"', ''),
+      error: /one action presentation mode/,
+    },
     {
       name: 'dynamic density',
       file: 'ActorMode.tsx',
@@ -168,6 +255,13 @@ describe('action group adoption gate', () => {
       mutate: (value: string) =>
         value.replace(/<DsIconButton\n\s+variant="danger"/, '<DsButton>删除</DsButton>$&'),
       error: /one action presentation mode/,
+    },
+    {
+      name: 'unverifiable spread on the button itself',
+      file: 'ShopTab.tsx',
+      mutate: (value: string) =>
+        value.replace('<DsReorderMoveButton', '<DsReorderMoveButton {...overrides}'),
+      error: /DsReorderMoveButton spread props/,
     },
     {
       name: 'direct child size',
@@ -213,7 +307,8 @@ describe('action group adoption gate', () => {
     const file = 'EnemyAiRuleRow.tsx'
     const mutated = `${source(file)}\nconst ActionGroupSingleMoveFixture = () => (\n  <DsReorderMoveButton itemKey="fixture" direction="backward" />\n)\n`
     const problems = validateActionGroupAdoption(manifest, { [file]: mutated }).join('\n')
-    expect(problems).toMatch(/production move buttons 43|raw move buttons 19/)
+    expect(problems).toContain('production move buttons 43 != 42')
+    expect(problems).toContain('raw move buttons 17 != 16')
     expect(problems).toMatch(/raw move button must map to exactly one candidate owner/)
   })
 
@@ -222,21 +317,19 @@ describe('action group adoption gate', () => {
       id: 'poison/ticks/actions',
       file: 'PoisonTab.tsx',
       opening: '<DsActionGroup density="compact" className="ef-ops">',
-      fallback: '<span className="ef-ops">',
     },
     {
       id: 'project/entry-points/actions',
       file: 'ProjectWorkbenchTab.tsx',
       opening: '<DsActionGroup density="compact" className="project-entry-row-actions">',
-      fallback: '<span className="project-entry-row-actions">',
     },
-  ])('rejects $id wrapper regression', ({ id, file, opening, fallback }) => {
-    const mutated = source(file).replace(opening, fallback).replace('</DsActionGroup>', '</span>')
+  ])('rejects $id wrapper regression', ({ id, file, opening }) => {
+    const mutated = unwrapActionGroup(source(file), opening)
     const problems = validateActionGroupAdoption(manifest, { [file]: mutated }).join('\n')
     expect(problems).toMatch(new RegExp(`${id.replaceAll('/', '\\/')} must bind exactly one`))
-    expect(problems).toMatch(
-      /production action groups 15|adopted move buttons 22|raw move buttons 20/,
-    )
+    expect(problems).toContain('production groups 19 != 20')
+    expect(problems).toContain('adopted move buttons 24 != 26')
+    expect(problems).toContain('raw move buttons 18 != 16')
     expect(problems).toMatch(/raw move button must map to exactly one candidate owner/)
   })
 
@@ -294,7 +387,7 @@ describe('action group adoption gate', () => {
     expect(problems).toMatch(/enemy-team\/fixed-slots\/actions owns 3 move buttons, expected 2/)
   })
 
-  test('binds the equivalent inventory owner to its default parent, geometry and responsive evidence', () => {
+  test('binds the equivalent inventory owner to its default parent and base gap', () => {
     const projectFile = 'ProjectWorkbenchTab.tsx'
     const cssFile = 'editor.css'
     const wrongDensity = source(projectFile).replace(
@@ -314,7 +407,7 @@ describe('action group adoption gate', () => {
     )
   })
 
-  test('rejects candidate pairs that lose or gain one move button', () => {
+  test('rejects a candidate that replaces a move button with an icon', () => {
     const file = 'CasualtyEditor.tsx'
     const mutated = source(file).replace(
       /<DsReorderMoveButton\s+itemKey=\{reorderKey\}\s+direction="forward"\s+label=\{`下移第 \$\{index \+ 1\} 个概率分支`\}\s*\/>/,

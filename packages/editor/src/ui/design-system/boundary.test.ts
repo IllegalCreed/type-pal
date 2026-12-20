@@ -430,7 +430,7 @@ describe('editor design-system static boundary', () => {
     expect(cssDeclaration(compactButtons[0]!, 'height')).toBeUndefined()
     expect(businessCss).not.toContain('.ds-action-group')
     expect(specification).toContain('#### DS-C.2a 同项动作组（v2.24.0）')
-    expect(specification).toContain('15 组 / 24 枚移动动作；其余 18 枚移动动作按 9 个候选 surface')
+    expect(specification).toContain('20 组 / 26 枚移动动作，另有 16 枚移动动作按 8 个候选区域')
     expect(poison).toContain('<DsActionGroup density="compact" className="ef-ops">')
     expect(project).toContain(
       '<DsActionGroup density="compact" className="project-entry-row-actions">',
@@ -1050,7 +1050,7 @@ describe('editor design-system static boundary', () => {
       button: 0,
       input: 0,
       textarea: 0,
-      label: 29,
+      label: 26,
     } as const
 
     for (const [tag, ceiling] of Object.entries(ceilings)) {
@@ -1943,13 +1943,13 @@ describe('editor design-system static boundary', () => {
 
   test('script editor summary styles do not leak into the shared add-command button label', () => {
     const css = readFileSync(join(dirname(here), 'editor.css'), 'utf8')
-    const scriptTree = readFileSync(join(dirname(here), 'ScriptTree.tsx'), 'utf8')
+    const scriptEditor = readFileSync(join(dirname(here), 'ScriptEditor.tsx'), 'utf8')
 
     expect(css).not.toMatch(/\.canonical-script-editor-heading\s+span\s*\{/)
     expect(css).toMatch(/\.canonical-script-editor-summary\s*\{[^}]*color:\s*var\(--dim\)/s)
     expect(css).not.toMatch(/\.canonical-script-empty-add\s*\{[^}]*(?:border|background|color):/s)
-    expect(scriptTree).not.toMatch(/className="tool scene-entry-add"/)
-    expect(scriptTree).toMatch(/<DsButton[\s\S]*?className="scene-entry-add"/)
+    expect(scriptEditor).not.toMatch(/className="tool canonical-script-empty-add"/)
+    expect(scriptEditor).toMatch(/<DsButton\b[^>]*className="canonical-script-empty-add"/)
   })
 
   test('keeps retired button-style families out of production pages', () => {

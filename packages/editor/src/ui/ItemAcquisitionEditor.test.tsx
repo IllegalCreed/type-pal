@@ -242,7 +242,7 @@ function FlowHarness({ session, ownerContext, ...preview }: FlowHarnessProps) {
   )
 }
 
-test('edits mixed rewards after reopening and keeps the last reward when removing an item', async () => {
+test('edits mixed rewards, keeps the last reward and undoes removal', async () => {
   const original = createAcquisitionFlow('builtin/item/chest', 'potion')
   const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
@@ -732,7 +732,19 @@ test('[add-picker:script/item-rewards] [reorder-family:script-item-rewards] conf
   expect(session.getHistoryVersion()).toBe(0)
   await input('奖励 1 数量', '2')
   expect(session.getHistoryVersion()).toBe(1)
-  await click('添加物品')
+  const header = host.querySelector('.acquisition-add-actions')!
+  const visibleActions = [...header.querySelectorAll('button')].filter(
+    (button) => !button.closest('dialog'),
+  )
+  expect(visibleActions.map((button) => button.textContent?.trim())).toEqual([
+    '添加物品',
+    '添加金钱',
+  ])
+  for (const button of visibleActions) expect(button.querySelector('svg')).not.toBeNull()
+  await act(async () => visibleActions[0]!.click())
+  expect(
+    header.querySelector('.ds-add-picker-owner > dialog[open] [role="listbox"]'),
+  ).not.toBeNull()
   const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((entry) =>
     entry.textContent?.includes('雪莲子'),
   )

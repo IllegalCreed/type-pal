@@ -22,11 +22,8 @@ import {
 } from '../../core/__tests__/battle-trial-project.js'
 import { createEditorAssetReader } from '../../core/editor-asset-reader.js'
 import { createScriptReferenceCatalog } from '../../core/script-reference-catalog.js'
-import {
-  CanonicalScriptBodyEditor,
-  type CanonicalScriptEditorContext,
-  type EditorCommandScope,
-} from '../ScriptEditor.js'
+import { CanonicalScriptBodyEditor, type CanonicalScriptEditorContext } from '../ScriptEditor.js'
+import type { EditorCommandScope } from '../script-command-description.js'
 
 const cleanups: Array<() => void> = []
 afterEach(() => {

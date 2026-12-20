@@ -1,10 +1,10 @@
 {
   "version": 1,
   "baseline": {
-    "files": 44,
-    "leafCalls": 131,
+    "files": 43,
+    "leafCalls": 128,
     "controls": {
-      "DsNumberInput": 56,
+      "DsNumberInput": 53,
       "DsDraftNumberInput": 35,
       "DsNumberField": 5,
       "DsDraftNumberField": 35
@@ -117,9 +117,9 @@
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "命名入口序号属于 Inspector 紧凑坐标属性。",
+      "reason": "按轴展开命名入口的列、行和高度，和默认入口共用紧凑坐标布局。",
       "verification": "App.tsx#NamedEntryInspector DsPropertyGrid",
-      "removalCondition": "字段移出 Inspector 时迁入 NumberField。"
+      "removalCondition": "坐标移出 Inspector 时迁入 NumberField。"
     },
     {
       "source": "App.tsx",
@@ -134,7 +134,7 @@
       "measure": "DsFieldMeasure-short",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "放置工具尺寸是 PropertyGrid 内有界短值。",
+      "reason": "放置工具的触发范围按格计，使用属性区短值宽度。",
       "verification": "App.tsx#PlacePalette short-number",
       "removalCondition": "放置工具改为主表单时迁入 NumberField。"
     },
@@ -197,14 +197,14 @@
         "fieldClass": ""
       },
       "count": 1,
-      "mode": "id-code-readout",
+      "mode": "coordinate-frame",
       "control": "DsNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "战斗精灵帧偏移是 Inspector 内的帧编号语义。",
+      "reason": "玩家施法与攻击的特效基帧、敌人待机与行动的单帧毫秒数共用 Inspector 数字控件。",
       "verification": "BattleSpriteLibrary.tsx#NumberField",
-      "removalCondition": "帧编号进入主表单时迁入 NumberField。"
+      "removalCondition": "帧参数进入主表单时迁入 NumberField。"
     },
     {
       "source": "BattleSpriteUploader.tsx",
@@ -305,7 +305,7 @@
       "grid": "single",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "导入默认帧率已采用 canonical NumberField。",
-      "verification": "CutsceneTab.tsx#cutscene-import-fps",
+      "verification": "CutsceneTab.tsx#importFps",
       "removalCondition": "导入参数取消时删除。"
     },
     {
@@ -389,7 +389,7 @@
       "measure": "property-grid",
       "grid": "timeline",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "实体页动画起始帧属于 Inspector 时间线属性。",
+      "reason": "实体页动作起始相位按毫秒计，属于 Inspector 时间线属性。",
       "verification": "EntityPageAnimationEditor.tsx#EntityPageAnimationFields",
       "removalCondition": "动画字段移出 Inspector 时迁入 NumberField。"
     },
@@ -576,7 +576,7 @@
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "地图工具的数值参数属于 Inspector 属性。",
+      "reason": "地图宽、高使用 Inspector 数字控件。",
       "verification": "MapMode.tsx#DsPropertyGrid numeric",
       "removalCondition": "字段移出 Inspector 时迁入 NumberField。"
     },
@@ -768,23 +768,6 @@
       "removalCondition": "primitiveField 统一消费公共字段生成器时移除。"
     },
     {
-      "source": "ScriptTree.tsx",
-      "component": "SceneEntrySections",
-      "match": {
-        "context": "native-label",
-        "fieldClass": ""
-      },
-      "count": 3,
-      "mode": "range-timeline",
-      "control": "DsNumberInput",
-      "measure": "specialized-css",
-      "grid": "timeline",
-      "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "进场过渡的淡入淡出时长与单位组成紧凑时间参数。",
-      "verification": "ScriptTree.tsx#scene-reveal-number",
-      "removalCondition": "过渡参数迁入主表单时使用 NumberField。"
-    },
-    {
       "source": "SkillAnimationEditor.tsx",
       "component": "AnimationNumberField",
       "match": {
@@ -831,7 +814,7 @@
       "measure": "canonical-short",
       "grid": "direct-number-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "MP、HP、金钱消耗与生命周期共享公共数字字段网格。",
+      "reason": "真气、体力、金钱消耗与一生限用次数共享公共数字字段网格。",
       "verification": "SkillTab.tsx#battle-data-number-fields",
       "removalCondition": "四项基础数值取消时删除。"
     },
@@ -928,14 +911,14 @@
         "fieldClass": ""
       },
       "count": 3,
-      "mode": "coordinate-frame",
+      "mode": "id-code-readout",
       "control": "DsNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "组合放置的行列和层高属于选区 Inspector 坐标。",
+      "reason": "组合选区编辑当前层瓦片编号、实例高度和碰撞编码。",
       "verification": "StampPlacementSelectionInspector.tsx#numeric properties",
-      "removalCondition": "字段移出 Inspector 时迁入 NumberField。"
+      "removalCondition": "选区编码移出 Inspector 时迁入 NumberField。"
     },
     {
       "source": "StampTemplateDialog.tsx",
@@ -996,14 +979,14 @@
         "fieldClass": ""
       },
       "count": 1,
-      "mode": "id-code-readout",
+      "mode": "coordinate-frame",
       "control": "DsDraftNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "精灵默认帧索引属于 Inspector 的帧编号语义。",
-      "verification": "WorldSpriteLibrary.tsx#default frame",
-      "removalCondition": "帧索引移出 Inspector 时迁入 NumberField。"
+      "reason": "四向行走精灵的每方向帧数由 Inspector 编辑。",
+      "verification": "WorldSpriteLibrary.tsx#framesPerDir",
+      "removalCondition": "每方向帧数移出 Inspector 时迁入 NumberField。"
     },
     {
       "source": "BattleSimulatorForms.tsx",
@@ -1018,7 +1001,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:EDITOR-SKILL-TRIAL-1",
-      "reason": "配置数值复用短数字字段；不是自造宽度。",
+      "reason": "试打背包按物品编辑数量。",
       "verification": "scripts/battle-simulator-ui.test.tsx",
       "removalCondition": "删除对应模拟器字段时同步移除。"
     },
@@ -1035,7 +1018,7 @@
       "measure": "canonical-short",
       "grid": "direct-number-grid",
       "owner": "card:EDITOR-SKILL-TRIAL-1",
-      "reason": "配置数值复用短数字字段；不是自造宽度。",
+      "reason": "试打成员按属性展开数值覆写网格。",
       "verification": "scripts/battle-simulator-ui.test.tsx",
       "removalCondition": "删除对应模拟器字段时同步移除。"
     },
@@ -1052,7 +1035,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:EDITOR-SKILL-TRIAL-1",
-      "reason": "配置数值复用短数字字段；不是自造宽度。",
+      "reason": "试打时按比例或绝对值覆写角色数值。",
       "verification": "scripts/battle-simulator-ui.test.tsx",
       "removalCondition": "删除对应模拟器字段时同步移除。"
     },
@@ -1069,7 +1052,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:EDITOR-SKILL-TRIAL-1",
-      "reason": "配置数值复用短数字字段；不是自造宽度。",
+      "reason": "试打金钱在当前方案中配置。",
       "verification": "scripts/battle-simulator-ui.test.tsx",
       "removalCondition": "删除对应模拟器字段时同步移除。"
     },
@@ -1120,7 +1103,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:N6B-ITEM-FLOWS-1",
-      "reason": "取物奖励数量、开盖帧与展开后提示数量使用公共数字草稿字段。",
+      "reason": "奖励行按类型填写数量或文钱。",
       "verification": "ItemAcquisitionEditor.test.tsx",
       "removalCondition": "取物参数表单退役时删除。"
     },
@@ -1137,7 +1120,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:N6B-ITEM-FLOWS-1",
-      "reason": "取物奖励数量、开盖帧与展开后提示数量使用公共数字草稿字段。",
+      "reason": "开盖帧是宝箱表现的单个短数字。",
       "verification": "ItemAcquisitionEditor.test.tsx",
       "removalCondition": "取物参数表单退役时删除。"
     },
@@ -1154,7 +1137,7 @@
       "measure": "canonical-short",
       "grid": "single",
       "owner": "card:N6B-ITEM-FLOWS-1",
-      "reason": "取物奖励数量、开盖帧与展开后提示数量使用公共数字草稿字段。",
+      "reason": "对白中的奖励摘要按类型编辑提示数量或金额。",
       "verification": "ItemAcquisitionEditor.test.tsx",
       "removalCondition": "取物参数表单退役时删除。"
     }
@@ -1186,7 +1169,7 @@
       "consumerCount": 4,
       "context": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "四个帧编号消费点。",
+      "reason": "玩家的两个基帧与敌人的两项毫秒时长共四个消费点。",
       "verification": "BattleSpriteLibrary.tsx#ProfileEditor",
       "removalCondition": "删除 helper 时移除。"
     },
@@ -1286,7 +1269,7 @@
       "consumerCount": 3,
       "context": "script-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "三个条件编辑入口复用五项紧凑数字参数；旧状态转移表单已退役。",
+      "reason": "三个条件编辑入口共用六处紧凑数字输入。",
       "verification": "ScriptEditor.tsx local consumers",
       "removalCondition": "条件编辑器不再复用时移除。"
     },
@@ -1326,7 +1309,7 @@
       "consumerCount": 2,
       "context": "form",
       "owner": "card:N6B-ITEM-FLOWS-1",
-      "reason": "方案新建与编辑、普通对话与取物自定文字复用同一参数字段。",
+      "reason": "新建取物方案和修改现有方案共用参数字段。",
       "verification": "ItemAcquisitionEditor.test.tsx",
       "removalCondition": "消费者合并或退役时删除。"
     },
@@ -1336,7 +1319,7 @@
       "consumerCount": 2,
       "context": "form",
       "owner": "card:N6B-ITEM-FLOWS-1",
-      "reason": "方案新建与编辑、普通对话与取物自定文字复用同一参数字段。",
+      "reason": "普通对白和取物自定文字共用对白表单。",
       "verification": "ItemAcquisitionEditor.test.tsx",
       "removalCondition": "消费者合并或退役时删除。"
     }
@@ -1388,20 +1371,12 @@
       "removalCondition": "卡头布局取消。"
     },
     {
-      "selector": ".scene-reveal-controls .scene-reveal-number",
-      "property": "width",
-      "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "过渡时长与 ms 同行。",
-      "verification": "ScriptTree.tsx#SceneEntrySections",
-      "removalCondition": "过渡参数迁入 NumberField。"
-    },
-    {
       "selector": ".entry-n",
       "property": "width",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "入口序号紧凑槽。",
-      "verification": "ProjectWorkbenchTab.tsx#entry repeat row",
-      "removalCondition": "入口行采用公共数量槽。"
+      "reason": "默认入口的列、行和高度与升级学法的等级字段各用紧凑数值槽。",
+      "verification": "App.tsx#EntryInspector + LevelingEditor.tsx#LevelingEditorImpl",
+      "removalCondition": "两类短值均改用公共字段布局时删除。"
     },
     {
       "selector": ".item-amount-row",
@@ -1415,8 +1390,8 @@
       "selector": ".ef-num",
       "property": "width",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "实体效果参数紧凑槽。",
-      "verification": "App.tsx#EntityInspector",
+      "reason": "装备效果参数的短值输入嵌在混合效果网格中。",
+      "verification": "ItemTab.tsx#EquipEffectNumberInput",
       "removalCondition": "效果参数迁入公共 PropertyRow recipe。"
     },
     {

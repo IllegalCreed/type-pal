@@ -1,11 +1,11 @@
 {
   "version": 1,
   "baseline": {
-    "groups": 17,
-    "moveButtons": 44,
+    "groups": 20,
+    "moveButtons": 42,
     "adoptedMoveButtons": 26,
-    "rawMoveButtons": 18,
-    "candidateSurfaces": 9
+    "rawMoveButtons": 16,
+    "candidateSurfaces": 8
   },
   "adopted": [
     {
@@ -177,6 +177,36 @@
       "actionMode": "icon-only",
       "moveButtonCount": 2,
       "verification": "ItemAcquisitionEditor.test.tsx"
+    },
+    {
+      "id": "script/acquisition-add/actions",
+      "source": "ItemAcquisitionEditor.tsx",
+      "fingerprint": "className=\"acquisition-add-actions\"",
+      "occurrence": 1,
+      "density": "default",
+      "actionMode": "icon-text",
+      "moveButtonCount": 0,
+      "verification": "ItemAcquisitionEditor.test.tsx"
+    },
+    {
+      "id": "script/acquisition-notice/actions",
+      "source": "ItemAcquisitionEditor.tsx",
+      "fingerprint": "className=\"acquisition-notice-actions\"",
+      "occurrence": 1,
+      "density": "default",
+      "actionMode": "text",
+      "moveButtonCount": 0,
+      "verification": "ItemAcquisitionEditor.test.tsx"
+    },
+    {
+      "id": "script/acquisition-detach/actions",
+      "source": "ItemAcquisitionEditor.tsx",
+      "fingerprint": "className=\"acquisition-detach-actions\"",
+      "occurrence": 1,
+      "density": "default",
+      "actionMode": "text",
+      "moveButtonCount": 0,
+      "verification": "ItemAcquisitionEditor.test.tsx"
     }
   ],
   "candidates": [
@@ -274,7 +304,7 @@
       "disposition": "deferred",
       "owner": "script-scheme-card-actions",
       "reason": "方案详情文字动作与纯图标移动混用，且尺寸/gap 未达到公共合同。",
-      "verification": "SharedScriptTab.test.tsx",
+      "verification": "ScriptBehaviorInspector.test.tsx",
       "removalCondition": "另卡裁决详情与排序动作的层级后，迁移或审签等价 owner。"
     },
     {
@@ -288,18 +318,6 @@
       "reason": "完整动作 rail 已存在，但仍为 30px/2px 且默认隐藏，不符合常驻原子动作合同。",
       "verification": "ScriptEditor.test.tsx",
       "removalCondition": "在脚本动作可见性任务中迁移或审签专用等价 rail。"
-    },
-    {
-      "id": "script/legacy-siblings/actions",
-      "source": "ScriptTree.tsx",
-      "fingerprint": "className=\"cmd-ops\"",
-      "occurrence": 1,
-      "moveButtonCount": 2,
-      "disposition": "deferred",
-      "owner": "cmd-ops",
-      "reason": "旧动作 rail 使用私有 raw buttons、20×18px 命中区与 hover 隐藏。",
-      "verification": "ScriptTree.test.ts",
-      "removalCondition": "随 legacy 脚本树动作统一任务删除私有按钮和 hover-only rail。"
     }
   ]
 }

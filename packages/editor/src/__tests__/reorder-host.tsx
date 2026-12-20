@@ -75,3 +75,50 @@ export function ReorderList(props: {
     </DsReorderCollection>
   )
 }
+
+export function pointerEvent(
+  type: string,
+  options: { x: number; y: number; pointerType?: string },
+): Event {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: options.x,
+    clientY: options.y,
+  })
+  Object.defineProperties(event, {
+    pointerId: { value: 7 },
+    pointerType: { value: options.pointerType ?? 'mouse' },
+    isPrimary: { value: true },
+  })
+  return event
+}
+
+export function installPointerCapture() {
+  const originalHit = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
+  const proto = HTMLElement.prototype
+  const saved = ['setPointerCapture', 'hasPointerCapture', 'releasePointerCapture'].map((name) => ({
+    name,
+    descriptor: Object.getOwnPropertyDescriptor(proto, name),
+  }))
+  const captured = new Map<number, HTMLElement>()
+  proto.setPointerCapture = vi.fn(function (this: HTMLElement, id: number) {
+    captured.set(id, this)
+  })
+  proto.hasPointerCapture = vi.fn(function (this: HTMLElement, id: number) {
+    return captured.get(id) === this
+  })
+  proto.releasePointerCapture = vi.fn(function (this: HTMLElement, id: number) {
+    if (captured.get(id) !== this) throw new Error('Cannot release another handle')
+    captured.delete(id)
+  })
+  onTestFinished(() => {
+    if (originalHit) Object.defineProperty(document, 'elementFromPoint', originalHit)
+    else Reflect.deleteProperty(document, 'elementFromPoint')
+    for (const { name, descriptor } of saved) {
+      if (descriptor) Object.defineProperty(proto, name, descriptor)
+      else Reflect.deleteProperty(proto, name)
+    }
+  })
+}
