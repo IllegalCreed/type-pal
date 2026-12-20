@@ -7,17 +7,20 @@ export const gitBlobObjectId = (bytes) =>
 /** Index one immutable Git commit and give callers copies of its ordinary blobs. */
 export function loadGitDocumentTree(root, revision, requiredPaths) {
   assert(/^[a-f\d]{40}$/u.test(revision), 'document location: fixed commit required')
-  const run = (args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 })
+  // Local refs/replace must not redirect admitted commit, tree or blob identities.
+  const env = { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' }
+  const run = (args) => execFileSync('git', args, { cwd: root, env, maxBuffer: 32 * 1024 * 1024 })
   assert.equal(
     run(['cat-file', '-t', revision]).toString().trim(),
     'commit',
     'document location: source revision is not a commit',
   )
   const entries = new Map()
-  for (const row of run(['ls-tree', '-rlz', '--full-tree', revision]).toString().split('\0')) {
+  const tree = run(['ls-tree', '-rlz', '--full-tree', revision])
+  for (const row of new TextDecoder('utf-8', { fatal: true }).decode(tree).split('\0')) {
     if (!row) continue
-    const match = /^(\d{6}) (\w+) ([a-f\d]{40}) +(-|\d+)\t(.+)$/u.exec(row)
-    assert(match, 'document location: invalid fixed tree')
+    const match = /^(\d{6}) (\w+) ([a-f\d]{40}) +(-|\d+)\t(.+)$/su.exec(row)
+    assert(match && !entries.has(match[5]), 'document location: invalid fixed tree')
     entries.set(match[5], {
       mode: match[1],
       type: match[2],
@@ -44,6 +47,7 @@ export function loadGitDocumentTree(root, revision, requiredPaths) {
     if (!wanted.length) return
     const result = spawnSync('git', ['cat-file', '--batch'], {
       cwd: root,
+      env,
       input: `${wanted.map((entry) => entry.object).join('\n')}\n`,
       stdio: ['pipe', 'pipe', 'pipe'],
       maxBuffer: blobLimit + batchCountLimit * 128,

@@ -99,6 +99,7 @@ function readSnapshot(root, pin, state, maxBuffer) {
   const run = (args, encoding) =>
     execFileSync('git', args, {
       cwd: root,
+      env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' },
       encoding,
       maxBuffer,
       stdio: ['ignore', 'pipe', 'pipe'],

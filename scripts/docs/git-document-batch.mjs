@@ -8,11 +8,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 export function readPinnedGitDocuments(root, pins) {
+  const env = { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' }
   const revisions = new Map(),
     wanted = new Map()
   const run = (...args) =>
     execFileSync('git', args, {
       cwd: root,
+      env,
       maxBuffer: 16 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -66,6 +68,7 @@ export function readPinnedGitDocuments(root, pins) {
     fd = openSync(input, constants.O_RDONLY | constants.O_NOFOLLOW)
     result = spawnSync('git', ['cat-file', '--batch'], {
       cwd: root,
+      env,
       stdio: [fd, 'pipe', 'pipe'],
       maxBuffer: 128 * 1024 * 1024,
       timeout: 120000,
