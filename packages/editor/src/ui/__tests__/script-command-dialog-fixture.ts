@@ -38,6 +38,7 @@ export async function commandForm(
     requireLeafFormRow?: boolean
     includeEntity?: boolean
     includeSecondEntity?: boolean
+    otherScene?: AuthorSceneDef
     includeSharedScript?: boolean
     additionalActors?: readonly ActorDef[]
     prepareProject?: (files: Record<string, unknown>) => void | Promise<void>
@@ -132,11 +133,14 @@ export async function commandForm(
     entry: { pos: { col: 9, row: 6, height: 0 }, facing: 'right' },
     entities: [],
   }
-  validateAuthorScenes([authorScene, other])
-  const originalSprite = Object.values(project.spritesById)[0]
+  const scenes = validateAuthorScenes([authorScene, options.otherScene ?? other])
+  const originalSprite = project.spritesById.hero
   if (!originalSprite) throw new Error('fixture requires actual starter sprite')
   const sprites = validateSprites(
-    [originalSprite, { ...structuredClone(originalSprite), id: 'alternate', label: '备用精灵' }],
+    [
+      ...Object.values(project.spritesById),
+      { ...structuredClone(originalSprite), id: 'alternate', label: '备用精灵' },
+    ],
     project.assetCatalog,
   )
   const shops = validateShops(
@@ -173,7 +177,7 @@ export async function commandForm(
   const context: CanonicalScriptEditorContext = {
     commandScope: scope,
     state: {
-      scenes: [authorScene, other],
+      scenes,
       items: project.authorContent.items,
       sharedScripts: options.includeSharedScript
         ? { 'shared/user/heal': { name: '治疗', self: 'none', body: [{ kind: 'wait', ms: 1 }] } }
