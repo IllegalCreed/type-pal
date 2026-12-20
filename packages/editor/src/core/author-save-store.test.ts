@@ -254,24 +254,33 @@ test('rejects conflicting receipt identities for the same native directory', asy
   d.records.set(workspaceId, { ...r, workspaceId, identity: { ...r.identity, workspaceId } })
   await expect(findAuthorSaveReceipt(r.handle)).rejects.toThrow('多个')
 })
-test.each([
-  ['version', 0],
-  ['contentVersion', 19],
-  ['extra', true],
-  ['workspaceId', 'mismatch'],
-  ['handle', null],
-  ['phase', 'future'],
-  ['planHash', 'bad'],
-  ['completed', -1],
-  ['issued', 'yes'],
-  ['registrationName', 1],
-  ['metadata', null],
-  ['metadata', {}],
-  ['metadata', { wrong: null }],
-  ['staged', []],
-  ['staged', { '../escape': null }],
-])('rejects malformed receipt %s', (key, value) => {
-  expect(() => parseAuthorSaveReceipt({ ...receipt(), [String(key)]: value })).toThrow()
+const invalidReceipt = '保存恢复凭据无效，已停止恢复并保留目录'
+test.each<[key: string, value: unknown, reason: string]>([
+  ['version', 0, invalidReceipt],
+  ['contentVersion', 19, invalidReceipt],
+  ['extra', true, '保存恢复凭据字段不符'],
+  ['workspaceId', 'mismatch', invalidReceipt],
+  ['handle', null, invalidReceipt],
+  ['phase', 'future', invalidReceipt],
+  ['planHash', 'bad', invalidReceipt],
+  ['completed', -1, invalidReceipt],
+  ['issued', 'yes', invalidReceipt],
+  ['registrationName', 1, invalidReceipt],
+  ['metadata', null, '恢复凭据文件表无效'],
+  ['metadata', {}, '恢复凭据缺少身份文件证据'],
+  ['metadata', { wrong: null }, '恢复凭据含越界路径'],
+  ['staged', [], '恢复凭据文件表无效'],
+  ['staged', { '../escape': null }, '恢复凭据含越界路径'],
+])('rejects malformed receipt %s = %j', (key, value, reason) => {
+  // Applying permits issued writes and a nonzero cursor, so staging rules cannot mask a bad field.
+  const valid = {
+    ...receipt(),
+    phase: 'applying',
+    planHash: 'a'.repeat(64),
+    staged: { 'plan.json': `bin:5:${'a'.repeat(64)}` },
+  }
+  expect(parseAuthorSaveReceipt(valid)).toEqual(valid)
+  expect(() => parseAuthorSaveReceipt({ ...valid, [key]: value })).toThrow(new Error(reason))
 })
 
 test('deletes only the same staging receipt and waits for its transaction', async () => {
@@ -296,13 +305,13 @@ test('deletes only the same staging receipt and waits for its transaction', asyn
 })
 test('checks phase/cursor and payload metadata consistency', () => {
   const r = receipt()
-  expect(() => parseAuthorSaveReceipt(null)).toThrow()
-  expect(() => parseAuthorSaveReceipt([])).toThrow()
-  expect(() => parseAuthorSaveReceipt({ ...r, phase: 'ready' })).toThrow()
-  expect(() => parseAuthorSaveReceipt({ ...r, completed: 1 })).toThrow()
+  expect(() => parseAuthorSaveReceipt(null)).toThrow('保存恢复凭据损坏')
+  expect(() => parseAuthorSaveReceipt([])).toThrow('保存恢复凭据损坏')
+  expect(() => parseAuthorSaveReceipt({ ...r, phase: 'ready' })).toThrow(invalidReceipt)
+  expect(() => parseAuthorSaveReceipt({ ...r, completed: 1 })).toThrow(invalidReceipt)
   expect(() =>
     parseAuthorSaveReceipt({ ...r, phase: 'committed', planHash: 'a'.repeat(64), issued: true }),
-  ).toThrow()
+  ).toThrow(invalidReceipt)
   const ready = {
     ...r,
     phase: 'ready',
@@ -352,7 +361,7 @@ test('previous generation must be committed and different; cleaned committed rec
       previousState: JSON.stringify({ ...previous, operationId: r.operationId }),
     }),
   ).toThrow('前一提交')
-  expect(() => parseAuthorSaveReceipt({ ...r, previousState: 'bad JSON' })).toThrow()
+  expect(() => parseAuthorSaveReceipt({ ...r, previousState: 'bad JSON' })).toThrow(SyntaxError)
   expect(
     parseAuthorSaveReceipt({ ...r, phase: 'committed', planHash: 'a'.repeat(64) }).staged,
   ).toEqual({})

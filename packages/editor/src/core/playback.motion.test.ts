@@ -51,15 +51,15 @@ describe('Canonical preview movement', () => {
   })
 
   test.each([
-    { frame: 2, landed: true, expected: 0 },
-    { frame: 1, landed: true, expected: 2 },
-    { frame: 0, landed: true, expected: 1 },
-    { frame: 7, landed: true, expected: 1 },
-    { frame: 2, landed: false, expected: 1 },
-    { frame: 2, landed: true, wrongTile: true, expected: 1 },
-    { frame: 2, landed: true, otherLayout: true, expected: 1 },
-    { frame: 2, landed: true, staticPose: true, expected: 1 },
-  ])('continues an eligible field landing from frame $frame ($expected)', async (fixture) => {
+    { scenario: 'second stride', frame: 2, landed: true, expected: 0 },
+    { scenario: 'first stride', frame: 1, landed: true, expected: 2 },
+    { scenario: 'ambiguous standing pose', frame: 0, landed: true, expected: 1 },
+    { scenario: 'out-of-cycle pose', frame: 7, landed: true, expected: 1 },
+    { scenario: 'no touch', frame: 2, landed: false, expected: 1 },
+    { scenario: 'different position', frame: 2, landed: true, wrongTile: true, expected: 1 },
+    { scenario: 'four-frame layout', frame: 2, landed: true, otherLayout: true, expected: 1 },
+    { scenario: 'explicit pose first', frame: 2, landed: true, staticPose: true, expected: 1 },
+  ])('field landing with $scenario advances from frame $frame to step $expected', async (fixture) => {
     const { scene, authorScene } = preview()
     const { pos } = scene.entry
     const player = { pos, facing: 'right' as const, frame: fixture.frame }
@@ -94,9 +94,11 @@ describe('Canonical preview movement', () => {
         gesture: null,
         walkStep: fixture.expected,
       })
-      expect(p.view.player.pos).not.toEqual(pos)
+      // A (10, 10) pixel nudge on the 32×16 isometric grid.
+      expect(p.view.player.pos).toEqual({ col: 15 / 16, row: 5 / 16, height: 2 })
       p.tick(100)
       await settle()
+      expect(p.view.player.pos).toEqual({ col: 15 / 8, row: 5 / 8, height: 2 })
       expect(p.view.player.walkStep).toEqual((fixture.expected + 1) % 4)
       p.stop()
       expect(p.view.player).toMatchObject({ pos, facing: 'right', gesture: fixture.frame })

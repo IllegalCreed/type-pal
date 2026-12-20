@@ -459,41 +459,61 @@ test('finishing the child step is local, while abort propagates and prevents its
   expect(canceled.runtime.isEntityTriggerActive(target)).toBe(false)
 })
 
-test.each([
-  [{ kind: 'setFlag', flag: 'child', value: true }],
-  [
+for (const boundary of ['before observation', 'before dispatch']) {
+  test.each([
+    { kind: 'setFlag', flag: 'child', value: true },
     {
       kind: 'branch',
       cond: { kind: 'flag', flag: 'x', is: false },
       then: [{ kind: 'setFlag', flag: 'child', value: true }],
     },
-  ],
-] satisfies RuntimeCommand[][])('same-id session replacement during a deferred child gate rejects both control and leaf final dispatch', async (...body) => {
-  let session = 1,
-    entered = false
-  const gate = deferred<void>()
-  const g = fixture(body, {
-    currentSceneSessionId: () => session,
-    // Only the child's gate is deferred, after its invocation captured session 1.
-    gate: async () => {
-      if (!entered && g.runtime.isEntityTriggerActive(target)) {
-        entered = true
+  ] satisfies RuntimeCommand[])(`same-id session replacement ${boundary} blocks child $kind`, async (command) => {
+    let session = 1
+    let waiting = false
+    const gate = deferred<void>()
+    const observed: string[] = []
+    const dispatched: string[] = []
+    const f = fixture([command], {
+      currentSceneSessionId: () => session,
+      beforeStep: (event, owner) => {
+        if (owner?.scene === target.scene && owner.entity === target.entity)
+          observed.push(event.command.kind)
+      },
+      gate: async () => {
+        if (waiting || !f.runtime.isEntityTriggerActive(target)) return
+        if (boundary === 'before dispatch' && !observed.length) return
+        waiting = true
         await gate.promise
-      }
-    },
+      },
+      onStep: ({ command }) => {
+        dispatched.push(command.kind === 'leaf' ? command.command.kind : command.kind)
+      },
+    })
+    const signal = new AbortController().signal
+    const execution = f.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
+      signal,
+    })
+    const consumed = Promise.allSettled([execution])
+    try {
+      await nextTestTask()
+      expect(waiting).toBe(true)
+      session = 2
+      gate.resolve()
+      await expect(execution).rejects.toHaveProperty('name', 'AbortError')
+      expect(signal.aborted).toBe(false)
+      const node = command.kind === 'branch' ? 'branch' : 'leaf'
+      expect(observed).toEqual(boundary === 'before dispatch' ? [node] : [])
+      expect(dispatched).toEqual(['runEntityTrigger'])
+      expect(f.world.script.flags).toEqual({})
+      expect(f.effects).toEqual([])
+      expect(f.world.script.behaviors.entities?.room?.b?.trigger?.cursor).toBeUndefined()
+      expect(f.runtime.isEntityTriggerActive(target)).toBe(false)
+    } finally {
+      gate.resolve()
+      await consumed
+    }
   })
-  const execution = g.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
-    signal: new AbortController().signal,
-  })
-  await nextTestTask()
-  expect(entered).toBe(true)
-  session = 2
-  gate.resolve()
-  await expect(execution).rejects.toHaveProperty('name', 'AbortError')
-  expect(g.world.script.flags).toEqual({})
-  expect(g.effects).toEqual([])
-  expect(g.runtime.isEntityTriggerActive(target)).toBe(false)
-})
+}
 
 test('external session replacement during the last awaited child effect prevents the parent tail', async () => {
   let session = 1
