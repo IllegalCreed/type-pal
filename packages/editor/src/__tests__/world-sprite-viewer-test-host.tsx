@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { vi } from 'vitest'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
+import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import type { SpriteFrameView } from '../ui/SpriteFrameWorkbench.js'
 import { type SpriteResourceLoadProof, SpriteResourceViewer } from '../ui/SpriteResourceViewer.js'
 import { unmountHost } from './react-host-cleanup.js'
@@ -96,6 +97,7 @@ function ViewerHarness(props: {
       activeDefinitionId={props.activeDefinitionId}
       activeActionId={props.activeActionId}
       session={props.session}
+      getCurrentReferenceIndex={collectCurrentProjectReferenceIndex}
       headerActions={props.headerActions}
       onDefinitionSelect={props.onDefinitionSelect}
       onActionSelect={props.onActionSelect}

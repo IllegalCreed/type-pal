@@ -13,7 +13,7 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectDeletionImpact,
 } from './project-reference-adapters.js'
-import { assertSpriteEditShape } from './sprite-commands.js'
+import { assertRemovedActionsUnused, assertSpriteEditShape } from './sprite-commands.js'
 
 /** 上传精灵入库：SpriteDef + catalog record + gzip 字节一次可撤销提交。 */
 export class AddSpriteCommand implements Command {
@@ -107,6 +107,7 @@ export class ReplaceSpriteAssetCommand implements Command {
     private readonly previousBytes: ArrayBuffer,
     private readonly proof: SpriteReplacementProof,
     label = '替换精灵资源',
+    private readonly currentReferences?: CurrentProjectReferenceIndexProvider,
   ) {
     this.label = label
   }
@@ -166,6 +167,7 @@ export class ReplaceSpriteAssetCommand implements Command {
             poses: repair.poses ? structuredClone(repair.poses) : undefined,
           }
           assertSpriteEditShape(next)
+          assertRemovedActionsUnused(state, sprite, next, this.currentReferences)
           if (spriteDefinitionFrameDemand(next) > this.proof.nextFrameCount)
             throw new Error(
               `缩帧后 ${sprite.id} 的布局/姿势仍需 ${spriteDefinitionFrameDemand(next)} 帧，资源只有 ${this.proof.nextFrameCount} 帧`,

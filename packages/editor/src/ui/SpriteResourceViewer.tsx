@@ -18,6 +18,7 @@ import { sha256Hex } from '../core/binary-signature.js'
 import { ReplaceSpriteAssetCommand, type SpriteReplacementProof } from '../core/commands.js'
 import type { EditSession } from '../core/edit-session.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
+import type { CurrentProjectReferenceIndexProvider } from '../core/project-reference-adapters.js'
 import { loadEditorSprite } from '../core/sprite-assets.js'
 import { readSpriteImagePixels } from '../core/sprite-image-pixels.js'
 import {
@@ -66,6 +67,7 @@ export function SpriteResourceViewer(props: {
   activeDefinitionId?: string
   activeActionId?: string
   session: EditSession
+  getCurrentReferenceIndex: CurrentProjectReferenceIndexProvider
   headerActions?: ReactNode
   onDefinitionSelect?: (id: string) => void
   onActionSelect?: (definitionId: string, actionId: string) => void
@@ -236,6 +238,7 @@ export function SpriteResourceViewer(props: {
           previousBytes,
           proof,
           label,
+          props.getCurrentReferenceIndex,
         ),
       )
       setEditorMessage(`${label}；可使用撤销恢复。`)

@@ -411,6 +411,58 @@ describe('大世界源帧改动和撤销', () => {
     expect(restored.frames[2]).toEqual(seeded.frames[2])
   })
 
+  test('删除唯一动作帧不能让场景实体的动作悬空', async () => {
+    const asset = 'sprite.authored.gate'
+    const project = await loadWorldSpriteProject(
+      'frame-delete-action-reference',
+      [
+        {
+          asset,
+          label: '门',
+          frameCount: 3,
+          definitions: [
+            {
+              id: 'gate',
+              label: '门',
+              layout: { kind: 'static' },
+              poses: { open: { label: '开门', steps: [{ frame: 1, durationMs: 200 }] } },
+            },
+          ],
+        },
+      ],
+      {
+        entities: [
+          {
+            id: 'entry',
+            sprite: 'gate',
+            pos: { col: 2, row: 2, height: 0 },
+            initialPage: 'default',
+            pages: [
+              {
+                id: 'default',
+                label: '入口',
+                animation: { sprite: 'gate', action: 'open', loop: true },
+              },
+            ],
+          },
+        ],
+      },
+    )
+    const mounted = await mountViewer(project, { asset, label: '门' })
+    await selectFrameCell(1)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const before = mounted.session.getState()
+    await editAndWait(mounted, () => clickButton(host, '删除当前帧'))
+    expect(mounted.notices.at(-1)).toEqual({
+      kind: 'error',
+      message: expect.stringContaining('动作 open 仍被 1 处引用'),
+    })
+    expect(mounted.session.getState()).toBe(before)
+    expect(mounted.session.canUndo()).toBe(false)
+    expect((await decodeCurrent(mounted, asset)).frames).toHaveLength(3)
+    assertProjectSaveValid(mounted.session.getState())
+  })
+
   test('四向行走前缀内删帧被真实规划器阻断（错误反馈零提交）；单帧容器删除按钮禁用', async () => {
     const project = await loadWorldSpriteProject('k02-viewer-block', [
       {
