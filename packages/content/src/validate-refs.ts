@@ -18,7 +18,6 @@ import type {
   AuthorCondition,
   AuthorItemCore,
   AuthorItemData,
-  AuthorSceneDef,
   AuthorScriptLibrary,
   BattleChoreographyAction,
   BattleFieldDef,
@@ -36,6 +35,7 @@ import type {
   MapIndexV1,
   MigrationDiagnosticsV1,
   PoisonDef,
+  RuntimeSceneDef,
   RuntimeScriptLibrary,
   SceneDef,
   ScriptChunkV1,
@@ -70,8 +70,8 @@ export interface Issue {
 }
 
 /** 被校验的内容包(编辑器/loader 各自从工程组装出来的内容切片)。 */
-export interface ContentBundle {
-  scenes: SceneDef[]
+export interface ContentBundle<Scene extends SceneDef | RuntimeSceneDef = SceneDef> {
+  scenes: Scene[]
   actors: ActorDef[]
   skills: SkillData[]
   levelUp: Record<string, LevelUpSkill[]>
@@ -314,7 +314,7 @@ export function validateActorConditionCommandReferences(
 }
 
 /** 跨引用完整性校验:返回所有悬空引用(空数组 = 干净)。 */
-export function validateReferences(b: ContentBundle): Issue[] {
+export function validateReferences(b: ContentBundle<SceneDef | RuntimeSceneDef>): Issue[] {
   const issues: Issue[] = []
 
   // id 集合(O(1) 查表)
@@ -663,8 +663,9 @@ export function validateReferences(b: ContentBundle): Issue[] {
         return
       }
       if (target.kind === 'scene-hook') {
-        const scene = scenesById.get(target.sceneId) as AuthorSceneDef | undefined
-        const variants = scene?.hooks?.[target.slot]?.variants
+        const scene = scenesById.get(target.sceneId)
+        const variants =
+          scene && 'hooks' in scene ? scene.hooks?.[target.slot]?.variants : undefined
         if (scene && (!variants || !Object.hasOwn(variants, target.hookId)))
           addTargetIssue(
             'error',

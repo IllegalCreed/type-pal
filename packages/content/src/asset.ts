@@ -1,11 +1,12 @@
 import type { ActorDef } from './actor.js'
 import { dialogueCuesAtNode } from './author-dialogue.js'
-import type { AuthorSceneDef } from './author-scene.js'
+import type { AuthorItemCore } from './author-item-core.js'
 import type { BattleSpriteDef } from './battle-sprite.js'
 import type { EntryPoint, WorldState } from './character.js'
 import type { BattleFieldDef, EnemyDef } from './enemy.js'
 import type { SceneDef } from './index.js'
 import type { ItemData } from './item.js'
+import type { RuntimeSceneDef } from './runtime-scene.js'
 import type { ScriptChunkV1 } from './script-library.js'
 import { authoredSkillExecutionLayers, type SkillData } from './skill.js'
 import type { SpriteDef } from './sprite.js'
@@ -352,13 +353,13 @@ export interface AssetReferenceSite {
 export interface AssetReferenceSource {
   assets?: ManifestAssetConfig
   entryPoints?: readonly EntryPoint[]
-  scenes?: readonly SceneDef[]
+  scenes?: readonly SceneDef[] | readonly RuntimeSceneDef[]
   scriptChunks?: Readonly<Record<string, ScriptChunkV1>> | readonly ScriptChunkV1[]
   /** 当前作者共享脚本库；每个脚本保留独立作者位置。 */
   sharedScripts?: Readonly<Record<string, { body: unknown }>>
   actors?: readonly ActorDef[]
   enemies?: readonly EnemyDef[]
-  items?: readonly ItemData[]
+  items?: readonly ItemData[] | readonly AuthorItemCore[]
   skills?: readonly SkillData[]
   battleFields?: readonly BattleFieldDef[]
   /** 瓦片集领域定义到二进制资产的唯一 typed 边。 */
@@ -560,14 +561,14 @@ export function collectAssetReferences(source: AssetReferenceSource): LocatedAss
       })
     appendCommandAssetReferences(
       references,
-      scene.onEnter,
+      'onEnter' in scene ? scene.onEnter : undefined,
       `scenes[${index}].onEnter`,
       `scene:${scene.id}:onEnter`,
       { kind: 'scene', id: scene.id, section: 'onEnter' },
     )
     appendCommandAssetReferences(
       references,
-      scene.onTeleport,
+      'onTeleport' in scene ? scene.onTeleport : undefined,
       `scenes[${index}].onTeleport`,
       `scene:${scene.id}:onTeleport`,
       { kind: 'scene', id: scene.id, section: 'onTeleport' },
@@ -580,7 +581,7 @@ export function collectAssetReferences(source: AssetReferenceSource): LocatedAss
         `scene:${scene.id}:entities`,
         { kind: 'scene', id: scene.id, section: 'entities' },
       )
-      const hooks = (scene as unknown as { hooks?: AuthorSceneDef['hooks'] }).hooks
+      const hooks = 'hooks' in scene ? scene.hooks : undefined
       for (const slot of ['onEnter', 'onTeleport'] as const) {
         const variants = hooks?.[slot]?.variants
         if (!variants) continue
