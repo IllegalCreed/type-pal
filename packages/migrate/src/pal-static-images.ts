@@ -9,12 +9,8 @@ import {
 import type { Palette } from '@type-pal/shared'
 import { PNG } from 'pngjs'
 import { bakeIndexedRgba } from './bake-indexed-rgba.js'
-import {
-  fileSource,
-  generatedSource,
-  isAssetMetadata,
-  type PalBinaryAssetSource,
-} from './pal-asset-source.js'
+import { isJsonObject } from './migration-files.js'
+import { fileSource, generatedSource, type PalBinaryAssetSource } from './pal-asset-source.js'
 import { readPaletteColors } from './pal-indexed-palette.js'
 import { PAL_PLAYER_FACE_FRAME_BY_ROLE_ID, ROLE_SLUGS } from './source-facts.js'
 
@@ -48,7 +44,7 @@ function readPortraitChunks(repo: string): number[] {
     readFileSync(resolve(repo, 'data/extracted/data/portraits.json'), 'utf8'),
   )
   if (
-    !isAssetMetadata(manifest) ||
+    !isJsonObject(manifest) ||
     typeof manifest.count !== 'number' ||
     !Number.isSafeInteger(manifest.count) ||
     manifest.count <= 0
@@ -142,7 +138,7 @@ export function loadPalStaticImages(repo: string) {
   )
   if (!Array.isArray(rows)) throw new Error('PAL items.json 期望数组')
   const items = rows.map((item: unknown, index) => {
-    if (!isAssetMetadata(item)) throw new Error(`PAL items[${index}]: 期望物品记录`)
+    if (!isJsonObject(item)) throw new Error(`PAL items[${index}]: 期望物品记录`)
     return item
   })
   const zeroIcons = items.filter((item) => item.bitmap === 0).map((item) => item.id)

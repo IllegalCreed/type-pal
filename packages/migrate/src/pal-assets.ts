@@ -79,6 +79,35 @@ export function loadPalAssets(
   binaries.push(...worldSprites.binaries)
   binaries.push(...loadPalBattleSprites(repo).binaries)
 
+  binaries.push(...loadPalTilesets(repo, mapNums))
+
+  const ids = new Set<string>()
+  for (const source of binaries) {
+    if (ids.has(source.id)) throw new Error(`PAL 资源 AssetId 重复: ${source.id}`)
+    ids.add(source.id)
+  }
+  const catalog: AssetCatalogV1 = {
+    version: 1,
+    assets: Object.fromEntries(binaries.map((asset) => [asset.id, asset.record])),
+  }
+  validateAssetCatalog(catalog)
+  const catalogBytes = Object.values(catalog.assets).reduce((sum, record) => sum + record.bytes, 0)
+  if (Object.keys(catalog.assets).length !== 1_934 || catalogBytes !== 69_092_169)
+    throw new Error(
+      `PAL 物理 catalog 基线漂移: records=${Object.keys(catalog.assets).length} bytes=${catalogBytes}`,
+    )
+  for (const [role, id] of Object.entries(PAL_ASSET_ROLES)) {
+    if (!Object.hasOwn(catalog.assets, id)) throw new Error(`PAL 资源角色 ${role} 引用缺失: ${id}`)
+  }
+  return {
+    catalog,
+    binaries,
+    worldSpriteFrameCounts: worldSprites.frameCounts,
+  }
+}
+
+function loadPalTilesets(repo: string, mapNums: readonly number[]): PalBinaryAssetSource[] {
+  const binaries: PalBinaryAssetSource[] = []
   let tilesetBytes = 0
   let tilesetFrames = 0
   const uniqueMapNums = [...new Set(mapNums)].sort((left, right) => left - right)
@@ -116,28 +145,5 @@ export function loadPalAssets(
   if (tilesetBytes !== 6_501_041)
     throw new Error(`PAL tileset 字节期望 6501041，收到 ${tilesetBytes}`)
   if (tilesetFrames !== 67_715) throw new Error(`PAL tileset 帧数期望 67715，收到 ${tilesetFrames}`)
-
-  const ids = new Set<string>()
-  for (const source of binaries) {
-    if (ids.has(source.id)) throw new Error(`PAL 资源 AssetId 重复: ${source.id}`)
-    ids.add(source.id)
-  }
-  const catalog: AssetCatalogV1 = {
-    version: 1,
-    assets: Object.fromEntries(binaries.map((asset) => [asset.id, asset.record])),
-  }
-  validateAssetCatalog(catalog)
-  const catalogBytes = Object.values(catalog.assets).reduce((sum, record) => sum + record.bytes, 0)
-  if (Object.keys(catalog.assets).length !== 1_934 || catalogBytes !== 69_092_169)
-    throw new Error(
-      `PAL 物理 catalog 基线漂移: records=${Object.keys(catalog.assets).length} bytes=${catalogBytes}`,
-    )
-  for (const [role, id] of Object.entries(PAL_ASSET_ROLES)) {
-    if (!Object.hasOwn(catalog.assets, id)) throw new Error(`PAL 资源角色 ${role} 引用缺失: ${id}`)
-  }
-  return {
-    catalog,
-    binaries,
-    worldSpriteFrameCounts: worldSprites.frameCounts,
-  }
+  return binaries
 }

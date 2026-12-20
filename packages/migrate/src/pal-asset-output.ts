@@ -94,20 +94,19 @@ function syncPath(path: string): void {
   }
 }
 
-/**
- * 二进制不进入 MG2 JSON 事务。此函数按 catalog 所有权确定性物化，并在返回前逐文件重读闭包。
- * 作者接管同 AssetId 后只验证 authored 文件，绝不再复制 migrated 来源。
- */
-export function materializePalAssets(args: {
-  repo: string
-  catalog: AssetCatalogV1
-  binaries: readonly PalBinaryAssetSource[]
-}): PalAssetMaterializationReport {
-  const repo = realpathSync(args.repo)
-  const { binaries } = args
-  const catalog = validateAssetCatalog(args.catalog)
-  const sourceById = new Map(binaries.map((asset) => [asset.id, asset]))
-  if (sourceById.size !== binaries.length) throw new Error('PAL 二进制迁移源存在重复 AssetId')
+interface AssetWrite {
+  source: PalBinaryAssetSource
+  target: AssetRecordV1
+  relativeTemporary: string
+}
+
+function planAssetWrites(
+  repo: string,
+  catalog: AssetCatalogV1,
+  binaries: readonly PalBinaryAssetSource[],
+) {
+  const sourceIds = new Set(binaries.map((asset) => asset.id))
+  if (sourceIds.size !== binaries.length) throw new Error('PAL 二进制迁移源存在重复 AssetId')
   const ownerByPath = new Map<string, string>()
   const temporaryPaths = new Map<string, string>()
   for (const [id, record] of Object.entries(catalog.assets)) {
@@ -115,13 +114,13 @@ export function materializePalAssets(args: {
     if (owner) throw new Error(`PAL catalog 资源路径冲突: ${owner} / ${id} -> ${record.path}`)
     ownerByPath.set(record.path, id)
     assertMigrationFilePath(repo, `projects/pal/${record.path}`, `资源 ${id}`)
-    if (sourceById.has(id) && record.origin.kind !== 'authored') {
+    if (sourceIds.has(id) && record.origin.kind !== 'authored') {
       const temporary = `projects/pal/${record.path}.tmp-${randomUUID()}`
       assertMigrationFilePath(repo, temporary, `资源 ${id} 临时文件`)
       temporaryPaths.set(id, temporary)
     }
   }
-  const outputs: Array<{ source: PalBinaryAssetSource; target: AssetRecordV1 }> = []
+  const outputs: AssetWrite[] = []
   let authored = 0
   // 先验证完整清单。已接管的源只核对作者文件，不加入写入队列。
   for (const source of binaries) {
@@ -140,66 +139,83 @@ export function materializePalAssets(args: {
     if (!isDeepStrictEqual(target.origin, source.record.origin))
       throw new Error(`迁移资源 ${source.id}.origin 被非 authored 记录改写`)
     assertSourceBytes(source)
-    outputs.push({ source, target })
+    outputs.push({ source, target, relativeTemporary: temporaryPaths.get(source.id)! })
   }
   for (const [id, record] of Object.entries(catalog.assets)) {
-    if (sourceById.has(id)) continue
+    if (sourceIds.has(id)) continue
     if (record.origin.kind !== 'authored' && record.origin.kind !== 'generated')
       throw new Error(`未知迁移所有权资源 ${id}`)
     assertBytes(resolve(repo, 'projects/pal', record.path), record)
   }
+  return { outputs, authored }
+}
 
-  let written = 0
-  let unchanged = 0
-  for (const { source, target } of outputs) {
-    // 文件可能在预检后变更，临写入前重新读源并核字节。
-    const bytes = assertSourceBytes(source)
-    const relativeDestination = `projects/pal/${target.path}`
-    const destination = assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
-    if (existsSync(destination)) {
-      const current = readFileSync(destination)
-      if (current.byteLength === target.bytes && sha256(current) === target.sha256) {
-        unchanged++
-        continue
-      }
+function publishAsset(
+  repo: string,
+  { source, target, relativeTemporary }: AssetWrite,
+): 'unchanged' | 'written' {
+  // 文件可能在预检后变更，临写入前重新读源并核字节。
+  const bytes = assertSourceBytes(source)
+  const relativeDestination = `projects/pal/${target.path}`
+  const destination = assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
+  if (existsSync(destination)) {
+    const current = readFileSync(destination)
+    if (current.byteLength === target.bytes && sha256(current) === target.sha256) {
+      return 'unchanged'
     }
-    assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
-    mkdirSync(dirname(destination), { recursive: true })
-    const relativeTemporary = temporaryPaths.get(source.id)!
-    const temporary = assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
-    assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
-    let owned: { dev: number; ino: number } | undefined
-    try {
-      // Never unlink/reuse a pre-existing temporary file, including one from another writer.
-      const fd = openSync(temporary, 'wx')
-      try {
-        owned = fstatSync(fd)
-        writeFileSync(fd, bytes)
-        fsyncSync(fd)
-      } finally {
-        closeSync(fd)
-      }
-      assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
-      assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
-      renameSync(temporary, destination)
-      owned = undefined
-      assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
-      syncPath(destination)
-      syncPath(dirname(destination))
-    } catch (error) {
-      if (owned) {
-        try {
-          assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
-          const stat = lstatSync(temporary, { throwIfNoEntry: false })
-          if (stat?.dev === owned.dev && stat.ino === owned.ino) unlinkSync(temporary)
-        } catch {
-          // A changed/linked parent is not safe for cleanup. Preserve the original failure.
-        }
-      }
-      throw error
-    }
-    written++
   }
+  assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
+  mkdirSync(dirname(destination), { recursive: true })
+  const temporary = assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
+  assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
+  let owned: { dev: number; ino: number } | undefined
+  try {
+    // Never unlink/reuse a pre-existing temporary file, including one from another writer.
+    const fd = openSync(temporary, 'wx')
+    try {
+      owned = fstatSync(fd)
+      writeFileSync(fd, bytes)
+      fsyncSync(fd)
+    } finally {
+      closeSync(fd)
+    }
+    assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
+    assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
+    renameSync(temporary, destination)
+    owned = undefined
+    assertMigrationFilePath(repo, relativeDestination, `资源 ${source.id}`)
+    syncPath(destination)
+    syncPath(dirname(destination))
+  } catch (error) {
+    if (owned) {
+      try {
+        assertMigrationFilePath(repo, relativeTemporary, `资源 ${source.id} 临时文件`)
+        const stat = lstatSync(temporary, { throwIfNoEntry: false })
+        if (stat?.dev === owned.dev && stat.ino === owned.ino) unlinkSync(temporary)
+      } catch {
+        // A changed/linked parent is not safe for cleanup. Preserve the original failure.
+      }
+    }
+    throw error
+  }
+  return 'written'
+}
+
+/**
+ * 二进制不进入 MG2 JSON 事务。此函数按 catalog 所有权确定性物化，并在返回前逐文件重读闭包。
+ * 作者接管同 AssetId 后只验证 authored 文件，绝不再复制 migrated 来源。
+ */
+export function materializePalAssets(args: {
+  repo: string
+  catalog: AssetCatalogV1
+  binaries: readonly PalBinaryAssetSource[]
+}): PalAssetMaterializationReport {
+  const repo = realpathSync(args.repo)
+  const { binaries } = args
+  const catalog = validateAssetCatalog(args.catalog)
+  const { outputs, authored } = planAssetWrites(repo, catalog, binaries)
+  const result = { written: 0, unchanged: 0 }
+  for (const output of outputs) result[publishAsset(repo, output)]++
 
   let bytes = 0
   for (const record of Object.values(catalog.assets)) {
@@ -207,8 +223,7 @@ export function materializePalAssets(args: {
     bytes += file.byteLength
   }
   return {
-    written,
-    unchanged,
+    ...result,
     authored,
     files: Object.keys(catalog.assets).length,
     bytes,

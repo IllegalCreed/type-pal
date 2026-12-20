@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { palSoundAssetId } from '@type-pal/content'
-import { fileSource, isAssetMetadata } from './pal-asset-source.js'
+import { isJsonObject } from './migration-files.js'
+import { fileSource } from './pal-asset-source.js'
 
 function assertWave(bytes: Uint8Array, label: string): void {
   const tag = (offset: number): string => String.fromCharCode(...bytes.subarray(offset, offset + 4))
@@ -9,13 +10,12 @@ function assertWave(bytes: Uint8Array, label: string): void {
     throw new Error(`${label}: 不是 RIFF/WAVE 文件`)
 }
 
-/** PAL SOUNDS.MKF 提取物的三向闭包：metadata、asset-manifest 与实际 WAV 必须完全一致。 */
-export function loadPalSoundAssets(repo: string) {
+function readSoundChunks(repo: string) {
   const metadata: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/data/sounds-metadata.json'), 'utf8'),
   )
   if (
-    !isAssetMetadata(metadata) ||
+    !isJsonObject(metadata) ||
     !Number.isInteger(metadata.chunkCount) ||
     !Array.isArray(metadata.chunks)
   )
@@ -31,7 +31,7 @@ export function loadPalSoundAssets(repo: string) {
   let emptySounds = 0
   for (const [index, raw] of metadata.chunks.entries()) {
     const chunk: unknown = raw
-    if (!isAssetMetadata(chunk)) throw new Error(`PAL sound ${index}: 期望音效记录`)
+    if (!isJsonObject(chunk)) throw new Error(`PAL sound ${index}: 期望音效记录`)
     if (chunk.index !== index)
       throw new Error(`PAL sound 段号不连续，期望 ${index}，实际 ${chunk.index}`)
     if (typeof chunk.size !== 'number' || !Number.isInteger(chunk.size) || chunk.size < 0)
@@ -41,15 +41,18 @@ export function loadPalSoundAssets(repo: string) {
     if (chunk.isEmpty) emptySounds++
     else nonempty.push({ index, size: chunk.size })
   }
+  return { nonempty, emptySounds }
+}
 
+function readSoundManifest(repo: string) {
   const extractedManifest: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/asset-manifest.json'), 'utf8'),
   )
-  if (!isAssetMetadata(extractedManifest) || !Array.isArray(extractedManifest.files))
+  if (!isJsonObject(extractedManifest) || !Array.isArray(extractedManifest.files))
     throw new Error('PAL asset-manifest.files 期望数组')
   const manifestSounds = new Map<number, unknown>()
   for (const [position, file] of extractedManifest.files.entries()) {
-    if (!isAssetMetadata(file) || typeof file.path !== 'string')
+    if (!isJsonObject(file) || typeof file.path !== 'string')
       throw new Error(`PAL asset-manifest.files[${position}].path 期望字符串`)
     const match = /^sounds\/(\d+)\.wav$/.exec(file.path)
     if (!match) continue
@@ -57,6 +60,10 @@ export function loadPalSoundAssets(repo: string) {
     if (manifestSounds.has(index)) throw new Error(`PAL asset-manifest 重复 sound ${index}`)
     manifestSounds.set(index, file.size)
   }
+  return manifestSounds
+}
+
+function readSoundDirectory(repo: string) {
   const actualSounds = new Set<number>()
   for (const file of readdirSync(resolve(repo, 'data/extracted/sounds'))) {
     const match = /^(\d+)\.wav$/.exec(file)
@@ -65,6 +72,14 @@ export function loadPalSoundAssets(repo: string) {
     if (actualSounds.has(index)) throw new Error(`PAL sounds 目录重复 sound ${index}`)
     actualSounds.add(index)
   }
+  return actualSounds
+}
+
+/** PAL SOUNDS.MKF 提取物的三向闭包：metadata、asset-manifest 与实际 WAV 必须完全一致。 */
+export function loadPalSoundAssets(repo: string) {
+  const { nonempty, emptySounds } = readSoundChunks(repo)
+  const manifestSounds = readSoundManifest(repo)
+  const actualSounds = readSoundDirectory(repo)
   const expected = new Set(nonempty.map((chunk) => chunk.index))
   const exactSet = (label: string, actual: ReadonlySet<number>): void => {
     const missing = [...expected].filter((index) => !actual.has(index))

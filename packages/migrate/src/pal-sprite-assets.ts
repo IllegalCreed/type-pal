@@ -3,8 +3,9 @@ import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { palBattleSpriteAssetId, palSpriteAssetId } from '@type-pal/content'
 import { parseIndexedRleChunk, parseWorldSpriteChunk } from '@type-pal/shared'
+import { isJsonObject } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
-import { fileSource, isAssetMetadata, type PalBinaryAssetSource } from './pal-asset-source.js'
+import { fileSource, type PalBinaryAssetSource } from './pal-asset-source.js'
 
 interface PalWorldSpriteLegacyTailAnomaly {
   sprite: number
@@ -208,7 +209,7 @@ export function loadPalBattleSprites(repo: string) {
   const manifest: unknown = JSON.parse(
     readFileSync(resolve(repo, 'data/extracted/data/battle-sprites.json'), 'utf8'),
   )
-  if (!isAssetMetadata(manifest) || !Array.isArray(manifest.sprites))
+  if (!isJsonObject(manifest) || !Array.isArray(manifest.sprites))
     throw new Error('PAL battle-sprites.json 期望 sprites 数组')
   const expected = [
     ...Array.from({ length: 19 }, (_, id) => ({ kind: 'player' as const, id })),
@@ -218,7 +219,7 @@ export function loadPalBattleSprites(repo: string) {
     manifest.sprites.length !== expected.length ||
     manifest.sprites.some(
       (entry: unknown, index) =>
-        !isAssetMetadata(entry) ||
+        !isJsonObject(entry) ||
         entry.kind !== expected[index]?.kind ||
         entry.id !== expected[index]?.id,
     )

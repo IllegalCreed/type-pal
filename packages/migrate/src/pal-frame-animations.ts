@@ -7,7 +7,8 @@ import {
   palFrameAnimationAssetId,
 } from '@type-pal/content'
 import { decodeRngFrames, type Palette, RNG_HEIGHT, RNG_WIDTH } from '@type-pal/shared'
-import { generatedSource, isAssetMetadata } from './pal-asset-source.js'
+import { isJsonObject } from './migration-files.js'
+import { generatedSource } from './pal-asset-source.js'
 import { readPaletteColors } from './pal-indexed-palette.js'
 
 const PAL_RNG_LEGACY_PALETTE: Readonly<Record<number, number>> = { 3: 2, 6: 3, 7: 6 }
@@ -37,20 +38,20 @@ function bakeRgbaFrames(
 export function loadPalFrameAnimations(repo: string) {
   const manifestPath = resolve(repo, 'data/extracted/data/rng-frames.json')
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  if (!isAssetMetadata(manifest) || !Array.isArray(manifest.chunks))
+  if (!isJsonObject(manifest) || !Array.isArray(manifest.chunks))
     throw new Error('PAL rng-frames.json 期望 chunks 数组')
   if (manifest.chunks.length !== 12)
     throw new Error(`PAL RNG manifest 期望 12 段，收到 ${manifest.chunks.length}`)
   const paletteCache = new Map<number, Palette['colors']>()
   return manifest.chunks.map((chunk: unknown, index) => {
-    if (!isAssetMetadata(chunk)) throw new Error(`PAL RNG ${index}: 期望分段记录`)
+    if (!isJsonObject(chunk)) throw new Error(`PAL RNG ${index}: 期望分段记录`)
     if (chunk.chunkIndex !== index)
       throw new Error(`PAL RNG manifest 段号不连续，期望 ${index}，实际 ${chunk.chunkIndex}`)
     if (
       !Array.isArray(chunk.frames) ||
       chunk.frames.length !== chunk.frameCount ||
       chunk.frames.some(
-        (frame: unknown, frameIndex) => !isAssetMetadata(frame) || frame.index !== frameIndex,
+        (frame: unknown, frameIndex) => !isJsonObject(frame) || frame.index !== frameIndex,
       )
     )
       throw new Error(`PAL RNG ${index}: manifest 帧清单不连续`)

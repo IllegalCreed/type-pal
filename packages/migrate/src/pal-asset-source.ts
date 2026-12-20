@@ -44,8 +44,3 @@ export function generatedSource(
     record: { ...record, bytes: bytes.byteLength, sha256: sha256(bytes) },
   }
 }
-
-/** Narrow only the JSON container. Each loader checks the fields it actually consumes. */
-export function isAssetMetadata(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
