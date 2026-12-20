@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-21
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -49,6 +49,7 @@ Template: governance-index-v1 / 1.0.0
 
 | ID | 原任务入口 | 状态 | 阶段 | 依赖 | Owner / 下一步 |
 |---|---|---|---|---|---|
+| QUALITY-PAL-SCENE-INPUTS-1 | [PAL 历史场景](cards/QUALITY-PAL-SCENE-INPUTS-1.md) | build | 第二阶段 | 已核至 s139 | Codex / 下批从 s140 接续 |
 | REFORGE-BATTLE-SOUND-READINESS-1 | [战斗回合音效准备](cards/REFORGE-BATTLE-SOUND-READINESS-1.md) | draft | 第二阶段 | 预算保留 64 | Codex / 先核实际选招与工作集 |
 
 ### 文档治理：已完成批次

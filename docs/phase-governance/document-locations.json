@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "f761e804d3c8bb5a445214c46bc63e0ea0f75fee1d72b333805c5c5ecfda39ef",
+      "afterSha256": "364f9b0b8bdb737c80bc875d4451b72873080215f5159f65301e827759d3725c",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
+        "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4584,
-        "acceptanceScope": "接受：仅追加一处输入与拒绝原因引用，原记录、状态及计数保全"
+        "reviewedLines": 4684,
+        "acceptanceScope": "接受：仅追加扫描预算与反控引用，原记录、状态及计数保全"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "c11ccc25953242e51e70c851d57ac03ee8da36a22b21f6c7b1627b195e6476c7",
+      "afterSha256": "41ca74e8f14a6a9e1d2650f146e0c3eca6f0bbfba14ced305500b3b1e89de44f",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
+        "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 213,
-        "acceptanceScope": "看板仅撤下16张终态卡，其余内容保全"
+        "reviewedLines": 214,
+        "acceptanceScope": "接受：看板仅更新已核至s139及从s140接续，build状态保留"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "79e1803a7328c781da46a70f54a8ce01443896d73872a6bb9e87444fbcaa2f49",
+      "afterSha256": "6b1e4ffcfde4b121b01082136951911a8da64ca65c8877543d0387daa7e92678",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
+        "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 741,
-        "acceptanceScope": "生成索引16卡准确转为done，无重复及遗漏"
+        "reviewedLines": 742,
+        "acceptanceScope": "生成索引新增一张build卡，名称及链接一致"
       }
     },
     {
@@ -7970,6 +7970,19 @@
         "reviewedLines": 161,
         "acceptanceScope": "接受：新增挂起观察、同字节输入替换、精确拒绝反控及七项恢复均有原件；不扩原检查或全仓信用"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-PAL-SCENE-INPUTS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "0bccf036e9130745186197c1e60364d194152658f7d7b1f88323329cce9bee41",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 77,
+        "acceptanceScope": "接受：远端超时、Editor单项10秒预算、延迟与末文件反控、30项身份及覆盖计数有据；不授新远端结果信用"
+      }
     }
   ],
   "retired": [
@@ -10088,6 +10101,12 @@
       "sha256": "6682ebe90cb783cc83d753c510b24c9b4c139011accdf6f70840647522283994",
       "bytes": 2812565,
       "purpose": "PAL 重导、作者工程校验与 23 项留审的八维结论、失败反例、修复后执行原件和只读复验。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-PAL-SCENE-INPUTS-1.tar.gz",
+      "sha256": "a892e210ec5988bafda112ac4f417d6faa3c9373d0d8f0f3cd4e02ec60692234",
+      "bytes": 266195,
+      "purpose": "历史输入 s040 至 s139 的逐文件判断与两侧落点、合并结果、错误分支和复验入口。"
     }
   ],
   "artifactAliases": [],
