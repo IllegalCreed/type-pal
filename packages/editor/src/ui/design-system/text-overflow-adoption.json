@@ -1482,23 +1482,6 @@
     },
     {
       "source": "editor.css",
-      "selectorText": ".script-behavior-heading code",
-      "condition": "default",
-      "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
-      "specificity": [0, 1, 1],
-      "producer": {
-        "source": "ScriptBehaviorInspector.tsx",
-        "component": "ScriptBehaviorInspector",
-        "callsite": "class:script-behavior-heading"
-      },
-      "policy": "selection-summary",
-      "contentKind": "selection-summary",
-      "reveal": "selected-detail",
-      "reason": "摘要区按紧凑布局保留单行。此项核对选择器与组件归属，完整内容的可读性需在具体页面确认。",
-      "verification": "design-system/text-overflow-adoption.test.ts#keeps selection summaries disclosure out of per-row observers"
-    },
-    {
-      "source": "editor.css",
       "selectorText": ".semantic-frame-group-head b",
       "condition": "default",
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],

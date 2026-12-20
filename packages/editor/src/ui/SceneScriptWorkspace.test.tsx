@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 
-import type { AuthorSceneDef, AuthorScriptFlow, FlowCursor, SceneDef } from '@type-pal/content'
+import {
+  type AuthorSceneDef,
+  type AuthorScriptFlow,
+  type FlowCursor,
+  type SceneDef,
+  validateAuthorScenes,
+} from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { settle } from '../core/__tests__/playback-canonical-fixtures.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import type { Playback } from '../core/playback.js'
 import type {
   CanonicalScriptReference,
@@ -14,7 +23,8 @@ import {
   emptyScriptPreviewLibrary,
   type ScriptPreviewLibrary,
 } from '../core/script-preview-library.js'
-import type { SceneCanvas } from './SceneCanvas.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { installWorkspacePorts } from './__tests__/script-workspace-host.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 type PreviewProbeProps = {
@@ -26,6 +36,7 @@ type PreviewProbeProps = {
   focusEntityId?: string
   focusTriggerActivation?: { on: 'interact' | 'touch'; range?: number }
   sceneFraming?: boolean
+  hint?: string
 }
 
 const previewRender = vi.hoisted(() => vi.fn<(props: PreviewProbeProps) => void>())
@@ -51,14 +62,6 @@ function expectPreviewSource(key: string): void {
     start.mockRestore()
   }
 }
-const sceneCanvasRender = vi.hoisted(() => vi.fn())
-vi.mock('./SceneCanvas.js', () => ({
-  SceneCanvas: (props: Parameters<typeof SceneCanvas>[0]) => {
-    sceneCanvasRender(props)
-    return <div data-testid="state-canvas" />
-  },
-}))
-
 vi.mock('./PreviewCanvas.js', () => ({
   PreviewCanvas: (props: PreviewProbeProps) => {
     previewRender(props)
@@ -74,12 +77,12 @@ function canonicalScene(
 ): AuthorSceneDef {
   return {
     id,
-    mapId: `map-${id}`,
+    mapId: 'start',
     entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
     entities: [
       {
         id: 'e1',
-        sprite: 'npc',
+        sprite: 'hero',
         pos: { col: 1, row: 1, height: 0 },
         initialPage: 'default',
         pages: [{ id: 'default', label: '默认', trigger: 'legacy-001' }],
@@ -130,22 +133,17 @@ function canonicalScene(
 function shellScene(id: string): SceneDef {
   return {
     id,
-    mapId: `map-${id}`,
+    mapId: 'start',
     entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
     entities: [
       {
         id: 'e1',
-        sprite: 'npc',
+        sprite: 'hero',
         pos: { col: 1, row: 1, height: 0 },
         facing: 'down',
-        pages: [
-          {
-            trigger: { on: 'interact', range: 1, stages: [] },
-          },
-        ],
       },
     ],
-  } as SceneDef
+  }
 }
 
 const sceneA = shellScene('sA')
@@ -163,36 +161,21 @@ describe('CanonicalSceneScriptWorkspace', () => {
   let host: HTMLDivElement
   let root: Root
 
-  beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe(): void {}
-        unobserve(): void {}
-        disconnect(): void {}
-      },
-    )
-    window.localStorage.clear()
+  let project: Awaited<ReturnType<typeof loadLegalUiProject>>
+  beforeEach(async () => {
+    installWorkspacePorts()
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
       callback(0)
       return 1
-    })
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: vi.fn(),
     })
     previewRender.mockClear()
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
+    project = await loadLegalUiProject('scene-script-selection')
   })
 
-  afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
-    vi.unstubAllGlobals()
-  })
+  afterEach(() => unmountHost({ root, host }))
 
   const scriptTab = (label: string): HTMLButtonElement => {
     const match = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((candidate) =>
@@ -210,7 +193,6 @@ describe('CanonicalSceneScriptWorkspace', () => {
       selectedPageId?: string
       sceneSelected?: boolean
       initialStates?: ScriptPreviewLibrary
-      onInitialStatesChange?: (library: ScriptPreviewLibrary) => void
       focusReference?: { reference: CanonicalScriptReference; revision: number }
       focusOwner?: {
         owner: Extract<ScriptCommandOwner, { kind: 'entity-behavior' | 'scene-hook' }>
@@ -218,28 +200,30 @@ describe('CanonicalSceneScriptWorkspace', () => {
       }
     },
   ): Promise<void> => {
+    const scripts = options?.state ?? state
+    validateAuthorScenes(scripts.scenes)
+    const assets = project.state
     await act(async () =>
       root.render(
         <CanonicalSceneScriptWorkspace
           scene={scene}
-          state={options?.state ?? state}
+          state={scripts}
           selectedEntityId={selectedEntityId}
           selectedPageId={options?.selectedPageId}
           sceneSelected={options?.sceneSelected}
           initialStates={options?.initialStates}
-          onInitialStatesChange={options?.onInitialStatesChange}
-          locale={{} as never}
-          sprites={[]}
-          actorsById={{}}
-          leaderSpriteId={undefined}
-          assetBase={{} as never}
-          projectMaps={{}}
-          mapIndex={{} as never}
-          tilesets={[]}
-          assetCatalog={{} as never}
-          assetReader={{} as never}
+          locale={assets.locale}
+          sprites={assets.sprites}
+          actorsById={Object.fromEntries(assets.actors.map((actor) => [actor.id, actor]))}
+          leaderSpriteId="hero"
+          assetBase={project.assetBase}
+          projectMaps={assets.maps}
+          mapIndex={assets.mapIndex}
+          tilesets={assets.tilesets ?? []}
+          assetCatalog={assets.assetCatalog}
+          assetReader={createEditorAssetReader(project.source, assets)}
           playIdentity={{
-            projectId: 'test',
+            projectId: assets.manifest.id,
             workspaceId: '11111111-1111-4111-8111-111111111111',
             source: 'http',
           }}
@@ -257,7 +241,8 @@ describe('CanonicalSceneScriptWorkspace', () => {
     await renderWorkspace(sceneA, null, { sceneSelected: false })
     expect(host.querySelector('[role="tablist"]')).toBeNull()
     expect(host.textContent).toContain('落点属性在右侧编辑')
-    expect(previewRender.mock.lastCall?.[0].canonicalFlow).toBeUndefined()
+    expect(currentPreview().canonicalFlow).toBeUndefined()
+    expect(currentPreview().startPlayback).toBeUndefined()
     await renderWorkspace(sceneA, null, { sceneSelected: true })
     expect(scriptTab('进场脚本').getAttribute('aria-selected')).toBe('true')
   })
@@ -283,7 +268,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector('.canonical-script-tree')?.textContent).toContain('7')
     await act(async () => {
       preview.startPlayback?.(false)
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await settle()
     })
     expect(preview.playback.view.logs).toContain('💰 +7 钱')
     expect(preview.playback.view.logs).not.toContain('💰 +101 钱')
@@ -291,12 +276,12 @@ describe('CanonicalSceneScriptWorkspace', () => {
 
     await act(async () => {
       preview.startPlayback?.(true)
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await settle()
     })
     expect(preview.playback.stepNumber).toBe(0)
     await act(async () => {
       preview.playback.step()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await settle()
     })
     expect(preview.playback.view.logs).toContain('💰 +7 钱')
 
@@ -307,7 +292,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     expect(host.querySelector('.canonical-stage-card.active')?.textContent).toContain('步骤 1')
     await act(async () => {
       afterDelete.startPlayback?.(false)
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await settle()
     })
     expect(afterDelete.playback.view.logs).toContain('💰 +101 钱')
   })
@@ -333,7 +318,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
           scenes: [
             {
               sceneId: 'sA',
-              entities: [{ entityId: 'e1', pos: { col: 137, row: 76, height: 0 } }],
+              entities: [{ entityId: 'e1', pos: { col: 6, row: 7, height: 0 } }],
             },
           ],
         },
@@ -343,7 +328,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
           scenes: [
             {
               sceneId: 'sA',
-              entities: [{ entityId: 'e1', pos: { col: 137, row: 72, height: 0 } }],
+              entities: [{ entityId: 'e1', pos: { col: 6, row: 3, height: 0 } }],
             },
           ],
         },
@@ -355,20 +340,76 @@ describe('CanonicalSceneScriptWorkspace', () => {
     }
     await renderWorkspace(sceneA, 'e1', { state: author, initialStates: library })
     const preview = currentPreview
-    expect(preview().scene.entities[0]!.pos.row).toBe(76)
+    expect(preview().scene.entities[0]!.pos.row).toBe(7)
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label^="步骤 2，"]')!.click(),
     )
-    expect(preview().scene.entities[0]!.pos.row).toBe(72)
+    expect(preview().scene.entities[0]!.pos.row).toBe(3)
     await act(async () => {
       preview().startPlayback?.(true)
     })
-    expect(preview().playback.entityPos('e1')?.row).toBe(72)
+    expect(preview().playback.entityPos('e1')?.row).toBe(3)
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label^="步骤 1，"]')!.click(),
     )
-    expect(preview().playback.entityPos('e1')?.row).toBe(76)
+    expect(preview().playback.entityPos('e1')?.row).toBe(7)
     expect(preview().playback.mode).toBe('idle')
+  })
+
+  test('changing scene honors a registered constructor hook but drops the old selection if absent', async () => {
+    const author = structuredClone(state)
+    const variants = author.scenes[0]!.hooks!.onEnter!.variants
+    const scheme: string = 'constructor'
+    variants[scheme] = {
+      label: '夜间进场',
+      order: 1,
+      flow: { kind: 'stages', initial: 'night', stages: [{ id: 'night', body: [] }] },
+    }
+    await renderWorkspace(sceneA, null, {
+      state: author,
+      focusOwner: {
+        owner: { kind: 'scene-hook', sceneId: 'sA', slot: 'onEnter', hookId: scheme },
+        revision: 1,
+      },
+    })
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'night' })
+    expect(host.querySelector('.script-scheme-card.active strong')?.textContent).toBe('夜间进场')
+    await renderWorkspace(sceneB, null, { state: author })
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'start' })
+    expect(host.querySelector('.script-scheme-card.active strong')?.textContent).toBe('B 进场方案')
+  })
+
+  test('changing entity honors a registered constructor behavior but drops the old selection if absent', async () => {
+    const author = structuredClone(state)
+    const entity = author.scenes[0]!.entities[0]!
+    author.scenes[0]!.entities.push({ ...structuredClone(entity), id: 'other' })
+    const scheme: string = 'constructor'
+    const guestFlow: AuthorScriptFlow = {
+      kind: 'stages',
+      initial: 'guest',
+      stages: [{ id: 'guest', body: [] }],
+    }
+    entity.behaviors!.trigger![scheme] = { label: '客人对话', order: 1, flow: guestFlow }
+    await renderWorkspace(sceneA, 'e1', {
+      state: author,
+      focusOwner: {
+        owner: {
+          kind: 'entity-behavior',
+          sceneId: 'sA',
+          entityId: 'e1',
+          channel: 'trigger',
+          behaviorId: scheme,
+        },
+        revision: 1,
+      },
+    })
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'guest' })
+    expect(host.querySelector('.script-scheme-card.active strong')?.textContent).toBe('客人对话')
+    const nextScene = structuredClone(sceneA)
+    nextScene.entities.push({ ...structuredClone(nextScene.entities[0]!), id: 'other' })
+    await renderWorkspace(nextScene, 'other', { state: author })
+    expect(currentPreview().canonicalCursor).toEqual({ kind: 'stage', stage: 'start' })
+    expect(host.querySelector('.script-scheme-card.active strong')?.textContent).toBe('A 交互方案')
   })
 
   test('same scheme ID across entities and scenes never leaks selected steps', async () => {
@@ -391,7 +432,9 @@ describe('CanonicalSceneScriptWorkspace', () => {
       kind: 'stage',
       stage: 'second',
     })
-    await renderWorkspace(sceneA, 'e2', { state: ownState })
+    const shell = structuredClone(sceneA)
+    shell.entities.push({ ...structuredClone(shell.entities[0]!), id: 'e2' })
+    await renderWorkspace(shell, 'e2', { state: ownState })
     expect(currentPreview().canonicalCursor).toEqual({
       kind: 'stage',
       stage: 'start',
@@ -404,7 +447,7 @@ describe('CanonicalSceneScriptWorkspace', () => {
     })
   })
 
-  test('follows scene and entity selection without overriding an explicit script tab choice', async () => {
+  test('follows scene and entity selection and binds the preview to the new owner', async () => {
     await renderWorkspace(sceneA, 'e1')
     expect(scriptTab('交互脚本').getAttribute('aria-selected')).toBe('true')
     expect(host.textContent).toContain('A 交互方案')
@@ -481,6 +524,77 @@ describe('CanonicalSceneScriptWorkspace', () => {
 
     await renderWorkspace(sceneA, 'e1', { state: next, selectedPageId: 'inactive' })
     expect(currentPreview().focusTriggerActivation).toBeUndefined()
+  })
+
+  test('teleport entry selects its flow without starting scene entry', async () => {
+    const author = structuredClone(state)
+    author.scenes[0]!.hooks!.onTeleport = {
+      initial: 'out',
+      variants: {
+        out: {
+          label: '出口方案',
+          order: 0,
+          flow: {
+            kind: 'stages',
+            initial: 'start',
+            stages: [{ id: 'start', body: [{ kind: 'giveMoney', delta: 8 }] }],
+          },
+        },
+      },
+    }
+    await renderWorkspace(sceneA, null, { state: author })
+    expect(host.textContent).toContain('A 进场方案')
+    await act(async () => scriptTab('传送出口').click())
+    expect(scriptTab('传送出口').getAttribute('aria-selected')).toBe('true')
+    expect(host.textContent).toContain('出口方案')
+    expect(host.textContent).not.toContain('尚未创建')
+    const preview = currentPreview()
+    await act(async () => {
+      preview.startPlayback?.(false)
+      await settle()
+    })
+    expect(preview.playback.view.logs).toContain('💰 +8 钱')
+  })
+
+  test('automatic behavior with no scheme has its own hint and cannot play the interaction', async () => {
+    await renderWorkspace(sceneA, 'e1')
+    expect(currentPreview().startPlayback).toBeTypeOf('function')
+    await act(async () => scriptTab('自动行为').click())
+    expect(scriptTab('自动行为').getAttribute('aria-selected')).toBe('true')
+    expect(currentPreview().hint).toBe('当前实体的自动行为尚未创建；可在下方新建。')
+    expect(currentPreview().startPlayback).toBeUndefined()
+  })
+
+  test('an authored automatic behavior uses the automatic clock and its entity as self', async () => {
+    const author = structuredClone(state)
+    author.scenes[0]!.entities[0]!.behaviors!.auto = {
+      walk: {
+        label: '巡逻',
+        order: 0,
+        flow: {
+          kind: 'stages',
+          initial: 'go',
+          stages: [{ id: 'go', body: [{ kind: 'wait', ms: 80 }] }],
+        },
+      },
+    }
+    await renderWorkspace(sceneA, 'e1', { state: author })
+    await act(async () => scriptTab('自动行为').click())
+    const preview = currentPreview()
+    const start = vi.spyOn(preview.playback, 'playCanonical')
+    await act(async () => {
+      preview.startPlayback?.(false)
+      await settle()
+    })
+    expect(start.mock.calls[0]?.[2]).toMatchObject({
+      timing: 'auto',
+      self: { scene: 'sA', entity: 'e1' },
+      ownerId: 'e1',
+      allowSceneEntry: false,
+      runSceneEntry: false,
+    })
+    expect(preview.playback.mode).toBe('running')
+    expect(preview.playback.activePath).toBe('go/0')
   })
 
   test('only exposes entity script tabs while an entity is selected', async () => {

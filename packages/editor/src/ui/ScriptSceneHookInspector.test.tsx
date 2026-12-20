@@ -5,42 +5,28 @@ import { act, type ComponentProps, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { controlByAriaLabel, typeDraft } from '../__tests__/form-gestures.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-} from '../core/project-reference.js'
-import { canonicalSchemeReferenceEdges } from '../core/project-reference-adapters.js'
-import {
-  buildCanonicalSchemeReferenceIndexesFromVisits,
-  collectCanonicalScriptCommandVisits,
   type ScriptEditorCommand,
   type ScriptEditorState,
   ScriptEditSession,
 } from '../core/script-editor.js'
+import { useActEnvironment } from './__tests__/dom-gestures.js'
+import { createFirstScheme, schemeReferenceIndex } from './__tests__/script-scheme-fixture.js'
 import { ScriptSceneHookInspector as ScriptSceneHookInspectorContent } from './ScriptSceneHookInspector.js'
 
 function ScriptSceneHookInspector(
-  props: Omit<ComponentProps<typeof ScriptSceneHookInspectorContent>, 'referenceStatus'> & {
-    referenceStatus?: ComponentProps<typeof ScriptSceneHookInspectorContent>['referenceStatus']
-  },
+  props: Omit<
+    ComponentProps<typeof ScriptSceneHookInspectorContent>,
+    'referenceStatus' | 'referenceIndex'
+  >,
 ) {
-  const index =
-    props.referenceIndex ??
-    createProjectReferenceIndex(
-      buildProjectReferenceSnapshot(
-        canonicalSchemeReferenceEdges(
-          buildCanonicalSchemeReferenceIndexesFromVisits(
-            props.state,
-            collectCanonicalScriptCommandVisits(props.state),
-          ),
-        ),
-      ),
-    )
   return (
     <ScriptSceneHookInspectorContent
       {...props}
-      referenceIndex={index}
-      referenceStatus={props.referenceStatus ?? 'current'}
+      referenceIndex={schemeReferenceIndex(props.state)}
+      referenceStatus="current"
     />
   )
 }
@@ -84,15 +70,14 @@ describe('ScriptSceneHookInspector', () => {
   let root: Root
 
   beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    useActEnvironment()
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
+    await unmountHost({ host, root })
   })
 
   test('uses author-facing scene script language and the shared visual body editor', () => {
@@ -172,11 +157,8 @@ describe('ScriptSceneHookInspector', () => {
     expect(session.getState().scenes[0]!.hooks?.onEnter?.initial).toBe('default')
 
     const name = host.querySelector<HTMLInputElement>('[aria-label="方案名称"]')!
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
-      name,
-      '改名后的进场',
-    )
-    await act(async () => name.dispatchEvent(new Event('input', { bubbles: true })))
+    await typeDraft(name, '改名后的进场')
+    expect(session.canUndo()).toBe(false)
     await act(async () =>
       [...footer.querySelectorAll<HTMLButtonElement>('button')]
         .find((candidate) => candidate.textContent === '保存')!
@@ -260,5 +242,109 @@ describe('ScriptSceneHookInspector', () => {
     expect(session.getState().scenes[0]!.hooks!.onEnter!.variants.default!.order).toBe(0)
     await act(async () => expect(session.redo()).toBe(true))
     expect(session.getState().scenes[0]!.hooks!.onEnter!.variants.default!.order).toBe(1)
+  })
+
+  test('the first entry hook becomes the default and undo removes the entire new slot', async () => {
+    const empty = structuredClone(state)
+    delete empty.scenes[0]!.hooks
+    const session = new ScriptEditSession(empty)
+    const select = vi.fn()
+    await act(async () =>
+      root.render(
+        <ScriptSceneHookInspector
+          state={session.getState()}
+          sceneId="s001"
+          slot="onEnter"
+          onDispatch={(cmd) => session.dispatch(cmd)}
+          onSelectHook={select}
+        />,
+      ),
+    )
+    expect(host.textContent).toContain('创建进场脚本')
+    await createFirstScheme(host, '夜战')
+    expect(select).toHaveBeenCalledExactlyOnceWith('entry-1')
+    expect(session.getState().scenes[0]?.hooks).toEqual({
+      onEnter: {
+        initial: 'entry-1',
+        variants: {
+          'entry-1': {
+            order: 0,
+            label: '夜战',
+            flow: { kind: 'stages', initial: 'start', stages: [{ id: 'start', body: [] }] },
+          },
+        },
+      },
+    })
+    expect(session.undo()).toBe(true)
+    expect(session.getState()).toEqual(empty)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  test('a rejected creation keeps the draft and does not select the conflicting hook', async () => {
+    const stale = structuredClone(state)
+    delete stale.scenes[0]!.hooks
+    const current = structuredClone(state)
+    const channel = current.scenes[0]!.hooks!.onEnter!
+    channel.initial = 'entry-1'
+    channel.variants = { 'entry-1': channel.variants.default! }
+    const session = new ScriptEditSession(current)
+    const select = vi.fn()
+    const error = vi.fn()
+    await act(async () =>
+      root.render(
+        <ScriptSceneHookInspector
+          state={stale}
+          sceneId="s001"
+          slot="onEnter"
+          onDispatch={(cmd) => session.dispatch(cmd)}
+          onSelectHook={select}
+          onError={error}
+        />,
+      ),
+    )
+    await createFirstScheme(host, '迟到的新建')
+    expect(error).toHaveBeenCalledExactlyOnceWith('HookId 已存在 entry-1')
+    expect(select).not.toHaveBeenCalled()
+    expect(controlByAriaLabel(host, '新方案名称').value).toBe('迟到的新建')
+    expect(session.getState()).toEqual(current)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  test('selecting another hook edits that flow without changing the default', async () => {
+    const initial = structuredClone(state)
+    initial.scenes[0]!.hooks!.onEnter!.variants.alternate = {
+      label: '夜间进场',
+      order: 1,
+      flow: {
+        kind: 'stages',
+        initial: 'night',
+        stages: [{ id: 'night', body: [{ kind: 'setFlag', flag: 'night', value: true }] }],
+      },
+    }
+    const dispatch = vi.fn()
+    function Harness() {
+      const [selected, setSelected] = useState<string | undefined>('default')
+      return (
+        <ScriptSceneHookInspector
+          state={initial}
+          sceneId="s001"
+          slot="onEnter"
+          selectedHookId={selected}
+          onSelectHook={setSelected}
+          onDispatch={dispatch}
+        />
+      )
+    }
+    await act(async () => root.render(<Harness />))
+    expect(host.textContent).toContain('旗标 entered = 真')
+    const card = [...host.querySelectorAll<HTMLButtonElement>('.script-scheme-card-select')].find(
+      (node) => node.textContent?.includes('夜间进场'),
+    )
+    if (!card) throw new Error('missing alternate entry hook')
+    await act(async () => card.click())
+    expect(host.textContent).toContain('旗标 night = 真')
+    expect(host.textContent).not.toContain('旗标 entered = 真')
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(initial.scenes[0]?.hooks?.onEnter?.initial).toBe('default')
   })
 })

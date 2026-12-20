@@ -74,3 +74,15 @@ test('实体行为只选当前 trigger 注册表里的稳定方案，不写入�
     selection: { kind: 'use', value: 'talk' },
   })
 })
+
+test('从已登记交谈改为显式禁用，不把禁用写成继承或方案编号', async () => {
+  const command = {
+    kind: 'selectEntityBehavior',
+    target: { scene: 'start', entity: 'npc' },
+    channel: 'trigger',
+    selection: { kind: 'use', value: 'talk' },
+  } as const
+  const f = await commandForm(command, { requireLeafFormRow: false, includeEntity: true })
+  await choose('选择', '显式禁用')
+  await f.finish({ ...command, selection: { kind: 'disabled' } })
+})

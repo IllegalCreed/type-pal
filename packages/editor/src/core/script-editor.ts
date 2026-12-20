@@ -4,7 +4,6 @@ import type {
   AuthorSceneDef,
   AuthorScriptLibrary,
   EntityAddress,
-  Selection,
   SpriteActionBinding,
   TriggerActivation,
 } from '@type-pal/content'
@@ -1194,18 +1193,4 @@ export class SetEntityPageTriggerActivationCommand extends SnapshotCommand {
     if (this.activation === undefined) delete page.triggerActivation
     else page.triggerActivation = clone(this.activation)
   }
-}
-
-export type SelectionPresentation = {
-  tone: 'inherit' | 'disabled' | 'use'
-  label: string
-}
-
-export function presentSelection<T>(
-  selection: Selection<T>,
-  valueLabel: (value: T) => string,
-): SelectionPresentation {
-  if (selection.kind === 'inherit') return { tone: 'inherit', label: '继承静态定义' }
-  if (selection.kind === 'disabled') return { tone: 'disabled', label: '显式禁用' }
-  return { tone: 'use', label: `使用：${valueLabel(selection.value)}` }
 }

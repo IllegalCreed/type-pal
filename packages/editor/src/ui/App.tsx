@@ -3159,12 +3159,6 @@ export function App(props: {
                             referenceIndex={projectReferenceIndex}
                             referenceStatus={effectiveDerivedStatus}
                             onOpenReference={openProjectReference}
-                            onOpenFlow={(behaviorId) =>
-                              setWorkspaceNotice({
-                                kind: 'info',
-                                message: `已选择 ${scriptChannel} 行为 ${behaviorId}；正文编辑器将在此 canonical 槽内打开。`,
-                              })
-                            }
                             onError={(message) => setWorkspaceNotice({ kind: 'error', message })}
                           />
                         </DsInspectorSection>

@@ -5,46 +5,29 @@ import { act, type ComponentProps, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { typeDraft } from '../__tests__/form-gestures.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-} from '../core/project-reference.js'
-import { canonicalSchemeReferenceEdges } from '../core/project-reference-adapters.js'
-import {
-  buildCanonicalSchemeReferenceIndexesFromVisits,
-  collectCanonicalScriptCommandVisits,
   type ScriptEditorCommand,
   type ScriptEditorState,
   ScriptEditSession,
 } from '../core/script-editor.js'
-import {
-  BehaviorSelectionEditor,
-  ScriptBehaviorInspector as ScriptBehaviorInspectorContent,
-} from './ScriptBehaviorInspector.js'
+import { useActEnvironment } from './__tests__/dom-gestures.js'
+import { createFirstScheme, schemeReferenceIndex } from './__tests__/script-scheme-fixture.js'
+import { ScriptBehaviorInspector as ScriptBehaviorInspectorContent } from './ScriptBehaviorInspector.js'
 import { ScriptSchemeDetailsDialog } from './ScriptEditor.js'
 
 function ScriptBehaviorInspector(
-  props: Omit<ComponentProps<typeof ScriptBehaviorInspectorContent>, 'referenceStatus'> & {
-    referenceStatus?: ComponentProps<typeof ScriptBehaviorInspectorContent>['referenceStatus']
-  },
+  props: Omit<
+    ComponentProps<typeof ScriptBehaviorInspectorContent>,
+    'referenceStatus' | 'referenceIndex'
+  >,
 ) {
-  const index =
-    props.referenceIndex ??
-    createProjectReferenceIndex(
-      buildProjectReferenceSnapshot(
-        canonicalSchemeReferenceEdges(
-          buildCanonicalSchemeReferenceIndexesFromVisits(
-            props.state,
-            collectCanonicalScriptCommandVisits(props.state),
-          ),
-        ),
-      ),
-    )
   return (
     <ScriptBehaviorInspectorContent
       {...props}
-      referenceIndex={index}
-      referenceStatus={props.referenceStatus ?? 'current'}
+      referenceIndex={schemeReferenceIndex(props.state)}
+      referenceStatus="current"
     />
   )
 }
@@ -109,11 +92,6 @@ function editorState(): ScriptEditorState {
   }
 }
 
-function setInput(input: HTMLInputElement, value: string): void {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-}
-
 function button(host: HTMLElement, label: string): HTMLButtonElement {
   const match = Array.from(host.querySelectorAll('button')).find((candidate) =>
     candidate.textContent?.includes(label),
@@ -127,15 +105,14 @@ describe('ScriptBehaviorInspector', () => {
   let root: Root
 
   beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    useActEnvironment()
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
+    await unmountHost({ host, root })
   })
 
   test('shows an author-facing flow with scheme ownership outside the main canvas', () => {
@@ -152,7 +129,6 @@ describe('ScriptBehaviorInspector', () => {
     expect(html).toContain('1 条顶层指令')
     expect(html).toContain('方案详情')
     expect(html).toContain('脚本方案')
-    expect(html).toContain('初次交谈')
     expect(html).toContain('步骤列表')
     expect(html).toContain('新建步骤')
     expect(html).not.toContain('当前方案')
@@ -201,7 +177,7 @@ describe('ScriptBehaviorInspector', () => {
     expect(host.textContent).not.toContain('scenes[0]')
 
     const rename = host.querySelector<HTMLInputElement>('[aria-label="方案名称"]')!
-    await act(async () => setInput(rename, '重新命名的交谈'))
+    await typeDraft(rename, '重新命名的交谈')
     await act(async () => button(host, '保存').click())
     expect(session.getState().scenes[0]!.entities[0]!.behaviors!.trigger!.talk).toMatchObject({
       label: '重新命名的交谈',
@@ -212,7 +188,7 @@ describe('ScriptBehaviorInspector', () => {
     expect(host.querySelector('[aria-label="方案名称"]')).toBeNull()
     expect(host.textContent).not.toContain('方案使用位置')
     const newLabel = host.querySelector<HTMLInputElement>('[aria-label="新方案名称"]')!
-    await act(async () => setInput(newLabel, '交出天书后'))
+    await typeDraft(newLabel, '交出天书后')
     await act(async () => button(host, '创建空白方案').click())
     expect(
       session.getState().scenes[0]!.entities[0]!.behaviors!.trigger!['trigger-1'],
@@ -516,7 +492,7 @@ describe('ScriptBehaviorInspector', () => {
     const flagInput = [...host.querySelectorAll<HTMLInputElement>('input')].find(
       (candidate) => candidate.value === 'talked',
     )!
-    await act(async () => setInput(flagInput, 'edited-inline'))
+    await typeDraft(flagInput, 'edited-inline')
     expect(session.isDirty()).toBe(false)
     await act(async () =>
       [...host.querySelectorAll<HTMLButtonElement>('button')]
@@ -536,30 +512,42 @@ describe('ScriptBehaviorInspector', () => {
     )
     expect(session.isDirty()).toBe(true)
   })
-})
 
-describe('BehaviorSelectionEditor', () => {
-  test('presents inherit, disabled, named use, and dangling use as distinct states', () => {
-    const behaviors = scene().entities[0]!.behaviors!.trigger!
-    const onChange = vi.fn()
-    const inherit = renderToStaticMarkup(
-      <BehaviorSelectionEditor
-        selection={{ kind: 'inherit' }}
-        behaviors={behaviors}
-        onChange={onChange}
-      />,
+  test('creating the first behavior does not silently bind the entity page', async () => {
+    const empty = scene()
+    const npc = empty.entities[0]!
+    delete npc.behaviors
+    delete npc.pages![0]!.trigger
+    const initial = { scenes: [empty], items: [], sharedScripts: {} }
+    const session = new ScriptEditSession(initial)
+    const select = vi.fn()
+    await act(async () =>
+      root.render(
+        <ScriptBehaviorInspector
+          state={session.getState()}
+          target={target}
+          channel="trigger"
+          onDispatch={(cmd) => session.dispatch(cmd)}
+          onSelectBehavior={select}
+        />,
+      ),
     )
-    expect(inherit).toContain('继承静态定义')
-    expect(inherit).toContain('使用实体页面原本的脚本')
-
-    const dangling = renderToStaticMarkup(
-      <BehaviorSelectionEditor
-        selection={{ kind: 'use', value: 'missing' }}
-        behaviors={behaviors}
-        onChange={onChange}
-      />,
-    )
-    expect(dangling).toContain('missing（引用失效）')
-    expect(dangling).toContain('使用：missing（引用失效）')
+    expect(host.textContent).toContain('创建交互脚本')
+    await createFirstScheme(host, '守卫')
+    expect(select).toHaveBeenCalledExactlyOnceWith('trigger-1')
+    const updated = session.getState().scenes[0]?.entities[0]
+    expect(updated?.behaviors).toEqual({
+      trigger: {
+        'trigger-1': {
+          label: '守卫',
+          order: 0,
+          flow: { kind: 'stages', initial: 'start', stages: [{ id: 'start', body: [] }] },
+        },
+      },
+    })
+    expect(updated?.pages).toEqual([{ id: 'default', label: '默认' }])
+    expect(session.undo()).toBe(true)
+    expect(session.getState()).toEqual(initial)
+    expect(session.canUndo()).toBe(false)
   })
 })

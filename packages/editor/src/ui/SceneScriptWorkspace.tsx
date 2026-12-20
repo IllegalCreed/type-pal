@@ -35,6 +35,7 @@ import {
   type ScriptPreviewSchemeEntry,
   scriptPreviewEntryKey,
   scriptPreviewSchemeKey,
+  scriptPreviewSource,
 } from '../core/script-preview-library.js'
 import { DsButton, DsSelect, DsTabs } from './design-system/index.js'
 import { PanelResizeHandle, useStoredPanelNumber } from './PanelResizeHandle.js'
@@ -54,6 +55,7 @@ import {
   type InitialStateReturn,
   previewEntryLabel,
 } from './script-preview-navigation.js'
+import { selectScriptScheme } from './script-scheme.js'
 
 const DRAWER_DEFAULT_HEIGHT = 420
 const DRAWER_MIN_HEIGHT = 220
@@ -100,7 +102,6 @@ export function CanonicalSceneScriptWorkspace(props: {
 }) {
   const hasScriptOwner = !!props.selectedEntityId || props.sceneSelected !== false
   const owner = props.selectedEntityId ? 'entity' : 'scene'
-  const [sceneTab, setSceneTab] = useState<'onEnter' | 'onTeleport'>('onEnter')
   const [detailsRequest, setDetailsRequest] = useState<{
     sourceKey: string
     request: ScriptPreviewDetailsRequest
@@ -141,7 +142,6 @@ export function CanonicalSceneScriptWorkspace(props: {
     ) {
       const locator = referenceFocus.reference.locator
       if (locator.sceneId !== props.scene.id) return
-      setSceneTab(locator.slot)
       setHookSlot(locator.slot)
       setSelectedHooks((current) => ({ ...current, [locator.slot]: locator.hookId }))
       return
@@ -154,7 +154,6 @@ export function CanonicalSceneScriptWorkspace(props: {
           : undefined
     if (!commandOwner) return
     if (commandOwner.kind === 'scene-hook' && commandOwner.sceneId === props.scene.id) {
-      setSceneTab(commandOwner.slot)
       setHookSlot(commandOwner.slot)
       setSelectedHooks((current) => ({
         ...current,
@@ -179,38 +178,26 @@ export function CanonicalSceneScriptWorkspace(props: {
   const canonicalEntity = canonicalScene?.entities.find(
     (candidate) => candidate.id === props.selectedEntityId,
   )
-  const hookVariants = canonicalScene?.hooks?.[hookSlot]?.variants ?? {}
-  const activeHookId =
-    (selectedHooks[hookSlot] && hookVariants[selectedHooks[hookSlot]!]
-      ? selectedHooks[hookSlot]
-      : Object.entries(hookVariants).sort(
-          ([leftId, left], [rightId, right]) =>
-            left.order - right.order || leftId.localeCompare(rightId),
-        )[0]?.[0]) ?? ''
-  const behaviorVariants = canonicalEntity?.behaviors?.[behaviorChannel] ?? {}
-  const activeBehaviorId =
-    (selectedBehaviors[behaviorChannel] && behaviorVariants[selectedBehaviors[behaviorChannel]!]
-      ? selectedBehaviors[behaviorChannel]
-      : Object.entries(behaviorVariants).sort(
-          ([leftId, left], [rightId, right]) =>
-            left.order - right.order || leftId.localeCompare(rightId),
-        )[0]?.[0]) ?? ''
-  const activeFlow = !hasScriptOwner
-    ? undefined
-    : owner === 'scene'
-      ? hookVariants[activeHookId]?.flow
-      : behaviorVariants[activeBehaviorId]?.flow
+  const active =
+    owner === 'scene'
+      ? selectScriptScheme(canonicalScene?.hooks?.[hookSlot]?.variants, selectedHooks[hookSlot])
+      : selectScriptScheme(
+          canonicalEntity?.behaviors?.[behaviorChannel],
+          selectedBehaviors[behaviorChannel],
+        )
+  const activeFlow = hasScriptOwner ? active.selected?.flow : undefined
   const canonicalEntityPage =
     canonicalEntity?.pages?.find((page) => page.id === props.selectedPageId) ??
     canonicalEntity?.pages?.find((page) => page.id === canonicalEntity.initialPage) ??
     canonicalEntity?.pages?.[0]
   const previewEntityId = props.selectedEntityId ?? canonicalScene?.entities[0]?.id ?? '__scene'
-  const previewSourceKey =
-    owner === 'scene'
-      ? hookSlot === 'onEnter'
-        ? `s:${props.scene.id}:canonical:${activeHookId || 'none'}`
-        : `canonical:teleport:${props.scene.id}:${activeHookId || 'none'}`
-      : `canonical:entity:${props.scene.id}:${props.selectedEntityId ?? 'none'}:${behaviorChannel}:${activeBehaviorId || 'none'}`
+  const schemeEntry = (schemeId: string): ScriptPreviewSchemeEntry => ({
+    sceneId: props.scene.id,
+    ...(owner === 'entity' ? { entityId: props.selectedEntityId! } : {}),
+    channel: owner === 'entity' ? behaviorChannel : hookSlot,
+    schemeId,
+  })
+  const previewSourceKey = entrySourceKey(schemeEntry(active.selectedId || 'none'))
   const [selectedPreview, setSelectedPreview] = useState<{ source: string; cursor: FlowCursor }>()
   const previewCursor = useMemo(
     () =>
@@ -228,10 +215,7 @@ export function CanonicalSceneScriptWorkspace(props: {
   const entry: ScriptPreviewEntry | undefined =
     activeFlow && previewCursor?.kind === 'stage'
       ? {
-          sceneId: props.scene.id,
-          ...(owner === 'entity' ? { entityId: props.selectedEntityId! } : {}),
-          channel: owner === 'scene' ? hookSlot : behaviorChannel,
-          schemeId: owner === 'scene' ? activeHookId : activeBehaviorId,
+          ...schemeEntry(active.selectedId),
           stageId: previewCursor.stage,
         }
       : undefined
@@ -255,7 +239,6 @@ export function CanonicalSceneScriptWorkspace(props: {
       setSelectedBehaviors((current) => ({ ...current, [origin.channel]: origin.schemeId }))
     } else {
       setHookSlot(origin.channel)
-      setSceneTab(origin.channel)
       setSelectedHooks((current) => ({ ...current, [origin.channel]: origin.schemeId }))
     }
     setSelectedPreview({ source: sourceKey, cursor: { kind: 'stage', stage: origin.stageId } })
@@ -320,12 +303,6 @@ export function CanonicalSceneScriptWorkspace(props: {
     landingZone && 'zone' in landingZone && playerLayout
       ? { position: landingZone.pos, layout: playerLayout }
       : undefined
-  const schemeEntry = (schemeId: string): ScriptPreviewSchemeEntry => ({
-    sceneId: props.scene.id,
-    ...(owner === 'entity' ? { entityId: props.selectedEntityId! } : {}),
-    channel: owner === 'entity' ? behaviorChannel : hookSlot,
-    schemeId,
-  })
   const withSchemeDefault = (
     target: ScriptPreviewSchemeEntry,
     stateId: string,
@@ -477,10 +454,7 @@ export function CanonicalSceneScriptWorkspace(props: {
           )
         },
         onSave: (name, isDefault, stateId) => {
-          const current =
-            target.channel === 'trigger' || target.channel === 'auto'
-              ? canonicalEntity?.behaviors?.[target.channel]?.[schemeId]
-              : canonicalScene?.hooks?.[target.channel]?.variants[schemeId]
+          const { scheme: current } = scriptPreviewSource(target, canonicalScene)
           if (!current) return false
           const command =
             target.channel === 'trigger' || target.channel === 'auto'
@@ -529,8 +503,12 @@ export function CanonicalSceneScriptWorkspace(props: {
   const [, setUiTick] = useState(0)
 
   useEffect(() => {
-    playback.onUi = () => setUiTick((value) => value + 1)
-    return () => playback.stop()
+    const notify = () => setUiTick((value) => value + 1)
+    playback.onUi = notify
+    return () => {
+      if (playback.onUi === notify) playback.onUi = undefined
+      playback.stop()
+    }
   }, [playback])
 
   useEffect(() => {
@@ -664,12 +642,11 @@ export function CanonicalSceneScriptWorkspace(props: {
             <DsTabs
               variant="inspector"
               label="脚本类型"
-              activeId={owner === 'scene' ? `scene-${sceneTab}` : `entity-${behaviorChannel}`}
+              activeId={owner === 'scene' ? `scene-${hookSlot}` : `entity-${behaviorChannel}`}
               items={scriptTabs}
               onChange={(id) => {
                 setDetailsRequest(undefined)
                 if (id === 'scene-onEnter' || id === 'scene-onTeleport') {
-                  setSceneTab(id === 'scene-onEnter' ? 'onEnter' : 'onTeleport')
                   setHookSlot(id === 'scene-onEnter' ? 'onEnter' : 'onTeleport')
                   return
                 }
@@ -694,10 +671,6 @@ export function CanonicalSceneScriptWorkspace(props: {
               state={props.state}
               sceneId={props.scene.id}
               slot={hookSlot}
-              onSlotChange={(slot) => {
-                setHookSlot(slot)
-                setSceneTab(slot)
-              }}
               selectedHookId={selectedHooks[hookSlot]}
               onSelectHook={(hookId) =>
                 setSelectedHooks((current) => {
