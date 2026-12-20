@@ -1,7 +1,5 @@
-/** Borrow the active world for a DEV battle and restore its snapshot in-place on exit.
- * The wrapper preserves the world root so existing host readers see the restored state.
- */
 import type { CharacterInstance, WorldState } from '@type-pal/content'
+import { installWorldSnapshot } from './world-snapshot.js'
 
 export interface WorldPreset {
   party: CharacterInstance[]
@@ -9,11 +7,13 @@ export interface WorldPreset {
   inventory?: { itemId: string; count: number }[]
 }
 
+/** Roll back a DEV battle even when launch fails or the panel cancels it. */
 export async function withWorldPreset<T>(
   world: WorldState,
   preset: WorldPreset,
   fn: () => Promise<T>,
 ): Promise<T> {
+  const boundScript = world.script
   const saved = structuredClone(world)
   world.party = preset.party
   if (preset.learnedSkills)
@@ -24,8 +24,6 @@ export async function withWorldPreset<T>(
   try {
     return await fn()
   } finally {
-    const target = world as unknown as Record<string, unknown>
-    for (const key of Object.keys(target)) delete target[key]
-    Object.assign(world, saved)
+    installWorldSnapshot(world, saved, boundScript)
   }
 }

@@ -1,5 +1,6 @@
 import type { WorldState } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import { checkpointHarness } from './__tests__/checkpoint-export-fixture.js'
 import { withWorldPreset } from './dev-preset.js'
 
 function makeWorld(): WorldState {
@@ -101,4 +102,19 @@ describe('DEV battle world preset', () => {
     ).rejects.toBe(cancelled)
     expect(world).toEqual(before)
   })
+})
+
+test('leaving a DEV battle keeps the running script connected to subsequent checkpoints', async () => {
+  const { world, runtime, hooks } = checkpointHarness()
+  const signal = new AbortController().signal
+  const setFlag = (flag: string) =>
+    runtime.runCommands([{ kind: 'setFlag', flag, value: true }], { signal })
+  await setFlag('before')
+  await withWorldPreset(world, { party: makePresetParty() }, async () => {
+    await setFlag('transient')
+    expect(world.script?.flags.transient).toBe(true)
+  })
+  await setFlag('after')
+  const checkpoint = await hooks.dumpSave()
+  expect(checkpoint.world.script?.flags).toEqual({ before: true, after: true })
 })

@@ -247,6 +247,7 @@ import {
 } from './world-motion-runtime.js'
 import { chaseWaitMs, WORLD_STEP_MS as STEP_MS } from './world-motion-timing.js'
 import { WorldScenePresentation } from './world-scene-presentation.js'
+import { installWorldSnapshot } from './world-snapshot.js'
 
 // Collision and trigger overlays use the same logical tile dimensions.
 const TILE_W = 32
@@ -606,21 +607,14 @@ async function bootWorld(
     })
     return io ? scriptWorkIO(pending, signal) : pending
   }
-  const replaceCanonicalScript = (next: WorldScriptState): void => {
-    for (const key of Object.keys(canonicalScript)) Reflect.deleteProperty(canonicalScript, key)
-    Object.assign(canonicalScript, structuredClone(next))
-  }
   const syncRuntimeScriptScratch = (sceneId: string): void => {
     runtimeScript = projectedWorldScriptScratch(canonicalScript, sceneId)
   }
   const replaceWorld = (next: WorldState): void => {
     worldMutationIntent.invalidate()
     const replacement = structuredClone(next)
-    replaceCanonicalScript(replacement.script ?? emptyWorldScriptState())
-    replacement.script = canonicalScript
-    // The script runtime retains this object. The mutation token distinguishes its generations.
-    for (const key of Object.keys(world)) Reflect.deleteProperty(world, key)
-    Object.assign(world, replacement)
+    replacement.script ??= emptyWorldScriptState()
+    installWorldSnapshot(world, replacement, canonicalScript)
     syncRuntimeScriptScratch(activeScene.scene.id)
   }
   const actorMutationIntent = (
@@ -6401,7 +6395,7 @@ async function bootWorld(
       poisonDefs: project.poisonsById,
       host: {
         currentWorld: () => world,
-        replaceWorld: (next) => replaceWorld(next),
+        replaceWorld,
         runScript: (ref, signal) =>
           runDetachedScriptChain(signal, (runtime, runSignal) =>
             runWorldItemScript(runtime, canonicalProject.items, request.itemId, ref, {
@@ -7395,9 +7389,7 @@ async function bootWorld(
     },
     consumeShop: (pressed) => {
       if (!shop) return false
-      const r = shopInput(shop.ui, pressed, world, project.items, (next) => {
-        replaceWorld(next)
-      })
+      const r = shopInput(shop.ui, pressed, world, project.items, replaceWorld)
       if (r === 'close') {
         shop.resolve()
         shop = null
