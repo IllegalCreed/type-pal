@@ -104,3 +104,15 @@ describe('战斗精灵源帧删除边界', () => {
     }
   })
 })
+
+test('与对象原型同名的战斗用途仍独立登记旧分段与新分段', () => {
+  const enemy = { ...enemyDefinition(), id: '__proto__' }
+  const plan = planBattleSpriteFrameDeletion([enemy], 0, 4)
+  expect(Object.entries(plan.consumerSnapshots)).toEqual([[enemy.id, { profile: enemy.profile }]])
+  expect(Object.keys(plan.repairs)).toEqual([enemy.id])
+  expect(plan.repairs[enemy.id]?.profile).toMatchObject({
+    idle: { start: 0, count: 1 },
+    magic: { start: 1, count: 1 },
+    attack: { start: 2, count: 1 },
+  })
+})

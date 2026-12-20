@@ -226,3 +226,63 @@ test('undo restores an explicitly empty stored resource label', async () => {
   expect(session.undo()).toBe(true)
   expect(session.getState().assetCatalog.assets[assetId]).toHaveProperty('label', '')
 })
+
+test('undo after saving a deletion restores the disk-only bytes and the same catalog path', async () => {
+  const { state, bytes, record } = await portraitProject()
+  const session = new EditSession(state)
+  expect(state.assetBlobs[path]).toBeUndefined()
+  session.dispatch(new DeleteAssetCommand(assetId, collectCurrentProjectReferenceIndex, bytes))
+  expect(session.getDeletedAssetPaths()).toEqual([path])
+  session.markSaved()
+  expect(session.undo()).toBe(true)
+  expect(session.getState().assetCatalog.assets[assetId]).toEqual(record)
+  expect(await sha256Hex(session.getState().assetBlobs[path]!)).toBe(record.sha256)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().assetBlobs[path]).toBeUndefined()
+  expect(session.getState().assetCatalog.assets[assetId]).toBeUndefined()
+})
+
+test('importing a second expression, naming it and assigning it to an actor undo independently', async () => {
+  const { state, record } = await portraitProject()
+  const session = new EditSession(state)
+  const expression = 'portrait.angry'
+  const bytes = pngBytes(replacementPortrait)
+  const next = {
+    ...record,
+    path: 'assets/authored/portraits/angry.png',
+    bytes: bytes.byteLength,
+    sha256: await sha256Hex(bytes),
+  }
+  Reflect.deleteProperty(next, 'label')
+  const current = () => session.getState()
+  session.dispatch(new UpsertAssetCommand(expression, next, bytes))
+  expect(await sha256Hex(current().assetBlobs[next.path]!)).toBe(next.sha256)
+  session.dispatch(new UpdateAssetLabelCommand(expression, '愤怒'))
+  expect(current().assetCatalog.assets[expression]).toEqual({ ...next, label: '愤怒' })
+  session.dispatch(new UpdateLocaleCommand('name.traveler', '旅人'))
+  session.dispatch(new UpdateActorCommand('hero', { portraits: { default: assetId } }))
+  const original = structuredClone(current().actors[0]!)
+  const portraits = { default: assetId, expressions: { 愤怒: expression } }
+  const update = new UpdateActorCommand('hero', { name: 'name.traveler', portraits })
+  portraits.expressions.愤怒 = assetId
+  session.dispatch(update)
+  expect(current().actors[0]).toEqual({
+    ...original,
+    name: 'name.traveler',
+    portraits: { default: assetId, expressions: { 愤怒: expression } },
+  })
+  assertProjectSaveValid(current())
+  session.undo()
+  expect(current().actors[0]).toEqual(original)
+  session.undo()
+  session.undo()
+  session.undo()
+  expect(current().assetCatalog.assets[expression]).toStrictEqual(next)
+  expect(session.undo()).toBe(true)
+  expect(current().assetCatalog).toEqual(state.assetCatalog)
+  expect(current().assetBlobs).toEqual(state.assetBlobs)
+})
+
+import { UpdateActorCommand } from './actor-commands.js'
+import { UpdateLocaleCommand } from './locale-commands.js'
+import { assertProjectSaveValid } from './project-diagnostics.js'

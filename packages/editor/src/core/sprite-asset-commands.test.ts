@@ -23,7 +23,7 @@ test('新精灵登记定义、版本和待写字节并一起撤销；追加共�
   const { session, record, reader } = await loadSpriteCommandFixture('sprite-assets-import')
   const baseline = session.getState()
   const originalBytes = await reader.readBytes(COMMAND_SPRITE_ASSET, 'sprite')
-  const newAsset = 'sprite.authored.new-object'
+  const newAsset = 'constructor'
   const fresh = await makeSpriteAssetRevision(newAsset, 4, 2)
   const command = new AddSpriteCommand(sprite('new-object', newAsset), fresh.record, fresh.bytes)
   expect(session.dispatch(command)).toBe(true)
@@ -87,7 +87,7 @@ test('删除未使用资源对缺失、已有用途、种类错误分别按合�
   const remove = (asset: string) =>
     new DeleteUnusedSpriteAssetCommand(asset, collectCurrentProjectReferenceIndex)
   const current = session.getState()
-  const orphan = remove('sprite.unregistered')
+  const orphan = remove('constructor')
   expect(orphan.invert(current)).toBe(current)
   expect(session.dispatch(orphan)).toBe(false)
   expect(() => session.dispatch(remove(COMMAND_SPRITE_ASSET))).toThrow('仍被定义引用')

@@ -123,14 +123,13 @@ export class DeleteEntityCommand implements Command {
   }
 }
 
-/** Appearance changes use the actor or sprite command. Optional fields can be cleared with undefined. */
+/** 基本属性由主会话编辑。实体页及动作由脚本会话持有。 */
 export type EntityPatch = Partial<{
   label: EntityDef['label']
   collide: EntityDef['collide']
   facing: Facing
   hostile: EntityDef['hostile']
   hidden: EntityDef['hidden']
-  pages: EntityDef['pages']
 }>
 
 function patchEntity(entity: EntityDef, patch: EntityPatch): EntityDef {
@@ -150,10 +149,7 @@ export class UpdateEntityCommand implements Command {
   constructor(sceneId: string, entityId: string, patch: EntityPatch) {
     this.sceneId = sceneId
     this.entityId = entityId
-    this.patch = { ...patch }
-    // 嵌套对象深拷贝，防外部入参回写（同 UpdateSceneCommand entry）。
-    if (this.patch.hostile) this.patch.hostile = structuredClone(this.patch.hostile)
-    if (this.patch.pages) this.patch.pages = structuredClone(this.patch.pages)
+    this.patch = structuredClone(patch)
   }
 
   apply(state: EditorState): EditorState {
@@ -181,7 +177,6 @@ export class UpdateEntityCommand implements Command {
     if ('hidden' in this.patch) old.hidden = entity.hidden
     if ('hostile' in this.patch)
       old.hostile = entity.hostile ? structuredClone(entity.hostile) : undefined
-    if ('pages' in this.patch) old.pages = entity.pages ? structuredClone(entity.pages) : undefined
     return old
   }
 

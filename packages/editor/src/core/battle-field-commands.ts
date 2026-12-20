@@ -24,7 +24,9 @@ export const BATTLE_FIELDS_PATH = 'content/battle-fields.json'
 
 export function nextBattleFieldId(fields: readonly BattleFieldDef[]): number {
   if (fields.length === 0) return DEFAULT_BATTLE_FIELD_ID
-  const next = Math.max(...fields.map((field) => field.id)) + 1
+  let largest = -Infinity
+  for (const { id } of fields) largest = Math.max(largest, id)
+  const next = largest + 1
   if (!Number.isSafeInteger(next)) throw new Error('无法分配新的战场 id：已超出安全整数范围')
   return next
 }

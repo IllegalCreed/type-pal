@@ -167,3 +167,24 @@ test('enemy binding accepts only enemy profiles and undoes real selections in re
   expect(boundSprite()).toBe('forest-ghost')
   assertProjectSaveValid(session.getState())
 })
+
+test('a single draft edits both the label and the enemy action slots', async () => {
+  const { project, session } = await loadDefinitions('battle apply profile')
+  const original = project.state.battleSprites.find((entry) => entry.id === 'forest-ghost')!
+  const proof = {
+    asset: ENEMY_ASSET,
+    sha256: project.state.assetCatalog.assets[ENEMY_ASSET]!.sha256,
+    actualFrameCount: (await decodeBattleAsset(project, project.state, ENEMY_ASSET)).frames.length,
+  }
+  const patch = { label: '变身小妖', profile: enemyProfile(1, 1, 2) }
+  expect(session.dispatch(new UpdateBattleSpriteDefinitionCommand(original.id, patch, proof))).toBe(
+    true,
+  )
+  expect(session.getState().battleSprites.find((entry) => entry.id === original.id)).toEqual({
+    ...original,
+    ...patch,
+  })
+  assertProjectSaveValid(session.getState())
+  expect(session.undo()).toBe(true)
+  expect(session.getState().battleSprites).toEqual(project.state.battleSprites)
+})
