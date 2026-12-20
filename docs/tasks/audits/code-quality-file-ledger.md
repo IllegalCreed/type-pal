@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,473。
-当前已闭合核验：4,031；已读但待审：0；尚未逐文件核验：442；合计未闭合：442。
+起始基点机器清单：2,962。当前 tracked 清单：4,562。
+当前已闭合核验：4,207；已读但待审：23；尚未逐文件核验：332；合计未闭合：355。
+
+2026-12-20，[剧情交互、运行宿主与作者工具](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#逐文件复验)核 97 个原待核路径。另 13 个原待核、2 个新增和 8 个原闭合留审。
 
 2026-12-19，[脚本与主壳](../cards/QUALITY-E2E-SUZHOU-1.md#脚本与主壳)核验 18 个现行路径。另按[用户裁定](../cards/QUALITY-E2E-SUZHOU-1.md#接口裁定与落实)闭合生命周期命令，原专测只计增量。E2E 待核为零。
 
@@ -255,7 +257,7 @@ Template: governance-index-v1 / 1.0.0
 
 | 文件 | 类别 | 状态 | 证据 / 验证 | 备注 |
 |---|---|---|---|---|
-| `packages/editor/src/ui/InitialStateWorkspace.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 V3 作者引用、合法同名对照及实际定位。 |
+| `packages/editor/src/ui/InitialStateWorkspace.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 V3 作者引用、合法同名对照及实际定位。 增量见[执行表第 242 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址)。 |
 | `packages/reforge/src/__tests__/debug-tools-fixtures.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/__tests__/deferred.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/__tests__/menu-session-fixture.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
@@ -278,8 +280,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/debug-tools.navigation.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/debug-tools.triggers.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/debug-tools.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 实际场景、有效绑定和换场后的取消归属。补未命中及现行命令帮助。 |
-| `packages/reforge/src/dev-preset.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
-| `packages/reforge/src/dev-preset.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
+| `packages/reforge/src/dev-preset.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 增量见[执行表第 67 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
+| `packages/reforge/src/dev-preset.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 增量见[执行表第 66 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
 | `packages/reforge/src/entity-proximity.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/entity-proximity.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/equip-menu-state.navigation-boundaries.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
@@ -484,7 +486,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/menu/system-box.ts` | product | 已验证 | [Q2 后逐文件复审](../cards/QUALITY-REFORGE-PRESENTATION-1.md#q2-后音频复审) | 系统状态和绘制各有 owner。删除从无有值的占位接线，现行开关选择及绘制由正式入口证明。 |
 | `packages/reforge/src/project-loader.image-cache-binding.test.ts` | test | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 全文八维及相关调用、输入、命名和测试合同见逐路径证据。 |
 | `packages/reforge/src/project-loader.reference-boundaries.test.ts` | test | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 按实际职责承接既有专测。原路径、测试身份与独立定向原件见窗口证据。 |
-| `packages/reforge/src/project-loader.ts` | product | 已验证 | [退役与测试迁移](../cards/QUALITY-REFORGE-PRESENTATION-1.md#地图和-midi-旧出口退役) | 用户批准退役全图批读。正式逐图入口及数据校验保留，地图读取失败与并发身份经独立反控。 |
+| `packages/reforge/src/project-loader.ts` | product | review | [待审](../cards/CONTENT-ITEM-SKILL-INPUTS-1.md) | 升级技能表被视为已校验的分组，实际可传入错误形状。 原证据 [退役与测试迁移](../cards/QUALITY-REFORGE-PRESENTATION-1.md#地图和-midi-旧出口退役)。 |
 | `packages/reforge/src/quantize.test.ts` | test | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 按实际职责承接既有专测。原路径、测试身份与独立定向原件见窗口证据。 |
 | `packages/reforge/src/quantize.ts` | product | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 全文八维及相关调用、输入、命名和测试合同见逐路径证据。 |
 | `packages/reforge/src/render-occlusion.test.ts` | test | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 全文八维及相关调用、输入、命名和测试合同见逐路径证据。 |
@@ -545,7 +547,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/dialog/dialog-box.lifecycle.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#对白关闭生命周期专测) | 原按作者命名的两条专测，按实际留显、清理和重开后的绘制位置迁移。 |
 | `packages/content/src/__tests__/item-world-fixtures.ts` | test | 已验证 | [合入后复审](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#q2-合入后的文件收口) | 归属物品与世界的合法夹具，默认简述与角色定义每次独立创建。 |
 | `packages/content/src/battle-rewards-casualties.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/rewards.cursor-pure-wave2.test.ts` 的有效合同按职责迁移。 |
-| `packages/content/src/hidden-experience.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/hidden-exp-grid.glm-o.test.ts` 的有效合同按职责迁移。 |
+| `packages/content/src/hidden-experience.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/hidden-exp-grid.glm-o.test.ts` 的有效合同按职责迁移。 增量见[执行表第 81 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#经验与战场装备)。 |
 | `packages/content/src/item-equipment-effects.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item.derived.background.test.ts` 的有效合同按职责迁移。 |
 | `packages/content/src/item-inventory-equipment.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item.inventory.background.test.ts` 的有效合同按职责迁移。 |
 | `packages/content/src/item-ownership-and-resources.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item.ownership.background.test.ts` 的有效合同按职责迁移。 |
@@ -553,7 +555,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/item-world-effects.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item-effects.glm-o.test.ts` 的有效合同按职责迁移。 |
 | `packages/content/src/item-world-external-use.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item.external.background.test.ts` 的有效合同按职责迁移。 |
 | `packages/content/src/item-world-preflight.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/item.preflight.background.test.ts` 的有效合同按职责迁移。 |
-| `packages/content/src/level-growth.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/rewards-lifecycle.glm-o.test.ts` 的有效合同按职责迁移。 |
+| `packages/content/src/level-growth.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/rewards-lifecycle.glm-o.test.ts` 的有效合同按职责迁移。 增量见[执行表第 80 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#经验与战场装备)。 |
 | `packages/migrate/package.json` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 实际 tsx、Unit/PAL 入口，以及 CI scope。 |
 | `packages/migrate/scripts/audit-project-maps.mts` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实命令并与独立计数对照。 |
 | `packages/migrate/scripts/bake-assets.mts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-CHROME-BAKE-PREFLIGHT-1.md) | 输入或完整性校验失败、链接输出均写前拒绝；隔离成功逐字节重建。 |
@@ -650,9 +652,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/source-facts.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 可观察三个直接结果，编号相同与最小位数不会从实现推导。 |
 | `packages/migrate/src/source-facts.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 固定场景 id、真实头像帧、角色映射和退役接口已有分层证据。 |
 | `packages/migrate/vitest.config.ts` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 单元和真实路径都有 native 结果。 |
-| `packages/content/src/script-library.ts` | product | 已验证 | [后继验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 保留内存引用与目录校验，拒绝伪登记和数组字典。四个旧写入导出退役，测试身份已映射。 |
+| `packages/content/src/script-library.ts` | product | 已验证 | [后继验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 保留内存引用与目录校验，拒绝伪登记和数组字典。四个旧写入导出退役，测试身份已映射。 增量见[执行表第 94 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#投影指令和作者入口)。 |
 | `packages/content/src/script-chunk-validation.test.ts` | test | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 内存分片专测，保留原结构、归属、闭包和稳定 id 观察。Unicode 路径的字节及 hash 由固定独立值验收。 |
-| `packages/content/src/script-command-validation.test.ts` | test | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 生产命令和页守卫入口。迁移原投影、场景入口与已退出字段的独有断言，测试结果按完整身份映射。 |
+| `packages/content/src/script-command-validation.test.ts` | test | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 生产命令和页守卫入口。迁移原投影、场景入口与已退出字段的独有断言，测试结果按完整身份映射。 增量见[执行表第 350 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#投影指令和作者入口)。 |
 | `packages/editor/src/__tests__/project-map-fixtures.ts` | fixture | 已验证 | [退役与测试迁移](../cards/QUALITY-REFORGE-PRESENTATION-1.md#地图和-midi-旧出口退役) | 测试态按稳定 ID 装配真实单图读取结果；默认图、多图及相邻编辑会话定向通过。 |
 | `packages/reforge/src/runnable-project-loader.test.ts` | test | 已验证 | [启动与光标 A–H](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-启动准入与内置对白光标) | 旧执行身份迁移，裸 FileSource、HTTP 及真实启动场景。合并门待整批。 |
 | `packages/reforge/src/runnable-project-loader.ts` | product | 已验证 | [启动与光标 A–H](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-启动准入与内置对白光标) | 独立入口当前内容准入与现行装配，产品字节不变。合并门待整批。 |
@@ -670,13 +672,12 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/asset-resolver.ts` | product | 已验证 | [资源解析八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-资源解析) | 实际登记键校验先于 kind 与源读取，正式 Loader 和缓存合同已核。 |
 | `packages/reforge/src/asset-resolver.test.ts` | test | 已验证 | [资源解析八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-资源解析) | 合法目录、真实失败与同源恢复；旧身份全部承接，回换旧实现指定一红。 |
 | `packages/content/src/projected-script-validation.test.ts` | test | 已验证 | [脚本测试八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#content-现行脚本投影专测) | 按命令与投影结构的正式守卫；同一合法命令仅改变指定字段，保留旧精确路径。 |
-| `packages/content/src/projected-script-stages.test.ts` | test | 已验证 | [脚本测试八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#content-现行脚本投影专测) | 合法阶段与真实游标缺省、上下界、重置与隔离；原身份按职责迁入。 |
 | `packages/content/src/scene-entry-preparation.test.ts` | test | 已验证 | [脚本测试八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#content-现行脚本投影专测) | 实际场景入场守卫与精确诊断；开店反控旧绿、后继指定一红。 |
-| `packages/reforge/src/file-source.ts` | product | 已验证 | [读取与错误合同](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-http-与本地工程读取) | HTTP 普通读、404、保存状态 cache、信号与纯 URL；生产逻辑字节未改。 |
-| `packages/reforge/src/file-source.test.ts` | test | 已验证 | [原身份与 HTTP 回归](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-http-与本地工程读取) | 真实 Response、精确字节、错误分流和全局清理，两原专测合并。 |
+| `packages/reforge/src/file-source.ts` | product | 已验证 | [读取与错误合同](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-http-与本地工程读取) | HTTP 普通读、404、保存状态 cache、信号与纯 URL；生产逻辑字节未改。 增量见[执行表第 158 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器可选配置)。 |
+| `packages/reforge/src/file-source.test.ts` | test | 已验证 | [原身份与 HTTP 回归](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-http-与本地工程读取) | 真实 Response、精确字节、错误分流和全局清理，两原专测合并。 增量见[执行表第 159 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器可选配置)。 |
 | `packages/reforge/src/fsa-source.test.ts` | test | 已验证 | [原身份与本地读取验收](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-http-与本地工程读取) | 合法路径、多个受控取消点、原生 File 和可读 blob URL；不覆盖并发泄漏修复。 |
 | `packages/reforge/src/fsa-source.ts` | product | 已验证 | [后继验收](../cards/REFORGE-FSA-URL-OWNERSHIP-1.md) | 同键并发只分配一个原生 URL，dispose 拒绝未发布旧请求并回收它已发布的 URL。Chrome 目录句柄复验。 |
-| `packages/editor/src/core/asset-catalog-commands.test.ts` | test | 已验证 | [回溯整改](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#扩查结果与本轮整改) | 用真实工程快照核删除失败的原地写入，保留历史与身份断言。 |
+| `packages/editor/src/core/asset-catalog-commands.test.ts` | test | 已验证 | [回溯整改](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#扩查结果与本轮整改) | 用真实工程快照核删除失败的原地写入，保留历史与身份断言。 增量见[执行表第 283 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/__tests__/portrait-bytes.ts` | fixture | 已验证 | [编辑器资产命令和复制八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-资产命令与复制源快照) | 两枚真实可辨像素字节供作者命令和复制复用；不计原主体。 |
 | `packages/editor/src/core/project-copy-source.ts` | product | 已验证 | [编辑器资产命令和复制八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-资产命令与复制源快照) | 观察路径、缺失和 epoch，生产语句不变。 |
 | `packages/editor/src/core/project-copy.test.ts` | test | 已验证 | [编辑器资产命令和复制八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-资产命令与复制源快照) | 现行保存和复制合法夹具，区分三种源失配，另核缺失文件出现。 |
@@ -684,7 +685,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/fsa-copy.test.ts` | test | 已验证 | [目录清单与克隆八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-本地目录清单与-pal-克隆) | 原十身份及独立的别名清单断言；反控有业务分辨力。 |
 | `packages/editor/src/core/clone.ts` | product | 已验证 | [目录清单与克隆八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-本地目录清单与-pal-克隆) | 合法目标及种子逐文件准备和授权提交；保留顺序、签名和报错。 |
 | `packages/editor/src/core/clone.test.ts` | test | 已验证 | [目录清单与克隆八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-本地目录清单与-pal-克隆) | 七条真实克隆路径，完整 PNG 字节和实际失败恢复。 |
-| `packages/editor/src/core/command-asset-record.ts` | product | 已验证 | [RLE 记录与资产读取八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-rle-命令记录与实际资源读取) · [删除修订边界](../cards/EDITOR-SPRITE-DELETE-REVISION-1.md) | 三种 RLE 入参守卫及双精灵库删除前的当前修订校验。 |
+| `packages/editor/src/core/command-asset-record.ts` | product | 已验证 | [RLE 记录与资产读取八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-rle-命令记录与实际资源读取) · [删除修订边界](../cards/EDITOR-SPRITE-DELETE-REVISION-1.md) | 三种 RLE 入参守卫及双精灵库删除前的当前修订校验。 增量见[执行表第 290 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/command-asset-record.test.ts` | test | 已验证 | [RLE 记录与资产读取八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-rle-命令记录与实际资源读取) | 合法二进制、各真实错误、来源 ref 精确反控；旧混杂用例有映射。 |
 | `packages/editor/src/core/editor-asset-reader.test.ts` | test | 已验证 | [RLE 记录与资产读取八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-rle-命令记录与实际资源读取) | 正式装配、会话切换及角色、未保存数据独立副本的真字节反控。 |
 | `packages/editor/src/core/frame-animation-worker-client.test.ts` | test | 已验证 | [过场 Worker 八维](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#editor-过场帧动画-worker-传输) | 两份旧专测身份齐；原生转移、并发应答与具体字节的定向反控。 |
@@ -809,8 +810,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/SpriteSourceFramePicker.keyboard.test.tsx` | test | 已验证 | [Workbench responsibilities and pixel oracle](../evidence/QUALITY-PENDING-100-3/organization-editor-frame-workbench.json) | Actual parser/picker/canvas contracts and scoped cleanup;14 identities,21neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/editor/src/ui/SpriteFrameCanvas.pixels.test.tsx` | test | 已验证 | [Workbench responsibilities and pixel oracle](../evidence/QUALITY-PENDING-100-3/organization-editor-frame-workbench.json) | Actual parser/picker/canvas contracts and scoped cleanup;14 identities,21neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/editor/src/ui/SpriteFrameWorkbench.focus-lifecycle.test.tsx` | test | 已验证 | [52工作台测试](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/workbench-reviewed.json) | 全文八维；合法RAF排队/原型与时钟隔离、卸载资源反例；完整原件可复验 |
-| `packages/editor/src/ui/SpriteFrameWorkbench.test.tsx` | test | 已验证 | [Workbench responsibilities and pixel oracle](../evidence/QUALITY-PENDING-100-3/organization-editor-frame-workbench.json) | Actual parser/picker/canvas contracts and scoped cleanup;14 identities,21neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/editor/src/ui/SpriteFrameWorkbench.tsx` | product | 已验证 | [52剩余逐文件八维](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 有限用户批准与实际caller/oracle；原红/当前回归保留；统一门另核 |
+| `packages/editor/src/ui/SpriteFrameWorkbench.test.tsx` | test | 已验证 | [Workbench responsibilities and pixel oracle](../evidence/QUALITY-PENDING-100-3/organization-editor-frame-workbench.json) | Actual parser/picker/canvas contracts and scoped cleanup;14 identities,21neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 161 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
+| `packages/editor/src/ui/SpriteFrameWorkbench.tsx` | product | 已验证 | [52剩余逐文件八维](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 有限用户批准与实际caller/oracle；原红/当前回归保留；统一门另核 增量见[执行表第 160 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
 | `packages/game/package.json` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `packages/game/src/__tests__/asset-fetch-fixture.ts` | fixture | 已验证 | [命名/职责与保全原件](../evidence/QUALITY-PENDING-100-3/organization-game-asset-fixtures.json) | 两历史主体F/G补审；7fixture及147asset consumer原身份/断言保全，共20文件154相邻/TC0，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/__tests__/asset-fixtures.ts` | test | 已验证 | [QUALITY-PENDING-100-2](../evidence/QUALITY-PENDING-100-2/README.md) | 八维代码接受；本地统一门零诊断；cutscene-tests |
@@ -947,7 +948,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/game/src/core/event-opcode-player.ts` | product | 已验证 | [3o／3p逐文件代码验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/mode-player-closeout/README.md) | 四测61身份槽位保留，typed hydrate fixture、精确告警与全队成功标志false/true补强；2个指定业务反控成立。；本窗同值ID导入/出口增量由[核心全文还原](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/minimap-closeout/review.json)承接，既有整文件接受不因原严格hash快检STALE而撤回 |
 | `packages/game/src/core/event-system.object-layer.test.ts` | test | 已验证 | [Event transitions A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-event-transitions.json) | Player14/layer1/map2 separated by responsibility;17identities preserved,41neighbor bodies exact;427neighbors/TC0. F/G accepted; unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/core/event-system.map-change.test.ts` | test | 已验证 | [Event transitions A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-event-transitions.json) | Player14/layer1/map2 separated by responsibility;17identities preserved,41neighbor bodies exact;427neighbors/TC0. F/G accepted; unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/game/src/core/event-system.test.ts` | test | 已验证 | [3n／3q／3r代码验收八维与原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/core-scene-event-closeout/README.md)  [52接口版本桥](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 原范围逐文件八维与当前输入/具体设计裁定接受；原全文与当前变化/调用/owner已核；具体JS或批准边界保持，单例依赖/清理按当前域；509联合相邻/69Node、TC/lint0；代码accept，最终统一门待全部pre94  本窗仅有限协议/实参版本桥，原全文信用复用，不新增关闭 |
+| `packages/game/src/core/event-system.test.ts` | test | 已验证 | [3n／3q／3r代码验收八维与原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/core-scene-event-closeout/README.md)  [52接口版本桥](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 原范围逐文件八维与当前输入/具体设计裁定接受；原全文与当前变化/调用/owner已核；具体JS或批准边界保持，单例依赖/清理按当前域；509联合相邻/69Node、TC/lint0；代码accept，最终统一门待全部pre94  本窗仅有限协议/实参版本桥，原全文信用复用，不新增关闭 增量见[执行表第 345 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核)。 |
 | `packages/game/src/core/event-system.ts` | product | 已验证 | [当前逐文件八维与地图红绿](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/bootstrap-quality/README.md)  [52接口版本桥](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 实际0x99拒绝由caller精确记录，原Error保留，不改游标/NPC/调度；正式业务红后391相邻/真实平台故障绿，原整文件关闭恢复  本窗仅有限协议/实参版本桥，原全文信用复用，不新增关闭 |
 | `packages/game/src/core/game-state.sprites.test.ts` | test | 已验证 | [State initialization and sprite A-H](../evidence/QUALITY-PENDING-100-3/organization-game-state-leaves.json) | Sprite3 separate; status factory1 joins initialization;56 other callbacks exact,60 identities retained, sealed ownership control reused. Unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/core/game-state.test.ts` | test | 已验证 | [State initialization and sprite A-H](../evidence/QUALITY-PENDING-100-3/organization-game-state-leaves.json) | Sprite3 separate; status factory1 joins initialization;56 other callbacks exact,60 identities retained, sealed ownership control reused. Unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
@@ -1123,7 +1124,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/game/src/present/follower-pos.test.ts` | test | 已验证 | [Followers A-H /25identities/raw](../evidence/QUALITY-PENDING-100-3/organization-followers.json) | Party-member positions/facing/cache16,distinct fresh fixturedefaults;34neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/follower-pos.ts` | product | 已验证 | [3k／3l逐文件A–H与完整原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/present-primitives-quality/README.md) | 当前八维、真实caller/ownership与测试合同已核；必要像素/生命周期补强及重复迁移见逐文件索引，统一门零诊断。 |
 | `packages/game/src/present/follower-render.test.ts` | test | 已验证 | [Followers A-H /25identities/raw](../evidence/QUALITY-PENDING-100-3/organization-followers.json) | Extra0x98NPC renderitems9,dense trail/chunk/step inputs;34neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/game/src/present/follower-render.ts` | product | 已验证 | [Current A-H, evidence and gates](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/present-leaves-gates.json) | Original explicit scope/current callers and version, necessary rework or same-byte evidence; no broad/adjacent/visual credit |
+| `packages/game/src/present/follower-render.ts` | product | 已验证 | [Current A-H, evidence and gates](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/present-leaves-gates.json) | Original explicit scope/current callers and version, necessary rework or same-byte evidence; no broad/adjacent/visual credit 增量见[执行表第 346 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核)。 |
 | `packages/game/src/present/font-layout.test.ts` | test | 已验证 | [字体/像素八维与46原合同](../evidence/QUALITY-PENDING-100-3/organization-game-font-pixels.json) | IO/静态布局/绘制分责；Framebuffer/精灵按真实实现聚合，46callbacks/所有断言保留，66相邻/TC0；统一门待，无新增closed。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/font-loading.test.ts` | test | 已验证 | [字体/像素八维与46原合同](../evidence/QUALITY-PENDING-100-3/organization-game-font-pixels.json) | IO/静态布局/绘制分责；Framebuffer/精灵按真实实现聚合，46callbacks/所有断言保留，66相邻/TC0；统一门待，无新增closed。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/font.test.ts` | test | 已验证 | [字体/像素八维与46原合同](../evidence/QUALITY-PENDING-100-3/organization-game-font-pixels.json) | IO/静态布局/绘制分责；Framebuffer/精灵按真实实现聚合，46callbacks/所有断言保留，66相邻/TC0；统一门待，无新增closed。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
@@ -1166,7 +1167,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/game/src/present/present.party.test.ts` | test | 已验证 | [Present responsibilities / A-H /67identities / raw](../evidence/QUALITY-PENDING-100-3/organization-present.json) | Partyframe/follower19,real raster observation;114neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/present.scene.test.ts` | test | 已验证 | [Present responsibilities / A-H /67identities / raw](../evidence/QUALITY-PENDING-100-3/organization-present.json) | NPCorder/cull/cover12,literal distinguishing pixels;114neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/present.test.ts` | test | 已验证 | [Present responsibilities / A-H /67identities / raw](../evidence/QUALITY-PENDING-100-3/organization-present.json) | Framehold13,wholebuffer sentinel stronger;114neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/game/src/present/present.ts` | product | 已验证 | [Present responsibilities / A-H /67identities / raw](../evidence/QUALITY-PENDING-100-3/organization-present.json) | 5comment corrections,wholeexecutableAST conserved;114neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/game/src/present/present.ts` | product | 已验证 | [Present responsibilities / A-H /67identities / raw](../evidence/QUALITY-PENDING-100-3/organization-present.json) | 5comment corrections,wholeexecutableAST conserved;114neighbors/TC0,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 347 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核)。 |
 | `packages/game/src/present/screen-shake.test.ts` | test | 已验证 | [帧特效八维/34身份与生命周期](../evidence/QUALITY-PENDING-100-3/organization-game-frame-effects.json) | 七spec按三个真实实现聚合；原34callback/所有断言和hook保全，49相邻/TC0；原主测随重组review等集中门，无新增closed。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/present/screen-shake.ts` | product | 已验证 | [3k／3l逐文件A–H与完整原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/present-primitives-quality/README.md) | 当前八维、真实caller/ownership与测试合同已核；必要像素/生命周期补强及重复迁移见逐文件索引，统一门零诊断。 |
 | `packages/game/src/present/screen-wave.test.ts` | test | 已验证 | [帧特效八维/34身份与生命周期](../evidence/QUALITY-PENDING-100-3/organization-game-frame-effects.json) | 七spec按三个真实实现聚合；原34callback/所有断言和hook保全，49相邻/TC0；原主测随重组review等集中门，无新增closed。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
@@ -1509,8 +1510,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/shared/tsconfig.json` | product | 已验证 | shared typecheck；编译边界 | 无产品行为 |
 | `scripts/coverage/approved-baseline-adjustments.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 |
 | `scripts/coverage/approved-baseline-adjustments.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
-| `scripts/coverage/approved-test-retirements.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 |
-| `scripts/coverage/approved-test-retirements.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 |
+| `scripts/coverage/approved-test-retirements.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[执行表第 352 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#测试迁移和验收边界)。 |
+| `scripts/coverage/approved-test-retirements.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[执行表第 353 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#测试迁移和验收边界)。 |
 | `scripts/coverage/config.mjs` | tool | 已验证 | [实际fast/full文件计划与A–H](../evidence/QUALITY-PENDING-100-3/organization-extract-scene-sprite.json) | 仅去已删除旧产物测试路径的精确项，已有.pal规则保持分流；五config测试/实际计划通过，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/coverage/config.test.mjs` | test | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `scripts/coverage/environment.mjs` | tool | 已验证 | compile-cache disabled child environment contract | 保留无关环境 |
@@ -1742,7 +1743,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/acquisition-preview-stages.ts` | product | 已验证 | [敌队与作者投影片](../cards/QUALITY-CONTENT-REFERENCES-1.md#敌队精灵帧与作者投影) | 正式取物结构的一个或两个有序阶段，Node 与 Editor 共用 |
 | `packages/content/src/validate-author.ts` | product | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 现行形状守卫、人物和表情跨根引用及实际保存入口 |
 | `packages/content/src/author-scene-validation.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 正式作者场景、标签和局部行为关系 2026-11-19：承接旧混装文件的独有合同，见[载入专测迁移](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#content-工程载入专测按职责拆分)。 |
-| `packages/content/src/author-item-validation.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 作者物品脚本所有权、空编辑和使用域 |
+| `packages/content/src/author-item-validation.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 作者物品脚本所有权、空编辑和使用域 增量见[执行表第 84 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#经验与战场装备)。 |
 | `packages/content/src/runtime-hostile-policy.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 明雷败北指令与胜利、逃跑、追逐政策 |
 | `packages/content/src/validate-runtime.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 场景外层结构、动态实体和精确 hook 路径 |
 | `packages/content/src/author-battle-dialogue-boundary.test.ts` | test | 已验证 | [作者与运行态专测](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者与运行态校验专测) | 作者／运行方言通过真实演出调用入口的嵌套对白 |
@@ -1772,8 +1773,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/entities-near-condition.test.ts` | test | 已验证 | [运行脚本与生命周期](../cards/QUALITY-CONTENT-REFERENCES-1.md#运行脚本与生命周期校验) | 两地址解析、阈值结构、精确诊断与回补 |
 | `packages/content/src/auto-script-continuation.test.ts` | test | 已验证 | [运行脚本与生命周期](../cards/QUALITY-CONTENT-REFERENCES-1.md#运行脚本与生命周期校验) | SAVE12 续跑帧形状、精确错误路径及不可污染 |
 | `packages/content/src/author-script.ts` | product | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者命令、所属实体与对白投影边界 |
-| `packages/content/src/author-script-core.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 条件运算符正式反例复验。保留第一章时间线与前景等待约束，持久状态形状迁出。 |
-| `packages/content/src/rewards.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 经验阈值由加载入口拒绝非法类型。成长共用有界整数抽样，半恢复入口未变。 |
+| `packages/content/src/author-script-core.ts` | product | review | [待审](../cards/CONTENT-ENTITY-ACTION-INPUTS-1.md) | 朝向归一与动作输入分开。负起点和错误开关仍放行。 原证据 [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核)。 |
+| `packages/content/src/rewards.ts` | product | review | [待审](../cards/CONTENT-GROWTH-BOUNDS-1.md) | 满级扣减可不推进，超大次数仍逐级取样。 原证据 [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核)。 |
 | `packages/content/src/author-flow-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 入场策略、步骤身份、非法正文和有效作用域 |
 | `packages/content/src/author-script-projection.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者对白投影、嵌套位置与原输入保全 |
 | `packages/content/src/author-command-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者和运行方言、命令叶、实体和场景选择 |
@@ -1802,7 +1803,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/author-shared-script-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) | 当前作者共享脚本元数据及调用指令 |
 | `packages/content/src/world-start-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) | 开局记录字段、数值、空队伍的形状与运行期分工 2026-11-19：承接旧混装文件的独有合同，见[载入专测迁移](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#content-工程载入专测按职责拆分)。 |
 | `packages/content/src/poison-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) | 毒定义关系、tick 叶和去重错误 |
-| `packages/content/src/skill-validation.test.ts` | test | 已验证 | [原逐文件核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) · [动画帧参数裁决](../cards/REFORGE-BATTLE-ANIMATION-TIMING-1.md) | 仙术作者文档和效果字段。新增基础动画、敌我覆写的实际帧时长与帧计数反例。 |
+| `packages/content/src/skill-validation.test.ts` | test | 已验证 | [原逐文件核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) · [动画帧参数裁决](../cards/REFORGE-BATTLE-ANIMATION-TIMING-1.md) | 仙术作者文档和效果字段。新增基础动画、敌我覆写的实际帧时长与帧计数反例。 增量见[执行表第 351 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品与技能校验分工)。 |
 | `packages/content/src/item-use-context.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者入口与运行资料) | 物品状态可进入的实际世界/战斗上下文 |
 | `packages/editor/src/core/sprite-frame-capacity.test.ts` | test | 已验证 | [帧容量专测复核](../cards/CONTENT-SPRITE-FRAME-BOUNDARY-1.md) | 真实解码帧数、实际命令容量诊断和历史布局撤销 |
 | `packages/reforge/src/frame-animation-presentation.ts` | product | 已验证 | [逐文件核验](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-过场帧呈现所有权) | 同一 token 结束后不再写帧，持有帧保留到当前所有者释放 |
@@ -1871,10 +1872,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/battle/battle-world-mutations.ts` | product | 已验证 | [留审关闭](../cards/QUALITY-REFORGE-BATTLE-1.md#剩余留审收口) | 以实际效果/所有权命名函数及文件。 |
 | `packages/reforge/src/scene-entity-values.ts` | product | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 自有查表、两级作用域写入及快照复制的所有权。 |
 | `packages/reforge/src/main.entity-host-flows.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 真实脚本、实体持久状态及换场姿态回归。原用例去向见窗口。 |
-| `packages/reforge/src/runtime-project-view.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 页面、物品和临时世界投影；真实承接和只读边界。 |
+| `packages/reforge/src/runtime-project-view.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 页面、物品和临时世界投影；真实承接和只读边界。 增量见[执行表第 92 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#脚本游标与呈现副本)。 |
 | `packages/reforge/src/runtime-project-view.scene.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
 | `packages/reforge/src/runtime-project-view.items.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
-| `packages/reforge/src/runtime-project-view.scratch.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
+| `packages/reforge/src/runtime-project-view.scratch.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 增量见[执行表第 93 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#脚本游标与呈现副本)。 |
 | `packages/reforge/src/script-compiler-core.ts` | product | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
 | `packages/reforge/src/script-compiler-core.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
 | `packages/reforge/src/runtime-script-compiler.test.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 业务职责、合法输入、原用例去向和完整定向结果见窗口索引。 |
@@ -1887,7 +1888,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/runtime-script-project.test.ts` | test | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 保留真实加载、实体生命周期及取消，追加登记定义、地址和条件的正式回归。 |
 | `packages/reforge/src/__tests__/script-host-adapter-input.ts` | fixture | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#逐文件裁定) | 派发专测通过实际命令根校验，保持与基础宿主的类型边界。 |
 | `packages/reforge/src/script-host-adapter.ts` | product | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 编译后的叶子按宿主能力派发，场景投影与持久写入分开。 |
-| `packages/reforge/src/__tests__/script-host-adapter-fixture.ts` | fixture | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 完整类型化宿主替身，真实命令根与可控异步副作用。 |
+| `packages/reforge/src/__tests__/script-host-adapter-fixture.ts` | fixture | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 完整类型化宿主替身，真实命令根与可控异步副作用。 增量见[执行表第 266 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主)。 |
 | `packages/reforge/src/script-host-adapter.commands.test.ts` | test | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 商店、物品、队伍及会话端口，检查等待期间的后续效果。 |
 | `packages/reforge/src/script-host-adapter.entities.test.ts` | test | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 真实共享脚本的调用身份、不同场景同名目标、姿态和动态权限。 |
 | `packages/reforge/src/script-host-adapter.entity-action.test.ts` | test | 已验证 | [脚本宿主与执行关口](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主与执行关口) | 实际动作时钟、最终画帧之前无奖励、取消与后台错误。 |
@@ -1911,8 +1912,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/latest-snapshot-transaction.test.ts` | test | 已验证 | [脚本续跑与挂起操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本续跑与挂起操作) | 在途预载、资源重选、许可后快照与两个独立取消路径。 |
 | `packages/reforge/src/deferred-trigger.test.ts` | test | 已验证 | [脚本续跑与挂起操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本续跑与挂起操作) | 挂起落点交付及其清除，按场景会话和绑定版本验证，旧合同逐项映射。 |
 | `packages/reforge/src/__tests__/runtime-frame-fixture.ts` | fixture | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 帧时钟端口按真实消费者保留，唯一输入夹具归专测。 |
-| `packages/reforge/src/__tests__/checkpoint-export-fixture.ts` | fixture | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 实际 DEV、保存、预检和恢复绑定使用当前生产代码，原有运行态编解码保留。 |
-| `packages/reforge/src/checkpoint-export.chain.test.ts` | test | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 真实屏障已进入、合法游标、摘要、槽位调度、缩略图、失败及后继回收。 |
+| `packages/reforge/src/__tests__/checkpoint-export-fixture.ts` | fixture | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 实际 DEV、保存、预检和恢复绑定使用当前生产代码，原有运行态编解码保留。 增量见[执行表第 69 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
+| `packages/reforge/src/checkpoint-export.chain.test.ts` | test | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 真实屏障已进入、合法游标、摘要、槽位调度、缩略图、失败及后继回收。 增量见[执行表第 70 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
 | `packages/reforge/src/save-lineage.chain.test.ts` | test | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 主壳传递 exact signal，两个后继活动保持保存挂起，结束后清租约。 |
 | `packages/reforge/src/__tests__/save-lineage-fixture.ts` | fixture | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 真实世界构造及当前场景校验，通过同一作用域的完整宿主入口。 |
 | `packages/reforge/src/save/scope.ts` | product | 保留 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 实际 boot、项目和工作区存储范围统一，精确身份与带标签数据库名。 |
@@ -1927,17 +1928,17 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/runtime-script-project.binding-commit.test.ts` | test | 已验证 | [宿主夹具和存档操作](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#脚本宿主夹具和存档操作) | 四类绑定合法输入，真正等待后的拒绝与精确写入正控。 |
 | `packages/reforge/src/boot.ts` | product | 保留 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 独立页面加载和主壳装配，默认／显式入口与失败画屏。 |
 | `packages/reforge/src/vite-env.d.ts` | product | 保留 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | Vite import.meta.env 和资源模块类型入口，无运行时分支。 |
-| `packages/reforge/src/main.boot-flows.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实世界、标题选入口、预检错误、重试和内存保存。 |
-| `packages/reforge/src/main.observation.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 只读观测、合法检查点加载、运动目标身份与宿主清理。 |
+| `packages/reforge/src/main.boot-flows.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实世界、标题选入口、预检错误、重试和内存保存。 增量见[执行表第 58 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
+| `packages/reforge/src/main.observation.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 只读观测、合法检查点加载、运动目标身份与宿主清理。 增量见[执行表第 65 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `packages/reforge/src/main.scene-flows.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 正式换场、资源失败后保留原世界，以及过晚的旧请求。 |
 | `packages/reforge/src/__tests__/runtime-shell/dom-host.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真事务后继与位图释放，以及失败帧的按键配对。 |
-| `packages/reforge/src/__tests__/runtime-shell/dom-host.ts` | fixture | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 实际浏览器外部资源、只读观测、RAF 和存储测试端口按作用域释放。 |
+| `packages/reforge/src/__tests__/runtime-shell/dom-host.ts` | fixture | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 实际浏览器外部资源、只读观测、RAF 和存储测试端口按作用域释放。 增量见[执行表第 61 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `packages/reforge/src/__tests__/runtime-shell/driver.ts` | fixture | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实输入帧观测与事件配对，不遗留按住键。 |
 | `packages/reforge/src/__tests__/runtime-shell/project.ts` | fixture | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实加载和字节校验的合法项目，资源准备与读取可独立控制。 |
 | `packages/reforge/src/__tests__/runtime-shell/scenarios.ts` | fixture | 保留 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 从合法工程加载可启动场景，保存真实交付数据的独立副本。 |
 | `packages/reforge/src/boot.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 页面入口六个原生身份迁移，选择、正常启动及失败回执。 |
-| `packages/reforge/src/main.boot-audio.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实偏好接线和两个播放适配器的实际手势恢复。 |
-| `packages/reforge/src/main.sprite-gallery.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 坏资源在真实图册上的标签与绘制边界。 |
+| `packages/reforge/src/main.boot-audio.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 真实偏好接线和两个播放适配器的实际手势恢复。 增量见[执行表第 57 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
+| `packages/reforge/src/main.sprite-gallery.test.ts` | test | 已验证 | [页面入口和浏览器宿主](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#页面入口和浏览器宿主) | 坏资源在真实图册上的标签与绘制边界。 增量见[执行表第 60 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `packages/reforge/src/save/types.ts` | product | 保留 | [存档与移动](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#存档与移动运行时) | 浏览专测使用独立槽号与页长 oracle，结构与运行浏览链另验。 |
 | `packages/reforge/src/save/browser-state.ts` | product | 保留 | [存档与移动](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#存档与移动运行时) | 独立阶位、位置与写意图，前次会话刷新回归检查真实连线。 |
 | `packages/reforge/src/save/browser-state.test.ts` | test | 已验证 | [存档与移动](../cards/QUALITY-REFORGE-SCENE-OWNERSHIP-1.md#存档与移动运行时) | 独立 30 槽、第二格和末格 oracle。覆盖确认通过真实上一步进入，确认结束还清旗标。 |
@@ -1972,8 +1973,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/asset-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/asset-label-command.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/battle-data-command-errors.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/core/battle-field-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/core/battle-field-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
+| `packages/editor/src/core/battle-field-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 275 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/battle-field-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 274 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/binary-signature.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/binary-signature.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/command-contract.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
@@ -1983,12 +1984,12 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/composite-command.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/definition-patch.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
 | `packages/editor/src/core/editor-asset-reader.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 实际 pending/disk byte 合同，退役未用 URL 路径。 |
-| `packages/editor/src/core/enemy-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
+| `packages/editor/src/core/enemy-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 282 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/enemy-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/enemy-team-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/enemy-team-history.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
-| `packages/editor/src/core/entity-display.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/core/entity-display.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
+| `packages/editor/src/core/entity-display.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 244 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址)。 |
+| `packages/editor/src/core/entity-display.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 243 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址)。 |
 | `packages/editor/src/core/entity-move-history.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
 | `packages/editor/src/core/frame-animation-images.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/image-import-catalog.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
@@ -2006,11 +2007,11 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/item-authoring.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/item-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/item-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/core/level-up-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
+| `packages/editor/src/core/level-up-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 增量见[执行表第 280 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/level-up-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/locale-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/locale-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/core/poison-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
+| `packages/editor/src/core/poison-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 281 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/poison-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/project-battle-settings-command.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/project-name-command.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
@@ -2020,11 +2021,11 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/skill-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/sprite-action-steps.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 动作步骤序号、帧关联及循环起点的不可变规则。 |
 | `packages/editor/src/core/sprite-reference-commands.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 合法作者场景、真实精灵字节和当前脚本引用，验证删除、换型及重做复核。 |
-| `packages/editor/src/core/sprite-commands.ts` | product | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 语义用途、布局证明及引用拦截，核对真实上传和编辑事务。 |
-| `packages/editor/src/core/sprite-asset-commands.ts` | product | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 入库、替换、删除和撤销按真实源帧修订及字节核验。 |
-| `packages/editor/src/core/sprite-asset-commands.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 已编入可合法加载的原资源，分开验证磁盘和待写字节。 |
-| `packages/editor/src/core/sprite-asset-replacement.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 验证全体共享用途原子替换、过期拦截及撤销重读。 |
-| `packages/editor/src/core/sprite-definition-commands.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 合法布局、真实帧域、有效引用和不写入反例。 |
+| `packages/editor/src/core/sprite-commands.ts` | product | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 语义用途、布局证明及引用拦截，核对真实上传和编辑事务。 增量见[执行表第 284 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/sprite-asset-commands.ts` | product | review | [待审](../cards/ED-SPRITE-FRAME-ACTION-REF-1.md) | 替换命令可绕过直接删动作时的引用保护。 原证据 [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令)。 |
+| `packages/editor/src/core/sprite-asset-commands.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 已编入可合法加载的原资源，分开验证磁盘和待写字节。 增量见[执行表第 293 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/sprite-asset-replacement.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 验证全体共享用途原子替换、过期拦截及撤销重读。 增量见[执行表第 294 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/sprite-definition-commands.test.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 合法布局、真实帧域、有效引用和不写入反例。 增量见[执行表第 285 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/__tests__/world-sprite-command-fixture.ts` | test | 已验证 | [精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#精灵定义和资产命令) | 来源证明读取真实压缩资源，用合法字节构造独立修订。 |
 | `packages/editor/src/ui/design-system/draft-input-state.ts` | product | 已验证 | [连续文本字段证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#连续文本字段) | 核实际字段变更、外部历史同步和提交归属；删除不可达分支。 |
 | `packages/editor/src/ui/design-system/draft-text-inputs.tsx` | product | 已验证 | [连续文本字段证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#连续文本字段) | 核单行、多行、输入法与原生键盘边界。 |
@@ -2032,9 +2033,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/field-controls.tsx` | product | 已验证 | [连续文本字段证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#连续文本字段) | 核真实上传和作者字段，保留外壳与输入生命周期的职责。 |
 | `packages/editor/src/ui/design-system/field-controls.test.tsx` | test | 已验证 | [连续文本字段证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#连续文本字段) | 对照实际原生控制、合并说明与错误语义。 |
 | `packages/editor/src/core/battle-sprite-commands.ts` | product | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 定义、配置证明、引用和敌人绑定按当前会话核验。 |
-| `packages/editor/src/core/battle-sprite-asset-commands.ts` | product | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 源帧事务与撤销，重做拥有导入时的记录和原字节。 |
-| `packages/editor/src/core/battle-sprite-definition-commands.test.ts` | test | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 真实项目核对过期证明、引用换型、用途移除与敌人选择。 |
-| `packages/editor/src/core/battle-sprite-asset-commands.test.ts` | test | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 真实资源的共享、替换条件、删除撤销与两条重做回归。 |
+| `packages/editor/src/core/battle-sprite-asset-commands.ts` | product | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 源帧事务与撤销，重做拥有导入时的记录和原字节。 增量见[执行表第 292 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/battle-sprite-definition-commands.test.ts` | test | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 真实项目核对过期证明、引用换型、用途移除与敌人选择。 增量见[执行表第 296 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/battle-sprite-asset-commands.test.ts` | test | 已验证 | [战斗精灵命令证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#战斗精灵命令) | 真实资源的共享、替换条件、删除撤销与两条重做回归。 增量见[执行表第 295 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/world-sprite-behavior.ts` | product | 已验证 | [精灵预览证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#大世界精灵自动脚本预览) | 引用展示和可定位实例独立，按裁决退役旧汇总及包装。 |
 | `packages/editor/src/core/sprite-script-preview-projection.ts` | product | 已验证 | [精灵预览证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#大世界精灵自动脚本预览) | 按完整场景地址编译支持的视觉指令，不可安全投影时保留实例定位。 |
 | `packages/editor/src/core/sprite-script-frame-preview.ts` | product | 已验证 | [精灵预览证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#大世界精灵自动脚本预览) | 实际素材帧界、时间单位、调用返回、分支与截断由有界采样处理。 |
@@ -2059,7 +2060,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/choice-controls.tsx` | product | 已验证 | [原生操作控件](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#原生操作控件) | 原生混合、单选及开关逻辑，开关受控和默认态各自正确表达。 |
 | `packages/editor/src/ui/design-system/choice-controls.test.tsx` | test | 已验证 | [原生操作控件](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#原生操作控件) | 真实 label 点击、禁用选项、混合状态恢复且有原红例。 |
 | `packages/editor/tests/world-sprite-behavior.pal.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
-| `packages/editor/src/ui/design-system/text-overflow-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
+| `packages/editor/src/ui/design-system/text-overflow-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 增量见[执行表第 180 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
 | `packages/editor/src/ui/design-system/label-association.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/virtual-listbox.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/virtual-list.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
@@ -2092,7 +2093,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/multi-select.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/multi-select.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/add-picker.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 独立列表焦点与操作提交，经正式红绿和相邻生产入口验收。 |
-| `packages/editor/src/ui/design-system/add-picker.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 独立列表焦点与操作提交，经正式红绿和相邻生产入口验收。 |
+| `packages/editor/src/ui/design-system/add-picker.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 独立列表焦点与操作提交，经正式红绿和相邻生产入口验收。 增量见[执行表第 226 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/design-system/collection-search.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/collection-search.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/select.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
@@ -2113,12 +2114,12 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ActorMode.tsx` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/ui/MediaAssetLifecycle.test.tsx` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/ui/MediaAssetLifecycle.tsx` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
-| `packages/editor/src/ui/VarsTab.test.tsx` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
+| `packages/editor/src/ui/VarsTab.test.tsx` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 增量见[执行表第 220 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/VarsTab.tsx` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/ui/image-asset-catalog.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
 | `packages/reforge/src/save/automatic-cursor-consistency.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
 | `packages/editor/src/__tests__/audio-fixtures.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
-| `packages/editor/src/__tests__/audio-ports.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
+| `packages/editor/src/__tests__/audio-ports.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 增量见[执行表第 120 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序)。 |
 | `packages/editor/src/__tests__/canvas-test-ports.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
 | `packages/editor/src/__tests__/node-test-ports.d.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
 | `packages/editor/src/core/audio-preview-cache.test.ts` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
@@ -2154,7 +2155,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ImageAssetPicker.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
 | `packages/editor/src/ui/ImageAssetPicker.tsx` | product | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 原 pending 路径按真实 caller 和八维依据核验。 |
 | `packages/editor/src/ui/ImageAssetThumbnail.lifecycle.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
-| `packages/editor/src/ui/ImageTab.battle-background.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
+| `packages/editor/src/ui/ImageTab.battle-background.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 增量见[执行表第 115 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#表单关联与缩略图)。 |
 | `packages/editor/src/ui/ImageTab.catalog.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
 | `packages/editor/src/ui/ImageTab.import.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
 | `packages/editor/src/ui/ImageTab.preview.test.tsx` | test | 已验证 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1](../cards/QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md#逐文件验收) | 后继路径单列，逐文件查 A–H 和实际 caller。 |
@@ -2208,7 +2209,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/__tests__/battle-sprite-library-test-host.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/battle-sprite-pixel-oracle.ts` | generated | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/battle-sprite-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/__tests__/bitmap-test-port.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/__tests__/bitmap-test-port.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 112 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单)。 |
 | `packages/editor/src/__tests__/drag-test-ports.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/enemy-animation-test-host.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/fire-effect-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
@@ -2226,13 +2227,13 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/__tests__/world-sprite-library-test-host.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/world-sprite-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/__tests__/world-sprite-viewer-test-host.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/core/battle-sprite-frame-deletion.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/core/battle-sprite-frame-deletion.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/core/battle-sprite-frame-deletion.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 289 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/battle-sprite-frame-deletion.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 287 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/battle-sprite-import.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/src/core/battle-sprite-import.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/src/core/sprite-image-pixels.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/core/world-sprite-frame-deletion.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/core/world-sprite-frame-deletion.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/core/world-sprite-frame-deletion.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 288 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
+| `packages/editor/src/core/world-sprite-frame-deletion.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 286 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/ui/BattleSpriteInlinePreview.playback.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/BattleSpriteInlinePreview.resources.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/BattleSpriteInlinePreview.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
@@ -2270,9 +2271,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/SpriteFrames.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/src/ui/SpriteResourceViewer.frame-editing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/SpriteResourceViewer.frame-revision.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/ui/SpriteResourceViewer.navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/ui/SpriteResourceViewer.navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 162 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
 | `packages/editor/src/ui/SpriteResourceViewer.resources.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/ui/SpriteResourceViewer.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
+| `packages/editor/src/ui/SpriteResourceViewer.tsx` | product | review | [待审](../cards/ED-SPRITE-FRAME-ACTION-REF-1.md) | 删除唯一动作帧会留下未解除的实体引用。 原证据 [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收)。 |
 | `packages/editor/src/ui/SpriteThumb.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/src/ui/SpriteUploadWizard.authorable-layout.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/SpriteUploadWizard.import-layout.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
@@ -2288,7 +2289,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/WorldSpriteLibrary.action-navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 实际精灵工作区入口、外部深链及动作草稿隔离。 |
 | `packages/editor/src/ui/SpriteActionEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 组件负责动作选择、目录和时间线；对话框持有全部会话写入。 |
 | `packages/editor/src/ui/SpriteActionEditorDialog.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 创建草稿、作用域证明、保存屏障、明确放弃和单次命令。 |
-| `packages/editor/src/ui/SpriteActionEditor.layout.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实资源、52 动作、窄屏详情及键盘焦点。 |
+| `packages/editor/src/ui/SpriteActionEditor.layout.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实资源、52 动作、窄屏详情及键盘焦点。 增量见[执行表第 122 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序)。 |
 | `packages/editor/src/ui/SpriteLibraries.asset-deletion-revision.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实双库入口核对删除在途换版、当前字节和撤销历史。 |
 | `packages/editor/src/ui/WorldSpriteLibrary.references.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实场景和 runtime 来源，引用失效、删除与精确定位。 |
 | `packages/editor/src/ui/WorldSpriteLibrary.scripted-usage.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 作者自动脚本的深度状态及与预制动作的独立筛选。 |
@@ -2298,9 +2299,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/WorldSpriteLibrary.inspector.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/WorldSpriteLibrary.resource-proof.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/WorldSpriteLibrary.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 地址、删除修订、资源证明及作者显式动作 ID 合同，复用媒体证据。 |
-| `packages/editor/src/ui/__tests__/authoring-project-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/ui/__tests__/authoring-project-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 113 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单)。 |
 | `packages/editor/src/ui/__tests__/authoring-session-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
-| `packages/editor/src/ui/__tests__/dom-gestures.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
+| `packages/editor/src/ui/__tests__/dom-gestures.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 增量见[执行表第 114 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#表单关联与缩略图)。 |
 | `packages/editor/src/ui/__tests__/preview-cache-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
 | `packages/editor/src/ui/battle-sprite-action-preview.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/battle-sprite-action-preview.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
@@ -2309,17 +2310,17 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/use-fire-preview-playback.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/world-sprite-action-preview.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 按现行职责验收接替路径，迁移以原合同映射为准。 |
 | `packages/editor/src/ui/world-sprite-action-preview.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md#逐文件验收) | 真实调用、八维依据及可复验执行见逐文件归档。 |
-| `packages/editor/scripts/audit-legacy-controls.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/scripts/audit-legacy-controls.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 202 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界)。 |
 | `packages/editor/scripts/author-project-source.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `scripts/author-project-source.ts` | tool | 已验证 | [执行表第 67 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#场景对白和声音审计) | 共用 Node 只读工程端口 |
 | `packages/editor/scripts/check-project.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/scripts/design-system-audit-ast.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/scripts/design-system-audit-ast.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 154 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本)。 |
 | `packages/editor/scripts/design-system-audit-layering.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-report.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/design-system-audit-rules.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/scripts/design-system-audit-rules.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/scripts/design-system-audit.d.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/scripts/design-system-navigation-glyph.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/scripts/design-system-audit-rules.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 176 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属)。 |
+| `packages/editor/scripts/design-system-audit.d.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 178 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属)。 |
+| `packages/editor/scripts/design-system-navigation-glyph.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 177 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属)。 |
 | `packages/editor/scripts/editor-sidecar-http.test.mjs` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/selector-prefilter.d.mts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/scripts/selector-prefilter.mjs` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2336,20 +2337,20 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/stamp-placement-mutation.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/core/stamp-placement-mutation.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/BattleFieldPicker.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/BattleFieldTab.authoring.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/BattleFieldTab.authoring.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 276 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/ui/BattleFieldTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/BattleFieldTab.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 当前作者资源、同 ID 替换与撤销通过着色像素回归。 |
+| `packages/editor/src/ui/BattleFieldTab.tsx` | product | review | [待审](../cards/ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | 最大合法编号使现有列表在打开时失败。 原证据 [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维)。 |
 | `packages/editor/src/ui/EditorAppHeader.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EntityNameField.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EntityNameField.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/EventLibTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/EventLibTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 300 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
 | `packages/editor/src/ui/EventLibTab.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/IsometricEditorCanvas.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/IsometricEditorSurface.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 保留两个现行地图宿主，退役无调用的两个布局槽。 |
 | `packages/editor/src/ui/IsometricEditorToolbar.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/IsometricEditorToolbar.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 重开时取消前次聚焦帧，正式焦点事件回归通过。 |
 | `packages/editor/src/ui/IsometricViewportStatus.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/LayerStackControls.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/LayerStackControls.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 150 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记)。 |
 | `packages/editor/src/ui/LayerStackControls.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/MapContentSelectionPreview.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/MapContentSelectionPreview.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2365,29 +2366,29 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ProjectSaveDialog.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/app-command-registry.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/app-command-registry.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/app-layout-commands.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/app-layout-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/app-layout-commands.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 326 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区)。 |
+| `packages/editor/src/ui/app-layout-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 325 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区)。 |
 | `packages/editor/src/ui/app-session-ownership.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/catalog-controls-test-utils.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/catalog-workspace-test-utils.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/design-system/add-picker-adoption.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/design-system/add-picker-adoption.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 227 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/design-system/add-picker-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/audit-performance-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/catalog-row-content-adoption.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/catalog-row-content-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/catalog.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/catalog.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/design-system/design-system-allowlist.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/design-system/design-system-allowlist.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 203 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界)。 |
 | `packages/editor/src/ui/design-system/diagnostic-panel.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/diagnostic-panel.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/effect-card-adoption.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/design-system/effect-card-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/design-system/effect-card-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 164 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属)。 |
 | `packages/editor/src/ui/design-system/field-layout.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/locator-row.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/reference-panel.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/reference-panel.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/design-system/reorder-allowlist.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/design-system/reorder-surface-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/design-system/reorder-allowlist.json` | generated | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 256 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制)。 |
+| `packages/editor/src/ui/design-system/reorder-surface-adoption.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 149 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记)。 |
 | `packages/editor/src/ui/design-system/selector-prefilter.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/workbench.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/workbench.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2409,9 +2410,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/object-workspace-test-utils.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/panel-layout.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/panel-layout.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/project-asset-roles.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/ui/project-asset-roles.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 增量见[执行表第 229 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/project-asset-roles.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/project-role-groups.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/session-selector.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/session-selector.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/stamp-placement-overlay.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2476,8 +2476,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/MapMode.gesture-lifecycle.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/MapSelectionInspector.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/MapSelectionInspector.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
-| `packages/editor/src/ui/StampContentEditor.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
-| `packages/editor/src/ui/StampContentEditor.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampContentEditor.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 增量见[执行表第 186 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版)。 |
+| `packages/editor/src/ui/StampContentEditor.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 增量见[执行表第 185 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版)。 |
 | `packages/editor/src/ui/StampLibraryTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/StampLibraryTab.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/StampMiniPreview.lifecycle.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
@@ -2500,7 +2500,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/startup-entries.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 保留正式默认入口解析，退役未用内部出口。 |
 | `packages/editor/src/core/handle-store.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 最近项目连接释放，原生浏览器按实际工作流核对。 |
 | `packages/editor/src/ui/SceneCanvas.tsx` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 场景拖动与放置归起始触点，场景及捕获变更释放。 |
-| `packages/editor/src/ui/scene-stage.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 首个 ready 应用当前地图，过时素材读取受原发布边界保护。 |
+| `packages/editor/src/ui/scene-stage.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 首个 ready 应用当前地图，过时素材读取受原发布边界保护。 增量见[执行表第 254 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制)。 |
 | `packages/editor/src/ui/use-scene-workspace-session.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 未选中场景的类型和实际 App 恢复分支一致。 |
 | `packages/editor/src/__tests__/canvas-stage-test-ports.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/__tests__/current-project-reference-fixture.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
@@ -2559,7 +2559,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/save-read-pool.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/core/save-read-pool.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/scene-command-admission.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
-| `packages/editor/src/core/scene-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
+| `packages/editor/src/core/scene-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 增量见[执行表第 268 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/scene-lifecycle.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/scene-reference-deletion-workflow.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/script-editor-projection.boundaries.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
@@ -2574,7 +2574,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/seed-assets.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/seed.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/startup-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
-| `packages/editor/src/core/startup-configuration.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
+| `packages/editor/src/core/startup-configuration.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 增量见[执行表第 279 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/workspace-context-boundaries.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/workspace-context.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/workspace-final-boundaries.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
@@ -2605,7 +2605,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/__tests__/stage-test-coordinates.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/map-workspace-picking.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/map-workspace-selection-render.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
-| `packages/editor/src/ui/scene-stage.assets.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
+| `packages/editor/src/ui/scene-stage.assets.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 增量见[执行表第 255 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制)。 |
 | `packages/editor/src/ui/scene-stage.overlays.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/scene-stage.projection.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/scene-stage.viewport.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
@@ -2615,7 +2615,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/use-editor-project-session.save-progress.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/ui/use-editor-project-session.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/ui/use-scene-workspace-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
-| `packages/editor/tests/project-save-state-route.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
+| `packages/editor/tests/project-save-state-route.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 增量见[执行表第 157 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器可选配置)。 |
 | `packages/editor/tests/scene-lifecycle.pal.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/handle-store.connection.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 正常结束、中止和同步创建失败的连接释放。 |
 | `packages/editor/src/core/handle-store.persistence.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 当前目录身份、v2 初装配及事务提交回滚。 |
@@ -2709,9 +2709,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/DataMode.item-alchemy.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
 | `packages/editor/src/ui/DataMode.resource-routing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/DataMode.script-routing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
-| `packages/editor/src/ui/DataMode.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
-| `packages/editor/src/ui/ItemAcquisitionEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
-| `packages/editor/src/ui/ItemAcquisitionEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/DataMode.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 增量见[执行表第 307 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
+| `packages/editor/src/ui/ItemAcquisitionEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 增量见[执行表第 144 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记)。 |
+| `packages/editor/src/ui/ItemAcquisitionEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 增量见[执行表第 143 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记)。 |
 | `packages/editor/src/ui/ItemAlchemyEditors.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
 | `packages/editor/src/ui/ItemAlchemyTab.recipe-editing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ItemAlchemyTab.reference-state.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
@@ -2731,7 +2731,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ItemUseEffectEditor.use-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ShopTab.lifecycle.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ShopTab.stock.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
-| `packages/editor/src/ui/ShopTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ShopTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 增量见[执行表第 225 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/__tests__/alchemy-workbench-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/__tests__/data-mode-fixture.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/__tests__/item-authoring-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
@@ -2791,35 +2791,34 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/CommandForm.dialogue-rows.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/CommandForm.party-composition.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/CommandForm.resource-commands.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/CommandForm.scene-destination.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.scene-destination.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 增量见[执行表第 303 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
 | `packages/editor/src/ui/CommandForm.scene-motion.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/CommandForm.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/ui/CommandForm.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 增量见[执行表第 304 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
 | `packages/editor/src/ui/CommandForm.world-state.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/ScriptEditor.conditions.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 增量见[执行表第 214 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案)。 |
 | `packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 增量见[执行表第 311 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令插入与步骤编辑)。 |
 | `packages/editor/src/ui/ScriptEditor.step-transitions.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/ScriptEditor.summaries.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.summaries.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 增量见[执行表第 137 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要)。 |
 | `packages/editor/src/ui/__tests__/actor-workbench-fixture.tsx` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/__tests__/script-command-dialog-fixture.ts` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/__tests__/script-command-project-assets.ts` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/actor-condition-command-fields.tsx` | product | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/command-form-actor.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/command-form-contract.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/command-form-contract.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/ui/command-form-contract.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 增量见[执行表第 305 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
 | `packages/editor/src/ui/command-form-control.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
-| `packages/editor/src/ui/command-form-controls.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/ui/command-form-controls.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 增量见[执行表第 306 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单)。 |
 | `packages/editor/src/ui/command-form-dialogue.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
-| `packages/editor/src/ui/command-form-world.scene-target.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
-| `packages/editor/src/ui/SharedScriptTab.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/ui/SharedScriptTab.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 增量见[执行表第 138 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要)。 |
 | `packages/editor/src/ui/SharedScriptTab.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
-| `packages/editor/src/core/script-editor.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者命令写入、真实登记、引用保护及撤销。五个无生产调用命令退役。 |
+| `packages/editor/src/core/script-editor.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者命令写入、真实登记、引用保护及撤销。五个无生产调用命令退役。 增量见[执行表第 212 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案)。 |
 | `packages/editor/src/core/script-movement-preview.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 按实际像素转换采集确定时间线位移。Chrome 核两种宽度与实际播放。 |
 | `packages/editor/src/core/script-movement-preview.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
@@ -2831,10 +2830,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/script-editor-references.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 引用收集、稳定定位、标签和删除保护沿真实调用核验。 |
 | `packages/editor/src/core/script-editor.scheme-registry.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实会话核合法同名、缺登记与历史隔离。 |
 | `packages/editor/src/core/script-movement-preview.timeline.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实作者校验、连续位移、纯定姿轨和共用预算。 |
-| `packages/editor/src/core/script-editor.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 当前会话操作、嵌套引用、独立初态和历史判别。 |
+| `packages/editor/src/core/script-editor.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 当前会话操作、嵌套引用、独立初态和历史判别。 增量见[执行表第 213 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案)。 |
 | `packages/editor/src/core/project-diagnostics.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 统一工作台输出与保存准入职责分离，实际 PAL 与 Worker 消费。 |
 | `packages/editor/src/core/project-entry-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 保存与诊断共用入口及开局约束，稳定目标和失败顺序。 |
-| `packages/editor/src/core/project-save-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 序列化准入复用 Content 校验器的已核类型与现行阶段顺序。 |
+| `packages/editor/src/core/project-save-validation.ts` | product | review | [待审](../cards/CONTENT-ITEM-SKILL-INPUTS-1.md) | 保存前对技能未走打开时的结构校验，需与入口一起核定；现有探针针对打开端。 原证据 [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收)。 |
 | `packages/editor/src/core/project-diagnostics.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 实际诊断结构化路径、正反例和登记扫描。 |
 | `packages/editor/src/core/project-save-validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 从现行作者加载器到序列化的合法及失败合同。 |
 | `packages/editor/src/core/editor-history-paired-workflows.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实场景、实体与物品配对。独立快照、撤销和保存重开。 |
@@ -2849,14 +2848,14 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/edit-session.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/core/edit-session.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/core/entity-commands.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `packages/editor/src/core/entity-commands.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/entity-commands.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 增量见[执行表第 270 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入)。 |
 | `packages/editor/src/core/project-save-publication.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
 | `packages/editor/src/core/workspace-persistence.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/core/workspace-persistence.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/design-lab/DesignLab.fixture-routing.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
 | `packages/editor/src/design-lab/DesignLab.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/design-lab/main.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
-| `packages/editor/src/main.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/main.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 增量见[执行表第 315 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#应用入口与场景检查器)。 |
 | `packages/editor/src/main.workspace-reopen.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
 | `packages/editor/src/ui/App.leave-guard.test.tsx` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/ui/App.workspace-lifecycle.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
@@ -2865,11 +2864,11 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ConnectedEditorPages.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/ui/EditorDiagnosticsBar.tsx` | product | 已验证 | [后继复核](../cards/EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md#状态与交接) | 按项目会话结果显示成功、警告及实际操作失败。 |
 | `packages/editor/src/ui/PanelResizeHandle.interaction.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `packages/editor/src/ui/ProjectWorkbenchTab.selection.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `packages/editor/src/ui/ProjectWorkbenchTab.startup-values.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `packages/editor/src/ui/ProjectWorkbenchTab.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.selection.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 增量见[执行表第 238 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.startup-values.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 增量见[执行表第 237 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 增量见[执行表第 224 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择)。 |
 | `packages/editor/src/ui/ScriptEditor.command-draft.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `packages/editor/src/ui/script-preview-navigation.ts` | product | 已验证 | [后继复核](../cards/EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md#状态与交接) | 按实际作者登记投影标签与跳转；失效引用保留地址。 |
+| `packages/editor/src/ui/script-preview-navigation.ts` | product | review | [待审](../cards/ED-PREVIEW-STEP-OWNER-1.md) | 地址拼接无法区分实体和方案，切换时会继承无关步骤。 原证据 [后继复核](../cards/EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md#状态与交接)。 |
 | `packages/editor/src/vite-env.d.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/tests/pal-editor-boot.pal.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/tsconfig.json` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
@@ -2891,9 +2890,9 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/document-integrity.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/document-registry-path.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/document-registry.test-support.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
-| `scripts/docs/git-document-batch.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
-| `scripts/docs/git-document-readers.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
-| `scripts/docs/git-document-snapshot.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-document-batch.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 增量见[执行表第 329 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
+| `scripts/docs/git-document-readers.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 增量见[执行表第 330 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
+| `scripts/docs/git-document-snapshot.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 增量见[执行表第 328 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
 | `scripts/docs/git-document-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/git-html-snapshot.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/git-inventory.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
@@ -2972,7 +2971,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/current-review-ledger.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 39 行。 |
 | `scripts/direct-command.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 93 行。 [移至脚本公共目录](../cards/QUALITY-E2E-CHAPTER-1.md#入口与交接)，文件内容未变。 |
 | `scripts/docs/document-location-admission.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 25 行。 |
-| `scripts/docs/document-location.test-support.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 29 行。 |
+| `scripts/docs/document-location.test-support.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 29 行。 增量见[执行表第 341 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
 | `scripts/docs/document-model.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 17 行。 |
 | `scripts/docs/document-model.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 21 行。 |
 | `scripts/docs/document-publication-commands.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 104 行。 |
@@ -3048,10 +3047,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/playback.entities.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/editor/src/core/playback.entity-trigger.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/editor/src/core/playback.motion.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本预览的移动对象) | 依据本窗口现行调用、版本锚及逐文件证据。 |
-| `packages/editor/src/core/playback.presentation.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.presentation.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 增量见[执行表第 263 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主)。 |
 | `packages/editor/src/core/playback.queries.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
-| `packages/editor/src/core/playback.scene-transition.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本命令续跑与编辑器换场) | 依据本窗口现行调用、版本锚及逐文件证据。 |
-| `packages/editor/src/ui/PreviewCanvas.view-restoration.test.tsx` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#预览画布的资源与控制) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.scene-transition.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本命令续跑与编辑器换场) | 依据本窗口现行调用、版本锚及逐文件证据。 增量见[执行表第 264 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主)。 |
+| `packages/editor/src/ui/PreviewCanvas.view-restoration.test.tsx` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#预览画布的资源与控制) | 依据本窗口现行调用、版本锚及逐文件证据。 增量见[执行表第 253 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制)。 |
 | `packages/reforge/src/author-io.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#旧场景出口与实体形状) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/defined.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `packages/reforge/src/dialogue.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#活动场景和对白游标) | 依据本窗口现行调用、版本锚及逐文件证据。 |
@@ -3072,7 +3071,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/script-runner-core.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本命令续跑与编辑器换场) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `scripts/docs/current-review-ledger-acceptance.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `scripts/docs/current-review-ledger-bindings.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
-| `scripts/docs/document-location.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/document-location.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 依据本窗口现行调用、版本锚及逐文件证据。 增量见[执行表第 340 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
 | `scripts/docs/document-location.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `scripts/docs/e2e-evidence-restore.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
 | `scripts/docs/historical-document-delivery-cohort.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 依据本窗口现行调用、版本锚及逐文件证据。 |
@@ -3100,8 +3099,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/equipment-effect-description.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
 | `packages/content/src/equipment-effect-description.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
 | `packages/content/src/equipment-effects.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
-| `packages/content/src/item-throw-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 |
-| `packages/content/src/item-use-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/item-throw-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 增量见[执行表第 87 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品的用途与字段)。 |
+| `packages/content/src/item-use-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 增量见[执行表第 86 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品的用途与字段)。 |
 | `packages/content/src/project-startup-validation.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#content-校验职责与旧专测去向) | 承接路径单列，未计原 pending 数。 |
 | `packages/editor/src/core/playback.command-stepping.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 承接路径单列，未计原 pending 数。 |
 | `packages/editor/src/core/playback.effect-diagnostics.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 承接路径单列，未计原 pending 数。 |
@@ -3117,10 +3116,10 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/historical-native-document-test-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 承接路径单列，未计原 pending 数。 |
 | `scripts/docs/historical-native-governance-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 承接路径单列，未计原 pending 数。 |
 | `scripts/docs/testing-battle-source-lineage.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
-| `scripts/docs/testing-battle-source-lineage.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-battle-source-lineage.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 增量见[执行表第 334 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
 | `scripts/docs/testing-editor-map-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
 | `scripts/docs/testing-editor-map-source-bindings.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
-| `scripts/docs/testing-publication.test-support.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-publication.test-support.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 增量见[执行表第 333 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取)。 |
 | `scripts/docs/testing-published-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
 | `scripts/docs/testing-q2-publication-lineage.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
 | `scripts/docs/testing-reforge-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
@@ -3134,7 +3133,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/author-script-core.test.ts` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 持久游标反例交世界状态专测，作者命令、流程与退出仍由本套件验证。 |
 | `packages/reforge/src/active-scene.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 场景同步提交拥有动作与渲染缓存，继续沿用世界及演出宿主。 |
 | `packages/reforge/src/active-scene.test.ts` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 新场景接管前后分别核旧动作仍挂起及已结束。 |
-| `packages/content/src/script-validation-shapes.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 共用脚本和持久状态形状，保留触发与坐标专属错误。 |
+| `packages/content/src/script-validation-shapes.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 共用脚本和持久状态形状，保留触发与坐标专属错误。 增量见[执行表第 95 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#投影指令和作者入口)。 |
 | `packages/content/src/world-script-state.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 持久状态形状与运行恢复时对当前工程的匹配各自验证。 |
 | `scripts/docs/testing-governance-source-bindings.mjs` | tool | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 限定三组发布、四个来源，回放固定 Git 原件并复核末次读取。 |
 | `scripts/docs/testing-governance-source-bindings.test.mjs` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 按七个真实载体核前驱及两种拒绝，历史来源不得混用。 |
@@ -3347,7 +3346,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/inn-predecessor.test.mjs` | test | 已验证 | [八维表第 100 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端仅降 HP 重算 SHA 仍拒；另核错误恢复、模板、引擎和两处版本。 |
 | `scripts/e2e/inn-dialogue-hold.test.mjs` | test | 已验证 | [八维表第 101 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 2999ms、打字中、借同段、换页再回、起终同位但中间移动、异场恢复分别拒绝。 |
 | `scripts/e2e/inn-handoff.test.mjs` | test | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 每个错误游标、下一天绑定、越段派发逐项检拒因；控制恢复但画面仍有客人不结束。 |
-| `scripts/e2e/inn-trace-plugin.test.mjs` | test | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 入口参数、实写 499、自动推进 500 有意不同；路障检查实际返回与原错误对象；区分主动输入和让步。 |
+| `scripts/e2e/inn-trace-plugin.test.mjs` | test | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 入口参数、实写 499、自动推进 500 有意不同；路障检查实际返回与原错误对象；区分主动输入和让步。 增量见[执行表第 73 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
 | `scripts/e2e/inn-journey.mjs` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 首次实跑两个端点四个窗口均错位仍报过，修复后四个区间均在目标页内，最后均恢复移动。中间误传 until 实参导致超时也留档。 |
 | `scripts/e2e/game-save-world.mjs` | tool | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实两端校验中 Game 只改 HP 即拒，即便重算文件哈希。 |
 | `scripts/e2e/inn-dialogue-review.mjs` | tool | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 历史真源插入倒序错姿原会出片，修后无片无回执。当前译文漂移拒绝，冻结原文两端各 14 段且哈希、音轨通过。 |
@@ -3370,7 +3369,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/opening-timing.mjs` | tool | 已验证 | [八维表第 124 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实录 Game 12/4/13、RF 12/4/14，八项错误旧会通过，修后拒因精确。 |
 | `scripts/e2e/opening-timing.test.mjs` | test | 已验证 | [八维表第 125 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 对白内往返端点不变，但必须报告 5、6 位移并影响双端结果；漏等待、来源、重入和伪控制各核拒因。 |
 | `scripts/e2e/opening-trace.mjs` | tool | 已验证 | [八维表第 126 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 同窗往返、删真实 commit、调用后改对白、溢出和坏位置，及被观察函数原错同一性。 |
-| `scripts/e2e/opening-trace-plugin.mjs` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 新增自增、合并赋值、下标内嵌写入原会漏过，三红后逐一拒绝。真实输出和 anchors 与基点逐项相同。 |
+| `scripts/e2e/opening-trace-plugin.mjs` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 新增自增、合并赋值、下标内嵌写入原会漏过，三红后逐一拒绝。真实输出和 anchors 与基点逐项相同。 增量见[执行表第 62 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `scripts/e2e/opening-trace.test.mjs` | test | 已验证 | [八维表第 128 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 删钩后第二次进入明确报未观察移动；坏值不抛进游戏，溢出有标志，原错不被替换。 |
 | `scripts/e2e/game-field-sprite-trace.test.mjs` | test | 已验证 | [八维表第 129 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 1513/1516 真指令和 2.rle 正反帧像素必异。第二个绘制失败不留完整观测，挂起为零。 |
 | `scripts/e2e/scene-lifecycle-trace.test.mjs` | test | 已验证 | [八维表第 130 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原错身份、失败无 ready，承诺兑现前不得早报就绪；成功后核顺序。 增量见[八维表第 26 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
@@ -3400,7 +3399,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/trace-prototype-check.mjs` | tool | 已验证 | [八维表第 155 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 用新录 001 获得 6 个真实错证；第二次同路径 EEXIST，原文件 SHA-256 不变。 |
 | `scripts/e2e/continuous-chapter-parity.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原 24 对重算全通过。只改 004 第 8951 条 runnerId 105→106 并重绑副本，001–003 过、004 出专项诊断且已有其他拒绝、005 被阻止。 [原留审](../cards/QUALITY-E2E-CHAPTER-1.md#自动步归属留审) |
 | `scripts/e2e/continuous-story-evidence.mjs` | tool | 已验证 | [八维表第 157 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 只替首端的同名依赖原会被覆盖，另测无输入；006 无录制暂停也仍需 005。 |
-| `scripts/e2e/continuous-story-replay-both.mjs` | tool | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 启动失败与异步比较分别验。018 中断只放行前 17 段，023 实拍时序越界只放行前 22 段。新执行逐段双端核至 024。 |
+| `scripts/e2e/continuous-story-replay-both.mjs` | tool | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 启动失败与异步比较分别验。018 中断只放行前 17 段，023 实拍时序越界只放行前 22 段。新执行逐段双端核至 024。 增量见[执行表第 34 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复)。 |
 | `scripts/e2e/continuous-chapter.config.mts` | tool | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-INN-ROUTES-1.md#逐文件复验) · [八维表第 159 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端版本参数、异树对照，地图、恢复、战斗和停帧装配顺序复核。 |
 | `scripts/e2e/continuous-early-parity.mjs` | tool | 已验证 | [八维表第 160 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 六段原件逐一复比，错误步态模型会在 006 失败；来源变化独立报告，不把旧段算同版通过。 |
 | `scripts/e2e/early-live-story.mjs` | tool | 已验证 | [八维表第 161 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 对照 001–006 真实原生链及移除记录字段的反证，005/006 长记录不得默补空持久化。 |
@@ -3504,11 +3503,11 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/automatic-language-receipts.mjs` | tool | 已验证 | [八维表第 111 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 005 两人同为 36675，借用 6759–6762 替代 6754–6757 原来放行，现拒绝。换计时编号、时间与次序均拒绝。完整比较前后 11 人 1000 次调用和 22 次运行与留存逐项相等。 运行者被替换的副本原可通过，现拒绝。 |
 | `scripts/e2e/automatic-language-receipts.test.mjs` | test | 已验证 | [八维表第 112 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先得到地址错配仍 proved、等待借用分派记录仍通过两项失败，再逐一核错误地址、重复和零编号、错误时序、重复起点、缺运行号、错误计时事件/编号/毫秒。 运行者被替换的副本原可通过，现拒绝。 |
 | `scripts/e2e/automatic-lifecycle-contract.mjs` | tool | 已验证 | [八维表第 113 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 真实协调器接管并释放 constructor、__proto__ 原来误拒绝；运行中改实体、结束前改版本曾漏过。三条反例已纠正，004–006 的九组摘要不漂移。 |
-| `scripts/e2e/automatic-lifecycle-contract.test.mjs` | test | 已验证 | [八维表第 114 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧字符串漏掉三参数 doLoad，启动前插读档的副本先绿后红。另核删除真实起止、冒用实体、错版本、门信号和未完成归属的具体拒绝。 |
+| `scripts/e2e/automatic-lifecycle-contract.test.mjs` | test | 已验证 | [八维表第 114 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧字符串漏掉三参数 doLoad，启动前插读档的副本先绿后红。另核删除真实起止、冒用实体、错版本、门信号和未完成归属的具体拒绝。 增量见[执行表第 63 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `scripts/e2e/persistent-effect-model.mjs` | tool | 已验证 | [八维表第 115 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实写队外赵灵儿成功旧比较器仍拒绝，修复后 7 条真实效果均能校验，去任一写入均失败。004–006 分别核 27、38、39 项。 |
 | `scripts/e2e/authored-ownership.test.mjs` | test | 已验证 | [八维表第 117 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同名内置键四个预期见证和四次提交，跨窗重叠 unknown、无重叠通过。改队伍、父或乘客归属分别拒绝；异场目标无变更。 |
 | `scripts/e2e/script-lifecycle-fixture.mjs` | tool | 已验证 | [八维表第 118 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 协调器会话失效和错误前态分辨快照是否滞后；主机取消诊断进入当前错误列表。 |
-| `scripts/e2e/script-host-source-fixture.mjs` | tool | 已验证 | [八维表第 119 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实际宿主七项写入、三种骑乘归属反控，替换高度为常量 0 精确导致单红。 |
+| `scripts/e2e/script-host-source-fixture.mjs` | tool | 已验证 | [八维表第 119 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实际宿主七项写入、三种骑乘归属反控，替换高度为常量 0 精确导致单红。 增量见[执行表第 64 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `scripts/e2e/game-observer.mjs` | tool | 已验证 | [八维表第 120 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Chrome 实播片 3 至 34.534014 秒，8 次增节点只记一次 attached/playing/ended。第二页全新，80 未溢出、81 报满。首轮第二页在空白文档未配 src，不能作为有效样本。 |
 | `scripts/e2e/game-observer.test.mjs` | test | 已验证 | [八维表第 121 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 删续点或忽略淡入各只红指定一例。真实 003 终态有 L_355、ip 370。缺整张事件表直接拒绝，动画字段不带出。 |
 | `scripts/e2e/fixed-route-plan.mjs` | tool | 已验证 | [八维表第 122 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 村道第 13 步改成未动，旧 assertBoatVillageDeparture 单项漏拒。两端原件各 13 段计划重算，004、006、015 双端 826 个连续步均通过。 迟回执时多走到 102、38，原断言拒绝，修后按原计划转弯。Game 实跑从 1568、1440 多走到 1584、1448。延后普通路线位置回执，旧代码走过终点，修后仍只按放一次。同版录像 005 恢复既有转向，006 回客栈的按键执行仍发生一次额外移动，原生监听拒绝放行。 |
@@ -3531,7 +3530,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/script-execution-trace.test.mjs` | test | 已验证 | [八维表第 140 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 删调用与借归属分别断 unknown/rejected 及具体规则；两个作者入口都要完成。用旧调用号借用等待必须 unexplained draw，保留缺等待、循环深度、词法跳转和取消反控。 |
 | `scripts/e2e/script-wake-trace.test.mjs` | test | 已验证 | [八维表第 141 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 暂停、恢复和交权 13 个单因素反控分别核剩余、归属、epoch、时钟或首绘原因。宿主失败不增加成功完成数。 |
 | `scripts/e2e/game-auto-dispatch.test.mjs` | test | 已验证 | [八维表第 142 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 按独立数值 108/96、64/48 和调用号核真。缺指令、整批、单次和递归遗漏原都泛断异常，现逐一指定业务拒绝规则。 |
-| `scripts/e2e/story-presentation-intent.test.mjs` | test | 已验证 | [八维表第 143 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧夹具补发 runnerId 和完成 source，换为 draw 必须失败；另核 101ms、缺画、旧姿态、漏步和累积器。 |
+| `scripts/e2e/story-presentation-intent.test.mjs` | test | 已验证 | [八维表第 143 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧夹具补发 runnerId 和完成 source，换为 draw 必须失败；另核 101ms、缺画、旧姿态、漏步和累积器。 增量见[执行表第 35 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复)。 |
 | `scripts/e2e/item-acquisition-guard-contract.mjs` | tool | 已验证 | [八维表第 144 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 历史双次恢复共 12 次，改页、未确认、先确认、未成功的副本曾被接受。修后专测针对性拒绝。 |
 | `scripts/e2e/item-acquisition-guard-contract.test.mjs` | test | 已验证 | [八维表第 145 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 8 例含库存不变仍有发放的记录、错误绘制、缺确认或过早、错页及未成功；另核快照早于完成。 |
 | `scripts/e2e/item-acquisition-guards-reforge.mjs` | tool | 已验证 | [八维表第 146 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同长度 56447 字节文件把末尾换行改空格，旧版仍接受，修后拒绝；两段新实跑及 4+2 个恢复上下文均通过。 |
@@ -4140,7 +4139,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/story-world-frames.test.mjs` | test | 已验证 | [苏州表第 133 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 验证同面积错行宽与原图读取失败，两个反控各只影响目标例。 |
 | `scripts/e2e/story-battle-menu.mjs` | tool | 已验证 | [苏州表第 134 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 按本段队伍投影指令，菜单首绘以合成帧为准。 |
 | `scripts/e2e/story-dialogue-paint.mjs` | tool | 已验证 | [苏州表第 135 行](../cards/QUALITY-E2E-SUZHOU-1.md#伏击战与三段移动) | 从原盘命令和实际绘制确认保留栏、确认键和切页。 |
-| `scripts/project-metadata-response.ts` | tool | 已验证 | [苏州表第 139 行](../cards/QUALITY-E2E-SUZHOU-1.md#浏览器启动诊断) | 可选保存标记仅在确实缺失时返回带标记的空响应。 |
+| `scripts/project-metadata-response.ts` | tool | 已验证 | [苏州表第 139 行](../cards/QUALITY-E2E-SUZHOU-1.md#浏览器启动诊断) | 可选保存标记仅在确实缺失时返回带标记的空响应。 增量见[执行表第 156 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器可选配置)。 |
 | `scripts/e2e/bedroom-hidden-item.mjs` | tool | 已验证 | [苏州表第 145 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房隐藏物品与资源缓存) | 001双端来源、限领一份、按键与自动旁白、保存重开。 |
 | `scripts/e2e/sw-cache.test.mjs` | test | 已验证 | [苏州表第 146 行](../cards/QUALITY-E2E-SUZHOU-1.md#卧房隐藏物品与资源缓存) | 命中不重下，等待写入，隔离版本和暂停轮次。 |
 | `scripts/e2e/opening-causal-instrumentation.mjs` | tool | 已验证 | [苏州表第 147 行](../cards/QUALITY-E2E-SUZHOU-1.md#采集器与画面证据) | 变换按调用职责选取观察点，保护条件范围，22份实际结果逐字节核对。 |
@@ -4167,7 +4166,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/pal-story-corrections.test.ts` | test | 已验证 | [苏州表第 172 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 交虫持有量与读档后可见性 |
 | `packages/reforge/src/pal-script-names.test.ts` | test | 已验证 | [苏州表第 173 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 剧情步骤名称与顺序 |
 | `packages/reforge/src/pal-scene-page-save.test.ts` | test | 已验证 | [苏州表第 174 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 门页与鹿页实投影 |
-| `packages/reforge/src/__tests__/runtime-shell/quick-restore.ts` | test | 已验证 | [苏州表第 175 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 快存后移步再读档 |
+| `packages/reforge/src/__tests__/runtime-shell/quick-restore.ts` | test | 已验证 | [苏州表第 175 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 快存后移步再读档 增量见[执行表第 33 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复)。 |
 | `packages/reforge/src/pal-stone-door-shell.test.ts` | test | 已验证 | [苏州表第 176 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 石门实绘帧次序 |
 | `packages/reforge/src/pal-swimming-save.test.ts` | test | 已验证 | [苏州表第 177 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 游泳形象的临时与持久边界 |
 | `packages/reforge/src/pal-deer-trap.test.ts` | test | 已验证 | [苏州表第 178 行](../cards/QUALITY-E2E-SUZHOU-1.md#剧情专测) | 陷阱判近与隐藏时点 |
@@ -4216,7 +4215,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/script-continuation-execution.test.ts` | test | 已验证 | [执行表第 20 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本执行与宿主边界) | 续跑交互、失效发布和执行栈 256 边界。 |
 | `packages/reforge/src/world-runtime-ownership.test.ts` | test | 已验证 | [执行表第 21 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本执行与宿主边界) | 主壳职责、接线和拆场的结构约束。 |
 | `packages/reforge/src/script-project-core.ts` | product | 已验证 | [执行表第 22 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 普通叶子提交、换图许可与实际运行时存档屏障。 |
-| `packages/reforge/src/script-host.ts` | product | 已验证 | [执行表第 29 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 游戏与预览共享的宿主声明。 |
+| `packages/reforge/src/script-host.ts` | product | 已验证 | [执行表第 29 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 游戏与预览共享的宿主声明。 增量见[执行表第 265 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主)。 |
 | `packages/reforge/src/script-effect-settlement.test.ts` | test | 已验证 | [执行表第 30 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#脚本入口与保存边界) | 效果异步收口及调用者隔离。 |
 | `packages/reforge/src/runtime-auto-checkpoint.test.ts` | test | 已验证 | [执行表第 31 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 自动运行中间快照与不重放。 |
 | `packages/reforge/src/runtime-script-project.ts` | product | 已验证 | [执行表第 33 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 实际项目脚本调度、激活与保存边界。 |
@@ -4224,10 +4223,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/runtime-script-activation.test.ts` | test | 已验证 | [执行表第 35 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 持久激活、跳过与中断。 |
 | `packages/reforge/src/runtime-scene-bindings.ts` | product | 已验证 | [执行表第 36 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 运行时场景绑定视图。 |
 | `packages/reforge/src/runtime-script-preflight.ts` | product | 已验证 | [执行表第 37 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 自动脚本读档语义校验。 |
-| `packages/reforge/src/main.chase-save.test.ts` | test | 已验证 | [执行表第 38 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 世界拍追逐存读档往返。 |
+| `packages/reforge/src/main.chase-save.test.ts` | test | 已验证 | [执行表第 38 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 世界拍追逐存读档往返。 增量见[执行表第 72 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
 | `packages/reforge/src/world-motion-timing.ts` | product | 已验证 | [执行表第 39 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#自动脚本预检) | 追逐等待时长与探索世界拍。 |
 | `packages/reforge/src/save/current-structure.ts` | product | 已验证 | [执行表第 40 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 分数格与动作帧区分，等待上界有反控 |
-| `packages/reforge/src/__tests__/restore-fixture.ts` | test | 已验证 | [执行表第 42 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 真实主壳闭包与独立端口，未核警告即失败 |
+| `packages/reforge/src/__tests__/restore-fixture.ts` | test | 已验证 | [执行表第 42 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 真实主壳闭包与独立端口，未核警告即失败 增量见[执行表第 71 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属)。 |
 | `packages/reforge/src/save/restore-payload.test.ts` | test | 已验证 | [执行表第 43 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 坏档定位和可见提示分验，提交后真实购买 |
 | `packages/reforge/src/save/restore-requests.test.ts` | test | 已验证 | [执行表第 44 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 迟到失败归属和主动取消 |
 | `packages/reforge/src/save/restore-scene.test.ts` | test | 已验证 | [执行表第 45 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档结构与读档事务) | 跨场景快照与恢复页预备音效 |
@@ -4255,7 +4254,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/index.ts` | product | 已验证 | [执行表第 88 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#包入口) | 主入口保留 306 个符号，试打延迟创建 |
 | `packages/reforge/tsconfig.json` | product | 已验证 | [执行表第 89 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#包入口) | 应用严格检查与 CLI 检查分开 |
 | `packages/reforge/src/static-previews.ts` | product | 已验证 | [执行表第 103 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 静态阵形和图鉴不启动循环，缺登记走原报错 |
-| `packages/reforge/src/main.battle-preview.test.ts` | test | 已验证 | [执行表第 104 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 按落笔顺序及坐标区分缺省、空与同名定义 |
+| `packages/reforge/src/main.battle-preview.test.ts` | test | 已验证 | [执行表第 104 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 按落笔顺序及坐标区分缺省、空与同名定义 增量见[执行表第 59 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚)。 |
 | `packages/reforge/src/main.script-effects.test.ts` | test | 已验证 | [执行表第 106 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#静态预览与启动) | 核实队员、后备与跟随列表的写入归属 |
 | `packages/reforge/src/main.save-flows.test.ts` | test | 已验证 | [执行表第 108 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 损坏和缓存降级分开，旧图释放与多槽时序有反控 |
 | `packages/reforge/src/__tests__/runtime-shell/saved-game.ts` | test | 已验证 | [执行表第 109 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#存档与影片) | 标题和战败重用真实槽预置 |
@@ -4286,3 +4285,205 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/pal-item-handovers.test.ts` | test | 已验证 | [执行表第 151 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 交物与装备条件核实物 |
 | `packages/reforge/src/pal-repeat-purchases.test.ts` | test | 已验证 | [执行表第 152 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 48 例核前置与再次消费 |
 | `packages/reforge/src/pal-story-payments.test.ts` | test | 已验证 | [执行表第 153 行](../cards/QUALITY-REFORGE-EXECUTION-1.md#付款、交物和后继) | 核金额、条件与剧情尾部 |
+| `packages/reforge/src/__tests__/pal-interaction-traces.json` | generated | 已验证 | [执行表第 6 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 输入与旧摘要逐格对照 |
+| `packages/reforge/src/__tests__/pal-interaction-trace.ts` | test | 已验证 | [执行表第 7 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 真实执行器四次访问 |
+| `packages/reforge/src/pal-interaction-history.test.ts` | test | 已验证 | [执行表第 8 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 历史决定、命令顺序与游标 |
+| `packages/reforge/src/pal-gift-followups.test.ts` | test | 已验证 | [执行表第 9 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 拒绝后可领、复谈不重送 |
+| `packages/reforge/src/pal-altar-entry.test.ts` | test | 已验证 | [执行表第 10 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 地魔兽战前顺序 |
+| `packages/reforge/src/runtime-trigger-completion.test.ts` | test | 已验证 | [执行表第 11 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#交互轨迹) | 切场、迟到、重绑、返回与两实体奖励及具名游标独立。 |
+| `packages/reforge/src/__tests__/pal-errand-primary.json` | generated | 已验证 | [执行表第 12 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#买虾与渡海) | 原始记录可复算，两份本地整表摘要已变 |
+| `packages/reforge/src/pal-shrimp-errand.test.ts` | test | 已验证 | [执行表第 14 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#买虾与渡海) | 买虾钱只发一次，报信由张四触发 |
+| `packages/reforge/src/pal-island-boarding.test.ts` | test | 已验证 | [执行表第 15 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#买虾与渡海) | 方向、完整乘船路径及划桨对象 |
+| `packages/reforge/src/pal-village-report.test.ts` | test | 已验证 | [执行表第 16 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#买虾与渡海) | 实访报信，返程中仍可催促 |
+| `packages/reforge/src/pal-inn-reception.test.ts` | test | 已验证 | [执行表第 18 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#客栈接客与门页) | 核接待控制、随从行走及奖励顺序 |
+| `packages/reforge/src/pal-inn-taoist.test.ts` | test | 已验证 | [执行表第 19 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#客栈接客与门页) | 七段接管，卧姿循环与中止 |
+| `packages/reforge/src/pal-inn-door-save.test.ts` | test | 已验证 | [执行表第 20 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#客栈接客与门页) | 开门三来源、六条读档与门页合同 |
+| `packages/reforge/src/pal-meal-shell.test.ts` | test | 已验证 | [执行表第 21 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#端菜送酒与开场) | 五例含拒用、赠酒、端盘与返程 |
+| `packages/reforge/src/pal-inn-staging-shell.test.ts` | test | 已验证 | [执行表第 22 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#端菜送酒与开场) | 开场停姿、清屏与场景边界 |
+| `packages/reforge/src/__tests__/runtime-shell/inn-project.ts` | test | 已验证 | [执行表第 23 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#端菜送酒与开场) | 保留工程真索引约束，逐次核交付未被写回 |
+| `packages/reforge/src/__tests__/runtime-shell/inn-session.ts` | test | 已验证 | [执行表第 24 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#端菜送酒与开场) | 实际绘制调用后记录呈现输入 |
+| `packages/reforge/src/main.auto-pose-authority.test.ts` | test | 已验证 | [执行表第 25 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 持有者、目标及当前场景分开核 |
+| `packages/reforge/src/__tests__/runtime-shell/automatic-scene.ts` | test | 已验证 | [执行表第 26 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 六组自动场景与乘船共用 |
+| `packages/reforge/src/main.auto-cadence.test.ts` | test | 已验证 | [执行表第 27 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 前台动作交回自动时不重置步相 |
+| `packages/reforge/src/main.auto-walk-handoff.test.ts` | test | 已验证 | [执行表第 28 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 步相保留与实际显示并验 |
+| `packages/reforge/src/main.auto-action-ownership.test.ts` | test | 已验证 | [执行表第 29 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 接管冻结精确进度，归还后消费一次 |
+| `packages/reforge/src/main.auto-checkpoints.test.ts` | test | 已验证 | [执行表第 30 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 存档引用实际绘制与旧激活失效 |
+| `packages/reforge/src/main.auto-scene-transitions.test.ts` | test | 已验证 | [执行表第 31 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 落点、拒绝、取消和淡入时序 |
+| `packages/reforge/src/pal-boat-motion-shell.test.ts` | test | 已验证 | [执行表第 32 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动动作与现场恢复) | 限定登船及入场壳层观测 |
+| `packages/reforge/src/main.battle-host-flows.test.ts` | test | 已验证 | [执行表第 36 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#战斗入场与返回) | 主壳胜败、奖励顺序及投掷交付 |
+| `packages/reforge/src/main.hostile-contact.test.ts` | test | 已验证 | [执行表第 37 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#战斗入场与返回) | 步前、步后、优先级和跨场步相 |
+| `packages/reforge/src/main.battle-entry.test.ts` | test | 已验证 | [执行表第 38 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#战斗入场与返回) | 像素替换及准备阶段取消 |
+| `packages/reforge/src/main.battle-world-return.test.ts` | test | 已验证 | [执行表第 39 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#战斗入场与返回) | 战后覆盖层、操作释放和脚本续接 |
+| `packages/reforge/src/__tests__/runtime-shell/battle.ts` | test | 已验证 | [执行表第 40 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#战斗入场与返回) | 战斗宿主专用生命周期与合法场景 |
+| `packages/reforge/src/pal-unified-steps-acceptance-ledger.json` | generated | 已验证 | [执行表第 41 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 历史台账与当前路径分验 |
+| `packages/reforge/src/pal-unified-steps-ambient-oracle.json` | generated | 已验证 | [执行表第 42 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 长音窗口与原盘二重奏 |
+| `packages/reforge/src/pal-unified-steps-auto-oracle.json` | generated | 已验证 | [执行表第 43 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 自动动作各版重放 |
+| `packages/reforge/src/__tests__/pal-scene-revisions.json` | generated | 已验证 | [执行表第 44 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 绑定44景已审修订 |
+| `packages/reforge/src/__tests__/pal-auto-cases.ts` | test | 已验证 | [执行表第 45 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 历史地址与现行样本映射 |
+| `packages/reforge/src/pal-auto-history.test.ts` | test | 已验证 | [执行表第 46 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 地址集合和普通时序 |
+| `packages/reforge/src/pal-auto-choreography.test.ts` | test | 已验证 | [执行表第 47 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 改编的派发节拍 |
+| `packages/reforge/src/pal-suzhou-patrol.test.ts` | test | 已验证 | [执行表第 48 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 苏州巡逻与重试 |
+| `packages/reforge/src/pal-inn-handoffs.test.ts` | test | 已验证 | [执行表第 49 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 客栈交接与码头 |
+| `packages/reforge/src/pal-palace-handoffs.test.ts` | test | 已验证 | [执行表第 50 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 婚房与仙灵池 |
+| `packages/reforge/src/pal-foreground-scenes.test.ts` | test | 已验证 | [执行表第 51 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 败北与告别演出 |
+| `packages/reforge/src/pal-unified-steps-content.test.ts` | test | 已验证 | [执行表第 52 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 恢复92景非脚本比较 |
+| `packages/reforge/src/__tests__/pal-auto-trace.ts` | test | 已验证 | [执行表第 53 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 限时观察真实派发 |
+| `packages/reforge/src/pal-auto-motion.test.ts` | test | 已验证 | [执行表第 54 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 方向与逐拍恢复 |
+| `packages/reforge/src/pal-ambient-sound.test.ts` | test | 已验证 | [执行表第 55 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动脚本与场景投影) | 长音及二重奏 |
+| `packages/reforge/src/audio/game-page.ts` | product | 已验证 | [执行表第 56 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#页面启动与回滚) | 预览零设备，失败撤销手势并等待释放 |
+| `packages/reforge/src/world-snapshot.ts` | product | 已验证 | [执行表第 68 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属) | 独占快照回写，未变更保存格式 |
+| `packages/reforge/src/inactive-scene.ts` | product | 已验证 | [执行表第 74 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#调试预设与世界归属) | 重访时按动作归属失效 |
+| `packages/reforge/src/main.diagonal-route-save.test.ts` | test | 已验证 | [执行表第 75 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动移动存读) | 斜行恢复与中止的两个方向 |
+| `packages/reforge/src/pal-inn-route-save.test.ts` | test | 已验证 | [执行表第 76 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动移动存读) | 客栈真实指令存读 |
+| `packages/reforge/src/__tests__/runtime-shell/automatic-save.ts` | test | 已验证 | [执行表第 77 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动移动存读) | 恢复实际更换场景且事务独立 |
+| `packages/reforge/src/__tests__/runtime-shell/motion-observation.ts` | test | 已验证 | [执行表第 78 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#自动移动存读) | 战斗与移动共用观测 |
+| `packages/content/src/battle-field-validation.test.ts` | test | 已验证 | [执行表第 82 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#经验与战场装备) | 战场编号两端、背景与元素形状 |
+| `packages/content/src/item-equipment-validation.test.ts` | test | 已验证 | [执行表第 83 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#经验与战场装备) | 形象、状态与角色名单由作者入口查验 |
+| `packages/content/src/item-use-policy.test.ts` | test | 已验证 | [执行表第 85 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品的用途与字段) | 区分专有脚本、近似名共享引用和世界组合 |
+| `packages/content/src/skill-animation-validation.ts` | product | 已验证 | [执行表第 88 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品与技能校验分工) | 三种动画入口、有限正时长、吹飞归属及非法来源单红。 |
+| `packages/content/src/skill-animation-validation.test.ts` | test | 已验证 | [执行表第 89 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品与技能校验分工) | 基础动画与双方覆写，按精确路径、错误和解析值辨别。 |
+| `packages/content/src/__tests__/skill-fixtures.ts` | test | 已验证 | [执行表第 90 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品与技能校验分工) | 真实 SkillData 最小值与原始字段变体，隔离两个专测。 |
+| `scripts/script-governance/install-census-command.test.mjs` | test | 已验证 | [执行表第 97 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#普查命令) | 7 项命令与 49 项脚本治理，五次业务反控各一红。 |
+| `packages/editor/src/__tests__/node-file-ports.ts` | test | 已验证 | [执行表第 108 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单) | 文件环境不再永久写入 React 全局。 |
+| `packages/editor/src/__tests__/form-gestures.ts` | test | 已验证 | [执行表第 109 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单) | 作用域内找字段，菜单严格指向受控列表。 |
+| `packages/editor/src/__tests__/preview-clock.ts` | test | 已验证 | [执行表第 110 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单) | 轮询检查在 React 提交后执行。 |
+| `packages/editor/src/__tests__/canvas-pixels.ts` | test | 已验证 | [执行表第 111 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑器文件端口与表单) | 读回真实画布，区分透明和越界。 |
+| `packages/editor/src/__tests__/animation-frames.ts` | test | 已验证 | [执行表第 119 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 逐轮执行真实排队回调，可取消。 |
+| `packages/editor/src/__tests__/reorder-host.tsx` | test | 已验证 | [执行表第 121 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 只装宿主与受控列表，不构造排序结果。 |
+| `packages/editor/src/ui/design-system/reorder-keys.test.tsx` | test | 已验证 | [执行表第 123 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 原两套身份断言合并，逐项验证令牌。 |
+| `packages/editor/src/ui/design-system/reorder.pointer.test.tsx` | test | 已验证 | [执行表第 124 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 保留坐标修正的原始失败，分出实际图层用例。 |
+| `packages/editor/src/ui/design-system/reorder-keys.ts` | product | 已验证 | [执行表第 125 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 按对象、唯一标识和剩余位置保留身份。 |
+| `packages/editor/src/ui/design-system/reorder-preview.ts` | product | 已验证 | [执行表第 126 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | Map 保持合法图层名，指示和位移共同复验。 |
+| `packages/editor/src/ui/design-system/reorder-viewport.ts` | product | 已验证 | [执行表第 127 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序) | 按真实集合和滚动边界命中。 |
+| `packages/editor/src/ui/script-command-description.ts` | product | 已验证 | [执行表第 133 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要) | 指令描述按作者数据直接计算，缺引用保留可读键。 |
+| `packages/editor/src/ui/script-command-labels.test.ts` | test | 已验证 | [执行表第 134 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要) | 保留状态、资源、场景和条件等标签合同。 |
+| `packages/editor/src/ui/ScriptEditor.rows.test.tsx` | test | 已验证 | [执行表第 135 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要) | 核富文本与缺译文、引用、嵌套提交和拒绝。 |
+| `packages/editor/src/ui/__tests__/script-summary-context.ts` | test | 已验证 | [执行表第 136 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#作者指令摘要) | 供作者行和描述用例共用。 |
+| `packages/editor/scripts/action-group-audit.mjs` | product | 已验证 | [执行表第 139 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 含属性内按钮组，不再漏取物页动作。 |
+| `packages/editor/src/ui/design-system/action-group-adoption.json` | generated | 已验证 | [执行表第 140 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 修正方案证据与三个零移动组。 |
+| `packages/editor/src/ui/design-system/action-group-adoption.test.ts` | test | 已验证 | [执行表第 141 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 补组合控件和路径边界反例。 |
+| `packages/editor/scripts/action-group-audit.d.mts` | product | 已验证 | [执行表第 142 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 为专测保留未知输入能力。 |
+| `packages/editor/src/ui/design-system/number-field-adoption.json` | generated | 已验证 | [执行表第 145 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 按实际数值语义和现存调用登记。 |
+| `packages/editor/src/ui/design-system/number-field-adoption.test.ts` | test | 已验证 | [执行表第 146 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 锁定展开来源和字段数量。 |
+| `packages/editor/src/ui/design-system/reorder-adoption.json` | generated | 已验证 | [执行表第 147 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 区分图层草稿与地图版本，移除失效登记。 |
+| `packages/editor/src/ui/design-system/reorder-adoption.test.ts` | test | 已验证 | [执行表第 148 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#设计系统登记) | 仅允许预制动作明确的前移和后移。 |
+| `packages/editor/scripts/design-system-audit-ast.mjs` | product | 已验证 | [执行表第 151 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 收紧不确定分支与属性展开的静态核验。 |
+| `packages/editor/scripts/design-system-static-values.mjs` | product | 已验证 | [执行表第 152 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 隔离成员解析与静态原始值。 |
+| `packages/editor/scripts/design-system-render-flow.mjs` | product | 已验证 | [执行表第 153 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 分离可达返回与绑定治理。 |
+| `packages/editor/scripts/design-system-audit-css.mjs` | product | 已验证 | [执行表第 155 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 统一物理与逻辑尺寸的优先级核验。 |
+| `packages/editor/scripts/design-system-effect-cards.mjs` | product | 已验证 | [执行表第 163 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 六组效果链、选项与预览来源。 |
+| `packages/editor/scripts/design-system-audit.mjs` | product | 已验证 | [执行表第 165 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 登记与实际路由、上下文、标题及正文插槽双向核验。 |
+| `packages/editor/scripts/design-system-dispatch.mjs` | product | 已验证 | [执行表第 166 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 导航键、根组件与转发关系。 |
+| `packages/editor/scripts/design-system-overlay-owners.mjs` | product | 已验证 | [执行表第 167 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 浮层作用域和样式按实际选择器核对。 |
+| `packages/editor/scripts/design-system-scroll-owners.mjs` | product | 已验证 | [执行表第 168 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 实际滚动轴及有界嵌套。 |
+| `packages/editor/src/ui/design-system/design-system-adoption.json` | generated | 已验证 | [执行表第 169 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 实际插槽、来源、目录与操作摘要。 |
+| `packages/editor/src/ui/design-system/adoption.test.ts` | test | 已验证 | [执行表第 170 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 全页登记、保留标记和浮层反例分责。 |
+| `packages/editor/src/ui/__tests__/adoption-registry.ts` | test | 已验证 | [执行表第 171 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 有类型矩阵与必需样本查找。 |
+| `packages/editor/src/ui/design-system/workspace-route-adoption.test.ts` | test | 已验证 | [执行表第 172 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 校验真实导航根和控制流。 |
+| `packages/editor/src/ui/design-system/field-render-adoption.test.ts` | test | 已验证 | [执行表第 173 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 跨组件可达字段与伪造来源。 |
+| `packages/editor/src/ui/design-system/catalog-scroll-adoption.test.ts` | test | 已验证 | [执行表第 174 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 目录与滚动元素逐项验收。 |
+| `packages/editor/scripts/audit-legacy-controls.test.mjs` | test | 已验证 | [执行表第 175 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#效果链与页面归属) | 真实命令输出与退出状态。 |
+| `packages/editor/scripts/design-system-text-overflow.mjs` | product | 已验证 | [执行表第 179 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#滚动区域与文本) | 复核文字来源与声明、测试标题。 |
+| `packages/editor/src/ui/design-system/field-commit-adoption.json` | generated | 已验证 | [执行表第 181 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 核实字段与事务登记，独立试买金额不入工程。 |
+| `packages/editor/src/ui/design-system/field-commit-boundary.test.ts` | test | 已验证 | [执行表第 182 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 字段校验按词法绑定、真实声明及包内原件核验。 |
+| `packages/editor/scripts/design-system-field-commits.mjs` | product | 已验证 | [执行表第 183 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 抽出字段作用域与属性解析，未知展开明确报错。 |
+| `packages/editor/scripts/design-system-field-commits.d.mts` | product | 已验证 | [执行表第 184 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 限定脚本接口及违例类型，移除测试类型跳过。 |
+| `packages/editor/src/ui/design-system/field-layout-adoption.json` | generated | 已验证 | [执行表第 187 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 修七项响应式证据，源码与实测分开。 |
+| `packages/editor/src/ui/design-system/field-layout-adoption.test.ts` | test | 已验证 | [执行表第 188 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 五条反例分到三份职责测试，原登记门保留。 |
+| `packages/editor/scripts/design-system-audit-ast.d.mts` | product | 已验证 | [执行表第 189 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 为字段审查复用的 AST 入口提供局部类型。 |
+| `packages/editor/src/ui/__tests__/field-layout-source.ts` | test | 已验证 | [执行表第 190 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 复用实际值绑定及目录，有效导入排除 type。 |
+| `packages/editor/src/ui/__tests__/field-layout-census.ts` | test | 已验证 | [执行表第 191 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 内联样式和普通 portal 均按词法作用域。 |
+| `packages/editor/src/ui/__tests__/inspector-render.ts` | test | 已验证 | [执行表第 192 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 仅跟踪现有明确转发约定及静态分支。 |
+| `packages/editor/src/ui/__tests__/inspector-ownership.ts` | test | 已验证 | [执行表第 193 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 全调用点复核 DOM 宿主。 |
+| `packages/editor/src/ui/__tests__/field-track-css.ts` | test | 已验证 | [执行表第 194 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 记录源级多重集，非浏览器级联模拟。 |
+| `packages/editor/src/ui/design-system/inspector-ownership-adoption.test.ts` | test | 已验证 | [执行表第 195 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 用真实调用的双挂载拦截局部错连。 |
+| `packages/editor/src/ui/design-system/field-track-adoption.test.ts` | test | 已验证 | [执行表第 196 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#字段提交与排版) | 244 条全比，新增例外重键与错源约束。 |
+| `packages/editor/src/ui/design-system/boundary.test.ts` | test | 已验证 | [执行表第 197 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界) | 原生控件及跨页规则按组件检查。 |
+| `packages/editor/src/ui/design-system/control-layout.test.ts` | test | 已验证 | [执行表第 198 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界) | 控件尺寸与密度分选择器核查。 |
+| `packages/editor/src/ui/design-system/workspace-layout.test.ts` | test | 已验证 | [执行表第 199 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界) | 组件缺失和目录漏接有独立观察量。 |
+| `packages/editor/src/ui/design-system/inspector-content.test.ts` | test | 已验证 | [执行表第 200 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界) | 检查器动作与引用的落点及几何边界。 |
+| `packages/editor/src/ui/__tests__/control-boundary.ts` | test | 已验证 | [执行表第 201 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#控件与工作区边界) | 复用 JSX 与声明定位，避免跨块误配。 |
+| `packages/editor/src/ui/ScriptBehaviorInspector.test.tsx` | test | 已验证 | [执行表第 205 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 新建交互不偷偷改页，引用与历史单独验证 |
+| `packages/editor/src/ui/ScriptBehaviorInspector.tsx` | product | 已验证 | [执行表第 206 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 按登记筛选，保留实体与自动通道边界 |
+| `packages/editor/src/ui/ScriptSceneHookInspector.test.tsx` | test | 已验证 | [执行表第 208 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 默认变体与当前查看分离，冲突保留草稿 |
+| `packages/editor/src/ui/ScriptSceneHookInspector.tsx` | product | 已验证 | [执行表第 209 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 按槽位隔离默认项和详情 |
+| `packages/editor/src/ui/script-scheme.ts` | product | 已验证 | [执行表第 210 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 同序选择与一次性草稿，拒绝后不切换 |
+| `packages/editor/src/ui/__tests__/script-scheme-fixture.ts` | test | 已验证 | [执行表第 211 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 共用访问与创建，断言留调用侧 |
+| `packages/editor/src/ui/SceneScriptWorkspace.playback.test.tsx` | test | 已验证 | [执行表第 216 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 卸载停止并释放本次刷新 |
+| `packages/editor/src/ui/SceneScriptWorkspace.preview-context.test.tsx` | test | 已验证 | [执行表第 217 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 初态绑定与淡入责任分离 |
+| `packages/editor/src/ui/__tests__/script-workspace-host.ts` | test | 已验证 | [执行表第 218 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景和实体脚本方案) | 工作区端口与回收 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.test.tsx` | test | 已验证 | [执行表第 222 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 概览与跨页验证 |
+| `packages/editor/src/ui/add-picker-option-presentation.tsx` | product | 已验证 | [执行表第 223 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 候选文字和图片 |
+| `packages/editor/src/ui/__tests__/project-workbench-fixture.tsx` | test | 已验证 | [执行表第 230 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 统一测试宿主 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.entries.test.tsx` | test | 已验证 | [执行表第 231 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 入口契约 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.diagnostics.test.tsx` | test | 已验证 | [执行表第 232 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 诊断和版本 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.inventory.test.tsx` | test | 已验证 | [执行表第 233 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 库存和图片 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.party.test.tsx` | test | 已验证 | [执行表第 234 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 队伍与稀疏值 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.resources.test.tsx` | test | 已验证 | [执行表第 235 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 开局资源 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.startup-assets.test.tsx` | test | 已验证 | [执行表第 236 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#世界变量和开局选择) | 启动资源与导航 |
+| `packages/editor/src/ui/App.preview-initial-state.test.tsx` | test | 已验证 | [执行表第 239 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址) | 草稿往返与引用目标用实际 App 复验。 |
+| `packages/editor/src/ui/InitialStateWorkspace.tsx` | product | 已验证 | [执行表第 240 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址) | 核场景切片、移除与引用归属。 |
+| `packages/editor/src/ui/SceneInitialStateEditor.tsx` | product | 已验证 | [执行表第 241 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址) | 共用三轴控件，保留各自默认和清空语义。 |
+| `packages/editor/src/__tests__/preview-canvas-fixture.tsx` | test | 已验证 | [执行表第 245 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 真实挂载并分离加载前后测试入口。 |
+| `packages/editor/src/ui/PreviewCanvas.assets.test.tsx` | test | 已验证 | [执行表第 246 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 核演员刷新、同名脚本、错误恢复及撤帧。 |
+| `packages/editor/src/ui/PreviewCanvas.playback-controls.test.tsx` | test | 已验证 | [执行表第 247 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 复验按键真实分支与工具栏状态。 |
+| `packages/editor/src/ui/PreviewCanvas.tsx` | product | 已验证 | [执行表第 249 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 修复演员表失效、触点归属和脚本查表。 |
+| `packages/editor/src/ui/preview-movement.ts` | product | 已验证 | [执行表第 250 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 路线取景与绘制共用坐标和图例。 |
+| `packages/editor/src/ui/preview-movement.test.ts` | test | 已验证 | [执行表第 251 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 保留几何和画笔反例。 |
+| `packages/editor/src/ui/preview-sprites.ts` | product | 已验证 | [执行表第 252 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#场景预览绘制与控制) | 按真实登记预载并投影当前帧。 |
+| `packages/editor/src/core/playback.dialogue-timing.test.ts` | test | 已验证 | [执行表第 257 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 按解码码点计时，重启后旧尾不执行。 |
+| `packages/editor/src/core/playback.party-pose.test.ts` | test | 已验证 | [执行表第 258 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 核李逍遥外观、姿势恢复和队员隔离。 |
+| `packages/editor/src/core/playback.screen-hold.test.ts` | test | 已验证 | [执行表第 259 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 黑幕令牌不跨播放，错配不推进。 |
+| `packages/editor/src/core/playback.ts` | product | 已验证 | [执行表第 260 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 分离临时场景与运动，起播及读取失败归还静态画布。 |
+| `packages/editor/src/core/playback-project.ts` | product | 已验证 | [执行表第 261 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 场景定义与正在编辑的项目隔离。 |
+| `packages/editor/src/core/playback-motion.ts` | product | 已验证 | [执行表第 262 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#预览播放与宿主) | 运动按显式目标推进，取消释放队列。 |
+| `packages/editor/src/core/scene-entry-commands.test.ts` | test | 已验证 | [执行表第 269 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 验证落点键、删除保护与逆操作。 |
+| `packages/editor/src/core/entity-placement-history.test.ts` | test | 已验证 | [执行表第 271 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 核放置、激活条件与双向历史。 |
+| `packages/editor/src/core/script-session-history.test.ts` | test | 已验证 | [执行表第 272 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 核页面绑定和会话隔离。 |
+| `packages/editor/src/core/scene-property-commands.test.ts` | test | 已验证 | [执行表第 273 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 区分场景继承、覆盖和还原。 |
+| `packages/editor/src/core/project-reference-deletion.test.ts` | test | 已验证 | [执行表第 277 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 核阻断、撤销与重做时的当前引用。 |
+| `packages/editor/src/core/map-binding-history.test.ts` | test | 已验证 | [执行表第 278 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 核地图共享、改绑与裁切恢复。 |
+| `packages/editor/src/core/battle-sprite-history.test.ts` | test | 已验证 | [执行表第 297 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 核复合绑定和引用阻断。 |
+| `packages/editor/src/core/battle-sprite-replacement.test.ts` | test | 已验证 | [执行表第 298 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#编辑命令的撤销和准入) | 验证撤销记录和实际图像内容配对。 |
+| `packages/editor/src/core/command-catalog.ts` | product | 已验证 | [执行表第 299 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单) | 核正作者词表、参数、来源与分支说明。 |
+| `packages/editor/src/ui/command-form-world.tsx` | product | 已验证 | [执行表第 301 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令手册与作者表单) | 只接收作者大世界指令，按实际落点识别缺项。 |
+| `packages/editor/src/ui/ScriptEditor.test.tsx` | test | 已验证 | [执行表第 308 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令插入与步骤编辑) | 步骤、焦点、排序与嵌套指令副本。 |
+| `packages/editor/src/ui/__tests__/script-editor-host.ts` | test | 已验证 | [执行表第 309 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令插入与步骤编辑) | 双套件共享的根和列表定位。 |
+| `packages/editor/src/ui/ScriptEditor.entity-commands.test.tsx` | test | 已验证 | [执行表第 310 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#指令插入与步骤编辑) | 实体目标与状态由原套件分出。 |
+| `packages/editor/src/core/editor-sessions.ts` | product | 已验证 | [执行表第 316 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#应用入口与场景检查器) | 按打开次数装配双会话与共享历史。 |
+| `packages/editor/src/ui/__tests__/app-project-host.tsx` | test | 已验证 | [执行表第 317 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#应用入口与场景检查器) | 真实加载后挂接严格模式和生产历史。 |
+| `packages/editor/src/ui/App.shared-script.test.tsx` | test | 已验证 | [执行表第 318 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#应用入口与场景检查器) | 回显 17、编辑 160、取消后重开及历史不变。 |
+| `packages/editor/src/ui/App.scene-inspector.test.tsx` | test | 已验证 | [执行表第 319 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#应用入口与场景检查器) | 覆盖现行交互与保存，非法追逐输入留在产品卡。 |
+| `packages/editor/src/ui/App.reference-navigation.test.tsx` | test | 已验证 | [执行表第 320 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区) | 37 项核位置、失效、登记和歧义名。 |
+| `packages/editor/src/ui/App.scene-workspace.test.tsx` | test | 已验证 | [执行表第 321 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区) | 16 项验证编辑、快捷键、撤销与保存重开。 |
+| `packages/editor/src/ui/__tests__/app-reference-project.ts` | test | 已验证 | [执行表第 322 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区) | 共用目录输入，不伪造工程后置状态。 |
+| `packages/editor/src/ui/SceneReferenceList.tsx` | product | 已验证 | [执行表第 323 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区) | 三面板共用定位规则，保留各自删除说明。 |
+| `packages/editor/src/ui/SceneReferenceList.test.tsx` | test | 已验证 | [执行表第 324 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#引用定位和场景工作区) | 只读与跳转同屏验证。 |
+| `scripts/docs/git-document-tree.mjs` | tool | 已验证 | [执行表第 327 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 修复固定树替代与换行边界。 |
+| `scripts/docs/testing-chest-source-bridge.test.mjs` | test | 已验证 | [执行表第 331 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 七项覆盖审批范围和部分重绑拒绝。 |
+| `scripts/docs/testing-q2-publication-lineage.test.mjs` | test | 已验证 | [执行表第 332 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 按固定前身和不同视图核显示阶段。 |
+| `scripts/docs/testing-e2e-chapter-one-source-archive.mjs` | tool | 已验证 | [执行表第 335 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 核准五个冻结源与完整登记授权范围。 |
+| `scripts/docs/testing-e2e-story-source.mjs` | tool | 已验证 | [执行表第 336 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 限制真实卡片直链并分开来源回放。 |
+| `scripts/docs/testing-e2e-story-source.test.mjs` | test | 已验证 | [执行表第 337 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 目录身份和前身原文逐份对照。 |
+| `scripts/docs/testing-e2e-chapter-one-replay.mjs` | tool | 已验证 | [执行表第 338 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 提取按历史版本逆推原件的职责。 |
+| `scripts/docs/testing-e2e-chapter-one-replay.test.mjs` | test | 已验证 | [执行表第 339 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#历史来源读取) | 原件、前身和非许可改动均有对照。 |
+| `packages/game/src/core/battle/battle-entry.ts` | product | 已验证 | [执行表第 342 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核) | 核准触碰和剧情开战的时间归属，澄清注释。 |
+| `packages/game/src/core/party-frame.ts` | product | 已验证 | [执行表第 343 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核) | 统一方向码，保留两类步相。 |
+| `packages/game/src/shell/bootstrap-save-menu.test.ts` | test | 已验证 | [执行表第 344 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#第一阶段宿主复核) | 标题损坏槽拒绝及下一槽读入均核，拦住早发请求。 |
+| `packages/content/src/item-throw-validation.ts` | product | 已验证 | [执行表第 348 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#物品与技能校验分工) | 新文件承接投掷合同，未关闭作者物品表本身。 |
+| `packages/content/src/projected-command-fields.ts` | product | 已验证 | [执行表第 349 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#投影指令和作者入口) | 只承接投影单条字段，不给作者动作放行背书。 |
+| `packages/reforge/src/main.auto-save-flows.test.ts` | test | review | [待审](../cards/REFORGE-HIDDEN-CHASE-RESTORE-1.md) | 按同拍、追逐、斜向和客栈拆分原二十四例，禁用读档可检出全部二十二条读回。跨实体隐藏再存结果未裁定，原路径不计完成。 |
+| `packages/reforge/src/main.ts` | product | review | [待审](../cards/REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | 已处理字典键和开发恢复，合法实体前缀会误分派；跨实体隐藏后的追逐也由此主壳恢复。 |
+| `packages/content/src/item-validation.ts` | product | review | [待审](../cards/CONTENT-ITEM-SKILL-INPUTS-1.md) | 拆清物品用途和投掷，但价格、装备值、重复编号等仍可能从加载入口进入。 |
+| `packages/content/src/script.ts` | product | review | [待审](../cards/CONTENT-ENTITY-ACTION-INPUTS-1.md) | 移除历史游标接口并分开投影字段，未给作者动作与页定义记验收。 |
+| `packages/content/src/skill-validation.ts` | product | review | [待审](../cards/CONTENT-ITEM-SKILL-INPUTS-1.md) | 动画和越权分支已核，耗蓝、效果、升级表及同名定义的输入域未定。 |
+| `packages/editor/src/ui/App.tsx` | product | review | [待审](../cards/ED-HOSTILE-CHASE-FIELDS-1.md) | 引用定位和主会话接线已核，追逐值在提交时尚可突破保存约束。 |
+| `packages/editor/src/ui/SceneScriptWorkspace.test.tsx` | test | review | [待审](../cards/ED-PREVIEW-STEP-OWNER-1.md) | 专测按播放和初态拆开，另留合法名称间错误复用游标的失败身份。 |
+| `packages/editor/src/ui/SceneScriptWorkspace.tsx` | product | review | [待审](../cards/ED-PREVIEW-STEP-OWNER-1.md) | 卸载与显示归属已有单独验证，预览源组合键仍可能碰撞。 |
+| `packages/editor/src/ui/ScriptEditor.tsx` | product | review | [待审](../cards/ED-SCRIPT-INSERT-DEFAULTS-1.md) | 插入草稿已隔离，默认台词与不匹配动作可生成无效脚本。 |
+| `packages/editor/src/ui/design-system/reorder.test.tsx` | test | review | [待审](../cards/ED-REORDER-FOCUS-SCOPE-1.md) | 现行键盘和指针分套，跨作用域同名项的焦点反例未解。 |
+| `packages/editor/src/ui/design-system/reorder.tsx` | product | review | [待审](../cards/ED-REORDER-FOCUS-SCOPE-1.md) | 布局已按实际图层键取值，迟到的移焦任务仍可能操作另一集合。 |
+| `packages/editor/src/ui/design-system/text-overflow-adoption.json` | generated | review | [待审](../cards/ED-SCENE-TOOLBAR-HINT-1.md) | 登记与调用关系已复核，810 像素实页会截断取消操作提示。 |
+| `scripts/audio/build-rix.mjs` | tool | review | [待审](../cards/GAME-RIX-BUILD-OUTPUT-1.md) | 可核发布字节与真实内核，隔离重建暴露版本误认和输出覆盖。 |
+| `packages/reforge/src/main.chase-contact-restore.test.ts` | test | review | [待审](../cards/REFORGE-HIDDEN-CHASE-RESTORE-1.md) | 保留恢复后的隐藏状态、指令位置和奖励，新增二次存档的失败原件待对齐。 |
+| `packages/content/src/item-use-effect-validation.ts` | product | review | [待审](../cards/CONTENT-GROWTH-BOUNDS-1.md) | 仅按用途迁出，直接增加等级仍可接收过大的整数。 |

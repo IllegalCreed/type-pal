@@ -34,6 +34,9 @@ Template: governance-index-v1 / 1.0.0
 |---|---|---|
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [CONTENT-ENTITY-ACTION-INPUTS-1 — 预制动作在工程读写时的检查](CONTENT-ENTITY-ACTION-INPUTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [CONTENT-GROWTH-BOUNDS-1 — 满级经验扣减与单次成长次数](CONTENT-GROWTH-BOUNDS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [CONTENT-ITEM-SKILL-INPUTS-1 — 物品与技能表的作者输入边界](CONTENT-ITEM-SKILL-INPUTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-SHOES-1 — 首次出客栈的丁秀兰赠布靴支线](E2E-005-SHOES-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-018-1 — 客栈守门与卧房救人](E2E-018-1-inn-bedroom-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -50,7 +53,14 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
+| [ED-BATTLEFIELD-ID-EXHAUSTION-1 — 战场建议编号耗尽](ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [ED-HOSTILE-CHASE-FIELDS-1 — 明雷追逐参数与保存校验](ED-HOSTILE-CHASE-FIELDS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [ED-PREVIEW-STEP-OWNER-1 — 不同实体的预览步骤隔离](ED-PREVIEW-STEP-OWNER-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [ED-REORDER-FOCUS-SCOPE-1 — 排序后切换对象的键盘焦点](ED-REORDER-FOCUS-SCOPE-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [ED-SCENE-TOOLBAR-HINT-1 — 场景操作说明可读性](ED-SCENE-TOOLBAR-HINT-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [ED-SCRIPT-INSERT-DEFAULTS-1 — 搭话模板和预制动作插入](ED-SCRIPT-INSERT-DEFAULTS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [ED-SPRITE-FRAME-ACTION-REF-1 — 删除源帧时保留动作引用](ED-SPRITE-FRAME-ACTION-REF-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-BATTLEFIELD-PREVIEW-REVISION-1 — 战场背景预览的编辑资源归属](EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-DOCUMENT-LOOKUP-1 — 作者地图查表与原字节复制](EDITOR-MAP-DOCUMENT-LOOKUP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-PATCH-VALUE-DOMAIN-1 — 地图选区修改的整数边界](EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -58,6 +68,7 @@ Template: governance-index-v1 / 1.0.0
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [GAME-RIX-BUILD-OUTPUT-1 — DOS 音源重建保护](GAME-RIX-BUILD-OUTPUT-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1 — 占位精灵与 FBP 预览的输出所有权](MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-PAL-HANDKERCHIEF-SCHEME-1 — 凤纹手绢旧自动方案退役](MIGRATION-PAL-HANDKERCHIEF-SCHEME-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [PAL-CH1-ACTOR-CURATION-1 — 第一章人物提取与实体关联](PAL-CH1-ACTOR-CURATION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -72,6 +83,8 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-RLE-COMMAND-TRUTH-1 — PAL RLE高位literal判定前提核验](QUALITY-RLE-COMMAND-TRUTH-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [REFORGE-BATTLE-SOUND-READINESS-1 — 战斗单回合音效准备上限](REFORGE-BATTLE-SOUND-READINESS-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [REFORGE-HIDDEN-CHASE-RESTORE-1 — 隐藏中的跨实体追逐恢复](REFORGE-HIDDEN-CHASE-RESTORE-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [REFORGE-SCRIPT-ENTRY-IDENTITY-1 — 脚本调用目标和自动进度的身份](REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [SCRIPT-AUTHOR-2 — 客栈脚本语义命名与坐标走位](SCRIPT-AUTHOR-2-readable-inn-choreography.md) | build | 以任务卡当前准入与看板分工为准。 |
 
 ## 已完成（historical）
@@ -674,6 +687,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-MIGRATION-SOURCE-PROJECTIONS-1 — 迁移来源投影与专测质量复审](QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1 — 无生产调用的非托管哈希接口](QUALITY-MIGRATION-UNMANAGED-AUDIT-RETIREMENT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-NAMING-ORGANIZATION-1 — 命名与文件职责补审](QUALITY-NAMING-ORGANIZATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-PAL-SCRIPT-HOSTS-1 — 剧情交互、运行宿主与作者工具](QUALITY-PAL-SCRIPT-HOSTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-1 — 约百文件代码治理窗口](QUALITY-PENDING-100-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-2 — 第二个百文件代码治理窗口](QUALITY-PENDING-100-2.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-PENDING-100-3 — 第三治理窗口：按复杂度逐片核验 pending](QUALITY-PENDING-100-3.md) | done | 完成证据、历史签字与交接见原卡。 |

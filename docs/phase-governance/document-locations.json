@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "f6f3f2ff019a164e60fed12bbb6176478f47f4d928a26692d36bc94e66d43513",
+      "afterSha256": "0d70b26b030732740895dce727992c8787575b1f5a18ccfe6233fb284b094621",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-19",
+        "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4289,
-        "acceptanceScope": "逐文件核验的起点计数、现行路径、执行表行号和剩余范围。"
+        "reviewedLines": 4490,
+        "acceptanceScope": "现行清单、97 个原待核的完成范围、23 项留审、退役路径和 312 条执行表定位。"
       }
     },
     {
@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "4bd6a5f36fb392c5163a5a1792483c200bb08f1f3374202edbcd1228c9cc1429",
+      "afterSha256": "a860d47a8719f11b4f4938c964a70ee88318b6316d6948221a604776412eda46",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -738,8 +738,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 213,
-        "acceptanceScope": "独立音效待办的归属、上限与范围。"
+        "reviewedLines": 226,
+        "acceptanceScope": "仅撤下终态父卡，13 张后续卡及其它看板内容保全。"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "d40a1ea7e5ab635b262d054644a74e7a6dbdf7a2c09e29b41e5ec3e238e21b00",
+      "afterSha256": "9c573183c5e826af6fa34d1f817929e44f9c6bcff263fe53ac66d7daf85a0363",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2603,8 +2603,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 724,
-        "acceptanceScope": "两张任务卡与生成列表的状态映射。"
+        "reviewedLines": 738,
+        "acceptanceScope": "仅将父卡由 review 投影为 done。"
       }
     },
     {
@@ -4373,14 +4373,14 @@
     {
       "path": "docs/phase2/specs/editor-design-system.md",
       "mode": "reviewed",
-      "afterSha256": "a8f27af4c45c2037670545f07f56063d6fcc748ef54924b28810fdcc92d6c63e",
+      "afterSha256": "6f083d114678e00222a0b9209daf13c13c6fd2f4950983b48cdfda38a7a98116",
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
-        "date": "2026-11-29",
-        "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 1353,
-        "acceptanceScope": "现行 DS-C.4e 与 DS-C.5b、库存真实入口和旧引文逐字节保全。"
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 1364,
+        "acceptanceScope": "新增页面与操作登记，32 路由、112 条滚动记录、动作与排序登记，静态与浏览器边界。"
       }
     },
     {
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "6c582fde26199e2a75a95b72d1d5dff0cfd60f50ba7ccd66f7c9078782c1b492",
+      "afterSha256": "4cf1adb2b40bc4f622bb5c22e1f5ab3322afefb37e41d72550e7c651bb756500",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-19",
+        "date": "2026-12-20",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 13142,
-        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
+        "reviewedLines": 13165,
+        "acceptanceScope": "仅命令表单两条现行来源范围与SHA、追加历史项；previousSourceRefs精确保全，其余对象逆推完全相同"
       }
     },
     {
@@ -4695,28 +4695,28 @@
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "bd1d6cca2cf65d731ca62e7ca61e50134c22be476d5101877209daebf939bc4b",
+      "afterSha256": "45de93f905026772cd4cdaf6ec0f703af439e7886cdf8526b926a83ef28ca31e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
-        "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
-        "reviewedLines": 234,
-        "acceptanceScope": "同步现行来源和 claim 指针，原执行事实与出版范围固定保全。"
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 257,
+        "acceptanceScope": "两条来源及对应source-backed指针、追加历史；旧历史和所有其它字段保全"
       }
     },
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "bf786bbbc19a9e754b2506906472986da8f338e2c611bb49c518d3a0f590efa7",
+      "afterSha256": "7842f0a27655feace0c34e25f04043529d2e340d54bbea9f4421bec549b60d03",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
-        "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 82,
-        "acceptanceScope": "核作者表单真实入口、正式对白 oracle 和当前锚定范围。"
+        "acceptanceScope": "两处来源、日期和现行content23说明；元数据与正文均可精确逆推，旧版本和执行不升格"
       }
     },
     {
@@ -7749,6 +7749,188 @@
         "reviewedLines": 31,
         "acceptanceScope": "复核不同音效样本和估算上界、实际预算拒绝及未证实的剧情可达性。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/CONTENT-ENTITY-ACTION-INPUTS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "efd3a0299b895070395b5d039500d164ad6ad3b229863ce76e3a8ce4071079c9",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "合法动作与输入反例、正常 PAL 边界及草案交接。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/CONTENT-GROWTH-BOUNDS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "f33f53e7b13749c6b0845b6e7608454f8738d20b10264440f722dad7a020ebe1",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "微小正阈值、巨大等级输入的有界探针及正常数据范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/CONTENT-ITEM-SKILL-INPUTS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "5c79432e8f35601096e17de52ef75e8ac151e51fdb97530f529aa9e35397edb8",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "真实加载、物品与技能反例、初版失败及保存边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-BATTLEFIELD-ID-EXHAUSTION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "62aa0d49738faae747b1bb80b1689a02ce30427adfc243a946ed4eee26540b2b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "最大安全编号打开失败原件和未定产品处理。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-HOSTILE-CHASE-FIELDS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "c3b95c8ef6fef440e8cea6024c3054ebbefdc1947f3e0607e4528d03b6e48155",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "界面接受无效追逐参数、保存前拒绝及未落盘范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-PREVIEW-STEP-OWNER-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "8ec8f033786f2783eab9d5c5fa7a5eb51dd80d87642ecac7a3b7154f37c02da3",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "合法实体与方案名称碰撞、单项失败和留审范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-REORDER-FOCUS-SCOPE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "f7c8cfc7385eafcfe944740298fd12624691500de206b6a329035db16f628c66",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "受控迟到焦点、跨集合边界和草案交接。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-SCENE-TOOLBAR-HINT-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "c8e05b3008c79b9cfc0d7c276b80531c9427cdb1146afa6406f16c2fb0494776",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "810 像素视口说明截断，其他宽度及浏览器诊断范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-SCRIPT-INSERT-DEFAULTS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "47b1c56ffff19b14889226553042f9ac09122b27cfed4d3c6f8a64328767a4e0",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "对白身份与动作默认值的实际失败和未决产品处理。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ED-SPRITE-FRAME-ACTION-REF-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "448ee1216e12e4cb44dc2447a98cd57a2417e4e6be89d5f5fcd20055dfe0e1e2",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "删除唯一动作帧后保存拒绝的实际反例及授权边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/GAME-RIX-BUILD-OUTPUT-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "8b0798c55fa30a24e88eda11c1cd8c374cd6abeb79560b02fc3a7af8a5ddc023",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "七组隔离输出探针、既有内核未改及未作真实重建的限制。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-PAL-SCRIPT-HOSTS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "406871a5cc23ffc1c643050184f0888e14dd8706ce649662fb2bccd2168ba946",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 412,
+        "acceptanceScope": "核对封板新增的标签焦点反控、方向表有限重计、本机门及失败披露、97 个起点收口和待交接边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/REFORGE-HIDDEN-CHASE-RESTORE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "baff45a493a43104844e819f96f861504fe594f427a113dead01190e1f229e30",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 29,
+        "acceptanceScope": "隐藏追逐与二次存档反例、留审和补丁未集成边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/REFORGE-SCRIPT-ENTRY-IDENTITY-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "ad1a6a6e5b1ce20ba5771d7f4b287d7eddd6cc7da6938f2ccd038e432bc4453e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-20",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 35,
+        "acceptanceScope": "已准范围内字典和开发工具修复，前缀行为未决。"
+      }
     }
   ],
   "retired": [
@@ -9855,6 +10037,12 @@
       "sha256": "3dd388ce51280bd1fd833c7507414a872cfe48f78a8e9dcd3f8a666f949bcd57",
       "bytes": 4098541,
       "purpose": "Reforge 实体、移动、脚本及相邻恢复和测试的逐文件结论、执行原件与只读复核。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-PAL-SCRIPT-HOSTS-1.tar.gz",
+      "sha256": "a478594e300e8832fac414b02257344b26af7203ef7933b772bb83cb01611cec",
+      "bytes": 8211311,
+      "purpose": "剧情交互、运行宿主、作者工具及相邻读取入口的八维结论、未决反例、执行原件和只读核验。"
     }
   ],
   "artifactAliases": [],
