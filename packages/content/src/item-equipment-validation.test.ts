@@ -98,3 +98,27 @@ test('an authored equipment list must contain actor IDs', () => {
     'items[0].equip.equipableBy[0]: 期望非空 ActorDef.id',
   )
 })
+
+test('不允许装备写入不存在的部位，正常槽位可含负加成', () => {
+  const row = weaponWithEffects([{ kind: 'statBonus', stat: 'defense', delta: -10 }])
+  expectAcceptsUnchanged(validateAuthorItems, [row])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...row, equip: { ...row.equip, slot: 'other' } }],
+    'items[0].equip.slot: 未知装备槽 other',
+  )
+})
+test.each([
+  [{ kind: 'statBonus', stat: 'attack', delta: '5' }, 'delta: 期望有限数'],
+  [{ kind: 'maxPool', pool: 'money', delta: 2 }, 'pool: 期望 hp/mp'],
+  [{ kind: 'resistance', element: 'wind', percent: null }, 'percent: 期望有限数'],
+  [{ kind: 'regenHp' }, 'amount: 期望有限数'],
+  [{ kind: 'grantSkill', skillId: 1 }, 'skillId: 期望非空字符串'],
+  [{ kind: 'none' }, 'kind: 未知装备效果 none'],
+] as const)('定位出错的装备效果 %j', (effect, why) => {
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [weaponWithEffects([{ kind: 'attackAll' }, effect])],
+    `items[0].equip.effects[1].${why}`,
+  )
+})

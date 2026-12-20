@@ -4,7 +4,11 @@ import {
   loadingProjectFiles,
   poisonDefinition,
 } from './__tests__/project-loading-boundaries/project-fixture.js'
-import { files, manifest } from './__tests__/project-loading-boundaries/startup-fixture.js'
+import {
+  baseJsons,
+  files,
+  manifest,
+} from './__tests__/project-loading-boundaries/startup-fixture.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
 import { PROJECT_SAVE_STATE_PATH } from './project-save-state.js'
 
@@ -161,4 +165,20 @@ test('合法非空当前表逐表保真到工程公开字段', async () => {
   expect(full.shops[0]).toEqual({ id: 3, items: [] })
   expect(full.ambiences).toEqual([{ id: 'night', name: '夜晚', tint: [120, 140, 200] }])
   expect(full.migrationDiagnostics).toEqual({ version: 1, diagnostics: [] })
+})
+
+test('加载时先拒绝重复物品再建立运行索引', async () => {
+  const item = { id: 'herb', name: '草药', desc: [], buyPrice: 0, sellPrice: 0, sellable: false }
+  const data = loadingProjectFiles({ items: [item, { ...item, name: '药膏' }] })
+  await expect(loadCurrentProjectFrom(memoryFileSource(data))).rejects.toThrow(
+    'items[1].id: 重复编号 herb',
+  )
+})
+
+test('加载在建立角色索引前拒绝第二条同编号的定义', async () => {
+  const data = files()
+  data['content/actors.json'] = [...baseJsons.actors, ...baseJsons.actors]
+  await expect(loadCurrentProjectFrom(memoryFileSource(data))).rejects.toThrow(
+    'actors[1].id: 重复编号 actor.li',
+  )
 })

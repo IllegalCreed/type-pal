@@ -23,14 +23,14 @@ function withActor(state: EditorState, actorId: string, newActor: ActorDef): Edi
 }
 
 function assertActorCanBeAdded(state: EditorState, actor: ActorDef): void {
-  validateActors([actor])
   for (const [field, value] of [
     ['id', actor.id],
     ['name', actor.name],
     ['spriteId', actor.spriteId],
   ] as const)
-    if (!value.trim() || value !== value.trim())
+    if (typeof value === 'string' && (!value.trim() || value !== value.trim()))
       throw new Error(`人物 ${field} 必须是无首尾空格的非空字符串`)
+  validateActors([actor])
   if (state.actors.some((candidate) => candidate.id === actor.id))
     throw new Error(`人物 id 已存在：${actor.id}`)
   if (!state.sprites.some((sprite) => sprite.id === actor.spriteId))

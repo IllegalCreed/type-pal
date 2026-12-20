@@ -197,3 +197,71 @@ test('一生限用次数填写时须是正安全整数', () => {
     )
   }
 })
+
+test('允许技能 ID 与内置属性同名，拒绝同表的第二条同名技能', () => {
+  const row = { ...minimalSkill(), id: 'constructor' }
+  const doc = { skills: [row], levelUp: { constructor: [{ level: 1, skillId: row.id }] } }
+  expectAcceptsUnchanged(validateSkills, doc)
+  expectRejectUnchanged(
+    validateSkills,
+    { ...doc, skills: [row, { ...row, name: '重复' }] },
+    'skills.skills[1].id: 重复编号 constructor',
+  )
+})
+
+test.each([
+  [{ desc: null }, 'desc: 期望字符串'],
+  [{ usableOutsideBattle: 'false' }, 'usableOutsideBattle: 期望 boolean'],
+  [{ cost: { mp: '0' } }, 'cost.mp: 期望有限数'],
+  [{ cost: { money: -1 } }, 'cost.money: 期望非负整数'],
+  [{ effects: [{ kind: 'healHp' }] }, 'effects[0].amount: 期望有限数'],
+  [
+    {
+      execution: {
+        player: { effects: [{ kind: 'moneyDamage', maxSpend: 10, num: 1, den: 0, elemental: 0 }] },
+      },
+    },
+    'execution.player.effects[0].den: 期望正数',
+  ],
+  [
+    { execution: { enemy: { effects: [{ kind: 'damage', power: '42', elemental: 0 }] } } },
+    'execution.enemy.effects[0].power: 期望有限数',
+  ],
+] as const)('核对技能公共字段和实际执行分支 %j', (patch, why) => {
+  expectRejectUnchanged(validateSkills, skillDocument(patch), `skills.skills[0].${why}`)
+})
+
+test.each([
+  [{}, ': 期望数组'],
+  [[{ level: 1, skillId: 370 }], '[0].skillId: 期望非空字符串'],
+  [[{ level: '1', skillId: '370' }], '[0].level: 期望有限数'],
+] as const)('升级习得逐角色检查数组和行字段 %j', (rows, why) => {
+  expectRejectUnchanged(
+    validateSkills,
+    { ...skillDocument(), levelUp: { hero: rows } },
+    `skills.levelUp.hero${why}`,
+  )
+})
+
+test('合法的零消耗、负效果、空治疗条件和缺省分支互不覆盖', () => {
+  const data = skillDocument({
+    cost: { mp: 0, money: 0, stamina: 0 },
+    effects: [{ kind: 'curePoison' }, { kind: 'resourceDelta', resource: 'mp', delta: -5 }],
+    execution: { player: { effects: [] } },
+  })
+  expectAcceptsUnchanged(validateSkills, data)
+})
+test.each([
+  [{ kind: 'gate', magicResist: 'false' }, 'magicResist: 期望 boolean'],
+  [{ kind: 'curePoison', curesTier: 'x' }, 'curesTier: 期望 common/severe/incurable'],
+  [{ kind: 'removeStatus', statuses: ['sleep', 'other'] }, 'statuses[1]: 未知状态 other'],
+  [{ kind: 'applyStatus', status: 'sleep', turns: '1' }, 'turns: 期望有限数'],
+  [{ kind: 'buffStat', stat: 'defense', percent: -5, duration: 'day' }, 'duration: 期望有限数'],
+  [{ kind: 'summon', battleSprite: 'bs.x', tint: 'dark' }, 'tint: 期望有限数'],
+] as const)('分支效果按自身字段拒绝 %j', (effect, why) => {
+  expectRejectUnchanged(
+    validateSkills,
+    skillDocument({ execution: { player: { effects: [effect] } } }),
+    `skills.skills[0].execution.player.effects[0].${why}`,
+  )
+})
