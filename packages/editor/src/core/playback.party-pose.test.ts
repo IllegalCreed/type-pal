@@ -1,27 +1,37 @@
+import { validateActors } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import actorsJson from '../../../../projects/pal/content/actors.json' with { type: 'json' }
 import { flowOf, preview, settle } from './__tests__/playback-canonical-fixtures.js'
 import { Playback } from './playback.js'
 
 describe('the preview leader pose', () => {
-  test('persistent actor sprite appearance shows the carried meal and restored body in scratch only', async () => {
+  test('carrying the meal and restoring the body change only the live preview', async () => {
     const r = preview()
+    const actor = validateActors(structuredClone(actorsJson)).find(({ id }) => id === 'li-xiaoyao')
+    if (!actor) throw new Error('PAL preview fixture requires Li Xiaoyao')
+    const before = structuredClone(actor)
     await r.start(
       flowOf([
         { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'sprite-208' },
         { kind: 'setActorAppearance', actor: 'li-xiaoyao', portrait: 'portrait.pal.001' },
         { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'li-xiaoyao' },
       ]),
-      { paused: true },
+      { paused: true, actorsById: { [actor.id]: actor } },
     )
     r.p.step()
     await settle()
-    expect(r.p.view.player.spriteId).toBe('sprite-208')
+    expect(r.p.presentation.view.player.spriteId).toBe('sprite-208')
+    expect(actor).toEqual(before)
     r.p.step()
     await settle()
-    expect(r.p.view.player.spriteId).toBe('sprite-208')
+    expect(r.p.presentation.view.player.spriteId).toBe('sprite-208')
+    expect(actor).toEqual(before)
     r.p.step()
     await settle()
+    expect(r.p.mode).toBe('done')
     expect(r.p.view.player.spriteId).toBe('li-xiaoyao')
+    expect(r.p.presentation.view.player.spriteId).toBeNull()
+    expect(actor).toEqual(before)
     expect(r.p.view.logs).toEqual([
       '🎭 li-xiaoyao 换精灵 sprite-208',
       '🎭 li-xiaoyao 换精灵 li-xiaoyao',

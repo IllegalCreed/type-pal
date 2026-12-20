@@ -191,3 +191,30 @@ describe('Canonical preview presentation clock', () => {
     r.unchanged()
   })
 })
+
+test('an unresolved speaker in an edit interrupts preparation and leaves the player reusable', async () => {
+  const { p, start, unchanged } = preview()
+  // A well-formed cue can temporarily lose its actor before the save preflight.
+  await start(
+    flowOf([
+      { kind: 'setPartyFacing', facing: 'up' },
+      {
+        kind: 'dialog',
+        cue: {
+          identity: { kind: 'actor', actor: 'removed' },
+          rows: [{ text: 'not ready' }],
+        },
+      },
+    ]),
+  )
+  expect(p.error).toContain('未知 Actor "removed"')
+  expect(p.mode).toBe('done')
+  expect(p.stepNumber).toBe(0)
+  expect(p.view.player.facing).toBe('down')
+  expect(p.view.dialog).toBeNull()
+
+  await start(flowOf([dialogue('ready')]))
+  expect(p.error).toBeNull()
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'ready' }])
+  unchanged()
+})

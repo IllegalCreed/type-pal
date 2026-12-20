@@ -3,10 +3,8 @@
  * 切场先准备资源再提交。音乐、战斗和商店等未实演的操作写入预览日志。
  */
 import type {
-  ActorDef,
   AuthorSceneDef,
   AuthorScriptFlow,
-  AuthorScriptLibrary,
   DialogueCue,
   EntityAddress,
   Facing,
@@ -15,60 +13,35 @@ import type {
   GridPos,
   Locale,
   RuntimeSceneDef,
-  RuntimeScriptFlow,
-  RuntimeScriptLibrary,
   SceneDef,
-  SpriteLayout,
-  WorldState,
 } from '@type-pal/content'
-import {
-  type AcquisitionItems,
-  buildEntityLifecycleReferenceIndex,
-  emptyWorldScriptState,
-  pixelDeltaToGridDelta,
-  resolveAuthorDialogueTree,
-  resolveDialogueRowText,
-} from '@type-pal/content'
-import type { BaseRuntimeLeafCommand, ScriptHost } from '@type-pal/reforge'
+import { pixelDeltaToGridDelta, resolveDialogueRowText } from '@type-pal/content'
 import {
   areEntityPositionsNear,
   deriveStepCycle,
   executeScriptHostEffect,
   interactionFacingToward,
+  type ProjectScriptHostOptions,
+  type RuntimeLeafCommand,
   type RuntimeScriptRunner,
   resolveEntityPoseTarget,
   resolveSceneSpawn,
   runtimeSceneView,
+  type ScriptHost,
   ScriptProjectRuntime,
   sameGrid,
-  settleWalkAnimation,
 } from '@type-pal/reforge'
+import { type EntityOverlay, PlaybackMotion, type PreviewLeader } from './playback-motion.js'
+import { type CanonicalPlaybackOptions, preparePlaybackProject } from './playback-project.js'
 import {
   type PreviewPlayerStart,
   previewEntityFrames,
-  previewScriptEntityStates,
   type ScriptPreviewState,
 } from './script-preview-library.js'
 
-export interface EntityOverlay {
-  pos?: GridPos
-  facing?: Facing
-  hidden?: boolean
-  /** 演出定帧(setEntityFrame;有值即优先 站立帧+frame)。 */
-  frame?: number
-  /** 走帧计数(移动/animEntity 推进)。 */
-  anim?: number
-}
-
 export interface PlaybackView {
   entity: Map<string, EntityOverlay>
-  player: {
-    pos: GridPos
-    facing: Facing
-    gesture: number | null
-    spriteId: string | null
-    walkStep?: number
-  }
+  player: PreviewLeader
   /** A fading scene entry or a covered teleport uses the game camera. */
   followPartyCamera?: true
   dialog: { cue: DialogueCue; resolve: () => void } | null
@@ -84,38 +57,8 @@ export interface PlaybackView {
 
 type Mode = 'idle' | 'running' | 'paused' | 'done'
 
-const SPEED_MS: Record<string, number> = { slow: 200, normal: 130, fast: 100, run: 50 }
-
-interface MoveJob {
-  to: GridPos
-  stepMs: number
-  acc: number
-  resolve: () => void
-  target: { kind: 'party' } | { kind: 'entity'; id: string }
-}
-
-/** 每步半格 + 像素轴朝向(与引擎同语义)。返回是否到达。 */
-function stepToward(
-  pos: GridPos,
-  to: GridPos,
-): { pos: GridPos; facing?: Facing; arrived: boolean } {
-  const dcol = to.col - pos.col
-  const drow = to.row - pos.row
-  if (dcol === 0 && drow === 0) return { pos: { ...to }, arrived: true }
-  const dpx = dcol - drow
-  const dpy = dcol + drow
-  const facing: Facing = dpy < 0 ? (dpx < 0 ? 'left' : 'up') : dpx < 0 ? 'down' : 'right'
-  if (Math.abs(dcol) < 0.26 && Math.abs(drow) < 0.26)
-    return { pos: { ...to }, facing, arrived: true }
-  const dc = Math.abs(dcol) >= 0.26 ? Math.sign(dcol) * 0.5 : 0
-  const dr = Math.abs(drow) >= 0.26 ? Math.sign(drow) * 0.5 : 0
-  const next = { col: pos.col + dc, row: pos.row + dr, height: pos.height }
-  const arrived = Math.abs(to.col - next.col) < 0.26 && Math.abs(to.row - next.row) < 0.26
-  return { pos: arrived ? { ...to } : next, facing, arrived }
-}
-
 /** 相机兴趣点:预览镜头该看谁。 */
-export type Poi = { kind: 'player' } | { kind: 'entity'; id: string }
+type Poi = { kind: 'player' } | { kind: 'entity'; id: string }
 
 interface PlaybackOptions {
   itemNames?: ReadonlyMap<string, string>
@@ -124,21 +67,37 @@ interface PlaybackOptions {
   initialState?: ScriptPreviewState
 }
 
+// 三帧行走序列的站姿出现两次，只有唯一的步相才能从触点续到脚本的第一步。
+function initialWalkStep(
+  pose: PreviewPlayerStart | undefined,
+  landing: CanonicalPlaybackOptions['touchLanding'],
+  initial: string,
+  cursor?: FlowCursor,
+): number | undefined {
+  if (cursor && (cursor.kind !== 'stage' || cursor.stage !== initial)) return
+  if (landing?.layout.kind !== 'directional' || landing.layout.framesPerDir !== 3) return
+  if (
+    pose?.frame === undefined ||
+    !sameGrid(pose.pos, landing.position) ||
+    pose.pos.height !== landing.position.height
+  )
+    return
+  const cycle = deriveStepCycle(landing.layout.framesPerDir)
+  const phase = cycle.indexOf(pose.frame)
+  return phase >= 0 && phase === cycle.lastIndexOf(pose.frame) ? phase : undefined
+}
+
 export class Playback {
   view: PlaybackView
   mode: Mode = 'idle'
   speed = 1
-  /** 低频 UI 事件(mode/对话/日志/高亮变化)→ React setState。 */
+  /** 状态和指令变化通知控件，帧内位置由画布直接读取。 */
   onUi?: () => void
-  /** 当前命令路径(如 "0/12/then/3";null = 未在播)。 */
+  /** 诊断用执行路径，含步骤或被调用实体的前缀。结束后清空。 */
   activePath: string | null = null
   /** 本轮已进入的指令序号；纯状态/日志指令也给单步提供可见反馈。 */
   stepNumber = 0
-  /**
-   * 相机兴趣点(「命令即导演」):播放时初始 = 触发 owner 实体(onEnter = 玩家),
-   * 之后跟随最后被命令作用的对象 —— 实体走位/转向/显隐 → 该实体;队伍走位/瞬移 →
-   * 玩家;对话/音乐等不动镜头。null = 未播(画布按选中源 focus 定)。
-   */
+  /** 起播优先定位显式玩家初态，其次是触发实体。镜头只跟随本场景的动作目标。 */
   poi: Poi | null = null
 
   /** Canvas resources are prepared without changing the visible scene; the returned commit is synchronous. */
@@ -154,7 +113,7 @@ export class Playback {
   private sceneCommitPaused = false
   private sceneGate: (() => void) | null = null
   private switchScene: ScriptHost['loadScene'] | null = null
-  private sceneOverlays = new Map<string, Map<string, EntityOverlay>>()
+  private readonly sceneOverlays = new Map<string, Map<string, EntityOverlay>>()
   private readonly initialScene: SceneDef
   private readonly initialView: PlaybackView
   readonly initialPlayer?: PreviewPlayerStart
@@ -169,11 +128,8 @@ export class Playback {
   get sceneSession(): number {
     return this.sceneRevision
   }
-  private get scene(): SceneDef {
-    return this.activeScene
-  }
   private abort: AbortController | null = null
-  private moves: MoveJob[] = []
+  private readonly motion = new PlaybackMotion()
   private fadeJob: { dir: 'in' | 'out'; ms: number; done: number; resolve: () => void } | null =
     null
   /** 纯表现层的 0x76 黑幕事务；不进入 scratch world，更不会写回项目。 */
@@ -184,7 +140,6 @@ export class Playback {
   private dialogTimeLeft = 0
   private timers: { left: number; resolve: () => void }[] = []
   private gameplayTime = 0
-  private partyStep = 0
 
   private readonly itemNames: ReadonlyMap<string, string>
   private readonly locale: Locale
@@ -228,24 +183,25 @@ export class Playback {
 
   /** 实体当前位(overlay 优先,基准 = 场景数据)。 */
   entityPos(id: string): GridPos | undefined {
-    const ov = this.view.entity.get(id)
-    if (ov?.pos) return ov.pos
-    const e = this.scene.entities.find((x) => x.id === id)
-    return e ? e.pos : undefined
+    return (
+      this.view.entity.get(id)?.pos ??
+      this.activeScene.entities.find((entity) => entity.id === id)?.pos
+    )
   }
 
-  private ov(id: string, sceneId = this.scene.id): EntityOverlay {
+  private overlayFor(id: string, sceneId = this.activeScene.id): EntityOverlay {
     let entities = this.sceneOverlays.get(sceneId)
     if (!entities) {
-      entities = sceneId === this.scene.id ? this.view.entity : this.initialSceneOverlay(sceneId)
+      entities =
+        sceneId === this.activeScene.id ? this.view.entity : this.initialSceneOverlay(sceneId)
       this.sceneOverlays.set(sceneId, entities)
     }
-    let o = entities.get(id)
-    if (!o) {
-      o = {}
-      entities.set(id, o)
+    let overlay = entities.get(id)
+    if (!overlay) {
+      overlay = {}
+      entities.set(id, overlay)
     }
-    return o
+    return overlay
   }
 
   private log(msg: string): void {
@@ -258,38 +214,27 @@ export class Playback {
     return name ? `${name}（${itemId}）` : `未知物品（${itemId}）`
   }
 
-  /** cmd → 镜头兴趣点(不涉及位置的命令返回 undefined = 镜头不动)。 */
-  private poiOf(cmd: { kind: string; entity?: string; state?: number }): Poi | undefined {
-    switch (cmd.kind) {
-      case 'moveEntity':
-      case 'stepEntity':
-      case 'nudgeEntity':
-      case 'animEntity':
-      case 'setEntityFacing':
-      case 'faceEntityToParty':
-      case 'setEntityFrame':
-      case 'playEntityAction':
-      case 'stopEntityAction':
-      case 'setEntityState':
-        return cmd.entity ? { kind: 'entity', id: cmd.entity } : undefined
+  /** 只跟随当前场景的显式目标。self 等待运行时绑定，修改触发条件不移动镜头。 */
+  private followCommand(command: RuntimeLeafCommand): void {
+    switch (command.kind) {
       case 'moveParty':
       case 'nudgeParty':
       case 'teleportParty':
       case 'setPartyFacing':
       case 'loadScene':
-        return { kind: 'player' }
-      default:
-        return undefined
+        this.poi = { kind: 'player' }
+        return
+      case 'setEntityTriggerActivation':
+        return
     }
+    const address = 'target' in command ? command.target : undefined
+    if (address && address !== 'self' && address.scene === this.activeScene.id)
+      this.poi = { kind: 'entity', id: address.entity }
   }
 
-  /** 兴趣点世界格(entity 含演出 overlay;解析不到回退玩家)。 */
   poiPos(): GridPos {
-    if (this.poi?.kind === 'entity') {
-      const p = this.entityPos(this.poi.id)
-      if (p) return this.view.entity.get(this.poi.id)?.pos ?? p
-    }
-    return this.view.player.pos
+    const pos = this.poi?.kind === 'entity' ? this.entityPos(this.poi.id) : undefined
+    return pos ?? this.view.player.pos
   }
 
   private begin(options: { paused?: boolean; ownerId?: string }): AbortController {
@@ -333,92 +278,95 @@ export class Playback {
    * 从选定入口执行作者流程，单步门与画布都绑定本次播放。
    * 所有 world 写入只落到每次播放新建的 scratch world。
    */
-  playCanonical(
+  playCanonical(key: string, flow: AuthorScriptFlow, options: CanonicalPlaybackOptions): void {
+    const ac = this.begin(options)
+    void this.runCanonical(ac, key, flow, options)
+      .then(() => {
+        if (this.abort === ac) this.finish()
+      })
+      .catch((error: unknown) => {
+        // A read may itself fail with AbortError. Only the playback owner can cancel this run.
+        if (ac.signal.aborted || this.abort !== ac) return
+        const message = error instanceof Error ? error.message : String(error)
+        this.finalizeScreenHold()
+        this.log(`⚠ 预览中断：${message}`)
+        this.error = message
+        this.finish()
+      })
+    this.onUi?.()
+  }
+
+  // 具备场景地址的实体效果写入对应场景的预览层。其余指令由两端共用的宿主适配器处理。
+  private readonly executeEffect: ProjectScriptHostOptions['executeEffect'] = (
+    command,
+    context,
+    signal,
+    commitControl,
+  ) => {
+    if (command.kind === 'setEntityPos') {
+      this.overlayFor(command.target.entity, command.target.scene).pos = { ...command.pos }
+      return
+    }
+    if (command.kind === 'setEntityState' || command.kind === 'setMultiEntityState') {
+      const targets = command.kind === 'setMultiEntityState' ? command.targets : [command.target]
+      for (const target of targets)
+        this.overlayFor(target.entity, target.scene).hidden = command.state <= 0
+      return
+    }
+    if (command.kind === 'setEntityFacing' || command.kind === 'setEntityFrame') {
+      const target = resolveEntityPoseTarget(command.target, context.self)
+      if (!target || (command.target === 'self' && target.scene !== this.activeScene.id)) return
+      const overlay = this.overlayFor(target.entity, target.scene)
+      if (command.kind === 'setEntityFacing') overlay.facing = command.facing
+      else overlay.frame = command.frame
+      if (command.target === 'self') this.poi = { kind: 'entity', id: target.entity }
+      return
+    }
+    if (
+      command.kind === 'suspendEntity' ||
+      command.kind === 'hideEntity' ||
+      command.kind === 'restoreEntity' ||
+      command.kind === 'removeEntity'
+    ) {
+      const overlay = this.overlayFor(command.target.entity, command.target.scene)
+      if (command.kind === 'hideEntity' || command.kind === 'removeEntity') overlay.hidden = true
+      else if (command.kind === 'restoreEntity') {
+        overlay.hidden = false
+        overlay.frame = 0
+      }
+      return
+    }
+    return executeScriptHostEffect(this.host, command, context, signal, {
+      currentSceneId: () => this.activeScene.id,
+      ...(commitControl ? { commitControl } : {}),
+    })
+  }
+
+  private async runCanonical(
+    ac: AbortController,
     key: string,
     flow: AuthorScriptFlow,
-    options: {
-      scene: AuthorSceneDef
-      /** 起播时一次投影的独立定义；切场景不重新应用初态。 */
-      scenes?: readonly AuthorSceneDef[]
-      items?: AcquisitionItems
-      sharedScripts: AuthorScriptLibrary
-      actorsById: Readonly<Record<string, ActorDef>>
-      self?: EntityAddress
-      timing?: 'auto' | 'interactive'
-      allowSceneEntry?: boolean
-      runSceneEntry?: boolean
-      paused?: boolean
-      ownerId?: string
-      cursor?: FlowCursor
-      touchLanding?: { position: GridPos; layout: SpriteLayout }
-    },
-  ): void {
-    const ac = this.begin(options)
+    options: CanonicalPlaybackOptions,
+  ): Promise<void> {
+    // 预览现场从不参与游戏存读档，运行时所需的摘要只在这次播放内使用。
     const digest = 'e'.repeat(64)
-    const runtimeFlow = resolveAuthorDialogueTree(flow, options.actorsById, 'preview.flow', {
-      items: options.items,
-      self: options.self,
-    }) as RuntimeScriptFlow
-    const landing = options.touchLanding
-    const pose = this.initialPlayer
-    let landingStep: number | undefined
-    if (
-      runtimeFlow.kind === 'stages' &&
-      (options.cursor === undefined ||
-        (options.cursor.kind === 'stage' && options.cursor.stage === runtimeFlow.initial)) &&
-      landing?.layout.kind === 'directional' &&
-      landing.layout.framesPerDir === 3 &&
-      pose?.frame !== undefined &&
-      sameGrid(pose.pos, landing.position) &&
-      pose.pos.height === landing.position.height
-    ) {
-      const cycle = deriveStepCycle(landing.layout.framesPerDir)
-      const phase = cycle.indexOf(pose.frame)
-      if (phase >= 0 && phase === cycle.lastIndexOf(pose.frame)) landingStep = phase
-    }
-    const runtimeScene = resolveAuthorDialogueTree(
-      options.scene,
-      options.actorsById,
-      'preview.scene',
-      { items: options.items },
-    ) as RuntimeSceneDef
-    const runtimeSharedScripts = resolveAuthorDialogueTree(
-      options.sharedScripts,
-      options.actorsById,
-      'preview.sharedScripts',
-      { items: options.items },
-    ) as RuntimeScriptLibrary
-    const scratch: WorldState = {
-      party: [],
-      money: 0,
-      learnedSkills: {},
-      inventory: [],
-      entityLifecycles: {},
-      script: {
-        ...emptyWorldScriptState(),
-        entityState: previewScriptEntityStates(this.initialState),
-      },
-    }
-    const sceneDefinitions = new Map((options.scenes ?? []).map((scene) => [scene.id, scene]))
-    sceneDefinitions.set(options.scene.id, options.scene)
-    const resolvedScenes = new Map([[runtimeScene.id, runtimeScene]])
-    const resolveScene = (sceneId: string): RuntimeSceneDef => {
-      const cached = resolvedScenes.get(sceneId)
-      if (cached) return cached
-      const source = sceneDefinitions.get(sceneId)
-      if (!source) throw new Error(`预览没有作者场景定义 ${sceneId}，无法解析绑定`)
-      const resolved = resolveAuthorDialogueTree(
-        source,
-        options.actorsById,
-        `preview.scene.${sceneId}`,
-        { items: options.items },
-      )
-      resolvedScenes.set(sceneId, resolved)
-      return resolved
-    }
+    const {
+      runtimeFlow,
+      runtimeSharedScripts,
+      scratch,
+      sourceScene,
+      resolveScene,
+      lifecycleReferences,
+    } = preparePlaybackProject(flow, options, this.initialState)
+    let landingStep = initialWalkStep(
+      this.initialPlayer,
+      options.touchLanding,
+      runtimeFlow.initial,
+      options.cursor,
+    )
     const pending: { onEnter: RuntimeSceneDef | null } = { onEnter: null }
     let enteringScene: string | null = null
-    this.sceneOverlays.set(this.scene.id, this.view.entity)
+    this.sceneOverlays.set(this.activeScene.id, this.view.entity)
     this.switchScene = async (sceneId, spawn, signal, transition) => {
       const assertCurrent = (): void => {
         ac.signal.throwIfAborted()
@@ -427,9 +375,9 @@ export class Playback {
       }
       assertCurrent()
       const definition = resolveScene(sceneId)
-      const source = sceneDefinitions.get(sceneId)!
-      const target = runtimeSceneView(definition, scratch.script!)
-      const mapOverrides = scratch.script?.mapOverride
+      const source = sourceScene(sceneId)
+      const target = runtimeSceneView(definition, scratch.script)
+      const mapOverrides = scratch.script.mapOverride
       if (mapOverrides && Object.hasOwn(mapOverrides, sceneId)) {
         target.mapId = mapOverrides[sceneId] ?? target.mapId
       }
@@ -465,7 +413,7 @@ export class Playback {
       this.view.player.facing = landing.facing
       this.view.player.gesture = null
       delete this.view.player.walkStep
-      this.partyStep = 0
+      this.motion.setPartyStep(0)
       const sourceCurtain =
         !entry && transition?.kind === 'source' && (transition.outMs > 0 || transition.inMs > 0)
       this.view.followPartyCamera =
@@ -484,61 +432,20 @@ export class Playback {
       scratch,
       digest,
       {
-        lifecycleReferences: buildEntityLifecycleReferenceIndex([...sceneDefinitions.values()]),
+        lifecycleReferences,
         beforeStep: () => this.waitForCommandGate(ac),
         onStep: (event, owner) => recordStep(event, owner),
-        executeEffect: (command, context, signal, commitControl) => {
-          if (command.kind === 'setEntityPos') {
-            this.ov(command.target.entity, command.target.scene).pos = { ...command.pos }
-            return
-          }
-          if (command.kind === 'setEntityState' || command.kind === 'setMultiEntityState') {
-            const targets =
-              command.kind === 'setMultiEntityState' ? command.targets : [command.target]
-            for (const target of targets)
-              this.ov(target.entity, target.scene).hidden = command.state <= 0
-            return
-          }
-          if (command.kind === 'setEntityFacing' || command.kind === 'setEntityFrame') {
-            const target = resolveEntityPoseTarget(command.target, context.self)
-            if (!target || (command.target === 'self' && target.scene !== this.scene.id)) return
-            const overlay = this.ov(target.entity, target.scene)
-            if (command.kind === 'setEntityFacing') overlay.facing = command.facing
-            else overlay.frame = command.frame
-            if (command.target === 'self') this.poi = { kind: 'entity', id: target.entity }
-            return
-          }
-          if (
-            command.kind === 'suspendEntity' ||
-            command.kind === 'hideEntity' ||
-            command.kind === 'restoreEntity' ||
-            command.kind === 'removeEntity'
-          ) {
-            const overlay = this.ov(command.target.entity, command.target.scene)
-            if (command.kind === 'hideEntity' || command.kind === 'removeEntity')
-              overlay.hidden = true
-            else if (command.kind === 'restoreEntity') {
-              overlay.hidden = false
-              overlay.frame = 0
-            }
-            return
-          }
-          return executeScriptHostEffect(
-            this.host,
-            command as unknown as BaseRuntimeLeafCommand,
-            context,
-            signal,
-            { currentSceneId: () => this.scene.id, ...(commitControl ? { commitControl } : {}) },
-          )
-        },
+        executeEffect: this.executeEffect,
         scene: resolveScene,
-        currentSceneId: () => this.scene.id,
+        currentSceneId: () => this.activeScene.id,
         currentSceneSessionId: () => `${key}:${this.sceneRevision}`,
         gameplayNow: () => this.gameplayTime,
         entityPosRelativeToParty: (target, dcol, drow) => {
-          if (target.scene !== this.scene.id)
+          if (target.scene !== this.activeScene.id)
             throw new Error(`预览相对摆位不属于当前场景: ${target.scene}/${target.entity}`)
-          const entity = this.scene.entities.find((candidate) => candidate.id === target.entity)
+          const entity = this.activeScene.entities.find(
+            (candidate) => candidate.id === target.entity,
+          )
           return {
             col: this.view.player.pos.col + dcol,
             row: this.view.player.pos.row + drow,
@@ -553,13 +460,14 @@ export class Playback {
           money: () => this.host.query.money(),
           inParty: (actorId) => this.host.query.inParty(actorId),
           entityInScene: (target) =>
-            target.scene === this.scene.id && this.host.query.entityInScene(target.entity),
+            target.scene === this.activeScene.id && this.host.query.entityInScene(target.entity),
           entitiesNear: (from, to, range) =>
-            from.scene === this.scene.id &&
-            to.scene === this.scene.id &&
+            from.scene === this.activeScene.id &&
+            to.scene === this.activeScene.id &&
             this.host.query.entitiesNear(from.entity, to.entity, range),
           facingEntity: (target, range) =>
-            target.scene === this.scene.id && this.host.query.facingEntity(target.entity, range),
+            target.scene === this.activeScene.id &&
+            this.host.query.facingEntity(target.entity, range),
         },
         confirm: (signal, reportInteraction) => this.requestConfirm(signal, reportInteraction),
         startBattle: (request, signal) =>
@@ -601,9 +509,13 @@ export class Playback {
       this.stepNumber++
       const child =
         owner && (owner.scene !== options.self?.scene || owner.entity !== options.self?.entity)
-      this.activePath = `${enteringScene ? `scene:${enteringScene}/` : child ? `entity:${owner.scene}/${owner.entity}/` : ''}${event.path.join('/')}`
-      const command =
-        event.command.kind === 'leaf' ? event.command.command : { kind: event.command.kind }
+      const prefix = enteringScene
+        ? `scene:${enteringScene}/`
+        : child
+          ? `entity:${owner.scene}/${owner.entity}/`
+          : ''
+      this.activePath = prefix + event.path.join('/')
+      const command = event.command.kind === 'leaf' ? event.command.command : event.command
       // A field landing may flow straight into the first scripted stair nudge.
       if (landingStep !== undefined && command.kind !== 'repeat') {
         if (
@@ -611,75 +523,39 @@ export class Playback {
           (command.dx !== 0 || command.dy !== 0) &&
           (command.facing === undefined || command.facing === this.view.player.facing)
         ) {
-          this.partyStep = landingStep
+          this.motion.setPartyStep(landingStep)
         }
         landingStep = undefined
       }
-      const target = this.poiOf(command)
-      const address =
-        command.kind !== 'setEntityTriggerActivation' && 'target' in command
-          ? command.target
-          : undefined
-      if (address && address !== 'self' && address.scene === this.scene.id)
-        this.poi = { kind: 'entity', id: address.entity }
-      if (target) this.poi = target
+      if (event.command.kind === 'leaf') this.followCommand(event.command.command)
       this.onUi?.()
     }
-    void (async () => {
-      const { cursor } = options
-      if (
-        options.allowSceneEntry &&
-        options.runSceneEntry &&
-        runtimeFlow.kind === 'stages' &&
-        cursor?.kind !== 'completed'
-      ) {
-        const stageId = cursor?.stage ?? runtimeFlow.initial
-        const stage = runtimeFlow.stages.find(({ id }) => id === stageId)
-        // An independently opened entry starts its preparation under the incoming curtain.
-        if (stage?.entry?.reveal.kind === 'fade') {
-          this.view.followPartyCamera = true
-          await this.host.fade('out', 0, 'black', ac.signal)
-        }
+    const { cursor } = options
+    if (options.allowSceneEntry && options.runSceneEntry && cursor?.kind !== 'completed') {
+      const stageId = cursor?.stage ?? runtimeFlow.initial
+      const stage = runtimeFlow.stages.find(({ id }) => id === stageId)
+      // An independently opened entry starts its preparation under the incoming curtain.
+      if (stage?.entry?.reveal.kind === 'fade') {
+        this.view.followPartyCamera = true
+        await this.host.fade('out', 0, 'black', ac.signal)
       }
-      await runtime.runPreviewFlow(runtimeFlow, {
-        signal: ac.signal,
-        cursor: options.cursor,
-        self: options.self,
-        timing: options.timing,
-        allowSceneEntry: options.allowSceneEntry,
-        runSceneEntry: options.runSceneEntry,
-      })
+    }
+    await runtime.runPreviewFlow(runtimeFlow, {
+      signal: ac.signal,
+      cursor: options.cursor,
+      self: options.self,
+      timing: options.timing,
+      allowSceneEntry: options.allowSceneEntry,
+      runSceneEntry: options.runSceneEntry,
+    })
 
-      while (pending.onEnter) {
-        ac.signal.throwIfAborted()
-        const target = pending.onEnter
-        pending.onEnter = null
-        enteringScene = target.id
-        await runtime.runSceneHook(target, 'onEnter', { signal: ac.signal })
-      }
-    })()
-      .then(() => {
-        if (this.abort === ac) {
-          this.finish()
-        }
-      })
-      .catch((error: unknown) => {
-        if (
-          ac.signal.aborted ||
-          (typeof error === 'object' &&
-            error !== null &&
-            'name' in error &&
-            error.name === 'AbortError')
-        )
-          return
-        if (this.abort === ac) {
-          this.finalizeScreenHold()
-          this.log(`⚠ 预览中断：${error instanceof Error ? error.message : String(error)}`)
-          this.error = error instanceof Error ? error.message : String(error)
-          this.finish()
-        }
-      })
-    this.onUi?.()
+    while (pending.onEnter) {
+      ac.signal.throwIfAborted()
+      const target = pending.onEnter
+      pending.onEnter = null
+      enteringScene = target.id
+      await runtime.runSceneHook(target, 'onEnter', { signal: ac.signal })
+    }
   }
 
   private waitForSceneCommit(ac: AbortController): Promise<void> {
@@ -702,7 +578,7 @@ export class Playback {
     this.onUi?.()
   }
 
-  /** 暂停(命令间生效;命令内阻塞项播完当前命令)。 */
+  /** 暂停阻止后续指令和对白自动翻页。已开始的走位照常结束，切场等待显式放行。 */
   pause(): void {
     if (this.mode === 'running') {
       this.mode = 'paused'
@@ -711,7 +587,7 @@ export class Playback {
     }
   }
 
-  /** 继续连播:放行所有排队门。 */
+  /** 放行待提交的场景及排队的脚本指令，确认选项仍须由用户提交。 */
   resume(): void {
     if (this.mode !== 'paused') return
     this.mode = 'running'
@@ -720,7 +596,6 @@ export class Playback {
     this.sceneGate = null
     this.stepRequested = false
     for (const r of this.gateQueue.splice(0)) r()
-    // 普通对话从剩余阅读时间继续；二选一仍只能由明确选择提交。
     this.onUi?.()
   }
 
@@ -834,10 +709,9 @@ export class Playback {
     this.stepRequested = false
     this.commandInFlight = false
     this.dialogTimeLeft = 0
-    this.partyStep = 0
     this.finalizeScreenHold()
     for (const r of this.gateQueue.splice(0)) r()
-    for (const m of this.moves.splice(0)) m.resolve()
+    this.motion.stop()
     for (const t of this.timers.splice(0)) t.resolve()
     this.fadeJob?.resolve()
     this.fadeJob = null
@@ -854,64 +728,24 @@ export class Playback {
     this.onUi?.()
   }
 
-  private advancePartyGait(): void {
-    this.partyStep = (this.partyStep + 1) % 4
-    this.view.player.gesture = null
-    this.view.player.walkStep = this.partyStep
-  }
-
-  /** rAF 驱动:推进走位/淡幕/计时。返回是否有活动(需要重绘)。 */
+  /** 帧间隔按毫秒计。返回推进前是否有活动中的计时或位移。 */
   tick(dt: number): boolean {
     const d = dt * this.speed
     const autoDialogue = this.mode === 'running' && this.view.dialog !== null
     const active =
-      this.moves.length > 0 || this.fadeJob !== null || this.timers.length > 0 || autoDialogue
+      this.motion.active || this.fadeJob !== null || this.timers.length > 0 || autoDialogue
     if (active && d > 0) this.gameplayTime += d
     if (autoDialogue) {
       this.dialogTimeLeft -= d
       if (this.dialogTimeLeft <= 0) this.confirmDialog()
     }
-    // 走位
-    for (const mv of [...this.moves]) {
-      mv.acc += d
-      while (mv.acc >= mv.stepMs) {
-        mv.acc -= mv.stepMs
-        if (mv.target.kind === 'party') {
-          const player = this.view.player
-          const from = player.pos
-          const r = stepToward(from, mv.to)
-          player.pos = r.pos
-          if (r.facing) player.facing = r.facing
-          player.gesture = null
-          if (r.arrived) {
-            delete player.walkStep
-            this.moves.splice(this.moves.indexOf(mv), 1)
-            mv.resolve()
-            break
-          }
-          if (from.col !== r.pos.col || from.row !== r.pos.row) this.advancePartyGait()
-        } else {
-          const id = mv.target.id
-          const o = this.ov(id)
-          const base = this.entityPos(id)
-          if (!base) {
-            this.moves.splice(this.moves.indexOf(mv), 1)
-            mv.resolve()
-            break
-          }
-          const r = stepToward(o.pos ?? base, mv.to)
-          o.pos = r.pos
-          if (r.facing) o.facing = r.facing
-          o.frame = undefined // 走位重算帧(引擎同语义:覆盖演出定帧)
-          o.anim = (o.anim ?? 0) + 1
-          if (r.arrived) {
-            this.moves.splice(this.moves.indexOf(mv), 1)
-            mv.resolve()
-            break
-          }
-        }
-      }
-    }
+    if (this.motion.active)
+      this.motion.tick(
+        d,
+        this.view.player,
+        (id) => this.entityPos(id),
+        (id) => this.overlayFor(id),
+      )
     // 淡幕
     if (this.fadeJob) {
       const f = this.fadeJob
@@ -934,8 +768,8 @@ export class Playback {
     return active
   }
 
-  // ── 画布 host(可视化 + 日志桩)──
-  private host: ScriptHost = {
+  // 支持画面投影的动作只写当前视图，其余效果留在诊断日志。
+  private readonly host: ScriptHost = {
     dialog: (cue) =>
       new Promise<void>((resolve) => {
         this.view.heldDialog = undefined
@@ -1077,23 +911,23 @@ export class Playback {
       if (patch.spriteId !== undefined) await this.host.setActorSprite(actorId, patch.spriteId)
     },
     setEntityState: (id, state) => {
-      const o = this.ov(id)
-      o.hidden = state <= 0
+      const overlay = this.overlayFor(id)
+      overlay.hidden = state <= 0
     },
     setEntityFacing: (id, fc) => {
-      this.ov(id).facing = fc
+      this.overlayFor(id).facing = fc
     },
     faceEntityToParty: (id) => {
       const from = this.entityPos(id)
       const to = this.view.player.pos
       if (from && (from.col !== to.col || from.row !== to.row))
-        this.ov(id).facing = interactionFacingToward(from, to)
+        this.overlayFor(id).facing = interactionFacingToward(from, to)
     },
     setEntityFrame: (id, frame) => {
-      this.ov(id).frame = frame
+      this.overlayFor(id).frame = frame
     },
     playEntityAction: async (id, binding) => {
-      this.ov(id).frame = undefined
+      this.overlayFor(id).frame = undefined
       this.log(
         `▶ ${id} 播放动作 ${binding.sprite}/${binding.action}${binding.loop ? '（循环）' : '（单次）'}`,
       )
@@ -1119,21 +953,11 @@ export class Playback {
     unmountParty: () => this.log('🚶 下载具'),
     ride: async (id, to) => this.log(`🛶 骑行 ${id} → (${to.col},${to.row})`),
     releaseEntity: (id) => this.log(`🔓 归还 ${id ?? '(全部)'}`),
-    moveEntity: (id, to, speed) =>
-      new Promise<void>((resolve) => {
-        this.moves.push({
-          target: { kind: 'entity', id },
-          to,
-          stepMs: SPEED_MS[speed] ?? 130,
-          acc: 0,
-          resolve,
-        })
-      }),
+    moveEntity: (id, to, speed) => this.motion.move({ kind: 'entity', id }, to, speed),
     stepEntity: (id, dir) => {
-      const o = this.ov(id)
+      const overlay = this.overlayFor(id)
       const base = this.entityPos(id)
       if (!base) return
-      const cur = o.pos ?? base
       const D: Record<Facing, [number, number]> = {
         down: [0, 1],
         left: [-1, 0],
@@ -1141,48 +965,26 @@ export class Playback {
         right: [1, 0],
       }
       const [dc, dr] = D[dir]
-      o.facing = dir
-      o.pos = { col: cur.col + dc * 0.5, row: cur.row + dr * 0.5, height: cur.height }
-      o.frame = undefined
-      o.anim = (o.anim ?? 0) + 1
+      overlay.facing = dir
+      overlay.pos = { col: base.col + dc * 0.5, row: base.row + dr * 0.5, height: base.height }
+      overlay.frame = undefined
+      overlay.anim = (overlay.anim ?? 0) + 1
     },
     animEntity: (id) => {
-      const o = this.ov(id)
-      o.anim = (o.frame ?? o.anim ?? 0) + 1
-      o.frame = undefined
+      const overlay = this.overlayFor(id)
+      overlay.anim = (overlay.frame ?? overlay.anim ?? 0) + 1
+      overlay.frame = undefined
     },
     nudgeEntity: (id, dx, dy) => {
-      const o = this.ov(id)
+      const overlay = this.overlayFor(id)
       const base = this.entityPos(id)
       if (!base) return
-      const cur = o.pos ?? base
       const d = pixelDeltaToGridDelta(dx, dy)
-      o.pos = { col: cur.col + d.dcol, row: cur.row + d.drow, height: cur.height }
+      overlay.pos = { col: base.col + d.dcol, row: base.row + d.drow, height: base.height }
     },
-    moveParty: (to, speed) =>
-      new Promise<void>((resolve) => {
-        this.moves.push({
-          target: { kind: 'party' },
-          to,
-          stepMs: SPEED_MS[speed] ?? 130,
-          acc: 0,
-          resolve,
-        })
-      }),
-    nudgeParty: (dx, dy, _layer, facing) => {
-      const p = this.view.player
-      const d = pixelDeltaToGridDelta(dx, dy)
-      p.pos = { col: p.pos.col + d.dcol, row: p.pos.row + d.drow, height: p.pos.height }
-      if (facing !== undefined && facing !== p.facing) {
-        this.partyStep = settleWalkAnimation({
-          walking: p.walkStep !== undefined,
-          stepFrame: this.partyStep,
-        }).stepFrame
-        delete p.walkStep
-        p.facing = facing
-      }
-      if (dx !== 0 || dy !== 0) this.advancePartyGait()
-    },
+    moveParty: (to, speed) => this.motion.move({ kind: 'party' }, to, speed),
+    nudgeParty: (dx, dy, _layer, facing) =>
+      this.motion.nudgeParty(this.view.player, dx, dy, facing),
     cameraPan: async (dx, dy, frames, _signal, startImmediately) => {
       this.view.followPartyCamera = undefined
       this.log(`🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}`)
@@ -1191,20 +993,6 @@ export class Playback {
       this.view.followPartyCamera = undefined
       this.log(to ? `🎥 镜头定位 (${to.col},${to.row})` : '🎥 镜头回正')
     },
-    setEntityAuto: (id, script) =>
-      this.log(
-        Array.isArray(script)
-          ? `🔁 ${id} 换巡逻脚本(${script.length} 段)`
-          : `🔁 ${id} 换巡逻脚本(${script.id})`,
-      ),
-    setEntityTrigger: (id, script) =>
-      this.log(
-        Array.isArray(script)
-          ? `🔗 ${id} 换触发脚本(${script.length} 段)`
-          : `🔗 ${id} 换触发脚本(${script.id})`,
-      ),
-    setEntityTriggerMode: (id, on, range) =>
-      this.log(`🔗 ${id} 触发方式 ${on ?? '关'}${range ?? ''}`),
     startBattle: async (team) => {
       this.log(`⚔ 战斗 敌队 ${team} → 按胜利继续`)
       return 'victory'
@@ -1232,19 +1020,19 @@ export class Playback {
       inParty: () => false,
       allFullHp: () => true,
       itemEquipped: () => false,
-      entityInScene: (id) => this.scene.entities.some((entity) => entity.id === id),
+      entityInScene: (id) => this.activeScene.entities.some((entity) => entity.id === id),
       entitiesNear: (from, to, range) =>
         areEntityPositionsNear(this.entityPos(from), this.entityPos(to), range),
       facingEntity: () => false,
     },
     report: (msg) => this.log(`⚠ ${msg}`),
-    // B8 遇敌(预览语义:追逐记日志;消失走 overlay;读档/战败不真执行)
+    // 预览只记录追逐、读档和战败请求，不访问游戏存档。
     chaseStep: async (entityId) => {
       this.log(`👣 ${entityId} 追逐玩家一步`)
       await this.host.wait(160)
     },
     vanishEntity: (entityId, seconds) => {
-      this.ov(entityId).hidden = true
+      this.overlayFor(entityId).hidden = true
       this.log(`⊘ ${entityId} 消失 ${seconds}s(重生)`)
     },
     loadLastSave: async () => this.log('📂 读最近存档(预览不执行)'),

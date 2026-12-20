@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { dialogue, flowOf, preview, settle } from './__tests__/playback-canonical-fixtures.js'
 
 describe('preview dialogue timing', () => {
-  test('reading time uses resolved Unicode text, with fresh timing after manual advance or replacement', async () => {
-    const r = preview({ short: '🙂', long: '字'.repeat(100), replacement: '新句' })
+  test('automatic advance counts resolved code points and caps long lines at eight seconds', async () => {
+    const r = preview({ short: '🙂', long: '字'.repeat(100) })
     await r.start(flowOf([dialogue('short'), dialogue('long'), { kind: 'giveMoney', delta: 3 }]))
     r.p.tick(1279)
     await settle()
@@ -18,6 +18,11 @@ describe('preview dialogue timing', () => {
     await settle()
     expect(r.p.view.logs).toEqual(['💰 +3 钱'])
 
+    r.unchanged()
+  })
+
+  test('manual advance and replay replace the timer, and stopping cancels the new tail', async () => {
+    const r = preview({ short: '🙂', replacement: '新句' })
     await r.start(flowOf([dialogue('short'), dialogue('replacement')]))
     r.p.tick(1000)
     r.p.confirmDialog()
@@ -28,6 +33,7 @@ describe('preview dialogue timing', () => {
     await r.start(flowOf([dialogue('short'), { kind: 'giveMoney', delta: 4 }]))
     r.p.tick(1279)
     await settle()
+    expect(r.p.view.dialog?.cue.rows).toEqual([{ text: 'short' }])
     expect(r.p.view.logs).toEqual([])
     r.p.stop()
     r.p.tick(50_000)

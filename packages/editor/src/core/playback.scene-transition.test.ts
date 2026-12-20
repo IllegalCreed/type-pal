@@ -576,12 +576,16 @@ test.each([
   expect(p.view.dialog?.cue.rows[0]).toMatchObject({ text: 'new run' })
 })
 
-test('resource failure returns the original canvas with an explicit error and no source tail', async () => {
+test.each([
+  new Error('map-b: tileset missing'),
+  new DOMException('map-b: file read interrupted', 'AbortError'),
+])('a failed read without cancelling playback reports $message and suppresses the source tail', async (failure) => {
   const a = room('a'),
     b = room('b'),
     p = playback(a)
-  p.prepareScene = async () => {
-    throw new Error('map-b: tileset missing')
+  p.prepareScene = async (_, __, signal) => {
+    expect(signal.aborted).toBe(false)
+    throw failure
   }
   start(
     p,
@@ -594,7 +598,8 @@ test('resource failure returns the original canvas with an explicit error and no
   )
   await settle()
   expect(p.mode).toBe('done')
-  expect(p.error).toBe('map-b: tileset missing')
+  expect(p.error).toBe(failure.message)
+  expect(p.loadingScene).toBeNull()
   expect(p.presentation.scene.id).toBe('a')
   expect(p.view.logs.join(' ')).not.toContain('+9')
 })
