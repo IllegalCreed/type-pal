@@ -62,3 +62,20 @@ describe('PAL source projections', () => {
     expect(generated.scenes[0]?.entities).toEqual([{ id: 'e8', sprite: 'sprite-541' }])
   })
 })
+
+test('角色源换序会把伤亡脚本交给错误的人，在组装伤亡脚本前拒绝', () => {
+  const sources = syntheticSupply()
+  const roles = sources.migrate.roles
+  const reordered = [roles[1]!, roles[0]!, ...roles.slice(2)]
+  sources.migrate.roles = reordered
+  expect(() => buildPalContentSupply(sources)).toThrow('PAL 原始角色 roles[0].id 应为 0，收到 1')
+  expect(reordered.map(({ id }) => id)).toEqual([1, 0, 2, 3, 4, 5])
+})
+
+test('供应层拒绝不足六行的源角色表', () => {
+  const sources = syntheticSupply()
+  sources.migrate.roles = sources.migrate.roles.slice(0, -1)
+  expect(() => buildPalContentSupply(sources)).toThrow(
+    'PAL 原始角色分区数量漂移: actors=5 roles=5 expected=6',
+  )
+})

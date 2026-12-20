@@ -122,10 +122,6 @@ export function buildPalCurrentPublication(
   const baselineActors = validateActors(required(files, 'content/actors.json'))
   const generatedActors = validateActors(required(generated.files, 'content/actors.json'))
   const generatedActorIds = new Set(generatedActors.map(({ id }) => id))
-  if (generatedActorIds.size !== sources.migrate.roles.length)
-    throw new Error(
-      `PAL 原始角色分区数量漂移: actors=${generatedActorIds.size} roles=${sources.migrate.roles.length}`,
-    )
   const authoredActors = baselineActors.filter(({ id }) => !generatedActorIds.has(id))
 
   const currentSprites = validateSprites(required(files, 'content/sprites.json'))
