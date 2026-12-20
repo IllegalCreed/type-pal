@@ -49,7 +49,9 @@ test('a fake host, wrong import, or a nested namesake cannot authorize a scene I
     /must resolve to its canonical design-system export/,
   )
   const scene = required(
-    /function SceneEntityInspectorTabs\([\s\S]*?(?=function EntityInspector\()/.exec(app)?.[0],
+    /function SceneEntityInspectorTabs\([\s\S]*?(?=function EntityPropertiesInspector\()/.exec(
+      app,
+    )?.[0],
     'scene tabs',
   )
   const misplaced = edit(
@@ -81,18 +83,20 @@ function UnusedInspectorDecoy() {
 }, 30_000)
 
 test('an owner with a legitimate caller can also escape the Inspector through an alias', () => {
-  for (const expr of ['EntityInspector', 'React.memo(EntityInspector)']) {
-    const outside = edit(
-      app,
-      ['export function App(', `const Unsafe = ${expr}\n\nexport function App(`],
-      [
-        '\n            <DsInspectorHost',
-        '\n            <Unsafe />\n\n            <DsInspectorHost',
-      ],
-    )
-    expect(() => validateInspectorOwnership({ 'App.tsx': outside })).toThrow(
-      /EntityInspector:\d+ can render outside a real Inspector host/,
-    )
+  for (const owner of ['EntityPropertiesInspector', 'EntityBehaviorInspector']) {
+    for (const expr of [owner, `React.memo(${owner})`]) {
+      const outside = edit(
+        app,
+        ['export function App(', `const Unsafe = ${expr}\n\nexport function App(`],
+        [
+          '\n            <DsInspectorHost',
+          '\n            <Unsafe />\n\n            <DsInspectorHost',
+        ],
+      )
+      expect(() => validateInspectorOwnership({ 'App.tsx': outside })).toThrow(
+        new RegExp(`${owner}:\\d+ can render outside a real Inspector host`),
+      )
+    }
   }
 })
 

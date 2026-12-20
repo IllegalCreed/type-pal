@@ -72,19 +72,36 @@
     },
     {
       "source": "App.tsx",
-      "component": "EntityInspector",
+      "component": "EntityBehaviorInspector",
       "match": {
         "context": "property-row",
         "fieldClass": ""
       },
-      "count": 8,
+      "count": 5,
       "mode": "coordinate-frame",
       "control": "DsDraftNumberInput",
       "measure": "property-grid",
       "grid": "property-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "实体坐标、范围与紧凑 Inspector 参数由 PropertyGrid 持有。",
-      "verification": "App.tsx#EntityInspector DsPropertyGrid",
+      "reason": "触发范围、追逐参数和战后处理由行为页编辑。",
+      "verification": "App.tsx#EntityBehaviorInspector DsPropertyGrid",
+      "removalCondition": "字段移出 Inspector 时迁入 NumberField。"
+    },
+    {
+      "source": "App.tsx",
+      "component": "EntityPropertiesInspector",
+      "match": {
+        "context": "property-row",
+        "fieldClass": ""
+      },
+      "count": 3,
+      "mode": "coordinate-frame",
+      "control": "DsDraftNumberInput",
+      "measure": "property-grid",
+      "grid": "property-grid",
+      "owner": "card:ED-NUMBER-FIELD-1",
+      "reason": "场景实体的位置和高度在属性页编辑。",
+      "verification": "App.tsx#EntityPropertiesInspector DsPropertyGrid",
       "removalCondition": "字段移出 Inspector 时迁入 NumberField。"
     },
     {
@@ -1196,16 +1213,6 @@
       "reason": "一处 map consumer 展开 BASE_STAT_FIELDS。",
       "verification": "ActorMode.tsx#ActorBaseStatsPanel",
       "removalCondition": "删除 helper 时移除。"
-    },
-    {
-      "source": "App.tsx",
-      "component": "EntityInspector",
-      "consumerCount": 2,
-      "context": "property-grid",
-      "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "两个实体类别复用同一八字段 Inspector。",
-      "verification": "App.tsx local consumers",
-      "removalCondition": "实体 Inspector 不再复用时移除。"
     },
     {
       "source": "BattleSpriteLibrary.tsx",
