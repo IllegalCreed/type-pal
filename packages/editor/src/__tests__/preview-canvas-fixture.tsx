@@ -10,8 +10,8 @@ import { act, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { Playback } from '../core/playback.js'
+import type { LegalProject } from '../ui/__tests__/authoring-project-fixture.js'
 import { PreviewCanvas } from '../ui/PreviewCanvas.js'
-import type { LegalProject } from './cursor-asset-r1/kit.js'
 
 function MountedCanvas(props: {
   legal: LegalProject

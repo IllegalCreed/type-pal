@@ -2,9 +2,7 @@
 /** Commit locking, author IDs, and reuse of registered frame containers. */
 import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { atlasColors } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { type LegalProject, loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
-import { atlasFile, gridAtlasPng } from '../__tests__/png-fixtures.js'
+import { atlasColors, atlasFile, gridAtlasPng } from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
   installGatedBitmapPort,
@@ -30,6 +28,7 @@ import {
   decodePendingWorldSprite,
   loadWorldSpriteProject,
 } from '../__tests__/world-sprite-project.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 const walkAtlas = () => gridAtlasPng(3, 4, 4, 4, atlasColors(12))
 
@@ -38,7 +37,7 @@ let mounted: MountedWizard | undefined
 
 beforeAll(async () => {
   installGatedBitmapPort()
-  project = await loadLegalProject('world-sprite-import-registration')
+  project = await loadLegalUiProject('world-sprite-import-registration')
   vi.unstubAllGlobals()
 })
 

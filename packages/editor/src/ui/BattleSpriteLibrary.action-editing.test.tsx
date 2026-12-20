@@ -21,8 +21,8 @@ import {
   usageNameInput,
   waitProof,
 } from '../__tests__/battle-sprite-library-gestures.js'
-import { controlByLabel, fillAndBlur, typeDraft } from '../__tests__/cursor-asset-r1/kit.js'
 import { dispatchDragEvent, MemoryDataTransfer } from '../__tests__/drag-test-ports.js'
+import { fillAndBlur, inputByLabel, typeDraft } from '../__tests__/form-gestures.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 
 const suite = setupBattleSuite()
@@ -49,13 +49,13 @@ function timeline(host: HTMLElement): string {
 }
 
 function range(host: HTMLElement, labelText: string): HTMLInputElement {
-  return controlByLabel<HTMLInputElement>(host, labelText)
+  return inputByLabel(host, labelText)
 }
 
 test('攻击特效基帧：草稿不动规范值，放弃零提交，应用只改该字段', async () => {
   const m = await suite.mount('c02-g07-01', { focus: 'shared-fighter-a' })
   await waitProof(m.host, 12, 2)
-  const field = () => controlByLabel<HTMLInputElement>(m.host, '攻击特效基帧')
+  const field = () => inputByLabel(m.host, '攻击特效基帧')
   await fillAndBlur(field(), '3')
   expect(applyButton(m.host).disabled).toBe(false)
   await act(async () => buttonByText(m.host, '放弃修改').click())
@@ -157,8 +157,8 @@ test('敌人施法结束滑块：施法段扩到 3 帧，攻击段收缩为 1 �
 test('毫秒/帧换算取整：待机 20ms 夹到 1 tick、行动 100ms 取整为 3 tick，单次提交', async () => {
   const m = await suite.mount('c02-g07-06', { focus: 'enemy-red' })
   await waitProof(m.host, 6, 1)
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '待机毫秒/帧'), '20')
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '行动毫秒/帧'), '100')
+  await fillAndBlur(inputByLabel(m.host, '待机毫秒/帧'), '20')
+  await fillAndBlur(inputByLabel(m.host, '行动毫秒/帧'), '100')
   expect(m.session.getHistoryVersion()).toBe(0)
   await act(async () => applyButton(m.host).click())
   const profile = profileOf(m.session.getState(), 'enemy-red')
@@ -249,7 +249,7 @@ test('敌人待机时长换算入草稿，应用一次，撤销和重做恢复�
   await waitProof(m.host, 6, 1)
   const current = () => profileOf(m.session.getState(), 'enemy-red')
   const before = current()
-  const field = () => controlByLabel<HTMLInputElement>(m.host, '待机毫秒/帧')
+  const field = () => inputByLabel(m.host, '待机毫秒/帧')
   await fillAndBlur(field(), '120')
   expect(current()).toEqual(before)
   expect(m.session.getHistoryVersion()).toBe(0)
@@ -271,7 +271,7 @@ test('敌人待机时长换算入草稿，应用一次，撤销和重做恢复�
 test('敌人行动时长的草稿可放弃，字段回到本来值且无历史记录', async () => {
   const m = await suite.mount('enemy-action-timing-discard', { focus: 'enemy-red' })
   await waitProof(m.host, 6, 1)
-  const field = () => controlByLabel<HTMLInputElement>(m.host, '行动毫秒/帧')
+  const field = () => inputByLabel(m.host, '行动毫秒/帧')
   const before = m.session.getState()
   const previousInput = field().value
   expect(previousInput).toBe('40')

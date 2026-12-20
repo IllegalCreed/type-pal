@@ -2,7 +2,7 @@
 /** Catalog search, filtering, and focus through the live world sprite library. */
 import { act } from 'react'
 import { describe, expect, test, vi } from 'vitest'
-import { clickButtonByText } from '../__tests__/cursor-asset-r1/kit.js'
+import { clickButtonByText } from '../__tests__/form-gestures.js'
 import {
   buttonByLoose,
   catalogMetas,

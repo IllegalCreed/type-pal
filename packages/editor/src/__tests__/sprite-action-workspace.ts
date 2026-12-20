@@ -1,6 +1,6 @@
 import type { SpriteDef } from '@type-pal/content'
 import { act } from 'react'
-import { clickButtonByText } from './cursor-asset-r1/kit.js'
+import { clickButtonByText } from './form-gestures.js'
 import { type setupWorldSpriteLibrarySuite, waitMeta } from './world-sprite-library-gestures.js'
 import type { MountedWorldSpriteLibrary } from './world-sprite-library-test-host.js'
 import { loadWorldSpriteProject } from './world-sprite-project.js'

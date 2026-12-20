@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
 import { EditSession } from '../core/edit-session.js'
@@ -17,7 +18,6 @@ import {
   comboboxByAriaLabel,
   setInputValue,
 } from './__tests__/dom-gestures.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { App } from './App.js'
 import type { SceneCanvas } from './SceneCanvas.js'
 
@@ -35,7 +35,7 @@ vi.mock('./PreviewCanvas.js', () => ({ PreviewCanvas: () => <div /> }))
 let host: HTMLDivElement
 let root: Root
 beforeEach(async () => {
-  await stubNodeTestHost()
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal(

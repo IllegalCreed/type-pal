@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { expect, vi } from 'vitest'
-import { loadFilesIntoInput, typeDraft } from './cursor-asset-r1/kit.js'
+import { loadFilesIntoInput, typeDraft } from './form-gestures.js'
 import { waitForWizardPalette } from './world-sprite-import-test-host.js'
 
 function wizardFileInput(host: ParentNode): HTMLInputElement {

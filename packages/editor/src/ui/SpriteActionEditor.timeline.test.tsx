@@ -3,6 +3,7 @@
 import { act } from 'react'
 import { expect, test } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { dispatchDragEvent, MemoryDataTransfer } from '../__tests__/drag-test-ports.js'
 import {
   applyHistoryAction,
   buttonByText,
@@ -12,8 +13,7 @@ import {
   fillAndBlur,
   pickCombobox,
   typeDraft,
-} from '../__tests__/cursor-asset-r1/kit.js'
-import { dispatchDragEvent, MemoryDataTransfer } from '../__tests__/drag-test-ports.js'
+} from '../__tests__/form-gestures.js'
 import {
   ACTION_ASSET,
   actionPoses,
@@ -112,7 +112,7 @@ test('插入、删除和追加步骤后，合法循环起点与撤销历史同�
 
 test('循环开关和起点字段分别提交，并能逐步撤销', async () => {
   const { library, dialog, currentAction } = await editTimeline('sprite-timeline-loop')
-  const toggle = controlByLabel<HTMLElement>(dialog, '循环播放')
+  const toggle = controlByLabel(dialog, '循环播放')
   await act(async () => toggle.click())
   expect(currentAction()?.loopFrom).toBe(0)
   await pickCombobox(controlByLabel(dialog, '循环起点'), '第 2 步')

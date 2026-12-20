@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
-import { pickCombobox, stubNodeTestHost, typeDraft } from './cursor-asset-r1/kit.js'
+import { pickCombobox, typeDraft } from './form-gestures.js'
+import { installNodeFilePorts } from './node-file-ports.js'
 import { installReactActEnvironment, waitForReact } from './react-io-wait.js'
 import {
   type MountedWorldSpriteLibrary,
@@ -14,9 +15,9 @@ import { loadWorldSpriteProject } from './world-sprite-project.js'
 export function setupWorldSpriteLibrarySuite() {
   let mounted: MountedWorldSpriteLibrary | undefined
   let restoreAct: () => void
-  beforeEach(async () => {
+  beforeEach(() => {
     restoreAct = installReactActEnvironment()
-    await stubNodeTestHost()
+    installNodeFilePorts()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
   afterEach(async () => {

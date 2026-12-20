@@ -3,6 +3,7 @@ import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { referenceProject } from '../../__tests__/current-project-reference-fixture.js'
+import { installNodeFilePorts } from '../../__tests__/node-file-ports.js'
 import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import { EditSession } from '../../core/edit-session.js'
 import { createEditorAssetReader } from '../../core/editor-asset-reader.js'
@@ -10,7 +11,6 @@ import { assertProjectSaveValid } from '../../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../../core/project-reference-adapters.js'
 import { ScriptEditSession } from '../../core/script-editor.js'
 import { ShopTab } from '../ShopTab.js'
-import { stubNodeTestHost } from './glm-leaf-workflows/node-bridge.js'
 
 export function shopItem(id: string, name: string, price = 80): ItemData {
   return { id, name, desc: [], buyPrice: price, sellPrice: 0, sellable: false }
@@ -77,7 +77,7 @@ export function installShopWorkbenchHost() {
   let current: { host: HTMLDivElement; root: ReturnType<typeof createRoot> }
   let scrollTo: PropertyDescriptor | undefined
   beforeEach(async () => {
-    await stubNodeTestHost()
+    installNodeFilePorts()
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       callback(0)

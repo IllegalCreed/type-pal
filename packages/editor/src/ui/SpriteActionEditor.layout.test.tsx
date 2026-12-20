@@ -11,7 +11,7 @@ import {
   controlByAriaLabel,
   fillAndBlur,
   typeDraft,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import {
   ACTION_SPRITE,
@@ -52,7 +52,7 @@ test('大目录只渲染窗口和当前选择，由搜索框统一持有键盘�
   const library = await mountActionWorkspace(suite, 'sprite-action-virtual-list', actions)
   await library.navigate({ view: 'definition', objectId: ACTION_SPRITE, actionId: 'pose-52' })
   const dialog = actionDialog(library)
-  const search = controlByAriaLabel<HTMLInputElement>(dialog, '搜索预制动作')
+  const search = controlByAriaLabel(dialog, '搜索预制动作')
   const listbox = dialog.querySelector<HTMLElement>('.sprite-action-directory [role="listbox"]')!
   expect(listbox.dataset.virtual).toBe('true')
   expect(listbox.tabIndex).toBe(-1)
@@ -71,7 +71,7 @@ test('窄屏列表与详情分开，返回时恢复能找到当前动作的搜�
   const library = await mountActionWorkspace(suite, 'sprite-action-narrow-layout', poses)
   await openActionEditor(library)
   const dialog = () => actionDialog(library)
-  const search = () => controlByAriaLabel<HTMLInputElement>(dialog(), '搜索预制动作')
+  const search = () => controlByAriaLabel(dialog(), '搜索预制动作')
   expect(dialog().querySelector('.sprite-action-detail-pane')).toBeNull()
   await typeDraft(search(), '待机')
   const selected = dialog().querySelector<HTMLElement>('.sprite-action-directory [role="option"]')!

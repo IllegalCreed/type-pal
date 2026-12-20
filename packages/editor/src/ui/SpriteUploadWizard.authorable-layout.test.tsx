@@ -4,7 +4,6 @@ import { fsaSource, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
-import { loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
 import { atlasColors, atlasFile, gridAtlasPng } from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
@@ -17,12 +16,13 @@ import {
 import { mountWizard } from '../__tests__/world-sprite-import-test-host.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { serializeProject } from '../core/project-io.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 test('every offered initial sprite layout survives author project serialization and reopening', async () => {
   const restoreAct = installReactActEnvironment()
   installBrowserHardwarePorts()
   try {
-    const project = await loadLegalProject('sprite-authorable-layout')
+    const project = await loadLegalUiProject('sprite-authorable-layout')
     const file = atlasFile('project-sprite.png', gridAtlasPng(3, 4, 4, 4, atlasColors(12)))
     const options = (host: HTMLElement) => [
       ...host.querySelectorAll<HTMLButtonElement>('.sprite-upload-kind-options button'),

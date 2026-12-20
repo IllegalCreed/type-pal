@@ -9,7 +9,7 @@ import {
 } from '../__tests__/battle-sprite-library-test-host.js'
 import { decodeBattleAsset, loadBattleSpriteProject } from '../__tests__/battle-sprite-project.js'
 import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
-import { clickButtonByText, loadFilesIntoInput } from '../__tests__/cursor-asset-r1/kit.js'
+import { clickButtonByText, loadFilesIntoInput } from '../__tests__/form-gestures.js'
 import { pngFileOf, pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { selectFrame } from '../__tests__/sprite-source-test-gestures.js'

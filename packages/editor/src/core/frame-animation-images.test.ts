@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import {
-  installBrowserHardwarePorts,
-  pngRgba,
-  solidRgba,
-} from '../__tests__/cursor-asset-r1/image-ports.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { installImageDecodePort } from '../ui/__tests__/image-preview-ports.js'
 import {
   assertFrameImageFile,

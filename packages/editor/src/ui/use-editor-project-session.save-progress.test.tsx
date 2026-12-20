@@ -3,6 +3,7 @@ import type { AuthorItemData, AuthorScriptLibrary } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { deferred, memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import {
   authorSaveStorage,
@@ -17,7 +18,6 @@ import { ProjectLeaveGuard } from '../core/project-leave-guard.js'
 import { ScriptEditSession } from '../core/script-editor.js'
 import { buildBlankProject } from '../core/seed.js'
 import { createLocalWorkspaceContext } from '../core/workspace-context.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { ProjectSaveDialog } from './ProjectSaveDialog.js'
 import { type EditorProjectSession, useEditorProjectSession } from './use-editor-project-session.js'
 
@@ -30,8 +30,8 @@ vi.mock('../core/author-save-store.js', async (original) =>
 let host: HTMLDivElement
 let root: Root
 let disconnect: (() => void) | undefined
-beforeEach(async () => {
-  await stubNodeTestHost()
+beforeEach(() => {
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
   install()

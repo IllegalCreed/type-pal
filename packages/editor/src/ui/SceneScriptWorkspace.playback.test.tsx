@@ -5,10 +5,10 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
 import { flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { Playback } from '../core/playback.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 afterEach(() => {
@@ -19,7 +19,7 @@ afterEach(() => {
 test('卸载工作区会停下正在等待的那次画布预览', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
-  const project = await loadLegalProject('preview-unmount')
+  const project = await loadLegalUiProject('preview-unmount')
   const { state } = project
   const scene = state.scenes[0]
   if (!scene) throw new Error('missing scene')

@@ -12,6 +12,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
 import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { sha256Hex } from '../core/binary-signature.js'
@@ -26,7 +27,6 @@ import {
 } from '../core/script-editor.js'
 import { mergeEditorProjectionWithCurrentAuthorState } from '../core/script-editor-projection.js'
 import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { createAcquisitionFlow } from './ItemAcquisitionEditor.js'
 import {
   CanonicalScriptBodyEditor,
@@ -153,8 +153,8 @@ function context(state: ScriptEditorState): CanonicalScriptEditorContext {
 }
 let host: HTMLDivElement
 let root: Root
-beforeEach(async () => {
-  await stubNodeTestHost()
+beforeEach(() => {
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)

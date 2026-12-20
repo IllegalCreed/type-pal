@@ -3,9 +3,7 @@
 import type { Palette } from '@type-pal/reforge'
 import { loadStandardPalette, quantizeToRleFrame } from '@type-pal/reforge'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { atlasColors } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { type LegalProject, loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
-import { atlasFile, gridAtlasPng, solidRgba } from '../__tests__/png-fixtures.js'
+import { atlasColors, atlasFile, gridAtlasPng, solidRgba } from '../__tests__/png-fixtures.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { installGatedBitmapPort } from '../__tests__/sprite-import-test-ports.js'
@@ -26,6 +24,7 @@ import {
 } from '../__tests__/world-sprite-import-gestures.js'
 import { type MountedWizard, mountWizard } from '../__tests__/world-sprite-import-test-host.js'
 import { decodePendingWorldSprite } from '../__tests__/world-sprite-project.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 let project: LegalProject
 let palette: Palette
@@ -34,7 +33,7 @@ let restoreAct: () => void
 
 beforeAll(async () => {
   installGatedBitmapPort()
-  project = await loadLegalProject('world-sprite-import-layouts')
+  project = await loadLegalUiProject('world-sprite-import-layouts')
   palette = await loadStandardPalette(project.assetBase)
   vi.unstubAllGlobals()
 })

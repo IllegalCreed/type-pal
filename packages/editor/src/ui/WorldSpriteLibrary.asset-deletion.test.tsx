@@ -2,7 +2,7 @@
 /** Delete definitions and frame sources according to their separate lifecycles. */
 import { act } from 'react'
 import { describe, expect, test, vi } from 'vitest'
-import { applyHistoryAction, clickButtonByText } from '../__tests__/cursor-asset-r1/kit.js'
+import { applyHistoryAction, clickButtonByText } from '../__tests__/form-gestures.js'
 import {
   buttonByLoose,
   multiAssetProject,

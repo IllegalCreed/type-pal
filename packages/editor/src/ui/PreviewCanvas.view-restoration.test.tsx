@@ -2,16 +2,16 @@
 import * as reforge from '@type-pal/reforge'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { requireRealCanvas2d } from '../__tests__/canvas-pixels.js'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { requireRealCanvas2d } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { loadLegalProject, stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
-import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
 import {
   type MountedPreviewCanvas,
   mountPreviewCanvas,
   pumpPreviewRaf,
 } from '../__tests__/preview-canvas-fixture.js'
+import { pollUntil } from '../__tests__/preview-clock.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 let mounted: MountedPreviewCanvas | undefined
 afterEach(async () => {
@@ -23,11 +23,11 @@ afterEach(async () => {
 })
 
 test('an immediate playback completion restores the pre-play pan and zoom even when React batches running away', async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   installJsdomStageSemantics()
   requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-view-restoration')
+  const legal = await loadLegalUiProject('preview-view-restoration')
   mounted = await mountPreviewCanvas(legal, {
     flow: {
       kind: 'stages',
@@ -68,11 +68,11 @@ test('an immediate playback completion restores the pre-play pan and zoom even w
 })
 
 test('the first rendered reveal uses the game viewport at the map edge, even with a different scene entry', async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   installJsdomStageSemantics()
   requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-arrival-camera')
+  const legal = await loadLegalUiProject('preview-arrival-camera')
   // Use one time origin for the renderer and rAF. Flush the play event before the first
   // browser paint so a pending idle callback cannot run inside a batched React update.
   vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
@@ -132,11 +132,11 @@ test('the first rendered reveal uses the game viewport at the map edge, even wit
 })
 
 test('a failed target load reports interruption beside its error and leaves the original canvas available', async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   installJsdomStageSemantics()
   requireRealCanvas2d()
-  const legal = await loadLegalProject('preview-scene-failure')
+  const legal = await loadLegalUiProject('preview-scene-failure')
   mounted = await mountPreviewCanvas(legal)
   const m = mounted
   await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')

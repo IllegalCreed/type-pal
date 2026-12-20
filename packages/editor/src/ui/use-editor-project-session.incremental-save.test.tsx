@@ -9,6 +9,7 @@ import {
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { deferred, memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import {
   authorSaveStorage,
@@ -36,7 +37,6 @@ import {
   createPalDevelopmentWorkspaceContext,
   PAL_DEVELOPMENT_SENTINEL_PATH,
 } from '../core/workspace-context.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { type EditorProjectSession, useEditorProjectSession } from './use-editor-project-session.js'
 
 // Replace only browser storage ports. Loader, policy, source checks, journal and hook stay real.
@@ -48,8 +48,8 @@ vi.mock('../core/author-save-store.js', async (original) =>
 let root: Root
 let host: HTMLDivElement
 let disconnect: (() => void) | undefined
-beforeEach(async () => {
-  await stubNodeTestHost()
+beforeEach(() => {
+  installNodeFilePorts()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
   install()

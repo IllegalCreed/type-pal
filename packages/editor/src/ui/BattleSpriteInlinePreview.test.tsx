@@ -16,8 +16,8 @@ import {
   loadBattleSpriteProject,
   playerProfile,
 } from '../__tests__/battle-sprite-project.js'
+import { opaqueBounds, pixelAt } from '../__tests__/canvas-pixels.js'
 import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
-import { opaqueBounds, pixelAt } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { deferred } from '../__tests__/test-promises.js'
 import { battleSpriteSemanticGroup } from './battle-sprite-action-preview.js'

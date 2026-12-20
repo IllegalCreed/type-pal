@@ -5,7 +5,7 @@
 import type { AssetId } from '@type-pal/content'
 import { expect } from 'vitest'
 import type { BattleSpriteProject } from './battle-sprite-project.js'
-import type { Rgb } from './cursor-asset-r1/canvas-pixels.js'
+import type { Rgb } from './canvas-pixels.js'
 
 export function expectedBattleRgb(
   project: Pick<BattleSpriteProject, 'seeded' | 'palette'>,

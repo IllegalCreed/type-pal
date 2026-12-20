@@ -7,17 +7,13 @@ import type { ItemData } from '@type-pal/content'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  clickCheckboxByLabelText,
-  controlByLabel,
-  fillAndBlur,
-  loadLegalProject,
-  stubNodeTestHost,
-} from '../__tests__/glm-m/kit.js'
+import { fillAndBlur, inputByLabel } from '../__tests__/form-gestures.js'
+import { installNodeFilePorts } from '../__tests__/node-file-ports.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { ItemTab } from './ItemTab.js'
 
 function item(id: string, name: string): ItemData {
@@ -56,9 +52,9 @@ function ItemFieldsHarness(props: {
 let root: Root
 let host: HTMLDivElement
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  await stubNodeTestHost()
+  installNodeFilePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -75,7 +71,7 @@ afterEach(async () => {
 })
 
 async function mount(items: ItemData[], focus?: string): Promise<EditSession> {
-  const legal = await loadLegalProject('glm-wave-m-item')
+  const legal = await loadLegalUiProject('item-pricing')
   const next = { ...legal.state, items }
   assertProjectSaveValid(next)
   const session = new EditSession(next)
@@ -95,16 +91,18 @@ describe('ItemTab 交易与说明字段', () => {
     const before = session.getHistoryVersion()
     expect(session.getState().items[0]).toEqual(item('item-m-a', '桂花糕'))
 
-    await fillAndBlur(controlByLabel<HTMLInputElement>(host, '买价'), '120')
+    await fillAndBlur(inputByLabel(host, '买价'), '120')
     expect(session.getState().items[0]).toEqual({
       ...item('item-m-a', '桂花糕'),
       buyPrice: 120,
     })
-    await fillAndBlur(controlByLabel<HTMLInputElement>(host, '卖价'), '60')
+    await fillAndBlur(inputByLabel(host, '卖价'), '60')
     expect(session.getState().items[0]).toMatchObject({ buyPrice: 120, sellPrice: 60 })
     expect(session.getHistoryVersion()).toBe(before + 2)
 
-    await clickCheckboxByLabelText(host, '商店可收购')
+    const sellable = inputByLabel(host, '商店可收购')
+    expect(sellable.type).toBe('checkbox')
+    await act(async () => sellable.click())
     expect(session.getState().items[0]).toMatchObject({ sellable: true })
     expect(session.getHistoryVersion()).toBe(before + 3)
     assertProjectSaveValid(session.getState())

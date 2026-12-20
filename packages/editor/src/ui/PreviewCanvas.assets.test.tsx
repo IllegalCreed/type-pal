@@ -2,39 +2,31 @@
 import { compressGzip, encodeSpriteChunk } from '@type-pal/reforge'
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { isBlank, opaqueBounds, requireRealCanvas2d } from '../__tests__/canvas-pixels.js'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import {
-  isBlank,
-  opaqueBounds,
-  requireRealCanvas2d,
-} from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import {
-  gatedFileSource,
-  type LegalProject,
-  loadLegalProject,
-  stubNodeTestHost,
-} from '../__tests__/cursor-asset-r1/kit.js'
-import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import {
   type MountedPreviewCanvas,
   mountPreviewCanvas,
   pumpPreviewRaf,
 } from '../__tests__/preview-canvas-fixture.js'
+import { pollUntil } from '../__tests__/preview-clock.js'
 import { flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { loadLegalUiProject, type MemoryProject } from './__tests__/authoring-project-fixture.js'
 
 let mounted: MountedPreviewCanvas | undefined
-let legal: LegalProject
+let legal: MemoryProject
 let tilesetPath: string
 
 beforeEach(async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   installJsdomStageSemantics()
   requireRealCanvas2d()
-  legal = await loadLegalProject('preview-assets')
+  legal = await loadLegalUiProject('preview-assets')
   const record = legal.state.assetCatalog.assets['tileset.generated.starter']
   if (!record) throw new Error('Expected the starter tileset')
   tilesetPath = record.path

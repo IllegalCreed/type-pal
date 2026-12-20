@@ -2,7 +2,6 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test, vi } from 'vitest'
-import { loadLegalProject } from '../__tests__/cursor-asset-r1/kit.js'
 import { CopyActorCommand } from '../core/actor-commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
@@ -11,6 +10,7 @@ import { UpdateLocaleCommand } from '../core/locale-commands.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import { AddSkillCommand } from '../core/skill-commands.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { ActorMode } from './ActorMode.js'
 
 vi.mock('./BattleSpriteInlinePreview.js', () => ({ BattleSpriteInlinePreview: () => null }))
@@ -29,7 +29,7 @@ async function withActorWorkspace(
   const root = createRoot(host)
 
   try {
-    const { source, state, assetBase } = await loadLegalProject('actor-growth-summary')
+    const { source, state, assetBase } = await loadLegalUiProject('actor-growth-summary')
     const session = new EditSession(state)
     const render = async (section?: string) => {
       const current = session.getState()

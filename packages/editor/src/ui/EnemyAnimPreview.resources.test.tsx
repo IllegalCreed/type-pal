@@ -5,15 +5,15 @@ import { act } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { expectedBattleRgb } from '../__tests__/battle-sprite-pixel-oracle.js'
 import { enemyProfile, loadBattleSpriteProject } from '../__tests__/battle-sprite-project.js'
+import { isBlank, pixelAt } from '../__tests__/canvas-pixels.js'
 import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
-import { isBlank, pixelAt } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { pickCombobox } from '../__tests__/cursor-asset-r1/kit.js'
 import {
   enemyDef,
   type MountedEnemyAnim,
   mountEnemyAnim,
   unmountEnemyAnim,
 } from '../__tests__/enemy-animation-test-host.js'
+import { pickCombobox } from '../__tests__/form-gestures.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { fieldControlByLabel } from './__tests__/dom-gestures.js'

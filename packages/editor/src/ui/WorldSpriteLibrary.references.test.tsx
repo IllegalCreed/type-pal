@@ -8,7 +8,7 @@ import {
   buttonByText,
   clickButtonByText,
   fillAndBlur,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
 import {
   ACTION_SPRITE,
   actionPoses,

@@ -20,6 +20,7 @@ import {
   enemyProfile,
   loadBattleSpriteProject,
 } from '../__tests__/battle-sprite-project.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import {
   colorCensus,
   isBlank,
@@ -27,15 +28,9 @@ import {
   pixelAt,
   type Rgb,
   requireRealCanvas2d,
-} from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import { gatedFileSource, stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
-import {
-  advance,
-  pollUntil,
-  releaseIntervalClock,
-  useIntervalClock,
-} from '../__tests__/cursor-asset-r1/timing.js'
+} from '../__tests__/canvas-pixels.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { advance, pollUntil, useIntervalClock } from '../__tests__/preview-clock.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { BattleSpriteInlinePreview } from './BattleSpriteInlinePreview.js'
 
@@ -46,7 +41,7 @@ let project: BattleSpriteProject
 let mounted: MountedBattleInline | undefined
 
 beforeEach(async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   requireRealCanvas2d()
   useIntervalClock()
@@ -70,13 +65,14 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  if (mounted) {
-    await unmountBattleInline(mounted)
+  try {
+    if (mounted) await unmountBattleInline(mounted)
+  } finally {
     mounted = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   }
-  releaseIntervalClock()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 async function waitDrawn(m: MountedBattleInline): Promise<void> {

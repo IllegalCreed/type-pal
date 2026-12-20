@@ -3,7 +3,7 @@
 import type { AssetId } from '@type-pal/content'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import {
   currentFrameLabel,

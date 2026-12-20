@@ -17,13 +17,13 @@ import {
   waitProof,
 } from '../__tests__/battle-sprite-library-gestures.js'
 import { decodeBattleAsset } from '../__tests__/battle-sprite-project.js'
-import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/cursor-asset-r1/image-ports.js'
 import {
-  comboboxTrigger,
   controlByLabel,
   fillAndBlur,
+  inputByLabel,
   pickCombobox,
-} from '../__tests__/cursor-asset-r1/kit.js'
+} from '../__tests__/form-gestures.js'
+import { atlasColors, pngFileOf, solidAtlasPng } from '../__tests__/png-fixtures.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 
@@ -158,7 +158,7 @@ test('损坏的图片文件：上传器报错且无应用入口，换合法图�
 test('单帧图导入为敌人：待机 1 帧、施法/攻击 0 帧，过保存门', async () => {
   const m = await suite.mount('c02-g02-04')
   await openImportPanel(m.host)
-  await pickCombobox(comboboxTrigger(m.host, '用途'), '敌人')
+  await pickCombobox(controlByLabel(m.host, '用途'), '敌人')
   await pickImportFile(m.host, pngFileOf('单帧.png', atlas(1).bytes))
   await waitFrameSummary(m.host, 1)
   await applyAppearance(m)
@@ -183,7 +183,7 @@ test('同字节再导入为召唤：复用同一 AssetId，撤销链只回退定
   const png = atlas(4)
   const importOnce = async (kindLabel: string): Promise<void> => {
     await openImportPanel(m.host)
-    await pickCombobox(comboboxTrigger(m.host, '用途'), kindLabel)
+    await pickCombobox(controlByLabel(m.host, '用途'), kindLabel)
     await pickImportFile(m.host, pngFileOf('四帧.png', png.bytes))
     await waitFrameSummary(m.host, 4)
     await applyAppearance(m)
@@ -215,8 +215,8 @@ test('相同前缀与用途、不同图的两次导入：定义 id 依次为 bos
   const m = await suite.mount('c02-g02-06')
   for (const rotate of [0, 3]) {
     await openImportPanel(m.host)
-    await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '配置 ID 前缀'), 'Boss')
-    await pickCombobox(comboboxTrigger(m.host, '用途'), '敌人')
+    await fillAndBlur(inputByLabel(m.host, '配置 ID 前缀'), 'Boss')
+    await pickCombobox(controlByLabel(m.host, '用途'), '敌人')
     await pickImportFile(m.host, pngFileOf('boss.png', atlas(4, rotate).bytes))
     await waitFrameSummary(m.host, 4)
     await applyAppearance(m)
@@ -237,9 +237,9 @@ test('相同前缀与用途、不同图的两次导入：定义 id 依次为 bos
 test('纯中文 ID 前缀回退 authored；显示名留空时定义名回退为前缀词干', async () => {
   const m = await suite.mount('c02-g02-07')
   await openImportPanel(m.host)
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '配置 ID 前缀'), '主角')
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '显示名'), '')
-  await pickCombobox(comboboxTrigger(m.host, '用途'), '召唤现身')
+  await fillAndBlur(inputByLabel(m.host, '配置 ID 前缀'), '主角')
+  await fillAndBlur(inputByLabel(m.host, '显示名'), '')
+  await pickCombobox(controlByLabel(m.host, '用途'), '召唤现身')
   await pickImportFile(m.host, pngFileOf('召唤.png', atlas(3).bytes))
   await waitFrameSummary(m.host, 3)
   await applyAppearance(m)
@@ -280,14 +280,14 @@ test('导入后 undo：选择回落到目录首项；redo 恢复资产但不抢�
 test('用途下拉只提供三种导入类型，选召唤后写入 {kind: summon} 且全帧语义', async () => {
   const m = await suite.mount('c02-g02-09')
   await openImportPanel(m.host)
-  const trigger = comboboxTrigger<HTMLButtonElement>(m.host, '用途')
+  const trigger = controlByLabel(m.host, '用途')
   await act(async () => trigger.click())
   const listbox = document.getElementById(trigger.getAttribute('aria-controls')!)!
   expect(
     [...listbox.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim()),
   ).toEqual(['玩家战斗', '敌人', '召唤现身'])
   await pickCombobox(trigger, '召唤现身')
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '配置 ID 前缀'), 'fx')
+  await fillAndBlur(inputByLabel(m.host, '配置 ID 前缀'), 'fx')
   await pickImportFile(m.host, pngFileOf('fx.png', atlas(5).bytes))
   await waitFrameSummary(m.host, 5)
   await applyAppearance(m)
@@ -303,12 +303,12 @@ test('用途下拉只提供三种导入类型，选召唤后写入 {kind: summon
 test('取消后重开保留已填 ID 与显示名；随后导入按保留值落名', async () => {
   const m = await suite.mount('c02-g02-10')
   await openImportPanel(m.host)
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '配置 ID 前缀'), 'keep-me')
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '显示名'), '保留名')
+  await fillAndBlur(inputByLabel(m.host, '配置 ID 前缀'), 'keep-me')
+  await fillAndBlur(inputByLabel(m.host, '显示名'), '保留名')
   await clickButtonByText(m.host, '取消')
   await openImportPanel(m.host)
-  expect(controlByLabel<HTMLInputElement>(m.host, '配置 ID 前缀').value).toBe('keep-me')
-  expect(controlByLabel<HTMLInputElement>(m.host, '显示名').value).toBe('保留名')
+  expect(inputByLabel(m.host, '配置 ID 前缀').value).toBe('keep-me')
+  expect(inputByLabel(m.host, '显示名').value).toBe('保留名')
 
   await pickImportFile(m.host, pngFileOf('十帧.png', atlas(10).bytes))
   await waitFrameSummary(m.host, 10)

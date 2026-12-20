@@ -11,7 +11,7 @@ import {
   loadBattleSpriteProject,
 } from '../__tests__/battle-sprite-project.js'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
-import { isBlank, opaqueBounds, pixelAt } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
+import { isBlank, opaqueBounds, pixelAt } from '../__tests__/canvas-pixels.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'

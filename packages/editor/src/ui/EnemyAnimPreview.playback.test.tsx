@@ -13,32 +13,22 @@ import {
   enemyProfile,
   loadBattleSpriteProject,
 } from '../__tests__/battle-sprite-project.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import {
   colorCensus,
   opaqueBounds,
   pixelAt,
   requireRealCanvas2d,
   uniformOpaque,
-} from '../__tests__/cursor-asset-r1/canvas-pixels.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import {
-  controlByLabel,
-  fillAndBlur,
-  pickCombobox,
-  stubNodeTestHost,
-} from '../__tests__/cursor-asset-r1/kit.js'
-import {
-  advance,
-  pollUntil,
-  releaseIntervalClock,
-  useIntervalClock,
-} from '../__tests__/cursor-asset-r1/timing.js'
+} from '../__tests__/canvas-pixels.js'
 import {
   enemyDef,
   type MountedEnemyAnim,
   mountEnemyAnim,
   unmountEnemyAnim,
 } from '../__tests__/enemy-animation-test-host.js'
+import { fillAndBlur, inputByLabel, pickCombobox } from '../__tests__/form-gestures.js'
+import { advance, pollUntil, useIntervalClock } from '../__tests__/preview-clock.js'
 
 const MAIN = 'battle-sprite.authored.enemy-preview-main'
 const ALT = 'battle-sprite.authored.enemy-preview-alt'
@@ -50,7 +40,7 @@ let mounted: MountedEnemyAnim | undefined
 let project: BattleSpriteProject
 
 beforeEach(async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   requireRealCanvas2d()
   useIntervalClock()
@@ -113,13 +103,14 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  if (mounted) {
-    await unmountEnemyAnim(mounted)
+  try {
+    if (mounted) await unmountEnemyAnim(mounted)
+  } finally {
     mounted = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   }
-  releaseIntervalClock()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 async function mountFor(definitionId: string, source?: BattleSpriteProject['source']) {
@@ -261,7 +252,7 @@ test('切换绑定定义：所选动作模式保持，画布改画新定义攻�
 test('撤销待机帧数：改小后画布停轮转，undo 后恢复双帧轮转', async () => {
   const m = await mountFor('enemy-main')
   await waitDrawn(m)
-  await fillAndBlur(controlByLabel<HTMLInputElement>(m.host, '待机帧'), '1')
+  await fillAndBlur(inputByLabel(m.host, '待机帧'), '1')
   await pollUntil(() => {
     const profile = m.session
       .getState()
@@ -307,7 +298,7 @@ test('Y 偏移提交不重载精灵：画布像素与已选攻击模式原样保
   await advance(40)
   const before = canvasRgb(m)
   expect(before).toEqual(expectedBattleRgb(project, MAIN, 3))
-  const y = controlByLabel<HTMLInputElement>(m.host, 'Y 偏移')
+  const y = inputByLabel(m.host, 'Y 偏移')
   await fillAndBlur(y, '-12')
   expect(
     m.session.getState().enemies?.find((enemy) => enemy.id === 'enemy-under-preview')?.yPosOffset,
@@ -317,6 +308,6 @@ test('Y 偏移提交不重载精灵：画布像素与已选攻击模式原样保
   await act(async () => {
     m.session.undo()
   })
-  expect(controlByLabel<HTMLInputElement>(m.host, 'Y 偏移').value).toBe('0')
+  expect(inputByLabel(m.host, 'Y 偏移').value).toBe('0')
   expect(canvasRgb(m)).toEqual(before)
 })

@@ -1,28 +1,24 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
-import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
-import {
-  type LegalProject,
-  loadLegalProject,
-  stubNodeTestHost,
-} from '../__tests__/cursor-asset-r1/kit.js'
 import {
   type MountedPreviewCanvas,
   mountPreviewCanvas,
 } from '../__tests__/preview-canvas-fixture.js'
 import { flowOf, settle } from '../core/__tests__/playback-canonical-fixtures.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 
 let mounted: MountedPreviewCanvas | undefined
 let legal: LegalProject
 
 beforeEach(async () => {
-  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   installBrowserHardwarePorts()
   installJsdomStageSemantics()
-  legal = await loadLegalProject('preview-controls')
+  legal = await loadLegalUiProject('preview-controls')
 })
 
 afterEach(async () => {

@@ -17,14 +17,14 @@ import {
   loadBattleSpriteProject,
   playerProfile,
 } from './battle-sprite-project.js'
-import { installBrowserHardwarePorts } from './cursor-asset-r1/image-ports.js'
+import { installBrowserHardwarePorts } from './bitmap-test-port.js'
 import {
   applyHistoryAction,
   buttonByText,
   clickButtonByText,
   loadFilesIntoInput,
   typeDraft,
-} from './cursor-asset-r1/kit.js'
+} from './form-gestures.js'
 
 export const A_SHARED = 'battle-sprite.authored.c02-shared'
 export const A_ENEMY = 'battle-sprite.authored.c02-enemy'

@@ -16,7 +16,7 @@ import {
   usageNameInput,
   waitProof,
 } from '../__tests__/battle-sprite-library-gestures.js'
-import { typeDraft } from '../__tests__/cursor-asset-r1/kit.js'
+import { typeDraft } from '../__tests__/form-gestures.js'
 
 const suite = setupBattleSuite()
 
