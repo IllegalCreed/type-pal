@@ -234,9 +234,9 @@ test('real Git source identity and a false R94 before-pin reject before any publ
   const bytes = Buffer.from(`${JSON.stringify(wrong, null, 2)}\n`)
   f.put(r94, bytes)
   git(['read-tree', sourceRevision], f.directory)
-  const blob = git(['hash-object', '-w', '--stdin'], f.directory, { input: bytes })
-    .toString()
-    .trim()
+  // Read the existing large fixture directly. Bypass filters to preserve the exact forged bytes.
+  const blob = git(['hash-object', '-w', '--no-filters', '--', r94], f.directory).toString().trim()
+  assert.deepEqual(git(['cat-file', 'blob', blob], f.directory), bytes)
   git(['update-index', '--cacheinfo', `100644,${blob},${r94}`], f.directory)
   const tree = git(['write-tree'], f.directory).toString().trim()
   const revision = git(['commit-tree', tree, '-p', sourceRevision], f.directory, {
@@ -252,7 +252,9 @@ test('real Git source identity and a false R94 before-pin reject before any publ
     .toString()
     .trim()
   const falsePinState = inventory(f.directory)
-  assert.throws(() => f.prepare(revision), /before pin mismatch/)
+  assert.throws(() => f.prepare(revision), {
+    message: `receipt-review-storage: before pin mismatch: ${r94} -> ${r92}`,
+  })
   assert.deepEqual(inventory(f.directory), falsePinState)
   assert(!existsSync(join(f.directory, reviewDirRelative, '.storage.lock')))
 })
