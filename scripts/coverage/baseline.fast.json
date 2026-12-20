@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-20T12:56:41.601Z",
+  "generatedAt": "2026-12-20T21:22:30.412Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 945,
-  "testCount": 16627,
+  "testCount": 16629,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -2220,7 +2220,7 @@
       ],
       "scopeDigest": "6c7ca1d8fa7ac3b285da4adf6baaa22bcd8c0e5204c7451b2dade388e45c1ff7",
       "fastTests": {
-        "testCount": 5452,
+        "testCount": 5454,
         "testFileCount": 401,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -4203,8 +4203,8 @@
           },
           {
             "file": "packages/reforge/src/run-entity-trigger.test.ts",
-            "testCount": 32,
-            "identityDigest": "047cbb5fdfddf00b85b67fb1103a1225ab6e5921b59fd00dcfca0c3c764296d4"
+            "testCount": 34,
+            "identityDigest": "a44fc2d889e55b04f516ad27eaa9dd001cd2172094eadcc23bfbbc35574e7c4e"
           },
           {
             "file": "packages/reforge/src/runnable-project-loader.test.ts",
@@ -4632,9 +4632,9 @@
             "identityDigest": "5ffddac197646aa31e81b98fd8259c9081eef2c18e63b48cc975a86b5034e200"
           }
         ],
-        "identityDigest": "91dabec64a82d09711df86d013c3c791fbb8c05eef4f0e16fc4344eed29586b8",
-        "duplicateIdentityCount": 1,
-        "executionDigest": "07681c094dafc4e72c492242ba8f51d1f863f1e3a9f54bcfbdde5e4fffe55039"
+        "identityDigest": "11a0defeecee27c2ca9a2ff08ff14cc51359eb93eb69779ce66046d407990a59",
+        "duplicateIdentityCount": 0,
+        "executionDigest": "0df8f6df43531411079a4b62c740473ca32b7abca34fd6f3c4595a3b072445b3"
       },
       "metrics": {
         "statements": {
@@ -8074,7 +8074,7 @@
           {
             "file": "packages/editor/src/core/author-save-store.test.ts",
             "testCount": 39,
-            "identityDigest": "64b2dc3e6ba6b896a19ef538a429c1c01f550147fa06426a4238bea7ce86cbe1"
+            "identityDigest": "ba5b12cf8bd0bc69c51196a09b80c42a63ccac4104c047310f1d6b271e9b5fee"
           },
           {
             "file": "packages/editor/src/core/battle-data-delete-commands.test.ts",
@@ -8439,7 +8439,7 @@
           {
             "file": "packages/editor/src/core/map-lattice-transform.test.ts",
             "testCount": 10,
-            "identityDigest": "16647f50f7517d00bb96dd8ba474c7245861b2cf2b16bf83bab2240da9465b7d"
+            "identityDigest": "b510ac5a92adcaf95129db2bfd872c4cdb0e5fb6fe19f287ac6cf175f2d90818"
           },
           {
             "file": "packages/editor/src/core/map-paste-conflicts.test.ts",
@@ -8554,7 +8554,7 @@
           {
             "file": "packages/editor/src/core/playback.motion.test.ts",
             "testCount": 23,
-            "identityDigest": "8943f194c14d77bdd98ae9e2f7d17a0d18f973713282e51e34ff72dbe054ba47"
+            "identityDigest": "18f168d56bed893b657ebd6154b79b46ecb817f7c7e05ebc1208251d0bbc302e"
           },
           {
             "file": "packages/editor/src/core/playback.party-pose.test.ts",
@@ -10662,9 +10662,9 @@
             "identityDigest": "d7e14072a4a1adb0702cce6c11492a72550c46895864dc24c59aea4322cd4532"
           }
         ],
-        "identityDigest": "10011bdf316b32d910782df0e68a41657f66eb84900f64985ac2c20bedcbe815",
-        "duplicateIdentityCount": 8,
-        "executionDigest": "aa60cdc0dfaa0cbef66f89cd3c3dabaf6d4356fb0fb13c39346fb6a437ff7542"
+        "identityDigest": "06d72e32681e2a5400ea554ec49370eb3f7bd13b44961deebe69d8fe0a6aad02",
+        "duplicateIdentityCount": 0,
+        "executionDigest": "e490f4f9fa15ea26c63e209f51e3908c2257ad18a021119e6c6da7d13ab1ff3a"
       },
       "metrics": {
         "statements": {
