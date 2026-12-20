@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "aa3c1efdbe049caa43e22038873c723a0c9be60722b54feceb8107d54b70db63",
+      "afterSha256": "8a22ec61165dad4bd3240361930efd886931bc8be511f08d8e86c5d56e25558e",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -683,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4784,
-        "acceptanceScope": "账本新增 s140 至 s239 共 100 项，第 102 至 201 行定位正确，旧行保全，4579/4524/0/55 一致"
+        "reviewedLines": 4839,
+        "acceptanceScope": "接受 55 项待核转保留、五项既验指针及 4579/4579/0/0 文件层计数"
       }
     },
     {
@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "6ccfbaf3d78e0459edb9adcba718a03fb3ab4dc0a538407fbfacd5b377020de4",
+      "afterSha256": "87879fb000f72be3f51a62c3dc351a37c48a9ff2cfa2bd066ae1f9df5705599a",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -738,8 +738,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 214,
-        "acceptanceScope": "看板仅更新已核至 s239 及从 s240 接续，保留 build 状态"
+        "reviewedLines": 213,
+        "acceptanceScope": "接受两卡 done 后退出活动看板"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "6b1e4ffcfde4b121b01082136951911a8da64ca65c8877543d0387daa7e92678",
+      "afterSha256": "5e4fe0638bf905a65fb802292f86efb91058cfc161d543e1408b4f441548d9a3",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2603,8 +2603,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 742,
-        "acceptanceScope": "生成索引新增一张build卡，名称及链接一致"
+        "reviewedLines": 743,
+        "acceptanceScope": "接受两卡由 build 转 done 的唯一索引投影"
       }
     },
     {
@@ -7974,14 +7974,27 @@
     {
       "path": "docs/tasks/cards/QUALITY-PAL-SCENE-INPUTS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "ab762d3c2a90e8751c0a4fc050a58221a7fc43d0b4dee8203f627b84e6683d05",
+      "afterSha256": "10c8a0d20d6e39ce3c10c4df174dbb4f6e53c7fdd8752f1aba12bc63addd0943",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 91,
-        "acceptanceScope": "第二段收口、账本计数及三轮本机门原件一致，覆盖报告仅时间戳不同，后续静态、归档与远端仍待核"
+        "reviewedLines": 105,
+        "acceptanceScope": "接受文件层收口、三门原件及计数、新基线一致性，后继静态和远端另验"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-FAST-TEST-IDENTITIES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6bf5ee1dcc4610f8a15dcd59cb9df9eb91ad6ded399ce5c989accc3c1d25919c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 57,
+        "acceptanceScope": "接受 106 个唯一身份、重名归零、八项反控承接及集中门引用"
       }
     }
   ],
@@ -10104,9 +10117,15 @@
     },
     {
       "path": "docs/tasks/evidence/QUALITY-PAL-SCENE-INPUTS-1.tar.gz",
-      "sha256": "e8784ba00e43352d1bb438d9ff4e58ee07a121f91bc939c2d4e263fd473a2e23",
-      "bytes": 281267,
-      "purpose": "历史输入 s040 至 s239 的逐文件判断与两侧落点、合并结果、错误分支和复验入口。"
+      "sha256": "66542688d8bd5c71bbee43e9d9a1cc0f10f2ea2e1f3a6db8b40fd9c9076724dd",
+      "bytes": 288956,
+      "purpose": "历史输入 s040 至 s293 的逐文件判断与两侧落点、合并结果、错误分支和复验入口。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-FAST-TEST-IDENTITIES-1.tar.gz",
+      "sha256": "1e223510ee1cc3fde189f0e44ddbab3e515c34c871120703c657c22b164f4185",
+      "bytes": 66711,
+      "purpose": "七包覆盖率基线复验、同名测试的合同区分及八组反控原件。"
     }
   ],
   "artifactAliases": [],
