@@ -13,7 +13,7 @@ import { plannedChanges } from './__tests__/planned-changes-fixture.js'
 import { baselineWrites, type MigrationSnapshot, sha256 } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import { commitMigrationTransaction } from './migration-transaction.js'
-import { planPalAssetRetirements } from './pal-assets.js'
+import { planPalAssetRetirements } from './pal-asset-output.js'
 
 const roots: string[] = []
 const tempRepo = (): string => {

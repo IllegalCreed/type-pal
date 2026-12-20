@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { loadPalSoundAssets } from './pal-assets.js'
+import { loadPalSoundAssets } from './pal-sound-files.js'
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url))
 

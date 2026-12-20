@@ -22,7 +22,7 @@ import {
   recoverMigrationTransaction,
 } from '../src/migration-transaction.js'
 import { buildMigrationTransactionChanges } from '../src/migration-write-plan.js'
-import { materializePalAssets, planPalAssetRetirements } from '../src/pal-assets.js'
+import { materializePalAssets, planPalAssetRetirements } from '../src/pal-asset-output.js'
 import { loadPalContentSupplySources } from '../src/pal-content-supply-io.js'
 import {
   buildPalCurrentPublication,

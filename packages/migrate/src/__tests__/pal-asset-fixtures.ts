@@ -13,11 +13,9 @@ import { dirname, resolve } from 'node:path'
 import { type AssetCatalogV1, type AssetRecordV1, validateAssetCatalog } from '@type-pal/content'
 import { PNG } from 'pngjs'
 import { afterEach, expect } from 'vitest'
-import {
-  loadPalSoundAssets,
-  loadPalStaticImages,
-  type PalBinaryAssetSource,
-} from '../pal-assets.js'
+import type { PalBinaryAssetSource } from '../pal-asset-source.js'
+import { loadPalSoundAssets } from '../pal-sound-files.js'
+import { loadPalStaticImages } from '../pal-static-images.js'
 
 const roots: string[] = []
 afterEach(() => {

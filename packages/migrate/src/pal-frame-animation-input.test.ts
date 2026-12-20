@@ -1,7 +1,8 @@
-import { gzipSync } from 'node:zlib'
+import { gzipSync, inflateSync } from 'node:zlib'
+import { decodeFrameSequenceBlock, parseFrameSequence } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { json, put, tempRepo } from './__tests__/pal-asset-fixtures.js'
-import { loadPalAssets } from './pal-assets.js'
+import { json, put, sourceBytes, tempRepo } from './__tests__/pal-asset-fixtures.js'
+import { loadPalFrameAnimations } from './pal-frame-animations.js'
 
 const EXTRACTED = 'data/extracted'
 
@@ -13,7 +14,7 @@ function emptyRngBlob(): Uint8Array {
   return gzipSync(subMkf)
 }
 
-/** frameAnimations 阶段关系闭包自洽输入（12 段 × frameCount 0 + 4 块 legacy 调色板）。 */
+/** 零帧块仅用于解码与清单不匹配的负例，不作为有效 TPFS 发布。 */
 function buildFrameAnimationsTree(repo: string): void {
   json(repo, `${EXTRACTED}/data/rng-frames.json`, {
     chunks: Array.from({ length: 12 }, (_, index) => ({
@@ -31,27 +32,55 @@ function buildFrameAnimationsTree(repo: string): void {
     put(repo, `${EXTRACTED}/data/animation/rng-${String(index).padStart(2, '0')}.rle`, blob)
 }
 
-// The loader reads the soundfont and video containers as opaque bytes before decoding animations.
-function buildPreFrameAnimationsTree(repo: string): void {
-  put(repo, 'packages/reforge/public/soundfont.sf3', new Uint8Array([0x53, 0x46]))
-  for (let video = 1; video <= 6; video++)
-    put(repo, `${EXTRACTED}/videos/${video}.mp4`, new Uint8Array([0x00]))
-  buildFrameAnimationsTree(repo)
-}
+test('烘焙 12 段动画，每段首帧使用原盘指定的色表，缺省段使用 0 号', async () => {
+  const repo = tempRepo()
+  const palettes = [0, 0, 0, 2, 0, 0, 3, 6, 0, 0, 0, 0]
+  json(repo, `${EXTRACTED}/data/rng-frames.json`, {
+    chunks: palettes.map((_, chunkIndex) => ({
+      chunkIndex,
+      frameCount: 1,
+      frames: [{ index: 0 }],
+    })),
+  })
+  for (const palette of new Set(palettes))
+    json(repo, `${EXTRACTED}/data/palette/${palette}.json`, {
+      colors: Array.from({ length: 256 }, (_, color) => [palette, color, 255 - palette]),
+    })
+  // One sub-MKF entry at bytes [8,14). The initial YJ2 code fd 00 emits a single RNG end opcode (0), leaving the frame at index 0.
+  const singleFrame = gzipSync(Uint8Array.of(8, 0, 0, 0, 14, 0, 0, 0, 1, 0, 0, 0, 0xfd, 0))
+  for (let i = 0; i < palettes.length; i++)
+    put(repo, `${EXTRACTED}/data/animation/rng-${String(i).padStart(2, '0')}.rle`, singleFrame)
+  const binaries = loadPalFrameAnimations(repo)
+  expect(binaries).toHaveLength(12)
+  for (const [index, palette] of palettes.entries()) {
+    const asset = binaries[index]!
+    expect(asset.id).toBe(`frame-animation.pal.${String(index).padStart(3, '0')}`)
+    const parsed = parseFrameSequence(sourceBytes(asset))
+    expect(parsed.index).toMatchObject({
+      width: 320,
+      height: 200,
+      defaultFrameMs: 40,
+      colorTreatment: 'preserve',
+    })
+    const frames = await decodeFrameSequenceBlock(parsed, 0, inflateSync)
+    expect(frames).toHaveLength(1)
+    expect(frames[0]?.slice(0, 4)).toEqual(Uint8Array.of(palette, 0, 255 - palette, 255))
+  }
+})
 
-describe('PAL frame-animation input through the full asset loader', () => {
+describe('PAL 动画清单与源帧对应', () => {
   test('RNG manifest 段数≠12 精确拒绝', () => {
     const repo = tempRepo()
-    buildPreFrameAnimationsTree(repo)
+    buildFrameAnimationsTree(repo)
     json(repo, `${EXTRACTED}/data/rng-frames.json`, {
       chunks: [{ chunkIndex: 0, frameCount: 0, frames: [] }],
     })
-    expect(() => loadPalAssets(repo, [], [])).toThrow('PAL RNG manifest 期望 12 段，收到 1')
+    expect(() => loadPalFrameAnimations(repo)).toThrow('PAL RNG manifest 期望 12 段，收到 1')
   })
 
   test('RNG manifest 段号不连续精确拒绝', () => {
     const repo = tempRepo()
-    buildPreFrameAnimationsTree(repo)
+    buildFrameAnimationsTree(repo)
     json(repo, `${EXTRACTED}/data/rng-frames.json`, {
       chunks: Array.from({ length: 12 }, (_, index) => ({
         chunkIndex: index === 0 ? 7 : index, // 首段即不符：守卫先于任何 blob 解码
@@ -59,12 +88,14 @@ describe('PAL frame-animation input through the full asset loader', () => {
         frames: [],
       })),
     })
-    expect(() => loadPalAssets(repo, [], [])).toThrow('PAL RNG manifest 段号不连续，期望 0，实际 7')
+    expect(() => loadPalFrameAnimations(repo)).toThrow(
+      'PAL RNG manifest 段号不连续，期望 0，实际 7',
+    )
   })
 
   test('RNG manifest 帧数与帧清单长度不符精确拒绝', () => {
     const repo = tempRepo()
-    buildPreFrameAnimationsTree(repo)
+    buildFrameAnimationsTree(repo)
     json(repo, `${EXTRACTED}/data/rng-frames.json`, {
       chunks: Array.from({ length: 12 }, (_, index) => ({
         chunkIndex: index,
@@ -72,12 +103,12 @@ describe('PAL frame-animation input through the full asset loader', () => {
         frames: index === 0 ? [{ index: 0 }] : [],
       })),
     })
-    expect(() => loadPalAssets(repo, [], [])).toThrow('PAL RNG 0: manifest 帧清单不连续')
+    expect(() => loadPalFrameAnimations(repo)).toThrow('PAL RNG 0: manifest 帧清单不连续')
   })
 
   test('RNG manifest 帧下标不连续精确拒绝', () => {
     const repo = tempRepo()
-    buildPreFrameAnimationsTree(repo)
+    buildFrameAnimationsTree(repo)
     json(repo, `${EXTRACTED}/data/rng-frames.json`, {
       chunks: Array.from({ length: 12 }, (_, index) => ({
         chunkIndex: index,
@@ -85,12 +116,12 @@ describe('PAL frame-animation input through the full asset loader', () => {
         frames: index === 0 ? [{ index: 5 }] : [],
       })),
     })
-    expect(() => loadPalAssets(repo, [], [])).toThrow('PAL RNG 0: manifest 帧清单不连续')
+    expect(() => loadPalFrameAnimations(repo)).toThrow('PAL RNG 0: manifest 帧清单不连续')
   })
 
   test('RNG 解码 0 帧 ≠ 登记 1 帧精确拒绝', () => {
     const repo = tempRepo()
-    buildPreFrameAnimationsTree(repo)
+    buildFrameAnimationsTree(repo)
     json(repo, `${EXTRACTED}/data/rng-frames.json`, {
       chunks: Array.from({ length: 12 }, (_, index) => ({
         chunkIndex: index,
@@ -98,6 +129,6 @@ describe('PAL frame-animation input through the full asset loader', () => {
         frames: [{ index: 0 }],
       })),
     })
-    expect(() => loadPalAssets(repo, [], [])).toThrow('PAL RNG 000: 解码 0 帧，manifest 登记 1')
+    expect(() => loadPalFrameAnimations(repo)).toThrow('PAL RNG 000: 解码 0 帧，manifest 登记 1')
   })
 })

@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib'
 import { encodeSpriteChunk } from '@type-pal/shared'
 import { describe, expect, test } from 'vitest'
 import { json, put, tempRepo } from './__tests__/pal-asset-fixtures.js'
-import { loadPalBattleSprites, loadPalWorldSprites } from './pal-assets.js'
+import { loadPalBattleSprites, loadPalWorldSprites } from './pal-sprite-assets.js'
 
 const EXTRACTED = 'data/extracted'
 

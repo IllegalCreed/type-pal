@@ -1,7 +1,7 @@
 import { type AssetCatalogV1, validateAssetCatalog } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { imageRecord, png, put, readOnly, tempRepo } from './__tests__/pal-asset-fixtures.js'
-import { planPalAssetRetirements } from './pal-assets.js'
+import { planPalAssetRetirements } from './pal-asset-output.js'
 
 function fixture() {
   const repo = tempRepo()

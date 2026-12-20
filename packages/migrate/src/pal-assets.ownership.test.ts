@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { validateAssetCatalog } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { diskTree, imageRecord, ownedFixture, png, put } from './__tests__/pal-asset-fixtures.js'
-import { materializePalAssets } from './pal-assets.js'
+import { materializePalAssets } from './pal-asset-output.js'
 
 // Real filesystem operations, only observations on its public boundary; product core is not mocked.
 vi.mock('node:fs', async (importOriginal) => ({

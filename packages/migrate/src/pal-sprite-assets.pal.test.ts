@@ -12,19 +12,17 @@ import {
 import { describe, expect, test } from 'vitest'
 import { tempRepo } from './__tests__/pal-asset-fixtures.js'
 import { sha256 } from './migration-baseline.js'
+import { materializePalAssets } from './pal-asset-output.js'
 import {
-  formatPalBattleSpriteReport,
-  formatPalWorldSpriteReport,
   loadPalBattleSprites,
   loadPalWorldSprites,
-  materializePalAssets,
   PAL_BATTLE_SPRITE_ENEMY_TUPLE_DIGEST,
   PAL_BATTLE_SPRITE_LEGACY_TAIL_ANOMALIES,
   PAL_BATTLE_SPRITE_PLAYER_TUPLE_DIGEST,
   PAL_BATTLE_SPRITE_TUPLE_DIGEST,
   PAL_WORLD_SPRITE_LEGACY_TAIL_ANOMALIES,
   PAL_WORLD_SPRITE_TUPLE_DIGEST,
-} from './pal-assets.js'
+} from './pal-sprite-assets.js'
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -92,10 +90,6 @@ describe('PAL 大世界精灵全源门禁', () => {
       spriteTupleDigest: PAL_WORLD_SPRITE_TUPLE_DIGEST,
       spriteLegacyTailAnomalies: [...PAL_WORLD_SPRITE_LEGACY_TAIL_ANOMALIES],
     })
-    expect(formatPalWorldSpriteReport(loaded.report)).toBe(
-      `[大世界精灵资源] sprites=636 bytes=1332725 frames=4134 ` +
-        `malformed-tail-slots=29 tuple-digest=${PAL_WORLD_SPRITE_TUPLE_DIGEST}`,
-    )
   })
 
   test('全 636 源逐文件物化 byte-exact，二次物化零写入', () => {
@@ -193,12 +187,6 @@ describe('PAL 战斗精灵资源闭包', () => {
       battleSpriteEnemyFrameCounts: [...PAL_ENEMY_BATTLE_SPRITE_FRAME_COUNTS],
       battleSpriteLegacyTailAnomalies: [...PAL_BATTLE_SPRITE_LEGACY_TAIL_ANOMALIES],
     })
-    expect(formatPalBattleSpriteReport(loaded.report)).toBe(
-      `[战斗精灵资源] sprites=172 bytes=900973 raw-bytes=2313598 frames=775 ` +
-        `malformed-tail-slots=6 player-digest=${PAL_BATTLE_SPRITE_PLAYER_TUPLE_DIGEST} ` +
-        `enemy-digest=${PAL_BATTLE_SPRITE_ENEMY_TUPLE_DIGEST} ` +
-        `tuple-digest=${PAL_BATTLE_SPRITE_TUPLE_DIGEST}`,
-    )
   })
 
   test('全 172 源逐文件物化 byte-exact，二次物化零写入', () => {

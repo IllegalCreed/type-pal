@@ -10,7 +10,7 @@ import {
 import type { MigrationPlan } from './migration-plan.js'
 import type { ProjectMigrationSnapshot } from './migration-project-io.js'
 import type { TransactionChange, TransactionPrecondition } from './migration-transaction.js'
-import type { PalAssetRetirement } from './pal-assets.js'
+import type { PalAssetRetirement } from './pal-asset-output.js'
 
 function differs(repo: string, path: string, content: string): boolean {
   const full = resolve(repo, path)

@@ -5,7 +5,8 @@ import { type AssetCatalogV1, validateAssetCatalog } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
 import { guardFixture, put, tree } from './__tests__/migration-guard-fixture.js'
 import { imageRecord, png } from './__tests__/pal-asset-fixtures.js'
-import { materializePalAssets, type PalBinaryAssetSource } from './pal-assets.js'
+import { materializePalAssets } from './pal-asset-output.js'
+import type { PalBinaryAssetSource } from './pal-asset-source.js'
 
 vi.mock('node:fs', async (original) => ({ ...(await original<typeof fs>()) }))
 vi.mock('node:crypto', async (original) => ({ ...(await original<typeof crypto>()) }))
