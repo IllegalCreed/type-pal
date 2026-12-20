@@ -108,6 +108,43 @@ describe('HTTP status and project save-state', () => {
     ])
   })
 
+  test.each([
+    'editor/battle-simulator.json',
+    'editor/script-preview.json',
+  ])('asks for explicit absence on %s while preserving raw bytes, read errors and signal forwarding', async (path) => {
+    const headers = { 'X-Type-Pal-Editor-Metadata': 'absent' }
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204, headers }))
+      .mockResolvedValueOnce(new Response(Uint8Array.of(0, 123, 255)))
+      .mockResolvedValueOnce(new Response(null, { status: 500, headers }))
+    vi.stubGlobal('fetch', fetcher)
+    const signal = new AbortController().signal
+    const source = httpSource(projectUrl)
+    await expect(source.readBytes(path, signal)).rejects.toMatchObject({ name: 'NotFoundError' })
+    expect(fetcher.mock.calls[0]).toEqual([
+      `${projectUrl}/${path}?optional`,
+      { cache: 'no-store', signal },
+    ])
+    expect(new Uint8Array(await source.readBytes(path))).toEqual(Uint8Array.of(0, 123, 255))
+    await expect(source.readBytes(path)).rejects.toThrow(`httpSource ${projectUrl}/${path} -> 500`)
+  })
+  test('only a matching absence header on the requested metadata path is authoritative', async () => {
+    const empty = (name: string) =>
+      new Response(null, { status: 204, headers: { [name]: 'absent' } })
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(empty('X-Type-Pal-Save-State'))
+      .mockResolvedValueOnce(empty('X-Type-Pal-Editor-Metadata'))
+      .mockResolvedValueOnce(empty('X-Type-Pal-Editor-Metadata'))
+    vi.stubGlobal('fetch', fetcher)
+    const source = httpSource(projectUrl)
+    await expect(source.readJson('editor/script-preview.json')).rejects.toBeInstanceOf(SyntaxError)
+    await expect(readProjectSaveState(source)).rejects.toThrow('项目保存状态无法读取')
+    await expect(source.readJson('editor/other.json')).rejects.toBeInstanceOf(SyntaxError)
+    expect(fetcher.mock.calls.at(-1)).toEqual([`${projectUrl}/editor/other.json`])
+  })
+
   test('an unmarked empty response cannot bypass author-save admission', async () => {
     const absent = { 'X-Type-Pal-Save-State': 'absent' }
     const reply = vi
