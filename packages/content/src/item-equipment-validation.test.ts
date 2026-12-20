@@ -1,25 +1,39 @@
-import { test } from 'vitest'
+import { expect, test } from 'vitest'
 import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
-import { validateItems } from './validate.js'
+import { deepSnapshot } from './__tests__/value-snapshot.js'
+import type { AuthorItemData } from './author-item.js'
+import { validateAuthorItems } from './validate-author.js'
 
-const item = (effects: unknown[]) => ({
-  id: 'weapon',
-  name: '测试武器',
-  desc: [],
-  buyPrice: 0,
-  sellPrice: 0,
-  sellable: false,
-  equip: { slot: 'weapon', equipableBy: ['hero', 'mage'], effects },
-})
+function weapon() {
+  return {
+    id: 'weapon',
+    name: '测试武器',
+    desc: [],
+    buyPrice: 0,
+    sellPrice: 0,
+    sellable: false,
+    equip: { slot: 'weapon', equipableBy: ['hero', 'mage'], effects: [] },
+  } satisfies AuthorItemData
+}
+
+function weaponWithEffects(effects: unknown[]) {
+  const base = weapon()
+  return { ...base, equip: { ...base.equip, effects } }
+}
 
 test('accepts an empty battle sprite map and separate overrides by actor', () => {
-  expectAcceptsUnchanged(validateItems, [
-    item([{ kind: 'battleSprite', byActor: {} }]),
+  const input = [
+    weaponWithEffects([{ kind: 'battleSprite', byActor: {} }]),
     {
-      ...item([{ kind: 'battleSprite', byActor: { hero: 'fighter-1', mage: 'fighter-2' } }]),
+      ...weaponWithEffects([
+        { kind: 'battleSprite', byActor: { hero: 'fighter-1', mage: 'fighter-2' } },
+      ]),
       id: 'weapon-2',
     },
-  ])
+  ]
+  const before = deepSnapshot(input)
+  expect(validateAuthorItems(input)).toStrictEqual(before)
+  expect(input).toStrictEqual(before)
 })
 
 test.each([
@@ -29,22 +43,58 @@ test.each([
     '.byActor.hero: 期望非空且无首尾空格的 BattleSpriteDef.id',
   ],
   [
+    { kind: 'battleSprite', byActor: { hero: 'fighter-1', mage: 'fighter-2 ' } },
+    '.byActor.mage: 期望非空且无首尾空格的 BattleSpriteDef.id',
+  ],
+  [
     { kind: 'battleSprite', byActor: { ' hero ': 'fighter-1' } },
     '.byActor: ActorDef.id 必须非空且不得包含首尾空格',
   ],
 ])('rejects an invalid equipment sprite override %j', (effect, error) => {
-  expectRejectUnchanged(validateItems, [item([effect])], `items[0].equip.effects[0]${error}`)
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [weaponWithEffects([effect])],
+    `items[0].equip.effects[0]${error}`,
+  )
 })
 
 test('rejects multiple independent equipment sprite override effects on one item', () => {
   expectRejectUnchanged(
-    validateItems,
+    validateAuthorItems,
     [
-      item([
+      weaponWithEffects([
         { kind: 'battleSprite', byActor: { hero: 'fighter-1' } },
         { kind: 'battleSprite', byActor: { mage: 'fighter-2' } },
       ]),
     ],
     'items[0].equip.effects: battleSprite 效果最多一个',
+  )
+})
+
+test('requires a registered status when equipment grants a status', () => {
+  expectAcceptsUnchanged(validateAuthorItems, [
+    weaponWithEffects([{ kind: 'grantStatus', status: 'dualAttack' }]),
+  ])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [weaponWithEffects([{ kind: 'grantStatus', status: 'missing' }])],
+    'items[0].equip.effects[0].status: 未知状态 missing',
+  )
+})
+
+test('an authored equipment list must contain actor IDs', () => {
+  const base = weapon()
+  const equipment = {
+    ...base,
+    equip: {
+      ...base.equip,
+      effects: [{ kind: 'statBonus', stat: 'attack', delta: 1 }],
+    },
+  } satisfies AuthorItemData
+  expectAcceptsUnchanged(validateAuthorItems, [equipment])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...equipment, equip: { ...equipment.equip, equipableBy: [42] } }],
+    'items[0].equip.equipableBy[0]: 期望非空 ActorDef.id',
   )
 })

@@ -30,3 +30,31 @@ export function checkGridPos(value: unknown, path: string): void {
     if (typeof pos[key] !== 'number' || !Number.isFinite(pos[key]))
       throw new Error(`${path}.${key}: 期望有限数`)
 }
+
+/** 内存脚本的稳定引用。chunk 指示分片，id 表示脚本本身。 */
+export interface ScriptRef {
+  chunk: string
+  id: string
+}
+
+export function isScriptRef(value: unknown): value is ScriptRef {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'chunk' in value &&
+    typeof value.chunk === 'string' &&
+    value.chunk.length > 0 &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    value.id.length > 0
+  )
+}
+
+export function checkScriptRef(value: unknown, path: string): asserts value is ScriptRef {
+  if (!isScriptRef(value)) throw new Error(`${path}: 期望 {chunk,id} ScriptRef`)
+}
+
+export function checkFacing(value: unknown, path: string): void {
+  if (value !== 'up' && value !== 'down' && value !== 'left' && value !== 'right')
+    throw new Error(`${path}: 期望 up/down/left/right`)
+}

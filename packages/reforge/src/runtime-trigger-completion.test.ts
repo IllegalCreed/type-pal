@@ -184,3 +184,52 @@ test('拒绝分支内的共享脚本返回后，仍须执行调用者尾段并�
     at: { kind: 'stage', stage: 'repeat' },
   })
 })
+
+test('同一场景下的特殊实体名各自推进和重置实际触发游标', async () => {
+  const scene = sceneFixture()
+  const original = expectDefined(scene.entities[0])
+  const behavior = expectDefined(original.behaviors?.trigger?.first)
+  behavior.flow = {
+    kind: 'stages',
+    initial: 'greet',
+    stages: [
+      { id: 'greet', body: [{ kind: 'giveMoney', delta: 1 }], next: 'return' },
+      { id: 'return', body: [{ kind: 'giveMoney', delta: 2 }], next: 'greet' },
+    ],
+  }
+  scene.entities = ['__proto__', 'constructor'].map((id, index) => ({
+    ...structuredClone(original),
+    id,
+    pos: { ...original.pos, col: index + 1 },
+  }))
+  validateRuntimeScenes([scene])
+  const world = worldFixture()
+  const deltas: number[] = []
+  const runtime = new ScriptProjectRuntime(
+    { sharedScripts: {} },
+    world,
+    digest,
+    hostOptions(scene, {
+      currentSceneId: () => scene.id,
+      executeEffect(command) {
+        if (command.kind === 'giveMoney') deltas.push(command.delta)
+      },
+    }),
+  )
+  const signal = new AbortController().signal
+  for (const id of ['__proto__', 'constructor', '__proto__']) {
+    expect(await runtime.runEntityBehavior(scene, id, 'trigger', { signal })).toBe(true)
+  }
+  expect(deltas).toEqual([1, 1, 2])
+  const rows = expectDefined(world.script?.behaviors.entities?.target)
+  expect(Object.keys(rows).sort()).toEqual(['__proto__', 'constructor'])
+  const triggers = new Map(Object.entries(rows))
+  expect(triggers.get('__proto__')?.trigger?.cursor).toStrictEqual({
+    behavior: 'first',
+    at: { kind: 'stage', stage: 'greet' },
+  })
+  expect(triggers.get('constructor')?.trigger?.cursor).toStrictEqual({
+    behavior: 'first',
+    at: { kind: 'stage', stage: 'return' },
+  })
+})

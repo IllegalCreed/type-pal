@@ -267,14 +267,11 @@ export function projectedWorldScriptScratch(
   const entityPos = readOwnEntry(world.entityPos, sceneId)
   const entityLayer = readOwnEntry(world.entityLayer, sceneId)
   return {
-    flags: structuredClone(world.flags),
     vars: structuredClone(world.vars),
     entityState: structuredClone(entityState ?? {}),
-    entityStage: {},
     ...(entityPos ? { entityPos: structuredClone(entityPos) } : {}),
     ...(entityLayer ? { entityLayer: structuredClone(entityLayer) } : {}),
     ...(world.followers ? { followers: [...world.followers] } : {}),
-    ...(world.mapOverride ? { mapOverride: structuredClone(world.mapOverride) } : {}),
   }
 }
 

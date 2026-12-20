@@ -12,17 +12,28 @@ function field(): BattleFieldDef {
   }
 }
 
-test('preserves a field with a black background and signed element modifiers', () => {
-  const input = [field()]
-  expect(validateBattleFields(input)).toEqual([
+test('keeps black and asset backgrounds distinct at both ends of the id range', () => {
+  const input = [
+    { ...field(), id: 0 },
+    { ...field(), id: Number.MAX_SAFE_INTEGER, background: 'battle.river', screenWave: 2 },
+  ]
+  const expected = [
     {
-      id: 24,
+      id: 0,
       name: '山道',
       screenWave: 0,
       magicEffect: { wind: -1, thunder: 0, water: 0, fire: 0, earth: 0 },
     },
-  ])
-  expect(input[0]).not.toHaveProperty('background')
+    {
+      id: Number.MAX_SAFE_INTEGER,
+      name: '山道',
+      background: 'battle.river',
+      screenWave: 2,
+      magicEffect: { wind: -1, thunder: 0, water: 0, fire: 0, earth: 0 },
+    },
+  ]
+  expect(validateBattleFields(input)).toStrictEqual(expected)
+  expect(input).toStrictEqual(expected)
 })
 
 test.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects the invalid field id %j', (id) => {
@@ -44,18 +55,21 @@ test('rejects a duplicate identity even when the field names differ', () => {
 test.each([
   [{ bg: 'battle/bg/006.png' }, '.bg: 旧路径字段已退役，请升级为 background AssetId'],
   [{ background: 6 }, '.background: 期望非空 AssetId'],
+  [{ screenWave: '2' }, '.screenWave: 期望有限数'],
   [{ typo: true }, '.typo: 未知字段'],
 ])('rejects an invalid root field %j', (patch, error) => {
   expectRejectUnchanged(validateBattleFields, [{ ...field(), ...patch }], `battleFields[0]${error}`)
 })
 
+const { earth: _earth, ...withoutEarth } = field().magicEffect
 test.each([
-  [({ earth: _missing, ...effect }: BattleFieldDef['magicEffect']) => effect, ': 缺键 "earth"'],
-  [(effect: BattleFieldDef['magicEffect']) => ({ ...effect, metal: 0 }), '.metal: 未知字段'],
-])('requires exactly the five element modifiers: %s', (edit, error) => {
+  ['missing earth', withoutEarth, ': 缺键 "earth"'],
+  ['extra metal', { ...field().magicEffect, metal: 0 }, '.metal: 未知字段'],
+  ['non-finite wind', { ...field().magicEffect, wind: Infinity }, '.wind: 期望有限数'],
+])('rejects invalid element modifiers (%s)', (_reason, magicEffect, error) => {
   expectRejectUnchanged(
     validateBattleFields,
-    [{ ...field(), magicEffect: edit(field().magicEffect) }],
+    [{ ...field(), magicEffect }],
     `battleFields[0].magicEffect${error}`,
   )
 })
