@@ -1,11 +1,25 @@
 // @vitest-environment jsdom
-/** 共享脚本的显式、继承和失效作用实体均经 canonical 脚本弹窗提交。
- * 运行时 ControlCommandForm 使用另一种 self 形状，不属于这些作者合同。 */
+import { act } from 'react'
 import { describe, expect, test } from 'vitest'
 import { chooseComboboxOption, comboboxByAriaLabel } from './__tests__/dom-gestures.js'
-import { click, commandForm } from './__tests__/script-command-dialog-fixture.js'
+import { choose, click, commandForm, row } from './__tests__/script-command-dialog-fixture.js'
 
 describe('ScriptEditor 共享脚本作用实体', () => {
+  test('未登记的内置同名脚本保留失效标记，可改选当前脚本', async () => {
+    const form = await commandForm(
+      { kind: 'callScript', script: 'constructor' },
+      { includeSharedScript: true, requireLeafFormRow: false },
+    )
+    const trigger = row('共享脚本').querySelector<HTMLButtonElement>('[role="combobox"]')!
+    expect(trigger.textContent).toContain('constructor（引用失效）')
+    await act(async () => trigger.click())
+    expect(
+      [...document.querySelectorAll('[role="option"]')].map((item) => item.textContent),
+    ).toEqual(['constructor（引用失效）', '治疗 · shared/user/heal'])
+    await choose('共享脚本', '治疗')
+    await form.finish({ kind: 'callScript', script: 'shared/user/heal' })
+  })
+
   test('共享脚本可指定当前场景的真实实体作为 self，且不改脚本身份', async () => {
     const form = await commandForm(
       { kind: 'callScript', script: 'shared/user/heal' },

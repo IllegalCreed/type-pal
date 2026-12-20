@@ -1827,7 +1827,7 @@ function CanonicalCommandForm(props: {
             size="compact"
             value={command.script}
             options={[
-              ...(!context?.state.sharedScripts[command.script]
+              ...(!scripts.some(([id]) => id === command.script)
                 ? [{ value: command.script, label: `${command.script}（引用失效）` }]
                 : []),
               ...scripts.map(([id, script]) => ({
@@ -2738,12 +2738,15 @@ function visitCommandExamples(
   examples: Map<AuthorCommand['kind'], AuthorCommand>,
 ): void {
   for (const command of commands) {
-    if (!examples.has(command.kind)) examples.set(command.kind, structuredClone(command))
+    if (!examples.has(command.kind)) examples.set(command.kind, command)
     for (const child of commandChildren(command)) visitCommandExamples(child.body, examples)
   }
 }
 
-function projectCommandExamples(state: ScriptEditorState): AuthorCommand[] {
+/** 样例只供菜单借读。插入时 insertAuthorCommandAfter 会复制即将写入的指令。 */
+function projectCommandExamples(
+  state: ScriptEditorState,
+): Map<AuthorCommand['kind'], AuthorCommand> {
   const examples = new Map<AuthorCommand['kind'], AuthorCommand>()
   for (const scene of state.scenes) {
     for (const entity of scene.entities)
@@ -2768,7 +2771,7 @@ function projectCommandExamples(state: ScriptEditorState): AuthorCommand[] {
   for (const item of state.items)
     for (const effect of item.use?.effects ?? [])
       if (effect.kind === 'itemPrivateScript') visitCommandExamples(effect.script.body, examples)
-  return [...examples.values()]
+  return examples
 }
 
 function cleanInsertionExample(
@@ -2776,7 +2779,7 @@ function cleanInsertionExample(
   target: EntityAddress | undefined,
   sceneId: string | undefined,
 ): AuthorCommand {
-  let next = structuredClone(command)
+  let next = command
   switch (next.kind) {
     case 'branch':
       next = { ...next, then: [], else: [] }
@@ -2798,13 +2801,11 @@ function cleanInsertionExample(
       if (target) next = { ...next, targets: [target] }
       break
     case 'selectSceneHooks':
-      if (sceneId) next = { ...next, scene: sceneId }
-      break
     case 'loadScene':
       if (sceneId) next = { ...next, scene: sceneId }
       break
   }
-  if (target && 'target' in next && next.target) next = { ...next, target } as AuthorCommand
+  if (target && 'target' in next && next.target) next = { ...next, target }
   return next
 }
 
@@ -2869,8 +2870,9 @@ function fallbackInsertionChoice(
     case 'endBattle':
       return enabled({ kind, result: 'terminate' })
     case 'fleeBattle':
-      return enabled({ kind })
     case 'gameOver':
+    case 'clearFrameAnimation':
+    case 'unmountParty':
       return enabled({ kind })
     case 'playEntityAction': {
       const sprite = context?.sprites?.find(
@@ -2897,12 +2899,11 @@ function fallbackInsertionChoice(
     case 'releaseEntity':
       return enabled({ kind, ...(target ? { target } : {}) })
     case 'suspendEntity':
-      return target ? enabled({ kind, target, ticks: 1 }) : unavailable('请先选择一个场景实体')
     case 'hideEntity':
       return target ? enabled({ kind, target, ticks: 1 }) : unavailable('请先选择一个场景实体')
     case 'restoreEntity':
-      return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
     case 'removeEntity':
+    case 'takeEntity':
       return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
     case 'selectEntityPage':
       return target
@@ -2910,12 +2911,6 @@ function fallbackInsertionChoice(
         : unavailable('请先选择一个场景实体')
     case 'stopEntityAction':
       return target ? enabled({ kind, target, reset: true }) : unavailable('请先选择一个场景实体')
-    case 'takeEntity':
-      return target ? enabled({ kind, target }) : unavailable('请先选择一个场景实体')
-    case 'unmountParty':
-      return enabled({ kind })
-    case 'clearFrameAnimation':
-      return enabled({ kind })
     default:
       return unavailable('当前项目没有这种指令的可复用样例')
   }
@@ -2976,11 +2971,11 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                 label: '🚶 实体走到',
                 commands: [
                   { kind: 'moveEntity', target, to: { ...pos }, speed: 'normal' },
-                ] as AuthorCommand[],
+                ] satisfies AuthorCommand[],
               },
               {
                 label: '👁 实体显隐',
-                commands: [{ kind: 'setEntityState', target, state: 1 }] as AuthorCommand[],
+                commands: [{ kind: 'setEntityState', target, state: 1 }] satisfies AuthorCommand[],
               },
             ]
           : []),
@@ -2996,7 +2991,9 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
           ? [
               {
                 label: '🧭 实体面向主角',
-                commands: [{ kind: 'faceEntityToParty', target: facingTarget }] as AuthorCommand[],
+                commands: [
+                  { kind: 'faceEntityToParty', target: facingTarget },
+                ] satisfies AuthorCommand[],
               },
             ]
           : []),
@@ -3014,7 +3011,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🎵 播放音乐',
                 commands: [{ kind: 'playMusic', asset: music }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         ...(sound
@@ -3022,7 +3019,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🔊 播放音效',
                 commands: [{ kind: 'playSound', asset: sound }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         { label: '⏹ 停止音乐', commands: [{ kind: 'stopMusic' }] },
@@ -3031,7 +3028,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🚪 切换场景',
                 commands: [{ kind: 'loadScene', scene: currentScene.id }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3099,11 +3096,11 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '🎁 获得物品',
                 commands: [{ kind: 'giveItem', itemId: item }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
               {
                 label: '📤 失去物品',
                 commands: [{ kind: 'loseItem', itemId: item }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3124,7 +3121,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
               {
                 label: '↪ 调用共享脚本',
                 commands: [{ kind: 'callScript', script: shared }],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
       ],
@@ -3159,7 +3156,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                   },
                   { kind: 'wait', ms: 400 },
                 ],
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
               {
                 label: '👀 四向张望',
                 commands: (['down', 'left', 'up', 'right'] as const).flatMap((facing) => [
@@ -3167,7 +3164,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
                   { kind: 'setEntityFrame', target: facingTarget, frame: 0 },
                   { kind: 'wait', ms: 600 },
                 ]),
-              } as InsertionChoice,
+              } satisfies InsertionChoice,
             ]
           : []),
         {
@@ -3188,12 +3185,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
       group.choices.flatMap((choice) => choice.commands.map((command) => command.kind)),
     ),
   )
-  const examples = new Map(
-    (context ? projectCommandExamples(context.state) : []).map((command) => [
-      command.kind,
-      command,
-    ]),
-  )
+  const examples = context ? projectCommandExamples(context.state) : undefined
   const more = (Object.keys(AUTHOR_COMMAND_PRESENTATION) as AuthorCommand['kind'][])
     .filter(
       (kind) =>
@@ -3207,7 +3199,7 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
           commands: [],
           unavailableReason: '触发区没有朝向；请先选择一个可见实体',
         } satisfies InsertionChoice
-      const command = examples.get(kind)
+      const command = examples?.get(kind)
       if (
         kind === 'sceneTimeline' ||
         !command ||
@@ -3218,7 +3210,9 @@ function insertionGroups(context?: CanonicalScriptEditorContext): InsertionGroup
       return {
         kind,
         label: `${icon} ${label}`,
-        commands: [cleanInsertionExample(command, target, currentScene?.id)] as AuthorCommand[],
+        commands: [
+          cleanInsertionExample(command, target, currentScene?.id),
+        ] satisfies AuthorCommand[],
       }
     })
     .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
@@ -3245,7 +3239,7 @@ function insertCommandsAfter(
   let nextBody = [...body]
   let cursor = path
   for (const command of commands) {
-    nextBody = insertAuthorCommandAfter(nextBody, cursor, structuredClone(command))
+    nextBody = insertAuthorCommandAfter(nextBody, cursor, command)
     cursor = parseAuthorCommandPath(commandPathAfterInsert(cursor))
   }
   return { body: nextBody, selectedPath: formatAuthorCommandPath(cursor) }
@@ -3286,13 +3280,17 @@ export function CanonicalScriptBodyEditor(props: {
   const [insertSearch, setInsertSearch] = useState('')
   const editing = editingDraft?.command
   const loopIds = useMemo(() => collectAuthorLoopIds(props.body), [props.body])
-  const insertionContext = props.context
-    ? {
-        ...props.context,
-        loopIds,
-        enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(insertPath ?? '')),
-      }
-    : undefined
+  // 探索样例要遍历场景和私有脚本。仅在菜单打开时读取，搜索复用同一份结果。
+  const groups = useMemo(() => {
+    if (!insertPath) return []
+    const context = props.context
+    return insertionGroups(
+      context && {
+        ...context,
+        enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(insertPath)),
+      },
+    )
+  }, [props.context, props.body, insertPath])
   const editingContext = props.context
     ? {
         ...props.context,
@@ -3300,7 +3298,6 @@ export function CanonicalScriptBodyEditor(props: {
         enclosingLoops: authorLoopAncestors(props.body, parseAuthorCommandPath(editingPath ?? '')),
       }
     : undefined
-  const groups = insertionGroups(insertionContext)
   const visibleGroups = useMemo(() => {
     const query = insertSearch.trim().toLocaleLowerCase()
     if (!query) return groups
