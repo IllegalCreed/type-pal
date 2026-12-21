@@ -24,14 +24,14 @@ function stagingPath(transactionId: string, index: number): string {
 interface TransactionChangeBase {
   target: string
   content?: string
-  /** manifest 发布前必须仍满足的磁盘闭包；会持久化进 journal 供恢复路径复核。 */
+  /** catalog 发布前必须仍满足的磁盘闭包；会持久化进 journal 供恢复路径复核。 */
   preconditions?: readonly TransactionPrecondition[]
 }
 
 export type TransactionChange = TransactionChangeBase &
   (
-    | { scope: 'project'; expectedPreviousHash: string | null }
-    | { scope: 'baseline' | 'manifest'; expectedPreviousHash?: never }
+    | { scope: 'project' | 'catalog'; expectedPreviousHash: string | null }
+    | { scope: 'baseline'; expectedPreviousHash?: never }
   )
 
 export interface TransactionPrecondition {
@@ -88,7 +88,14 @@ function assertScopeTarget(
   target: string,
 ): asserts scope is JournalOperation['scope'] {
   if (scope === 'project') {
-    if (!target.startsWith('projects/pal/') || target === 'projects/pal/manifest.json')
+    // A journal may outlive the version that staged it. Neither a stale journal
+    // nor a malformed baseline can re-author scenes, scripts or startup settings.
+    if (
+      !/^projects\/pal\/content\/(?:(?:actors|shops|tilesets)|maps\/(?:index|map-\d{3}))\.json$/.test(
+        target,
+      ) &&
+      !target.startsWith('projects/pal/assets/migrated/')
+    )
       throw new Error(`project scope 目标越界: ${target}`)
     return
   }
@@ -97,9 +104,9 @@ function assertScopeTarget(
       throw new Error(`baseline scope 目标越界: ${target}`)
     return
   }
-  if (scope === 'manifest') {
-    if (target !== 'projects/pal/manifest.json')
-      throw new Error(`manifest scope 目标必须是固定 manifest: ${target}`)
+  if (scope === 'catalog') {
+    if (target !== 'projects/pal/assets/index.json')
+      throw new Error(`catalog scope 目标必须是固定 catalog: ${target}`)
     return
   }
   throw new Error(`迁移事务 journal scope 无效: ${String(scope)}`)
@@ -139,8 +146,8 @@ function validateJournal(repo: string, raw: unknown): JournalV2 {
     }
     if (input.preconditions !== undefined && !Array.isArray(input.preconditions))
       throw new Error(`迁移事务 journal preconditions 无效: ${target}`)
-    if (input.scope !== 'manifest' && input.preconditions?.length)
-      throw new Error(`只有 manifest 操作可以携带前置条件: ${target}`)
+    if (input.scope !== 'catalog' && input.preconditions?.length)
+      throw new Error(`只有 catalog 操作可以携带前置条件: ${target}`)
     const preconditions = input.preconditions?.map((rawPrecondition, preconditionIndex) => {
       if (!rawPrecondition || typeof rawPrecondition !== 'object')
         throw new Error(`迁移事务 journal precondition 无效: ${target}`)
@@ -150,10 +157,10 @@ function validateJournal(repo: string, raw: unknown): JournalV2 {
         `operations[${index}].preconditions[${preconditionIndex}].target`,
       )
       if (!preconditionTarget.startsWith('projects/pal/'))
-        throw new Error(`manifest 前置条件目标越界: ${preconditionTarget}`)
+        throw new Error(`catalog 前置条件目标越界: ${preconditionTarget}`)
       if (!HASH_RE.test(precondition.hash ?? ''))
-        throw new Error(`manifest 前置条件 hash 无效: ${preconditionTarget}`)
-      assertNoSymlinkPath(repo, preconditionTarget, 'manifest precondition')
+        throw new Error(`catalog 前置条件 hash 无效: ${preconditionTarget}`)
+      assertNoSymlinkPath(repo, preconditionTarget, 'catalog precondition')
       return { target: preconditionTarget, hash: precondition.hash! }
     })
     return {
@@ -166,7 +173,7 @@ function validateJournal(repo: string, raw: unknown): JournalV2 {
     }
   })
   const journal: JournalV2 = { version: 2, id, operations }
-  validateManifestOrdering(operations)
+  validateCatalogOrdering(operations)
   return journal
 }
 
@@ -194,19 +201,19 @@ function targetMatches(repo: string, operation: JournalOperation): boolean {
   return existsSync(target) && sha256(readFileSync(target)) === operation.hash
 }
 
-function validateManifestOrdering(operations: readonly JournalOperation[]): void {
-  const manifestTarget = 'projects/pal/manifest.json'
-  const manifests = operations.filter(
-    (operation) => operation.scope === 'manifest' || operation.target === manifestTarget,
+function validateCatalogOrdering(operations: readonly JournalOperation[]): void {
+  const catalogTarget = 'projects/pal/assets/index.json'
+  const catalogs = operations.filter(
+    (operation) => operation.scope === 'catalog' || operation.target === catalogTarget,
   )
-  if (manifests.length > 1) throw new Error('迁移事务只能包含一个 manifest 操作')
-  const manifest = manifests[0]
-  if (!manifest) return
-  if (manifest.scope !== 'manifest' || manifest.target !== manifestTarget)
-    throw new Error('manifest 操作必须使用 manifest scope 与固定目标')
-  if (manifest.kind !== 'write') throw new Error('manifest 操作只能写入，不能删除')
-  if (operations.at(-1) !== manifest) throw new Error('manifest 操作必须是事务最后一项')
-  if (!manifest.preconditions?.length) throw new Error('manifest 操作缺资源闭包前置条件')
+  if (catalogs.length > 1) throw new Error('迁移事务只能包含一个 catalog 操作')
+  const catalog = catalogs[0]
+  if (!catalog) return
+  if (catalog.scope !== 'catalog' || catalog.target !== catalogTarget)
+    throw new Error('catalog 操作必须使用 catalog scope 与固定目标')
+  if (catalog.kind !== 'write') throw new Error('catalog 操作只能写入，不能删除')
+  if (operations.at(-1) !== catalog) throw new Error('catalog 操作必须是事务最后一项')
+  if (!catalog.preconditions?.length) throw new Error('catalog 操作缺资源闭包前置条件')
 }
 
 function assertPreviousTarget(repo: string, operation: JournalOperation): void {
@@ -217,7 +224,7 @@ function assertPreviousTarget(repo: string, operation: JournalOperation): void {
 }
 
 function assertPlannedTarget(repo: string, change: TransactionChange): void {
-  if (change.scope !== 'project') return
+  if (change.scope === 'baseline') return
   const target = resolve(repo, change.target)
   const actual = existsSync(target) ? sha256(readFileSync(target)) : null
   if (actual !== change.expectedPreviousHash)
@@ -228,12 +235,12 @@ function assertPreconditions(repo: string, operation: JournalOperation): void {
   for (const precondition of operation.preconditions ?? []) {
     const target = resolve(repo, precondition.target)
     if (!existsSync(target) || sha256(readFileSync(target)) !== precondition.hash)
-      throw new Error(`manifest 发布前资源闭包不符: ${precondition.target}`)
+      throw new Error(`catalog 发布前资源闭包不符: ${precondition.target}`)
   }
 }
 
 function applyJournal(repo: string, journal: JournalV2, options: TransactionOptions = {}): void {
-  validateManifestOrdering(journal.operations)
+  validateCatalogOrdering(journal.operations)
   journal.operations.forEach((operation, index) => {
     const target = resolve(repo, operation.target)
     assertPreconditions(repo, operation)
@@ -304,20 +311,20 @@ export function commitMigrationTransaction(
     throw new Error('迁移事务包含重复目标')
   for (const change of normalized) {
     assertNoSymlinkPath(repo, change.target, 'target')
-    if (change.scope === 'project') {
+    if (change.scope !== 'baseline') {
       if (!Object.hasOwn(change, 'expectedPreviousHash'))
         throw new Error(`事务工程操作缺规划 expectedPreviousHash: ${change.target}`)
       if (change.expectedPreviousHash !== null && !HASH_RE.test(change.expectedPreviousHash ?? ''))
         throw new Error(`事务 expectedPreviousHash 无效: ${change.target}`)
       assertPlannedTarget(repo, change)
     } else if (Object.hasOwn(change, 'expectedPreviousHash'))
-      throw new Error(`只有 project 操作可以携带 expectedPreviousHash: ${change.target}`)
+      throw new Error(`baseline 操作不能携带 expectedPreviousHash: ${change.target}`)
     if (change.preconditions?.some((precondition) => !/^[a-f0-9]{64}$/.test(precondition.hash)))
       throw new Error(`事务前置条件 hash 无效: ${change.target}`)
-    if (change.scope !== 'manifest' && change.preconditions?.length)
-      throw new Error(`只有 manifest 操作可以携带前置条件: ${change.target}`)
+    if (change.scope !== 'catalog' && change.preconditions?.length)
+      throw new Error(`只有 catalog 操作可以携带前置条件: ${change.target}`)
   }
-  validateManifestOrdering(
+  validateCatalogOrdering(
     normalized.map((change) => ({
       kind: change.content === undefined ? 'delete' : 'write',
       target: change.target,
@@ -326,6 +333,7 @@ export function commitMigrationTransaction(
       ...(change.preconditions ? { preconditions: [...change.preconditions] } : {}),
     })),
   )
+  for (const change of normalized) assertScopeTarget(change.scope, change.target)
   const id = sha256(
     JSON.stringify(
       normalized.map((change) => ({
@@ -345,7 +353,7 @@ export function commitMigrationTransaction(
     const target = resolve(repo, change.target)
     assertPlannedTarget(repo, change)
     const previousHash =
-      change.scope === 'project'
+      change.scope !== 'baseline'
         ? change.expectedPreviousHash
         : existsSync(target)
           ? sha256(readFileSync(target))
@@ -367,7 +375,7 @@ export function commitMigrationTransaction(
       ...(change.preconditions ? { preconditions: [...change.preconditions] } : {}),
     }
   })
-  validateManifestOrdering(operations)
+  validateCatalogOrdering(operations)
   const journal: JournalV2 = { version: 2, id, operations }
   validateJournal(repo, journal)
   const control = resolve(repo, CONTROL_REL)

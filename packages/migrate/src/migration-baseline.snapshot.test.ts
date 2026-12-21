@@ -159,37 +159,4 @@ describe('baseline snapshot encoding', () => {
 }
 `)
   })
-
-  test('stamps 序列化使用 canonical 字段顺序而非输入对象顺序', () => {
-    const stamps: MigrationJson = [
-      {
-        // Same valid fields, deliberately supplied in a different insertion order.
-        name: '树',
-        id: 'tree',
-        width: 1,
-        height: 1,
-        origin: 'migrated',
-        anchor: { row: 0, col: 0 },
-        tilesetRefs: ['tileset-001'],
-        layers: [{ id: 'ground', name: '地面', tiles: [[1], [null]], sources: [[0], [null]] }],
-        collision: [[0], [null]],
-      },
-    ]
-    const canonical = [
-      {
-        id: 'tree',
-        name: '树',
-        origin: 'migrated',
-        anchor: { row: 0, col: 0 },
-        width: 1,
-        height: 1,
-        tilesetRefs: ['tileset-001'],
-        layers: [{ id: 'ground', name: '地面', tiles: [[1], [null]], sources: [[0], [null]] }],
-        collision: [[0], [null]],
-      },
-    ]
-    expect(serializeMigrationJson(stamps, 'content/stamps.json')).toBe(
-      `${JSON.stringify(canonical, null, 2)}\n`,
-    )
-  })
 })

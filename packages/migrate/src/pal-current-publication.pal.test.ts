@@ -1,31 +1,24 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  type ActorDef,
-  type AuthorSceneDef,
   type AuthorScriptLibrary,
-  type ItemData,
-  type ShopDef,
-  type SpriteDef,
+  validateActors,
   validateAuthorItems,
   validateAuthorScenes,
   validateAuthorSharedScripts,
   validateSceneIndex,
+  validateShops,
+  validateSprites,
 } from '@type-pal/content'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadPalBaseline } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
-import { createMigrationPlan, snapshotOf } from './migration-plan.js'
-import {
-  discoverProjectManagedFiles,
-  loadProjectMigrationSnapshot,
-} from './migration-project-io.js'
-import { loadPalContentSupplySources } from './pal-content-supply-io.js'
-import {
-  buildPalCurrentPublication,
-  validatePalCurrentPublication,
-} from './pal-current-publication.js'
-import { buildPalCurrentManifest } from './pal-manifest.js'
+import { snapshotOf } from './migration-plan.js'
+import { loadPalProject } from './migration-project-io.js'
+import { buildPalContentSupply } from './pal-content-supply.js'
+import { validatePalCurrentPublication } from './pal-current-publication.js'
+import { planPalResources } from './pal-resource-plan.js'
+import { loadPalContentSupplySources } from './pal-source-io.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -44,19 +37,19 @@ function triggerSchemes(files: Map<string, MigrationJson>, path: string, entityI
   return jsonRecord(jsonRecord(jsonRecord(entity).behaviors).trigger)
 }
 
-describe('PAL current-only publication', () => {
-  it('publishes current item scenes only when their replacement paths are intact', () => {
-    const baseline = loadPalBaseline(repo)
-    if (!baseline) throw new Error('缺 PAL baseline')
-    const sources = loadPalContentSupplySources(repo)
-    const publication = buildPalCurrentPublication(baseline, sources)
-    const manifest = buildPalCurrentManifest(sources.assetCatalog)
-    const seed = new Set([...baseline.managedFiles, ...publication.managedFiles])
-    const project = loadProjectMigrationSnapshot(repo, discoverProjectManagedFiles(repo, seed))
-    const plan = createMigrationPlan(baseline, project, publication)
+describe('PAL resource plan and current author references', () => {
+  const { manifest, project } = loadPalProject(repo)
+  const baseline = loadPalBaseline(repo)!
+  let sources: ReturnType<typeof loadPalContentSupplySources>
+  let supply: ReturnType<typeof buildPalContentSupply>
+  beforeAll(() => {
+    sources = loadPalContentSupplySources(repo)
+    supply = buildPalContentSupply(sources)
+  })
 
-    expect(plan.conflicts).toEqual([])
-    const target = { ...publication, files: plan.target, managedFiles: new Set(plan.target.keys()) }
+  it('publishes current item scenes only when their replacement paths are intact', () => {
+    const { publication: target, plan } = planPalResources(baseline, project, supply)
+    expect(plan.summary).toMatchObject({ writes: 0, deletes: 0, conflicts: 0, managed: 228 })
     expect(validatePalCurrentPublication({ publication: target, manifest, sources })).toMatchObject(
       {
         scenes: 294,
@@ -111,31 +104,25 @@ describe('PAL current-only publication', () => {
   })
 
   it('publishes merged author scheme names without regenerating them, while rejecting broken item roots', () => {
-    const baseline = loadPalBaseline(repo)!
     const baselineBefore = structuredClone(baseline)
-    const sources = loadPalContentSupplySources(repo)
-    const publication = buildPalCurrentPublication(baseline, sources)
-    const publicationBefore = structuredClone(publication)
-    const manifest = buildPalCurrentManifest(sources.assetCatalog)
-    const authored = structuredClone(baseline)
+    const supplyBefore = structuredClone(supply.files)
+    const authored = structuredClone(project)
     const names = [
       ['content/scenes/s001.json', 'e19', 'c8-74bc98f07f8e', '赠酒后：给钱托逍遥买鲜虾'],
       ['content/scenes/s003.json', 'e62', 'c8-321c0a7d7de1', '赠桂花酒：约定山神庙学剑'],
     ] as const
     for (const [path, entityId, id, label] of names)
       jsonRecord(triggerSchemes(authored.files, path, entityId)[id]).label = label
-    const plan = createMigrationPlan(baseline, authored, publication)
-    expect(plan.conflicts).toEqual([])
-    const target = { ...publication, files: plan.target, managedFiles: new Set(plan.target.keys()) }
+    const { publication: target } = planPalResources(baseline, authored, supply)
     for (const [path, entityId, id, label] of names)
       expect(jsonRecord(triggerSchemes(target.files, path, entityId)[id]).label).toBe(label)
     expect(() =>
       validatePalCurrentPublication({ publication: target, manifest, sources }),
     ).not.toThrow()
-    const replay = createMigrationPlan(snapshotOf(publication), snapshotOf(target), publication)
+    const { plan: replay } = planPalResources(snapshotOf(supply), target, supply)
     expect(replay.summary).toMatchObject({ writes: 0, deletes: 0, conflicts: 0 })
     expect(baseline).toEqual(baselineBefore)
-    expect(publication).toEqual(publicationBefore)
+    expect(supply.files).toEqual(supplyBefore)
     const invalid = structuredClone(target)
     delete triggerSchemes(invalid.files, names[0][0], names[0][1])[names[0][2]]
     expect(() =>
@@ -145,17 +132,11 @@ describe('PAL current-only publication', () => {
 
   describe('merged author shop publication', () => {
     function createFixture() {
-      const baseline = loadPalBaseline(repo)!
-      const sources = loadPalContentSupplySources(repo)
-      const publication = buildPalCurrentPublication(baseline, sources)
-      const manifest = buildPalCurrentManifest(sources.assetCatalog)
-      const authored = structuredClone(baseline)
-      const shops = structuredClone(
-        authored.files.get('content/shops.json'),
-      ) as unknown as ShopDef[]
+      const authored = structuredClone(project)
+      const shops = validateShops(authored.files.get('content/shops.json'))
       const copied = { id: 21, items: [...shops[0]!.items].reverse().concat(shops[0]!.items[0]!) }
       const authoredShops = shops.filter(({ id }) => id !== 20).concat({ id: 0, items: [] }, copied)
-      authored.files.set('content/shops.json', authoredShops as never)
+      authored.files.set('content/shops.json', JSON.parse(JSON.stringify(authoredShops)))
       let addedBuy = false
       function editCalls(value: unknown, sellOnly: boolean): void {
         if (Array.isArray(value)) {
@@ -180,18 +161,9 @@ describe('PAL current-only publication', () => {
       }
       for (const value of authored.files.values()) editCalls(value, false)
       expect(addedBuy).toBe(true)
-      const plan = createMigrationPlan(baseline, authored, publication)
-      expect(plan.conflicts).toEqual([])
-      const target = {
-        ...publication,
-        files: plan.target,
-        managedFiles: new Set(plan.target.keys()),
-      }
+      const { publication: target } = planPalResources(baseline, authored, supply)
       return {
         authoredShops,
-        manifest,
-        publication,
-        sources,
         target,
         buildSellOnlyTarget() {
           const sellOnly = structuredClone(target)
@@ -209,34 +181,38 @@ describe('PAL current-only publication', () => {
     })
 
     it('accepts the merged author shops and replays without changing the generated baseline', () => {
-      const { authoredShops, manifest, publication, sources, target } = fixture
+      const { authoredShops, target } = fixture
       expect(target.files.get('content/shops.json')).toEqual(authoredShops)
       expect(() =>
         validatePalCurrentPublication({ publication: target, manifest, sources }),
       ).not.toThrow()
-      const replay = createMigrationPlan(snapshotOf(publication), snapshotOf(target), publication)
+      const { plan: replay } = planPalResources(snapshotOf(supply), target, supply)
       expect(replay.summary).toMatchObject({ writes: 0, deletes: 0, conflicts: 0 })
       expect(replay.target.get('content/shops.json')).toEqual(
         target.files.get('content/shops.json'),
       )
-      expect(
-        (publication.files.get('content/shops.json') as unknown as ShopDef[]).map(({ id }) => id),
-      ).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+      expect(validateShops(supply.files.get('content/shops.json')).map(({ id }) => id)).toEqual(
+        Array.from({ length: 20 }, (_, i) => i + 1),
+      )
     })
 
-    it('retains the edited scene shop commands when publishing from the authored baseline', () => {
-      const { sources, target } = fixture
+    it('retains the edited scene shop commands on a second resource refresh', () => {
+      const { target } = fixture
       // Duplicated buy commands and the inert sell shop id belong to the author scene.
-      const rebasedPublication = buildPalCurrentPublication(snapshotOf(target), sources)
+      const { publication: rebasedPublication } = planPalResources(
+        snapshotOf(supply),
+        target,
+        supply,
+      )
       for (const [path, value] of target.files)
         if (path.startsWith('content/scenes/'))
           expect(rebasedPublication.files.get(path)).toEqual(value)
     })
 
     it('rejects dangling buy targets and allows sell-only scenes without shops', () => {
-      const { buildSellOnlyTarget, manifest, sources, target } = fixture
+      const { buildSellOnlyTarget, target } = fixture
       const dangling = { ...target, files: new Map(target.files) }
-      dangling.files.set('content/shops.json', [{ id: 0, items: [] }] as never)
+      dangling.files.set('content/shops.json', [{ id: 0, items: [] }])
       expect(() =>
         validatePalCurrentPublication({ publication: dangling, manifest, sources }),
       ).toThrow(/商店 .*不在 shops/)
@@ -245,78 +221,55 @@ describe('PAL current-only publication', () => {
       ).not.toThrow()
     })
   })
-  it('publishes the current baseline and raw-owned partitions directly as content23/SAVE12', () => {
-    const baseline = loadPalBaseline(repo)
-    expect(baseline).toBeDefined()
-    const sources = loadPalContentSupplySources(repo)
-    const staleItems = structuredClone(
-      baseline!.files.get('content/items.json'),
-    ) as unknown as ItemData[]
-    const staleVessel = staleItems.find(({ id }) => id === '268')!
-    staleVessel.desc = ['作者字段必须保留']
-    staleVessel.buyPrice = 1_234
-    const staleCraft = staleVessel.use!.effects.find((effect) => effect.kind === 'craftRecipe')!
-    if (staleCraft.kind !== 'craftRecipe') throw new Error('expected craftRecipe')
-    delete staleCraft.unavailableMessage
-    const staleGourd = staleItems.find(({ id }) => id === '270')!
-    staleGourd.desc = ['紫金葫芦作者字段必须保留']
-    const stalePool = staleGourd.use!.effects.find(
-      (effect) => effect.kind === 'drawFromResourcePool',
-    )!
-    if (stalePool.kind !== 'drawFromResourcePool') throw new Error('expected resource pool')
-    delete stalePool.unavailableMessage
-    const staleBaseline = { ...baseline!, files: new Map(baseline!.files) }
-    staleBaseline.managedFiles = new Set(baseline!.managedFiles)
-    staleBaseline.files.set('content/items.json', staleItems as never)
-    const sceneIndex = validateSceneIndex(staleBaseline.files.get('content/scenes/index.json'))
+  it('preserves relocated scenes, custom actor records, scripts and item edits', () => {
+    const author = structuredClone(project)
+    const editedItems = validateAuthorItems(author.files.get('content/items.json'))
+    const edited = editedItems.find(({ id }) => id === '268')!
+    edited.desc = ['作者字段必须保留']
+    edited.buyPrice = 1234
+    editedItems.find(({ id }) => id === '270')!.desc = ['紫金葫芦作者字段必须保留']
+    const sceneIndex = validateSceneIndex(author.files.get('content/scenes/index.json'))
     const authoredScene = sceneIndex.scenes[0]!
     const previousScenePath = authoredScene.path
     const authoredScenePath = 'content/authored/opening.json'
     authoredScene.name = '作者命名的开场'
     authoredScene.path = authoredScenePath
-    staleBaseline.files.set('content/scenes/index.json', sceneIndex as never)
-    staleBaseline.files.set(authoredScenePath, staleBaseline.files.get(previousScenePath)!)
-    staleBaseline.files.delete(previousScenePath)
-    staleBaseline.managedFiles.delete(previousScenePath)
-    staleBaseline.managedFiles.add(authoredScenePath)
-    const sceneBody = structuredClone(
-      staleBaseline.files.get(authoredScenePath),
-    ) as unknown as AuthorSceneDef
+    author.files.set('content/scenes/index.json', JSON.parse(JSON.stringify(sceneIndex)))
+    author.files.set(authoredScenePath, author.files.get(previousScenePath)!)
+    author.files.delete(previousScenePath)
+    author.managedFiles.delete(previousScenePath)
+    author.managedFiles.add(authoredScenePath)
+    const sceneBody = validateAuthorScenes([author.files.get(authoredScenePath)])[0]!
     const firstFlow = sceneBody.hooks!.onEnter!.variants.default!.flow
     if (firstFlow.kind !== 'stages') throw new Error('expected stage flow')
     firstFlow.stages[0]!.body.unshift({ kind: 'wait', ms: 27 })
-    staleBaseline.files.set(authoredScenePath, sceneBody as never)
+    author.files.set(authoredScenePath, JSON.parse(JSON.stringify(sceneBody)))
     const shared: AuthorScriptLibrary = {
-      ...validateAuthorSharedScripts(staleBaseline.files.get('content/shared-scripts.json')),
+      ...validateAuthorSharedScripts(author.files.get('content/shared-scripts.json')),
       'shared/user/author-proof': {
         name: '作者共享正文',
         self: 'none',
         body: [{ kind: 'wait', ms: 19 }],
       },
     }
-    staleBaseline.files.set('content/shared-scripts.json', shared as never)
-    const customSprites = structuredClone(
-      staleBaseline.files.get('content/sprites.json'),
-    ) as unknown as SpriteDef[]
+    author.files.set('content/shared-scripts.json', JSON.parse(JSON.stringify(shared)))
+    const customSprites = validateSprites(author.files.get('content/sprites.json'))
     const customSprite = {
       ...customSprites[0]!,
       id: 'author-proof-sprite',
       label: '作者自定义精灵',
     }
     customSprites.push(customSprite)
-    staleBaseline.files.set('content/sprites.json', customSprites as never)
-    const customActors = structuredClone(
-      staleBaseline.files.get('content/actors.json'),
-    ) as unknown as ActorDef[]
+    const customActors = validateActors(author.files.get('content/actors.json'))
     const customActor = {
       ...customActors.at(-1)!,
       id: 'author-proof-actor',
       spriteId: customSprite.id,
     }
     customActors.push(customActor)
-    staleBaseline.files.set('content/actors.json', customActors as never)
-    const publication = buildPalCurrentPublication(staleBaseline, sources)
-    const manifest = buildPalCurrentManifest(sources.assetCatalog)
+    const { publication, plan } = planPalResources(baseline, author, supply)
+    expect(plan.writes.size).toBe(0)
+    expect(plan.deletes).toEqual([])
     const report = validatePalCurrentPublication({ publication, manifest, sources })
 
     expect(report).toMatchObject({ scenes: 294, maps: 223, assets: 1_934 })
@@ -333,11 +286,11 @@ describe('PAL current-only publication', () => {
     expect(publication.files.get(authoredScenePath)).toEqual(sceneBody)
     expect(publication.files.get('content/shared-scripts.json')).toEqual(shared)
     expect(
-      (publication.files.get('content/sprites.json') as unknown as SpriteDef[]).find(
+      validateSprites(publication.files.get('content/sprites.json')).find(
         ({ id }) => id === customSprite.id,
       ),
     ).toEqual(customSprite)
-    const actors = publication.files.get('content/actors.json') as unknown as ActorDef[]
+    const actors = validateActors(publication.files.get('content/actors.json'))
     expect(actors.map(({ id }) => id)).toEqual([
       'li-xiaoyao',
       'zhao-linger',
@@ -374,7 +327,7 @@ describe('PAL current-only publication', () => {
     expect([...publication.managedFiles].some((path) => path.startsWith('_transitions/'))).toBe(
       false,
     )
-    const items = publication.files.get('content/items.json') as unknown as ItemData[]
+    const items = validateAuthorItems(publication.files.get('content/items.json'))
     const vessel = items.find(({ id }) => id === '268')!
     const craft = vessel.use!.effects.find((effect) => effect.kind === 'craftRecipe')!
     expect(vessel.desc).toEqual(['作者字段必须保留'])
@@ -384,17 +337,13 @@ describe('PAL current-only publication', () => {
     const pool = gourd.use!.effects.find((effect) => effect.kind === 'drawFromResourcePool')!
     expect(gourd.desc).toEqual(['紫金葫芦作者字段必须保留'])
     expect(pool).toMatchObject({ unavailableMessage: '无任何效果' })
-    const shops = publication.files.get('content/shops.json') as unknown as ShopDef[]
+    const shops = validateShops(publication.files.get('content/shops.json'))
     expect(shops.map(({ id }) => id)).toEqual(Array.from({ length: 20 }, (_, index) => index + 1))
     expect(shops.some(({ id }) => id === 0)).toBe(false)
   })
 
   it('rejects invalid poison definitions before publishing a current project', () => {
-    const baseline = loadPalBaseline(repo)
-    expect(baseline).toBeDefined()
-    const sources = loadPalContentSupplySources(repo)
-    const publication = buildPalCurrentPublication(baseline!, sources)
-    const manifest = buildPalCurrentManifest(sources.assetCatalog)
+    const { publication } = planPalResources(baseline, project, supply)
     const poisonsPath = manifest.content.poisons!
     const poisons = publication.files.get(poisonsPath)
     if (!Array.isArray(poisons) || poisons.length === 0)

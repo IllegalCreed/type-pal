@@ -1,35 +1,22 @@
-/**
- * PAL current-only publication command.
- *
- * The command recovers a pending transaction before planning. `--write` materializes
- * binary assets, publishes JSON, the baseline and manifest in one transaction, then
- * verifies an empty replay against the resulting project.
- */
-
-import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateAssetCatalog } from '@type-pal/content'
 import { assertPalBaselineSnapshotCurrent, loadPalBaseline } from '../src/migration-baseline.js'
-import { createMigrationPlan, snapshotOf } from '../src/migration-plan.js'
-import {
-  assertProjectSnapshotCurrent,
-  discoverProjectManagedFiles,
-  loadProjectMigrationSnapshot,
-} from '../src/migration-project-io.js'
+import { snapshotOf } from '../src/migration-plan.js'
+import { assertProjectSnapshotCurrent, loadPalProject } from '../src/migration-project-io.js'
 import {
   commitMigrationTransaction,
   recoverMigrationTransaction,
 } from '../src/migration-transaction.js'
 import { buildMigrationTransactionChanges } from '../src/migration-write-plan.js'
 import { materializePalAssets, planPalAssetRetirements } from '../src/pal-asset-output.js'
-import { loadPalContentSupplySources } from '../src/pal-content-supply-io.js'
+import { buildPalContentSupply } from '../src/pal-content-supply.js'
 import {
-  buildPalCurrentPublication,
   palAssetPreconditions,
   validatePalCurrentPublication,
 } from '../src/pal-current-publication.js'
-import { buildPalCurrentManifest } from '../src/pal-manifest.js'
+import { planPalResources } from '../src/pal-resource-plan.js'
+import { loadPalContentSupplySources } from '../src/pal-source-io.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -37,7 +24,7 @@ function usage(): void {
   console.log(`Usage: pnpm --filter @type-pal/migrate migrate:content [--write]
 
 No arguments  Recover a pending transaction, then validate the current publication plan.
---write       Materialize assets, then publish content and baseline in one transaction.
+--write       Materialize assets, then commit resource tables and baseline. Author files are read-only.
 --help        Show this help.`)
 }
 
@@ -52,34 +39,12 @@ const write = args.has('--write')
 
 recoverMigrationTransaction(repo)
 const baseline = loadPalBaseline(repo)
-if (!baseline)
-  throw new Error(
-    '缺 current PAL baseline；开发期不支持从历史工程 bootstrap，请重新生成 current baseline',
-  )
+if (!baseline) throw new Error('缺 PAL 资源基线，请从同版本仓库恢复')
 
-console.log('读取 PAL 原始源并构建 current publication…')
+const { manifest, project } = loadPalProject(repo)
 const sources = loadPalContentSupplySources(repo)
-const publication = buildPalCurrentPublication(baseline, sources)
-const manifest = buildPalCurrentManifest(sources.assetCatalog)
-
-const projectManaged = discoverProjectManagedFiles(
-  repo,
-  new Set([...baseline.managedFiles, ...publication.managedFiles]),
-)
-const project = loadProjectMigrationSnapshot(repo, projectManaged)
-const plan = createMigrationPlan(baseline, project, publication)
-if (plan.conflicts.length) {
-  const sample = plan.conflicts.slice(0, 20).map((conflict) => `${conflict.file}${conflict.path}`)
-  throw new Error(
-    `current publication 有 ${plan.conflicts.length} 个三方合并冲突:\n${sample.join('\n')}`,
-  )
-}
-
-const targetPublication = {
-  ...publication,
-  files: plan.target,
-  managedFiles: new Set(plan.target.keys()),
-}
+const supply = buildPalContentSupply(sources)
+const { plan, publication } = planPalResources(baseline, project, supply)
 const currentCatalog = validateAssetCatalog(project.files.get('assets/index.json'))
 const targetCatalog = validateAssetCatalog(plan.target.get('assets/index.json'))
 const retiredAssets = planPalAssetRetirements({
@@ -88,7 +53,7 @@ const retiredAssets = planPalAssetRetirements({
   targetCatalog,
 })
 const validation = validatePalCurrentPublication({
-  publication: targetPublication,
+  publication,
   manifest,
   sources,
 })
@@ -106,13 +71,13 @@ if (!write) {
 }
 
 assertPalBaselineSnapshotCurrent(repo, baseline)
-assertProjectSnapshotCurrent(repo, project, publication.managedFiles)
+assertProjectSnapshotCurrent(repo, project, supply.managedFiles)
 const assetResult = materializePalAssets({
   repo,
   catalog: targetCatalog,
   binaries: sources.binaryAssets,
 })
-const nextBaseline = snapshotOf(publication)
+const nextBaseline = snapshotOf(supply)
 const changes = buildMigrationTransactionChanges({
   repo,
   plan,
@@ -120,39 +85,26 @@ const changes = buildMigrationTransactionChanges({
   previousBaseline: baseline,
   nextBaseline,
   retiredAssets,
-  nextManifest: manifest,
-  manifestPreconditions: palAssetPreconditions(targetPublication),
+  catalogPreconditions: palAssetPreconditions(publication),
 })
-commitMigrationTransaction(repo, changes)
-
-const publishedManifest = JSON.parse(
-  readFileSync(resolve(repo, 'projects/pal/manifest.json'), 'utf8'),
-) as unknown
-if (JSON.stringify(publishedManifest) !== JSON.stringify(manifest))
-  throw new Error('发布后 manifest 与 canonical generator 输出不一致')
+// Recheck author inputs after potentially long binary I/O, before committing JSON.
+assertPalBaselineSnapshotCurrent(repo, baseline)
+assertProjectSnapshotCurrent(repo, project, supply.managedFiles)
+if (changes.length) commitMigrationTransaction(repo, changes)
 
 const publishedBaseline = loadPalBaseline(repo)
 if (!publishedBaseline) throw new Error('发布后 current baseline 丢失')
-const publishedManaged = discoverProjectManagedFiles(
-  repo,
-  new Set([...publishedBaseline.managedFiles, ...publication.managedFiles]),
-)
-const publishedProject = loadProjectMigrationSnapshot(repo, publishedManaged)
-const replay = createMigrationPlan(publishedBaseline, publishedProject, publication)
+const { project: publishedProject } = loadPalProject(repo)
+const { plan: replay } = planPalResources(publishedBaseline, publishedProject, supply)
 const replayRetiredAssets = planPalAssetRetirements({
   repo,
   previousCatalog: validateAssetCatalog(publishedProject.files.get('assets/index.json')),
   targetCatalog: validateAssetCatalog(replay.target.get('assets/index.json')),
 })
-if (
-  replay.conflicts.length ||
-  replay.writes.size ||
-  replay.deletes.length ||
-  replayRetiredAssets.length
-)
+if (replay.writes.size || replay.deletes.length || replayRetiredAssets.length)
   throw new Error(
     `发布后非零差异: writes=${replay.writes.size} deletes=${replay.deletes.length} ` +
-      `conflicts=${replay.conflicts.length} asset-deletes=${replayRetiredAssets.length}`,
+      `conflicts=0 asset-deletes=${replayRetiredAssets.length}`,
   )
 console.log(
   `assets: files=${assetResult.files} written=${assetResult.written} unchanged=${assetResult.unchanged} bytes=${assetResult.bytes}`,

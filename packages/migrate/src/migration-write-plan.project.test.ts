@@ -5,7 +5,7 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import { guardFixture, put, tree } from './__tests__/migration-guard-fixture.js'
-import type { MigrationJson } from './migration-files.js'
+import { projectMapValue } from './__tests__/planned-changes-fixture.js'
 import {
   loadProjectMigrationSnapshot,
   type ProjectMigrationSnapshot,
@@ -30,15 +30,6 @@ describe('project changes and snapshot consistency', () => {
     plan: { writes: new Map(), deletes: [] },
     projectSnapshot: loadProjectMigrationSnapshot(repo, new Set()),
     nextBaseline: { files: new Map(), managedFiles: new Set() },
-  })
-
-  const mapValue = (collision: number): MigrationJson => ({
-    version: 4,
-    width: 1,
-    height: 1,
-    tilesetRefs: ['tileset-001'],
-    layers: [{ id: 'floor', name: '底', tiles: [[0], [0]], sources: [[0], [0]] }],
-    collision: [[collision], [0]],
   })
 
   // Independently written canonical bytes; do not compute this oracle with the production formatter.
@@ -84,11 +75,11 @@ describe('project changes and snapshot consistency', () => {
   test('map write delegates canonical bytes and retains the observed raw-byte anchor', () => {
     const f = fixture()
     const path = 'content/maps/map-001.json'
-    const raw = JSON.stringify(mapValue(0))
+    const raw = JSON.stringify(projectMapValue(0))
     put(join(f.repo, 'projects/pal', path), raw)
     const args: BuildArgs = {
       ...baseArgs(f.repo),
-      plan: { writes: new Map([[path, mapValue(1)]]), deletes: [] },
+      plan: { writes: new Map([[path, projectMapValue(1)]]), deletes: [] },
       projectSnapshot: loadProjectMigrationSnapshot(f.repo, new Set([path])),
     }
     const before = structuredClone(args)

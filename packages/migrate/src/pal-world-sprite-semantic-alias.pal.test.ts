@@ -12,10 +12,8 @@ function readJson(path: string): unknown {
 }
 
 describe('PAL 大世界视觉语义别名产物', () => {
-  test.each([
-    'projects/pal/content',
-    'packages/migrate/baselines/pal/content',
-  ])('%s 只保留稳定视觉定义且 51 个实体仍无 Actor 身份', (contentRoot) => {
+  test('作者目录只保留稳定视觉定义且 51 个实体仍无 Actor 身份', () => {
+    const contentRoot = 'projects/pal/content'
     const sprites = validateSprites(readJson(`${contentRoot}/sprites.json`))
     expect(
       sprites.filter(({ id }) =>

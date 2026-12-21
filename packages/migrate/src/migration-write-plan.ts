@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs'
-import type { CurrentManifest } from '@type-pal/content'
 import {
   baselineWrites,
   type MigrationSnapshot,
@@ -17,7 +16,7 @@ function differs(repo: string, path: string, content: string): boolean {
   return !existsSync(full) || readFileSync(full, 'utf8') !== content
 }
 
-/** 生成工程、基线和 manifest 的同一事务。工程文件的前置指纹来自规划时的磁盘快照。 */
+/** 将资源表、地图、基线和素材目录排入同一事务。工程文件的前置指纹来自规划时的磁盘快照。 */
 export function buildMigrationTransactionChanges(args: {
   repo: string
   plan: Pick<MigrationPlan, 'writes' | 'deletes'>
@@ -25,11 +24,9 @@ export function buildMigrationTransactionChanges(args: {
   previousBaseline?: MigrationSnapshot
   nextBaseline: MigrationSnapshot
   retiredAssets?: readonly PalAssetRetirement[]
-  /** 必须最后提交：新 manifest 只能在资源及其 catalog 已就绪后对运行时可见。 */
-  nextManifest?: CurrentManifest
-  manifestPreconditions?: readonly TransactionPrecondition[]
+  catalogPreconditions?: readonly TransactionPrecondition[]
 }): TransactionChange[] {
-  const { repo, plan, previousBaseline, nextBaseline, nextManifest } = args
+  const { repo, plan, previousBaseline, nextBaseline } = args
   const changes: TransactionChange[] = []
   const plannedHash = (path: string): string | null => {
     const snapshot = args.projectSnapshot
@@ -39,12 +36,13 @@ export function buildMigrationTransactionChanges(args: {
       throw new Error(`工程规划快照缺原始字节 hash: ${path}`)
     return hash ?? null
   }
-  // 场景正文先就绪，对应索引再公布路径。
-  const projectWriteOrder = (path: string): number => (path === 'content/scenes/index.json' ? 1 : 0)
+  // Publish the map index after its bodies. The asset catalog is the final commit point.
+  const projectWriteOrder = (path: string): number => (path === 'content/maps/index.json' ? 1 : 0)
   for (const [path, value] of [...plan.writes].sort(
     ([left], [right]) =>
       projectWriteOrder(left) - projectWriteOrder(right) || left.localeCompare(right),
   )) {
+    if (path === 'assets/index.json') continue
     changes.push({
       target: `projects/pal/${path}`,
       scope: 'project',
@@ -95,17 +93,16 @@ export function buildMigrationTransactionChanges(args: {
   const state = desired.get(statePath)!
   if (differs(repo, statePath, state))
     changes.push({ target: statePath, scope: 'baseline', content: state })
-  if (nextManifest) {
-    if (!args.manifestPreconditions?.length) throw new Error('manifest 变更缺资源闭包前置条件')
-    const path = 'projects/pal/manifest.json'
-    const content = `${JSON.stringify(nextManifest, null, 2)}\n`
-    if (differs(repo, path, content))
-      changes.push({
-        target: path,
-        scope: 'manifest',
-        content,
-        preconditions: args.manifestPreconditions,
-      })
+  const catalog = plan.writes.get('assets/index.json')
+  if (catalog !== undefined) {
+    if (!args.catalogPreconditions?.length) throw new Error('catalog 变更缺资源闭包前置条件')
+    changes.push({
+      target: 'projects/pal/assets/index.json',
+      scope: 'catalog',
+      content: serializeMigrationJson(catalog),
+      expectedPreviousHash: plannedHash('assets/index.json'),
+      preconditions: args.catalogPreconditions,
+    })
   }
   return changes
 }

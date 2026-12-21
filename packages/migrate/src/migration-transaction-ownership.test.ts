@@ -23,8 +23,8 @@ function fixture() {
 }
 const digest = (raw: string) => createHash('sha256').update(raw).digest('hex')
 const journalRel = '.type-pal-migrate/pal-journal.json'
-const first = 'projects/pal/content/a.json'
-const second = 'projects/pal/content/b.json'
+const first = 'projects/pal/content/actors.json'
+const second = 'projects/pal/content/shops.json'
 const firstBody = '{"step":1}\n'
 const secondBody = '{"step":2}\n'
 const writeOp = (target: string, content: string): TransactionChange => ({
@@ -60,12 +60,13 @@ type PendingJournal = ReturnType<typeof pendingJournal>
 function saveJournal(f: PendingJournal, value: unknown = f.journal) {
   put(join(f.repo, journalRel), JSON.stringify(value))
 }
-function makeManifest(f: PendingJournal) {
+function makeCatalog(f: PendingJournal) {
   const asset = 'projects/pal/assets/ready.bin'
   put(join(f.repo, asset), 'asset-ready')
   Object.assign(f.lastOperation, {
-    target: 'projects/pal/manifest.json',
-    scope: 'manifest',
+    target: 'projects/pal/assets/index.json',
+    scope: 'catalog',
+    expectedPreviousHash: null,
     preconditions: [{ target: asset, hash: digest('asset-ready') }],
   })
 }
@@ -110,13 +111,13 @@ const invalidJournals: Array<{
     error: 'project scope 目标越界: packages/migrate/baselines/pal/other.json',
   },
   {
-    name: 'non-object manifest precondition',
+    name: 'non-object catalog precondition',
     prepare: (f) => {
-      makeManifest(f)
+      makeCatalog(f)
       Object.assign(f.lastOperation, { preconditions: ['not-an-object'] })
       return f.journal
     },
-    error: '迁移事务 journal precondition 无效: projects/pal/manifest.json',
+    error: '迁移事务 journal precondition 无效: projects/pal/assets/index.json',
   },
 ]
 
@@ -142,9 +143,9 @@ describe('journal validation before applying any pending operation', () => {
     expect(tree(f.root)).toEqual(before)
   })
 
-  test('manifest 前置条件指向 symlink 时恢复拒绝并保全文件', () => {
+  test('catalog 前置条件指向 symlink 时恢复拒绝并保全文件', () => {
     const f = pendingJournal()
-    makeManifest(f)
+    makeCatalog(f)
     const outside = join(f.outside, 'asset.bin')
     put(outside, 'asset-ready')
     const asset = join(f.repo, 'projects/pal/assets/ready.bin')
@@ -183,7 +184,7 @@ describe('transaction ownership and lifecycle', () => {
     const f = fixture()
     const outside = join(f.outside, 'target.json')
     put(outside, 'keep')
-    const target = 'projects/pal/content/link.json'
+    const target = 'projects/pal/content/tilesets.json'
     put(join(f.repo, 'projects/pal/content/placeholder.json'), '{}')
     symlinkSync(outside, join(f.repo, target))
     const before = tree(f.root)
@@ -211,9 +212,9 @@ describe('transaction ownership and lifecycle', () => {
     expect(existsSync(transaction)).toBe(false)
   })
 
-  test('afterOperation observes applied write/delete/manifest operations in order', () => {
+  test('afterOperation observes applied write/delete/catalog operations in order', () => {
     const f = fixture()
-    const old = 'projects/pal/content/old.json'
+    const old = 'projects/pal/content/maps/map-001.json'
     put(join(f.repo, old), 'old')
     const seen: Array<{ target: string; index: number; kind: string; observed: string | null }> = []
     commitMigrationTransaction(
@@ -222,9 +223,10 @@ describe('transaction ownership and lifecycle', () => {
         writeOp(first, 'new\n'),
         { target: old, scope: 'project', expectedPreviousHash: digest('old') },
         {
-          target: 'projects/pal/manifest.json',
-          scope: 'manifest',
-          content: 'manifest\n',
+          target: 'projects/pal/assets/index.json',
+          scope: 'catalog',
+          expectedPreviousHash: null,
+          content: 'catalog\n',
           preconditions: [{ target: first, hash: digest('new\n') }],
         },
       ],
@@ -240,15 +242,15 @@ describe('transaction ownership and lifecycle', () => {
       { target: first, index: 0, kind: 'write', observed: 'new\n' },
       { target: old, index: 1, kind: 'delete', observed: null },
       {
-        target: 'projects/pal/manifest.json',
+        target: 'projects/pal/assets/index.json',
         index: 2,
         kind: 'write',
-        observed: 'manifest\n',
+        observed: 'catalog\n',
       },
     ])
     expect(readFileSync(join(f.repo, first), 'utf8')).toBe('new\n')
     expect(existsSync(join(f.repo, old))).toBe(false)
-    expect(readFileSync(join(f.repo, 'projects/pal/manifest.json'), 'utf8')).toBe('manifest\n')
+    expect(readFileSync(join(f.repo, 'projects/pal/assets/index.json'), 'utf8')).toBe('catalog\n')
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)
     expect(readdirSync(join(f.repo, '.type-pal-migrate/transactions'))).toEqual([])
   })
@@ -278,7 +280,7 @@ describe('transaction ownership and lifecycle', () => {
 
   test('deletion of an observed absent target completes without creating it', () => {
     const f = fixture()
-    const target = 'projects/pal/content/already-gone.json'
+    const target = 'projects/pal/content/maps/map-002.json'
     commitMigrationTransaction(f.repo, [{ target, scope: 'project', expectedPreviousHash: null }])
     expect(existsSync(join(f.repo, target))).toBe(false)
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)

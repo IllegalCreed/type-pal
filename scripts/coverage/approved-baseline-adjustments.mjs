@@ -5,6 +5,119 @@ import { aggregateMetrics, normalizeMetrics } from './metrics.mjs'
 // source bytes. These are finite migrations, never a percentage tolerance or flag.
 const approvedAdjustments = [
   {
+    id: 'pal-resource-slim-20261221',
+    authority:
+      'User requested retirement of obsolete author migration and approved structural recounts. Five production files retired, one resource planner added. Migrate has fewer uncovered statements, branches, functions and lines after the change.',
+    evidence: 'docs/tasks/cards/ARCH-PAL-RESOURCE-SLIM-1.md#覆盖率归因',
+    baselineSha256: 'fe5761fe69d169ac99c49a146c42dca654e51c5786c50d23f42197c06ac3f706',
+    sources: [
+      {
+        path: 'packages/migrate/scripts/migrate-content.mts',
+        sha256: '9b920de91abc8a2b2eea94f93e7bde4c7085f0138986aa955136c96bca5e88c4',
+      },
+      {
+        path: 'packages/migrate/src/migration-baseline.ts',
+        sha256: '4ef419ecf067fc2ef31a9abbdeffd09b5f23550d715f1b2e6b66deb6a2ced4da',
+      },
+      {
+        path: 'packages/migrate/src/migration-merge.arrays.test.ts',
+        sha256: 'b4adc66c33e93e410a660101a2d6b5b901066ced02df3a119b4eb1894bfa0f1b',
+      },
+      {
+        path: 'packages/migrate/src/migration-merge.ts',
+        sha256: '73c6a78ea6d54224cecd2595a001175fc3a9aef1a7ed48216880a85a735bcc1f',
+      },
+      {
+        path: 'packages/migrate/src/migration-project-io.discovery.test.ts',
+        sha256: '6e57f01521b55db5cfc4e31f4fef9f317c54d9f63fce579301164dca8cea4795',
+      },
+      {
+        path: 'packages/migrate/src/migration-project-io.ts',
+        sha256: '42621a64c7df54ab4b1a923b42fe1e5e4415610293e1938971cab2a70dfd7d1f',
+      },
+      {
+        path: 'packages/migrate/src/migration-transaction.ts',
+        sha256: '49f5c67a57a40d33d675be5c780119fb7962684f71884b9a66c12e002e24d3f8',
+      },
+      {
+        path: 'packages/migrate/src/migration-write-plan.ts',
+        sha256: 'a8f534251252eede59ca0c102b88e4c344bf68d1fc0e9c510f51cf65a97ebdd7',
+      },
+      {
+        path: 'packages/migrate/src/pal-content-supply.ts',
+        sha256: '88376c95de2dc58d118568f2e18c5a8300cf602ec0e18e8fa9d5752b7434c06d',
+      },
+      {
+        path: 'packages/migrate/src/pal-current-publication.ts',
+        sha256: '2e8df4d0cbd2b8bc73c248dfa4e73ee44dc23212f513dc561f9587469ed7bb78',
+      },
+      {
+        path: 'packages/migrate/src/pal-item-message-source.ts',
+        sha256: '8646d5ee222f4cb28c28890e179426f21ec10cf8d5701b4ec155f78308630bd5',
+      },
+      {
+        path: 'packages/migrate/src/pal-resource-cli.pal.test.ts',
+        sha256: '3929eec6082aadbf0245da764ce8f56ef10fb5d8abf141c0e601351033419a57',
+      },
+      {
+        path: 'packages/migrate/src/pal-resource-plan.test.ts',
+        sha256: '5f087c6b639d828891fa1f2aeb163707cde3c7552fa82c212c4cf27612734666',
+      },
+      {
+        path: 'packages/migrate/src/pal-resource-plan.ts',
+        sha256: '22b7adb649ce63835a1e9222d2b8390855f6608abdd6de26eeeea59c78a1e608',
+      },
+      {
+        path: 'packages/migrate/src/pal-source-io.ts',
+        sha256: '08215385355b0011dd16e5469651db41a52711f5b4c58cb5dd5f931ef17d8fa2',
+      },
+      {
+        path: 'packages/migrate/src/pal-world-sprite-semantic-alias.ts',
+        sha256: '314011039ef42c629899b3ca962bd7ecc08c2760f1ba50aa27b6c705302841a0',
+      },
+    ],
+    packages: {
+      migrate: {
+        before: {
+          statements: {
+            covered: 2361,
+            total: 2605,
+          },
+          branches: {
+            covered: 1658,
+            total: 1820,
+          },
+          functions: {
+            covered: 403,
+            total: 423,
+          },
+          lines: {
+            covered: 2063,
+            total: 2273,
+          },
+        },
+        after: {
+          statements: {
+            covered: 2115,
+            total: 2347,
+          },
+          branches: {
+            covered: 1453,
+            total: 1605,
+          },
+          functions: {
+            covered: 355,
+            total: 374,
+          },
+          lines: {
+            covered: 1851,
+            total: 2048,
+          },
+        },
+      },
+    },
+  },
+  {
     id: 'pal-host-shared-direction-20261220',
     authority:
       'User approved exact structural recounts. Follower rendering now uses the direction table in party-frame. The removed table cost one covered line and one covered statement. All branch and function counts stay unchanged.',

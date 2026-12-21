@@ -22,8 +22,6 @@ export interface FileMergeResult {
 }
 
 type Node = VersionedJson
-type ArrayMode = 'atomic' | 'id' | 'pages' | 'stages' | 'scene-index'
-
 const absent = (): Node => ({ present: false })
 const present = (value: MigrationJson): Node => ({ present: true, value })
 const cloneNode = (node: Node): Node =>
@@ -37,25 +35,14 @@ const isArray = (node: Node): node is Node & { value: MigrationJson[] } =>
   node.present && Array.isArray(node.value)
 const escapePointer = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1')
 
-function snapshot(node: Node): VersionedJson {
-  return cloneNode(node)
-}
-
-function arrayMode(file: string, path: string): ArrayMode {
-  if (file === 'content/scenes/index.json' && path === '/scenes') return 'scene-index'
-  if (file === 'content/maps/index.json' && path === '/maps') return 'id'
-  if (
+function isIdentityList(file: string, path: string): boolean {
+  if (file === 'content/maps/index.json') return path === '/maps'
+  return (
     path === '' &&
-    /content\/(actors|items|sprites|battle-sprites|enemies|enemy-teams|music|battle-fields|poisons|shops|tilesets|stamps)\.json$/.test(
-      file,
-    )
+    (file === 'content/actors.json' ||
+      file === 'content/shops.json' ||
+      file === 'content/tilesets.json')
   )
-    return 'id'
-  if (file === 'content/skills.json' && path === '/skills') return 'id'
-  if (/^content\/scenes\/s\d+\.json$/.test(file) && path === '/entities') return 'id'
-  if (/^content\/scenes\/s\d+\.json$/.test(file) && path.endsWith('/pages')) return 'pages'
-  if (/^content\/scenes\/s\d+\.json$/.test(file) && path.endsWith('/stages')) return 'stages'
-  return 'atomic'
 }
 
 function conflict(
@@ -70,42 +57,15 @@ function conflict(
     file,
     path: path || '/',
     type,
-    base: snapshot(base),
-    ours: snapshot(ours),
-    theirs: snapshot(theirs),
+    base: cloneNode(base),
+    ours: cloneNode(ours),
+    theirs: cloneNode(theirs),
   }
 }
 
 interface MergeContext {
   file: string
   conflicts: MergeConflict[]
-  /** Whole-subtree equality is safe only for files without identity/order/ownership rules. */
-  allowWholeSubtreeFastPath: boolean
-}
-
-function allowsWholeSubtreeFastPath(file: string): boolean {
-  // These files contain array identity/order or authored-takeover semantics that must still be
-  // traversed to reject an equal-but-invalid insertion. Opaque/content sidecars and scalar maps
-  // may safely select an unchanged whole tree.
-  return !(
-    file === 'assets/index.json' ||
-    file === 'content/stamps.json' ||
-    file === 'content/sprites.json' ||
-    file === 'content/skills.json' ||
-    file === 'content/scenes/index.json' ||
-    /^content\/scenes\/s\d+\.json$/.test(file) ||
-    /^content\/(actors|items|sprites|battle-sprites|enemies|enemy-teams|music|battle-fields|poisons|shops|tilesets)\.json$/.test(
-      file,
-    )
-  )
-}
-
-function isSpritePosesPath(file: string, path: string): boolean {
-  return file === 'content/sprites.json' && /^\/@(?:string|number):[^/]+\/poses$/.test(path)
-}
-
-function isSpriteActionPath(file: string, path: string): boolean {
-  return file === 'content/sprites.json' && /^\/@(?:string|number):[^/]+\/poses\/[^/]+$/.test(path)
 }
 
 function mergeAtomicNode(
@@ -188,50 +148,15 @@ function identityMaps(values: MigrationJson[]):
   return { map, order }
 }
 
+// A new source record may be appended without relocating the author's records.
+// Independent reorderings of existing records are ambiguous and require review.
 function changedOrder(base: string[], side: string[]): boolean {
-  const common = new Set(base.filter((id) => side.includes(id)))
-  const baseOrder = base.filter((id) => common.has(id))
-  const sideOrder = side.filter((id) => common.has(id))
-  return !isDeepStrictEqual(baseOrder, sideOrder)
-}
-
-function orderedIds(
-  baseOrder: string[],
-  oursOrder: string[],
-  theirsOrder: string[],
-  merged: ReadonlyMap<string, Node>,
-): string[] {
-  const live = (id: string): boolean => merged.get(id)?.present === true
-  const output = theirsOrder.filter(live)
-  const oursOnly = oursOrder.filter((id) => !theirsOrder.includes(id) && live(id))
-  const lastInserted = new Map<string, string>()
-  const unanchored: string[] = []
-  for (const id of oursOnly) {
-    const baseIndex = baseOrder.indexOf(id)
-    let anchor: string | undefined
-    if (baseIndex >= 0) {
-      for (let index = baseIndex - 1; index >= 0; index--) {
-        const candidate = baseOrder[index]
-        if (candidate && output.includes(candidate)) {
-          anchor = lastInserted.get(candidate) ?? candidate
-          break
-        }
-      }
-    }
-    if (!anchor) {
-      unanchored.push(id)
-      continue
-    }
-    const at = output.indexOf(anchor)
-    output.splice(at + 1, 0, id)
-    const rootAnchor = baseOrder
-      .slice(0, baseIndex)
-      .reverse()
-      .find((candidate) => output.includes(candidate))
-    if (rootAnchor) lastInserted.set(rootAnchor, id)
-  }
-  output.push(...unanchored)
-  return output
+  const original = new Set(base)
+  const retained = new Set(side)
+  return !isDeepStrictEqual(
+    base.filter((id) => retained.has(id)),
+    side.filter((id) => original.has(id)),
+  )
 }
 
 function mergeIdentityArray(
@@ -240,7 +165,6 @@ function mergeIdentityArray(
   theirs: Node & { value: MigrationJson[] },
   path: string,
   ctx: MergeContext,
-  strictOrder = false,
 ): Node {
   const baseState = identityMaps(base.value)
   const oursState = identityMaps(ours.value)
@@ -250,7 +174,6 @@ function mergeIdentityArray(
     return cloneNode(ours)
   }
   if (
-    strictOrder &&
     changedOrder(baseState.order, oursState.order) &&
     changedOrder(baseState.order, theirsState.order) &&
     !isDeepStrictEqual(oursState.order, theirsState.order)
@@ -272,114 +195,33 @@ function mergeIdentityArray(
       ),
     )
   }
-  const order = orderedIds(baseState.order, oursState.order, theirsState.order, merged)
+  const sourceOrderChanged = changedOrder(baseState.order, theirsState.order)
+  const order =
+    sourceOrderChanged || theirsState.order.some((id) => !baseState.map.has(id))
+      ? new Set([...theirsState.order, ...oursState.order])
+      : new Set([...oursState.order, ...theirsState.order])
   return present(
-    order.flatMap((id) => {
+    [...order].flatMap((id) => {
       const value = merged.get(id)
       return value?.present ? [value.value!] : []
     }),
   )
 }
 
-function mergePages(
-  base: Node & { value: MigrationJson[] },
-  ours: Node & { value: MigrationJson[] },
-  theirs: Node & { value: MigrationJson[] },
-  path: string,
-  ctx: MergeContext,
-): Node {
-  const isTailOnlyLengthChange = (side: MigrationJson[]): boolean => {
-    if (side.length === base.value.length) return true
-    const overlap = Math.min(side.length, base.value.length)
-    return isDeepStrictEqual(side.slice(0, overlap), base.value.slice(0, overlap))
-  }
-  if (!isTailOnlyLengthChange(ours.value) || !isTailOnlyLengthChange(theirs.value)) {
-    ctx.conflicts.push(conflict(ctx.file, path, 'array-order', base, ours, theirs))
-    return cloneNode(ours)
-  }
-  const values: MigrationJson[] = []
-  const length = Math.max(base.value.length, ours.value.length, theirs.value.length)
-  for (let index = 0; index < length; index++) {
-    const merged = mergeNode(
-      index < base.value.length ? present(base.value[index]!) : absent(),
-      index < ours.value.length ? present(ours.value[index]!) : absent(),
-      index < theirs.value.length ? present(theirs.value[index]!) : absent(),
-      `${path}/${index}`,
-      ctx,
-    )
-    if (merged.present) values[index] = merged.value!
-  }
-  while (values.length && values.at(-1) === undefined) values.pop()
-  if (values.some((value) => value === undefined)) {
-    ctx.conflicts.push(conflict(ctx.file, path, 'array-order', base, ours, theirs))
-    return cloneNode(ours)
-  }
-  return present(values)
-}
-
 function mergeNode(base: Node, ours: Node, theirs: Node, path: string, ctx: MergeContext): Node {
-  // ActionId 是 SpriteDef 内的稳定记录身份。poses 容器按 key 合并，但每条动作时间线必须
-  // 原子三方合并，禁止把作者 steps 与迁移器 loopFrom/label 逐字段杂交成不存在的动作。
-  if (isSpriteActionPath(ctx.file, path)) return mergeAtomicNode(base, ours, theirs, path, ctx)
-  if (isSpritePosesPath(ctx.file, path) && !base.present && isObject(ours) && isObject(theirs))
-    return mergeObject(present({}), ours, theirs, path, ctx)
-  if (
-    ctx.file === 'content/stamps.json' &&
-    /^\/@(?:string|number):[^/]+$/.test(path) &&
-    isObject(ours) &&
-    ours.value.origin === 'authored' &&
-    (!theirs.present || (isObject(theirs) && theirs.value.origin !== 'authored'))
-  )
-    // 显式接管后整条模板归作者；上游 migrated 字段不得再逐项灌回。
-    return cloneNode(ours)
-  if (
-    ctx.file === 'assets/index.json' &&
-    /^\/assets\/[^/]+$/.test(path) &&
-    isObject(ours) &&
-    isObject(theirs)
-  ) {
+  if (ctx.file === 'assets/index.json' && /^\/assets\/[^/]+$/.test(path) && isObject(ours)) {
     const oursOrigin = (ours.value.origin as { kind?: unknown } | undefined)?.kind
-    const theirsOrigin = (theirs.value.origin as { kind?: unknown } | undefined)?.kind
+    const theirsOrigin = isObject(theirs)
+      ? (theirs.value.origin as { kind?: unknown } | undefined)?.kind
+      : undefined
     // 一旦作者接管 AssetId，整条记录成为作者所有；迁移侧字段不能再逐项拼入。
     if (oursOrigin === 'authored' && theirsOrigin !== 'authored') return cloneNode(ours)
   }
 
-  // Files without identity/order/ownership policies can select unchanged subtrees as a unit.
-  // Policy-bearing files must traverse even equal ancestors, so nested author ownership and
-  // array identity validation still run; checking only the current node would bypass them.
-  if (ctx.allowWholeSubtreeFastPath && !isArray(base) && !isArray(ours) && !isArray(theirs)) {
-    if (same(ours, base)) return cloneNode(theirs)
-    if (same(theirs, base) || same(ours, theirs)) return cloneNode(ours)
-  }
-
-  if (!base.present && isArray(ours) && isArray(theirs)) {
-    const mode = arrayMode(ctx.file, path)
-    const empty = present([]) as Node & { value: MigrationJson[] }
-    if (mode === 'id') return mergeIdentityArray(empty, ours, theirs, path, ctx)
-    if (mode === 'scene-index') return mergeIdentityArray(empty, ours, theirs, path, ctx, true)
-    if (
-      (mode === 'pages' || mode === 'stages') &&
-      identityMaps(ours.value) &&
-      identityMaps(theirs.value)
-    )
-      return mergeIdentityArray(empty, ours, theirs, path, ctx)
-  }
-  if (isArray(base) && isArray(ours) && isArray(theirs)) {
-    const mode = arrayMode(ctx.file, path)
-    if (mode === 'id') return mergeIdentityArray(base, ours, theirs, path, ctx)
-    if (mode === 'scene-index') return mergeIdentityArray(base, ours, theirs, path, ctx, true)
-    if (mode === 'pages') {
-      if (identityMaps(base.value) && identityMaps(ours.value) && identityMaps(theirs.value))
-        return mergeIdentityArray(base, ours, theirs, path, ctx)
-      return mergePages(base, ours, theirs, path, ctx)
-    }
-    if (
-      mode === 'stages' &&
-      identityMaps(base.value) &&
-      identityMaps(ours.value) &&
-      identityMaps(theirs.value)
-    )
-      return mergeIdentityArray(base, ours, theirs, path, ctx)
+  if (isArray(ours) && isArray(theirs) && isIdentityList(ctx.file, path)) {
+    if (isArray(base)) return mergeIdentityArray(base, ours, theirs, path, ctx)
+    if (!base.present)
+      return mergeIdentityArray({ present: true, value: [] }, ours, theirs, path, ctx)
   }
   if (isObject(base) && isObject(ours) && isObject(theirs))
     return mergeObject(base, ours, theirs, path, ctx)
@@ -397,7 +239,6 @@ export function mergeManagedFile(
   const value = mergeNode(base, ours, theirs, '', {
     file,
     conflicts,
-    allowWholeSubtreeFastPath: allowsWholeSubtreeFastPath(file),
   })
   if (file === 'assets/index.json' && value.present)
     validateAssetCatalog(value.value, 'MG2 assets/index.json target')

@@ -7,7 +7,7 @@ import {
 } from '@type-pal/shared/pal-authored-map-names'
 import { describe, expect, test } from 'vitest'
 import { buildPalContentSupply } from './pal-content-supply.js'
-import { loadPalContentSupplySources } from './pal-content-supply-io.js'
+import { loadPalContentSupplySources } from './pal-source-io.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 

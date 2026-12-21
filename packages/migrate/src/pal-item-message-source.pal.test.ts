@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, test } from 'vitest'
-import { loadPalContentSupplySources } from './pal-content-supply-io.js'
 import { buildPalItemMessageSources, type PalItemMessageSource } from './pal-item-message-source.js'
+import { loadPalContentSupplySources } from './pal-source-io.js'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 

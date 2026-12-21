@@ -1,10 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import {
-  formatProjectMap,
-  formatStampTemplates,
-  type ProjectMap,
-  type StampTemplate,
-} from '@type-pal/content'
+import { formatProjectMap, type ProjectMap } from '@type-pal/content'
 import { isJsonObject, type MigrationJson } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
 import { assertMigrationFilePath, isMigrationRelativePath } from './migration-path.js'
@@ -43,8 +38,6 @@ export function isAtomicProjectMapPath(path: string): boolean {
 
 export function serializeMigrationJson(value: MigrationJson, path?: string): string {
   if (path && isAtomicProjectMapPath(path)) return formatProjectMap(value as unknown as ProjectMap)
-  if (path === 'content/stamps.json')
-    return formatStampTemplates(value as unknown as StampTemplate[])
   return `${JSON.stringify(value, null, 2)}\n`
 }
 

@@ -1,28 +1,14 @@
-# @type-pal/migrate — PAL current 内容供应链
+# @type-pal/migrate — PAL 离线资源维护
 
-本包是第二阶段唯一允许读取第一阶段提取数据的桥：离线读取 `data/extracted`，向
-`projects/pal` 重导当前 `contentVersion 23 / SAVE12` 工程的原始源分区。运行时和编辑器不依赖本包。
-（本轮统一作者步骤模型；当前版本常量以
-`packages/content/src/character.ts` 为准。）
+编辑器、游戏和日常保存都无需运行本包。它以现有 `projects/pal`（`contentVersion 23 / SAVE12`）和 `data/extracted` 为输入，更新能从原盘重建的资源。命令名 `migrate:content` 沿用原有调用方式。
 
 ## 当前发布模型
 
-```txt
-base   = 上一次 current 纯发布 baseline
-ours   = 当前 projects/pal（包含作者编辑）
-theirs = current baseline + 本次窄供应分区（catalog / maps / tilesets / shops / 六角色）
-```
+[来源读取](src/pal-source-io.ts)和[资源生成](src/pal-content-supply.ts)提供素材、地图、瓦片集、20 家商店和六名原始角色，含四个伤亡回调。角色与商店按稳定编号合并，保留作者新增角色、资源接管和货单修改。
 
-三方合并保护作者修改；原始源拥有的分区由确定性生成器刷新。当前 baseline、工程 JSON 和
-manifest 通过同一个可恢复事务发布，二进制资源先按 catalog hash 物化。产品中不存在历史
-content epoch、rewind、transition seal、旧存档 sidecar 或 bootstrap 升级入口。
+[资源计划](src/pal-resource-plan.ts)只比较上次纯生成结果、工程中的相应数据与本次生成结果。基线包括资源目录、角色、商店、瓦片集、地图索引五份表，以及 `_state.json` 中的摘要。223 张地图按整张比较，仅在基线登记摘要。双方不兼容的修改会停止发布。
 
-局部文件的 `ProjectMap.version = 4`、`AssetCatalog.version = 1` 等是当前独立格式轴，不代表
-产品还支持 content4/content1。
-
-场景/共享脚本、技能、敌AI等作者正文不从原版重生成；作者场景路径和自定义角色/精灵保留。
-物品只同步268炼蛊皿、270资源池用途的失败原文，形状漂移停止；六角色保留四个原始伤亡回调。
-角色精灵别名仍核真实静态布局和显式引用清单，不重新推导原版环境动作。
+启动清单、场景、脚本、技能、敌人、精灵和物品由作者维护。[发布校验](src/pal-current-publication.ts)使用当前工程和合并后的资源检查引用、布局与物品剧情。炼蛊皿和紫金葫芦的配方、奖励与失败提示仍与原始指令核对，漂移时报错，保留作者文件。
 
 ## 命令
 
@@ -50,19 +36,12 @@ pnpm --filter @type-pal/migrate audit:maps
 journal 前停止。`--write`前还会做baseline / project TOCTOU复核；中断后下一次命令先恢复
 同一事务。仅需检查作者工程时使用上方`check:content`。
 
-## 目录职责
+## 写入与恢复
 
-- `src/pal-content-supply{,-io}.ts`：PAL资源/地图/静态表窄供应及原始输入入口。
-- `src/pal-{role-mapping,item-message-source,world-sprite-registry}.ts`：静态角色/布局与窄物品提示源。
-- `src/pal-current-publication.ts`：PAL原始源重导的current publication组装与专用闭包门。
-- `src/migration-{baseline,merge,plan,transaction,write-plan}.ts`：通用三方合并和事务基础设施。
-- `baselines/pal/`：上一次纯 current publication；进入 Git，禁止手工拼接。
-- `scripts/migrate-content.mts`：PAL原始源重导命令；不是通用作者工程保存或校验入口。
+素材按文件物化，出现错误时不承诺整批回滚。随后[写入计划](src/migration-write-plan.ts)将资源表、地图、退役素材和基线交给[事务](src/migration-transaction.ts)。地图正文先于索引。资源目录若有变化，在最后一次写入前核对素材摘要。恢复同样核验目标旧值、暂存文件和前置条件。完成后按相同来源重新规划，新增、删除和冲突都必须为零。
 
-完整原版剧情/战斗脚本转换核及原版动作审计按用户裁决退役，历史实现和审计证据保存在Git。
-当前删除批次及验收状态跟随
-[ARCH-PAL-SUPPLY-1](../../docs/tasks/archive/done/ARCH-PAL-SUPPLY-1-author-publication-and-import-retirement.md)，
-资源供应、安全重导、地图审计与UI资产bake继续维护，migrate包本身不退休。
+原始脚本转换的退役见[历史任务](../../docs/tasks/archive/done/ARCH-PAL-SUPPLY-1-author-publication-and-import-retirement.md)。旧完整基线与发布器可在[精简前版本](https://github.com/IllegalCreed/type-pal/tree/2c6678e54a150f24d2d5c34d460422595ba8b2a9/packages/migrate)复核。如有旧事务触及作者路径，命令会拒绝恢复，保留现场并在独立副本上用相应版本核查。不要把旧基线放回现行工程。
+
 已完成N3审计的`baselines/script-control-flow/pal-v1.json`已移出工作树；它不是当前输入或门禁。
 [固定Git原件](https://github.com/IllegalCreed/type-pal/blob/159cd0e2f8753536800ba4635e896020a897fddc/packages/migrate/baselines/script-control-flow/pal-v1.json)
 保留在revision `159cd0e2f8753536800ba4635e896020a897fddc`、同路径，blob为
@@ -86,8 +65,7 @@ shasum -a 256 "$audit_restore_dir/pal-v1.json"
 - 资源目标与本次临时路径拒绝父链/叶节点/悬空符号链接，写点再次检查；临时文件独占创建，失败只清仍属于本次且路径安全的文件。中途换链时不沿新链清理。
 - 上述保护不是跨进程原子CAS或OS级沙箱，最后一次检查到syscall之间仍有外部竞态；单writer纪律不因增加校验而解除。资源物化失败也不承诺整批自动回滚。
 - 资源供应缺陷修生成真源，再安全重导；作者脚本改当前工程，不回头修改旧原版转换规则。
-- current baseline 不存在时应从已核准的 current 工程重新生成，而不是读取历史工程或恢复旧
-  upgrader。
+- 缺少资源基线时从同版本 Git 恢复 `baselines/pal/`，不要从作者工程反推原始值。
 - `migrate` 只做离线资源供应/安全重导：运行时逻辑归 `reforge`，数据模型归 `content`，编辑器归
   `editor`。
 

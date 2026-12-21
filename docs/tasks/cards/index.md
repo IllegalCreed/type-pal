@@ -476,6 +476,7 @@ Template: governance-index-v1 / 1.0.0
 | [X3-1 - 场景入场呈现事务](../archive/done/X3-1-scene-entry-presentation.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [X3/M3 - 通用 0x73 逐像素过渡、开场恢复与 opcode 迁移语义修复](../archive/done/X3-opening-dither-speaker-inheritance.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [X7-1 - manifest 工程设置与启动流程工作台](../archive/done/X7-1-manifest-project-workbench.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [ARCH-PAL-RESOURCE-SLIM-1 — PAL 资源维护与作者工程边界](ARCH-PAL-RESOURCE-SLIM-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CODE-QUALITY-100 — 存档槽菜单审核（save-slot-menu 切片）](CODE-QUALITY-100-save-slot-menu-review.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CODE-QUALITY-101 — Save API 存档域本体审核（api / indexed-db）](CODE-QUALITY-101-save-api-review.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CODE-QUALITY-102 — 快存快读工具审核（quick-save）](CODE-QUALITY-102-quick-save-review.md) | done | 完成证据、历史签字与交接见原卡。 |

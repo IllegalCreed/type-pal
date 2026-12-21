@@ -19,14 +19,14 @@
     {
       "path": "CONTRIBUTING.md",
       "mode": "reviewed",
-      "afterSha256": "464753766ea387ccd9044a11f9b1e7572815634fad5ba972484d848ae71ec52a",
+      "afterSha256": "1cdcc59f004d9f3c1a985eab3154143a94213929d18650c74d81d38bb57e5bb2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/thin_indexes",
-        "date": "2026-11-02",
-        "conclusion": "现行入口标签或旧根/归档路径修正；逐篇一处指定替换及实际目标独立核实，剩余真值和历史正文不改。",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 189,
-        "acceptanceScope": "仅新增有限路由差异；其余正文接续此前机械迁移或已接受变化，不授产品执行信用。"
+        "acceptanceScope": "接受资源维护职责、恢复后检查计划及作者内容保留边界"
       }
     },
     {
@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "8a22ec61165dad4bd3240361930efd886931bc8be511f08d8e86c5d56e25558e",
+      "afterSha256": "ce9d0767c0bc47766ebc8bc21a43c78e4396844fac0b465330338b3deec0cb48",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -683,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4839,
-        "acceptanceScope": "接受 55 项待核转保留、五项既验指针及 4579/4579/0/0 文件层计数"
+        "reviewedLines": 4525,
+        "acceptanceScope": "接受资源维护路径退出、承接及四条增量证据指针，4263 项身份及原状态保持"
       }
     },
     {
@@ -2066,17 +2066,17 @@
     {
       "path": "docs/ops/guides/dev-servers.md",
       "mode": "reviewed",
-      "afterSha256": "025c5dfa3ffaec67ee834fed859014bf5fd29ceeef0aa409c5fed51e5f9c0661",
+      "afterSha256": "09102a564e0745f0875750f3a38f0cb8891319151dc8157335c1b91ea047a69d",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
-        "author": "/root/inventory",
-        "reviewer": "/root",
-        "date": "2026-11-02",
-        "conclusion": "现行端口/命令/前置/失败处理保持，原静态核验注明时点；历史旧全文改固定Git，不冒称本次启动服务。",
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 76,
-        "acceptanceScope": "贡献者按白名单全文治理；独立验收核实际差异、来源/保全及适用范围，必要项定向展开；reviewedLines仅为候选正文行数，不认证独立全文阅读或产品执行。"
+        "acceptanceScope": "接受物化与事务顺序、基线恢复和 bake 职责"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "5e4fe0638bf905a65fb802292f86efb91058cfc161d543e1408b4f441548d9a3",
+      "afterSha256": "77cdc7322131ecc07ccb8bee30bb179eb12afbf9ed5a81a175ba4783a102b1a5",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2603,8 +2603,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 743,
-        "acceptanceScope": "接受两卡由 build 转 done 的唯一索引投影"
+        "reviewedLines": 744,
+        "acceptanceScope": "接受资源精简卡由 build 转 done 的唯一索引投影"
       }
     },
     {
@@ -4264,14 +4264,14 @@
     {
       "path": "packages/migrate/README.md",
       "mode": "reviewed",
-      "afterSha256": "1c2fbf56ff6b1adbffba1b6d28793bb831e2687fe4c8edf8af8888764a0ce323",
+      "afterSha256": "24bac197f113bb85fe49d4c960dd458af85b0d9f4a9bcd6070ba5b50182bd6f7",
       "review": {
-        "author": "Codex /root（本次集成与现行正文维护）",
-        "reviewer": "Codex /root/item_flow_final_review",
-        "date": "2026-11-07",
-        "conclusion": "现行取物合同、版本、职责与本卡具体证据边界独立接受；固定历史保全。",
-        "reviewedLines": 97,
-        "acceptanceScope": "只核本任务实际增量、固定原件/quote和当前消费者；不签新的runtime、OPFS、用户视觉或尚未完成的统一质量门。全文行数仅用于当前载体边界校验，实际读域见独立回执。"
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 75,
+        "acceptanceScope": "接受五张资源表、223 张图摘要、事务及历史恢复说明，补充的 contentVersion 23 / SAVE12 与实际 PAL 清单及版本常量一致"
       }
     },
     {
@@ -4320,27 +4320,27 @@
     {
       "path": "README.en.md",
       "mode": "reviewed",
-      "afterSha256": "5b66a71a674a487a3a879116f582df48ddde460c9e05571d780672b4654d03dc",
+      "afterSha256": "3e06f6bc5a91136b7889db4e14ea2f04d8efa6879c7a2536ef2a33d6cf466274",
       "review": {
         "author": "/root",
-        "reviewer": "/root/thin_indexes",
-        "date": "2026-11-02",
-        "conclusion": "现行入口标签或旧根/归档路径修正；逐篇一处指定替换及实际目标独立核实，剩余真值和历史正文不改。",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 172,
-        "acceptanceScope": "仅新增有限路由差异；其余正文接续此前机械迁移或已接受变化，不授产品执行信用。"
+        "acceptanceScope": "接受英文资源准备流程、事务恢复与作者内容只读说明"
       }
     },
     {
       "path": "README.md",
       "mode": "reviewed",
-      "afterSha256": "a05b65fd98d1f880578144c5f4aedb4ed7f2f7ee554c6b21b997417a4ce36af2",
+      "afterSha256": "09234ed06a2903d0f97e6bd8bf123ea2e25fa0b52530caad34589a9be89554f7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/thin_indexes",
-        "date": "2026-11-02",
-        "conclusion": "现行入口标签或旧根/归档路径修正；逐篇一处指定替换及实际目标独立核实，剩余真值和历史正文不改。",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 171,
-        "acceptanceScope": "仅新增有限路由差异；其余正文接续此前机械迁移或已接受变化，不授产品执行信用。"
+        "acceptanceScope": "接受资源准备流程、事务恢复与作者内容只读说明"
       }
     },
     {
@@ -4638,14 +4638,14 @@
     {
       "path": "docs/phase2/guides/shared-script-author-guide.md",
       "mode": "reviewed",
-      "afterSha256": "c2a93dfe78ddbcbd59eda32dd6d25aa0dd117c8ff8efaf0e6f3a8d71344646c0",
+      "afterSha256": "5a753d6d9c2c00adfe1642e46d774a610e404878e96b977d17df630965561550",
       "review": {
-        "author": "Codex /root（本次集成与现行正文维护）",
-        "reviewer": "Codex /root/item_flow_final_review",
-        "date": "2026-11-07",
-        "conclusion": "现行取物合同、版本、职责与本卡具体证据边界独立接受；固定历史保全。",
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 304,
-        "acceptanceScope": "只核本任务实际增量、固定原件/quote和当前消费者；不签新的runtime、OPFS、用户视觉或尚未完成的统一质量门。全文行数仅用于当前载体边界校验，实际读域见独立回执。"
+        "acceptanceScope": "接受作者保存校验流程及资源维护不合并作者脚本的职责"
       },
       "templateId": "guide-runbook-v1"
     },
@@ -5011,6 +5011,20 @@
         "conclusion": "独立复核本次增量和适用证据后接受。",
         "reviewedLines": 77,
         "acceptanceScope": "核标题读档异常的处置和复验证据，原文保全节与 #100 基点逐字节一致。"
+      }
+    },
+    {
+      "path": "docs/phase2/guides/content-publication.md",
+      "mode": "reviewed",
+      "templateId": "guide-runbook-v1",
+      "afterSha256": "5186472068a49b9e41ece90ed7941313a7bcdfcf03001403f610811a40312f26",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 80,
+        "acceptanceScope": "接受生成分区、作者正文只读、目录末写与旧事务拒绝边界"
       }
     }
   ],
@@ -7974,14 +7988,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-PAL-SCENE-INPUTS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "10c8a0d20d6e39ce3c10c4df174dbb4f6e53c7fdd8752f1aba12bc63addd0943",
+      "afterSha256": "32b9d3d328d3f2eafbc8d7814f6b81e2c256520b391782479f6c101ea8024064",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-21",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 105,
-        "acceptanceScope": "接受文件层收口、三门原件及计数、新基线一致性，后继静态和远端另验"
+        "acceptanceScope": "接受锚点修复及精简前历史判断与现行只读职责的分界"
       }
     },
     {
@@ -7995,6 +8009,19 @@
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 57,
         "acceptanceScope": "接受 106 个唯一身份、重名归零、八项反控承接及集中门引用"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/ARCH-PAL-RESOURCE-SLIM-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "7f8cdcfd0f48e723791740a2c933b5d1d2fc0cf0b3a113b28626cc7a0789c023",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-21",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 66,
+        "acceptanceScope": "接受范围修正、三轮失败披露、阶段门统计、16 源锁定归因、焦点反控及净删减，后继静态与远端另验"
       }
     }
   ],

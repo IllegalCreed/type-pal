@@ -29,7 +29,7 @@ afterEach(() => {
 function fixture(kind: 'write' | 'create' | 'delete' = 'write') {
   const f = guardFixture()
   roots.push(f.root)
-  const path = 'content/items.json'
+  const path = 'content/actors.json'
   const target = join(f.repo, 'projects/pal', path)
   const raw = '{ "value": 1 }\n' // deliberately not the serializer's formatting
   if (kind !== 'create') put(target, raw)
@@ -113,11 +113,11 @@ test.each([
 
 test('a late conflicting operation prevents even the first staging write', () => {
   const f = fixture()
-  const late = join(f.repo, 'projects/pal/content/z.json')
+  const late = join(f.repo, 'projects/pal/content/tilesets.json')
   put(late, 'external')
   const before = tree(f.root)
   f.changes.push({
-    target: 'projects/pal/content/z.json',
+    target: 'projects/pal/content/tilesets.json',
     scope: 'project',
     content: 'planned',
     expectedPreviousHash: null,
@@ -155,10 +155,10 @@ test('changes during staging cannot become the journal previousHash or overwrite
 
 test('a later target changed during earlier staging is not resampled into permission', () => {
   const f = fixture()
-  const second = join(f.repo, 'projects/pal/content/z.json')
+  const second = join(f.repo, 'projects/pal/content/tilesets.json')
   put(second, 'original-second')
   f.changes.splice(1, 0, {
-    target: 'projects/pal/content/z.json',
+    target: 'projects/pal/content/tilesets.json',
     scope: 'project',
     expectedPreviousHash: digest('original-second'),
     content: 'planned-second',

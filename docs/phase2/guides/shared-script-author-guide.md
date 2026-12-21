@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（作者工作流与现行合同）
-Last reviewed: 2026-11-07
+Last reviewed: 2026-12-21
 Template: guide-runbook-v1 / 1.0.0
 
 ## 目的
@@ -131,7 +131,7 @@ SAVE12 的合同保存 NPC 实际位置、朝向、定帧、步态、动作进�
 
 ### 重迁与当前发布
 
-发布以 ScriptId、PageId、BehaviorId、HookId、StageId 为作者冲突键，不用生成块或数组位置。作者独有共享正文保留；双方改同一 canonical identity 时显式冲突并保持零写。原版完整脚本转换核退役，作者正文直接维护；窄资源/地图供应分区仅在当前工程发布，完整预检后 manifest 最后写入，不常驻旧升级链。
+场景与共享脚本由编辑器维护。修改后先保存，再用 `pnpm check:content` 检查工程。离线[资源维护](content-publication.md)会读取现行脚本以校验引用，不会重新生成或三方合并作者脚本，也不写启动清单。
 
 ## 完成定义
 

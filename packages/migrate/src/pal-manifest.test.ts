@@ -1,11 +1,12 @@
+import { readFileSync } from 'node:fs'
 import {
   type AssetCatalogV1,
   type AssetKind,
   validateAssetCatalog,
   validateCurrentManifestStartup,
+  validateManifestAssetConfig,
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { buildPalCurrentManifest } from './pal-manifest.js'
 
 // Stable author-project IDs are independent of the migration naming helpers.
 const expectedRoles = {
@@ -52,14 +53,19 @@ function catalog(): AssetCatalogV1 {
   })
 }
 
-describe('PAL current manifest', () => {
-  test('只生成 canonical content23/SAVE12，且没有旧顶层启动字段或 legacy 通道', () => {
+const real = () =>
+  validateCurrentManifestStartup(
+    JSON.parse(
+      readFileSync(new URL('../../../projects/pal/manifest.json', import.meta.url), 'utf8'),
+    ),
+    ['s000'],
+  )
+describe('PAL author manifest', () => {
+  test('现行工程只接受 content23/SAVE12，且没有旧顶层启动字段或 legacy 通道', () => {
     const source = catalog()
     const before = structuredClone(source)
-    const { manifest, defaultEntry } = validateCurrentManifestStartup(
-      buildPalCurrentManifest(source),
-      ['s000'],
-    )
+    const { manifest, defaultEntry } = real()
+    validateManifestAssetConfig(manifest.assets, source)
     expect(manifest.contentVersion).toBe(23)
     expect(manifest.minimumSaveVersion).toBe(12)
     expect(manifest.defaultEntryId).toBe('new-game')
@@ -82,16 +88,9 @@ describe('PAL current manifest', () => {
   })
 
   test('必需资源角色必须全部存在于 catalog', () => {
-    expect(() => buildPalCurrentManifest({ version: 1, assets: {} })).toThrow('不存在')
-  })
-
-  test('没有死亡曲资源时省略可选角色', () => {
-    const source = catalog()
-    delete source.assets['music.pal.001']
-    expect(buildPalCurrentManifest(source).assets.roles).not.toHaveProperty(['audio.defeatMusic'])
-    expect(buildPalCurrentManifest(catalog()).assets.roles['audio.defeatMusic']).toBe(
-      'music.pal.001',
-    )
+    expect(() =>
+      validateManifestAssetConfig(real().manifest.assets, { version: 1, assets: {} }),
+    ).toThrow('不存在')
   })
 
   test('死亡曲资产存在但类型错误时拒绝发布', () => {
@@ -99,8 +98,8 @@ describe('PAL current manifest', () => {
     const record = source.assets['music.pal.001']
     if (!record) throw new Error('死亡曲资源夹具缺失')
     record.kind = 'sound'
-    expect(() => buildPalCurrentManifest(source)).toThrow(
-      'PAL current manifest.assets.roles.audio.defeatMusic: 期望 music，实际 sound',
-    )
+    expect(() =>
+      validateManifestAssetConfig(real().manifest.assets, source, 'PAL current manifest.assets'),
+    ).toThrow('PAL current manifest.assets.roles.audio.defeatMusic: 期望 music，实际 sound')
   })
 })

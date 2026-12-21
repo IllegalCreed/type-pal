@@ -12,7 +12,7 @@ import {
   type TransactionChange,
 } from './migration-transaction.js'
 
-describe('project baseline and manifest publication', () => {
+describe('project baseline and catalog publication', () => {
   const roots: string[] = []
 
   function fixture() {
@@ -25,7 +25,7 @@ describe('project baseline and manifest publication', () => {
 
   const retired = 'projects/pal/assets/migrated/faces/retired.png'
 
-  const project = 'projects/pal/content/a.json'
+  const project = 'projects/pal/content/actors.json'
 
   const baseline = 'packages/migrate/baselines/pal/content/a.json'
 
@@ -38,7 +38,7 @@ describe('project baseline and manifest publication', () => {
 
   const state = 'packages/migrate/baselines/pal/_state.json'
 
-  const manifest = 'projects/pal/manifest.json'
+  const catalog = 'projects/pal/assets/index.json'
 
   const asset = 'projects/pal/assets/sound.wav'
 
@@ -116,75 +116,76 @@ describe('project baseline and manifest publication', () => {
     expect(tree(f.root)).toEqual(completed)
   })
 
-  test('manifest remains old through interruption and closure failure, then switches on recovery', () => {
+  test('catalog remains old through interruption and closure failure, then switches on recovery', () => {
     const f = fixture()
-    put(join(f.repo, 'manifest-old.json'), 'unmanaged')
-    put(join(f.repo, manifest), 'old-manifest\n')
+    put(join(f.repo, 'catalog-old.json'), 'unmanaged')
+    put(join(f.repo, catalog), 'old-catalog\n')
     put(join(f.repo, asset), 'valid-wave')
     const changes: TransactionChange[] = [
       projectWrite('project-v2\n'),
       { target: state, scope: 'baseline', content: 'state-v2\n' },
       {
-        target: manifest,
-        scope: 'manifest',
-        content: 'new-manifest\n',
+        target: catalog,
+        scope: 'catalog',
+        expectedPreviousHash: digest('old-catalog\n'),
+        content: 'new-catalog\n',
         preconditions: [{ target: asset, hash: digest('valid-wave') }],
       },
     ]
     expect(() =>
       commitMigrationTransaction(f.repo, changes, {
         afterOperation: (_operation, index) => {
-          if (index === 1) throw new Error('before-manifest')
+          if (index === 1) throw new Error('before-catalog')
         },
       }),
-    ).toThrow('before-manifest')
+    ).toThrow('before-catalog')
     expect(readFileSync(join(f.repo, project), 'utf8')).toBe('project-v2\n')
     expect(readFileSync(join(f.repo, state), 'utf8')).toBe('state-v2\n')
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('old-manifest\n')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('old-catalog\n')
     put(join(f.repo, asset), 'broken-wave')
     const failedClosure = tree(f.root)
     expect(() => recoverMigrationTransaction(f.repo)).toThrow(
-      `manifest 发布前资源闭包不符: ${asset}`,
+      `catalog 发布前资源闭包不符: ${asset}`,
     )
     expect(tree(f.root)).toEqual(failedClosure)
     put(join(f.repo, asset), 'valid-wave')
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('new-manifest\n')
-    expect(readFileSync(join(f.repo, 'manifest-old.json'), 'utf8')).toBe('unmanaged')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('new-catalog\n')
+    expect(readFileSync(join(f.repo, 'catalog-old.json'), 'utf8')).toBe('unmanaged')
     expect(recoverMigrationTransaction(f.repo)).toBe(false)
   })
 
   test.each<{ name: string; changes: TransactionChange[]; error: string }>([
     {
-      name: 'manifest before another operation',
+      name: 'catalog before another operation',
       changes: [
         {
-          target: manifest,
-          scope: 'manifest',
+          target: catalog,
+          scope: 'catalog',
+          expectedPreviousHash: null,
           content: '{}\n',
           preconditions: [{ target: asset, hash: digest('ready') }],
         },
         projectWrite('{}\n'),
       ],
-      error: 'manifest 操作必须是事务最后一项',
+      error: 'catalog 操作必须是事务最后一项',
     },
     {
-      name: 'manifest deletion',
+      name: 'catalog deletion',
       changes: [
         {
-          target: manifest,
-          scope: 'manifest',
+          target: catalog,
+          scope: 'catalog',
+          expectedPreviousHash: null,
           preconditions: [{ target: asset, hash: digest('ready') }],
         },
       ],
-      error: 'manifest 操作只能写入，不能删除',
+      error: 'catalog 操作只能写入，不能删除',
     },
     {
-      name: 'manifest target disguised as project scope',
-      changes: [
-        { target: manifest, scope: 'project', expectedPreviousHash: null, content: '{}\n' },
-      ],
-      error: 'manifest 操作必须使用 manifest scope 与固定目标',
+      name: 'catalog target disguised as project scope',
+      changes: [{ target: catalog, scope: 'project', expectedPreviousHash: null, content: '{}\n' }],
+      error: 'catalog 操作必须使用 catalog scope 与固定目标',
     },
   ])('$name is rejected before staging with the tree unchanged', ({ changes, error }) => {
     const f = fixture()
@@ -196,7 +197,7 @@ describe('project baseline and manifest publication', () => {
 
   test('a project edit after journal publication is preserved instead of overwritten', () => {
     const f = fixture()
-    const second = 'projects/pal/content/b.json'
+    const second = 'projects/pal/content/shops.json'
     put(join(f.repo, second), 'b1\n')
     expect(() =>
       commitMigrationTransaction(
@@ -227,7 +228,7 @@ describe('project baseline and manifest publication', () => {
       f.repo,
       [
         {
-          target: 'projects/pal/content/a.json',
+          target: 'projects/pal/content/actors.json',
           scope: 'project',
           expectedPreviousHash: null,
           content: 'new\n',
@@ -239,7 +240,7 @@ describe('project baseline and manifest publication', () => {
         },
       },
     )
-    expect(readFileSync(join(f.repo, 'projects/pal/content/a.json'), 'utf8')).toBe('new\n')
+    expect(readFileSync(join(f.repo, 'projects/pal/content/actors.json'), 'utf8')).toBe('new\n')
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)
     // Observe the actual owned transaction directory rather than a boolean about target existence.
     expect(tree(join(f.repo, '.type-pal-migrate/transactions'))).toEqual({})
@@ -256,7 +257,7 @@ describe('pending publication and repaired closure', () => {
     return f
   }
 
-  const project = 'projects/pal/content/a.json'
+  const project = 'projects/pal/content/actors.json'
 
   const write = (target: string, content = 'new\n'): TransactionChange => ({
     target,
@@ -267,7 +268,7 @@ describe('pending publication and repaired closure', () => {
 
   const digest = (body: string) => createHash('sha256').update(body).digest('hex')
 
-  const manifest = 'projects/pal/manifest.json'
+  const catalog = 'projects/pal/assets/index.json'
 
   const asset = 'projects/pal/assets/ready.bin'
 
@@ -288,7 +289,7 @@ describe('pending publication and repaired closure', () => {
     expect(hasPendingMigrationTransaction(f.repo)).toBe(true)
     const before = tree(f.root)
     expect(() =>
-      commitMigrationTransaction(f.repo, [write('projects/pal/content/b.json')]),
+      commitMigrationTransaction(f.repo, [write('projects/pal/content/shops.json')]),
     ).toThrow('存在未恢复迁移事务；请先调用 recoverMigrationTransaction')
     expect(tree(f.root)).toEqual(before)
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
@@ -310,23 +311,24 @@ describe('pending publication and repaired closure', () => {
 
   test('a failed commit closure can recover the same publication once repaired', () => {
     const f = fixture()
-    put(join(f.repo, manifest), 'old-manifest\n')
+    put(join(f.repo, catalog), 'old-catalog\n')
     put(join(f.repo, asset), 'broken-before-commit')
     expect(() =>
       commitMigrationTransaction(f.repo, [
         {
-          target: manifest,
-          scope: 'manifest',
+          target: catalog,
+          scope: 'catalog',
+          expectedPreviousHash: digest('old-catalog\n'),
           content: '{}\n',
           preconditions: [{ target: asset, hash: digest('ready') }],
         },
       ]),
-    ).toThrow(`manifest 发布前资源闭包不符: ${asset}`)
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('old-manifest\n')
+    ).toThrow(`catalog 发布前资源闭包不符: ${asset}`)
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('old-catalog\n')
     expect(hasPendingMigrationTransaction(f.repo)).toBe(true)
     put(join(f.repo, asset), 'ready')
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('{}\n')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('{}\n')
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)
   })
 })

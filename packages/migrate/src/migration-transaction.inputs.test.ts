@@ -27,9 +27,9 @@ describe('typed transaction preflight', () => {
     expectedPreviousHash: null,
   })
 
-  const project = 'projects/pal/content/a.json'
+  const project = 'projects/pal/content/actors.json'
 
-  const manifest = 'projects/pal/manifest.json'
+  const catalog = 'projects/pal/assets/index.json'
 
   const asset = 'projects/pal/assets/ready.bin'
 
@@ -86,35 +86,36 @@ describe('typed transaction preflight', () => {
     expect(() =>
       commitMigrationTransaction(f.repo, [
         {
-          target: manifest,
-          scope: 'manifest',
+          target: catalog,
+          scope: 'catalog',
+          expectedPreviousHash: null,
           content: '{}\n',
           preconditions: [{ target: asset, hash: 'xyz' }],
         },
       ]),
-    ).toThrow(`事务前置条件 hash 无效: ${manifest}`)
+    ).toThrow(`事务前置条件 hash 无效: ${catalog}`)
     expect(tree(f.root)).toEqual(before)
   })
 
-  test('project changes cannot carry manifest preconditions', () => {
+  test('project changes cannot carry catalog preconditions', () => {
     const f = fixture(),
       before = tree(f.root)
     expect(() =>
       commitMigrationTransaction(f.repo, [
         { ...write(project), preconditions: [{ target: asset, hash: digest('ready') }] },
       ]),
-    ).toThrow(`只有 manifest 操作可以携带前置条件: ${project}`)
+    ).toThrow(`只有 catalog 操作可以携带前置条件: ${project}`)
     expect(tree(f.root)).toEqual(before)
   })
 
-  test('a manifest commit requires closure preconditions', () => {
+  test('a catalog commit requires closure preconditions', () => {
     const f = fixture(),
       before = tree(f.root)
     expect(() =>
       commitMigrationTransaction(f.repo, [
-        { target: manifest, scope: 'manifest', content: '{}\n' },
+        { target: catalog, scope: 'catalog', expectedPreviousHash: null, content: '{}\n' },
       ]),
-    ).toThrow('manifest 操作缺资源闭包前置条件')
+    ).toThrow('catalog 操作缺资源闭包前置条件')
     expect(tree(f.root)).toEqual(before)
   })
 
@@ -141,12 +142,12 @@ describe('typed transaction preflight', () => {
     ]
     const before = tree(f.root)
     expect(() => commitMigrationTransaction(f.repo, changes)).toThrow(
-      '只有 project 操作可以携带 expectedPreviousHash: packages/migrate/baselines/pal/content/a.json',
+      'baseline 操作不能携带 expectedPreviousHash: packages/migrate/baselines/pal/content/a.json',
     )
     expect(tree(f.root)).toEqual(before)
   })
 
-  test('two distinct manifest targets are refused by singleton preflight without writes', () => {
+  test('two distinct catalog targets are refused by singleton preflight without writes', () => {
     const f = fixture()
     put(join(f.repo, 'projects/pal/assets/ready.bin'), 'ready')
     const preconditions = [
@@ -156,14 +157,26 @@ describe('typed transaction preflight', () => {
       },
     ]
     const before = tree(f.root)
-    // These typed DTOs deliberately violate manifest singleton/fixed-target rules.
+    // These typed DTOs deliberately violate catalog singleton/fixed-target rules.
     // Commit checks singleton ordering before journal scope validation or staging.
     expect(() =>
       commitMigrationTransaction(f.repo, [
-        { target: 'projects/pal/manifest.json', scope: 'manifest', content: '{}\n', preconditions },
-        { target: 'projects/pal/other.json', scope: 'manifest', content: 'x\n', preconditions },
+        {
+          target: 'projects/pal/assets/index.json',
+          scope: 'catalog',
+          expectedPreviousHash: null,
+          content: '{}\n',
+          preconditions,
+        },
+        {
+          target: 'projects/pal/other.json',
+          scope: 'catalog',
+          expectedPreviousHash: null,
+          content: 'x\n',
+          preconditions,
+        },
       ]),
-    ).toThrow('迁移事务只能包含一个 manifest 操作')
+    ).toThrow('迁移事务只能包含一个 catalog 操作')
     expect(tree(f.root)).toEqual(before)
   })
 })

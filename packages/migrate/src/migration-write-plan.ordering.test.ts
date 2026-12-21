@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { plannedChanges } from './__tests__/planned-changes-fixture.js'
+import { plannedChanges, projectMapValue } from './__tests__/planned-changes-fixture.js'
 import type { MigrationSnapshot } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import type { MigrationPlan } from './migration-plan.js'
@@ -26,18 +26,25 @@ describe('transaction change order', () => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
   })
 
-  test('多 write/delete：scene 先于 index、其余 localeCompare、delete 排序、源 plan/baseline 不变', () => {
+  test('多 write/delete：地图先于索引、其余 localeCompare、delete 排序、源 plan/baseline 不变', () => {
     const root = mkdtempSync(join(tmpdir(), 'tb10-wp-'))
     roots.push(root)
     const plan = {
       ...emptyPlan(),
       writes: new Map<string, MigrationJson>([
-        ['content/scenes/index.json', { version: 1, scenes: [] }],
-        ['content/scenes/z.json', { kind: 'scene-z' }],
-        ['content/scenes/a.json', { kind: 'scene-a' }],
-        ['content/items/index.json', { kind: 'items' }],
+        [
+          'content/maps/index.json',
+          {
+            version: 1,
+            maps: [{ id: 'map-001', name: '盛渔村', path: 'content/maps/map-001.json' }],
+          },
+        ],
+        ['content/maps/map-001.json', projectMapValue(0)],
+        ['content/tilesets.json', []],
+        ['content/actors.json', []],
+        ['content/shops.json', []],
       ]),
-      deletes: ['content/maps/z.json', 'content/maps/a.json'],
+      deletes: ['content/maps/map-003.json', 'content/maps/map-002.json'],
     }
     const planSnapshot = structuredClone({
       writes: [...plan.writes],
@@ -48,17 +55,18 @@ describe('transaction change order', () => {
     const baselineSnapshot = structuredClone(nextBaseline)
     const changes = plannedChanges({ repo: root, plan, nextBaseline })
     const targets = changes.map((change) => change.target)
-    // SceneIndex 专属提升：只排在 scenes 正文之后；其余按 localeCompare（items 先于 scenes）
-    expect(targets.slice(0, 6)).toEqual([
-      'projects/pal/content/items/index.json',
-      'projects/pal/content/scenes/a.json',
-      'projects/pal/content/scenes/z.json',
-      'projects/pal/content/scenes/index.json',
-      'projects/pal/content/maps/a.json',
-      'projects/pal/content/maps/z.json',
+    // 地图索引在正文后公布
+    expect(targets.slice(0, 7)).toEqual([
+      'projects/pal/content/actors.json',
+      'projects/pal/content/maps/map-001.json',
+      'projects/pal/content/shops.json',
+      'projects/pal/content/tilesets.json',
+      'projects/pal/content/maps/index.json',
+      'projects/pal/content/maps/map-002.json',
+      'projects/pal/content/maps/map-003.json',
     ])
-    // baseline 段紧随：a/b 按序（map 原子文件只进 _state 不写正文）、_state 最后
-    expect(targets.slice(6)).toEqual([
+    // baseline 段紧随：a/b 按序、_state 最后
+    expect(targets.slice(7)).toEqual([
       'packages/migrate/baselines/pal/a.json',
       'packages/migrate/baselines/pal/b.json',
       'packages/migrate/baselines/pal/_state.json',

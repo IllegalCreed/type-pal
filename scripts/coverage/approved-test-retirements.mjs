@@ -7,6 +7,61 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // ARCH-PAL-RESOURCE-SLIM-1. User requested removal of obsolete migration capabilities.
+    // Map stamps are author-owned. Only resource tables and maps enter the snapshot.
+    {
+      file: 'packages/migrate/src/migration-baseline.snapshot.test.ts',
+      previous: 12,
+      current: 11,
+      previousIdentityDigest: 'e344de9dbd96e23eddb8fa02371d11d5981cd10c08b0b50b765d5fe36854a0ea',
+      currentIdentityDigest: '7292e14efad1705f25caf84b119c03a04566b710bb6a159d86b34479cb290044',
+      fileSha256: 'cf09396a7e8054c43f2d4b2a4723f87e00b86deb1c68ae4e1231aee643c559b1',
+    },
+    // Only the four resource identity lists remain. Author scripts and nested scene orders no longer merge.
+    {
+      file: 'packages/migrate/src/migration-merge.arrays.test.ts',
+      previous: 27,
+      current: 6,
+      previousIdentityDigest: 'fec9d0b283cfed1f0e9dfe1d6356d38dbf546b8d41d1c91a2c65422c52ac1c30',
+      currentIdentityDigest: 'dcad4b5e22d63074ee0bc9d24430a4bbf67c95e0d725e30118f5de9500efb6a5',
+      fileSha256: 'b4adc66c33e93e410a660101a2d6b5b901066ced02df3a119b4eb1894bfa0f1b',
+    },
+    // The author document is outside the target. Check exclusion at the planner and transaction boundaries.
+    {
+      file: 'packages/migrate/src/migration-merge.content-records.test.ts',
+      previous: 4,
+      current: 3,
+      previousIdentityDigest: 'c6a7a9d1b443fff3c9d83dabeb823d025b0b674f44180ce6307cdf4781620783',
+      currentIdentityDigest: 'a1da145bf46b6c82eb2eca99213cf4b8fa8d3afc3366407046c53fbfbaa7464c',
+      fileSha256: '2e492fa0025ccdb798ea8ff383275161fa42074f9eb494638baa0208c6be666b',
+    },
+    // Remove special cases for retired author records. Keep resource ownership and changed order conflicts.
+    {
+      file: 'packages/migrate/src/migration-merge.test.ts',
+      previous: 37,
+      current: 21,
+      previousIdentityDigest: 'dbb78e381cfe8bf1d58006e328f44d7ef11fd7111317f6eea2b09d1758c0543e',
+      currentIdentityDigest: '9a2a42ea704bd68ff463e841757bb7634798f9d38965664c2916b3399b4caaab',
+      fileSha256: 'afa132cd294460c7f9ea38fa4511788479492879d72b989d2cb0c86bf96a7ec9',
+    },
+    // Drop complete-project assembly cases. The resource plan now checks the partition and read-only view.
+    {
+      file: 'packages/migrate/src/migration-plan.test.ts',
+      previous: 9,
+      current: 3,
+      previousIdentityDigest: '79061fd9bacdcbf678c7e9a941d2f3ae9d19e990cfbb7cd822d05edfe363bd68',
+      currentIdentityDigest: 'cb33910d894fc003137257b987b12cc3e1e991ae3175fae24072b5378a09c28e',
+      fileSha256: '6ed55669afb95e2c8ca398ed8e1b152faae6f3abd37b342a459e2d076574fd9f',
+    },
+    // Check the actual startup document. The deleted generator no longer chooses author defaults.
+    {
+      file: 'packages/migrate/src/pal-manifest.test.ts',
+      previous: 4,
+      current: 3,
+      previousIdentityDigest: '9eee8311664381b5bc591eaba40620f98a682bc398d2bfc26b54dab6ecbd14e6',
+      currentIdentityDigest: 'edaca4390e776073f8d8111d6ffe8faf4267b2d5aeb7187ff02086145003874c',
+      fileSha256: '4da24297ba71f7f165349ca4a0d72d921ff778989df4e5b5a0a7bcdb08a9c4f2',
+    },
     // QUALITY-PAL-SCRIPT-HOSTS-1. The user's test-quality and migration instructions
     // cover the following exact transitions. Review cases are tracked separately.
     // Equipment status and appearance cases moved to item-equipment-validation.

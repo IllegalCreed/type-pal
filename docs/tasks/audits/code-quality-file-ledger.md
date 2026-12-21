@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,579。
-当前已闭合核验：4,579；已读但待审：0；尚未逐文件核验：0；合计未闭合：0。
+起始基点机器清单：2,962。当前 tracked 清单：4,263。
+当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：0；合计未闭合：0。
+
+2026-12-21，[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)移出 309 份基线正文、5 份实现、6 份旧专测，新增 4 份实现和测试夹具。另有 2 处按职责更名。现有作者工程保持原字节。
 
 2026-12-20，[剧情交互、运行宿主与作者工具](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#逐文件复验)核 97 个原待核路径。另 13 个原待核、2 个新增和 8 个原闭合留审。
 
@@ -257,6 +259,12 @@ Template: governance-index-v1 / 1.0.0
 
 | 文件 | 类别 | 状态 | 证据 / 验证 | 备注 |
 |---|---|---|---|---|
+| `packages/migrate/src/__tests__/pal-author-project.ts` | test | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 独立作者视图与纯生成表不共享可变记录，供角色、商店与引用校验反控。 |
+| `packages/migrate/src/__tests__/pal-party-branches.ts` | test | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 三处地址的四段旧分支为固定对照，独立于当前解析与作者文件。 |
+| `packages/migrate/src/pal-resource-cli.pal.test.ts` | test | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 子进程对副本补回一张真图，逐文件比较整个工程和基线，核空重放。 |
+| `packages/migrate/src/pal-resource-plan.test.ts` | test | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 以独立修改角色和作者顺序、错域、漏路径、编号、配方漂移区分准入与写入。 |
+| `packages/migrate/src/pal-resource-plan.ts` | product | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 严比资源地址集，三方冲突先停，作者闭包只作校验视图。 |
+| `packages/migrate/src/pal-source-io.pal.test.ts` | test | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 隔离源树仅有全量指令及必要源表，核真实读取与缺项拒绝。 |
 | `packages/editor/src/ui/InitialStateWorkspace.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 V3 作者引用、合法同名对照及实际定位。 增量见[执行表第 242 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#初态编排与返回地址)。 |
 | `packages/reforge/src/__tests__/debug-tools-fixtures.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/__tests__/deferred.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
@@ -543,7 +551,6 @@ Template: governance-index-v1 / 1.0.0
 | `packages/reforge/src/text/text-render.test.ts` | test | 已验证 | [八维与复验证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#本窗口八维验收) | 按实际职责承接既有专测。原路径、测试身份与独立定向原件见窗口证据。 |
 | `packages/migrate/src/bake-engine-chrome.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md) | 真实 CLI 六个写前拒绝各核字节，完整重建作合法对照。 |
 | `packages/migrate/src/pal-item-scheme-ordinal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md) | 三个合法输入只改变标签，精确定位物品根或孤儿。 |
-| `packages/migrate/src/pal-world-sprite-layout-order.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md) | 实际有效 PAL 发布对照，同一方向布局只交换键。 |
 | `packages/reforge/src/dialog/dialog-box.lifecycle.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-REFORGE-PRESENTATION-1.md#对白关闭生命周期专测) | 原按作者命名的两条专测，按实际留显、清理和重开后的绘制位置迁移。 |
 | `packages/content/src/__tests__/item-world-fixtures.ts` | test | 已验证 | [合入后复审](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#q2-合入后的文件收口) | 归属物品与世界的合法夹具，默认简述与角色定义每次独立创建。 |
 | `packages/content/src/battle-rewards-casualties.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/content/src/rewards.cursor-pure-wave2.test.ts` 的有效合同按职责迁移。 |
@@ -563,7 +570,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/battle-placeholder-generator.test.ts` | test | 已验证 | [输出所有权](../cards/MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | 真实命令分别核第二目的地目录或文件链接、第一目标未变及两份正常产物。 |
 | `packages/migrate/src/preview-fbp.test.ts` | test | 已验证 | [输出所有权](../cards/MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | 真实命令的缺省目标链接反例和两种正常目标的像素正控。 |
 | `packages/migrate/src/__tests__/migration-cli-fixture.ts` | test | 已验证 | [输出所有权](../cards/MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | 两处维护工具专测共用真实 tsx 入口、独立目录与退出状态，无产品调用。 |
-| `packages/migrate/scripts/migrate-content.mts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 子进程真入口。发布由既有 PAL 隔离测试覆盖。 增量见[执行表第 187 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
+| `packages/migrate/scripts/migrate-content.mts` | product | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 正式 CLI 只维护来源资源，启动清单只读。冲突拒绝、重建、重放均在隔离副本复验。 |
 | `packages/migrate/scripts/preview-fbp.mts` | product | 已验证 | [输出所有权](../cards/MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | 缺省输出拒绝链接，缺省及显式目的地的实像素通过。 |
 | `packages/migrate/src/__tests__/item-scheme-fixtures.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 为物品选择分支专测构造合法且独立的类型化输入，输出由实际图入口及固定地址集合验证。 |
 | `packages/migrate/src/__tests__/pal-asset-fixtures.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真 `validateAssetCatalog` 加独立 bytes/sha + 唯一 ID。 增量见[执行表第 126 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
@@ -572,11 +579,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/bake-indexed-rgba.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 1 与 255 都变成不透明；透明与黑区分。 |
 | `packages/migrate/src/bake-indexed-rgba.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 颜色、alpha=1/255、透明、缺索引分开。 |
 | `packages/migrate/src/engine-chrome-assets.test.ts` | test | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 增删、改名、字节漂移改变固定结果。 |
-| `packages/migrate/src/index.ts` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 已查禁用旧符号与实际三路径。 |
-| `packages/migrate/src/migrate-content-cli.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/migrate-content-script.kimi-r1.test.ts` 的有效合同按职责迁移。 |
-| `packages/migrate/src/migration-plan.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 完整 conflict path、动作与讲述目标，清理假绿 obsolete schema；45局部零诊断。 |
-| `packages/migrate/src/migration-write-plan.publication.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/migration-write-plan.test.ts` 的有效合同按职责迁移。 增量见[执行表第 140 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-write-plan.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 邻近验实际 target/hash/排序，真实事务执行另验。 增量见[执行表第 141 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
+| `packages/migrate/src/migrate-content-cli.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/migrate-content-script.kimi-r1.test.ts` 的有效合同按职责迁移。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-plan.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 完整 conflict path、动作与讲述目标，清理假绿 obsolete schema；45局部零诊断。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-write-plan.publication.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/migration-write-plan.test.ts` 的有效合同按职责迁移。 增量见[执行表第 140 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-write-plan.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 邻近验实际 target/hash/排序，真实事务执行另验。 增量见[执行表第 141 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-assets-paths.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | out-of-bound path/预检目录/after write/replacement inode 不会被删。 增量见[执行表第 145 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
 | `packages/migrate/src/pal-assets.backgrounds.test.ts` | test | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 每一非法形状独立，52 精确 ID/字节。 |
 | `packages/migrate/src/pal-assets.items.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 顺序反转与精确库目标，原6类bad保留。 增量见[执行表第 146 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
@@ -586,42 +592,34 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-assets.retirements.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 异长与等长异内容、复用路径、多旧 alias、真实三非迁移类型。 增量见[执行表第 150 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
 | `packages/migrate/src/pal-assets.sound-closure.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 两独立重复、仅额外变体、完整尺寸和头部错误。 增量见[执行表第 151 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
 | `packages/migrate/src/pal-assets.sound-metadata.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 2非空/0非空精确 report；shape, size, off-by-one, flag 各失败见证。 增量见[执行表第 152 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
-| `packages/migrate/src/pal-authored-overlays.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 第二位有消息、源顺序反转、父字段与两实参未改、返回对象隔离。 增量见[执行表第 153 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-authored-overlays.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 固定完整产物与差异文本，确切原因，覆盖缺项/漂移并加上源对象快照。 增量见[执行表第 154 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-authored-overlays.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 单条/多条效果标识、真原盘提示和重放。 增量见[执行表第 155 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
 | `packages/migrate/src/pal-battle-sprites.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 两段端点、连续边界与原 6 角色回归。 |
 | `packages/migrate/src/pal-casualty-overlay.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-casualty-scripts.wave2.test.ts` 的有效合同按职责迁移。 增量见[执行表第 156 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
 | `packages/migrate/src/pal-casualty-scripts.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 实际原盘四条伤亡命令、具名角色与发布结构，和纯句法及作者覆盖测试各有独立输入。 增量见[执行表第 157 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
 | `packages/migrate/src/pal-casualty-scripts.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确完整输出；明确合法 redraw、其余六个定向坏形状，未知 opcode 重复去除。 增量见[执行表第 158 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
 | `packages/migrate/src/pal-casualty-scripts.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 短输入错误仍由原残余 suite 拿正式错误，PAL 真实 C 等价证据连到结构层。 |
-| `packages/migrate/src/pal-content-supply-io.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 13例确切实际路径 ENOENT 或缺295帧源诊断，避免错原因绿灯。 |
-| `packages/migrate/src/pal-content-supply-io.ts` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实 guard 和 PAL 只读。 |
-| `packages/migrate/src/pal-content-supply.pal.test.ts` | test | 已验证 | [回溯整改](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#扩查结果与本轮整改) | 全量内存来源摘要与独立基线快照，保留合法发布与错误轴。 |
+| `packages/migrate/src/pal-content-supply.pal.test.ts` | test | 已验证 | [回溯整改](../cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md#扩查结果与本轮整改) | 全量内存来源摘要与独立基线快照，保留合法发布与错误轴。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-content-supply.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-content-supply.glm-o.test.ts` 的有效合同按职责迁移。 增量见[执行表第 159 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-content-supply.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实隔离回放；同实体/tileset/无 sprite 都有独立验证。 增量见[执行表第 160 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-current-publication.asset-preconditions.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-current-publication.glm-next-wave.test.ts` 的有效合同按职责迁移。 |
-| `packages/migrate/src/pal-current-publication.equipment.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-content-supply.glm-o.test.ts` 的有效合同按职责迁移。 增量见[执行表第 161 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
+| `packages/migrate/src/pal-content-supply.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实隔离回放；同实体/tileset/无 sprite 都有独立验证。 增量见[执行表第 160 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-current-publication.asset-preconditions.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-current-publication.glm-next-wave.test.ts` 的有效合同按职责迁移。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-current-publication.equipment.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-content-supply.glm-o.test.ts` 的有效合同按职责迁移。 增量见[执行表第 161 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-frame-animation-input.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-assets-loaders.kimi-r1.test.ts` 的有效合同按职责迁移。 增量见[执行表第 165 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
-| `packages/migrate/src/pal-inparty-actor-id-invariant.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 独立 scene/stage/command 地址及四个固定 ID，能辨正文漂移。 |
+| `packages/migrate/src/pal-inparty-actor-id-invariant.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 独立 scene/stage/command 地址及四个固定 ID，能辨正文漂移。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-inparty-actor-id-invariant.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 两个确认臂、嵌套条件、setParty 过滤，两个带位置信息的拒绝。 |
 | `packages/migrate/src/pal-inparty-actor-id-invariant.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 法定正负输入与基线/项目实证。 |
-| `packages/migrate/src/pal-item-message-source.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 炼蛊皿五配方和灵葫九档固定独立期望、失败原文精确。 |
-| `packages/migrate/src/pal-item-message-source.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 23 项通过，覆盖依序奖励、配方、缺命令/漂移/重复等。 增量见[执行表第 168 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-item-message-source.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原盘两件 + 合成 SP 地址/缺分支/特殊标签拒绝。 增量见[执行表第 169 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
+| `packages/migrate/src/pal-item-message-source.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 炼蛊皿五配方和灵葫九档固定独立期望、失败原文精确。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-item-message-source.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 23 项通过，覆盖依序奖励、配方、缺命令/漂移/重复等。 增量见[执行表第 168 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-item-message-source.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原盘两件 + 合成 SP 地址/缺分支/特殊标签拒绝。 增量见[执行表第 169 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-item-scheme-labels.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 完整路径/两个不同 item、同节点去重。 |
 | `packages/migrate/src/pal-item-scheme-labels.selection-paths.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-item-scheme-labels.kimi-r1.test.ts` 的有效合同按职责迁移。 |
-| `packages/migrate/src/pal-manifest.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 入口、角色、钱、背包、开场精确，验证可选角色不串实例。 增量见[执行表第 170 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-manifest.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实启动验证、缺资源、错误类型、跨实例。 增量见[执行表第 171 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
+| `packages/migrate/src/pal-manifest.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 入口、角色、钱、背包、开场精确，验证可选角色不串实例。 增量见[执行表第 170 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-map-name-boundary.test.ts` | test | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 断言实际三消费者字面边界和跨包反向依赖；人为动态构造字符串不是这项证据。 |
-| `packages/migrate/src/pal-map-names.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 独立实际物理编号/已考据名集合，精确两条动态操作数与固定命名代表。去掉 equality 已含的子集断言。 |
+| `packages/migrate/src/pal-map-names.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 独立实际物理编号/已考据名集合，精确两条动态操作数与固定命名代表。去掉 equality 已含的子集断言。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-map-names.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 固定六名称、四种拒绝输入，独立期望与真实 caller 验证各自边界。 |
 | `packages/migrate/src/pal-map-names.ts` | product | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 单测固定名称、两个兜底和非法域。PAL 全量测试与源地图集对账。 |
 | `packages/migrate/src/pal-player-battle-sprite-ids.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-battle-sprites.glm-runtime-resource.test.ts` 的有效合同按职责迁移。 |
 | `packages/migrate/src/pal-role-mapping.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 逐角色 battleSprite 精确断言取代正则。错资源/旧号多义与单测证据排重。 |
 | `packages/migrate/src/pal-role-mapping.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 输出对象独立固定，exp/magic 变动证明无共享，错误资源与多义精确。 |
 | `packages/migrate/src/pal-role-mapping.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 单测精确对象和错误，真实 PAL+demo 证据。 |
-| `packages/migrate/src/pal-scene-index.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 固定目录、完整 path、重复标题增长、同名/同路径不同 id 拒绝。作者可改的对照保留。 |
-| `packages/migrate/src/pal-scene-index.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 归属的同名同路径/不同 id 反例区别缺项与显示名。 |
 | `packages/migrate/src/pal-shop-projection.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-derived-content.test.ts` 的有效合同按职责迁移。 |
 | `packages/migrate/src/pal-shop-projection.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-derived-content.ts` 的有效合同按职责迁移。 |
 | `packages/migrate/src/pal-sound-assets.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-assets.test.ts` 的有效合同按职责迁移。 增量见[执行表第 174 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
@@ -637,16 +635,15 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-world-sprite-layouts.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实供给与冻结需求漂移各自实跑。 |
 | `packages/migrate/src/pal-world-sprite-registry.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 12 个本体用例，输出真假采用真实布局/资源 ID。 增量见[执行表第 183 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
 | `packages/migrate/src/pal-world-sprite-registry.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 角色授权/无授权/错误 asset、主次场景、未登记、报告。 |
-| `packages/migrate/src/pal-world-sprite-semantic-alias.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-world-sprites.glm-o.test.ts` 的有效合同按职责迁移。 |
-| `packages/migrate/src/pal-world-sprite-semantic-alias.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 准确角色计数与完整资源无旧定义，从实际实体看视觉赋值。 |
-| `packages/migrate/src/pal-world-sprite-semantic-alias.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 全实体字段、原封显示朝向、无 actor、确切冲突报告。 |
-| `packages/migrate/src/pal-world-sprite-semantic-alias.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-SPRITE-DEFINITION-OBJECT-ORDER-1.md) | 实际发布结构等价忽略对象键顺序，布局和有序动作仍严格。 |
+| `packages/migrate/src/pal-world-sprite-semantic-alias.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 准确角色计数与完整资源无旧定义，从实际实体看视觉赋值。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-world-sprite-semantic-alias.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 全实体字段、原封显示朝向、无 actor、确切冲突报告。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-world-sprite-semantic-alias.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-SPRITE-DEFINITION-OBJECT-ORDER-1.md) | 实际发布结构等价忽略对象键顺序，布局和有序动作仍严格。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/project-map-audit.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确坐标/word、同瓦片的异高计数、同名输入拒绝。两图实际 UTF-8 报告和零分母不互相替代。 |
 | `packages/migrate/src/project-map-audit.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-MAP-SOURCE-WORD-DOMAIN-1.md) | 直接审计已校验来源字，从地图实际入口传播错误。 |
 | `packages/migrate/src/project-map-converter.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 第二行交换只打红对应一例。直接断言原始输入不变，两个碰撞值和空/0 均有正反对照。 增量见[执行表第 184 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控)。 |
 | `packages/migrate/src/project-map-converter.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 独立的 0x1fff3fff 与固定两层数组，平地全零、三位 id 和错误消息分开。 增量见[执行表第 185 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控)。 |
 | `packages/migrate/src/project-map-converter.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-MAP-SOURCE-WORD-DOMAIN-1.md) | 拒绝来源字非 u32，最大合法值及残差保留。 |
-| `packages/migrate/src/script-conversion-retirement.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原 regex 的无绑定 import 单红；注释和字符串不作为依赖。旧三证据身份保留。 增量见[执行表第 186 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控)。 |
+| `packages/migrate/src/script-conversion-retirement.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原 regex 的无绑定 import 单红；注释和字符串不作为依赖。旧三证据身份保留。 增量见[执行表第 186 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/sound-migration.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/sound-migration.glm-next-wave.test.ts` 的有效合同按职责迁移。 |
 | `packages/migrate/src/sound-migration.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 无 resolver、非法、覆写、明确缺失。 |
 | `packages/migrate/src/source-facts.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 可观察三个直接结果，编号相同与最小位数不会从实现推导。 |
@@ -1310,40 +1307,40 @@ Template: governance-index-v1 / 1.0.0
 | `packages/game/vitest.config.ts` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `packages/game/vitest.setup.ts` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `packages/migrate/src/__tests__/migration-guard-fixture.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 本片代码审查接受，统一门留稳定窗口；不据定向全绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/__tests__/migration-journal-fixture.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 两consumer共享合法raw输入，Owner先登记、正控/全树保全；辅助不计主体，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/__tests__/planned-changes-fixture.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 全文及13当前consumer调用已核，限定无竞态测试桥，未改正文；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/migrate/src/__tests__/migration-journal-fixture.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 两consumer共享合法raw输入，Owner先登记、正控/全树保全；辅助不计主体，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/__tests__/planned-changes-fixture.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 全文及13当前consumer调用已核，限定无竞态测试桥，未改正文；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/__tests__/transaction-contracts.ts` | fixture | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 7条compiler-only真实类型合同，不计runtime或主体；TC0、统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/migrate/src/migration-baseline-paths.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 获批10红→10绿路径专测独立八维，新辅助不凑主体；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/migrate/src/migration-baseline.io.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Disk baseline loading, persisted hashes, drift rejection and write projection. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 131 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-baseline.snapshot.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Pure baseline snapshot encoding, path classification and content identity. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 132 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-baseline.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 纯包装/SHA窄拆与获批路径输入修复分别有据；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 133 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-control-paths.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 本片代码审查接受，统一门留稳定窗口；不据定向全绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/migrate/src/migration-baseline.snapshot.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Pure baseline snapshot encoding, path classification and content identity. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 132 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-baseline.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 纯包装/SHA窄拆与获批路径输入修复分别有据；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 133 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-control-paths.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 本片代码审查接受，统一门留稳定窗口；不据定向全绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/migration-files.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 五主体baseline切片代码接受，统一门留稳定窗口；不据相邻绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 134 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
 | `packages/migrate/src/migration-hash.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 新辅助叶独立八维，不凑原pending主体；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-merge.arrays.test.ts` | test | 已验证 | [原44身份与职责重组证明](../evidence/QUALITY-PENDING-100-3/organization.json) | 三旧文件多对多承接；无用例增删/行为变化，29主体不重复加数；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-merge.content-records.test.ts` | test | 已验证 | [原44身份与职责重组证明](../evidence/QUALITY-PENDING-100-3/organization.json) | 三旧文件多对多承接；无用例增删/行为变化，29主体不重复加数；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/migrate/src/migration-merge.arrays.test.ts` | test | 已验证 | [原44身份与职责重组证明](../evidence/QUALITY-PENDING-100-3/organization.json) | 三旧文件多对多承接；无用例增删/行为变化，29主体不重复加数；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-merge.content-records.test.ts` | test | 已验证 | [原44身份与职责重组证明](../evidence/QUALITY-PENDING-100-3/organization.json) | 三旧文件多对多承接；无用例增删/行为变化，29主体不重复加数；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/migration-merge.json.test.ts` | test | 已验证 | [原44身份与职责重组证明](../evidence/QUALITY-PENDING-100-3/organization.json) | 三旧文件多对多承接；无用例增删/行为变化，29主体不重复加数；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-merge.test.ts` | test | 已验证 | [第三窗口八维与合同映射](../evidence/QUALITY-PENDING-100-3/review.json) | 完整结果/三侧快照、去核心cast/重复自比与指定反控；代码接受，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-merge.ts` | product | 已验证 | [第三窗口八维/获批红绿与版本桥](../evidence/QUALITY-PENDING-100-3/review.json) | 私有清理与两项获批修复分离；6正式红→37/215绿、TC0，代码接受，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/migrate/src/migration-merge.test.ts` | test | 已验证 | [第三窗口八维与合同映射](../evidence/QUALITY-PENDING-100-3/review.json) | 完整结果/三侧快照、去核心cast/重复自比与指定反控；代码接受，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-merge.ts` | product | 已验证 | [第三窗口八维/获批红绿与版本桥](../evidence/QUALITY-PENDING-100-3/review.json) | 私有清理与两项获批修复分离；6正式红→37/215绿、TC0，代码接受，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/migration-path.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 本片代码审查接受，统一门留稳定窗口；不据定向全绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/migrate/src/migration-path.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 本片代码审查接受，统一门留稳定窗口；不据定向全绿提前关闭。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 135 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
 | `packages/migrate/src/migration-plan.files.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Ordinary managed files, merge classification, publication stop and input ownership. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/migrate/src/migration-plan.maps.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Atomic map version selection, missing bodies and canonical snapshot hashes. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/migrate/src/migration-plan.ts` | product | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 纯命名/别名重构及ownership注释、三方计划逐段核；统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-project-io.discovery.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Managed-file discovery from current indexes and explicit ownership boundaries. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 136 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
+| `packages/migrate/src/migration-project-io.discovery.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Managed-file discovery from current indexes and explicit ownership boundaries. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 136 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/migration-project-io.snapshot.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Observed project bytes, parse errors, snapshot ownership and TOCTOU checks. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 137 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-project-io.ts` | product | 已验证 | [第三窗口重开依据与当前八维](../evidence/QUALITY-PENDING-100-3/review.json) | 旧D/G当前caller反证后获批退役；现用签名/正文未变，代码接受，统一门待；不重复计主体。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 138 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 |
-| `packages/migrate/src/migration-transaction-ownership.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 合法journal/整树保全/生命周期真实观察；新增辅助不计主体，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-transaction.inputs.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Typed commit preflight; raw persisted journal fields belong to the journal spec. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-transaction.journal.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Persisted journal rejection, staging integrity and recovery ownership. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-transaction.lifecycle.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Publication order, interrupted commits, closure repair and caller-owned changes. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-transaction.ts` | product | 已验证 | 直接读取 journal v2/path/scope/precondition/atomic rename/recovery；migrate 95/723 与 transaction boundary suites | 事务写盘 ownership 已有反控 |
-| `packages/migrate/src/migration-write-guard.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 独立字节、明确pending/恢复断言，去非法typed重复例；代码接受、统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
+| `packages/migrate/src/migration-project-io.ts` | product | 已验证 | [第三窗口重开依据与当前八维](../evidence/QUALITY-PENDING-100-3/review.json) | 旧D/G当前caller反证后获批退役；现用签名/正文未变，代码接受，统一门待；不重复计主体。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 增量见[执行表第 138 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-transaction-ownership.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 合法journal/整树保全/生命周期真实观察；新增辅助不计主体，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-transaction.inputs.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Typed commit preflight; raw persisted journal fields belong to the journal spec. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-transaction.journal.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Persisted journal rejection, staging integrity and recovery ownership. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-transaction.lifecycle.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Publication order, interrupted commits, closure repair and caller-owned changes. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-transaction.ts` | product | 已验证 | 直接读取 journal v2/path/scope/precondition/atomic rename/recovery；migrate 95/723 与 transaction boundary suites | 事务写盘 ownership 已有反控 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-write-guard.test.ts` | test | 已验证 | [第三窗口逐文件八维与原件](../evidence/QUALITY-PENDING-100-3/review.json) | 独立字节、明确pending/恢复断言，去非法typed重复例；代码接受、统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/migration-write-plan.baseline.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Baseline byte equality, removed ownership and retired hash-only map bodies. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-write-plan.ordering.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Deterministic transaction ordering for project, retirement and baseline changes. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/migration-write-plan.project.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Project write/delete bytes, observed hashes and contradictory planning inputs. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
-| `packages/migrate/src/pal-source-io.guards.test.ts` | test | 已验证 | QUALITY-REVIEW-52-CLOSEOUT-1 | 五负例精确前置guard/音色库ENOENT；真实PAL正控另据；A-H见entry-source-reviewed.extra。 |
-| `packages/migrate/src/pal-source-io.ts` | product | 已验证 | QUALITY-REVIEW-52-CLOSEOUT-1 | 当前入口/来源合同八维闭合，旧boot证据限三保留callback；见entry-source-reviewed；统一门待全52。 增量见[执行表第 176 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 |
+| `packages/migrate/src/migration-write-plan.ordering.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Deterministic transaction ordering for project, retirement and baseline changes. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/migration-write-plan.project.test.ts` | test | 已验证 | [当前职责重组/合同闭包与原件](../evidence/QUALITY-PENDING-100-3/organization-current.json) | Project write/delete bytes, observed hashes and contradictory planning inputs. 旧→新131身份完整保全；代码接受，统一门待，不按搬移计数。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-source-io.guards.test.ts` | test | 已验证 | QUALITY-REVIEW-52-CLOSEOUT-1 | 五负例精确前置guard/音色库ENOENT；真实PAL正控另据；A-H见entry-source-reviewed.extra。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-source-io.ts` | product | 已验证 | QUALITY-REVIEW-52-CLOSEOUT-1 | 当前入口/来源合同八维闭合，旧boot证据限三保留callback；见entry-source-reviewed；统一门待全52。 增量见[执行表第 176 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/pal-extract/audit-data-mkf.mjs` | product | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
 | `packages/pal-extract/package.json` | product | 已验证 | package scripts/dependency boundary；pal-extract check/full gates | 无运行时逻辑 |
 | `packages/pal-extract/scripts/extract-videos.ts` | product | 已验证 | [本窗逐文件八维/先红后修/退役映射](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/README.md) | 整文件代码接受；真实caller/输入/责任与八维补齐，原生110/27与必要TC0；重门及发布等固定52阶段稳定，不外推资产格式/相邻范围 |
@@ -1508,10 +1505,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/shared/src/yj2.boundaries.test.ts` | test | 已验证 | [CODE2/2b当前逐文件八维与全门](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/shared-codecs/evidence.json) | 有效native/反控复用、归约独立单红及必要精简成立；不扩展RLE/任意外部输入安全或广域caller |
 | `packages/shared/src/yj2.ts` | product | 已验证 | [CODE2/2b当前逐文件八维与全门](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/shared-codecs/evidence.json) | 有效native/反控复用、归约独立单红及必要精简成立；不扩展RLE/任意外部输入安全或广域caller |
 | `packages/shared/tsconfig.json` | product | 已验证 | shared typecheck；编译边界 | 无产品行为 |
-| `scripts/coverage/approved-baseline-adjustments.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 |
+| `scripts/coverage/approved-baseline-adjustments.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[资源维护验收](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#覆盖率归因)。 |
 | `scripts/coverage/approved-baseline-adjustments.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
 | `scripts/coverage/approved-test-retirements.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[执行表第 352 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#测试迁移和验收边界)。 |
-| `scripts/coverage/approved-test-retirements.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[执行表第 353 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#测试迁移和验收边界)。 |
+| `scripts/coverage/approved-test-retirements.test.mjs` | test | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核；2026-11-01仅核[语言模块精确数据增量](../evidence/QUALITY-GAME-LOCALIZATION-1/coverage-recount.json)，不新增整文件信用 增量见[执行表第 353 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#测试迁移和验收边界)。 增量见[资源维护验收](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#覆盖率归因)。 |
 | `scripts/coverage/config.mjs` | tool | 已验证 | [实际fast/full文件计划与A–H](../evidence/QUALITY-PENDING-100-3/organization-extract-scene-sprite.json) | 仅去已删除旧产物测试路径的精确项，已有.pal规则保持分流；五config测试/实际计划通过，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 复核增量见[测试身份](../cards/QUALITY-FAST-TEST-IDENTITIES-1.md#逐文件核对)。 |
 | `scripts/coverage/config.test.mjs` | test | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `scripts/coverage/environment.mjs` | tool | 已验证 | compile-cache disabled child environment contract | 保留无关环境 |
@@ -1584,7 +1581,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/testing-revisions.test.mjs` | test | 已验证 | TESTING-EVIDENCE-REVISION-1；相关差异/缺失/无关HEAD/真实CLI只读合同 | 辅助专测，不计174主体；统一代码门待集中 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/e2e/meal-item-dispatch.test.mjs` | test | 已验证 | [3n／3q／3r代码验收八维与原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/core-scene-event-closeout/README.md) | 原范围逐文件八维与当前输入/具体设计裁定接受；实际Node分派/合法输入/副作用反控已核，69当前工具通过；不授浏览器路线；509联合相邻/69Node、TC/lint0；代码accept，最终统一门待全部pre94 |
 | `scripts/quality/code-quality-inventory.mjs` | tool | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
-| `scripts/quality/code-quality-inventory.test.mjs` | test | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
+| `scripts/quality/code-quality-inventory.test.mjs` | test | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `scripts/quality/code-quality-ledger.mjs` | tool | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
 | `scripts/quality/code-quality-ledger.test.mjs` | test | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
 | `scripts/quality/lint-zero.mjs` | tool | 已验证 | whole-repository Biome JSON report/fail-closed wrapper；3198-file zero-diagnostic runs | 不接受过滤参数 |
@@ -2286,7 +2283,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/__tests__/sprite-action-workspace.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实作者素材、当前库入口和焦点时序共用测试。 |
 | `packages/editor/src/ui/SpriteActionEditor.catalog.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 实际目录筛选、排序、选择与删除合同。 |
 | `packages/editor/src/ui/SpriteActionEditor.timeline.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 实际帧素材、循环、拖放、字段与音效事务合同。 |
-| `packages/editor/src/ui/WorldSpriteLibrary.action-navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 实际精灵工作区入口、外部深链及动作草稿隔离。 |
+| `packages/editor/src/ui/WorldSpriteLibrary.action-navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 实际精灵工作区入口、外部深链及动作草稿隔离。 增量见[资源维护验收](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#覆盖率归因)。 |
 | `packages/editor/src/ui/SpriteActionEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 组件负责动作选择、目录和时间线；对话框持有全部会话写入。 |
 | `packages/editor/src/ui/SpriteActionEditorDialog.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 创建草稿、作用域证明、保存屏障、明确放弃和单次命令。 |
 | `packages/editor/src/ui/SpriteActionEditor.layout.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#逐文件验收) | 真实资源、52 动作、窄屏详情及键盘焦点。 增量见[执行表第 122 行](../cards/QUALITY-PAL-SCRIPT-HOSTS-1.md#图层排序)。 |
@@ -2941,9 +2938,9 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/workflow/codex-hook.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/workflow/open.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `packages/editor/src/core/project-reference.pal.test.ts` | test | 已验证 | [原CODE1八维](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/code1-closeout/README.md)；[本次来源刷新](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md#统一门中的既有pal与术语差异) | 九身份和独立collector/worker合同保留；s005/e116单实体回放解释五census更新，新增具名动画边与旧auto零引用；0新closed，不授E2E信用 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)复算两份固定主线作者数据，保留旧定位和 worker 合同。 |
-| `packages/migrate/src/pal-current-publication.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 7 行。 |
-| `packages/migrate/src/pal-current-publication.ts` | product | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 3 行。 增量见[执行表第 162 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 |
-| `packages/migrate/src/pal-item-scheme-labels.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确名称/断开的实际指令错误。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)在两个固定作者域确认 49→45 的精确四项与悬空拒绝。 |
+| `packages/migrate/src/pal-current-publication.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 7 行。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-current-publication.ts` | product | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 3 行。 增量见[执行表第 162 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色)。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `packages/migrate/src/pal-item-scheme-labels.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确名称/断开的实际指令错误。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)在两个固定作者域确认 49→45 的精确四项与悬空拒绝。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-item-scheme-labels.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确根/路径/名称及原输入未变化。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)合法小型来源核清退役的实际接手、错误场景和旧路径保留。 |
 | `packages/migrate/src/pal-item-scheme-labels.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-ITEM-SCHEME-ORDINAL-1.md) | 普通作者名称和实际 49/11 对照保留；无根 9、10 均按位置拒绝。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)按已核真实接手轨和原自动地址计算当前发布期望数。 |
 | `packages/migrate/src/pal-scene-copy-differential.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 11 行。 |
@@ -3494,8 +3491,8 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/automatic-initial-facing-counter.mjs` | tool | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 前缀错误朝向仍通过像素资源检查但取不到区间。10828 处由 1 换 0 资源仍合法，区间不变，独立画面判据指名 e84。另拒缺指令、跨访次和错误首转。 |
 | `scripts/e2e/patrol-draw-counterexample.mjs` | tool | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两份实录副本分别换 e93 第 7445 条、e84 第 10828 条，资源均有效，同角色实际绘制判据报错。 |
 | `scripts/e2e/automatic-language-contract.mjs` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 阈值 2 后接 3 拍等待曾错收 300ms，真机芯轨迹证明只需 200ms。修复前后 33 人实图和配对摘要一致、32 个旧稿仍拒绝。 |
-| `scripts/e2e/automatic-language-contract.test.mjs` | test | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 17 个图差异和 15 个非法等待限定 AssertionError 及原因，独立检查回边、重复动画、原子姿态、跨场景、重置与具名跳转。 |
-| `scripts/e2e/automatic-route-timing.test.mjs` | test | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 三份错误副本旧例全绿，现各恰一红，区分帧 1/0、e84/e83 和 300/200ms；保留转向点 139.5/43.5、首落点 140/44、两圈及 99/30 至 98/30 慢走尾拍。 |
+| `scripts/e2e/automatic-language-contract.test.mjs` | test | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 17 个图差异和 15 个非法等待限定 AssertionError 及原因，独立检查回边、重复动画、原子姿态、跨场景、重置与具名跳转。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
+| `scripts/e2e/automatic-route-timing.test.mjs` | test | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 三份错误副本旧例全绿，现各恰一红，区分帧 1/0、e84/e83 和 300/200ms；保留转向点 139.5/43.5、首落点 140/44、两圈及 99/30 至 98/30 慢走尾拍。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `scripts/e2e/landed-grain.test.mjs` | test | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原盘逐项序列含目标、100ms 后七次 200ms。首帧改成 1 的副本原来通过，现恰一红；静止 7、覆盖 0 和解除绑定 0 均精确比较。 |
 | `scripts/e2e/automatic-step-timing.test.mjs` | test | 已验证 | [八维表第 108 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 普通推进 100/200/300，双倍间隔 100/300/400；末帧断言同时查当拍存在且仅一次。 |
 | `scripts/e2e/automatic-timing-fixture.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 超限长等和步中异常均中止、槽位清零，原异常不被覆盖；其后仍能播放。四份坏输入各拒绝一次。 |
@@ -4487,74 +4484,19 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/audio/build-rix.mjs` | tool | 已验证 | [执行表第 14 行](../cards/QUALITY-PAL-REIMPORT-1.md#音源重建) | 限制 Emscripten 4.0.23，检查输出每层、自有临时编译产物、零导入和必需导出后替换。 |
 | `packages/reforge/src/main.chase-contact-restore.test.ts` | test | 已验证 | [执行表第 15 行](../cards/QUALITY-PAL-REIMPORT-1.md#剧情交互和进度恢复) | 隐藏期间的待接触和再次保存的已提交记录都应为空，重现后仍能继续。 |
 | `packages/content/src/item-use-effect-validation.ts` | product | 已验证 | [执行表第 16 行](../cards/QUALITY-PAL-REIMPORT-1.md#成长边界) | levelUp 先核正安全整数再按单次升级上限拒绝，外层传入实际路径。 |
-| `packages/migrate/baselines/pal/_state.json` | generated | 已验证 | [执行表第 25 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | _state.json 登记 537 路，314 份正文独立有摘要，223 张二进制地图只存摘要。盘点正文、只存哈希的图与工程现版，作者差异 188 份。 |
+| `packages/migrate/baselines/pal/_state.json` | generated | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 仅登记 228 路，五表有正文，223 张地图保留摘要。 |
 | `packages/migrate/baselines/pal/assets/index.json` | generated | 已验证 | [执行表第 26 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateAssetCatalog。1934 份实体字节与提取来源的摘要和长度一致，181 项未引用。 |
-| `packages/migrate/baselines/pal/content/actors.json` | generated | 已验证 | [执行表第 27 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateActors。提取的 0 至 5 人物按稳定编号更新，酒剑仙和李大娘继续由作者持有。 |
-| `packages/migrate/baselines/pal/content/ambiences.json` | generated | 已验证 | [执行表第 28 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateAmbiences。三种环境。夜晚首通道 117，工程与基线只有格式差异。 |
-| `packages/migrate/baselines/pal/content/battle-fields.json` | generated | 已验证 | [执行表第 29 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateBattleFields。52 个编号 6 至 57，第一项背景与波动单独核。 |
-| `packages/migrate/baselines/pal/content/battle-sprites.json` | generated | 已验证 | [执行表第 30 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateBattleSprites。171 条战斗形象，与目录登记匹配。 |
-| `packages/migrate/baselines/pal/content/enemies.json` | generated | 已验证 | [执行表第 31 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateAuthorEnemies。153 项，17 项作者修改分属 AI 13 和战败脚本 4。 |
-| `packages/migrate/baselines/pal/content/enemy-teams.json` | generated | 已验证 | [执行表第 32 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateEnemyTeams。380 队 861 槽，其中 104 个空槽，非空槽均引用已定义敌人。 |
-| `packages/migrate/baselines/pal/content/items.json` | generated | 已验证 | [执行表第 33 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateAuthorItems。234 项，作者改 57 项，投掷 36、使用 22，有交集。 |
-| `packages/migrate/baselines/pal/content/locale.json` | generated | 已验证 | [执行表第 34 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateLocale。9690 个基线键，作者新增 29 修改 24，无原键删除。 |
+| `packages/migrate/baselines/pal/content/actors.json` | generated | 已验证 | [资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验) | 只存六名原盘角色的供应基线，作者工程两名自建角色保留。 |
 | `packages/migrate/baselines/pal/content/maps/index.json` | generated | 已验证 | [执行表第 35 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateMapIndex。223 图，按映射取散列和实际供给正文。 |
-| `packages/migrate/baselines/pal/content/migration-diagnostics.json` | generated | 已验证 | [执行表第 36 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateMigrationDiagnostics。版本 1，空诊断数组。 |
-| `packages/migrate/baselines/pal/content/poisons.json` | generated | 已验证 | [执行表第 37 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validatePoisons。13 种含编号 137，作者改 3 项的敌方或玩家 tick。 |
-| `packages/migrate/baselines/pal/content/scenes/index.json` | generated | 已验证 | [执行表第 38 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateSceneIndex。294 个有效场景逐项核对索引、文件与正文编号，空哨兵 s294 不入表。 |
-| `packages/migrate/baselines/pal/content/scenes/s000.json` | generated | 已验证 | [执行表第 39 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 重伤过场没有事件对象，单阶段由入场驱动并转 s001，不能按空实体删掉。 |
-| `packages/migrate/baselines/pal/content/scenes/s001.json` | generated | 已验证 | [执行表第 40 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 与第二间客栈房间共用 map-012，5 个命名落点只在这间定义。 |
-| `packages/migrate/baselines/pal/content/scenes/s002.json` | generated | 已验证 | [执行表第 41 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 无命名落点，提取顺序与保存顺序不同，最后是 e40。 |
-| `packages/migrate/baselines/pal/content/scenes/s003.json` | generated | 已验证 | [执行表第 42 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 两处多页 e73 和 e74 都要按初始页解析，不能将 24 条自动方案当作全部同时运行。 |
-| `packages/migrate/baselines/pal/content/scenes/s004.json` | generated | 已验证 | [执行表第 43 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 渔村共 39 个实体，入口与场景音乐都有作者改动，19 个初始自动绑定。 |
-| `packages/migrate/baselines/pal/content/scenes/s005.json` | generated | 已验证 | [执行表第 44 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 码头通向铁匠和木匠两个不同房间，保留 e119 在尾部的存储顺序。 |
-| `packages/migrate/baselines/pal/content/scenes/s006.json` | generated | 已验证 | [执行表第 45 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 十里坡 16 个明雷与一条初始自动分属不同入口，e148 改的是返村入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s007.json` | generated | 已验证 | [执行表第 46 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 山神庙外有回到本场的跳转，入场方案存在但基线未指定 initial，符合可选合同。 |
-| `packages/migrate/baselines/pal/content/scenes/s008.json` | generated | 已验证 | [执行表第 47 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 民居有两条回 s004 的跳转，e176 和 e177 有作者差异。 |
-| `packages/migrate/baselines/pal/content/scenes/s009.json` | generated | 已验证 | [执行表第 48 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 另一间民居分别连渔村与码头，不复用前一间的出口。 |
-| `packages/migrate/baselines/pal/content/scenes/s010.json` | generated | 已验证 | [执行表第 49 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 两处商店打开和三次满体力判断共存于药店。 |
-| `packages/migrate/baselines/pal/content/scenes/s011.json` | generated | 已验证 | [执行表第 50 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 庙内只有两个实体，却含六处帧动画和十七次行为选择。 |
-| `packages/migrate/baselines/pal/content/scenes/s012.json` | generated | 已验证 | [执行表第 51 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 两实体分别承载返回码头和铁匠房交互，e197 有修改。 |
-| `packages/migrate/baselines/pal/content/scenes/s013.json` | generated | 已验证 | [执行表第 52 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 木匠房有三个实体和四个触发方案，e199 与作者版不同。 |
-| `packages/migrate/baselines/pal/content/scenes/s014.json` | generated | 已验证 | [执行表第 53 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 岛上码头四次跳转含本图和两次回市集，三实体均有作者差异。 |
-| `packages/migrate/baselines/pal/content/scenes/s015.json` | generated | 已验证 | [执行表第 54 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 四个明雷之外，保留去未破迷宫与已破迷宫两处地址。 |
-| `packages/migrate/baselines/pal/content/scenes/s016.json` | generated | 已验证 | [执行表第 55 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | e220 是旧滑行用的隐藏区。ace9d2e50 将演出并入前景，实体由 24 变 23。 |
-| `packages/migrate/baselines/pal/content/scenes/s017.json` | generated | 已验证 | [执行表第 56 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 迷宫的 17 条初始自动各有一条循环，54 个乘行指令按原位保留。 |
-| `packages/migrate/baselines/pal/content/scenes/s018.json` | generated | 已验证 | [执行表第 57 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 破解后使用 map-025，三处进入桃花林和一处退回入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s019.json` | generated | 已验证 | [执行表第 58 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 水月宫外 74 个实体，29 个自动方案初始挂 28 个。 |
-| `packages/migrate/baselines/pal/content/scenes/s020.json` | generated | 已验证 | [执行表第 59 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 宫内的 e344 属旧一次性演出，两个返回 s019 的位置分别验证。 |
-| `packages/migrate/baselines/pal/content/scenes/s021.json` | generated | 已验证 | [执行表第 60 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 苏州码头的 7 个自动方案初始挂 3 个，只转入 s022。 |
-| `packages/migrate/baselines/pal/content/scenes/s022.json` | generated | 已验证 | [执行表第 61 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 第一段苏州城与 s023 共用 map-023，但仅有三个命名入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s023.json` | generated | 已验证 | [执行表第 62 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 第二段有六个入口，分别通往两个擂台状态、客栈、店铺和民居。 |
-| `packages/migrate/baselines/pal/content/scenes/s024.json` | generated | 已验证 | [执行表第 63 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 民居的四次返城分回 s022 与 s023 两组。 |
-| `packages/migrate/baselines/pal/content/scenes/s025.json` | generated | 已验证 | [执行表第 64 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 客栈七个命名入口互异，通两种房间各三次。 |
-| `packages/migrate/baselines/pal/content/scenes/s026.json` | generated | 已验证 | [执行表第 65 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 一号房末项 e504 与原事件数组尾不同，初始自动两个。 |
-| `packages/migrate/baselines/pal/content/scenes/s027.json` | generated | 已验证 | [执行表第 66 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 二号房 map-037 也有三条回馆路线，但只绑定一个自动方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s028.json` | generated | 已验证 | [执行表第 67 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 赌坊能回大厅并进入一号房，保留两处音乐播放和一处停止。 |
-| `packages/migrate/baselines/pal/content/scenes/s029.json` | generated | 已验证 | [执行表第 68 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 当铺有两个自动方案但默认只挂一个，选择与商店并存。 |
-| `packages/migrate/baselines/pal/content/scenes/s030.json` | generated | 已验证 | [执行表第 69 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 药店同时涉及金钱条件和给钱，十处结束步骤不是十个触发入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s031.json` | generated | 已验证 | [执行表第 70 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 武器铺共有三条自动循环，和两次商店入口分属不同通道。 |
-| `packages/migrate/baselines/pal/content/scenes/s032.json` | generated | 已验证 | [执行表第 71 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 第一版擂台以 24 个实体承载，23 种自动行为初始挂 16 种。 |
-| `packages/migrate/baselines/pal/content/scenes/s033.json` | generated | 已验证 | [执行表第 72 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 第二版擂台独立使用 map-050，只有 e569 和一条到林家堡的跳转。 |
-| `packages/migrate/baselines/pal/content/scenes/s034.json` | generated | 已验证 | [执行表第 73 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 林家堡三个外连分别去次版擂台、后院和客房，保留两处命名入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s035.json` | generated | 已验证 | [执行表第 74 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 后院五个命名入口与三次前往客房的调用各有身份。 |
-| `packages/migrate/baselines/pal/content/scenes/s036.json` | generated | 已验证 | [执行表第 75 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 西厢房的落点行号为负三，反投影坐标合法，不能按无符号值钳制。 |
-| `packages/migrate/baselines/pal/content/scenes/s037.json` | generated | 已验证 | [执行表第 76 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 破坏后改用 map-033，三个初始自动与八个已登记方案区分。 |
-| `packages/migrate/baselines/pal/content/scenes/s038.json` | generated | 已验证 | [执行表第 77 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 客房三个命名落点各自有坐标，三次回后院均能解析。 |
-| `packages/migrate/baselines/pal/content/scenes/s039.json` | generated | 已验证 | [执行表第 78 行](../cards/QUALITY-PAL-REIMPORT-1.md#历史场景合并) | 后山两个命名入口，环境切换两处，出口越过本批指向 s042。 |
-| `packages/migrate/baselines/pal/content/shared-scripts.json` | generated | 已验证 | [执行表第 79 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateAuthorSharedScripts。基线三种环境音，作者保留三者、改一处 body 并加三条共享脚本。 |
 | `packages/migrate/baselines/pal/content/shops.json` | generated | 已验证 | [执行表第 80 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateShops。20 家，只有 7 号作者货单移除末项 255，重导保留该修订。 |
-| `packages/migrate/baselines/pal/content/skills.json` | generated | 已验证 | [执行表第 81 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateSkills。103 技能，78 项有作者变动，四组升级学习表保留。 |
-| `packages/migrate/baselines/pal/content/sprites.json` | generated | 已验证 | [执行表第 82 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateSprites。574 条，作者修改 24 条动作和 1 条布局。 |
-| `packages/migrate/baselines/pal/content/stamps.json` | generated | 已验证 | [执行表第 83 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateStampTemplates。空模板表确实登记且为合法空数组。 |
 | `packages/migrate/baselines/pal/content/tilesets.json` | generated | 已验证 | [执行表第 84 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateTilesets。223 套，地图登记与资产目录可解析。 |
-| `packages/migrate/baselines/pal/content/world-variables.json` | generated | 已验证 | [执行表第 85 行](../cards/QUALITY-PAL-REIMPORT-1.md#原始输入与作者表) | validateWorldVariableRegistryV1。当前空对象，启动和校验均使用已登记表。 |
 | `packages/migrate/src/current-only-product-boundary.test.ts` | test | 已验证 | [执行表第 89 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 限定现行产品目录与脚本入口，覆盖声明、反向与索引比较、跨行和导出路径。 [编辑器扫描预算与反控](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#编辑器源码扫描的用时)。 |
 | `packages/migrate/src/demo-project.test.ts` | test | 已验证 | [执行表第 90 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 从 demo 清单和实际默认入口核场景、技能蓝耗、装备槽、角色外观与初态。 |
 | `packages/migrate/src/dialogue-project.test.ts` | test | 已验证 | [执行表第 91 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 按登记的场景、物品、敌人及共享脚本检查对白、奖励提示与开场推进时间。 |
 | `packages/migrate/src/pal-assets.ts` | product | 已验证 | [执行表第 93 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 按分区读取并验证角色、编号、总量和原始文件，1,934 项共 69,092,169 字节。写入另有前检。 补核见[瓦片输入与跨包校验](../cards/QUALITY-PAL-REIMPORT-1.md#瓦片输入与跨包校验)。 |
 | `packages/migrate/src/pal-tileset-assets.ts` | product | 已验证 | [瓦片输入与跨包校验](../cards/QUALITY-PAL-REIMPORT-1.md#瓦片输入与跨包校验) | 汇总器调用。沿用原地图缺口和压缩资源计量，解帧错误原样传递。 |
 | `packages/migrate/src/pal-tileset-assets.test.ts` | test | 已验证 | [瓦片输入与跨包校验](../cards/QUALITY-PAL-REIMPORT-1.md#瓦片输入与跨包校验) | 重号、帧内空洞及等量错号分别可检出，核实错误顺序与只读边界。 |
-| `packages/migrate/src/pal-store-boundary.pal.test.ts` | test | 已验证 | [执行表第 97 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色) | 真实提取货单先核种子表顺序，再查作者物品效果和重导 7 号店。 |
+| `packages/migrate/src/pal-store-boundary.pal.test.ts` | test | 已验证 | [执行表第 97 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色) | 真实提取货单先核种子表顺序，再查作者物品效果和重导 7 号店。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-store-boundary.test.ts` | test | 已验证 | [执行表第 98 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色) | 固定种子和 Store0 奖励两种合同分开，检查条目数、物品、档位、配方及价格。 |
 | `packages/migrate/src/shop-author-merge.test.ts` | test | 已验证 | [执行表第 100 行](../cards/QUALITY-PAL-REIMPORT-1.md#发布约束与角色) | 以 validateShops 生成有效输入，合并按数字 id 区分增、删、改和重放，重号专走坏快照。 |
 | `packages/migrate/tsconfig.json` | product | 已验证 | [执行表第 101 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 继承仓库严格配置，纳入原先未检查的五个迁移脚本，执行 tsc --noEmit。 |
@@ -4563,11 +4505,10 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/item-equipment-validation.ts` | product | 已验证 | [执行表第 114 行](../cards/QUALITY-PAL-REIMPORT-1.md#打开与保存校验) | 装备九类效果、唯一战斗形象及部位。 |
 | `packages/content/src/skill-effect-validation.ts` | product | 已验证 | [执行表第 118 行](../cards/QUALITY-PAL-REIMPORT-1.md#打开与保存校验) | 核效果字段、状态枚举、正分母与召唤偏移。 |
 | `packages/migrate/src/__tests__/migration-project-fixture.ts` | test | 已验证 | [执行表第 125 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 项目和外部哨兵分开。 |
-| `packages/migrate/src/__tests__/pal-publication-baseline.ts` | test | 已验证 | [执行表第 127 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 提供发布前历史目录与最小有效方案。 |
 | `packages/migrate/src/__tests__/pal-publication-sources.ts` | test | 已验证 | [执行表第 128 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 准备原始角色、精灵与提取记录。 |
 | `packages/migrate/src/__tests__/production-sources.ts` | test | 已验证 | [执行表第 129 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 遍历现行生产脚本和模块字面量。 |
 | `packages/migrate/src/__tests__/registered-project.ts` | test | 已验证 | [执行表第 130 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 由实际清单进入索引并逐项核场景编号。 |
-| `packages/migrate/src/migration-snapshot-links.test.ts` | test | 已验证 | [执行表第 139 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属) | 首读与写前共七个链接场景。 |
+| `packages/migrate/src/migration-snapshot-links.test.ts` | test | 已验证 | [执行表第 139 行](../cards/QUALITY-PAL-REIMPORT-1.md#托管输入归属) | 首读与写前共七个链接场景。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-asset-output.ts` | product | 已验证 | [执行表第 142 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 先核目标路径、资产归属与来源完整性。 |
 | `packages/migrate/src/pal-asset-roles.ts` | product | 已验证 | [执行表第 143 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 启动和声音角色指向固定资源。 |
 | `packages/migrate/src/pal-asset-source.ts` | product | 已验证 | [执行表第 144 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 路径和内存字节二选一。 |
@@ -4575,264 +4516,9 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-effect-sprites.ts` | product | 已验证 | [执行表第 164 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | gzip 头、非空 RLE 帧和原盘总量。 |
 | `packages/migrate/src/pal-frame-animations.ts` | product | 已验证 | [执行表第 166 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 12 段序号及帧下标连续。 |
 | `packages/migrate/src/pal-indexed-palette.ts` | product | 已验证 | [执行表第 167 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 256 组 RGB 字节。 |
-| `packages/migrate/src/pal-publication-build.test.ts` | test | 已验证 | [执行表第 172 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 构建必须生成有效增量，拒绝坏基线。 |
-| `packages/migrate/src/pal-publication-validation.test.ts` | test | 已验证 | [执行表第 173 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 在完整合入对象上查缺引用与坏字段。 |
+| `packages/migrate/src/pal-publication-validation.test.ts` | test | 已验证 | [执行表第 173 行](../cards/QUALITY-PAL-REIMPORT-1.md#专测迁移与反控) | 在完整合入对象上查缺引用与坏字段。 本次变更见[资源维护](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#逐文件复验)。 |
 | `packages/migrate/src/pal-sound-files.ts` | product | 已验证 | [执行表第 175 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 实物、元数据和清单三向闭合。 |
 | `packages/migrate/src/pal-sprite-assets.ts` | product | 已验证 | [执行表第 178 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 按角色、敌人和世界三类编号检查来源。 |
 | `packages/migrate/src/pal-static-images.ts` | product | 已验证 | [执行表第 181 行](../cards/QUALITY-PAL-REIMPORT-1.md#资源读取和发布) | 逐号对稀疏立绘、角色脸、物品和 52 个背景。 |
 | `scripts/quality/rix-build.test.mjs` | test | 已验证 | [执行表第 209 行](../cards/QUALITY-PAL-REIMPORT-1.md#音源重建) | 编译器版本、链接、无效内核、中断及成功。 |
-| `packages/migrate/baselines/pal/content/scenes/s040.json` | generated | 保留 | [执行表第 2 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e641 触碰开 team-50，自动通道每 140 毫秒播自身。 |
-| `packages/migrate/baselines/pal/content/scenes/s041.json` | generated | 保留 | [执行表第 3 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e671 触碰距离 3，首次改为交互距离 2 后引出 team-45。 |
-| `packages/migrate/baselines/pal/content/scenes/s042.json` | generated | 保留 | [执行表第 4 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场设夜晚并播放 082。 |
-| `packages/migrate/baselines/pal/content/scenes/s043.json` | generated | 保留 | [执行表第 5 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e696 首次触碰后改交互，同为距离 2，后两阶段继续对话。 |
-| `packages/migrate/baselines/pal/content/scenes/s044.json` | generated | 保留 | [执行表第 6 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e702 与 e709 同为 team-49，e708 与 e710 同为 team-301。 |
-| `packages/migrate/baselines/pal/content/scenes/s045.json` | generated | 保留 | [执行表第 7 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 六个开战脚本之外还有九个明雷配置。 |
-| `packages/migrate/baselines/pal/content/scenes/s046.json` | generated | 保留 | [执行表第 8 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 十一块区域加一只交互精灵。 |
-| `packages/migrate/baselines/pal/content/scenes/s047.json` | generated | 保留 | [执行表第 9 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 石门 e757 在 (76,47,0) 原有一页，当前另有 open 页，动画用 sprite-255 的 open。 |
-| `packages/migrate/baselines/pal/content/scenes/s048.json` | generated | 保留 | [执行表第 10 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 捕鹿陷阱 e797 现行改为选中 e796 的领取页。 |
-| `packages/migrate/baselines/pal/content/scenes/s049.json` | generated | 保留 | [执行表第 11 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e814、e815 排在 e842 之后，按原号能逐人还原位置。 |
-| `packages/migrate/baselines/pal/content/scenes/s050.json` | generated | 保留 | [执行表第 12 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 骆员外 e844 两次开 9 号货单。 |
-| `packages/migrate/baselines/pal/content/scenes/s051.json` | generated | 保留 | [执行表第 13 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 六处返村一次走默认入口，另五次使用命名入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s052.json` | generated | 保留 | [执行表第 14 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e897 有两条 8 号店买入和两处 286 号物品，并选择 s053 钩子。 |
-| `packages/migrate/baselines/pal/content/scenes/s053.json` | generated | 保留 | [执行表第 15 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e904 播放 055 并选择 s049 的入口方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s054.json` | generated | 保留 | [执行表第 16 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 三岔路口的入场音乐为 078。 |
-| `packages/migrate/baselines/pal/content/scenes/s055.json` | generated | 保留 | [执行表第 17 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e934、e935 都发起 team-33，在 s053 中分别被引用。 |
-| `packages/migrate/baselines/pal/content/scenes/s056.json` | generated | 保留 | [执行表第 18 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e938 与 e941 的 17 处差异均落在 ms，玩法指令种类和计数不变。 |
-| `packages/migrate/baselines/pal/content/scenes/s057.json` | generated | 保留 | [执行表第 19 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场在 (72,-2,0) 定位，用上一帧做 2160 毫秒渐显，选择 s054/e926 的 legacy-001。 |
-| `packages/migrate/baselines/pal/content/scenes/s058.json` | generated | 保留 | [执行表第 20 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e958 有 team-28 和 team-35 两处开战，也给 274 号物品并转入 s057。 |
-| `packages/migrate/baselines/pal/content/scenes/s059.json` | generated | 保留 | [执行表第 21 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1048 与 e1049 同在 (30,-17,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s060.json` | generated | 保留 | [执行表第 22 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 序列经 e1129 后接 e1131、e1133，e1130 未缺失。 |
-| `packages/migrate/baselines/pal/content/scenes/s061.json` | generated | 保留 | [执行表第 23 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1179 使用共享的 environment-sound-three-stage，e1189 给 151 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s062.json` | generated | 保留 | [执行表第 24 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1196、e1199、e1203 都发 84 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s063.json` | generated | 保留 | [执行表第 25 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1206 的三段环境音方案与 s061/e1179 指向同一共享脚本，宿主位置和进度各自保留。 |
-| `packages/migrate/baselines/pal/content/scenes/s064.json` | generated | 保留 | [执行表第 26 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1219 检查 274 号装备。 |
-| `packages/migrate/baselines/pal/content/scenes/s065.json` | generated | 保留 | [执行表第 27 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1302 启动 team-26，与十九个带明雷配置的实例区分。 |
-| `packages/migrate/baselines/pal/content/scenes/s066.json` | generated | 保留 | [执行表第 28 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 同用 map-057，只有 e1336 至 e1338 三人，原各挂自动动作，入场另有一段。 |
-| `packages/migrate/baselines/pal/content/scenes/s067.json` | generated | 保留 | [执行表第 29 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1342 启动 team-34 并使用音乐 033。 |
-| `packages/migrate/baselines/pal/content/scenes/s068.json` | generated | 保留 | [执行表第 30 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1368、e1369 同处第十六行，列号 53、45。 |
-| `packages/migrate/baselines/pal/content/scenes/s069.json` | generated | 保留 | [执行表第 31 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1373 和 e1374 两个时点修改在第 100 行，列号 137、129，不能借用 s068 的地址。 |
-| `packages/migrate/baselines/pal/content/scenes/s070.json` | generated | 保留 | [执行表第 32 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 两处物品分别属于 e1386 与 e1387，对应 158 和 154。 |
-| `packages/migrate/baselines/pal/content/scenes/s071.json` | generated | 保留 | [执行表第 33 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 回 s068 两次落在 (117,29,0)，另一次指向 1ea3be19 的 (82,-8,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s072.json` | generated | 保留 | [执行表第 34 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1404、e1405 分别发 100 和 158。 |
-| `packages/migrate/baselines/pal/content/scenes/s073.json` | generated | 保留 | [执行表第 35 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 四个明雷与 e1412 的 135 号物品分开，触碰区另有两处。 |
-| `packages/migrate/baselines/pal/content/scenes/s074.json` | generated | 保留 | [执行表第 36 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 仅 e1415 发 133 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s075.json` | generated | 保留 | [执行表第 37 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1420 和 e1424 同给 101，另三处给 135、99、133，各有独立实体。 |
-| `packages/migrate/baselines/pal/content/scenes/s076.json` | generated | 保留 | [执行表第 38 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场播 019，e1480 和 e1484 分别给 105 号物品，领取地址不同。 |
-| `packages/migrate/baselines/pal/content/scenes/s077.json` | generated | 保留 | [执行表第 39 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 开门后转用 map-024，唯一出口往 s078。 |
-| `packages/migrate/baselines/pal/content/scenes/s078.json` | generated | 保留 | [执行表第 40 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 密道两块区域分别通 s077 和 s080，默认位置 (48,18,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s079.json` | generated | 保留 | [执行表第 41 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1500 在 (88,61,0)，由触碰开始，后续去 s082。 |
-| `packages/migrate/baselines/pal/content/scenes/s080.json` | generated | 保留 | [执行表第 42 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 后山的八个明雷与 e1515、e1516 的 99、104 号物品分开。 |
-| `packages/migrate/baselines/pal/content/scenes/s081.json` | generated | 保留 | [执行表第 43 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 官府没有命名落点，onEnter 的 default、legacy-001 均有独立 initial。 |
-| `packages/migrate/baselines/pal/content/scenes/s082.json` | generated | 保留 | [执行表第 44 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1563 打开 12 号商店。 |
-| `packages/migrate/baselines/pal/content/scenes/s083.json` | generated | 保留 | [执行表第 45 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 城外两处触碰区连接 s080 后山与 s079 城内，另有一位可交互精灵。 |
-| `packages/migrate/baselines/pal/content/scenes/s084.json` | generated | 保留 | [执行表第 46 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1577 两次通 s088，e1609 通 s092。 |
-| `packages/migrate/baselines/pal/content/scenes/s085.json` | generated | 保留 | [执行表第 47 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 第一段城墙回 s093 选 a47fa48f，往 s098 有三处命名入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s086.json` | generated | 保留 | [执行表第 48 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1629 发起 team-29，e1630 给 271 号物品，e1631 播 011。 |
-| `packages/migrate/baselines/pal/content/scenes/s087.json` | generated | 保留 | [执行表第 49 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 第二段城墙八个明雷，两次跳转皆到 s098，分别使用 00fb282c、7d5b37f8。 |
-| `packages/migrate/baselines/pal/content/scenes/s088.json` | generated | 保留 | [执行表第 50 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 初到姬三娘家，两块区域分别去 s084 和 s091，命名落点为 2841960d、f34019d8。 |
-| `packages/migrate/baselines/pal/content/scenes/s089.json` | generated | 保留 | [执行表第 51 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1650 选择 s084 的钩子。 |
-| `packages/migrate/baselines/pal/content/scenes/s090.json` | generated | 保留 | [执行表第 52 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 开门后使用 map-120。 |
-| `packages/migrate/baselines/pal/content/scenes/s091.json` | generated | 保留 | [执行表第 53 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1682 有确认、钱数条件和发钱指令。 |
-| `packages/migrate/baselines/pal/content/scenes/s092.json` | generated | 保留 | [执行表第 54 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1688、e1689 都到本图，一个走命名位置。 |
-| `packages/migrate/baselines/pal/content/scenes/s093.json` | generated | 保留 | [执行表第 55 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1749 至 e1756 是四组左右门扇，作者新增打开页。 |
-| `packages/migrate/baselines/pal/content/scenes/s094.json` | generated | 保留 | [执行表第 56 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 仓库仅 e1760 返 s082、e1761 返 s093，各有触碰入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s095.json` | generated | 保留 | [执行表第 57 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1762 往 s082，e1763 往 s093。 |
-| `packages/migrate/baselines/pal/content/scenes/s096.json` | generated | 保留 | [执行表第 58 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1772 和 e1774 分别买入 10、11 号店货物。 |
-| `packages/migrate/baselines/pal/content/scenes/s097.json` | generated | 保留 | [执行表第 59 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 古董商 e1782 有扣除 271 号物品的指令。 |
-| `packages/migrate/baselines/pal/content/scenes/s098.json` | generated | 保留 | [执行表第 60 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 烽火台六个实体都是触碰区。 |
-| `packages/migrate/baselines/pal/content/scenes/s099.json` | generated | 保留 | [执行表第 61 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1794 与 e1795 都进 s084，另有四个可交互精灵。 |
-| `packages/migrate/baselines/pal/content/scenes/s100.json` | generated | 保留 | [执行表第 62 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 守卫 e1812 和情报乞丐 e1825 以角色名辅助定位。 |
-| `packages/migrate/baselines/pal/content/scenes/s101.json` | generated | 保留 | [执行表第 63 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 两条战斗分别是 e1851 的 team-133 和 e1857 的 team-135，另有十七个明雷。 |
-| `packages/migrate/baselines/pal/content/scenes/s102.json` | generated | 保留 | [执行表第 64 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1882 的确认涉及两处给钱，e1892、e1896 的开战目标分别为 131、132。 |
-| `packages/migrate/baselines/pal/content/scenes/s103.json` | generated | 保留 | [执行表第 65 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1908 切换 s101 入口方案并开 team-36。 |
-| `packages/migrate/baselines/pal/content/scenes/s104.json` | generated | 保留 | [执行表第 66 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1927 分别可去 s106 和 s109，不能用栈道地图号判断目的场景。 |
-| `packages/migrate/baselines/pal/content/scenes/s105.json` | generated | 保留 | [执行表第 67 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 四块触碰区中 e1964 至 s102、e1965 至 s084，e1966 和 e1967 都至 s113。 |
-| `packages/migrate/baselines/pal/content/scenes/s106.json` | generated | 保留 | [执行表第 68 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 石长老自动战 team-37 前按原盘 0x75 的 5、6、5 排列阿奴、盖罗娇、阿奴。 |
-| `packages/migrate/baselines/pal/content/scenes/s107.json` | generated | 保留 | [执行表第 69 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e1990 可转入 s106、s109，e1991 去 s112。 |
-| `packages/migrate/baselines/pal/content/scenes/s108.json` | generated | 保留 | [执行表第 70 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2002 的金钱交互涉及七处给钱。 |
-| `packages/migrate/baselines/pal/content/scenes/s109.json` | generated | 保留 | [执行表第 71 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 栈道第二状态 e2039 定位 (99,44,0)，并组成月如、逍遥双人队。 |
-| `packages/migrate/baselines/pal/content/scenes/s110.json` | generated | 保留 | [执行表第 72 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2055 仍分赴 s106、s109。 |
-| `packages/migrate/baselines/pal/content/scenes/s111.json` | generated | 保留 | [执行表第 73 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2071 先定位 (97,17,0) 再往 s100，e2084 去 s112，e2085 为糖葫芦小贩。 |
-| `packages/migrate/baselines/pal/content/scenes/s112.json` | generated | 保留 | [执行表第 74 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 同为 map-103，第二状态改用 (78,54,0) 为入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s113.json` | generated | 保留 | [执行表第 75 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2111 和 e2112 都回 s105，一个不指定命名入口，另一个指定。 |
-| `packages/migrate/baselines/pal/content/scenes/s114.json` | generated | 保留 | [执行表第 76 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2122、e2123 对应 s118 和 s100。 |
-| `packages/migrate/baselines/pal/content/scenes/s115.json` | generated | 保留 | [执行表第 77 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2135 两处通 s118 的 eadf9785，历史只有一处显式标 15635，当前两处均已标明。 |
-| `packages/migrate/baselines/pal/content/scenes/s116.json` | generated | 保留 | [执行表第 78 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 回廊 e2148 去花园，e2149 回 s115，另有一只交互精灵。 |
-| `packages/migrate/baselines/pal/content/scenes/s117.json` | generated | 保留 | [执行表第 79 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场脚本涉及 team-38、月如组队和选择 s124 方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s118.json` | generated | 保留 | [执行表第 80 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2163 可进用餐前后的厨房，e2165 确认后给 288。 |
-| `packages/migrate/baselines/pal/content/scenes/s119.json` | generated | 保留 | [执行表第 81 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2186 持 83、81 两处给物品，e2187 给 82，e2188 操作金钱。 |
-| `packages/migrate/baselines/pal/content/scenes/s120.json` | generated | 保留 | [执行表第 82 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 入场调为月如单人，先定位 (51,14,0)，可转 s121。 |
-| `packages/migrate/baselines/pal/content/scenes/s121.json` | generated | 保留 | [执行表第 83 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 用餐后入口有体力和真气操作，定位 (50,15,0)，组队为月如、逍遥。 |
-| `packages/migrate/baselines/pal/content/scenes/s122.json` | generated | 保留 | [执行表第 84 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2200 与 e2201 在本图分别去 63cadda8 和 6171ccf4，属于有效的图内换位。 |
-| `packages/migrate/baselines/pal/content/scenes/s123.json` | generated | 保留 | [执行表第 85 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2203 先定位 (51,6,0) 再返 s122。 |
-| `packages/migrate/baselines/pal/content/scenes/s124.json` | generated | 保留 | [执行表第 86 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2208 有月如单人与双人组队，选择 s123 钩子。 |
-| `packages/migrate/baselines/pal/content/scenes/s125.json` | generated | 保留 | [执行表第 87 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 卧室第二状态以 (63,9,0) 入场，仅有两个实体，e2213 返 s123。 |
-| `packages/migrate/baselines/pal/content/scenes/s126.json` | generated | 保留 | [执行表第 88 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 卧室第三状态以 (60,9,0) 入场，月如和逍遥重组，选择 s108 钩子。 |
-| `packages/migrate/baselines/pal/content/scenes/s127.json` | generated | 保留 | [执行表第 89 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 酒馆老板 e2224 有确认、金钱和 86 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s128.json` | generated | 保留 | [执行表第 90 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2245 关联 20 号店，并有两条选择 s119 钩子再转去二层的路径。 |
-| `packages/migrate/baselines/pal/content/scenes/s129.json` | generated | 保留 | [执行表第 91 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2256 组月如单人，e2257 再调双人并定位 (72,9,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s130.json` | generated | 保留 | [执行表第 92 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2260 返 s100，e2261 上 s131。 |
-| `packages/migrate/baselines/pal/content/scenes/s131.json` | generated | 保留 | [执行表第 93 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2283 至 e2291 各自通 s132 客房。 |
-| `packages/migrate/baselines/pal/content/scenes/s132.json` | generated | 保留 | [执行表第 94 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2295 至 e2303 皆回 s131。 |
-| `packages/migrate/baselines/pal/content/scenes/s133.json` | generated | 保留 | [执行表第 95 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2314 返回 s131，入口先定位 (106,35,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s134.json` | generated | 保留 | [执行表第 96 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2317 出房，e2318 选择 s131 钩子，e2319 才负责驱赶闯入者。 |
-| `packages/migrate/baselines/pal/content/scenes/s135.json` | generated | 保留 | [执行表第 97 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | 武器铺 e2323 只查 13 号货单，e2322 回 s100。 |
-| `packages/migrate/baselines/pal/content/scenes/s136.json` | generated | 保留 | [执行表第 98 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2328 位于 (57,12,0)，交互与自动均挂 default 通道各自的方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s137.json` | generated | 保留 | [执行表第 99 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2335 排在 e2334 前，给 255 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s138.json` | generated | 保留 | [执行表第 100 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2341 发起 team-42，双人改成单人后前往 s140。 |
-| `packages/migrate/baselines/pal/content/scenes/s139.json` | generated | 保留 | [执行表第 101 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s040-至-s139) | e2346 启动 team-43，和十个明雷分开。 |
-| `packages/migrate/baselines/pal/content/scenes/s140.json` | generated | 保留 | [执行表第 102 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场先传到本图 (125,41,0)，外跳有 s141、s142、s155 三处。 |
-| `packages/migrate/baselines/pal/content/scenes/s141.json` | generated | 保留 | [执行表第 103 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 设暖色环境后有回 s140 的跳转，来源 22263。 |
-| `packages/migrate/baselines/pal/content/scenes/s142.json` | generated | 保留 | [执行表第 104 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 暖色环境、镜头及选择行为由入场负责，转去 s143。 |
-| `packages/migrate/baselines/pal/content/scenes/s143.json` | generated | 保留 | [执行表第 105 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 五个精灵没有初始自动行为，入场流程有镜头调整和回 s140。 |
-| `packages/migrate/baselines/pal/content/scenes/s144.json` | generated | 保留 | [执行表第 106 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2390 至 e2396 分别挑战 team-305 至 team-311，均有战败读档。 |
-| `packages/migrate/baselines/pal/content/scenes/s145.json` | generated | 保留 | [执行表第 107 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2397 去 s168 的 3a1378ca，e2399 切单人后有去 s169 的动作。 |
-| `packages/migrate/baselines/pal/content/scenes/s146.json` | generated | 保留 | [执行表第 108 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2404 触碰后先关闭自己，显示 e2405，微移队伍并对白，末尾关闭 e2405。 |
-| `packages/migrate/baselines/pal/content/scenes/s147.json` | generated | 保留 | [执行表第 109 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2407 同时有 186 号物品和 team-163，e2406 指向 s167。 |
-| `packages/migrate/baselines/pal/content/scenes/s148.json` | generated | 保留 | [执行表第 110 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2433 有确认、传送到 (121,62,0) 和 team-293，e2427 前往 s154。 |
-| `packages/migrate/baselines/pal/content/scenes/s149.json` | generated | 保留 | [执行表第 111 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 指令到 s150 未指定入口，目标默认位置由 (96,32) 改为 (68,-2)，两端各按本侧解析。 |
-| `packages/migrate/baselines/pal/content/scenes/s150.json` | generated | 保留 | [执行表第 112 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 现行入口 (68,-2,0) 与入场传送点一致，出口到 s151。 |
-| `packages/migrate/baselines/pal/content/scenes/s151.json` | generated | 保留 | [执行表第 113 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场播放 015，传到 (155,53,0)，有扣除 290 号物品及转到 s173。 |
-| `packages/migrate/baselines/pal/content/scenes/s152.json` | generated | 保留 | [执行表第 114 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2473 到 s168 的 3a1378ca，e2474 到 s144，跨场景目标 s168/e2804 存在。 |
-| `packages/migrate/baselines/pal/content/scenes/s153.json` | generated | 保留 | [执行表第 115 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 同一底图中队伍先设逍遥单人，有去 s152 的指令。 |
-| `packages/migrate/baselines/pal/content/scenes/s154.json` | generated | 保留 | [执行表第 116 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2490 回 s148 的 df122ed6，e2491 往 s156，e2493 给 290 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s155.json` | generated | 保留 | [执行表第 117 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2520 接 s157 的命名入口，入场传送至 (132,68,0)，设逍遥与月如。 |
-| `packages/migrate/baselines/pal/content/scenes/s156.json` | generated | 保留 | [执行表第 118 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场播 078 并定位 (117,97,0)，调层后转 s168 的 fb4b0ac1。 |
-| `packages/migrate/baselines/pal/content/scenes/s157.json` | generated | 保留 | [执行表第 119 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2640 到 s155 的 a07b6b62，e2641 到 s159 的 61787b42。 |
-| `packages/migrate/baselines/pal/content/scenes/s158.json` | generated | 保留 | [执行表第 120 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2645 的 legacy-001 在 initial 与 after-checkpoint 都指定 s161 的 (123,94,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s159.json` | generated | 保留 | [执行表第 121 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2650 切换 s158 方案，另有 s158/e2645 和 s160/e2678 跨场景地址。 |
-| `packages/migrate/baselines/pal/content/scenes/s160.json` | generated | 保留 | [执行表第 122 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2676 在 (110,68,0) 给 274 号物品，跨图还指向 s159/e2650 与 e2651。 |
-| `packages/migrate/baselines/pal/content/scenes/s161.json` | generated | 保留 | [执行表第 123 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2686 去 s162 的 68813cfb，入场播放 069。 |
-| `packages/migrate/baselines/pal/content/scenes/s162.json` | generated | 保留 | [执行表第 124 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2697、e2698 前往 s161、s163 的 0bc48581 和 215c36f2。 |
-| `packages/migrate/baselines/pal/content/scenes/s163.json` | generated | 保留 | [执行表第 125 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2704 去 s162 的 77eff375，e2705 调整队伍为逍遥单人后往 s164。 |
-| `packages/migrate/baselines/pal/content/scenes/s164.json` | generated | 保留 | [执行表第 126 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 无实体但完整入场含三段镜头平移，先在 (152,86) 后到 (52,-14)，最后转 s146。 |
-| `packages/migrate/baselines/pal/content/scenes/s165.json` | generated | 保留 | [执行表第 127 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2709 前往 s166 的 7978d557。 |
-| `packages/migrate/baselines/pal/content/scenes/s166.json` | generated | 保留 | [执行表第 128 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2739 去 s147 的 bd6db66c，e2741 是 team-183。 |
-| `packages/migrate/baselines/pal/content/scenes/s167.json` | generated | 保留 | [执行表第 129 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2772 返回 s148 的 d0470863，e2799 发 219 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s168.json` | generated | 保留 | [执行表第 130 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2804 在 (83,4,0) 以触碰触发，默认去 s145，legacy-001 指向 s152 的 88dd3d84。 |
-| `packages/migrate/baselines/pal/content/scenes/s169.json` | generated | 保留 | [执行表第 131 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 暖色入场含 s170 与 s145 两条跳转，后者还涉及选择目标入场方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s170.json` | generated | 保留 | [执行表第 132 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 单个精灵，入场先传至 (123,55,0)，离开时去 s171。 |
-| `packages/migrate/baselines/pal/content/scenes/s171.json` | generated | 保留 | [执行表第 133 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入口 (91,36,0)，入场换角色精灵，后续跳至 s169。 |
-| `packages/migrate/baselines/pal/content/scenes/s172.json` | generated | 保留 | [执行表第 134 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2854 转 s176，e2862 扣 152 号物品并改 s174 的入场选择。 |
-| `packages/migrate/baselines/pal/content/scenes/s173.json` | generated | 保留 | [执行表第 135 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场播 028，卸装两次并定位到 (38,8,0)，接 s174。 |
-| `packages/migrate/baselines/pal/content/scenes/s174.json` | generated | 保留 | [执行表第 136 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2875 标签为老婆婆，含扣除 275 和 276 号物品、进入 s172。 |
-| `packages/migrate/baselines/pal/content/scenes/s175.json` | generated | 保留 | [执行表第 137 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2887 至 e2891 各向 s191，另外两条外跳通 s180、s190。 |
-| `packages/migrate/baselines/pal/content/scenes/s176.json` | generated | 保留 | [执行表第 138 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2916 两次指定 s174 的 a24f707b，另有去 s172 的默认入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s177.json` | generated | 保留 | [执行表第 139 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场定位 (88,0,0)，选择 e2945 的行为，后转 s174。 |
-| `packages/migrate/baselines/pal/content/scenes/s178.json` | generated | 保留 | [执行表第 140 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2947 去 s186 的 8ccb2847。 |
-| `packages/migrate/baselines/pal/content/scenes/s179.json` | generated | 保留 | [执行表第 141 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2954 两个目的为 s202 与 s228，传送钩子另回 s176。 |
-| `packages/migrate/baselines/pal/content/scenes/s180.json` | generated | 保留 | [执行表第 142 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2960 既能到 s182 的 243fccba 也能转 s175。 |
-| `packages/migrate/baselines/pal/content/scenes/s181.json` | generated | 保留 | [执行表第 143 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e2979 发起 team-221，有发放 261 号物品和转 s183 的流程。 |
-| `packages/migrate/baselines/pal/content/scenes/s182.json` | generated | 保留 | [执行表第 144 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场选择 s180/e2960 的行为，还有回本图 243fccba 的指令。 |
-| `packages/migrate/baselines/pal/content/scenes/s183.json` | generated | 保留 | [执行表第 145 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场播 056、设逍遥单人并定位 (113,48,0)，给 269 号物品后转 s182。 |
-| `packages/migrate/baselines/pal/content/scenes/s184.json` | generated | 保留 | [执行表第 146 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3010 去 s187，e3011 去 s188，传送回本图 c3d9cc61。 |
-| `packages/migrate/baselines/pal/content/scenes/s185.json` | generated | 保留 | [执行表第 147 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3043 连 s192，e3115 负责 team-203、263 号物品与 s188 跳转。 |
-| `packages/migrate/baselines/pal/content/scenes/s186.json` | generated | 保留 | [执行表第 148 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3133 旧版去 s180 后在本段单独传送，作者把 (158,54,0) 交给跳转本身。 |
-| `packages/migrate/baselines/pal/content/scenes/s187.json` | generated | 保留 | [执行表第 149 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3150 回 s186 的 f36f5828，e3151 去 s184 的 a4a0dbe4。 |
-| `packages/migrate/baselines/pal/content/scenes/s188.json` | generated | 保留 | [执行表第 150 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 先设阿奴和逍遥，再有全队复活与体力真气调整。 |
-| `packages/migrate/baselines/pal/content/scenes/s189.json` | generated | 保留 | [执行表第 151 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3160、e3161 同去 s180，一处走默认，另一处选 5782dc3e。 |
-| `packages/migrate/baselines/pal/content/scenes/s190.json` | generated | 保留 | [执行表第 152 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3195 去 s181，e3196 回 s175 的 f3ba39e0。 |
-| `packages/migrate/baselines/pal/content/scenes/s191.json` | generated | 保留 | [执行表第 153 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 前五个区域回 s175，e3217 走默认，其余四处各有命名落点。 |
-| `packages/migrate/baselines/pal/content/scenes/s192.json` | generated | 保留 | [执行表第 154 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3244 往 s186 的 f87102e1，e3245 和 e3246 分别定位到 (133,51)、(137,55)。 |
-| `packages/migrate/baselines/pal/content/scenes/s193.json` | generated | 保留 | [执行表第 155 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 暖色入场设逍遥一人，在 (81,10,0) 展开，随后去 s194。 |
-| `packages/migrate/baselines/pal/content/scenes/s194.json` | generated | 保留 | [执行表第 156 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 在 (73,-17,0) 进入，e3333 朝左调到第 0 帧，对白后再转向，接 s195。 |
-| `packages/migrate/baselines/pal/content/scenes/s195.json` | generated | 保留 | [执行表第 157 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 夜间入场定位 (76,10,0)，开启 e3338，切换昼夜后去 s196。 |
-| `packages/migrate/baselines/pal/content/scenes/s196.json` | generated | 保留 | [执行表第 158 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 在上一幅画面过渡前准备 (92,36,0)，入场指向 s197。 |
-| `packages/migrate/baselines/pal/content/scenes/s197.json` | generated | 保留 | [执行表第 159 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 客房定位 (46,14,0)，e3345 向下取第 2 帧后有对白，接 s198。 |
-| `packages/migrate/baselines/pal/content/scenes/s198.json` | generated | 保留 | [执行表第 160 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 准备定位 (121,97,0)，对白后 e3347 朝上，离开去 s199。 |
-| `packages/migrate/baselines/pal/content/scenes/s199.json` | generated | 保留 | [执行表第 161 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 传送 (79,-26,0)，两段对白后停音乐并淡出 2400 毫秒，切日间再到 s174。 |
-| `packages/migrate/baselines/pal/content/scenes/s200.json` | generated | 保留 | [执行表第 162 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 准备段设暖色、定位 (80,24,0)、播放 059，等待后开启 e3351。 |
-| `packages/migrate/baselines/pal/content/scenes/s201.json` | generated | 保留 | [执行表第 163 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3353 调 team-224，先后有 266、276 号物品和两次改队，包含 s205/e3445 等跨图目标。 |
-| `packages/migrate/baselines/pal/content/scenes/s202.json` | generated | 保留 | [执行表第 164 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3382 至 e3384 各去 s179、s206、s214，e3392 按队伍成员分支。 |
-| `packages/migrate/baselines/pal/content/scenes/s203.json` | generated | 保留 | [执行表第 165 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3404 涉及 s206/e3458，既有阿奴与逍遥组队，也有逍遥单人和跳到 s200。 |
-| `packages/migrate/baselines/pal/content/scenes/s204.json` | generated | 保留 | [执行表第 166 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3431 在 (108,55,0)，触碰距离 1。 |
-| `packages/migrate/baselines/pal/content/scenes/s205.json` | generated | 保留 | [执行表第 167 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3439 出 s206，e3440 到 s210。 |
-| `packages/migrate/baselines/pal/content/scenes/s206.json` | generated | 保留 | [执行表第 168 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3462 至 e3469 各有去 s207 的入口，e3486 触发 team-240。 |
-| `packages/migrate/baselines/pal/content/scenes/s207.json` | generated | 保留 | [执行表第 169 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3503 对话后开启 16 号商店，自动动作另挂。 |
-| `packages/migrate/baselines/pal/content/scenes/s208.json` | generated | 保留 | [执行表第 170 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3546 去 s206 的 b98b6cc4，其余五个门分别选 s209 落点。 |
-| `packages/migrate/baselines/pal/content/scenes/s209.json` | generated | 保留 | [执行表第 171 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3569 用 sell 并带 0，运行时不查货架。 |
-| `packages/migrate/baselines/pal/content/scenes/s210.json` | generated | 保留 | [执行表第 172 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 唯一触碰 e3579 在 (56,-2,0)，距离 1，去 s205 的 7dbdabd8。 |
-| `packages/migrate/baselines/pal/content/scenes/s211.json` | generated | 保留 | [执行表第 173 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3580 去 s206 的 f3059df9，e3581 去 s203 的 4f2265cb，入场播 055。 |
-| `packages/migrate/baselines/pal/content/scenes/s212.json` | generated | 保留 | [执行表第 174 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场设置波动 2、推进 0，播 083。 |
-| `packages/migrate/baselines/pal/content/scenes/s213.json` | generated | 保留 | [执行表第 175 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3606 默认交互给 294 号物品，另有芦苇漂两岸往返方案，e3607 是放置区。 |
-| `packages/migrate/baselines/pal/content/scenes/s214.json` | generated | 保留 | [执行表第 176 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3645 指向 s215，e3646 可选 s202 的 5795de6b 或 s228 的 f27ceb1b。 |
-| `packages/migrate/baselines/pal/content/scenes/s215.json` | generated | 保留 | [执行表第 177 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3657 的 team-223 包含换队与跨图处理，外部地址有 s172/e2861 与 e2865。 |
-| `packages/migrate/baselines/pal/content/scenes/s216.json` | generated | 保留 | [执行表第 178 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3671 至 e3674 往 s217，首条默认，另三条指定入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s217.json` | generated | 保留 | [执行表第 179 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3687、e3688 去 s216，e3689 至 e3692 各取 s218 入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s218.json` | generated | 保留 | [执行表第 180 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 前两处出路去 s217，e3714 至 e3716 接 s219。 |
-| `packages/migrate/baselines/pal/content/scenes/s219.json` | generated | 保留 | [执行表第 181 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3734、e3735 向 s218，e3736 向 s220，e3748 给 268 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s220.json` | generated | 保留 | [执行表第 182 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3784、e3785 同去 s222，e3786 回 s219。 |
-| `packages/migrate/baselines/pal/content/scenes/s221.json` | generated | 保留 | [执行表第 183 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3822 回本图默认点，e3823 回本图 c8faa592，e3824 转 s225 的 01bd35fb。 |
-| `packages/migrate/baselines/pal/content/scenes/s222.json` | generated | 保留 | [执行表第 184 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3827 回 s220，e3828 至 e3830 去 s223。 |
-| `packages/migrate/baselines/pal/content/scenes/s223.json` | generated | 保留 | [执行表第 185 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3871 往 s224，e3872、e3873 回 s222，e3874 去 s221。 |
-| `packages/migrate/baselines/pal/content/scenes/s224.json` | generated | 保留 | [执行表第 186 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3921 接 s223，传送通 s215。 |
-| `packages/migrate/baselines/pal/content/scenes/s225.json` | generated | 保留 | [执行表第 187 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3949 由 (118,32,0) 前往 s226。 |
-| `packages/migrate/baselines/pal/content/scenes/s226.json` | generated | 保留 | [执行表第 188 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e3965 出 s213。 |
-| `packages/migrate/baselines/pal/content/scenes/s227.json` | generated | 保留 | [执行表第 189 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场 067，逍遥单人，两个去向为 s230 和 s231。 |
-| `packages/migrate/baselines/pal/content/scenes/s228.json` | generated | 保留 | [执行表第 190 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4016、e4017 去 s229、s214，十二次脚本开战各有战败读档。 |
-| `packages/migrate/baselines/pal/content/scenes/s229.json` | generated | 保留 | [执行表第 191 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4060 至 e4063 分往城外、汉族区、族长大厅与神庙外，e4072 接 s242。 |
-| `packages/migrate/baselines/pal/content/scenes/s230.json` | generated | 保留 | [执行表第 192 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场定位 (70,-26,0)，当前底图 map-162，另行覆盖为 map-164，随后前往 s243。 |
-| `packages/migrate/baselines/pal/content/scenes/s231.json` | generated | 保留 | [执行表第 193 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场发放 260、263 至 267，播放 084，编队灵儿、逍遥、阿奴，去 s291。 |
-| `packages/migrate/baselines/pal/content/scenes/s232.json` | generated | 保留 | [执行表第 194 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4169 回 s229，e4170 去 s234，入场在 (97,62,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s233.json` | generated | 保留 | [执行表第 195 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 入场给 260、234、195 号物品，选择 s234/e4212 行为，后三人编队进入 s234。 |
-| `packages/migrate/baselines/pal/content/scenes/s234.json` | generated | 保留 | [执行表第 196 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4212 标为白苗族长，e4222 在 (84,7,0) 触碰去 s233。 |
-| `packages/migrate/baselines/pal/content/scenes/s235.json` | generated | 保留 | [执行表第 197 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 唯一触碰 e4224 前往 s242 的 78528a85，传送回 s229 的 a43472f4。 |
-| `packages/migrate/baselines/pal/content/scenes/s236.json` | generated | 保留 | [执行表第 198 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4225 去 s229，e4226 去 s240，另有两条队伍定位。 |
-| `packages/migrate/baselines/pal/content/scenes/s237.json` | generated | 保留 | [执行表第 199 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | 八个区域返回 s229。 |
-| `packages/migrate/baselines/pal/content/scenes/s238.json` | generated | 保留 | [执行表第 200 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4250 去 s229，e4251 至 e4255 进 s239 的不同入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s239.json` | generated | 保留 | [执行表第 201 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s140-至-s239) | e4273 至 e4277 各回 s238，首尾分别为 06f0c296、9b7c1663。 |
-| `packages/migrate/baselines/pal/content/scenes/s240.json` | generated | 保留 | [执行表第 202 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4278 触碰去 s236 的 71b55a72，来源 31818。 |
-| `packages/migrate/baselines/pal/content/scenes/s241.json` | generated | 保留 | [执行表第 203 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4279 接 s234 的 f13f2230，e4280 开始的七个交互保留对白。 |
-| `packages/migrate/baselines/pal/content/scenes/s242.json` | generated | 保留 | [执行表第 204 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4293 到 s235 的 17bef2f4，e4294 去 s229 的 a43472f4。 |
-| `packages/migrate/baselines/pal/content/scenes/s243.json` | generated | 保留 | [执行表第 205 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 入场传到 (152,64,0)，地图覆盖为 map-165，随后去 s244。 |
-| `packages/migrate/baselines/pal/content/scenes/s244.json` | generated | 保留 | [执行表第 206 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 雨季地图从 (102,60,0) 起，入场平移镜头、淡变后接 s245。 |
-| `packages/migrate/baselines/pal/content/scenes/s245.json` | generated | 保留 | [执行表第 207 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 入场先到 (85,7,0)，含 008 帧动画和成组写状态，再到 (87,35,0) 并转 s227。 |
-| `packages/migrate/baselines/pal/content/scenes/s246.json` | generated | 保留 | [执行表第 208 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4350 涉及 team-102 和 team-113，中间有 (149,74,0) 传送，e4364 通 s254。 |
-| `packages/migrate/baselines/pal/content/scenes/s247.json` | generated | 保留 | [执行表第 209 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4367 涉及 s262/e4568 行为选择、检查和扣除 195 号物品，再去 s253。 |
-| `packages/migrate/baselines/pal/content/scenes/s248.json` | generated | 保留 | [执行表第 210 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4370 到 s255 的 a853ee65，e4371 去 s254 的 87fd4b3e。 |
-| `packages/migrate/baselines/pal/content/scenes/s249.json` | generated | 保留 | [执行表第 211 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4400 在 (82,-8,0)，原去 s260 的 d1feffd2，现行指向 palace-isolated-room。 |
-| `packages/migrate/baselines/pal/content/scenes/s250.json` | generated | 保留 | [执行表第 212 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4408 转 s252，e4409 发起 team-315，e4411 设巫后单人再去 s251。 |
-| `packages/migrate/baselines/pal/content/scenes/s251.json` | generated | 保留 | [执行表第 213 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 本图没有直接跳转。 |
-| `packages/migrate/baselines/pal/content/scenes/s252.json` | generated | 保留 | [执行表第 214 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4439 接 s250，入场设巫后、逍遥并传到 (34,13,0)，设置波动、播放 082。 |
-| `packages/migrate/baselines/pal/content/scenes/s253.json` | generated | 保留 | [执行表第 215 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 地牢入口在 (112,24,0)，入场设逍遥、巫后，e4463 中播 026 并转 s252。 |
-| `packages/migrate/baselines/pal/content/scenes/s254.json` | generated | 保留 | [执行表第 216 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4465 前往 s248 的 c6857a9d，余下十六个精灵各有交互。 |
-| `packages/migrate/baselines/pal/content/scenes/s255.json` | generated | 保留 | [执行表第 217 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4482 回 s248，e4483、e4484 去 s258、s259。 |
-| `packages/migrate/baselines/pal/content/scenes/s256.json` | generated | 保留 | [执行表第 218 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4530 通地牢 s247 的 1b83aef1，e4531 交互范围 2 且还挂自动。 |
-| `packages/migrate/baselines/pal/content/scenes/s257.json` | generated | 保留 | [执行表第 219 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4549 返回 s255 的 933346f1，e4550 走到 s249。 |
-| `packages/migrate/baselines/pal/content/scenes/s258.json` | generated | 保留 | [执行表第 220 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 单一区域 e4551 接 s255 的 3b16db2f。 |
-| `packages/migrate/baselines/pal/content/scenes/s259.json` | generated | 保留 | [执行表第 221 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 单一区域 e4552 接 s255 的 395b97ab。 |
-| `packages/migrate/baselines/pal/content/scenes/s260.json` | generated | 保留 | [执行表第 222 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4557 在 (80,25,0)，由 s249 的 dd37b135 改接 palace-upper-return。 |
-| `packages/migrate/baselines/pal/content/scenes/s261.json` | generated | 保留 | [执行表第 223 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4561 去 s249，e4562 和 e4563 分别到 s262、s264。 |
-| `packages/migrate/baselines/pal/content/scenes/s262.json` | generated | 保留 | [执行表第 224 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4568 位于 (140,50,0)，默认触碰提示并推开队伍，另有指引天蛇杖的方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s263.json` | generated | 保留 | [执行表第 225 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4586 返回 s262，e4587、e4588 都去 s265，传送另回 s261。 |
-| `packages/migrate/baselines/pal/content/scenes/s264.json` | generated | 保留 | [执行表第 226 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 触碰 e4606 和传送都去 s261，分别取 4efc45cd、c906a860。 |
-| `packages/migrate/baselines/pal/content/scenes/s265.json` | generated | 保留 | [执行表第 227 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4648 先关闭自身和 s262/e4568，再给 195 号物品及对白。 |
-| `packages/migrate/baselines/pal/content/scenes/s266.json` | generated | 保留 | [执行表第 228 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4662 扣 166 并给 265，选择 s203 方案并转入。 |
-| `packages/migrate/baselines/pal/content/scenes/s267.json` | generated | 保留 | [执行表第 229 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 入场定位 (85,63,0)，e4663 往 s273，e4664 往 s269，e4665 往 s270。 |
-| `packages/migrate/baselines/pal/content/scenes/s268.json` | generated | 保留 | [执行表第 230 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4673 给 292 号物品，流程和入场都能选 s273 方案并跳转。 |
-| `packages/migrate/baselines/pal/content/scenes/s269.json` | generated | 保留 | [执行表第 231 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4679 去 s266 的默认位置，e4680 去 s267 的 7e89c7ae。 |
-| `packages/migrate/baselines/pal/content/scenes/s270.json` | generated | 保留 | [执行表第 232 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4697 至 e4702 六条去 s271，一条默认、五条命名。 |
-| `packages/migrate/baselines/pal/content/scenes/s271.json` | generated | 保留 | [执行表第 233 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 六条返回 s270 的门中 e4707 用 509a5c3a，e4712 用 4f7ccb2f。 |
-| `packages/migrate/baselines/pal/content/scenes/s272.json` | generated | 保留 | [执行表第 234 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4713 至 e4715 回 s267，分别用 f8194a1c、a1f663ec 和 41067b76。 |
-| `packages/migrate/baselines/pal/content/scenes/s273.json` | generated | 保留 | [执行表第 235 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4724 历史有直接去 s268 的动作，现行改为安排 s268/e4673 的触发和入场方案。 |
-| `packages/migrate/baselines/pal/content/scenes/s274.json` | generated | 保留 | [执行表第 236 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4730 回 s273 的 57d9d096，所在房间默认入口 (124,21,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s275.json` | generated | 保留 | [执行表第 237 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4731 接 s273 的 73511ebc，e4732 对话后开 2 号商店。 |
-| `packages/migrate/baselines/pal/content/scenes/s276.json` | generated | 保留 | [执行表第 238 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4733 去 s273 的 9cf146c6，e4734 交互距离 2，另挂循环。 |
-| `packages/migrate/baselines/pal/content/scenes/s277.json` | generated | 保留 | [执行表第 239 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 入场定位 (122,69,0)，e4735 回 s281 的 bba6fc1a。 |
-| `packages/migrate/baselines/pal/content/scenes/s278.json` | generated | 保留 | [执行表第 240 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4742 的流程含 team-289，跨图目标有 s281/e4798、e4800 和 s285/e4808。 |
-| `packages/migrate/baselines/pal/content/scenes/s279.json` | generated | 保留 | [执行表第 241 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 入场播 032，e4750 往 s288，e4753 往 s293，e4790 发 278 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s280.json` | generated | 保留 | [执行表第 242 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4791 去 s281 的 f4da0772，默认入口 (120,80,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s281.json` | generated | 保留 | [执行表第 243 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4800 包含 team-313、六次帧动画和回标题，外部选择仍按实体地址核对。 |
-| `packages/migrate/baselines/pal/content/scenes/s282.json` | generated | 保留 | [执行表第 244 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4804 在本期房间回 s281 的 84ef087a。 |
-| `packages/migrate/baselines/pal/content/scenes/s283.json` | generated | 保留 | [执行表第 245 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4805 返回 s281 的 c01c4840，入口 (143,70,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s284.json` | generated | 保留 | [执行表第 246 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4806 去 s278 的 7ad7f04e，自身入口 (96,39,0)。 |
-| `packages/migrate/baselines/pal/content/scenes/s285.json` | generated | 保留 | [执行表第 247 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4813 在 (82,-8,0)，从去 s286 的 646df55a 调整到独立房间。 |
-| `packages/migrate/baselines/pal/content/scenes/s286.json` | generated | 保留 | [执行表第 248 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 历史仅四处去 s285。 |
-| `packages/migrate/baselines/pal/content/scenes/s287.json` | generated | 保留 | [执行表第 249 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4850、e4851、e4852 分别去 s285、s288、s289，三条均有命名入口。 |
-| `packages/migrate/baselines/pal/content/scenes/s288.json` | generated | 保留 | [执行表第 250 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4870 去 s287 的 a7c2eb3d，e4871 接 s279 的 26540ee6。 |
-| `packages/migrate/baselines/pal/content/scenes/s289.json` | generated | 保留 | [执行表第 251 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 唯一出口 e4917 回 s287 的 9a440f45，e4953 给 207 号物品。 |
-| `packages/migrate/baselines/pal/content/scenes/s290.json` | generated | 保留 | [执行表第 252 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | 两处区域都回 s279，e4955 取 7286cc44，e4956 取 adb176ac。 |
-| `packages/migrate/baselines/pal/content/scenes/s291.json` | generated | 保留 | [执行表第 253 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4966 通 s292 的 a397b177，入场定位 (112,97,0) 并播放 026。 |
-| `packages/migrate/baselines/pal/content/scenes/s292.json` | generated | 保留 | [执行表第 254 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e4995 回 s291 的 1f8df7ce，e4996 进 s293 的 7b588910。 |
-| `packages/migrate/baselines/pal/content/scenes/s293.json` | generated | 保留 | [执行表第 255 行](../cards/QUALITY-PAL-SCENE-INPUTS-1.md#s240-至-s293) | e5049 回 s292 的 872ab3fc，e5050 去 s279 的 5a6f5ea6，入场播 026。 |
-| `scripts/coverage/baseline.fast.json` | tool | 保留 | [覆盖率清单](../cards/QUALITY-FAST-TEST-IDENTITIES-1.md#逐文件核对) | 由七包实际文件与运行重算，生成来源和复验见卡。 |
+| `scripts/coverage/baseline.fast.json` | tool | 保留 | [覆盖率清单](../cards/QUALITY-FAST-TEST-IDENTITIES-1.md#逐文件核对) | 由七包实际文件与运行重算，生成来源和复验见卡。 增量见[资源维护验收](../cards/ARCH-PAL-RESOURCE-SLIM-1.md#覆盖率归因)。 |

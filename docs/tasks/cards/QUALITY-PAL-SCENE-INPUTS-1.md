@@ -47,7 +47,7 @@ tar -xOzf "$bundle" review.tsv
 
 ## 为什么暂留历史场景
 
-[包的维护约定](../../../packages/migrate/README.md#目录职责)已退役完整剧情转换器。编辑器和运行时直接使用作者工程。当前重导仍要在[发布装配](../../../packages/migrate/src/pal-current-publication.ts)中读出场景，核登记地址及[精灵别名](../../../packages/migrate/src/pal-world-sprite-semantic-alias.ts)，再用共同版本识别作者修改。本轮场景取舍只针对这条维护链。
+[包的维护约定](../../../packages/migrate/README.md#当前发布模型)已退役完整剧情转换器。编辑器和运行时直接使用作者工程。本卡验收时，重导仍要在[发布装配](../../../packages/migrate/src/pal-current-publication.ts)中读出场景，核登记地址及[精灵别名](../../../packages/migrate/src/pal-world-sprite-semantic-alias.ts)，再用共同版本识别作者修改。后续[资源精简](ARCH-PAL-RESOURCE-SLIM-1.md)移出了场景共同版本，现行命令只读作者场景核引用。以下记录保留本卡当时的判断。
 
 按本轮起点的 Git 文件内容计算，315 份 PAL 基线共 24,775,329 字节。场景正文连同索引共 295 份，占 22,388,653 字节。正文还要能被现行校验器读取，后续修改作者格式会产生维护成本。若将来只为原盘仍维护的分区保留基线，需先替代以上读取，核实精灵引用、作者修改、冲突拒绝及事务恢复，再考虑移出整份场景快照。这里未改变重导范围或启动新的迁移工作。
 

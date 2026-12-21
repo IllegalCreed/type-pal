@@ -6,21 +6,9 @@ import {
   validateShops,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { baselineFromEntries } from './__tests__/pal-publication-baseline.js'
-import { syntheticSupply } from './__tests__/pal-publication-sources.js'
+import { syntheticPublication as validPublication } from './__tests__/pal-author-project.js'
 import type { MigrationJson } from './migration-files.js'
-import {
-  buildPalCurrentPublication,
-  validatePalCurrentPublication,
-} from './pal-current-publication.js'
-import { buildPalCurrentManifest } from './pal-manifest.js'
-
-function validPublication() {
-  const sources = syntheticSupply()
-  const manifest = buildPalCurrentManifest(sources.assetCatalog)
-  const publication = buildPalCurrentPublication(baselineFromEntries(), sources)
-  return { publication, sources, manifest }
-}
+import { validatePalCurrentPublication } from './pal-current-publication.js'
 
 function jsonObject(value: MigrationJson | undefined) {
   if (!value || typeof value !== 'object' || Array.isArray(value))

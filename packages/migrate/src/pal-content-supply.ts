@@ -6,7 +6,6 @@ import { applyPalCasualtyOverlays } from './pal-casualty-scripts.js'
 import { buildPalItemMessageSources } from './pal-item-message-source.js'
 import { mapNameFromSourceNumber } from './pal-map-names.js'
 import { mapActor, mapRoleSpritesByNumber, mapSprites } from './pal-role-mapping.js'
-import { buildPalSceneIndex } from './pal-scene-index.js'
 import type { SourceStore } from './pal-shop-projection.js'
 import { migratePalShops } from './pal-shop-projection.js'
 import { palSoundAssetForSources } from './pal-sound-assets.js'
@@ -70,7 +69,6 @@ export function buildPalContentSupply(sources: PalContentSupplySources) {
     .sort((left, right) => left.sceneId - right.sceneId)
     .map((scene) => ({
       id: sceneSlug(scene.sceneId),
-      mapId: mapIdFromSourceNumber(scene.mapNum),
       entities: scene.eventObjects.flatMap((entity) => {
         if (seenEntities.has(entity.id))
           throw new Error(`PAL EventObject ${entity.id + 1} 出现在多个场景`)
@@ -119,7 +117,6 @@ export function buildPalContentSupply(sources: PalContentSupplySources) {
     files,
     managedFiles: new Set(files.keys()),
     mapReport: convertedMaps.report,
-    sceneIndex: buildPalSceneIndex(scenes, mapIndex),
     scenes,
     roleDefinitions,
     roleSpritesByNumber,

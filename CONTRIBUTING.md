@@ -34,7 +34,7 @@ The sections below are the maintainer notes that used to lead the root README. T
 
 第二阶段已具备可运行自包含内容工程的 Reforge，以及场景、地图、剧情、角色、物品、战斗、资源和
 工程设置等编辑器工作台。本地工程打开/保存、撤销/重做、引用诊断、试玩和独立战斗模拟器已落地。
-PAL 迁移使用事务发布与三方合并；开发期运行时、编辑器、工程和存档只接受当前 canonical 版本。
+PAL 资源维护使用三方合并和事务发布。开发期运行时、编辑器、工程和存档只接受当前 canonical 版本。
 
 第一、第二阶段首轮代码审计见[审计总报告](docs/tasks/audits/pre-e2e/summary.md)，确认问题按独立任务修复；
 不能把审计完成当成所有缺陷已修复。全仓[13 批结构治理](docs/testing/archive/legacy/ops/testing-records/architecture-continuation-integration.md)
@@ -124,8 +124,8 @@ pnpm format:all     # 格式化整个仓库
 
 # PAL 数据与当前内容工程
 pnpm extract
-pnpm --filter @type-pal/migrate migrate:content          # dry-run
-pnpm --filter @type-pal/migrate migrate:content --write  # 发布到 projects/pal
+pnpm --filter @type-pal/migrate migrate:content          # 恢复中断事务后检查计划
+pnpm --filter @type-pal/migrate migrate:content --write  # 更新既有 PAL 工程的资源
 
 # 维护者：从 data/extracted 重建 reforge engine-chrome 默认 UI（不写 projects/pal）
 pnpm bake
@@ -155,7 +155,7 @@ pnpm --filter @type-pal/migrate test:pal                  # 需要本地 PAL 数
 | [`packages/content`](packages/content) | 第二阶段 canonical 内容契约、校验、typed 引用规则和纯数据逻辑。 |
 | [`packages/reforge`](packages/reforge) | 第二阶段运行时与编辑器预览能力。 |
 | [`packages/editor`](packages/editor) | React 可视化编辑器、本地工程工作流、统一设计系统、撤销/重做、诊断和试玩入口。 |
-| [`packages/migrate`](packages/migrate) | 从提取数据生成并事务发布当前 `projects/pal` 的离线迁移器，负责增量三方合并与重迁零计划验证。运行时和编辑器不依赖它。 |
+| [`packages/migrate`](packages/migrate) | 离线维护 PAL 的素材、地图和指定源表。重导会验证作者引用，保留作者剧情与启动配置。运行时和编辑器不依赖它。 |
 
 | 工程 | 作用 |
 |---|---|

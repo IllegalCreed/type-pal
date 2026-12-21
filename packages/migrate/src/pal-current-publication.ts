@@ -5,7 +5,6 @@ import {
   collectAssetReferences,
   mapAssetById,
   resolveAuthorDialogueTree,
-  sceneAssetById,
   validateActors,
   validateAmbiences,
   validateAssetCatalog,
@@ -35,30 +34,22 @@ import {
   validateTilesets,
   validateWorldVariableRegistryV1,
 } from '@type-pal/content'
-import type { MigrationSnapshot } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import type { TransactionPrecondition } from './migration-transaction.js'
-import { applyPalItemOverlays } from './pal-authored-overlays.js'
-import { buildPalContentSupply, type PalContentSupplySources } from './pal-content-supply.js'
+import type { buildPalContentSupply, PalContentSupplySources } from './pal-content-supply.js'
 import { assertPalInPartyActorIdInvariant } from './pal-inparty-actor-id-invariant.js'
-import { applyPalItemMessageSources } from './pal-item-message-source.js'
+import { assertPalItemMessages } from './pal-item-message-source.js'
 import {
   expectedPalAuthorItemSchemes,
   inspectPalItemSchemeRoots,
 } from './pal-item-scheme-labels.js'
-import { assertPalSceneIndexOwnership } from './pal-scene-index.js'
-import {
-  assertPalAlchemyBoundaryInvariant,
-  assertPalStoreBoundaryInvariant,
-} from './pal-store-boundary.js'
+import { assertPalStoreBoundaryInvariant } from './pal-store-boundary.js'
 import { PAL_WORLD_SCENE_SEMANTIC_SPRITE_ALIASES } from './pal-world-sprite-layouts.js'
-import { applyPalWorldSpriteSemanticAliases } from './pal-world-sprite-semantic-alias.js'
-import type { ProjectMapAuditReport } from './project-map-audit.js'
-
+import { assertPalWorldSpriteBindings } from './pal-world-sprite-semantic-alias.js'
 export interface PalCurrentPublication {
   files: Map<string, MigrationJson>
   managedFiles: Set<string>
-  mapReport: ProjectMapAuditReport
+  supply: ReturnType<typeof buildPalContentSupply>
 }
 
 export interface PalCurrentPublicationValidation {
@@ -71,10 +62,6 @@ export interface PalCurrentPublicationValidation {
 }
 
 const FORBIDDEN_CURRENT_PATH = /^(?:_transitions\/|content\/migrations\/|content\/scripts\/)/
-function asJson(value: unknown): MigrationJson {
-  return JSON.parse(JSON.stringify(value)) as MigrationJson
-}
-
 function required(files: ReadonlyMap<string, MigrationJson>, path: string): unknown {
   if (!files.has(path)) throw new Error(`PAL current publication 缺文件 ${path}`)
   return files.get(path)
@@ -85,115 +72,13 @@ function requiredPath(path: string | undefined, label: string): string {
   return path
 }
 
-/**
- * 唯一发布模型：作者内容以 current baseline 为三方合并 base；可重建的 catalog、
- * PAL 六名原始角色、地图和瓦片集每次直接从窄供应核取值。角色分区
- * 按 stable id 替换，baseline 中不属于 PAL 原始六角色的作者角色保留。
- */
-export function buildPalCurrentPublication(
-  baseline: MigrationSnapshot,
-  sources: PalContentSupplySources,
-): PalCurrentPublication {
-  const forbidden = [...baseline.managedFiles].filter((path) => FORBIDDEN_CURRENT_PATH.test(path))
-  if (forbidden.length)
-    throw new Error(`current baseline 含历史发布路径: ${forbidden.slice(0, 10).join(', ')}`)
-
-  const files = new Map(baseline.files)
-  const managedFiles = new Set(baseline.managedFiles)
-  const generated = buildPalContentSupply(sources)
-  const previousMapPaths = [...managedFiles].filter((path) =>
-    /^content\/maps\/(?!index\.json$)[^/]+\.json$/.test(path),
-  )
-  for (const path of previousMapPaths) {
-    managedFiles.delete(path)
-    files.delete(path)
-  }
-
-  const put = (path: string, value: unknown): void => {
-    files.set(path, asJson(value))
-    managedFiles.add(path)
-  }
-  const baselineActors = validateActors(required(files, 'content/actors.json'))
-  const generatedActors = validateActors(required(generated.files, 'content/actors.json'))
-  const generatedActorIds = new Set(generatedActors.map(({ id }) => id))
-  const authoredActors = baselineActors.filter(({ id }) => !generatedActorIds.has(id))
-
-  const currentSprites = validateSprites(required(files, 'content/sprites.json'))
-  const generatedSprites = generated.roleDefinitions
-  const sceneSurface = (source: ReadonlyMap<string, MigrationJson>, label: string) => {
-    const index = validateSceneIndex(required(source, 'content/scenes/index.json'))
-    return {
-      index,
-      values: index.scenes.map((entry) => {
-        try {
-          return required(source, entry.path)
-        } catch (cause) {
-          throw new Error(`${label}: SceneIndex ${entry.id} 缺正文 ${entry.path}`, { cause })
-        }
-      }),
-    }
-  }
-  const currentSceneSurface = sceneSurface(files, 'PAL current baseline')
-  assertPalSceneIndexOwnership({
-    current: currentSceneSurface.index,
-    generated: generated.sceneIndex,
-  })
-  const currentScenes = validateAuthorScenes(currentSceneSurface.values)
-  const spriteAliases = applyPalWorldSpriteSemanticAliases({
-    currentSprites,
-    generatedSprites,
-    currentScenes: new Map(currentScenes.map((scene) => [scene.id, scene])),
-    generatedScenes: new Map(generated.scenes.map((scene) => [scene.id, scene])),
-    roleSpritesByNumber: generated.roleSpritesByNumber,
-    aliases: PAL_WORLD_SCENE_SEMANTIC_SPRITE_ALIASES,
-  })
-
-  put('assets/index.json', required(generated.files, 'assets/index.json'))
-  put('content/actors.json', [...generatedActors, ...authoredActors])
-  const baselineItems = required(files, 'content/items.json')
-  if (!Array.isArray(baselineItems))
-    throw new Error('PAL current baseline: content/items.json 期望数组')
-  put(
-    'content/items.json',
-    applyPalItemMessageSources(applyPalItemOverlays(baselineItems), generated.itemMessages),
-  )
-  put('content/shops.json', required(generated.files, 'content/shops.json'))
-  put('content/sprites.json', spriteAliases.sprites)
-  for (const [sceneId, scene] of spriteAliases.updatedScenes) {
-    const asset = sceneAssetById(currentSceneSurface.index, sceneId)
-    if (!asset) throw new Error(`PAL current SceneIndex 缺更新目标 ${sceneId}`)
-    put(asset.path, scene)
-  }
-  put('content/maps/index.json', required(generated.files, 'content/maps/index.json'))
-  put('content/tilesets.json', required(generated.files, 'content/tilesets.json'))
-  const generatedMapPaths = [...generated.managedFiles]
-    .filter((path) => /^content\/maps\/(?!index\.json$)[^/]+\.json$/.test(path))
-    .sort()
-  if (generatedMapPaths.length !== sources.tilemaps.length)
-    throw new Error(
-      `PAL 地图分区数量漂移: files=${generatedMapPaths.length} sources=${sources.tilemaps.length}`,
-    )
-  for (const path of generatedMapPaths) put(path, required(generated.files, path))
-
-  // Shop inventory and alchemy remain source-owned. Script bodies come from the authored
-  // current baseline: restructuring branches may change the number of openShop nodes.
-  // The source seed has only raw-owned shops; authored references must be checked against
-  // the merged directory in validatePalCurrentPublication, after author overrides are applied.
-  assertPalStoreBoundaryInvariant({
-    sourceStores: sources.stores,
-    shops: validateShops(required(files, 'content/shops.json')),
-    items: validateAuthorItems(required(files, 'content/items.json')),
-  })
-  return { files, managedFiles, mapReport: generated.mapReport }
-}
-
 /** current canonical 内容的内存发布门；在资源写入和事务 journal 创建之前执行。 */
 export function validatePalCurrentPublication(args: {
   publication: PalCurrentPublication
   manifest: CurrentManifest
   sources: PalContentSupplySources
 }): PalCurrentPublicationValidation {
-  const { files, managedFiles } = args.publication
+  const { files, managedFiles, supply } = args.publication
   const { manifest } = args
   if (
     manifest.contentVersion !== CONTENT_VERSION ||
@@ -277,6 +162,20 @@ export function validatePalCurrentPublication(args: {
     if (!mapAssetById(mapIndex, scene.mapId))
       throw new Error(`场景 ${scene.id} 引用未知地图 ${scene.mapId}`)
   })
+  const currentScenes = new Map(authorScenes.map((scene) => [scene.id, scene]))
+  const missing = supply.scenes.filter((scene) => !currentScenes.has(scene.id))
+  if (missing.length)
+    throw new Error(
+      `PAL SceneIndex 缺 raw-owned 场景: ${missing.map((scene) => scene.id).join(', ')}`,
+    )
+  assertPalWorldSpriteBindings({
+    currentSprites: sprites,
+    currentScenes,
+    generatedSprites: supply.roleDefinitions,
+    generatedScenes: new Map(supply.scenes.map((scene) => [scene.id, scene])),
+    roleSpritesByNumber: supply.roleSpritesByNumber,
+    aliases: PAL_WORLD_SCENE_SEMANTIC_SPRITE_ALIASES,
+  })
   inspectPalItemSchemeRoots({
     items: authorItems,
     scenes: authorScenes,
@@ -321,10 +220,13 @@ export function validatePalCurrentPublication(args: {
   validateWorldVariableRegistryV1(
     required(files, requiredPath(manifest.content.worldVariables, 'worldVariables')),
   )
-  assertPalAlchemyBoundaryInvariant({
+  // Check original stock before author edits. Reference validation uses the merged shops below.
+  assertPalStoreBoundaryInvariant({
+    shops: validateShops(required(supply.files, 'content/shops.json')),
     sourceStores: args.sources.stores,
     items: authorItems,
   })
+  assertPalItemMessages(authorItems, supply.itemMessages)
   const referenceIssues = validateReferences({
     scenes,
     actors,
@@ -390,9 +292,9 @@ export function validatePalCurrentPublication(args: {
   }
 }
 
-/** manifest 是事务最后一项；每个 catalog 二进制必须先按目标 hash 物化。 */
+/** 资源目录是事务最后一项；每个 catalog 二进制必须先按目标 hash 物化。 */
 export function palAssetPreconditions(
-  publication: PalCurrentPublication,
+  publication: Pick<PalCurrentPublication, 'files'>,
 ): TransactionPrecondition[] {
   const catalog = validateAssetCatalog(required(publication.files, 'assets/index.json'))
   return Object.values(catalog.assets)
