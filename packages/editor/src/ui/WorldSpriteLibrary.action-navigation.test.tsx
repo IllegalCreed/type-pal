@@ -9,6 +9,7 @@ import {
   actionPoses,
   mountActionWorkspace,
   openActionEditor,
+  waitForActionDialog,
 } from '../__tests__/sprite-action-workspace.js'
 import { setupWorldSpriteLibrarySuite } from '../__tests__/world-sprite-library-gestures.js'
 import { loadWorldSpriteProject } from '../__tests__/world-sprite-project.js'
@@ -111,16 +112,19 @@ test('同名动作切到另一用途再编辑，两个草稿及历史独立', as
   ])
   const library = await suite.mount(project, { focus: 'first' })
   await clickButtonByText(library.host, '编辑预制动作（1）')
-  const old = actionDialog(library)
+  // A pending initial-focus frame would blur the name field, committing a different gesture.
+  const old = await waitForActionDialog(library)
   const name = (scope: ParentNode) =>
     scope.querySelector<HTMLInputElement>('[name="sprite-action-name"]')!
   await typeDraft(name(old), '只属于第一个用途')
+  expect(document.activeElement).toBe(name(old))
+  expect(name(old).value).toBe('只属于第一个用途')
   expect(library.session.getHistoryVersion()).toBe(0)
 
   await library.navigate({ view: 'definition', objectId: 'second' })
   expect(library.host.querySelector('dialog.sprite-action-dialog[open]')).toBeNull()
   await clickButtonByText(library.host, '编辑预制动作（1）')
-  const current = actionDialog(library)
+  const current = await waitForActionDialog(library)
   expect(name(current).value).toBe('待机')
   await fillAndBlur(name(current), '中间值')
   expect(library.session.getHistoryVersion()).toBe(1)
