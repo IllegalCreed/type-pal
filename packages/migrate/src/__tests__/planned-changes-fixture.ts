@@ -1,3 +1,4 @@
+import type { MigrationJson } from '../migration-files.js'
 import { loadProjectMigrationSnapshot } from '../migration-project-io.js'
 import { buildMigrationTransactionChanges } from '../migration-write-plan.js'
 
@@ -11,3 +12,12 @@ export function plannedChanges(
   )
   return buildMigrationTransactionChanges({ ...args, projectSnapshot })
 }
+
+export const projectMapValue = (collision: number): MigrationJson => ({
+  version: 4,
+  width: 1,
+  height: 1,
+  tilesetRefs: ['tileset-001'],
+  layers: [{ id: 'floor', name: '底', tiles: [[0], [0]], sources: [[0], [0]] }],
+  collision: [[collision], [0]],
+})

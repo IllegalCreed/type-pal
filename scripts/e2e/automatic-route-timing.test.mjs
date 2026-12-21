@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
@@ -173,21 +172,14 @@ test('Xianglan return preserves each source pose slot, without splitting a singl
   early[0].ms = 100
   const premature = await run.reforge(early, start)
   assert.notEqual(arrivalRelative(premature.events)[0].afterArrivalMs, expected[0].afterArrivalMs)
-  const before = JSON.parse(
-    await readFile(
-      new URL('../../packages/migrate/baselines/pal/content/scenes/s004.json', import.meta.url),
-      'utf8',
-    ),
-  )
-  const old = await run.reforge(
-    before.entities.find((e) => e.id === 'e83').behaviors.auto['legacy-002'].flow.stages[0].body,
-    start,
-  )
-  assert.notDeepEqual(
-    arrivalRelative(old.events),
-    expected,
-    'the retained old timing must be rejected',
-  )
+  // The retired s004/e83 action separated its first turn and frame by a tick.
+  const split = structuredClone(body)
+  assert.equal(split[1].kind, 'setEntityFacing')
+  assert.equal(split[2].kind, 'setEntityFrame')
+  split.splice(2, 0, { kind: 'wait', ms: 100 })
+  const splitEvents = arrivalRelative((await run.reforge(split, start)).events)
+  assert.equal(splitEvents[0].afterArrivalMs, expected[0].afterArrivalMs)
+  assert.equal(splitEvents[1].afterArrivalMs, expected[1].afterArrivalMs + 100)
 })
 
 test('Xianglan stroll preserves automatic pause, atomic pose and reset timing', async (t) => {

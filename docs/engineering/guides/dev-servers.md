@@ -3,7 +3,7 @@
 Status: current
 Validity: current
 Owner: Codex（操作指南；服务由对应任务Owner负责）
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-21
 Template: guide-runbook-v1 / 1.0.0
 
 ## 目的
@@ -43,7 +43,7 @@ pnpm --filter @type-pal/migrate run migrate:content
 pnpm --filter @type-pal/migrate run migrate:content --write
 ```
 
-`projects/pal/assets/index.json`是入库索引；`assets/migrated/`、`runtime/`可有未物化的ignored产物。不带`--write`不等于已物化；`--write`会将当前content、assets与baseline作为可恢复事务发布，不是只写图片。缺current baseline时命令拒绝，不从旧工程bootstrap；不要为首次clone自行复活旧epoch流程。`bake`只重建bundler-owned默认UI等，不是补PAL工程缺图的替代命令。`data/baked/`不作为当前项目或引擎输入。
+`projects/pal/assets/index.json` 是入库索引。`assets/migrated/`、`runtime/` 可能缺少本地生成的文件。两条命令都会先恢复中断事务。只有 `--write` 会发起新写入，先补齐素材，再通过事务发布资源表和基线。启动设置和作者剧情只读。缺少基线时，从同版本仓库恢复。范围和冲突处理见[资源维护说明](../../../packages/migrate/README.md)。`pnpm bake` 单独重建引擎默认界面资源。`data/baked/` 已退出当前工程和引擎的输入。
 
 ### 3. 本地编辑与同源试玩
 

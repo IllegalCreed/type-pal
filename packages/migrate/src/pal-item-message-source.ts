@@ -1,8 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { AuthorItemData, ItemData } from '@type-pal/content'
-import {
-  applyPalGeneratedCraftMessages,
-  applyPalGeneratedResourcePoolMessages,
-} from './pal-authored-overlays.js'
 import type { SourceStore } from './pal-shop-projection.js'
 import type { SourceItem } from './pal-source-types.js'
 import type { SourceCmd } from './source-facts.js'
@@ -65,20 +62,18 @@ export function buildPalItemMessageSources(
   })
 }
 
-/** 现有同步器只比较用途结构并同步失败原文；输入壳来自作者，绝不生成其它物品字段。 */
-export function applyPalItemMessageSources(
+// The two original failure messages belong to ordered effects. A mismatch needs review,
+// never a rewrite of the containing author item or its private script.
+export function assertPalItemMessages(
   current: readonly AuthorItemData[],
   sources: readonly PalItemMessageSource[],
-): AuthorItemData[] {
-  const generated = sources.map(({ id, effect }) => {
+): void {
+  for (const { id, effect } of sources) {
     const item = current.find((candidate) => candidate.id === id)
-    if (!item?.use) throw new Error(`PAL 窄物品提示源: current 缺物品 ${id} 用途`)
-    return { ...item, use: { ...item.use, effects: [effect] } }
-  })
-  return applyPalGeneratedResourcePoolMessages(
-    applyPalGeneratedCraftMessages(current, generated),
-    generated,
-  )
+    const matches = item?.use?.effects.filter((candidate) => candidate.kind === effect.kind)
+    if (matches?.length !== 1 || !isDeepStrictEqual(matches[0], effect))
+      throw new Error(`PAL 物品 ${id} 的 ${effect.kind} 效果或失败提示与来源不符`)
+  }
 }
 
 /**

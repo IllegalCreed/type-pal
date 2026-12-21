@@ -16,11 +16,11 @@ import {
 describe('journal from a real interrupted commit', () => {
   const roots: string[] = []
 
-  const first = 'projects/pal/content/a.json'
+  const first = 'projects/pal/content/actors.json'
 
-  const second = 'projects/pal/content/b.json'
+  const second = 'projects/pal/content/shops.json'
 
-  const manifest = 'projects/pal/manifest.json'
+  const catalog = 'projects/pal/assets/index.json'
 
   const journalRel = '.type-pal-migrate/pal-journal.json'
 
@@ -36,9 +36,10 @@ describe('journal from a real interrupted commit', () => {
           { target: first, scope: 'project', expectedPreviousHash: null, content: '{"k":1}' },
           { target: second, scope: 'project', expectedPreviousHash: null, content: '{"k":2}' },
           {
-            target: manifest,
-            scope: 'manifest',
-            content: 'manifest-v2\n',
+            target: catalog,
+            scope: 'catalog',
+            expectedPreviousHash: null,
+            content: 'catalog-v2\n',
             preconditions: [
               { target: first, hash: createHash('sha256').update('{"k":1}').digest('hex') },
             ],
@@ -128,7 +129,7 @@ describe('journal from a real interrupted commit', () => {
       error: '迁移事务 journal operations[1].staged 不得越界: ../victim.txt',
     },
     {
-      name: 'a traversal manifest precondition',
+      name: 'a traversal catalog precondition',
       mutate: ({ publication }) => {
         assert.ok('preconditions' in publication && Array.isArray(publication.preconditions))
         const precondition: unknown = publication.preconditions[0]
@@ -146,11 +147,11 @@ describe('journal from a real interrupted commit', () => {
   test('the unchanged seed completes pending files and clears the journal idempotently', () => {
     const f = interrupted()
     expect(existsSync(join(f.repo, second))).toBe(false)
-    expect(existsSync(join(f.repo, manifest))).toBe(false)
+    expect(existsSync(join(f.repo, catalog))).toBe(false)
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
     expect(readFileSync(join(f.repo, first), 'utf8')).toBe('{"k":1}')
     expect(readFileSync(join(f.repo, second), 'utf8')).toBe('{"k":2}')
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('manifest-v2\n')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('catalog-v2\n')
     expect(existsSync(f.journalPath)).toBe(false)
     const completed = tree(f.root)
     expect(recoverMigrationTransaction(f.repo)).toBe(false)
@@ -180,15 +181,27 @@ describe('persisted field policies and already-applied targets', () => {
     return journalFixture(fixture())
   }
 
-  const project = 'projects/pal/content/a.json'
+  const project = 'projects/pal/content/actors.json'
 
-  const manifest = 'projects/pal/manifest.json'
+  const catalog = 'projects/pal/assets/index.json'
 
   const invalid: Array<{
     name: string
     mutate: (f: ReturnType<typeof pending>) => void
     error: string
   }> = [
+    ...[
+      'manifest.json',
+      'content/scenes/s004.json',
+      'content/items.json',
+      'content/shared-scripts.json',
+    ].map((path) => ({
+      name: `retired author target ${path}`,
+      mutate(f: ReturnType<typeof pending>) {
+        f.projectOperation.target = `projects/pal/${path}`
+      },
+      error: `project scope 目标越界: projects/pal/${path}`,
+    })),
     {
       name: 'non-object operation',
       mutate: (f) => {
@@ -220,10 +233,10 @@ describe('persisted field policies and already-applied targets', () => {
     {
       name: 'duplicate journal target',
       mutate: (f) => {
-        put(join(f.repo, f.manifestOperation.staged), 'pending-project\n')
+        put(join(f.repo, f.catalogOperation.staged), 'pending-project\n')
         Reflect.set(f.journal, 'operations', [
           f.projectOperation,
-          { ...f.projectOperation, staged: f.manifestOperation.staged },
+          { ...f.projectOperation, staged: f.catalogOperation.staged },
         ])
       },
       error: `迁移事务 journal 包含重复目标: ${project}`,
@@ -238,37 +251,37 @@ describe('persisted field policies and already-applied targets', () => {
     {
       name: 'non-array preconditions',
       mutate: (f) => {
-        Reflect.set(f.manifestOperation, 'preconditions', 'nope')
+        Reflect.set(f.catalogOperation, 'preconditions', 'nope')
       },
-      error: `迁移事务 journal preconditions 无效: ${manifest}`,
+      error: `迁移事务 journal preconditions 无效: ${catalog}`,
     },
     {
       name: 'project with preconditions',
       mutate: (f) => {
-        Reflect.set(f.projectOperation, 'preconditions', f.manifestOperation.preconditions)
+        Reflect.set(f.projectOperation, 'preconditions', f.catalogOperation.preconditions)
       },
-      error: `只有 manifest 操作可以携带前置条件: ${project}`,
+      error: `只有 catalog 操作可以携带前置条件: ${project}`,
     },
     {
       name: 'precondition outside project',
       mutate: (f) => {
         f.precondition.target = 'baselines/evil.json'
       },
-      error: 'manifest 前置条件目标越界: baselines/evil.json',
+      error: 'catalog 前置条件目标越界: baselines/evil.json',
     },
     {
-      name: 'noncanonical manifest target',
+      name: 'noncanonical catalog target',
       mutate: (f) => {
-        f.manifestOperation.target = 'projects/pal/content/other.json'
+        f.catalogOperation.target = 'projects/pal/content/other.json'
       },
-      error: 'manifest scope 目标必须是固定 manifest: projects/pal/content/other.json',
+      error: 'catalog scope 目标必须是固定 catalog: projects/pal/content/other.json',
     },
     {
-      name: 'missing manifest preconditions',
+      name: 'missing catalog preconditions',
       mutate: (f) => {
-        Reflect.deleteProperty(f.manifestOperation, 'preconditions')
+        Reflect.deleteProperty(f.catalogOperation, 'preconditions')
       },
-      error: 'manifest 操作缺资源闭包前置条件',
+      error: 'catalog 操作缺资源闭包前置条件',
     },
   ]
 
@@ -282,7 +295,7 @@ describe('persisted field policies and already-applied targets', () => {
     const f = pending()
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
     expect(readFileSync(join(f.repo, project), 'utf8')).toBe('pending-project\n')
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('pending-manifest\n')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('pending-catalog\n')
     expect(existsSync(f.transaction)).toBe(false)
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)
   })
@@ -322,7 +335,7 @@ describe('persisted field policies and already-applied targets', () => {
     unlinkSync(join(f.repo, f.projectOperation.staged))
     expect(recoverMigrationTransaction(f.repo)).toBe(true)
     expect(readFileSync(join(f.repo, project), 'utf8')).toBe('pending-project\n')
-    expect(readFileSync(join(f.repo, manifest), 'utf8')).toBe('pending-manifest\n')
+    expect(readFileSync(join(f.repo, catalog), 'utf8')).toBe('pending-catalog\n')
     expect(existsSync(f.transaction)).toBe(false)
     expect(hasPendingMigrationTransaction(f.repo)).toBe(false)
   })
@@ -346,7 +359,7 @@ describe('persisted field policies and already-applied targets', () => {
     put(f.journalPath, JSON.stringify(f.journal))
     const before = tree(f.root)
     expect(() => recoverMigrationTransaction(f.repo)).toThrow(
-      '迁移事务 journal previousHash 无效: projects/pal/content/a.json',
+      '迁移事务 journal previousHash 无效: projects/pal/content/actors.json',
     )
     expect(tree(f.root)).toEqual(before)
   })
@@ -362,7 +375,7 @@ describe('persisted field policies and already-applied targets', () => {
     put(f.journalPath, JSON.stringify(f.journal))
     const before = tree(f.root)
     expect(() => recoverMigrationTransaction(f.repo)).toThrow(
-      'manifest 前置条件 hash 无效: projects/pal/assets/ready.bin',
+      'catalog 前置条件 hash 无效: projects/pal/assets/ready.bin',
     )
     expect(tree(f.root)).toEqual(before)
   })

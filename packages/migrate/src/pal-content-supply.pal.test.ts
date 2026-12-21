@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { serialize } from 'node:v8'
-import type { ActorDef, ItemData, SpriteDef } from '@type-pal/content'
+import { validateActors, validateAuthorItems, validateSprites } from '@type-pal/content'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   baselineWrites,
@@ -13,12 +13,13 @@ import {
   snapshotFileHash,
 } from './migration-baseline.js'
 import { createMigrationPlan, snapshotOf } from './migration-plan.js'
-import { loadProjectMigrationSnapshot } from './migration-project-io.js'
+import { loadPalProject, loadProjectMigrationSnapshot } from './migration-project-io.js'
 import { commitMigrationTransaction, recoverMigrationTransaction } from './migration-transaction.js'
 import { buildMigrationTransactionChanges } from './migration-write-plan.js'
 import { buildPalContentSupply } from './pal-content-supply.js'
-import { loadPalContentSupplySources } from './pal-content-supply-io.js'
-import { buildPalCurrentPublication } from './pal-current-publication.js'
+import { validatePalCurrentPublication } from './pal-current-publication.js'
+import { planPalResources } from './pal-resource-plan.js'
+import { loadPalContentSupplySources } from './pal-source-io.js'
 import { PAL_WORLD_SCENE_SEMANTIC_SPRITE_ALIASES } from './pal-world-sprite-layouts.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -48,16 +49,12 @@ describe('PAL narrow resource supply', () => {
         )
         continue
       }
-      const expected =
-        path === 'content/actors.json'
-          ? (baseline.files.get(path) as unknown as ActorDef[]).filter(({ id }) =>
-              roleIds.includes(id),
-            )
-          : baseline.files.get(path)
-      expect(value, path).toEqual(expected)
+      expect(value, path).toEqual(baseline.files.get(path))
     }
-    expect(supply.sceneIndex).toEqual(baseline.files.get('content/scenes/index.json'))
-    const fullSprites = baseline.files.get('content/sprites.json') as unknown as SpriteDef[]
+    const { project } = loadPalProject(repo)
+    expect(baseline.files.size).toBe(5)
+    expect(baseline.managedFiles).toEqual(supply.managedFiles)
+    const fullSprites = validateSprites(project.files.get('content/sprites.json'))
     const assets = new Set(supply.roleDefinitions.map(({ asset }) => asset))
     expect(supply.roleDefinitions).toEqual(fullSprites.filter(({ asset }) => assets.has(asset)))
     expect(supply.roleDefinitions).toHaveLength(6)
@@ -91,7 +88,7 @@ describe('PAL narrow resource supply', () => {
       )
       expect(actual, alias.semanticId).toEqual(alias.references)
     }
-    const items = baseline.files.get('content/items.json') as unknown as ItemData[]
+    const items = validateAuthorItems(project.files.get('content/items.json'))
     for (const source of supply.itemMessages)
       expect(source.effect).toEqual(items.find(({ id }) => id === source.id)!.use!.effects[0])
     expect(supply.files.has('content/skills.json')).toBe(false)
@@ -104,7 +101,8 @@ describe('PAL narrow resource supply', () => {
     const baseline = loadPalBaseline(repo)!
     const before = structuredClone(baseline)
     const sourceBefore = sha256(serialize(sources))
-    buildPalCurrentPublication(baseline, sources)
+    const { manifest, project } = loadPalProject(repo)
+    planPalResources(baseline, project, supply)
     expect(baseline).toEqual(before)
     expect(sha256(serialize(sources))).toBe(sourceBefore)
     const changed = {
@@ -152,9 +150,16 @@ describe('PAL narrow resource supply', () => {
       )!
     extra.spriteNum = sources.migrate.roles[0]!.spriteNum
     extra.nSpriteFrames = sources.migrate.roles[0]!.walkFrames || 3
-    expect(() => buildPalCurrentPublication(baseline, badAlias)).toThrow(/引用集合漂移/)
     expect(() =>
-      buildPalCurrentPublication(baseline, {
+      validatePalCurrentPublication({
+        manifest,
+        sources: badAlias,
+        publication: planPalResources(baseline, project, buildPalContentSupply(badAlias))
+          .publication,
+      }),
+    ).toThrow(/引用集合漂移/)
+    expect(() =>
+      buildPalContentSupply({
         ...sources,
         stores: sources.stores.filter(({ id }) => id !== 0),
       }),
@@ -165,7 +170,7 @@ describe('PAL narrow resource supply', () => {
     const temporary = mkdtempSync(resolve(tmpdir(), 'type-pal-supply-transaction-'))
     try {
       const baseline = loadPalBaseline(repo)!
-      const publication = buildPalCurrentPublication(baseline, sources)
+      const publication = supply
       const put = (path: string, bytes: string) => {
         mkdirSync(dirname(resolve(temporary, path)), { recursive: true })
         writeFileSync(resolve(temporary, path), bytes)
@@ -190,11 +195,7 @@ describe('PAL narrow resource supply', () => {
       expect(recoverMigrationTransaction(temporary)).toBe(false)
       const publishedBaseline = loadPalBaseline(temporary)!
       const publishedProject = loadProjectMigrationSnapshot(temporary, publication.managedFiles)
-      const replay = createMigrationPlan(
-        publishedBaseline,
-        publishedProject,
-        buildPalCurrentPublication(publishedBaseline, sources),
-      )
+      const replay = createMigrationPlan(publishedBaseline, publishedProject, supply)
       expect(replay.summary).toMatchObject({ writes: 0, deletes: 0, conflicts: 0 })
       expect(
         buildMigrationTransactionChanges({
@@ -218,23 +219,12 @@ describe('PAL narrow resource supply', () => {
 
   it('does not overwrite author changes when both generated and author sides differ from base', () => {
     const baseline = loadPalBaseline(repo)!
-    const actors = structuredClone(
-      baseline.files.get('content/actors.json'),
-    ) as unknown as ActorDef[]
-    actors[0]!.battler!.baseStats.hp = 1
-    const base = { ...baseline, files: new Map(baseline.files) }
-    base.files.set('content/actors.json', actors as never)
+    const base = structuredClone(baseline)
+    validateActors(base.files.get('content/actors.json'))[0]!.battler!.baseStats.hp = 1
     const authored = structuredClone(base)
-    const authorActors = authored.files.get('content/actors.json') as unknown as ActorDef[]
-    authorActors[0]!.battler!.baseStats.hp = 2
+    validateActors(authored.files.get('content/actors.json'))[0]!.battler!.baseStats.hp = 2
     const before = structuredClone(authored)
-    const publication = buildPalCurrentPublication(base, sources)
-    const plan = createMigrationPlan(base, authored, publication)
-    expect(
-      plan.conflicts.some(
-        ({ file, path }) => file === 'content/actors.json' && path.endsWith('/hp'),
-      ),
-    ).toBe(true)
+    expect(() => planPalResources(base, authored, supply)).toThrow(/content\/actors.json.*\/hp/)
     expect(authored).toEqual(before)
   })
 })

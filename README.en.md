@@ -54,7 +54,7 @@ Map editing, scene editing, an NPC script, then play preview. The burned-in capt
 | Phase | Status | What you get |
 |---|---|---|
 | Phase 1 · faithful recreation | [v1.1.0](https://github.com/IllegalCreed/type-pal/releases/tag/v1.1.0) is live | The browser runtime [`@type-pal/game`](packages/game), with English, mobile and gamepad support. [v1.0.0](https://github.com/IllegalCreed/type-pal/releases/tag/v1.0.0) remains the first complete-playthrough milestone. |
-| Phase 2 · Reforge | In development | A new runtime [`@type-pal/reforge`](packages/reforge), a React visual editor [`@type-pal/editor`](packages/editor), and an offline migrator [`@type-pal/migrate`](packages/migrate). |
+| Phase 2 · Reforge | In development | A new runtime [`@type-pal/reforge`](packages/reforge), a React visual editor [`@type-pal/editor`](packages/editor), and an offline resource tool [`@type-pal/migrate`](packages/migrate). |
 | Phase 3 · productization | Planned | Replace copyrighted assets for a public release, plus a site and offline desktop builds. See [`docs/phase3/README.md`](docs/phase3/README.md). |
 
 Phase 1 features, from the [v1.1.0 release notes](https://github.com/IllegalCreed/type-pal/releases/tag/v1.1.0) and the current implementation:
@@ -98,7 +98,7 @@ pnpm --filter @type-pal/reforge dev      # http://localhost:6050
 pnpm --filter @type-pal/editor dev:demo  # http://localhost:6011
 ```
 
-To run the full PAL content, place a legally obtained copy of the original data in [`data/raw/`](data/raw) (file list: [`data/raw/README.md`](data/raw/README.md)), then extract and migrate:
+To run the full PAL content, place a legally obtained copy of the original data in [`data/raw/`](data/raw) (file list: [`data/raw/README.md`](data/raw/README.md)), then extract the data and rebuild resources for the existing PAL project.
 
 ```sh
 pnpm install
@@ -114,7 +114,7 @@ pnpm --filter @type-pal/reforge dev:pal # Reforge + PAL, http://localhost:6051
 pnpm --filter @type-pal/game dev        # phase-1 runtime, https://localhost:6005
 ```
 
-`migrate:content` is a dry run unless you pass `--write`. The phase-1 dev server uses a local self-signed HTTPS certificate; the first visit to port 6005 needs a manual exception. Maintainer commands, debug entry points, and working rules are in [CONTRIBUTING.md](CONTRIBUTING.md). That guide’s long sections are in Chinese.
+`migrate:content` first recovers any pending resource transaction. Only `--write` starts a new update. Author scenes, scripts and startup settings stay intact. The phase-1 dev server uses a local self-signed HTTPS certificate; the first visit to port 6005 needs a manual exception. Maintainer commands, debug entry points, and working rules are in [CONTRIBUTING.md](CONTRIBUTING.md). That guide’s long sections are in Chinese.
 
 ## Layout
 
@@ -124,7 +124,7 @@ pnpm --filter @type-pal/game dev        # phase-1 runtime, https://localhost:600
 | Reforge | [`@type-pal/reforge`](packages/reforge) | The new runtime for modern content projects. | 6050 / 6051 |
 | Editor | [`@type-pal/editor`](packages/editor) | Visual editing for maps, scenes, scripts, characters, items, battles, assets, and project settings. | 6010 / 6011 |
 
-Other packages: [`packages/shared`](packages/shared) (shared types and decoding), [`packages/pal-extract`](packages/pal-extract) (offline extract), [`packages/content`](packages/content) (phase-2 content contract), [`packages/migrate`](packages/migrate) (offline migration). The doc index is [`docs/README.md`](docs/README.md) (Chinese).
+Other packages: [`packages/shared`](packages/shared) (shared types and decoding), [`packages/pal-extract`](packages/pal-extract) (offline extract), [`packages/content`](packages/content) (phase-2 content contract), [`packages/migrate`](packages/migrate) (offline resource maintenance). The doc index is [`docs/README.md`](docs/README.md) (Chinese).
 
 ## Where to read status
 

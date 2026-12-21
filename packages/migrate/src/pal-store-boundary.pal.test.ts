@@ -20,7 +20,9 @@ const path = 'content/shops.json'
 const seed = validateShops(baseline.files.get(path))
 
 test('the generated baseline preserves all 20 stores and their original stock order', () => {
-  const items = validateAuthorItems(baseline.files.get('content/items.json'))
+  const items = validateAuthorItems(
+    JSON.parse(readFileSync(new URL('projects/pal/content/items.json', root), 'utf8')),
+  )
   expect(seed.map((s) => s.id)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
   expect(seed).toEqual(stores.slice(1).map(({ id, items }) => ({ id, items: items.map(String) })))
   expect(() =>

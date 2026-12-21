@@ -1,176 +1,140 @@
-import {
-  type AuthorSceneDef,
-  type SpriteDef,
-  validateAuthorScenes,
-  validateSprites,
-} from '@type-pal/content'
-import { describe, expect, test } from 'vitest'
-import { applyPalWorldSpriteSemanticAliases } from './pal-world-sprite-semantic-alias.js'
+import { type AuthorSceneDef, type SpriteDef, validateAuthorScenes } from '@type-pal/content'
+import { expect, test } from 'vitest'
+import { assertPalWorldSpriteBindings } from './pal-world-sprite-semantic-alias.js'
 
-const semantic: SpriteDef = {
-  id: 'li-xiaoyao',
-  asset: 'sprite.pal.002',
-  label: '李逍遥(大世界)',
-  layout: { kind: 'directional', framesPerDir: 3 },
-}
-const legacy: SpriteDef = { ...semantic, id: 'sprite-2', label: '原精灵 2' }
-const alias = {
-  semanticId: 'li-xiaoyao',
-  references: [{ sceneId: 's020', entityId: 'e344' }],
-  evidence: 'test evidence',
-} as const
-
-function scene(id: string, entityId: string, sprite: string): AuthorSceneDef {
-  const [value] = validateAuthorScenes([
+function aliasesFixture() {
+  const semantic: SpriteDef = {
+    id: 'li-xiaoyao',
+    asset: 'sprite.pal.002',
+    label: '李逍遥',
+    layout: { kind: 'directional', framesPerDir: 3 },
+  }
+  const [authorScene] = validateAuthorScenes([
     {
-      id,
-      mapId: 'map-1',
+      id: 's001',
+      mapId: 'map-001',
       entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-      entities: [{ id: entityId, pos: { col: 0, row: 0, height: 0 }, sprite, facing: 'left' }],
+      entities: [{ id: 'e1', pos: { col: 0, row: 0, height: 0 }, sprite: 'li-xiaoyao' }],
     },
   ])
-  if (!value) throw new Error('Missing validated scene fixture')
-  return value
-}
-
-function apply(currentSprite = 'sprite-2', currentSprites: SpriteDef[] = [semantic, legacy]) {
-  return applyPalWorldSpriteSemanticAliases({
-    currentSprites: validateSprites(currentSprites),
-    generatedSprites: validateSprites([semantic]),
-    currentScenes: new Map([['s020', scene('s020', 'e344', currentSprite)]]),
-    generatedScenes: new Map([['s020', scene('s020', 'e344', 'li-xiaoyao')]]),
+  if (!authorScene) throw new Error('Missing validated scene fixture')
+  return {
+    currentSprites: [semantic],
+    generatedSprites: [semantic],
+    currentScenes: new Map([['s001', authorScene]]),
+    generatedScenes: new Map([
+      ['s001', { id: 's001', entities: [{ id: 'e1', sprite: 'li-xiaoyao' }] }],
+    ]),
     roleSpritesByNumber: new Map([[2, semantic]]),
-    aliases: [alias],
-  })
+    aliases: [
+      {
+        semanticId: 'li-xiaoyao',
+        references: [{ sceneId: 's001', entityId: 'e1' }],
+        evidence: 'The extracted actor and entity use the same source sprite and layout.',
+      },
+    ],
+  }
 }
 
-describe('PAL 场景角色精灵语义别名 overlay', () => {
-  test('只退休严格等价重复定义并改清单内引用，二次应用零变化', () => {
-    const first = apply()
-    expect(first.sprites).toEqual([semantic])
-    const rewrittenEntity = first.updatedScenes.get('s020')?.entities[0]
-    expect(rewrittenEntity).toEqual(scene('s020', 'e344', 'li-xiaoyao').entities[0])
-    expect(rewrittenEntity).not.toHaveProperty('actor')
-    expect(first.report).toEqual([
-      {
-        semanticId: 'li-xiaoyao',
-        legacyId: 'sprite-2',
-        references: 1,
-        definitionRetired: true,
-      },
-    ])
+test('rejects a repeated alias, unrecognized role, empty reference list or repeated reference', () => {
+  const args = aliasesFixture()
+  const [alias] = args.aliases
+  if (!alias) throw new Error('Missing alias fixture')
+  expect(() => assertPalWorldSpriteBindings({ ...args, aliases: [alias, alias] })).toThrow(
+    'PAL 场景角色语义别名清单含重复 semanticId',
+  )
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      aliases: [{ ...alias, semanticId: 'ghost' }],
+    }),
+  ).toThrow('ghost: 语义别名不属于完整角色精灵域')
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      aliases: [{ ...alias, references: [] }],
+    }),
+  ).toThrow('li-xiaoyao: 语义别名缺逐引用证据')
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      aliases: [{ ...alias, references: [...alias.references, ...alias.references] }],
+    }),
+  ).toThrow('li-xiaoyao: 语义别名引用清单含重复项')
+})
 
-    const second = apply('li-xiaoyao', first.sprites)
-    expect(second.sprites).toEqual(first.sprites)
-    expect(second.report[0]).toEqual(
-      expect.objectContaining({ references: 0, definitionRetired: false }),
-    )
-  })
+test('requires a current and generated semantic definition and a generated surface without a duplicate', () => {
+  const args = aliasesFixture()
+  const role = args.generatedSprites[0]
+  if (!role) throw new Error('Missing generated sprite fixture')
+  expect(() => assertPalWorldSpriteBindings({ ...args, currentSprites: [] })).toThrow(
+    'li-xiaoyao: current/generated 缺完整角色域语义 SpriteDef',
+  )
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      generatedSprites: [...args.generatedSprites, { ...role, id: 'sprite-2' }],
+    }),
+  ).toThrow('li-xiaoyao: 重复角色精灵定义 sprite-2')
+})
 
-  test('重复定义资源或布局不同会 fail-loud', () => {
-    expect(() => apply('sprite-2', [{ ...legacy, asset: 'sprite.pal.003' }, semantic])).toThrow(
-      /资源、布局或动作容器不严格等价/,
-    )
-    expect(() =>
-      apply('sprite-2', [
-        { ...legacy, layout: { kind: 'directional', framesPerDir: 4 } },
-        semantic,
-      ]),
-    ).toThrow(/资源、布局或动作容器不严格等价/)
-    expect(() =>
-      apply('sprite-2', [
-        {
-          ...legacy,
-          poses: {
-            idle: { label: '待机', steps: [{ frame: 0, durationMs: 100 }] },
-          },
-        },
-        semantic,
-      ]),
-    ).toThrow(/资源、布局或动作容器不严格等价/)
-  })
+test('diagnoses missing and incompatible current targets without mutating the scene', () => {
+  const args = aliasesFixture()
+  const authorScene = args.currentScenes.get('s001')
+  if (!authorScene) throw new Error('Missing scene fixture')
+  const before = structuredClone(args)
+  const emptyScenes = new Map<string, AuthorSceneDef>()
+  function sceneWith(entities: AuthorSceneDef['entities']): ReadonlyMap<string, AuthorSceneDef> {
+    return new Map([['s001', { ...authorScene!, entities }]])
+  }
+  const pos = { col: 0, row: 0, height: 0 }
+  expect(() => assertPalWorldSpriteBindings({ ...args, currentScenes: emptyScenes })).toThrow(
+    'li-xiaoyao: current 缺场景 s001',
+  )
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      currentScenes: sceneWith([{ id: 'e1', pos, zone: true }]),
+    }),
+  ).toThrow('s001/e1: 不是 SpriteDef 场景实体')
+  expect(() =>
+    assertPalWorldSpriteBindings({
+      ...args,
+      currentScenes: sceneWith([{ id: 'e1', pos, sprite: 'sprite-3' }]),
+    }),
+  ).toThrow('s001/e1: 期望 li-xiaoyao，实际 sprite-3')
+  expect(() => assertPalWorldSpriteBindings({ ...args, currentScenes: sceneWith([]) })).toThrow(
+    'li-xiaoyao: current 场景 s001 缺实体 e1',
+  )
+  expect(args).toEqual(before)
+})
 
-  test('清单外 legacy 引用与 generated 引用漂移都会 fail-loud', () => {
-    expect(() =>
-      applyPalWorldSpriteSemanticAliases({
-        currentSprites: [semantic, legacy],
-        generatedSprites: [semantic],
-        currentScenes: new Map([
-          ['s020', scene('s020', 'e344', 'sprite-2')],
-          ['s021', scene('s021', 'e345', 'sprite-2')],
-        ]),
-        generatedScenes: new Map([['s020', scene('s020', 'e344', 'li-xiaoyao')]]),
-        roleSpritesByNumber: new Map([[2, semantic]]),
-        aliases: [alias],
-      }),
-    ).toThrow(/清单外场景引用 s021\/e345/)
+test('checks layout by value, tolerates key order and keeps author labels', () => {
+  const args = aliasesFixture()
+  const role = args.currentSprites[0]!
+  args.currentSprites = [
+    { ...role, label: '作者命名', layout: { framesPerDir: 3, kind: 'directional' } },
+  ]
+  const before = structuredClone(args)
+  assertPalWorldSpriteBindings(args)
+  expect(args).toEqual(before)
+  args.currentSprites = [{ ...role, layout: { kind: 'static' } }]
+  expect(() => assertPalWorldSpriteBindings(args)).toThrow('资源、布局或动作容器不严格等价')
+})
 
-    expect(() =>
-      applyPalWorldSpriteSemanticAliases({
-        currentSprites: [semantic, legacy],
-        generatedSprites: [semantic],
-        currentScenes: new Map([['s020', scene('s020', 'e344', 'sprite-2')]]),
-        generatedScenes: new Map(),
-        roleSpritesByNumber: new Map([[2, semantic]]),
-        aliases: [alias],
-      }),
-    ).toThrow(/纯迁移核场景引用集合漂移/)
-  })
+test('extra references in the extracted source stop publication', () => {
+  const args = aliasesFixture()
+  args.generatedScenes.get('s001')!.entities.push({ id: 'e2', sprite: 'li-xiaoyao' })
+  expect(() => assertPalWorldSpriteBindings(args)).toThrow('原盘场景引用集合漂移')
+})
 
-  test('reports an unconfigured role and refuses an unlisted duplicate definition on either surface', () => {
-    const wuHou: SpriteDef = {
-      id: 'wu-hou',
-      asset: 'sprite.pal.525',
-      label: '巫后(大世界)',
-      layout: { kind: 'directional', framesPerDir: 3 },
-    }
-    const args = {
-      currentSprites: [semantic, legacy, wuHou],
-      generatedSprites: [semantic, wuHou],
-      currentScenes: new Map([['s020', scene('s020', 'e344', 'sprite-2')]]),
-      generatedScenes: new Map([['s020', scene('s020', 'e344', 'li-xiaoyao')]]),
-      roleSpritesByNumber: new Map([
-        [2, semantic],
-        [525, wuHou],
-      ]),
-      aliases: [alias],
-    } as const
-    const result = applyPalWorldSpriteSemanticAliases(args)
-    expect(result.roleClosure).toEqual([
-      {
-        semanticId: 'li-xiaoyao',
-        legacyId: 'sprite-2',
-        configured: true,
-        currentLegacy: 'equivalent',
-        generatedLegacy: 'absent',
-      },
-      {
-        semanticId: 'wu-hou',
-        legacyId: 'sprite-525',
-        configured: false,
-        currentLegacy: 'absent',
-        generatedLegacy: 'absent',
-      },
-    ])
-
-    expect(() =>
-      applyPalWorldSpriteSemanticAliases({
-        ...args,
-        currentSprites: [
-          ...args.currentSprites,
-          { ...wuHou, id: 'sprite-525', label: '原精灵 525' },
-        ],
-      }),
-    ).toThrow(/wu-hou: 全角色语义别名闭包遗漏严格重复定义 sprite-525/)
-
-    expect(() =>
-      applyPalWorldSpriteSemanticAliases({
-        ...args,
-        generatedSprites: [
-          ...args.generatedSprites,
-          { ...wuHou, id: 'sprite-525', label: '原精灵 525' },
-        ],
-      }),
-    ).toThrow(/wu-hou: 全角色语义别名闭包遗漏严格重复定义 sprite-525/)
-  })
+test.each([
+  'currentSprites',
+  'generatedSprites',
+] as const)('a duplicate in %s cannot bypass an empty alias list', (key) => {
+  const args = aliasesFixture()
+  args.aliases = []
+  assertPalWorldSpriteBindings(args)
+  args[key].push({ ...args[key][0]!, id: 'sprite-2' })
+  expect(() => assertPalWorldSpriteBindings(args)).toThrow('重复角色精灵定义 sprite-2')
 })

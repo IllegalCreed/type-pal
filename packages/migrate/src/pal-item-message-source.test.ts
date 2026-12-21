@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { itemMessageSources } from './__tests__/pal-publication-sources.js'
 import { unchanged } from './__tests__/pal-source-fixtures.js'
 import {
-  applyPalItemMessageSources,
+  assertPalItemMessages,
   buildPalItemMessageSources,
   buildSourceAddressLabelIndex,
   translateCraftRecipeScript,
@@ -193,8 +193,8 @@ describe('炼蛊皿和紫金葫芦的来源与作者用途', () => {
       { id: '268', name: '炼蛊皿', desc: [], buyPrice: 0, sellPrice: 0, sellable: false },
     ]
     const before = structuredClone(current)
-    expect(() => applyPalItemMessageSources(current, sources)).toThrow(
-      'PAL 窄物品提示源: current 缺物品 268 用途',
+    expect(() => assertPalItemMessages(current, sources)).toThrow(
+      'PAL 物品 268 的 craftRecipe 效果或失败提示与来源不符',
     )
     expect(current).toEqual(before)
   })

@@ -11,7 +11,7 @@ import {
 } from './migration-baseline.js'
 import {
   assertProjectSnapshotCurrent,
-  discoverProjectManagedFiles,
+  discoverProjectInputs,
   loadProjectMigrationSnapshot,
 } from './migration-project-io.js'
 
@@ -68,7 +68,7 @@ test('discovery refuses to take ownership through an external index', () => {
   const index = join(f.project, 'content/maps/index.json')
   mkdirSync(dirname(index))
   symlinkSync(outside, index)
-  expect(() => discoverProjectManagedFiles(f.repo, new Set())).toThrow('不得经过符号链接')
+  expect(() => discoverProjectInputs(f.repo, new Set())).toThrow('不得经过符号链接')
 })
 
 test('a dangling link is not a missing managed project file', () => {

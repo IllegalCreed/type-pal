@@ -1,15 +1,7 @@
 import { type ItemData, validateAuthorItems } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import {
-  baselineFromEntries,
-  syntheticBaselineFiles,
-} from './__tests__/pal-publication-baseline.js'
-import { syntheticSupply } from './__tests__/pal-publication-sources.js'
-import {
-  buildPalCurrentPublication,
-  validatePalCurrentPublication,
-} from './pal-current-publication.js'
-import { buildPalCurrentManifest } from './pal-manifest.js'
+import { syntheticAuthorFiles, syntheticPublication } from './__tests__/pal-author-project.js'
+import { validatePalCurrentPublication } from './pal-current-publication.js'
 
 describe('PAL publication validates equipment battle sprite overrides', () => {
   const equipItem = (byActor: Record<string, string>): ItemData => ({
@@ -27,14 +19,10 @@ describe('PAL publication validates equipment battle sprite overrides', () => {
   })
 
   function publicationWithEquip(item: ItemData) {
-    const sources = syntheticSupply()
-    const entries = syntheticBaselineFiles()
+    const entries = syntheticAuthorFiles()
     const items = validateAuthorItems(entries.get('content/items.json'))
     entries.set('content/items.json', [...items, item])
-    const baseline = baselineFromEntries(entries)
-    const publication = buildPalCurrentPublication(baseline, sources)
-    const manifest = buildPalCurrentManifest(sources.assetCatalog)
-    return { publication, sources, manifest }
+    return syntheticPublication(entries)
   }
 
   test('合法战斗形象覆写（现存可战斗角色且在 equipableBy）通过发布门', () => {

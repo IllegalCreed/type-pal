@@ -88,7 +88,7 @@ test('code-quality inventory emits deterministic scoped records with caller and 
   assert.ok(rle?.productionCallers.every((caller) => !/\.test\.|__tests__/.test(caller)))
 
   const generated = inventory.records.find(
-    (record) => record.path === 'packages/migrate/baselines/pal/content/scenes/s108.json',
+    (record) => record.path === 'packages/migrate/baselines/pal/assets/index.json',
   )
   assert.equal(generated?.category, 'generated')
   assert.equal(

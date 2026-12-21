@@ -49,7 +49,7 @@ test('help describes recovery and the difference between materializing assets an
     'Recover a pending transaction, then validate the current publication plan.',
   )
   expect(result.stdout).toContain(
-    'Materialize assets, then publish content and baseline in one transaction.',
+    'Materialize assets, then commit resource tables and baseline. Author files are read-only.',
   )
   expect(result.stderr).toBe('')
 })

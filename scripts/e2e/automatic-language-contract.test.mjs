@@ -31,17 +31,14 @@ const cases = [
   }).flatMap(([entry, ids]) => ids.map((id) => ['s019', `e${id}`, Number(entry)])),
 ]
 
-test('current automatic actions match the source and reject retained migration baselines', async () => {
+test('current automatic actions match the source and reject mistimed waits at every audited address', async () => {
   for (const scene of new Set(cases.map(([id]) => id))) {
-    const sceneFile = async (root) =>
-      JSON.parse(
-        await readFile(
-          new URL(`../../${root}/content/scenes/${scene}.json`, import.meta.url),
-          'utf8',
-        ),
-      )
-    const baseline = await sceneFile('packages/migrate/baselines/pal')
-    const current = await sceneFile('projects/pal')
+    const current = JSON.parse(
+      await readFile(
+        new URL(`../../projects/pal/content/scenes/${scene}.json`, import.meta.url),
+        'utf8',
+      ),
+    )
     for (const [, entity, entry] of cases.filter(([id]) => id === scene)) {
       const script = (content) => {
         const actor = content.entities.find((e) => e.id === entity)
@@ -65,13 +62,15 @@ test('current automatic actions match the source and reject retained migration b
           source,
           authoredAutomaticLanguage(script(content), { scene, entity }, bindings),
         )
-      // At 35725 and 35799 the old graph fails comparison after tick validation.
-      // The other old actions fail earlier, at the tick boundary itself.
-      const mismatch =
-        entry === 35725 || entry === 35799
-          ? /^automatic language mismatch:/
-          : /^automatic wait is not an integral eligible tick$/
-      assert.throws(() => prove(baseline), { name: 'AssertionError', message: mismatch }, entity)
+      // A whole extra beat must fail language comparison. A fractional beat must
+      // fail tick validation even before the two graphs are compared.
+      const modified = structuredClone(current)
+      const whole = entry === 35725 || entry === 35799
+      script(modified).unshift({ kind: 'wait', ms: whole ? 100 : 50 })
+      const mismatch = whole
+        ? /^automatic language mismatch:/
+        : /^automatic wait is not an integral eligible tick$/
+      assert.throws(() => prove(modified), { name: 'AssertionError', message: mismatch }, entity)
       assert.equal(prove(current).status, 'proved-nominal-language', entity)
     }
   }

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { validateSceneIndex } from '@type-pal/content'
+import { validateCurrentManifestStartup, validateSceneIndex } from '@type-pal/content'
 import type { MigrationSnapshot } from './migration-baseline.js'
 import type { MigrationJson } from './migration-files.js'
 import { sha256 } from './migration-hash.js'
@@ -12,11 +12,12 @@ export interface ProjectMigrationSnapshot extends MigrationSnapshot {
   hashes: Map<string, string>
 }
 
-/**
- * 以 base/theirs 为种子，再纳入当前 scene/map index 显式引用的文件。
- * 未被 index 引用的额外文件依然是非托管文件。
- */
-export function discoverProjectManagedFiles(repo: string, seed: ReadonlySet<string>): Set<string> {
+/** The manifest and the indexes expand the read set only. They cannot grant write access. */
+export function discoverProjectInputs(
+  repo: string,
+  seed: ReadonlySet<string>,
+  sceneIndexPath = 'content/scenes/index.json',
+): Set<string> {
   const managed = new Set(seed)
   const readOptional = (path: string): unknown => {
     const full = safeProjectPath(repo, path)
@@ -27,9 +28,10 @@ export function discoverProjectManagedFiles(repo: string, seed: ReadonlySet<stri
       throw new Error(`托管索引 JSON 解析失败 ${path}`, { cause: error })
     }
   }
-  const sceneIndex = readOptional('content/scenes/index.json')
+  const sceneIndex = readOptional(sceneIndexPath)
   if (sceneIndex !== undefined)
-    for (const entry of validateSceneIndex(sceneIndex).scenes) managed.add(entry.path)
+    for (const entry of validateSceneIndex(sceneIndex, sceneIndexPath).scenes)
+      managed.add(entry.path)
   const mapIndex = readOptional('content/maps/index.json') as
     | { maps?: Array<{ path?: unknown }> }
     | undefined
@@ -41,6 +43,39 @@ export function discoverProjectManagedFiles(repo: string, seed: ReadonlySet<stri
     }
   }
   return managed
+}
+
+export function loadPalProject(repo: string) {
+  const header = loadProjectMigrationSnapshot(repo, new Set(['manifest.json']))
+  const { manifest } = validateCurrentManifestStartup(header.files.get('manifest.json'))
+  const { scenes, actors, shops, tilesets, maps, ...authorTables } = manifest.content
+  if (
+    manifest.assets.catalog !== 'assets/index.json' ||
+    actors !== 'content/actors.json' ||
+    shops !== 'content/shops.json' ||
+    tilesets !== 'content/tilesets.json' ||
+    maps !== 'content/maps/index.json'
+  )
+    throw new Error('PAL 资源路径与原盘供应目录不符')
+  if (typeof scenes !== 'string') throw new Error('PAL manifest 缺 scenes 路径')
+  const index = `${scenes.replace(/\/?$/, '/')}index.json`
+  const inputs = new Set([
+    'manifest.json',
+    manifest.assets.catalog,
+    actors,
+    shops,
+    tilesets,
+    maps,
+    index,
+  ])
+  for (const path of Object.values(authorTables)) {
+    if (typeof path !== 'string') throw new Error('PAL 作者表路径无效')
+    inputs.add(path)
+  }
+  const project = loadProjectMigrationSnapshot(repo, discoverProjectInputs(repo, inputs, index))
+  if (header.hashes.get('manifest.json') !== project.hashes.get('manifest.json'))
+    throw new Error('PAL 读取期间 manifest 已变更')
+  return { manifest, project }
 }
 
 function safeProjectPath(repo: string, path: string): string {

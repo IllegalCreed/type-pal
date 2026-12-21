@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { moduleLiteral, productionSources } from './__tests__/production-sources.js'
-import * as publicApi from './index.js'
-import * as overlays from './pal-authored-overlays.js'
 import * as battleSprites from './pal-battle-sprites.js'
 import * as shopProjection from './pal-shop-projection.js'
 import { createPalWorldSpriteRegistry } from './pal-world-sprite-registry.js'
@@ -19,6 +17,10 @@ const retired = [
   'migrate-enemies',
   'music-reference-audit',
   'pal-boss-overlay',
+  'pal-manifest',
+  'pal-authored-overlays',
+  'pal-scene-index',
+  'pal-content-supply-io',
   'pal-migration-io',
   'pal-migration',
   'pal-palette-sites',
@@ -65,8 +67,7 @@ describe('original script conversion retirement', () => {
       scripts: Record<string, string>
     }
     expect(pkg.scripts).not.toHaveProperty('audit:sprite-actions')
-    expect(Object.keys(publicApi)).not.toContain('auditPalSpriteActions')
-    expect(Object.keys(publicApi)).not.toContain('materializePalSpriteActions')
+    expect(existsSync(resolve(packageRoot, 'src/index.ts'))).toBe(false)
   })
   it('has no literal import, re-export or type reference to a retired kernel', () => {
     for (const path of [
@@ -94,13 +95,6 @@ describe('original script conversion retirement', () => {
     expect(retiredModuleRefs(source)).toEqual(['./translate-events.js', './migrate-content.js'])
   })
   it('does not retain retired profiles, full builders or script-number resolvers behind leaf APIs', () => {
-    expect(Object.keys(overlays).sort()).toEqual(
-      [
-        'applyPalGeneratedCraftMessages',
-        'applyPalGeneratedResourcePoolMessages',
-        'applyPalItemOverlays',
-      ].sort(),
-    )
     expect(Object.keys(battleSprites)).toEqual(['palPlayerBattleSpriteDefinitionId'])
     expect(Object.keys(shopProjection)).toEqual(['migratePalShops'])
     expect(Object.keys(facts).sort()).toEqual(

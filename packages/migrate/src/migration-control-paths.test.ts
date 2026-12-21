@@ -21,7 +21,7 @@ function fixture() {
 
 const changes: readonly TransactionChange[] = [
   {
-    target: 'projects/pal/content/items.json',
+    target: 'projects/pal/content/actors.json',
     scope: 'project',
     expectedPreviousHash: null,
     content: '{"value":1}\n',

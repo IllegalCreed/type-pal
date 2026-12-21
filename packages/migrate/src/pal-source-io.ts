@@ -12,7 +12,7 @@ function readPalSourceJson<T>(repo: string, rel: string): T {
 }
 
 /** 只读取提取源；本模块中不得出现 projects/pal 路径。 */
-export function loadPalSourcePartitions(repo: string): PalContentSupplySources {
+export function loadPalContentSupplySources(repo: string): PalContentSupplySources {
   const allJson = readPalSourceJson<{ segments: { commands: SourceCmd[] }[] }>(
     repo,
     'data/extracted/events/all.json',

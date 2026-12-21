@@ -54,7 +54,7 @@
 | 阶段 | 状态 | 内容 |
 |---|---|---|
 | 第一阶段 · 忠实复刻 | [v1.1.0](https://github.com/IllegalCreed/type-pal/releases/tag/v1.1.0) 已上线 | 浏览器运行时 [`@type-pal/game`](packages/game)，新增英文、移动端与手柄等支持；[v1.0.0](https://github.com/IllegalCreed/type-pal/releases/tag/v1.0.0) 保留首次完整通关的里程碑。 |
-| 第二阶段 · Reforge | 正在开发 | 新运行时 [`@type-pal/reforge`](packages/reforge)、React 可视化编辑器 [`@type-pal/editor`](packages/editor)、离线迁移器 [`@type-pal/migrate`](packages/migrate)。 |
+| 第二阶段 · Reforge | 正在开发 | 新运行时 [`@type-pal/reforge`](packages/reforge)、React 可视化编辑器 [`@type-pal/editor`](packages/editor)、离线资源维护工具 [`@type-pal/migrate`](packages/migrate)。 |
 | 第三阶段 · 产品化 | 规划中 | 按发行范围替换版权资源，并规划官网、离线桌面发行等。见 [`docs/phase3/README.md`](docs/phase3/README.md)。 |
 
 第一阶段的功能见 [v1.1.0 发布说明](https://github.com/IllegalCreed/type-pal/releases/tag/v1.1.0) 与当前实现：
@@ -97,7 +97,7 @@ pnpm --filter @type-pal/reforge dev      # http://localhost:6050
 pnpm --filter @type-pal/editor dev:demo  # http://localhost:6011
 ```
 
-跑完整 PAL 内容时，把合法取得的原版数据放进 [`data/raw/`](data/raw)（文件清单见 [`data/raw/README.md`](data/raw/README.md)），再提取并迁移：
+跑完整 PAL 内容时，把合法取得的原版数据放进 [`data/raw/`](data/raw)（文件清单见 [`data/raw/README.md`](data/raw/README.md)），再提取并补齐仓库中 PAL 工程的资源。
 
 ```sh
 pnpm install
@@ -113,7 +113,7 @@ pnpm --filter @type-pal/reforge dev:pal # Reforge + PAL，http://localhost:6051
 pnpm --filter @type-pal/game dev        # 第一阶段运行时，https://localhost:6005
 ```
 
-迁移命令默认 dry-run；只有 `--write` 会更新 `projects/pal`。第一阶段 dev 使用本地自签 HTTPS，浏览器第一次打开 6005 需要手动确认证书。更多命令、调试入口和开发边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+资源命令会先恢复未完成的事务。只有 `--write` 会发起新写入。它保留作者场景、脚本和启动设置。第一阶段 dev 使用本地自签 HTTPS，浏览器第一次打开 6005 需要手动确认证书。更多命令、调试入口和开发边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 仓库里有什么
 
@@ -123,7 +123,7 @@ pnpm --filter @type-pal/game dev        # 第一阶段运行时，https://localh
 | Reforge | [`@type-pal/reforge`](packages/reforge) | 读取现代内容工程的新运行时。 | 6050 / 6051 |
 | 编辑器 | [`@type-pal/editor`](packages/editor) | 可视化编辑地图、场景、剧情、角色、物品、战斗、资源和项目设置。 | 6010 / 6011 |
 
-其余包：[`packages/shared`](packages/shared)（共享类型与解码）、[`packages/pal-extract`](packages/pal-extract)（离线提取）、[`packages/content`](packages/content)（第二阶段内容契约）、[`packages/migrate`](packages/migrate)（离线迁移）。文档入口是 [`docs/README.md`](docs/README.md)。
+其余包：[`packages/shared`](packages/shared)（共享类型与解码）、[`packages/pal-extract`](packages/pal-extract)（离线提取）、[`packages/content`](packages/content)（第二阶段内容契约）、[`packages/migrate`](packages/migrate)（离线资源维护）。文档入口是 [`docs/README.md`](docs/README.md)。
 
 ## 进度看哪里
 

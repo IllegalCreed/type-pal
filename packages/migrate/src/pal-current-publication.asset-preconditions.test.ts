@@ -1,33 +1,12 @@
 import type { AssetCatalogV1 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { type PalCurrentPublication, palAssetPreconditions } from './pal-current-publication.js'
-import type { ProjectMapAuditReport } from './project-map-audit.js'
 
 const HEX_64 = `${'a'.repeat(63)}b`
 
-const emptyMapReport: ProjectMapAuditReport = {
-  mapCount: 0,
-  latticeInstances: 0,
-  residualWordCount: 0,
-  emptyLayer1NonzeroHeightCount: 0,
-  emptyLayer1NonzeroHeightWords: [],
-  layer0NonzeroHeightCount: 0,
-  layer1NonzeroHeightCount: 0,
-  collisionInstanceCount: 0,
-  multiHeightTilesetTileCount: 0,
-  residualWords: [],
-  rawRoundTripMismatchCount: 0,
-  semanticRoundTripMismatchCount: 0,
-  sourceJsonBytes: 0,
-  projectMapJsonBytes: 0,
-  sizeRatio: 0,
-}
-
-function publicationWithCatalog(catalog: AssetCatalogV1): PalCurrentPublication {
+function publicationWithCatalog(catalog: AssetCatalogV1): Pick<PalCurrentPublication, 'files'> {
   return {
     files: new Map([['assets/index.json', JSON.parse(JSON.stringify(catalog))]]),
-    managedFiles: new Set(['assets/index.json']),
-    mapReport: structuredClone(emptyMapReport),
   }
 }
 
@@ -51,7 +30,7 @@ function catalogWith(paths: string[]): AssetCatalogV1 {
   }
 }
 
-describe('palAssetPreconditions：manifest 之前每个 catalog 二进制的 hash 物化前置', () => {
+describe('palAssetPreconditions：catalog 公布之前每个 catalog 二进制的 hash 物化前置', () => {
   test('按目标路径排序产出 projects/pal 前缀前置，hash 取自 catalog 记录', () => {
     const publication = publicationWithCatalog(
       catalogWith(['assets/migrated/z.png', 'assets/migrated/a.png']),
@@ -70,10 +49,8 @@ describe('palAssetPreconditions：manifest 之前每个 catalog 二进制的 has
   })
 
   test('publication 缺 assets/index.json 时 fail-loud', () => {
-    const publication: PalCurrentPublication = {
+    const publication: Pick<PalCurrentPublication, 'files'> = {
       files: new Map(),
-      managedFiles: new Set(),
-      mapReport: structuredClone(emptyMapReport),
     }
     expect(() => palAssetPreconditions(publication)).toThrow(
       'PAL current publication 缺文件 assets/index.json',

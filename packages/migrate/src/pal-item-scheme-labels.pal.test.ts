@@ -3,20 +3,9 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateAuthorItems, validateAuthorScenes, validateSceneIndex } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { loadPalBaseline } from './migration-baseline.js'
 import { inspectPalItemSchemeRoots } from './pal-item-scheme-labels.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-
-function baselineContent() {
-  const baseline = loadPalBaseline(repo)
-  if (!baseline) throw new Error('缺 PAL baseline')
-  const sceneIndex = validateSceneIndex(baseline.files.get('content/scenes/index.json'))
-  return {
-    items: validateAuthorItems(baseline.files.get('content/items.json')),
-    scenes: validateAuthorScenes(sceneIndex.scenes.map((entry) => baseline.files.get(entry.path))),
-  }
-}
 
 function projectContent() {
   const readJson = (path: string): unknown =>
@@ -30,11 +19,77 @@ function projectContent() {
 
 describe('PAL item scheme author labels', () => {
   test('author publication preserves seed scheme ownership after the four approved retirements', () => {
-    const baseline = inspectPalItemSchemeRoots({
-      ...baselineContent(),
-      expectedSchemes: 49,
-      expectedItemRoots: 11,
-    })
+    // The 49 historical trigger addresses, owners and original labels from 2c6678e54.
+    // Keep an independent expectation without loading full scenes from a retired baseline.
+    const seed = [
+      ['scenes.s186.entities.e3133.behaviors.trigger.c8-ada8a05f3c2f', '263', '风灵珠剧情方案'],
+      ['scenes.s137.entities.e2332.behaviors.trigger.c8-33211f0dd717', '271', '布包剧情方案'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-f0eb9cfbf43b', '271', '布包剧情方案 2'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-adc3f9a19936', '271', '布包剧情方案 3'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-aa132f81f20b', '271', '布包剧情方案 4'],
+      ['scenes.s097.entities.e1782.behaviors.trigger.c8-4ddfec39e30e', '271', '布包剧情方案 5'],
+      [
+        'scenes.s001.entities.e19.behaviors.trigger.c8-74bc98f07f8e',
+        '272',
+        '赠酒后：给钱托逍遥买鲜虾',
+      ],
+      [
+        'scenes.s003.entities.e62.behaviors.trigger.c8-321c0a7d7de1',
+        '272',
+        '赠桂花酒：约定山神庙学剑',
+      ],
+      ['scenes.s001.hooks.onEnter.variants.c8-731fd69bc3f4', '273', '紫金丹剧情方案'],
+      ['scenes.s004.entities.e101.behaviors.trigger.c8-18260e3b04d3', '273', '紫金丹剧情方案 2'],
+      ['scenes.s004.entities.e102.behaviors.trigger.c8-a49fcfb469c6', '273', '紫金丹剧情方案 3'],
+      ['scenes.s004.entities.e103.behaviors.trigger.c8-96cfd20629e0', '273', '紫金丹剧情方案 4'],
+      ['scenes.s004.entities.e104.behaviors.trigger.c8-b7ccf413fdd9', '273', '紫金丹剧情方案 5'],
+      ['scenes.s003.entities.e59.behaviors.auto.c8-9013d2e11d8c', '273', '紫金丹剧情方案 6'],
+      ['scenes.s003.entities.e60.behaviors.auto.c8-460397709cd4', '273', '紫金丹剧情方案 7'],
+      ['scenes.s003.entities.e61.behaviors.auto.c8-714c2db7894a', '273', '紫金丹剧情方案 8'],
+      ['scenes.s003.entities.e59.behaviors.trigger.c8-ed1d621e396b', '273', '紫金丹剧情方案 9'],
+      ['scenes.s013.entities.e200.behaviors.trigger.c8-297728a43c0a', '273', '紫金丹剧情方案 10'],
+      ['scenes.s004.entities.e95.behaviors.trigger.c8-f04b1ec7b076', '273', '紫金丹剧情方案 11'],
+      ['scenes.s002.entities.e34.behaviors.trigger.c8-e5c9958448aa', '273', '紫金丹剧情方案 12'],
+      ['scenes.s051.entities.e876.behaviors.trigger.c8-c79ffa02dfec', '284', '钓竿剧情方案'],
+      ['scenes.s049.entities.e830.behaviors.trigger.c8-399fa4daabe1', '284', '钓竿剧情方案 2'],
+      ['scenes.s049.hooks.onEnter.variants.c8-9d186873b205', '286', '六神丹剧情方案'],
+      ['scenes.s053.entities.e905.behaviors.trigger.c8-9c72a3fbf458', '286', '六神丹剧情方案 2'],
+      ['scenes.s053.entities.e908.behaviors.trigger.c8-d51e059934fe', '286', '六神丹剧情方案 3'],
+      ['scenes.s049.entities.e813.behaviors.trigger.c8-d175236a94ed', '286', '六神丹剧情方案 4'],
+      ['scenes.s053.entities.e904.behaviors.trigger.c8-a962aeca50ea', '286', '六神丹剧情方案 5'],
+      ['scenes.s118.entities.e2167.behaviors.trigger.c8-a8371e99d252', '287', '情书剧情方案'],
+      ['scenes.s118.entities.e2165.behaviors.trigger.c8-b88cfe32b808', '287', '情书剧情方案 2'],
+      ['scenes.s118.entities.e2165.behaviors.trigger.c8-52f500a4f853', '288', '玉佩剧情方案'],
+      ['scenes.s100.entities.e1814.behaviors.trigger.c8-111ec5fb644a', '288', '玉佩剧情方案 2'],
+      ['scenes.s100.entities.e1817.behaviors.trigger.c8-bbe7bfb24978', '288', '玉佩剧情方案 3'],
+      ['scenes.s047.entities.e757.behaviors.trigger.c8-602d89c238c1', '289', '石钥匙剧情方案'],
+      ['scenes.s192.entities.e3302.behaviors.auto.c8-a3ab3a119e22', '291', '香蕉剧情方案'],
+      ['scenes.s192.entities.e3301.behaviors.trigger.c8-ace628880e93', '291', '香蕉剧情方案 2'],
+      ['scenes.s192.entities.e3300.behaviors.trigger.c8-7e64ec2dc136', '291', '香蕉剧情方案 3'],
+      ['scenes.s273.hooks.onEnter.variants.c8-440a584eee79', '292', '凤纹手绢剧情方案'],
+      ['scenes.s268.hooks.onEnter.variants.c8-e8b842591a52', '292', '凤纹手绢剧情方案 2'],
+      ['scenes.s273.entities.e4724.behaviors.auto.c8-a0ab54723b62', '292', '凤纹手绢剧情方案 3'],
+      ['scenes.s273.entities.e4728.behaviors.auto.c8-ce8bb918cff0', '292', '凤纹手绢剧情方案 4'],
+      ['scenes.s273.entities.e4727.behaviors.auto.c8-ac7ee72b9150', '292', '凤纹手绢剧情方案 5'],
+      ['scenes.s273.entities.e4726.behaviors.auto.c8-7f025c388a79', '292', '凤纹手绢剧情方案 6'],
+      ['scenes.s273.entities.e4723.behaviors.auto.c8-3278127a7af6', '292', '凤纹手绢剧情方案 7'],
+      ['scenes.s273.entities.e4727.behaviors.auto.c8-0c47a1f79fad', '292', '凤纹手绢剧情方案 8'],
+      ['scenes.s268.entities.e4673.behaviors.trigger.c8-b3088e3c8aaf', '292', '凤纹手绢剧情方案 9'],
+      ['scenes.s273.entities.e4726.behaviors.auto.c8-119ab4af0281', '292', '凤纹手绢剧情方案 10'],
+      ['scenes.s273.entities.e4728.behaviors.auto.c8-900c5edf30b3', '292', '凤纹手绢剧情方案 11'],
+      ['scenes.s273.entities.e4729.behaviors.auto.c8-80a10b0fd027', '292', '凤纹手绢剧情方案 12'],
+      [
+        'scenes.s273.entities.e4724.behaviors.trigger.c8-f4bde04ce9f0',
+        '292',
+        '凤纹手绢剧情方案 13',
+      ],
+    ] as const
+    const labels = seed.map(([path, itemId, label]) => ({
+      path,
+      itemId,
+      label,
+      id: path.slice(path.lastIndexOf('.') + 1),
+    }))
     const current = projectContent()
     const before = structuredClone(current)
     const project = inspectPalItemSchemeRoots({
@@ -43,11 +98,6 @@ describe('PAL item scheme author labels', () => {
       expectedItemRoots: 11,
     })
 
-    expect(baseline).toMatchObject({
-      schemes: 49,
-      itemRoots: 11,
-      opaqueLabels: 0,
-    })
     expect(project).toMatchObject({
       schemes: 45,
       itemRoots: 11,
@@ -70,13 +120,13 @@ describe('PAL item scheme author labels', () => {
       ],
     ])
     expect(
-      baseline.labels
+      labels
         .filter(({ path }) => retiredPaths.has(path))
         .map(({ path, itemId, label }) => [path, itemId, label]),
     ).toEqual(retiredSchemes)
-    expect(baseline.labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(4)
+    expect(labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(4)
     expect(project.labels).toEqual(
-      baseline.labels
+      labels
         .filter(({ path }) => !retiredPaths.has(path))
         .map((entry) => ({ ...entry, label: authoredNames.get(entry.path) ?? entry.label })),
     )
