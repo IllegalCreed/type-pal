@@ -1,13 +1,13 @@
 # E2E-025-1 — 苏州城外初遇林月如
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex / `/root/review_025` / `/root/cursor_review`
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-14
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标

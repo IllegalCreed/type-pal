@@ -175,22 +175,6 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 | E2E-022-1 | [余杭客栈伏击与安顿灵儿](cards/E2E-022-1-inn-ambush.md) | review | 双端分片 E2E | 从各自 021 终档进客栈，实打剧情 Boss 并完成战后演出 | Codex / 双端复验和作者观感验收通过，待集成 |
 | E2E-023-1 | [客栈夜话与赴苗疆托付](cards/E2E-023-1-inn-departure.md) | review | 双端分片 E2E | 从 022 客房到大厅、走廊夜话和次晨托付 | Codex / 正式测试已登记，作者验收通过，待集成 |
 | E2E-024-1 | [客栈启程与苏州码头登陆](cards/E2E-024-1-suzhou-arrival.md) | review | 双端分片 E2E | 从 023 李大娘房内终档，经物品、装备、会合与坐船，到苏州还权 | Codex / 双端实测和作者验收通过，确认第一章止于苏州码头，候选待集成 |
-| E2E-025-1 | [苏州城外初遇林月如](cards/E2E-025-1-suzhou-encounter.md) | review | 双端分片 E2E | 从 024 苏州码头到初战胜利、银花长贵离场后还权 | Codex / 双端复验、七项预览及新版作者验收通过，候选待集成 |
-| E2E-026-1 | [折返营救林月如与入苏州](cards/E2E-026-1-suzhou-rescue.md) | review | 双端分片 E2E | 从城外被绑处到两次折返、营救及还魂后进城 | Codex / 双端复算及预览通过，原速带声分屏待作者验收 |
-| E2E-027-1 | [苏州赌坊解围与刘晋元告辞](cards/E2E-027-1-suzhou-jinyuan.md) | review | 双端分片 E2E | 由 026 城门到刘晋元告辞后逍遥还权 | Codex / 双端复算及预览通过，作者验收通过，候选待集成 |
-| E2E-027-MARKET-1 | [苏州过夜前的街市支线](cards/E2E-027-MARKET-1.md) | review | 双端分支 E2E | 从 026 城门核过夜前的两个孩子 | Codex / 两条分屏作者验收通过，候选待集成 |
-| E2E-027-CITY-1 | [苏州城其余支线与客栈阻拦](cards/E2E-027-CITY-1.md) | review | 双端分支 E2E | 城郊、赌坊战前、唤醒前及次晨回访 | Codex / 23 条双端分支与预览已复核，分屏待作者验收 |
-| E2E-028-1 | [叫醒灵儿与林家堡擂台前停步](cards/E2E-028-1-suzhou-arena.md) | review | 双端分片 E2E | 从 027 客房到比武招亲触发前 | Codex / 双端复算及预览通过，擂台前停步分屏待作者验收 |
-| E2E-029-1 | [比武招亲与林家堡东厢房](cards/E2E-029-1-suzhou-tournament.md) | review | 双端分片 E2E | 从 028 擂台前到胜利、入厅及东厢房首次还权 | Codex / 双端复算及预览通过，作者验收通过，候选待集成 |
-| E2E-030-1 | [林家堡探病、合八字与西厢房报妖](cards/E2E-030-1-suzhou-alarm.md) | review | 双端分片 E2E | 从 029 东厢房到西厢房报妖后前厅还权 | Codex / 双端复算及预览通过，作者已验收，待集成 |
-| E2E-031-1 | [西厢房半人蛇妖与后山结伴](cards/E2E-031-1-suzhou-serpent.md) | review | 双端分片 E2E | 从前厅到后山月如带队 | Codex / 战内自动剧情及独立读回已核，作者已验收，待集成 |
-| E2E-032-1 | [张老头托付与进入隐龙窟](cards/E2E-032-1-suzhou-xiaohui.md) | review | 双端分片 E2E | 后山经张老头家到隐龙窟内 | Codex / 晓慧线随主线存档，入洞换队与读回已核，作者已验收，待集成 |
-| E2E-033-1 | [穿过隐龙窟至蛇妖男面前](cards/E2E-033-1-suzhou-cave.md) | review | 双端分片 E2E | 从洞口走到蛇妖男触发区外 | Codex / 21 次普通遭遇速胜、沿途演出与读回已核，作者已验收，待集成 |
-| E2E-034-1 | [隐龙窟蛇妖男与战后还权](cards/E2E-034-1-suzhou-guardian.md) | review | 双端分片 E2E | 从蛇妖男触发区外到战后还权 | Codex / 已核十回合剧情战、战后读回和定时对白，作者已验收，待集成 |
-| E2E-035-1 | [隐龙窟府邸与石钥匙](cards/E2E-035-1-suzhou-fox.md) | review | 双端分片 E2E | 从蛇妖男身旁到狐妖女战后还权 | Codex / 已核逃跑、剧情战、石钥匙和还权，作者已验收，待集成 |
-| E2E-036-1 | [隐龙窟救人与出洞告别](cards/E2E-036-1-suzhou-gate.md) | review | 双端分片 E2E | 狐妖女战后至出洞告别还权 | Codex / 第二章主线末段，作者已验收，待集成 |
-| E2E-CH2-1 | [第二章苏州收口](cards/E2E-CH2-1-suzhou-closeout.md) | review | 双端连续 E2E | 025–036 连续实跑、分支、商铺和预览 | Codex / 双端与终档读回通过，整章观感待验 |
-| E2E-CHECKPOINT-REUSE-1 | [按实际依赖复用分片终档](cards/E2E-CHECKPOINT-REUSE-1.md) | review | 双端分片 E2E | Reforge 同版本终档与最近可复用前驱 | Codex / 旧 029 拒收，从 028 实跑 029，独立读回通过 |
 | E2E-R4-1 | [路线驱动与合法检查点薄基线](cards/E2E-R4-1-route-and-checkpoint-foundation.md) | build | 第二阶段与双阶段对照 | 同引擎真实前驱与检查点，完整战斗专项后置 | Codex / 001–010 已分段验收，N6b 同基线复验与用户视觉已收口；010 正式终档为 011 前驱 |
 | E2E-005-1 | [买虾出门与香兰报信](cards/E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 第二阶段；双阶段对照 | 原卡技术接收与用户观感分开；005 也是 006 前驱 | Codex / 核后继连续链和用户裁决覆盖范围，回写原卡；后继跑通不自动接收未覆盖专项 |
 | E2E-005-SHOES-1 | [丁秀兰赠布靴支线](cards/E2E-005-SHOES-1.md) | review | 双端分片 E2E | 各自 004 正式终档接首次出客栈，独立验证赠靴及复谈 | Codex / 双端正式与录像复比通过，原速带声分屏待作者过目 |

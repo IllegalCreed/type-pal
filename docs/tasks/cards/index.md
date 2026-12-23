@@ -42,22 +42,6 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-022-1 — 余杭客栈伏击与安顿灵儿](E2E-022-1-inn-ambush.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-023-1 — 客栈夜话与赴苗疆托付](E2E-023-1-inn-departure.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-024-1 — 客栈启程与苏州码头登陆](E2E-024-1-suzhou-arrival.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-025-1 — 苏州城外初遇林月如](E2E-025-1-suzhou-encounter.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-026-1 — 折返营救林月如与入苏州](E2E-026-1-suzhou-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-027-1 — 苏州赌坊解围与刘晋元告辞](E2E-027-1-suzhou-jinyuan.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-027-CITY-1 — 苏州城其余支线与客栈阻拦](E2E-027-CITY-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-027-MARKET-1 — 苏州过夜前的街市支线](E2E-027-MARKET-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-029-1 — 比武招亲与林家堡东厢房](E2E-029-1-suzhou-tournament.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-030-1 — 林家堡探病、合八字与西厢房报妖](E2E-030-1-suzhou-alarm.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-031-1 — 西厢房半人蛇妖与后山结伴](E2E-031-1-suzhou-serpent.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-032-1 — 张老头托付与进入隐龙窟](E2E-032-1-suzhou-xiaohui.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-033-1 — 穿过隐龙窟至蛇妖男面前](E2E-033-1-suzhou-cave.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-034-1 — 隐龙窟蛇妖男与战后还权](E2E-034-1-suzhou-guardian.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-035-1 — 隐龙窟府邸与石钥匙](E2E-035-1-suzhou-fox.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-036-1 — 隐龙窟救人与出洞告别](E2E-036-1-suzhou-gate.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -545,8 +529,24 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-016-1 — 酒剑仙山神庙授艺](E2E-016-1-jiu-jianxian-teaching.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-017-1 — 山神庙回客栈](E2E-017-1-temple-return.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-019-1 — 送灵儿回仙灵岛至水月宫门前](E2E-019-1-island-return.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-025-1 — 苏州城外初遇林月如](E2E-025-1-suzhou-encounter.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-026-1 — 折返营救林月如与入苏州](E2E-026-1-suzhou-rescue.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-027-1 — 苏州赌坊解围与刘晋元告辞](E2E-027-1-suzhou-jinyuan.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-027-CITY-1 — 苏州城其余支线与客栈阻拦](E2E-027-CITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-027-MARKET-1 — 苏州过夜前的街市支线](E2E-027-MARKET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-029-1 — 比武招亲与林家堡东厢房](E2E-029-1-suzhou-tournament.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-030-1 — 林家堡探病、合八字与西厢房报妖](E2E-030-1-suzhou-alarm.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-031-1 — 西厢房半人蛇妖与后山结伴](E2E-031-1-suzhou-serpent.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-032-1 — 张老头托付与进入隐龙窟](E2E-032-1-suzhou-xiaohui.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-033-1 — 穿过隐龙窟至蛇妖男面前](E2E-033-1-suzhou-cave.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-034-1 — 隐龙窟蛇妖男与战后还权](E2E-034-1-suzhou-guardian.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-035-1 — 隐龙窟府邸与石钥匙](E2E-035-1-suzhou-fox.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-036-1 — 隐龙窟救人与出洞告别](E2E-036-1-suzhou-gate.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-Q2-1 — Q2 战斗专项与首批小闭环](E2E-Q2-1-battle-foundation.md) | done | 完成证据、历史签字与交接见原卡。 |

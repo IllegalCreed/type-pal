@@ -1,13 +1,13 @@
 # E2E-034-1 — 隐龙窟蛇妖男与战后还权
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ build allowed。核原盘 L_9472 起的脚本、实触发点、双方原始日�
 
 ## 状态与交接
 
-正式验证和独立录制都通过[双端比较](../evidence/E2E-034-1-suzhou-guardian-20261222.md)。作者于 2026-12-22 确认“我看了，034验收通过”。原速带声分屏及本段命名优化已验收，尚未集成。
+正式验证和独立录制都通过[双端比较](../evidence/E2E-034-1-suzhou-guardian-20261222.md)。作者于 2026-12-22 确认“我看了，034验收通过”。原速带声分屏及本段命名优化已验收。
 
 - 两端从 s041 [78,23] 向左一步。蛇妖男四页对话后开战，走原生菜单打满十回合，战中自动喊话一次。胜利结算七页后回到 s041 [77,23] 朝左，逍遥和月如收步。新会话向右一步，两人仍可行动。战后再次交互只核了脚本，未在主线触发。
 - 依据原始指令与 SDLPal 初始化及脚本结束逻辑，修正 Game 首次未设战斗样式时错误使用下槽。核首字、定时留显、消失首帧、三次弦月斩、胜后音乐与敌我动作。明确区分待机、环境动画的时钟与剧情动作。

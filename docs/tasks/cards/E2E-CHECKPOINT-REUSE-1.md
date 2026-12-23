@@ -1,13 +1,13 @@
 # E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-接续实跑通过，待集成。苏州 025–030 从指定报告沿实存的父子关系择近恢复，024 是最早可用入口。第一章诊断交接共用内容核验，不能据此替代整章连续验收。没有修改存档格式。普通读档和发行版沿用原检查。
+接续实跑通过。[第二章连续实跑](E2E-CH2-1-suzhou-closeout.md)另核从 024 终档恢复及段间交接。苏州 025–030 从指定报告沿实存的父子关系择近恢复，024 是最早可用入口。第一章诊断交接共用内容核验，不能据此替代整章连续验收。没有修改存档格式。普通读档和发行版沿用原检查。
 
 ### 复验入口
 

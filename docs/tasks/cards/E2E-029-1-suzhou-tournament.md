@@ -1,13 +1,13 @@
 # E2E-029-1 — 比武招亲与林家堡东厢房
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -32,7 +32,7 @@ Codex 集成 029 执行器、比较器、原件、必要的脚本与预览配置
 
 ## 状态与交接
 
-[双端原件与分屏回执](../evidence/E2E-029-1-suzhou-tournament-20261221.md)记录双端实走、独立录制、编辑器保存重开和反控。程序复核通过。作者于 2026-12-22 验收通过，候选待集成。
+[双端原件与分屏回执](../evidence/E2E-029-1-suzhou-tournament-20261221.md)记录双端实走、独立录制、编辑器保存重开和反控。程序复核通过。作者于 2026-12-22 验收通过。
 
 - 从 s032 [87,11] 朝左触发。实打八回合，六次御剑术、两次金创药，胜利后升到六级。逐端复算继承属性与升级增量。
 - 复核 92 页场景对白、6 页战中对白、两次转场及还权时序。初态预览覆盖四个新入口和本次实际续行的上下文。

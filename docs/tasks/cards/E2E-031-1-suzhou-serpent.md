@@ -1,13 +1,13 @@
 # E2E-031-1 — 西厢房半人蛇妖与后山结伴
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ build allowed。两端各用 030 验证终档。以原盘 L_8766、L_8840、L_41
 
 ## 状态与交接
 
-[双端回执](../evidence/E2E-031-1-suzhou-serpent-20261222.md)记录输入、战斗、原件和独立复算方式。双端 209 步、42 页场景对白、3 页战内对白、原生敌逃、89 个画面锚点、终档和读回均已复核。作者于 2026-12-22 验收原速带声分屏通过，原话为“没问题，通过”。本段 9 项演出优化已验收。后续从后山正式终档接续，尚未集成。
+[双端回执](../evidence/E2E-031-1-suzhou-serpent-20261222.md)记录输入、战斗、原件和独立复算方式。双端 209 步、42 页场景对白、3 页战内对白、原生敌逃、89 个画面锚点、终档和读回均已复核。作者于 2026-12-22 验收原速带声分屏通过，原话为“没问题，通过”。本段 9 项演出优化已验收。后续从后山正式终档接续。
 
 - 以 028 为可用前驱，按实际变化重建 Reforge 029、030，未重跑 001–028。旧录制与当前脚本的适用性分开核，保留失败原件。
 - 收正花园与西厢房演出、姓名正文、战斗离屏时序、接触步相和换队跟随。现有存档新增可选队形数据，旧档兼容范围见[存档规范](../../phase2/specs/save-system.md)。检查器分别核移动提交与实际收脚。

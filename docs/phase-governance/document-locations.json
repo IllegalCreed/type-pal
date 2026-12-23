@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "c2bd8d91ddf77f226fd4e336c93f87c7a958f67724cb20da0a1578516886f65a",
+      "afterSha256": "8d9e9e891f2780feb841c5cfd18b14ac13e8624d04b8674aa2eaa25e201d9b15",
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "作者明确验收 036。五人离开后两位主角在洞外恢复自由行动，尚未进入白河村。第二章主线剧情的停点与整章核验分列。",
+        "conclusion": "第二章主线从苏州码头继续，到五人离场后洞外还权。保留张家进度，未将白河村或旁线逐项验收计入。",
         "reviewedLines": 757,
-        "acceptanceScope": "增量核第 54 行，前文还原到 036 part1 的 1ce7b726。对读 025 至 036 分片记录、240 至 244 行、作者本轮指令及 suzhou-036-20261223 的 verify.json 和 capture.json。四组原件均绑定 11 页对白，末页 dlg.3818，逍遥朝下、月如朝左。只确认本段观感和剧情范围，未授支线或整章连续验证结论。"
+        "acceptanceScope": "对照原时间线、025–036 分段记载、整章确认与两份 s048 终档。原剧情明细未重写。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "75fc2ed1b0d31cbe1b9857b1d2084a82367dfa34ec13176388d577a89b907536",
+      "afterSha256": "7b0d08443abb7c4035e0e14dca8714ffd946a88880c02100578a74930e56bb85",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "新增 029–036、章节收口、终档复用十行均可回到对应 review 卡。章节行据实限定双端与终档检查，未将作者分片通过扩大为整章验收。",
-        "reviewedLines": 223,
-        "acceptanceScope": "限本次差异。核页头及第 184–193 行链接、任务编号、对应卡状态和验收进度，按回执区分分片、继承和整章交付。"
+        "conclusion": "活动看板仅退出已收口的十六张卡，各卡仍可从任务索引进入。",
+        "reviewedLines": 207,
+        "acceptanceScope": "核原文件逐行差异，移出的十六行与十二段、两张支线卡、整章和终档复用卡一一对应。其他活动任务不变。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "f348e7fab63b4923b96235f619a1b54eb62ab174729617bb7a1e1ae61068bf6a",
+      "afterSha256": "b92a8a0ae9a6b4c71a0d85e8ca06f6f02832a8a06b682af1fd9c246f6f36a4b3",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "十项增量与对应卡一致，索引全文与实际生成输出逐字节相符。",
+        "conclusion": "十六张卡均在生成索引登记为 done，卡名和链接匹配。",
         "reviewedLines": 754,
-        "acceptanceScope": "定向核第 51–60 行。独立执行 node scripts/docs/check.mjs --print-task-index，标准输出 129,396 字节，与现行文件 cmp 一致，标准错误为空。"
+        "acceptanceScope": "逐项核变更行，独立运行 node scripts/docs/check.mjs --print-task-index，标准输出 129,364 字节，与现稿逐字节相同，标准错误为空。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "f6c2f4584a1958d8d6a2a41850daa80992ba01b4f264f62149f76fac595fa0bf",
+      "afterSha256": "384e1ec9fffa69e89f6a6e8a58ac456f5b75a313c06a40a3d07be36272f48b32",
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "此前 7,255 条及文档前后正文保持原样。新增 1,170 条草稿仅更新 evidence 中 1,697 处 SHA-256，分属三份回执的 1,131、430、136 处。364 个现场仍有 227 项审查核实、137 项在审，281 项可配置初态已验，122 项优化已改动、两项仍计划中。未改变作者验收范围。",
-        "reviewedLines": 279360,
-        "acceptanceScope": "增量核第 278176–279345 行。独立剥离新增块恢复 63af27c5，按三批原草稿 835、199、136 条依次复原 part2、part4、part5 的 8772bc39、9e88f5e6、e90191a2。逐记录仅替换指定证据散列后与现稿逐字段相等，复核 17 个引用路径及 364 个现场的各轴终态，另跑 rebind.mjs --verify 无孤项及诊断。"
+        "conclusion": "本次仅为 s036/e607 的 initial 和 legacy-002 两个现场各追加审查与优化记录。四处证据均指向原卡 Git 版本，旧裁定和其他依赖未改。四项原有代码依赖仍失配，两个现场的审查与优化均待复核，初态仍未审。未增加开箱实跑或作者验收。全仓仍有 506 个待核现场和 44 条失去入口的历史记录，第二章 364 个现场无新增问题。",
+        "reviewedLines": 279364,
+        "acceptanceScope": "增量核第 279346–279349 行。逐字节撤去四条新增记录后复原 08525a4e8e327052fc40931f1fb0ad03ff9230c1 的 f6c2f458 台账及原 8,425 条。核 817 条旧卡引用中当前生效的四条，逐字段比对来源、选择器、每条七项依赖及两件证据。独立读取固定 Git 原卡与原场景，复核依赖复核段和 e607 本体。执行 history.mjs --verify，核原卡、现卡及修正后三组结果。另用 reportProgress 只读重算 8,429 条，失配与失去入口的列表逐项等于 equivalent-candidate 原始结果。"
       }
     },
     {
@@ -7021,209 +7021,209 @@
     {
       "path": "docs/tasks/cards/E2E-025-1-suzhou-encounter.md",
       "templateId": "task-card-v1",
-      "afterSha256": "1b29524ddd704e7e3186301c5849025a880a991fa7abd0c57431ffd50353bed2",
+      "afterSha256": "fe6e63000b1a3b688e9e2c8529be59ddd84e58648b4a723bd925ff5b59ddd666",
       "review": {
         "author": "/root",
-        "reviewer": "/root/rescue_preview",
-        "date": "2026-12-14",
-        "conclusion": "核新版作者验收与后续前驱来源。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "025 初遇按修复双光标后的新版通过。首版撤回及第一章只核绘制的界限保留。",
         "reviewedLines": 87,
-        "acceptanceScope": "核保留的初遇、双光标修复及同格接替结论。"
+        "acceptanceScope": "核状态、日期、025 修正版与旧片区分。核留存清单的 025-suzhou-cursor 分屏、报告与连续入口。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-026-1-suzhou-rescue.md",
       "templateId": "task-card-v1",
-      "afterSha256": "fd95f0c708078f3695c743617986a9d99eaaf51fcad186965f1352b4e052fc0f",
+      "afterSha256": "8210f873ec00ee5a319e0af9196424ef5a510687284a26d5d651a0b0e935be59",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "城门交接指向 027，Game 两次均读取同一份 026 正式终档，026 观感仍待作者验收。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "026 营救及入城演出随 025–036 连续分屏验收。独立旧片仅保留双端复核事实，未补记作者单独验收。",
         "reviewedLines": 83,
-        "acceptanceScope": "核交接句、任务卡链接与 s022 [95,67] 朝上起点。还原旧句后原有正文散列一致。"
+        "acceptanceScope": "核两次呼救、折返、还魂和入城的交接范围，对照旧卡待验文字、026 历史回执与整章确认。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-1-suzhou-jinyuan.md",
       "templateId": "task-card-v1",
-      "afterSha256": "bcde904d2653067c7006f5d2089bfaf4519eeb61d11f8ed449e2583e8c7b7cde",
+      "afterSha256": "8fefc4292250681af03677cf44388f3d6c23662422e8831724456192fdd73437",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "027 标明观感通过，交接到 028 的客房起点与两端读回相符。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "027 赌坊至刘晋元告辞沿用原作者验收，s026 还权仍接 028。",
         "reviewedLines": 50,
-        "acceptanceScope": "核用户验收口径、卡与回执链接、两轮前驱报告和终档摘要。Game 用原终档，Reforge 用重建后同一交接局面。"
+        "acceptanceScope": "核状态与日期、026 本端前驱、027 终点及本段留存分屏，未重写旧执行身份。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-MARKET-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "b4a2cae563b6aa3095c86c5969dfc74d496316b814dfebb4cc866785de72a74e",
+      "afterSha256": "d72665c9278168e318c077e707c393f84731c7c6fbcb8ec1b166863e25e8185c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "两个孩子已验收。赌鬼和药铺的复谈修复归入后续支线，原市场回执未改。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "两条过夜前支线沿用原作者验收，维持交付、钱物及换岗后的复谈边界。",
         "reviewedLines": 66,
-        "acceptanceScope": "核全文、原回执及 pawn、credit、decline 的连续选择和收支，核后继卡和证据链接。"
+        "acceptanceScope": "核变更前后的两项独立路线、日期与交接说明。核 market 和 errand 两份留存分屏及回执。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-CITY-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "cf46d1570e74005d4b244c92b0ca94228265e2a270d407a1fce480c1ec43d0c1",
+      "afterSha256": "af786534234fd3c101101453d40836dca591a3b8e981ec3dac272f2ec0b35ea8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "23 条路线的起点与交接口径一致，分屏待作者验收，未越过擂台前主线。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "本轮按 23 路实际核验收口。主线观感不扩大为 23 条逐片作者确认。两个孩子分支另计，未游玩问候仍限原有核读。",
         "reviewedLines": 45,
-        "acceptanceScope": "核全文及复验命令、四类前驱、69 次交互、41 个主体、每端 2088 步与 120 页。"
+        "acceptanceScope": "对照旧卡和原回执、章末支线复核及 part3 的 92 份报告。逐一复核留存的城中 23 份分屏及配对原件指针。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-028-1-suzhou-arena.md",
       "templateId": "task-card-v1",
-      "afterSha256": "01476e25647885c6de4d7864b032af7484fe15a9051c15c8acb9d41a3956c5f4",
+      "afterSha256": "0a63baca51888e57a8a45962ddcfafcf7c6e35673d0ab92ed19a177d935e3d5f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "主线 157 步、19 页、三次转场。终档 s032 [87,11] 朝左还权，读回触发另核，分屏待作者验收。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "028 的叫醒、同行及擂台前停步由整章观感确认覆盖，未写成独立旧片补签。",
         "reviewedLines": 46,
-        "acceptanceScope": "核前驱、独立录制、23 个预览入口及三处纯转场。核验交接和另开会话的触发格、跟随差异、复验命令与相对链接。"
+        "acceptanceScope": "核 027 客房接续、028 在触发区前停步及 029 入口。核原卡文字与保留的独立分屏。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-029-1-suzhou-tournament.md",
       "templateId": "task-card-v1",
-      "afterSha256": "ff820ac7958af86c627dd649e229811248427a4f629de1d94695274a155034a3",
+      "afterSha256": "daa27dce7a7320c6acfb7dada6d24ba3998ff0b8ae33ed187a738074e4cc2669",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "作者已通过 029 观感验收，卡片保留 review 和待集成状态。判断与 028 支线验收分开。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "029 比武及入厅到东厢房沿用分片验收，旧分片结果未覆盖两次整章录制的拒收事实。",
         "reviewedLines": 50,
-        "acceptanceScope": "增量核日期与验收交接。依据主会话转述的 029 用户回复“通过，下一段你建议到哪”，对照 029-reaudit 四组历史报告和回执摘要、92 页剧情与 6 页战中对白。历史复算不证明旧存档在新版可载入。"
+        "acceptanceScope": "核变更前后的日期、状态、验收时间与交接，参照原分片和连续回执的不同执行身份。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-030-1-suzhou-alarm.md",
       "templateId": "task-card-v1",
-      "afterSha256": "e987009edd0f4738a581306d5d55b6ec3506ccf81e1e65617dd147f02fd66403",
+      "afterSha256": "bcbf7f157efdc4580ea71a5d52d3f1471c33a2c5cd404f91a7cbf3aabd4c77d9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "030 已获作者观感验收，从前厅终档接续到 031 的入口有效。原有双端执行与旧版前驱重建的记录保持原状。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "030 探病至报妖沿用分片作者确认，前厅还权接 031。",
         "reviewedLines": 48,
-        "acceptanceScope": "增量核状态与交接首段。按主会话转交的“我看了，030验收通过，下一段031你建议到哪？”确认归属，核对 030 回执、031 任务卡及 g3 前驱报告。作者对 031 范围的同意只作开工依据。"
+        "acceptanceScope": "核状态和日期，原有前驱、演员巡游、正式终档和分片收据内容未改。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-031-1-suzhou-serpent.md",
       "templateId": "task-card-v1",
-      "afterSha256": "d1a0ab2a70c97008a69bdbc6f19dffcf9ea67c984a5f898895aa6f4a1a9129ab",
+      "afterSha256": "831e297e90136d3c49d548b06747187c01678a824d62d00d3d062c32985bbd73",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "作者已验收 031 原速带声分屏，后续从后山正式终档接续。任务仍为 review，尚未集成。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "031 的自动战内剧情、原生敌逃、后山交接及分段九项优化保留原验收结论。",
         "reviewedLines": 36,
-        "acceptanceScope": "增量核第 31 行。依据主会话转交的作者原话“没问题，通过”，对照 031 回执和本次 9 项演出优化。还原原交接句后摘要与 part2 一致。"
+        "acceptanceScope": "对照旧卡、原双端裁定及 part6 已核的 42 页场景与三页战中对白，删除待集成字样未扩大覆盖。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-032-1-suzhou-xiaohui.md",
       "templateId": "task-card-v1",
-      "afterSha256": "063e53c3756b7b62843efc813bfdbd0cd33459b7f328efe7828e753bdca11ce9",
+      "afterSha256": "3d3360b7a121b4a0b3d7915bc38dd698e286ce9714eb70c8d1ae7b8ebde930bd",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "032 原速带声分屏已获作者验收，接续点为隐龙窟内 s044 [174,60]。卡片仍处于 review，尚未集成。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "032 保留张家进度并停在洞口，分片八项优化的确认仍限原段。",
         "reviewedLines": 35,
-        "acceptanceScope": "仅核状态与交接句，依据主会话转交的作者原话“通过”，对读 032 回执、正式终档与 8 项演出优化。还原原句可逐字复原 part3 卡片。"
+        "acceptanceScope": "核后山至 s044 的交接、既有作者确认与原档身份。连续洞口灯焰与鸟鸣以另行核过的连续证据为准。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-033-1-suzhou-cave.md",
       "templateId": "task-card-v1",
-      "afterSha256": "f4d7b1a083ff06c259acfdf82e8cabdd2cc0afd7a2dfcef56cee415db3e5bbff",
+      "afterSha256": "7cda18cf34e483da17c9668c32c0c71bc8022f54e65f9a5c425f450e3a4fe684",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "作者已明确通过 033 原速带声分屏。本段 11 项动画优化已验收，任务仍为 review，尚未集成。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "033 的迷宫、普通遭遇和蛇妖男触发前停步沿用原结论。早期缺少音频手势的样本仍限实体。",
         "reviewedLines": 36,
-        "acceptanceScope": "增量核第 31 行与作者答复“我看了，033验收通过”。仅改交接句，逆向还原 part4。复核原回执 8888c16b、发布物、正式验证与独立录制的四个终档，均停在 s041 [78,23] 朝左。"
+        "acceptanceScope": "核日期、作者确认及十一项优化的范围，分片回执与后续比较器复核范围保持一致。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-034-1-suzhou-guardian.md",
       "templateId": "task-card-v1",
-      "afterSha256": "dd19e5e16768fd5daab6a7cba3605bfd7b0adced79c2ee8b778cb4b410da01b1",
+      "afterSha256": "6cc3ae55a5c48ecb41773e844e7de4018e689ff35629eb1677a2f75095d16f28",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "作者已通过 034 原速带声分屏及本段命名优化，任务保持 review，尚未集成。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "034 保留蛇妖男战、战中定时对白及战后还权验收，未延伸至狐妖女。",
         "reviewedLines": 36,
-        "acceptanceScope": "增量核第 31 行与作者原话“我看了，034验收通过”。对读 accept-034.mjs、approve.log、回执、成片及四份原件的终档，均停在 s041 [77,23] 朝左。还原交接句即恢复 part2。"
+        "acceptanceScope": "核卡面状态与作者原话、实际战斗及读回的边界，保留原回执入口。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-035-1-suzhou-fox.md",
       "templateId": "task-card-v1",
-      "afterSha256": "1e0512ae610aad906475fdd131a1665faad3e6b2bb4d130ac27c3849f4da1897",
+      "afterSha256": "603876391511fc5e1645d2d6e1b4c62cae8f896b871d760dfaa18f62142c4ac2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
+        "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "作者已验收 035 原速带声分屏所示路线和演出，任务保持 review，尚未集成。",
+        "conclusion": "035 以取得石钥匙并还权为止，原分片验收不包括独立复谈。",
         "reviewedLines": 36,
-        "acceptanceScope": "增量核第 31 行及作者原话“我看了，035验收通过”。对读 accept-035.mjs、approve.log、原回执及成片。验证和录制四份终档都停在 s047 [62,-24] 朝右。还原交接句即恢复 part2。"
+        "acceptanceScope": "核原作者确认与交接范围，独立分支与通向 036 的两端终档仍分开。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-036-1-suzhou-gate.md",
       "templateId": "task-card-v1",
-      "afterSha256": "76437fe1951a1cf4a3832117f2938fd7b79e02312ea7e2ccba90ab1a6807f6a9",
+      "afterSha256": "0d813ee3886ffd623a6d116839262bce6c402ceedac55bef9a069b8c2762a708",
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "036 的石门、告别和还权有独立双端记录，作者已确认本段观感。卡片仍为 review，支线、商人、编辑器和连续运行归第二章收口卡。",
+        "conclusion": "036 保留作者对洞外告别的分片验收。整章收口另有连续证据。",
         "reviewedLines": 34,
-        "acceptanceScope": "全文核 036 卡和 CH2-1 分工，对读 035 终点、036 双端实跑回执及本轮用户确认。校验 suzhou-036-20261223 的 verify、capture 四组原件摘要、钥匙归零、开门与五人退场。suzhou-gate-exit 的 46 拍分两组各隔拍走 23 步。核 s048 [119,90] 还权、另读 [119,91] 试走、split 和 media-check 与 036 成片同摘要。未将该段录像计作整章成片。"
+        "acceptanceScope": "本次仅更新状态。对照 036 分片原回执、五人退场、s048 还权与试走未写回的记录。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-CH2-1-suzhou-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "64f746e2ea7872a0dc6c9ea3f4dfc2598f6c275b58308a6e377cc122c8c02bac",
+      "afterSha256": "c1bdeff2ae4dc35736ba0dbe885bdb3e13fe664326a085749cb0cb69d3dc5726",
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "范围从 024 原生终档至 036 洞外首次还权。前置分支、商人、初态、编辑器预览及整章连续实跑均有相应证据。036 分片的作者通过与整章观感待验分列，保留 review。",
-        "reviewedLines": 45,
-        "acceptanceScope": "全文依章节收尾必查项、作者指令、连续和终档原件复核目标、授权、验收边界、未覆盖项与链接。核对 31 条分支、五处买卖和 364 个调用现场的分类及适用范围。"
+        "conclusion": "025–036 连续主线的作者观感确认成立。31 条独立路线和 364 个现场仍各按其技术范围，未据此作逐条作者验收或全仓台账通过结论。",
+        "reviewedLines": 47,
+        "acceptanceScope": "对照 part6 及 part7、原卡与作者审片结论，复核 96 件比较原件、11 处交接、读回终档及留存。按现场与场景查 equivalent 原件，699 处原待核中剩 506 处，44 条失去入口的旧记录不变。核 39 项共用对白依赖变化和 s037 四个新增键。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-CHECKPOINT-REUSE-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "3f43543914de07a7f21c689d56412d6c844d0c97446df9d94a05517cd051d881",
+      "afterSha256": "ffb92fdd182530a5d003b5043d278c8fa8eb3490e11b6e1ff1afb929c8873f1c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-22",
-        "conclusion": "旧 029 已访问 s034，场景修改后拒绝接续。改从旧 028 原生档执行 029。实测 8 回合、92 页剧情和新会话读回。现存 030 可直接接续。旧裁定和观感范围未扩大。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "按实访依赖选取最近本端前驱的结论保留。整章只读一次 024 的复核另列，未改存档格式。",
         "reviewedLines": 59,
-        "acceptanceScope": "全文核命令、报告及来源摘要、三组依赖变动、内容归档和试跑清理。对照 verified.log、exact.json、current-plan.json 与原报告，核 133 对续点的内存接续、132 对新档读回及执行帧反例。核 5,473 和 1,142 项测试记录、归档摘要及净减 212,489,549 字节。复核 028 等待与文本行提取、029 原双端和 030 两份 Reforge 原件。录制 e591 双端为 92 与 339 步，分屏 155.975 秒。"
+        "acceptanceScope": "核卡面、025–030 接续范围和旧 029 拒收、028 重接事实。检查台账消费者，现行 s036/e607 两个现场的四条卡面证据指纹须另案核补，既有内容依赖仍待复核。"
       }
     },
     {
@@ -7676,14 +7676,14 @@
     {
       "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-closeout-20261223.md",
       "templateId": "evidence-receipt-v1",
-      "afterSha256": "1bb25623ffee977427529f4e1160b049d608b9d386a08e04bf72eb4b6265e1ae",
+      "afterSha256": "197e3bde74e9fee73accea487be89f3cd745955f6a185ee20211dc9b95396303",
       "review": {
         "author": "/root",
         "reviewer": "/root/ch2_parity",
         "date": "2026-12-23",
-        "conclusion": "连续执行、差异、终档和媒体结果未变。双端各 328 页场景对白、19 页战中对白，既有成长差异继续列明。整章观感仍待作者验收。",
-        "reviewedLines": 90,
-        "acceptanceScope": "全文对照 part6 已核的 362fdac5。仅改判据及结果标题、增设限制与复核，原裁定、复算入口、失败证据及成片散列不变。原件核验沿用 part6 的 96 件采集、终档重算、分屏与归档核查。"
+        "conclusion": "整章原速双声道分屏已获作者确认。保留整章、十二分片、二十五支线共 38 份分屏。复算原件与重录条件已区分，两批退役的媒体仍可据散列追溯。",
+        "reviewedLines": 98,
+        "acceptanceScope": "对照 part7 与原回执，重核两份终档、96 件比较原件、38 份分屏的散列、流、时长和 76 份单端报告及退役清单。重新解码两声道，超过满幅的样本为 710 和 2,059。核 3,888 条压缩记录、154 项旧退役清单和后续留存关系，重算节省及退役字节。核全部 3,018 张图和 1,046 对共享图的散列及独立文件身份。"
       }
     },
     {

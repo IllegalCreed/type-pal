@@ -1,13 +1,13 @@
 # E2E-033-1 — 穿过隐龙窟至蛇妖男面前
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ build allowed。Codex 负责路线、操控、双端实跑、离线比较、集�
 
 ## 状态与交接
 
-[双端回执](../evidence/E2E-033-1-suzhou-cave-20261222.md)列出输入、原始日志、分屏、预览及复算方法。技术核验已通过，作者于 2026-12-22 确认“我看了，033验收通过”。本段原速带声分屏及 11 项动画优化已验收，尚未集成。
+[双端回执](../evidence/E2E-033-1-suzhou-cave-20261222.md)列出输入、原始日志、分屏、预览及复算方法。技术核验已通过，作者于 2026-12-22 确认“我看了，033验收通过”。本段原速带声分屏及 11 项动画优化已验收。
 
 - 路线实走 1,208 步，八次传送，21 个无剧情遭遇均在首个菜单直接判胜，保留升级、习得及掉落。停在 s041 [78,23] 向左，独立读回一步才触发 e671。主线终档仍保留晓慧线。
 - 修正触敌转身与队伍步态、洞中动画节拍、掉落框调色、阶段选曲、编辑器连续帧和长按跨多场结算的计时。复核两次正式双端采集、按键与实绘反例、预览回切与读档状态。按来源记录双方碰墙与同轴追击差异。

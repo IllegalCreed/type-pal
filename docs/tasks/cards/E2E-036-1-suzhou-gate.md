@@ -1,6 +1,6 @@
 # E2E-036-1 — 隐龙窟救人与出洞告别
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

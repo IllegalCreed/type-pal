@@ -1,13 +1,13 @@
 # E2E-028-1 — 叫醒灵儿与林家堡擂台前停步
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-[双端原件与分屏回执](../evidence/E2E-028-1-suzhou-arena-20261217.md)记录正式验证、独立录制、编辑器保存重开及反控。程序复核通过，待作者验收。
+[双端原件与分屏回执](../evidence/E2E-028-1-suzhou-arena-20261217.md)记录正式验证、独立录制、编辑器保存重开及反控。程序复核通过。作者验收的[第二章连续实跑](E2E-CH2-1-suzhou-closeout.md)覆盖叫醒灵儿、去林家堡与擂台前停步。
 
 - 承接已验收的 027。客房、楼梯、街市和擂台内容更新后 Reforge 拒绝旧档。按[前驱重建合同](../../testing/e2e/contract.md#跨章接续与前驱重建2026-12-14)单端重建到客房。Game 沿用原终档。
 - 实走 157 步，无临时补键。核叫醒灵儿 4 页、出门遇算命仙 15 页、三次转场、店小二续行、灵儿归队、两次半步和擂台动作。另核 23 个预览入口，3 处纯转场不设独立初态。具体处理见[脚本进度](../../testing/e2e/cross-stage/script-progress.md)。

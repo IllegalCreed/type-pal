@@ -1,13 +1,13 @@
 # E2E-026-1 — 折返营救林月如与入苏州
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -30,7 +30,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-025 作者验收通过。026 双端主线验证和独立带声录制均已复算，待作者验收[原速分屏及回执](../evidence/E2E-026-1-suzhou-rescue-20261214.md)。本地产物在 `build/e2e/026-suzhou-rescue-20261214/`，分屏为 `026-suzhou-rescue.mp4`。城门内交接见 [027 任务卡](E2E-027-1-suzhou-jinyuan.md)。
+025 作者验收通过。026 双端主线验证和独立带声录制均已复算，见[原速分屏及回执](../evidence/E2E-026-1-suzhou-rescue-20261214.md)。本段的营救和入城演出随[第二章连续实跑](E2E-CH2-1-suzhou-closeout.md)验收，旧分屏未另行补签。本地产物在 `build/e2e/026-suzhou-rescue-20261214/`，分屏为 `026-suzhou-rescue.mp4`。城门内交接见 [027 任务卡](E2E-027-1-suzhou-jinyuan.md)。
 
 - 主线双端各核场景 44 页和战中 4 页。22 队 6 回合、12 次选招、23 次行动、95 次战斗随机取值逐项复核。逍遥开战时体力上限各为 206 和 209，防御各为 43 和 43。原始数值和实际损失见回执。
 - 两种接近方向都在确认「看剑」后自动交给 e396。用两端验证和录制的实绘原件分组反控，逐组拦住 8 种错误，含出剑提前、离场漏姿势及入城首帧镜头偏移。
