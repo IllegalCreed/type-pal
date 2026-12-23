@@ -18,7 +18,7 @@ Template: test-domain-report-v1 / 1.1.0
 -->
 
 Provenance: 两端原生执行、实绘时间线、独立业务预期、原件离线重比和独立代码复核。
-Primary source: [机器回执](evidence.json) · [Q2 收尾原件和分屏](../../../../tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz) · [敌方施法、毒道具和分屏原件](../../../../tasks/evidence/E2E-Q2-1-enemy-casts-and-poisons-20261114.tar.gz) · [投掷、状态和友方仙术原件](../../../../tasks/evidence/E2E-Q2-1-battle-status-and-throws-20261113.tar.gz) · [战斗道具原件与带声分屏](../../../../tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [合击与回梦原件及分屏](../../../../tasks/evidence/E2E-Q2-1-cooperative-fallback-and-spell-recovery-20261113.tar.gz) · [层序复跑原件与带声分屏](../../../../tasks/evidence/E2E-Q2-1-spell-layer-recheck-20261113.tar.gz) · [玩家战斗动作原件](../../../../tasks/evidence/E2E-Q2-1-player-battle-actions-20261113.tar.gz) · [伤亡对白与全灭原件](../../../../tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz) · [玩家物攻伤亡原件](../../../../tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz) · [行动节拍原件](../../../../tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz) · [防御复位与自动格挡原件](../../../../tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz) · [动画与音效原件](../../../../tasks/evidence/E2E-Q2-1-battle-av-20261112.tar.gz) · [赤毒头像返工原件](../../../../tasks/evidence/E2E-Q2-1-battle-poison-face-20261111.tar.gz) · [第三批原件与分屏](../../../../tasks/evidence/E2E-Q2-1-battle-mechanisms-20261111.tar.gz) · [前两批复验](../../../../tasks/evidence/E2E-Q2-1-battle-followup-20261111.tar.gz) · [首批原件](../../../../tasks/evidence/E2E-Q2-1-battle-foundation-20261107.tar.gz) · [本次转场与复活分屏原件](../../../../tasks/evidence/E2E-Q2-1-battle-presentation-alignment-20261114.tar.gz)
+Primary source: [机器回执](evidence.json) · [Q2 收尾原件和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz) · [敌方施法、毒道具和分屏原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-casts-and-poisons-20261114.tar.gz) · [投掷、状态和友方仙术原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-status-and-throws-20261113.tar.gz) · [战斗道具原件与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [合击与回梦原件及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-cooperative-fallback-and-spell-recovery-20261113.tar.gz) · [层序复跑原件与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-spell-layer-recheck-20261113.tar.gz) · [玩家战斗动作原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-battle-actions-20261113.tar.gz) · [伤亡对白与全灭原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz) · [玩家物攻伤亡原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz) · [行动节拍原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz) · [防御复位与自动格挡原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz) · [动画与音效原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-av-20261112.tar.gz) · [赤毒头像返工原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-poison-face-20261111.tar.gz) · [第三批原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-mechanisms-20261111.tar.gz) · [前两批复验](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-followup-20261111.tar.gz) · [首批原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-foundation-20261107.tar.gz) · [本次转场与复活分屏原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-presentation-alignment-20261114.tar.gz)
 Scope: 主矩阵登记 41 个固定正常战斗局面。敌方施法复验其中 10 个，毒道具另有 36 个独立局面。横向卷轴重用其中一个无影毒局面。特殊状态与增益另有 20 个固定局面，后续增加三个复活组合及三个真实明雷掉落种子。历次执行核动作、结算、伤亡、法术、合击、投掷、状态与实际画面和声音。普通明雷全灭及读档沿用独立验收。
 Revision: 收尾文档绑定候选 `f8bc4292b7b5e8dc1b39c77502fd9197d2474559`，content23 / minimumSAVE12。收尾各局实际 producer 见归档成员；历史逐批候选继续取各节与原件。
 History: 2026-11-07 首批闭环。11-11 复验绘制、普攻与敌方机制。11-12 复验节拍、防御、物攻伤亡。11-13 复验伤亡对白、雷咒、毒伤、普通全灭、玩家战斗动作、法术遮挡、合击降级、回梦收招、战斗道具、状态解除与友方法术。 11-14 复验卷轴、状态、复活组合及真实明雷掉落。同日按原盘和双端实绘复验明雷转场与复活演出。11-15 复验战斗退出、剧情必败与原生存读。
@@ -73,7 +73,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 固定原头像 36×35 的四个实色点和两个透明点。两端采集头像实际绘制前后像素，核 HP150 未中毒、HP135 赤毒和 HP134 雄黄解毒后的选招画面。Game 实读索引帧缓冲与当前色表，Reforge 实读画布。旧 Reforge 赤毒画帧被 `portrait-palette` 拒绝，四个点的红色通道为 33、24、14、0。修复后两端对应为 178、121、69、52，四点 RGBA 均与原盘红阶相同，透明处画前画后相同，解毒恢复原色。
 
-冻结候选再跑 28 场，14 组跨端和 14 组同端比较通过。血口虫的四次执行均记录三个状态的实绘样本。归档包含正常速度分屏、两端各自 HP135 的画面截图、旧版失败与恢复原件。 [头像返工原件](../../../../tasks/evidence/E2E-Q2-1-battle-poison-face-20261111.tar.gz) · [机器回执](evidence.json)
+冻结候选再跑 28 场，14 组跨端和 14 组同端比较通过。血口虫的四次执行均记录三个状态的实绘样本。归档包含正常速度分屏、两端各自 HP135 的画面截图、旧版失败与恢复原件。 [头像返工原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-poison-face-20261111.tar.gz) · [机器回执](evidence.json)
 
 ## 2026-11-12 第四批动画节拍与音效
 
@@ -88,7 +88,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 旧 Reforge 四个局面完成正式战斗，但音效比较分别报出灯笼 050、镰刀鼬 368、半人树妖 265 与血口虫 357 缺失。已配置的 `sounds.attack` 接入敌普攻原有首帧，之后仍有命中和死亡各自的声源。修复后同候选实跑 28 场，14 组双端和 14 组同端比较通过。全矩阵核到 180 次具名动作音效启动，血口虫两轮的 357 分别实际启动。
 
-另用相同候选单场重录血口虫，两端都捕获并解码了非零 Web Audio 混音。7.55 秒分屏从各自录制中首个可见选招画面开始。Reforge 录制的第 0 帧已在选招，Game 剪去前 39.8 ms。左画面和声道是 Game，右画面和声道是 Reforge。复核剪辑保留原速，先结束的一侧停帧。动作判定取独立 verify 原件。 [带声分屏与执行原件](../../../../tasks/evidence/E2E-Q2-1-battle-av-20261112.tar.gz)
+另用相同候选单场重录血口虫，两端都捕获并解码了非零 Web Audio 混音。7.55 秒分屏从各自录制中首个可见选招画面开始。Reforge 录制的第 0 帧已在选招，Game 剪去前 39.8 ms。左画面和声道是 Game，右画面和声道是 Reforge。复核剪辑保留原速，先结束的一侧停帧。动作判定取独立 verify 原件。 [带声分屏与执行原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-av-20261112.tar.gz)
 
 本次记录了起手、命中、施法、用物、敌死亡和回合反馈的具名边界。两端用物的起始位移时长有差异，声音都在各自举物演出时触发。Game 镰刀鼬施法起手音较 SDLPal 两段滑动后触发的源码顺序早一个逻辑帧。玩家濒死与阵亡、Win95 无法术敌方第二动的特殊音、音量与背景音乐轨的专项核验继续留在第四批。 [任务范围与来源](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-12-第四批动画与音效)
 
@@ -96,15 +96,15 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 血口虫主动防御局面的两端日志均只执行一次防御。普通命中实际扣 1 点，命中闪色及两段击退使用受击帧 4。旧 Reforge 击退后首个回位画出站姿帧 0，停约 200 ms 才恢复防御帧 3。修复后首个回位直接画防御帧 3，保持到回合结束，赤毒 7 点首次绘制时已回站姿帧 0。比较器以两段实绘击退和第一个归位为边界。 [SDLPal 物攻](../../../../../reference/sdlpal/fight.c#L4915) · [实绘回执](evidence.json)
 
-同一血口虫以种子 11 先于低速李逍遥出手。李逍遥的唯一指令是攻击，原生第三次随机抽样达到自动格挡阈值 10。正常站姿持续到敌冲到目标前，随后格挡帧 3 贯穿冲锋、命中与击退，首次回位恢复站姿帧 0。两端 HP 均为 150，无受击数字。原始和作者的格挡 WAV 015 逐字节相同，已解码音源在浏览器上实际启动，普通命中使用 092。旧 Reforge 在首次冲锋仍画站姿，原件由比较器拒绝。 [格挡起姿与音效](../../../../../reference/sdlpal/fight.c#L5010) · [原件与两段原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz)
+同一血口虫以种子 11 先于低速李逍遥出手。李逍遥的唯一指令是攻击，原生第三次随机抽样达到自动格挡阈值 10。正常站姿持续到敌冲到目标前，随后格挡帧 3 贯穿冲锋、命中与击退，首次回位恢复站姿帧 0。两端 HP 均为 150，无受击数字。原始和作者的格挡 WAV 015 逐字节相同，已解码音源在浏览器上实际启动，普通命中使用 092。旧 Reforge 在首次冲锋仍画站姿，原件由比较器拒绝。 [格挡起姿与音效](../../../../../reference/sdlpal/fight.c#L5010) · [原件与两段原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz)
 
 冻结候选 `3ac5c7b8b42c967b51ca12c9ddeeba6b1397ee9b` 的八个局面共 32 场，16 组双端、16 组同端比较通过。核对 25 种原始音源上的 200 次动作音效启动。主动防御及自动格挡各自用同一候选重录带声分屏，两侧从同一条已提交指令对齐并保留原速。完整的玩家濒死与阵亡演出及背景音乐仍待专项复验。 [机器回执](evidence.json)
 
-主动防御指令提交至血口虫首次命中飘字，Game 两次为 400.4、399.9 ms，Reforge 为 849.5、850.4 ms。差值主要位于敌人开始演出之前，选招后到动作启动的节拍仍待核。 [实绘原件](../../../../tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz)
+主动防御指令提交至血口虫首次命中飘字，Game 两次为 400.4、399.9 ms，Reforge 为 849.5、850.4 ms。差值主要位于敌人开始演出之前，选招后到动作启动的节拍仍待核。 [实绘原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-guard-20261112.tar.gz)
 
 ## 2026-11-12 主动防御至首次命中的行动节拍
 
-前一次两组实跑的约 450 ms 差值由两个普通队列等待造成。Reforge 从建队到执行防御、从执行防御到下一条敌人动作，各经过一次 240 ms 门。Game 在最后一条指令提交时建队，随后按 CLASSIC 40 ms 战斗帧派发。Reforge 复用同一个 40 ms 战斗帧长度，首拍计入开始准备时已经过去的游戏帧，音效准备期间继续阻塞。分开核对提交、原生防御、首次画出防御、敌起手和首个蓝色物理伤害数字。 [原版派发](../../../../../reference/sdlpal/fight.c#L1710) · [调度器](../../../../../packages/reforge/src/battle/battle-action-presentation-scheduler.ts) · [本次原件](../../../../tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz)
+前一次两组实跑的约 450 ms 差值由两个普通队列等待造成。Reforge 从建队到执行防御、从执行防御到下一条敌人动作，各经过一次 240 ms 门。Game 在最后一条指令提交时建队，随后按 CLASSIC 40 ms 战斗帧派发。Reforge 复用同一个 40 ms 战斗帧长度，首拍计入开始准备时已经过去的游戏帧，音效准备期间继续阻塞。分开核对提交、原生防御、首次画出防御、敌起手和首个蓝色物理伤害数字。 [原版派发](../../../../../reference/sdlpal/fight.c#L1710) · [调度器](../../../../../packages/reforge/src/battle/battle-action-presentation-scheduler.ts) · [本次原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz)
 
 | 局面 | 提交至防御（ms） | 防御至敌起手（ms） | 敌起手至命中（ms） | 提交至命中（ms） |
 | --- | ---: | ---: | ---: | ---: |
@@ -117,19 +117,19 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 两个正常复跑的提交至敌起手差值为 14.2、13.6 ms，提交至首个蓝色 1 的差值为 33.3、31.0 ms。实绘仍随浏览器刷新采样。前三段分别按 20–65、20–65、280–360 ms 判定，独立校验首个同对象伤害数字的身份和顺序。旧 Reforge 的两份实际完赛轨迹均只在前两段被拒绝，旧 Game 的两份轨迹通过。提前绘制相同数字的反例检出首个伤害画帧错误。 [机器回执](evidence.json)
 
-冻结候选 `f38df3e308b7b0c6df5a4fbb883fbb1f77cb864f` 的八个局面共 32 场，16 组双端与 16 组同端比较通过，实际启动 200 次动作音效。防御、自动格挡、死亡淡出、回合反馈、物品与结算均在现有矩阵内复验。分屏由同候选的独立带声捕获生成，按第一次实际防御提交对齐，左侧和左声道为 Game，右侧和右声道为 Reforge，保留 1 倍速。 [原件、比较与分屏](../../../../tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz)
+冻结候选 `f38df3e308b7b0c6df5a4fbb883fbb1f77cb864f` 的八个局面共 32 场，16 组双端与 16 组同端比较通过，实际启动 200 次动作音效。防御、自动格挡、死亡淡出、回合反馈、物品与结算均在现有矩阵内复验。分屏由同候选的独立带声捕获生成，按第一次实际防御提交对齐，左侧和左声道为 Game，右侧和右声道为 Reforge，保留 1 倍速。 [原件、比较与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-action-cadence-20261112.tar.gz)
 
 ## 2026-11-12 玩家物攻濒死和阵亡
 
 固定为灯笼队 1、战场 7、种子 6，李逍遥与阿奴同队，林月如在队外。第一轮两人防御，第二轮李逍遥防御、阿奴普攻。两次敌普攻使李逍遥 40→5→0。两次命中都画受击帧 4，蓝字依次为 35 和 5，实绘两段击退后各自回位到濒死帧 1、倒地帧 2。普通受击音 352 照常。濒死声 019 在首次回位后启动，阵亡声 023 随第二段击退启动且早于倒地画面。两条音分别核声音请求和实际 AudioBufferSourceNode 启动，重复、早响和迟播各可拒绝。 [原版物攻](../../../../../reference/sdlpal/fight.c#L5052) · [原版濒死声](../../../../../reference/sdlpal/fight.c#L824) · [机器回执](evidence.json)
 
-旧 Game 缺 019，023 在阿奴击杀和灯笼淡出后才发。旧 Reforge 两声均缺，致死后少一次灯笼附带率抽样，下一击原伤 984，倒地的李逍遥还获得经验 1。复验两端第 16 次随机抽样均用于致死一击的附带率，李逍遥的已提交防御被跳过，阿奴实际以原伤 976 击杀。结算李逍遥经验 0、半恢复至 20 HP，阿奴经验 1、150 HP，钱增加 3，结算一次。 [原版经验资格](../../../../../reference/sdlpal/battle.c#L1087) · [修前原件与修后复验](../../../../tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz)
+旧 Game 缺 019，023 在阿奴击杀和灯笼淡出后才发。旧 Reforge 两声均缺，致死后少一次灯笼附带率抽样，下一击原伤 984，倒地的李逍遥还获得经验 1。复验两端第 16 次随机抽样均用于致死一击的附带率，李逍遥的已提交防御被跳过，阿奴实际以原伤 976 击杀。结算李逍遥经验 0、半恢复至 20 HP，阿奴经验 1、150 HP，钱增加 3，结算一次。 [原版经验资格](../../../../../reference/sdlpal/battle.c#L1087) · [修前原件与修后复验](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz)
 
-冻结候选 `55d5512d81a87660185b17afad621a3d33e9e5a0` 的九个局面共 36 场，18 组双端与 18 组同端比较通过。核对 27 种原始声源上的 236 次实际动作音效启动。灯笼局面从同候选独立带声捕获，按首次真实提交对齐，保留 1 倍速。两端正常队友续战已覆盖。队中守护者触发的伤亡对白、法术和毒造成的伤亡演出继续待对应原件。 [复验归档](../../../../tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz)
+冻结候选 `55d5512d81a87660185b17afad621a3d33e9e5a0` 的九个局面共 36 场，18 组双端与 18 组同端比较通过。核对 27 种原始声源上的 236 次实际动作音效启动。灯笼局面从同候选独立带声捕获，按首次真实提交对齐，保留 1 倍速。两端正常队友续战已覆盖。队中守护者触发的伤亡对白、法术和毒造成的伤亡演出继续待对应原件。 [复验归档](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-player-casualties-20261112.tar.gz)
 
 ## 2026-11-13 伤亡对白、雷咒、毒伤和全灭
 
-冻结候选 `31002d214bb106272f34af46c86c57872b9b2849`。13 个固定局面在两端各独立执行两次，共 52 场。输入、目标、动作和结算先比较，再核实际绘制、音频启动、对白显示与清除。普通全灭另外用世界真实遭遇复验。 [机器回执](evidence.json) · [原件与原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
+冻结候选 `31002d214bb106272f34af46c86c57872b9b2849`。13 个固定局面在两端各独立执行两次，共 52 场。输入、目标、动作和结算先比较，再核实际绘制、音频启动、对白显示与清除。普通全灭另外用世界真实遭遇复验。 [机器回执](evidence.json) · [原件与原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
 
 | 固定局面 | 两端实际结果 |
 | --- | --- |
@@ -166,9 +166,9 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 修前用仍穿装备的李逍遥和林月如核八支另加盖罗娇无联动。Game 漏接 0x30 第 21 行，第三支的吉运仍是 46。Reforge 旧算式以装备后的 46 为基数，得到 87。修后两端按裸吉运 37 增加 33，实际有效吉运均为 79。两端其余三项的百分比、回满体力或真气和攻击伤害也与原始脚本一致。Reforge 复用现有 Extra 槽逻辑，同属性的后续写入覆盖前一增益。Game 战后 Extra 槽归零，Reforge 已提交的大世界角色持久属性核对为起始值。 [概率门与临时属性来源](../../../../phase1/game-mechanics.md#2026-11-17-队友阵亡后的临时增益)
 
-修后正式候选 `8c80a0cea5c247348ab2dc73dc3ad057c15092e6` 的 21 个局面共 42 场，双端比较全通过。逐例核到实际倒地姿势、原始阵亡音、肖像、分支全文、自动清除、清除后只应用一次的增益、随后出手、胜利写回和整段原生抽样。正例中，攻击收势到对白首画为约 400–417 毫秒。援护者失能、缺席、已阵亡、自动战斗与同时阵亡的双端边界按原台账另行推进。回合末毒伤无联动由既有对照覆盖，赵灵儿和林月如的自身濒死对白由独立用例跟踪。 [既有伤亡复验](../../../../tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
+修后正式候选 `8c80a0cea5c247348ab2dc73dc3ad057c15092e6` 的 21 个局面共 42 场，双端比较全通过。逐例核到实际倒地姿势、原始阵亡音、肖像、分支全文、自动清除、清除后只应用一次的增益、随后出手、胜利写回和整段原生抽样。正例中，攻击收势到对白首画为约 400–417 毫秒。援护者失能、缺席、已阵亡、自动战斗与同时阵亡的双端边界按原台账另行推进。回合末毒伤无联动由既有对照覆盖，赵灵儿和林月如的自身濒死对白由独立用例跟踪。 [既有伤亡复验](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
 
-21 个局面再用全新会话执行一轮。12 组独立录制覆盖六名阵亡角色和八种联动结果，其余 9 组另走 verify。两轮共 84 场，42 组双端及 42 组同端比较通过。同端逐项核初末态、实际指令和动作、原生抽样、临时效果和声效启动顺序。按录制轨迹复算后合成约 64 秒的原速分屏。左侧和左声道为 Game，右侧和右声道为 Reforge。核成片中倒地、两端共 38 个完整对白页面和复归行动的取样，两声道均有可解码音轨。最后一章是盖罗娇的无联动。执行索引保留成片校验值和重录入口。 [双端原件与分屏重录](../../../../tasks/evidence/E2E-Q2-1-player-casualty-roster-20261117.tar.gz)
+21 个局面再用全新会话执行一轮。12 组独立录制覆盖六名阵亡角色和八种联动结果，其余 9 组另走 verify。两轮共 84 场，42 组双端及 42 组同端比较通过。同端逐项核初末态、实际指令和动作、原生抽样、临时效果和声效启动顺序。按录制轨迹复算后合成约 64 秒的原速分屏。左侧和左声道为 Game，右侧和右声道为 Reforge。核成片中倒地、两端共 38 个完整对白页面和复归行动的取样，两声道均有可解码音轨。最后一章是盖罗娇的无联动。执行索引保留成片校验值和重录入口。 [双端原件与分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-casualty-roster-20261117.tar.gz)
 
 #### 战后练成仙术返工
 
@@ -176,7 +176,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 现行 Reforge 在胜利时为存活角色按结算后等级补学，复用已有习得表，已学或限用次数耗尽的技能跳过。结算依参战顺序显示每人的主升级、隐藏成长和练成。冻结候选 `798548a2573a6867496009cc5fd3c0fdfb0eb811` 双端实跑原 21 个局面和已学齐对照，以原始习得表核算。两端各 143 张实际练成卷轴，逐页技能名、入账 ID 与顺序一致。存活且已学齐的李逍遥无重复提示，倒地的赵灵儿跳过，盖罗娇局里阿奴未达习得门槛。原比较器对 21 个阵亡局面的对白、增益和随机抽样复算仍通过。
 
-从归档分别恢复及重比 22 组修后运行、4 组修前运行和两组独立录制。修前 3 组的 Reforge 均漏入账与卷轴，已学齐对照在两版本均通过。两组录制的原速带声补片长约 13.2 秒，左侧及左声道为 Game，右侧及右声道为 Reforge。解码核查林月如六门、李逍遥七门仙术的双端实绘及两声道。卷轴沿用各端既有位置。对应 4 份 Reforge 执行报告保留缺省项目存档的 404 提示，无页面错误。 [双端原件、反例与重录入口](../../../../tasks/evidence/E2E-Q2-1-victory-spell-learning-20261117.tar.gz)
+从归档分别恢复及重比 22 组修后运行、4 组修前运行和两组独立录制。修前 3 组的 Reforge 均漏入账与卷轴，已学齐对照在两版本均通过。两组录制的原速带声补片长约 13.2 秒，左侧及左声道为 Game，右侧及右声道为 Reforge。解码核查林月如六门、李逍遥七门仙术的双端实绘及两声道。卷轴沿用各端既有位置。对应 4 份 Reforge 执行报告保留缺省项目存档的 404 提示，无页面错误。 [双端原件、反例与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-victory-spell-learning-20261117.tar.gz)
 
 ## 战斗功能覆盖盘点
 
@@ -205,11 +205,11 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 | 炎咒 327 | 8 | 155 | 187 |
 | 土咒 332 | 6 | 172 | 212 |
 
-血口虫的防御原值是 10，等级 12。CLASSIC 和 Game 在普通玩家法术伤害中使用加上等级项后的 82，该次 Reforge 候选使用 10。日志另显示施法成长抽样与法伤浮动的次序不同。现行实现与复跑结果见下一节。逐物品、技能和效果类型盘点见归档的 `battle-coverage-inventory.json`，该次原件见同归档 `spell-probe-compare.json`。 [原版施法](../../../../../reference/sdlpal/fight.c#L4284) · [Game 施法](../../../../../packages/game/src/core/battle/magic-damage.ts#L96) · [该候选的 Reforge 公式](https://github.com/IllegalCreed/type-pal/blob/0a9f8a6d27d88483043425073be48396e1567ff8/packages/reforge/src/battle/battle-core.ts#L1597-L1612) · [复验归档](../../../../tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
+血口虫的防御原值是 10，等级 12。CLASSIC 和 Game 在普通玩家法术伤害中使用加上等级项后的 82，该次 Reforge 候选使用 10。日志另显示施法成长抽样与法伤浮动的次序不同。现行实现与复跑结果见下一节。逐物品、技能和效果类型盘点见归档的 `battle-coverage-inventory.json`，该次原件见同归档 `spell-probe-compare.json`。 [原版施法](../../../../../reference/sdlpal/fight.c#L4284) · [Game 施法](../../../../../packages/game/src/core/battle/magic-damage.ts#L96) · [该候选的 Reforge 公式](https://github.com/IllegalCreed/type-pal/blob/0a9f8a6d27d88483043425073be48396e1567ff8/packages/reforge/src/battle/battle-core.ts#L1597-L1612) · [复验归档](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-casualty-presentations-20261113.tar.gz)
 
 ## 2026-11-13 玩家仙术、合击、投掷与状态
 
-冻结候选 `f03b46b2ae192f78d132ef933f86f0fa242dd0db` 使用公开 Game 试打与 Reforge 试打入口。每个局面准备相同队伍、实际装备和派生属性、原敌队、战场 7、技能、库存及种子，后续走两端真实按键。26 个局面各端各两次，共 104 场。原件重比通过 52 组跨端和 52 组同端，采到首条战斗指令之后的 712 次 Web Audio 音效启播。固定分组可使用 `--group=established` 或 `--group=player-actions`，采集和比较须使用同一组。 [机器回执](evidence.json) · [原件与分屏归档](../../../../tasks/evidence/E2E-Q2-1-player-battle-actions-20261113.tar.gz)
+冻结候选 `f03b46b2ae192f78d132ef933f86f0fa242dd0db` 使用公开 Game 试打与 Reforge 试打入口。每个局面准备相同队伍、实际装备和派生属性、原敌队、战场 7、技能、库存及种子，后续走两端真实按键。26 个局面各端各两次，共 104 场。原件重比通过 52 组跨端和 52 组同端，采到首条战斗指令之后的 712 次 Web Audio 音效启播。固定分组可使用 `--group=established` 或 `--group=player-actions`，采集和比较须使用同一组。 [机器回执](evidence.json) · [原件与分屏归档](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-battle-actions-20261113.tar.gz)
 
 | 局面 | 双端复验 |
 | --- | --- |
@@ -233,7 +233,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 旧版离线比较共拒绝 20 场，分布在十个现有局面，包含爆炸、旋风咒、气疗术、玩家雷咒、炎咒、土咒、两种敌雷咒伤亡和两种玩家回梦。旋风咒中柱与左下血口虫的素材存在实像素交叠，旧版已见错层。十条已触达的缺失字段逐一核原盘有符号字，作者工程只补这些图层值，木剑模拟法术 344 的零偏移保留。双端当前判据校验实际 FIRE 编号、全部源帧、落点和同帧绘制先后。
 
-修复候选 `4c7d4f9a78981f13a4c3ab3b9df441bc776eed23` 的 26 个固定局面各端各跑两次，共 104 场。52 组跨端和 52 组同端比较通过，记录 64 个新增法术画序窗口。爆炸两端均实际绘制 FIRE 12 的 15 个源帧，画在血口虫之后。该轮另取爆炸、群攻、五灵中的雷炎土、气疗术及敌雷七个代表局面，使用同候选重录原速带声分屏。该轮验收范围包含上述层序。回梦节拍及合击降级在下方独立复验。 [层序复跑原件与带声分屏](../../../../tasks/evidence/E2E-Q2-1-spell-layer-recheck-20261113.tar.gz)
+修复候选 `4c7d4f9a78981f13a4c3ab3b9df441bc776eed23` 的 26 个固定局面各端各跑两次，共 104 场。52 组跨端和 52 组同端比较通过，记录 64 个新增法术画序窗口。爆炸两端均实际绘制 FIRE 12 的 15 个源帧，画在血口虫之后。该轮另取爆炸、群攻、五灵中的雷炎土、气疗术及敌雷七个代表局面，使用同候选重录原速带声分屏。该轮验收范围包含上述层序。回梦节拍及合击降级在下方独立复验。 [层序复跑原件与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-spell-layer-recheck-20261113.tar.gz)
 
 ## 2026-11-13 合击降级与回梦收招
 
@@ -248,7 +248,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 旧版无伤害仙术省略前四拍并提前归位。修复后的普通对敌仙术在主特效消失后完成九拍收势。五灵、旋风咒及两个回梦场景验证实际位置、站姿和后续行动，伤害法术另核首次受击姿的蓝字与目标底锚。Game 的渲染先于逻辑飘字时，蓝字须在同一受击姿及一个 40 毫秒逻辑帧内实绘。回梦命中无伤害数字，抵抗沿用两端归位后约 1.4 秒的原生旁白。
 
-冻结候选 `c0261df4ad87aff4d89a972a60c03a0f6eb9b294` 的 27 个局面共 108 场。54 组跨端、54 组同端比较通过。回梦两种结果从特效消失至实际敌起手的跨端差最多 32.4 毫秒。三场另以同候选真实键盘重录原速带声分屏，左 Game、右 Reforge。合击多人及首击致死、Game 长鞭降级留在台账。 [合击与回梦原件及分屏](../../../../tasks/evidence/E2E-Q2-1-cooperative-fallback-and-spell-recovery-20261113.tar.gz)
+冻结候选 `c0261df4ad87aff4d89a972a60c03a0f6eb9b294` 的 27 个局面共 108 场。54 组跨端、54 组同端比较通过。回梦两种结果从特效消失至实际敌起手的跨端差最多 32.4 毫秒。三场另以同候选真实键盘重录原速带声分屏，左 Game、右 Reforge。合击多人及首击致死、Game 长鞭降级留在台账。 [合击与回梦原件及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-cooperative-fallback-and-spell-recovery-20261113.tar.gz)
 
 ## 2026-11-13 战斗道具与投掷
 
@@ -265,11 +265,11 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 还魂香分屏以第一轮首条真实指令对齐，Reforge 的黄字比 Game 晚约 465 毫秒。第二轮最后一条菜单指令提交晚约 200 毫秒，后续六步靠近也计入录像时间。分屏中的举物到出字为 Game 519、Reforge 533 毫秒。
 
-原始模拟法术 24 的基础字段为 WORD 64537，按 SHORT 参与计算时为 −999。其调用仍抽逐敌浮动，结果钳零。29 件来源相同的投掷物在现有 `magicDamage` 结构保留该一步，正式双端局面验证用途顺序、值及后续攻击。七个局面各端各跑两次，14 组双端与 14 组同端比较通过，实播动作声 152 次。Game 首次完整矩阵在关闭浏览器时超时，独立重跑后与已完成的 Reforge 原件通过 34 局面的全矩阵比较，共 136 场、68 组双端与 68 组同端比较。 [道具原件与分屏](../../../../tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [规则来源](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
+原始模拟法术 24 的基础字段为 WORD 64537，按 SHORT 参与计算时为 −999。其调用仍抽逐敌浮动，结果钳零。29 件来源相同的投掷物在现有 `magicDamage` 结构保留该一步，正式双端局面验证用途顺序、值及后续攻击。七个局面各端各跑两次，14 组双端与 14 组同端比较通过，实播动作声 152 次。Game 首次完整矩阵在关闭浏览器时超时，独立重跑后与已完成的 Reforge 原件通过 34 局面的全矩阵比较，共 136 场、68 组双端与 68 组同端比较。 [道具原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [规则来源](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
 上一道具批次另做化尸水诊断。两只罗汉腿满血各 420，无影神针先令其中一只剩 20（4.76%），然后两端都实际投掷并消耗化尸水。Game 保留 20 HP，Reforge 按当前作者工程的逐敌 5% 配置击倒目标，同时生成「无任何效果」日志和提示字段，实际提示画面待核。交换低血量槽后同样复现。原始全体标志和单敌脚本共享旧版 last-event 上下文，Game 当前全体投掷没有该目标。七件原盘投掷标志存在、脚本为零的物品也实查菜单。Game 八项均可选，Reforge 只显示同袋的无影神针。该诊断停在七件空脚本物品的菜单资格，实际投掷和消耗待核。
 
-道具组与全矩阵的归档原件可用同候选和同指纹输入重比。旧版吸星锁采集器已恢复为两端原报告共同记录的 6,525 字节，SHA-256 为 `6dc0c87b8a58dad9234e4b93123bdcaecce2667c30835f8e6b35d7001cdc5d06`。两份历史报告及轨迹保留原字节。空投掷脚本的初探及后续菜单对照保留各自驱动。四段原速带声分屏已获用户验收。 [原件与索引](../../../../tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [用户验收](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#用户验收)
+道具组与全矩阵的归档原件可用同候选和同指纹输入重比。旧版吸星锁采集器已恢复为两端原报告共同记录的 6,525 字节，SHA-256 为 `6dc0c87b8a58dad9234e4b93123bdcaecce2667c30835f8e6b35d7001cdc5d06`。两份历史报告及轨迹保留原字节。空投掷脚本的初探及后续菜单对照保留各自驱动。四段原速带声分屏已获用户验收。 [原件与索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz) · [用户验收](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#用户验收)
 
 回读吸星锁分屏发现两端同为 10/150 HP，Game 初始实绘濒死帧 1，四步前移时切成站立帧 0。Reforge 保持帧 1 到举手帧 5。SDLPal 的前移阶段只改位置，举手前没有玩家姿态赋值。该轮已核吸血数值与出字锚点。前移姿态的修复见下方复验。 [原版挥臂](../../../../../reference/sdlpal/fight.c#L4338-L4356)
 
@@ -287,13 +287,13 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 
 旧比较器会接受解睡原件中被改错的行动槽，以及群疗同一帧同时少一名队友和其 FIRE 图的原件。补判据后两端原件通过，四个改动样本均在对应义务失败。反例脚本和原件字节随批归档。
 
-七件入口为 0 的原盘投掷物均有独立真实操作。糯米、大蒜、黑狗血、雄黄酒、烧肉和腌肉单体投掷，盐巴投全敌。七件消耗各一份，实际出现举臂、出手和音效，双方数值、状态和规则随机抽样保持。Reforge 以显式空效果数组表达这类物品。实际编辑器保存重开可保留空效果配置。已恢复的吸星锁旧采集器按两份历史报告的 SHA-256 校验，复跑重现旧 Reforge 黄字比蓝字晚约 317 毫秒。 [旧采集器原件](../../../../tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz)
+七件入口为 0 的原盘投掷物均有独立真实操作。糯米、大蒜、黑狗血、雄黄酒、烧肉和腌肉单体投掷，盐巴投全敌。七件消耗各一份，实际出现举臂、出手和音效，双方数值、状态和规则随机抽样保持。Reforge 以显式空效果数组表达这类物品。实际编辑器保存重开可保留空效果配置。已恢复的吸星锁旧采集器按两份历史报告的 SHA-256 校验，复跑重现旧 Reforge 黄字比蓝字晚约 317 毫秒。 [旧采集器原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-item-effects-20261113.tar.gz)
 
 化尸水四局核继承槽 0、继承槽 1、双低血量和双满血。用本地原始 SSS、DATA 驱动 SDLPal 的完整触发解释器，30 个独立输入核到入口 0 也更新继承参数，420 HP 上限时 21 HP 达标、22 HP 超线。Game 按原脚本检查继承的一个敌槽。Reforge 依现行作者工程的全敌 5% 配置逐个判定，两敌均达标时两只都倒下。Reforge 在所有目标均未达标时显示一次「无任何效果」。Game 的提示条件是继承槽未达标。提示用中央小窗，保持出手姿势，手动确认或约 1.4 秒后继续收招。旧 Game 到出手后一拍才开框，双端首帧相差约 33.5 毫秒。Game 改在第二个出手拍结束时开框，本次实绘从出手首帧至开框为 83.0 和 83.4 毫秒，关框后 166.4 和 166.6 毫秒复位。 [原始规则](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
 固定中间版本 `b40d9f241` 的另五组 20 场实跑还确认了定身清除后当轮出手，封咒拒绝仙术操作、解封后可正常施术，较短护体重施时保留较长剩余回合，以及护体最后一轮伤害 13、过期后恢复到 27。相应日志各自绑定原执行版本。
 
-原速分屏保留两端音轨，左 Game、右 Reforge。前一批验收已随 PR #64 合并。本批分屏待用户验收。 [本批原件与分屏](../../../../tasks/evidence/E2E-Q2-1-battle-status-and-throws-20261113.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-13-投掷复核状态解除和护体)
+原速分屏保留两端音轨，左 Game、右 Reforge。前一批验收已随 PR #64 合并。本批分屏待用户验收。 [本批原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-status-and-throws-20261113.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-13-投掷复核状态解除和护体)
 
 ## 2026-11-14 敌方施法和毒道具
 
@@ -315,7 +315,7 @@ CLASSIC 的队列随机分配为先敌后我。单体普攻先加值、判暴击
 | 无影毒 | 自用实测 21→10 和 20→10。投掷实测 20→9、1997→998、1998→998、2000→1000，封顶值为 1000。两端当前毒槽均保持为空。 |
 | 首次发作与游标 | 大蒜 30 毒抗抵消抽到的 24。新毒成功后鹤顶红即时扣 50、赤毒扣 7。三尸蛊首次挂毒零伤，玩家第一回合末仍零伤、第二回合末扣 1，敌人第一回合末扣 111。其余递增值及自解除取原始脚本。 |
 
-旧原件保留缺位移、提前归位、毒抗缺抽、首次发作过晚和三尸蛊敌方游标抢跑。新判据拒绝篡改后的活动 FIRE、姿态、群体落点与蓝字。旧版毒比较器漏读可缺席的回合数组，修正后仅替换声明为离线判据的文件，逐项核原生生产闭包、Git 判据摘要和未改的两端轨迹。46 个局面的正式执行与比较各自保留身份。原速分屏取同一生产候选，左 Game、右 Reforge，音轨对应各边。前三段从实绘施法起手对齐，后两段从实绘用物或投掷起手对齐。待用户视觉验收。 [本批原件与分屏](../../../../tasks/evidence/E2E-Q2-1-enemy-casts-and-poisons-20261114.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-14-敌方施法与毒道具复核)
+旧原件保留缺位移、提前归位、毒抗缺抽、首次发作过晚和三尸蛊敌方游标抢跑。新判据拒绝篡改后的活动 FIRE、姿态、群体落点与蓝字。旧版毒比较器漏读可缺席的回合数组，修正后仅替换声明为离线判据的文件，逐项核原生生产闭包、Git 判据摘要和未改的两端轨迹。46 个局面的正式执行与比较各自保留身份。原速分屏取同一生产候选，左 Game、右 Reforge，音轨对应各边。前三段从实绘施法起手对齐，后两段从实绘用物或投掷起手对齐。待用户视觉验收。 [本批原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-casts-and-poisons-20261114.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-14-敌方施法与毒道具复核)
 
 ## 2026-11-14 横向卷轴文字复核
 
@@ -327,11 +327,11 @@ Reforge 将经验与金钱、修行与隐藏属性提示、练成仙术、主菜
 
 拾取回归由真实提示队列交给画布，直接核笔画像素及其邻点。旁白回归通过正式作者对白解析器校验单行卷轴的黑色默认字、显式黄色和无阴影。显式黄字是合法作者样例，当前 PAL 项目的单行旁白未用此组合。反控分别恢复旧字色、字形阴影与段间空隙，或丢弃显式色标，核对应断言能报出差异。
 
-原件保留两端输入回执、原生轨迹、屏幕 PNG、帧比较和字色、阴影、字距的定向反控。分屏从首个练成画面对齐，保留两端原速原声。左 Game，右 Reforge。用户于 2026-11-14 确认这份战后卷轴分屏通过。主菜单金钱、拾取、显式着色旁白各自的技术验证取本节原件。 [双端原件与分屏](../../../../tasks/evidence/E2E-Q2-1-scroll-text-20261114.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-14-横向卷轴文字返工)
+原件保留两端输入回执、原生轨迹、屏幕 PNG、帧比较和字色、阴影、字距的定向反控。分屏从首个练成画面对齐，保留两端原速原声。左 Game，右 Reforge。用户于 2026-11-14 确认这份战后卷轴分屏通过。主菜单金钱、拾取、显式着色旁白各自的技术验证取本节原件。 [双端原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-scroll-text-20261114.tar.gz) · [任务卡](../../../../tasks/cards/E2E-Q2-1-battle-foundation.md#2026-11-14-横向卷轴文字返工)
 
 ## 2026-11-14 特殊状态与增益
 
-同阵容、实际装备、敌槽、背包、种子和真实选招下，20 个局面各端各跑两次。80 场原生运行、40 组双端比较和 40 组同端重比先核业务轨迹和战斗随机数，再核实际画帧与已启动的音效。代表性局面用相同生产字节单独重录原速带声分屏。 [执行回执](evidence.json) · [原件与分屏](../../../../tasks/evidence/E2E-Q2-1-special-status-and-buffs-20261114.tar.gz)
+同阵容、实际装备、敌槽、背包、种子和真实选招下，20 个局面各端各跑两次。80 场原生运行、40 组双端比较和 40 组同端重比先核业务轨迹和战斗随机数，再核实际画帧与已启动的音效。代表性局面用相同生产字节单独重录原速带声分屏。 [执行回执](evidence.json) · [原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-special-status-and-buffs-20261114.tar.gz)
 
 | 范围 | 实际验证 |
 | --- | --- |
@@ -359,7 +359,7 @@ Reforge 将经验与金钱、修行与隐藏属性提示、练成仙术、主菜
 | 27，火系 −30% | 98 + 135 = 233，HP 300 → 67 | 126 + 135 = 261，HP 330 → 69 |
 | 18，火系 −100% | 0 + 135 = 135，HP 300 → 165 | 0 + 135 = 135，HP 330 → 195 |
 
-八场运行均通过，四组双端的行动、HP、库存、结算和抽样顺序一致，飘字分别为 233、261、135、135。两端均播放 FIRE 12，即使该场地将附带伤害降到 0。Reforge 行动日志可逐项读到火伤和固定 135，Game 原生动作与画面记录合计值。将蓝字替换成固定扣血误乘战场倍率的结果 192、220、0、0，八份反控均由实绘数字判据拒绝。生产运行版本为 `91bb478bc1d0480223e82db9ad8b9fab2e3b2c27`。 [采集与比较原件](../../../../tasks/evidence/E2E-Q2-1-throw-damage-formula-20261114.tar.gz)
+八场运行均通过，四组双端的行动、HP、库存、结算和抽样顺序一致，飘字分别为 233、261、135、135。两端均播放 FIRE 12，即使该场地将附带伤害降到 0。Reforge 行动日志可逐项读到火伤和固定 135，Game 原生动作与画面记录合计值。将蓝字替换成固定扣血误乘战场倍率的结果 192、220、0、0，八份反控均由实绘数字判据拒绝。生产运行版本为 `91bb478bc1d0480223e82db9ad8b9fab2e3b2c27`。 [采集与比较原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-throw-damage-formula-20261114.tar.gz)
 
 ## 2026-11-14 复活组合与真实明雷掉落
 
@@ -385,7 +385,7 @@ Reforge 将经验与金钱、修行与隐藏属性提示、练成仙术、主菜
 
 群攻修正来自同场的飘字差异。种子 4 的槽 1 显示 747、249，槽 0 的 Game 原件为 373、124，旧 Reforge 为 374、125。Reforge 按 Game 的逐击扣减、向零取整和最低 0 HP 回写，仍保留第二挥的全部原敌槽。相邻未超杀的 404、135 保持原样。PAL DOS 二进制对无符号 HP 转换的边界仍待实测。
 
-此冻结版本的分屏保留了已发现的差异：Game 半恢复后执行原盘胜利收尾 `41127 → 41128`，战场淡黑后地图淡入；旧 Reforge 直接回地图。原件保留，复验结果见下一节。 [当时的复跑、分屏和转场证据](../../../../tasks/evidence/E2E-Q2-1-world-rewards-and-revival-20261114.tar.gz)
+此冻结版本的分屏保留了已发现的差异：Game 半恢复后执行原盘胜利收尾 `41127 → 41128`，战场淡黑后地图淡入；旧 Reforge 直接回地图。原件保留，复验结果见下一节。 [当时的复跑、分屏和转场证据](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-rewards-and-revival-20261114.tar.gz)
 
 ## 2026-11-14 明雷转场与复活演出差异复验
 
@@ -423,7 +423,7 @@ Reforge 将经验与金钱、修行与隐藏属性提示、练成仙术、主菜
 
 战后存读用十里坡 e154 的同一场双蜜蜂。种子 99 的实际攻击获金钱和经验各 4、蜂巢 2 个；半恢复保存为 HP 475、MP 405。每端单独验证两个原生槽位，含当场读回和新浏览器从标题读回。队伍、位置与朝向、装备、库存、剩余隐藏拍都按各端原生存档读取。Game 另核近期战斗动作从原生 Map 恢复。Game 已修正坏档金额写入当前世界的问题。分别用两端原生格式将金额改为非数字，均验证读档菜单和当前世界保留，随后仍可读取正常槽。界限为经验增长以及坏档金额项。后续升级、学仙术和蜜蜂计时到期重现另行取证。
 
-玩家逃跑成功、失败、敌方逃跑、剧情必败、战后存读各有一份原速带声分屏。Game 在左声道，Reforge 在右声道；验证和录制用真实接敌与真实菜单输入，均待用户视觉验收。 [双端原件、离线比较、反例和分屏](../../../../tasks/evidence/E2E-Q2-1-battle-lifecycle-20261115.tar.gz) · [原始浏览器音画](../../../../tasks/evidence/E2E-Q2-1-battle-lifecycle-native-av-20261115.tar.gz)
+玩家逃跑成功、失败、敌方逃跑、剧情必败、战后存读各有一份原速带声分屏。Game 在左声道，Reforge 在右声道；验证和录制用真实接敌与真实菜单输入，均待用户视觉验收。 [双端原件、离线比较、反例和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-lifecycle-20261115.tar.gz) · [原始浏览器音画](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-lifecycle-native-av-20261115.tar.gz)
 
 ## 2026-11-15 分屏返工与明雷暂停复验
 
@@ -435,7 +435,7 @@ Reforge 将经验与金钱、修行与隐藏属性提示、练成仙术、主菜
 
 扬州六页对白按实际页和角色素材对齐。原盘 13786 先摆队伍，13796 的两拍走位到达 [752,504]。原 SDLPal 走位和跟随代码以真实原盘参数复现，第二拍留林月如在 [752,504]，李逍遥在右下方 [768,512]。旧 Game 走完时复用了第一步的重叠位置，旧 Reforge 把李逍遥摆到了左前方 [736,496]。现在两端按实际最后一步更新跟随坐标。两端各重复两次，对照六页对白中的实绘角色、站位、帧号与相机；第一个行走拍的短暂重叠也与原版一致。
 
-同一场双蜜蜂的种子 99 保留两个独立的蜂巢入账。旧 Reforge 两条同字卷轴之间没有实绘底图，原速看像一条接着留在屏上。原版会删除前一条卷轴后刷新战场。现行 Reforge 在连续相同文字之间保留一拍已画出的战场，再从第二条卷轴首次实绘起计时。正式两端各两次，原始像素和绘制记录均见到清屏，Game 两次间隔约 32、50 ms，Reforge 两次均约 50 ms。两个独立显示时点、背包两份、新会话读回和坏档金额拒绝均通过。 [复验日志与原速分屏](../../../../tasks/evidence/E2E-Q2-1-battle-lifecycle-visual-recheck-20261115.tar.gz) · [原始浏览器音画](../../../../tasks/evidence/E2E-Q2-1-battle-lifecycle-visual-native-20261115.tar.gz)
+同一场双蜜蜂的种子 99 保留两个独立的蜂巢入账。旧 Reforge 两条同字卷轴之间没有实绘底图，原速看像一条接着留在屏上。原版会删除前一条卷轴后刷新战场。现行 Reforge 在连续相同文字之间保留一拍已画出的战场，再从第二条卷轴首次实绘起计时。正式两端各两次，原始像素和绘制记录均见到清屏，Game 两次间隔约 32、50 ms，Reforge 两次均约 50 ms。两个独立显示时点、背包两份、新会话读回和坏档金额拒绝均通过。 [复验日志与原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-lifecycle-visual-recheck-20261115.tar.gz) · [原始浏览器音画](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-lifecycle-visual-native-20261115.tar.gz)
 
 ## 2026-11-15 读取进度的淡入与槽位布局
 
@@ -443,9 +443,9 @@ SDLPal 的标题和系统菜单读档先淡出旧画面，恢复后从黑屏淡�
 
 Reforge 在有效槽位提交后的首次绘制全黑，按同一调色板淡入时长揭开存档场景，淡入结束再恢复玩家输入和自动脚本。离线比较器拒绝旧版局内读回的实绘轨迹。新版每端两次局内读回、四次标题读回。六组原件的每次淡入含 35–36 个不同亮度，Game 实测 600–617 ms，Reforge 599–617 ms。坏档保持原场景和菜单，存档与读回的数据断言同场通过。
 
-Reforge 存档槽的右上直接调用黄色数字图集，按保存序号显示 `1`，左侧 `01` 是槽位。项目名和日期各自保留宽度并留出间距，常规 16 px 点阵可降到 12 px。《仙剑奇侠传·复刻》和完整月日时间能同排显示，更长的项目名在缩小后仍超宽时按字形边界截尾。绘制回归覆盖短标题、原截图标题和更长标题，旧槽位布局被同一回归拒绝。集成候选的实绘截图保留上述完整文字和数字，原速带声分屏同时验证局内选择槽位到淡入结束。 [原始数字绘制](../../../../../reference/sdlpal/uigame.c#L205-L216) · [双端原件与分屏](../../../../tasks/evidence/E2E-Q2-1-save-load-presentation-20261115.tar.gz)
+Reforge 存档槽的右上直接调用黄色数字图集，按保存序号显示 `1`，左侧 `01` 是槽位。项目名和日期各自保留宽度并留出间距，常规 16 px 点阵可降到 12 px。《仙剑奇侠传·复刻》和完整月日时间能同排显示，更长的项目名在缩小后仍超宽时按字形边界截尾。绘制回归覆盖短标题、原截图标题和更长标题，旧槽位布局被同一回归拒绝。集成候选的实绘截图保留上述完整文字和数字，原速带声分屏同时验证局内选择槽位到淡入结束。 [原始数字绘制](../../../../../reference/sdlpal/uigame.c#L205-L216) · [双端原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-save-load-presentation-20261115.tar.gz)
 
-补测 PAL 三人满队。旧布局把一人或两人的姓名和等级截掉。新布局在紧凑字号的一行仍放不下时，按成员换成两行，保存序号放首行右侧。Chromium 用实际 PAL 字模、数字图集与存档槽绘制入口，在 1280 和 640 像素画面核对了三名 99 级队员、完整项目名与时间。在 16 位保存序号压力样例中，三人也完整可见。 [前后实绘、边界和复跑入口](../../../../tasks/evidence/E2E-Q2-1-save-full-party-20261115.tar.gz)
+补测 PAL 三人满队。旧布局把一人或两人的姓名和等级截掉。新布局在紧凑字号的一行仍放不下时，按成员换成两行，保存序号放首行右侧。Chromium 用实际 PAL 字模、数字图集与存档槽绘制入口，在 1280 和 640 像素画面核对了三名 99 级队员、完整项目名与时间。在 16 位保存序号压力样例中，三人也完整可见。 [前后实绘、边界和复跑入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-save-full-party-20261115.tar.gz)
 
 ## 2026-11-16 杂项菜单与作者合体技
 
@@ -457,7 +457,7 @@ Reforge 存档槽的右上直接调用黄色数字图集，按保存序号显示
 
 ## 2026-11-16 飞龙探云手
 
-从原队 11 的黑毛球实际施放两次。原盘 SSS 43144–43146 先播 174，再按 0–10 投点与 6 的上限判断，敌人只有一份十里香。双端原生记录曾同样在第一次施放获得物品，Reforge 战后漏写新背包槽。此次写回新增道具并保留原有消耗。两端冲刺的 7 个实绘位置相同，回原位再画一次居中获得提示。两次施放各实际播放 174 和角色声音 009。获得卷轴用显式文字段把物品名画为原版深红，保留道具名称中的字面字符。第二次仍消耗 9 真气但不再获得物品。 [同局面原始采集与分屏](../../../../tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz)。
+从原队 11 的黑毛球实际施放两次。原盘 SSS 43144–43146 先播 174，再按 0–10 投点与 6 的上限判断，敌人只有一份十里香。双端原生记录曾同样在第一次施放获得物品，Reforge 战后漏写新背包槽。此次写回新增道具并保留原有消耗。两端冲刺的 7 个实绘位置相同，回原位再画一次居中获得提示。两次施放各实际播放 174 和角色声音 009。获得卷轴用显式文字段把物品名画为原版深红，保留道具名称中的字面字符。第二次仍消耗 9 真气但不再获得物品。 [同局面原始采集与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz)。
 
 ## 2026-11-16 召唤本体落点
 
@@ -471,7 +471,7 @@ WIN95 MAGIC 的两个有符号偏移属于召唤本体，FIRE 取后续法术的
 
 固定十里坡 e154 双蜜蜂原队 4、种子 6，阿奴从 29 级、10162 经验开始，以真实攻击和胜利推进。双端按相同顺序抽到成长值 0、5、1、0、1、0，获得 4 经验，跨过 10165 阈值后余 1 经验，升至 30 级并学会万蚁蚀象。旧 Reforge 的升级面板显示裸属性，旧存档和 Game 的成长数据本身一致。修复后两端依相同顺序显示装备加成后的旧值 270、224、172、260、268 和新值 275、228、175、262、270。区分实际面板与存档裸属性，另核每个增长字段、两个蜂巢和新仙术的持久读取。 [结算与升级流程](../../../../../reference/sdlpal/battle.c#L1098-L1120)
 
-两端均使用真实菜单保存，并重新启动再从标题读回。胜利脚本将世界实体 e154 隐藏 800 拍，回场和保存记录当时余拍，读档恢复实际剩余拍数。实等至倒计时为零，角色在原位时仍保持隐藏。照同一条路线走到 [97,34]，目标仍在 320×320 判定区域；再走一步至 [97,33] 才重置为可见站立帧。两端实绘蜜蜂后沿原路返回，在 [97,42] 实际接敌，第二场的仙术列表绘出可用的万蚁蚀象（37 真气）。短录保留升级面板、存档及淡入；完整的实计时、路线和第二场操作在正式 verify 原件中。 [原版重现条件](../../../../../reference/sdlpal/play.c#L85-L108) · [正式回执、反例、音画](../../../../tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz)
+两端均使用真实菜单保存，并重新启动再从标题读回。胜利脚本将世界实体 e154 隐藏 800 拍，回场和保存记录当时余拍，读档恢复实际剩余拍数。实等至倒计时为零，角色在原位时仍保持隐藏。照同一条路线走到 [97,34]，目标仍在 320×320 判定区域；再走一步至 [97,33] 才重置为可见站立帧。两端实绘蜜蜂后沿原路返回，在 [97,42] 实际接敌，第二场的仙术列表绘出可用的万蚁蚀象（37 真气）。短录保留升级面板、存档及淡入；完整的实计时、路线和第二场操作在正式 verify 原件中。 [原版重现条件](../../../../../reference/sdlpal/play.c#L85-L108) · [正式回执、反例、音画](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-closeout-20261116.tar.gz)
 
 ## 2026-11-16 逐项验收目录
 
@@ -504,7 +504,7 @@ WIN95 MAGIC 的两个有符号偏移属于召唤本体，FIRE 取后续法术的
 
 另核 17 队禁逃编队的原盘与作者 caller。s228、s229 的 235、238、239、243、316、318、319 共 30 个入口，触碰后起战，后续只改对应明雷状态。按普通遭遇归类。余下 10 队的 caller 已逐场核定。扬州 s092 的队 30 是同一角色另一处独立剧情起战。其余入口属于随从、普通遭遇或已登记的连续战斗。 [s228 明雷](../../../../../projects/pal/content/scenes/s228.json) · [s229 明雷](../../../../../projects/pal/content/scenes/s229.json)
 
-首轮逐 ID 清单和对应报告、trace、动作序号或适用范围，见归档成员 `build/q2/elemental-talismans/coverage.json`。后续归档的执行索引按同一稳定 ID 记录增量。同物品的战内使用、战外使用、投掷和装备分别登记。 [逐项对账及原件](../../../../tasks/evidence/E2E-Q2-1-elemental-talismans-20261117.tar.gz)
+首轮逐 ID 清单和对应报告、trace、动作序号或适用范围，见归档成员 `build/q2/elemental-talismans/coverage.json`。后续归档的执行索引按同一稳定 ID 记录增量。同物品的战内使用、战外使用、投掷和装备分别登记。 [逐项对账及原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-elemental-talismans-20261117.tar.gz)
 
 ### 雷水火土灵符投掷
 
@@ -520,7 +520,7 @@ WIN95 MAGIC 的两个有符号偏移属于召唤本体，FIRE 取后续法术的
 
 候选 `de33ea3bebb7a9d7011c1607c97ded15a5aff889` 的 5 组双端 verify 先对照输入、行动与随机抽样、库存、真气、伤害、蓝字、实际特效帧序及落点、音效起播和胜利结算。再以五组独立录制重验相同业务状态、随机抽样及帧序，实际特效窗口的双端差值最大约 17 毫秒。离线仅篡改后一槽的伤害数字时，原判据按实绘数字拒绝。产品逻辑沿用基点实现。
 
-首次 Game 录制在启动遮罩仍可见时开始，录制器同时报告被取消的世界音乐请求。采集沿用已有的启动遮罩脱离等待后重录。并行中的一份 Reforge 旧录制由依赖指纹拒绝，使用冻结采集脚本重跑后通过。两个失败回执保留。五章成片约 13.7 秒，左 Game、右 Reforge，保留各自声道及原速。逐章核对双端录像采样并完整解码。 [双端原件、复算与重录](../../../../tasks/evidence/E2E-Q2-1-elemental-talismans-20261117.tar.gz)
+首次 Game 录制在启动遮罩仍可见时开始，录制器同时报告被取消的世界音乐请求。采集沿用已有的启动遮罩脱离等待后重录。并行中的一份 Reforge 旧录制由依赖指纹拒绝，使用冻结采集脚本重跑后通过。两个失败回执保留。五章成片约 13.7 秒，左 Game、右 Reforge，保留各自声道及原速。逐章核对双端录像采样并完整解码。 [双端原件、复算与重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-elemental-talismans-20261117.tar.gz)
 
 ## 2026-11-18 五种治疗与复活仙术实测
 
@@ -536,7 +536,7 @@ Game 与 Reforge 用同一原队 1、战场 7、种子 4，从真实仙术菜单
 
 原盘三条治疗脚本分别用 0x1B 回复 150、220、500 HP，两条 0x22 分别按 157 满血的 10% 和 30% 向下取整。修前 Game 开战夹具直接置换装备，留下赵灵儿原武器仙女剑授予的双击，导致凝神归元和元灵归心术场景多挥一击，随机抽样随之分叉。改为复用原手部卸装。随后从独立复活录像与实际绘制轨迹发现 Game 换姿态过早。修后两端贯穿起手、FIRE 与色移实绘倒地姿态，还魂咒在黄字首帧实绘濒死姿态，赎魂在黄字首帧实绘站立姿态。 [原版卸装](../../../../../reference/sdlpal/global.c#L1406-L1412) · [原盘播放与成功脚本次序](../../../../../reference/sdlpal/fight.c#L4184-L4242)
 
-候选 `16003e21dc69e3ed9eecd811ad5a66df1bb45ab4` 的五组双端验证和五组独立录制均通过。同一判据从归档重新解析原件时检出旧装备状态和旧复活姿态。成片 18.9 秒，1 倍速，左 Game、右 Reforge，分别保留对应声道。已完整解码并逐章与双端原生录像抽帧核对。执行索引 `build/q2/healing-and-revival/execution.json` 记录五个仙术 ID、各端原生动作序号、实绘和重录命令。 [原始报告、反例与分屏重录](../../../../tasks/evidence/E2E-Q2-1-healing-and-revival-20261118.tar.gz)
+候选 `16003e21dc69e3ed9eecd811ad5a66df1bb45ab4` 的五组双端验证和五组独立录制均通过。同一判据从归档重新解析原件时检出旧装备状态和旧复活姿态。成片 18.9 秒，1 倍速，左 Game、右 Reforge，分别保留对应声道。已完整解码并逐章与双端原生录像抽帧核对。执行索引 `build/q2/healing-and-revival/execution.json` 记录五个仙术 ID、各端原生动作序号、实绘和重录命令。 [原始报告、反例与分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-healing-and-revival-20261118.tar.gz)
 
 ## 2026-11-18 五种雷冰仙术与正负场效
 
@@ -558,7 +558,7 @@ Game 与 Reforge 用同一原队 1、战场 7、种子 4，从真实仙术菜单
 
 候选 `f2607f9d10612336bc1d69eb90b6a185e55d2606` 的七组双端验证和七组独立录制均通过。21 份报告保留各次身份与结果，其中一次 Game 新建浏览器上下文超时，进程退出后重跑通过。新增回归初版使用的数组 API 被现有类型目标拒绝，已改用受支持写法并重新通过类型检查。首版解码抽样直接缩小原生视频，与拼接器的两次缩放路径不同，改为沿实际缩放路径后通过。原错误输出均随归档保留。
 
-成片 17.2 秒，1 倍速，左 Game、右 Reforge，左右声道各保留对应原声。已完整解码并逐章对照原生录制。执行索引 `build/q2/player-elemental/execution.json` 记录五招增量、两组负场效、红衣喇嘛与智杖和尚的原生攻击序号，以及原件绑定和重录入口。 [双端原件、缺拍反例、场效与分屏重录](../../../../tasks/evidence/E2E-Q2-1-player-thunder-ice-20261118.tar.gz)
+成片 17.2 秒，1 倍速，左 Game、右 Reforge，左右声道各保留对应原声。已完整解码并逐章对照原生录制。执行索引 `build/q2/player-elemental/execution.json` 记录五招增量、两组负场效、红衣喇嘛与智杖和尚的原生攻击序号，以及原件绑定和重录入口。 [双端原件、缺拍反例、场效与分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-thunder-ice-20261118.tar.gz)
 
 ## 2026-11-18 解除状态、解毒与护体
 
@@ -576,7 +576,7 @@ Game 与 Reforge 使用原队 1、战场 7、种子 4 和同一支三人队。�
 
 两端核 24 帧 FIRE、落点、层序、目标色移与原声音效。首版比较器按失能时的选招结果误判解除后的实际行动，并把前一件用物已经出现的蓝字算作灵血咒新发数字。现按原盘执行时状态和数字首次实绘判定。首轮 Reforge 单局遇页面导航中断，单局补跑和整组复验通过。旧回执与修正后的判据均保留。
 
-候选 `43fc1eb8ad4b48456cf7e46b43c3cd37021f886e` 的九组双端确认和九组独立录制均通过。成片 26.9 秒，按实际动作对齐，1 倍速保留左右两端原声。十章均核了实绘与段尾的解码画面。执行索引 `build/q2/cleanse-protect/execution.json` 逐项绑定仙术、道具、原始动作序号与重录入口。 [实际状态、毒伤、减伤和录像原件](../../../../tasks/evidence/E2E-Q2-1-cleanse-and-protect-20261118.tar.gz)
+候选 `43fc1eb8ad4b48456cf7e46b43c3cd37021f886e` 的九组双端确认和九组独立录制均通过。成片 26.9 秒，按实际动作对齐，1 倍速保留左右两端原声。十章均核了实绘与段尾的解码画面。执行索引 `build/q2/cleanse-protect/execution.json` 逐项绑定仙术、道具、原始动作序号与重录入口。 [实际状态、毒伤、减伤和录像原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-cleanse-and-protect-20261118.tar.gz)
 
 ## 2026-11-18 六种火土仙术与场效
 
@@ -597,7 +597,7 @@ Game 与 Reforge 使用原队 1、战场 7、种子 4 和同一支三人队。�
 
 旧 Reforge 的泰山压顶沿 `(110,142)` 实绘。作者工程缺了 MAGIC 26 的层偏移 69，使山体先于我方队员绘制，落在队员身后。Game 同局面已用原盘偏移。旧轨迹在每个泰山压顶局面都核到 13 帧相对三个队员的 39 处层序差异。补回该仙术的作者元数据后，两处场地的层序差异均归零。比较器还逐局变造最后一个实绘伤害数字以确认能检出。 [原盘画序](../../../../../reference/sdlpal/battle.c#L441-L442) · [全体仙术落点](../../../../../reference/sdlpal/fight.c#L2790-L2813)
 
-候选 `bf0ed4d3a8bf0267f6cef55dc3d17fda0558eb82` 的八组双端验证和八组独立录制均通过。成片 20.4 秒，左 Game、右 Reforge，1 倍速保留对应原声。已完整解码音画并逐段对照原生录像。执行索引 `build/q2/player-fire-earth/execution.json` 逐项绑定六招、两组换场、旧层序反例和分屏重录入口。 [双端报告、反例和分屏重录](../../../../tasks/evidence/E2E-Q2-1-player-fire-earth-20261118.tar.gz)
+候选 `bf0ed4d3a8bf0267f6cef55dc3d17fda0558eb82` 的八组双端验证和八组独立录制均通过。成片 20.4 秒，左 Game、右 Reforge，1 倍速保留对应原声。已完整解码音画并逐段对照原生录像。执行索引 `build/q2/player-fire-earth/execution.json` 逐项绑定六招、两组换场、旧层序反例和分屏重录入口。 [双端报告、反例和分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-fire-earth-20261118.tar.gz)
 
 ## 2026-11-18 六种剑诀、震屏与战场留痕
 
@@ -619,7 +619,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 像素核对使用原始 FIRE 末帧和对应战场调色板，按实际落点与波形对照受击后画面。7 号战场上一阳指、七诀剑气、斩龙诀和万剑诀均看得到末帧留痕。32 号战场的常驻屏波为 128，万剑诀结束后两端均恢复背景纹理。移除留痕和在强波画面加入留痕的离线反控均由同一像素判据拒绝。初版换场比较误把各自的运行 ID 纳入随机值对照，保留诊断并按实际抽样记录复算。 [原盘留痕条件](../../../../../reference/sdlpal/fight.c#L2807-L2821)
 
-候选 `c209d141b270a49220e6373f90ccc334de3c00bd` 的七组双端验证和七组独立录制通过。成片 16.8 秒，左 Game、右 Reforge，保留两端各自的原速与声音。完整解码并逐章抽帧，另核末帧留痕、强波抑制及斩龙诀上下震屏。执行索引 `build/q2/player-sword-arts/execution.json` 绑定六招动作序号、修前画序和震屏原件、修后复验与分屏重录。 [原件和分屏重录](../../../../tasks/evidence/E2E-Q2-1-player-sword-arts-20261118.tar.gz)
+候选 `c209d141b270a49220e6373f90ccc334de3c00bd` 的七组双端验证和七组独立录制通过。成片 16.8 秒，左 Game、右 Reforge，保留两端各自的原速与声音。完整解码并逐章抽帧，另核末帧留痕、强波抑制及斩龙诀上下震屏。执行索引 `build/q2/player-sword-arts/execution.json` 绑定六招动作序号、修前画序和震屏原件、修后复验与分屏重录。 [原件和分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-sword-arts-20261118.tar.gz)
 
 ## 2026-11-18 风卷残云与三种攻击仙术
 
@@ -643,7 +643,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 首轮已恢复位移的 Game 录制中，绘制先跨到首拍受击，蓝字晚约 35 毫秒出现。现行召唤时间线让逻辑先提交吹飞复位、伤害数字和受击，绘制随后同拍呈现。该进度约束保存在内存中的演出帧上。旧录制与独立时钟反例留档，最终验证逐帧检查首次清除 FIRE 的画面已有蓝字和首拍受击。 [原盘先提交数字](../../../../../reference/sdlpal/fight.c#L4322-L4325) · [演出帧与逻辑提交](../../../../../packages/game/src/core/battle/animation/summon.ts)
 
-普通仙术五局的验收和录制使用 `5add3f551983e6fbd414b487396599808d163b03`，风神使用 `a8dc2f10e5f77b7a5c5c0dd3c35915937617942b`。20.2 秒成片含六章，左侧和左声道为 Game，右侧和右声道为 Reforge。对照两端原生录像解码 26 个取样，其中两招的吹飞尾段和归位受击都有独立样本。归档的 `build/q2/player-other-attacks/execution.json` 记录每局的打开方式、动作、原件与重录入口。 [两招吹飞、四招增量与原速分屏回执](../../../../tasks/evidence/E2E-Q2-1-player-other-attacks-20261118.tar.gz)
+普通仙术五局的验收和录制使用 `5add3f551983e6fbd414b487396599808d163b03`，风神使用 `a8dc2f10e5f77b7a5c5c0dd3c35915937617942b`。20.2 秒成片含六章，左侧和左声道为 Game，右侧和右声道为 Reforge。对照两端原生录像解码 26 个取样，其中两招的吹飞尾段和归位受击都有独立样本。归档的 `build/q2/player-other-attacks/execution.json` 记录每局的打开方式、动作、原件与重录入口。 [两招吹飞、四招增量与原速分屏回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-other-attacks-20261118.tar.gz)
 
 ## 2026-11-18 夺魂、鬼降与灵葫咒
 
@@ -659,7 +659,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 最终候选 `a32bfe1a9e90a409227638d735bd7a0457d010c2` 十组实际输入全部胜利并通过逐动作比较。Game 的七条失败卷轴显示约 1,400 毫秒，Reforge 为 1,397–1,416 毫秒。Reforge 的五条处决类失败卷轴清除后约 16–21 毫秒开始下一动作。灵葫咒四场的相对画序偏差归零，零灵葫值的敌人仍按此战队列完成后续出手。
 
-同候选的十组独立录制均与正式验证一致。46 秒分屏保留原速，左侧和左声道为 Game，右侧和右声道为 Reforge。四章灵葫咒保留前置普攻，鬼降成功章保留实际攻击同伴。按双方原生录制核 48 个解码取样。逐案打开方式、动作序号、原件和重录入口在归档成员 `build/q2/player-conditional-casts/execution.json`。 [实战、反例与分屏回执](../../../../tasks/evidence/E2E-Q2-1-player-conditional-casts-20261118.tar.gz)
+同候选的十组独立录制均与正式验证一致。46 秒分屏保留原速，左侧和左声道为 Game，右侧和右声道为 Reforge。四章灵葫咒保留前置普攻，鬼降成功章保留实际攻击同伴。按双方原生录制核 48 个解码取样。逐案打开方式、动作序号、原件和重录入口在归档成员 `build/q2/player-conditional-casts/execution.json`。 [实战、反例与分屏回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-conditional-casts-20261118.tar.gz)
 
 ## 2026-11-19 三尸咒与万蛊蚀天
 
@@ -675,7 +675,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 旧 Reforge 只有敌方效果定义含直接伤害，玩家上毒后漏掉伤害及相应随机数。将二者写入两侧共用的有序效果。缺蛊时旧 Game 略过起手，旧 Reforge 用横幅提示且漏了成长抽样。现行两端保留施法姿态直到卷轴关闭，再收招并推进。缺蛊复验中，Game 与 Reforge 在卷轴清除后约 400 与 367 毫秒绘出下一动作，差约一个 Game 更新拍。 [原盘耗材、伤害及收尾](../../../../phase1/game-mechanics.md#2026-11-19-三尸咒与万蛊蚀天的耗材门)
 
-候选 `3714cc0bf4e49ef92057a5a24587e71d9173d2ea` 的七组动作与抽样序列匹配。实际主特效为 FIRE 25 的 20 张图，首播音 313，按脚点与层偏移 99 排序。万蛊蚀天上方图块的深度为 179，先于脚点 180 的李逍遥绘制。早期比较器误将所有 FIRE 判在队员前方，采用原盘排序后两个引擎的实绘次序均通过。七组另录的业务与抽样同正式验证一致。20.8 秒分屏有独立的回合末毒伤一章，左画面与左声道为 Game，右侧为 Reforge，共核 44 个解码取样。 [双端原件、判据及重录](../../../../tasks/evidence/E2E-Q2-1-player-gu-casts-20261119.tar.gz)
+候选 `3714cc0bf4e49ef92057a5a24587e71d9173d2ea` 的七组动作与抽样序列匹配。实际主特效为 FIRE 25 的 20 张图，首播音 313，按脚点与层偏移 99 排序。万蛊蚀天上方图块的深度为 179，先于脚点 180 的李逍遥绘制。早期比较器误将所有 FIRE 判在队员前方，采用原盘排序后两个引擎的实绘次序均通过。七组另录的业务与抽样同正式验证一致。20.8 秒分屏有独立的回合末毒伤一章，左画面与左声道为 Game，右侧为 Reforge，共核 44 个解码取样。 [双端原件、判据及重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-gu-casts-20261119.tar.gz)
 
 ## 2026-11-19 铜钱镖与乾坤一掷
 
@@ -691,7 +691,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 旧 Reforge 会禁止凑不够 500 文的铜钱镖确认，余额为零时会播乾坤一掷主特效，掷一文时三槽实际伤害 4、6、5。现行修复把金钱门放到实际扣蓝后的脚本结算，保留失败成长，并在零基础威力时跳过伤害抽样。实时余额的旧观察读到世界中的开局值，战后实际入账一致，现已按战内状态采集。修复前的合法实跑反例由同一业务判据检出。
 
-候选 `a20e5e0b09ce42c8f0573c3a577f174041944de6` 的七组实战在完整动作和随机抽样上逐项一致。失败卷轴在两端实绘约 1.4 秒。成功施放的 FIRE 31 实绘八张图，深度顺序、落点、伤害数字及起手声音 011、主特效声音 347 均核对。五组录制与正式复验的业务和抽样一致。约 12 秒分屏原速保留，左画面与左声道为 Game，右侧为 Reforge，共核 30 处解码像素。 [双端原件、反例与重录入口](../../../../tasks/evidence/E2E-Q2-1-player-money-casts-20261119.tar.gz)
+候选 `a20e5e0b09ce42c8f0573c3a577f174041944de6` 的七组实战在完整动作和随机抽样上逐项一致。失败卷轴在两端实绘约 1.4 秒。成功施放的 FIRE 31 实绘八张图，深度顺序、落点、伤害数字及起手声音 011、主特效声音 347 均核对。五组录制与正式复验的业务和抽样一致。约 12 秒分屏原速保留，左画面与左声道为 Game，右侧为 Reforge，共核 30 处解码像素。 [双端原件、反例与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-money-casts-20261119.tar.gz)
 
 ## 2026-11-19 敌方风咒、冰咒、玄冰咒与土咒
 
@@ -706,7 +706,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 两场土咒的伤害与 FIRE 内容原本一致。旧 Reforge 将尾震的方向交给 40 毫秒的全局时钟，原速帧的背景像素实际捕到十七拍，Game 为九拍。修复后根据当前 FIRE 下标取纵移，两端同样维持最后一张图，每拍 70 毫秒，从向上 3 像素开始交替九拍。比较器用原始像素区域复算并拒绝旧版的十七拍，修后两端通过。 [原盘帧序与位移](../../../../phase1/game-mechanics.md#2026-11-19-敌方土咒的尾段震屏)
 
-候选 `0b513733e659a64aef7c8eca20e6560b502d40b0` 的四组正式轨迹逐项匹配。前三章复用候选 `9cba55f6b2a1432a471572921a8d32fae3718717` 的同场实录，土咒章采用修后重录。四章的业务与抽样均复算到修后原件。8.3 秒分屏保留原速，左画面与左声道为 Game，右侧为 Reforge，共核 24 处解码像素。 [原件、震屏反例及重录入口](../../../../tasks/evidence/E2E-Q2-1-enemy-elemental-casts-20261119.tar.gz)
+候选 `0b513733e659a64aef7c8eca20e6560b502d40b0` 的四组正式轨迹逐项匹配。前三章复用候选 `9cba55f6b2a1432a471572921a8d32fae3718717` 的同场实录，土咒章采用修后重录。四章的业务与抽样均复算到修后原件。8.3 秒分屏保留原速，左画面与左声道为 Game，右侧为 Reforge，共核 24 处解码像素。 [原件、震屏反例及重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-elemental-casts-20261119.tar.gz)
 
 ## 2026-11-19 金蝉脱壳的退场和禁逃
 
@@ -714,7 +714,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 修前两端均缺施法起手。Reforge 可逃时只播退场音，禁逃时使用小横幅且未实绘中央卷轴。固定候选 `9cba55f6b2a1432a471572921a8d32fae3718717` 复用两端的实际施法动作和吟唱音 009，保留无 FIRE 的技能定义。成功时退场音 045 与首步相邻，全队依次实绘 16 拍右下移动，再移出画面。禁逃卷轴「失败　没有效果」在两端约显示 1.4 秒，李逍遥随后归位，两道防御指令及敌方行动继续。该轮归位节拍以实际施法者的脚点取样。
 
-两组独立录制均与正式验证的业务和随机轨迹一致。约 4.7 秒分屏原速保留，左画面与左声道为 Game，右侧为 Reforge，核对 12 处解码像素。覆盖至今为全部 63 招普通仙术的双端施放。装备、敌方 AI、道具和真实剧情入口按逐项表接续。 [双端原件和重录入口](../../../../tasks/evidence/E2E-Q2-1-player-escape-cast-20261119.tar.gz)
+两组独立录制均与正式验证的业务和随机轨迹一致。约 4.7 秒分屏原速保留，左画面与左声道为 Game，右侧为 Reforge，核对 12 处解码像素。覆盖至今为全部 63 招普通仙术的双端施放。装备、敌方 AI、道具和真实剧情入口按逐项表接续。 [双端原件和重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-escape-cast-20261119.tar.gz)
 
 ## 2026-11-19 暗器、气功与三种敌方震屏仙术
 
@@ -732,7 +732,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 土蜘蛛另在「无底深渊2」从固定的原生存档读回，同一步走到 s292 的 e4998 接敌，实用战场 54。两端都防御、承受炼狱爪 52 点、真实攻击获胜。场景战后各显示「获得一只傀儡虫」，物品 152 从 0 变为 1。两端同获 550 经验，战后体力 1578，核对 23 次抽样、7 个隐藏成长池和新学仙术。e4998 进入 800 拍的隐藏状态，双端恢复走动并离开接触点。Reforge 的独立试打结算到战斗结束，真实场景继续由 `onDefeated` 发放战后物品。 [当前场景和动作入口](../../../../../projects/pal/content/scenes/s292.json)
 
-候选 `19b2f45c4f45e0577b87158bed17520293200a3a` 的五组正式实战以及各自独立录制逐项复算。原速分屏共 18.3 秒，含五招和土蜘蛛完整接敌、掉落与返场，左画面与左声道为 Game，右侧为 Reforge。核对 38 处成片及原生解码取样。 [双端原件、旧版反例和分屏重录](../../../../tasks/evidence/E2E-Q2-1-enemy-direct-casts-20261119.tar.gz)
+候选 `19b2f45c4f45e0577b87158bed17520293200a3a` 的五组正式实战以及各自独立录制逐项复算。原速分屏共 18.3 秒，含五招和土蜘蛛完整接敌、掉落与返场，左画面与左声道为 Game，右侧为 Reforge。核对 38 处成片及原生解码取样。 [双端原件、旧版反例和分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-direct-casts-20261119.tar.gz)
 
 ## 2026-11-19 七种投掷道具与捆仙绳抵抗
 
@@ -750,7 +750,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 旧 Reforge 在巫抗失败后漏播中央卷轴。修后在出手姿结束前保留 FIRE 24 的第 6 帧，中央卷轴清除后继续投掷收招。正式候选的两端分别显示约 1.400 秒和 1.414 秒。旧版按缺少卷轴的同一判据拒绝。 [原盘投掷与巫抗](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
-八组独立原生录制复算正式候选的业务状态和全场抽样。抵抗段取冻结的修复候选录制，正式候选另跑同局对照。分屏约 16.3 秒，左侧和左声道为 Game，右侧和右声道为 Reforge。64 处画面取点通过解码对照。 [前后原件、复验和原速分屏](../../../../tasks/evidence/E2E-Q2-1-seven-throw-items-20261119.tar.gz)
+八组独立原生录制复算正式候选的业务状态和全场抽样。抵抗段取冻结的修复候选录制，正式候选另跑同局对照。分屏约 16.3 秒，左侧和左声道为 Game，右侧和右声道为 Reforge。64 处画面取点通过解码对照。 [前后原件、复验和原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-seven-throw-items-20261119.tar.gz)
 
 ## 2026-11-19 二十七件武器投掷
 
@@ -758,7 +758,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 逐件核原盘 0x66 的法术、加成操作数及两次独立抽样，再用裸武术、当前敌槽防御和原始法术伤害复算。四档武器倍率均有实际样本，伤害蓝字为 300–2,505。超过敌槽剩余体力时仍绘制计算所得伤害，体力下限为 0。每次消耗一件，对应 FIRE 31 的八张原生帧和音效 347。 [原版公式和动作](../../../../phase1/game-mechanics.md#2026-11-13-玩家仙术合击与投掷武器)
 
-七组独立录制复算相同动作、抽样、目标、消耗和实绘帧。原速分屏 36.3 秒，按物品 ID 排列 27 章。左画面和左声道为 Game，右侧为 Reforge。独立从归档恢复十六份报告，重跑八组双端比较并核对 162 处原生画面。 [双端日志、逐件索引与带声分屏](../../../../tasks/evidence/E2E-Q2-1-weapon-throws-20261119.tar.gz)
+七组独立录制复算相同动作、抽样、目标、消耗和实绘帧。原速分屏 36.3 秒，按物品 ID 排列 27 章。左画面和左声道为 Game，右侧为 Reforge。独立从归档恢复十六份报告，重跑八组双端比较并核对 162 处原生画面。 [双端日志、逐件索引与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-weapon-throws-20261119.tar.gz)
 
 ## 2026-11-19 最后十四件投掷道具与养蛊孵化
 
@@ -773,7 +773,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 修前 Reforge 在投掷时立即扣 1，第八次扣血同拍发放产物，导致提前两轮。仅修时序的候选因漏播卷轴继续被同一判据拒绝。最终候选在第 9、10 轮发放产物，双端各显示约 1.4 秒中央卷轴。另以两位队员在同轮投掷，双端在第 9 轮依次显示两张卷轴，下一轮菜单在卷轴清除后开放。 [原盘毒脚本与卷轴](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
-五组独立录制复算相同指令、全场抽样和结算。原速分屏 25.7 秒，左画面和左声道为 Game，右侧为 Reforge。98 处成片解码画面经原生取点核对。 [双端原件、两次拒绝、同轮孵化及带声分屏](../../../../tasks/evidence/E2E-Q2-1-misc-throws-and-hatching-20261119.tar.gz)
+五组独立录制复算相同指令、全场抽样和结算。原速分屏 25.7 秒，左画面和左声道为 Game，右侧为 Reforge。98 处成片解码画面经原生取点核对。 [双端原件、两次拒绝、同轮孵化及带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-misc-throws-and-hatching-20261119.tar.gz)
 
 ## 2026-11-19 十三件战外恢复道具
 
@@ -787,7 +787,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 | 龙涎草 106、灵山仙芝 107、雪莲子 108、天仙玉露 109 | 真气各增加 85，达到 100 |
 | 神仙茶 110、灵葫仙丹 111 | 体力增加 113，真气增加 85 |
 
-在 `aa2e8d2c69c714d050e0d0ae0f684a123a968007` 实跑后，用 `cf1c8fc889711622a0cf1fe942381b0e475aecb1` 重新逐件实跑。两轮各十三组的体力、真气、消耗和探索状态一致。大剂量在这组局面覆盖封顶分支。录制逐件独立复算，将 Game 回到探索后的原生声音纳入窗口。分屏原速约 19.5 秒，左右声道分别来自 Game 和 Reforge，合计核 78 处解码像素。 [存档、双端原件、录制重试和分屏](../../../../tasks/evidence/E2E-Q2-1-world-recovery-items-20261119.tar.gz)
+在 `aa2e8d2c69c714d050e0d0ae0f684a123a968007` 实跑后，用 `cf1c8fc889711622a0cf1fe942381b0e475aecb1` 重新逐件实跑。两轮各十三组的体力、真气、消耗和探索状态一致。大剂量在这组局面覆盖封顶分支。录制逐件独立复算，将 Game 回到探索后的原生声音纳入窗口。分屏原速约 19.5 秒，左右声道分别来自 Game 和 Reforge，合计核 78 处解码像素。 [存档、双端原件、录制重试和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-recovery-items-20261119.tar.gz)
 
 ## 2026-11-19 战外选人与十一件恢复道具
 
@@ -806,7 +806,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 | 蜂王蜜 131，39550 | 李逍遥体力和真气分别恢复至 150、100 |
 | 灵蛊 145，39524 | 两人真气分别恢复至 100、240 |
 
-十一件约 15.6 秒的分屏逐章核 66 处双端解码像素。它们的录制来自选人修复前的同一候选，正式修复版已重新实跑，业务比较结果与录制逐项一致。两条分屏均为原速，左 Game、右 Reforge，各保留对应声道。 [逐件原件、修前反例、两条分屏及恢复脚本](../../../../tasks/evidence/E2E-Q2-1-world-recovery-followup-20261119.tar.gz)
+十一件约 15.6 秒的分屏逐章核 66 处双端解码像素。它们的录制来自选人修复前的同一候选，正式修复版已重新实跑，业务比较结果与录制逐项一致。两条分屏均为原速，左 Game、右 Reforge，各保留对应声道。 [逐件原件、修前反例、两条分屏及恢复脚本](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-recovery-followup-20261119.tar.gz)
 
 ## 2026-11-19 战外复活与中毒致死
 
@@ -823,7 +823,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 修前的三组同场原件分别复现 Reforge 对活人扣还魂香、复活后残留重毒，以及 Game 漏执行战外致死 `0x5F`。定向测试另核复活保留不可解除的寄生毒及其续点。正式录像有一轮受香袋毒抗影响，保留该双端原件。两条带毒复验的正式存档都卸下香袋，并在实际载入后确认赵灵儿毒抗为 0。 [原版复活](../../../../../reference/sdlpal/script.c#L1052-L1103) · [原版致死](../../../../../reference/sdlpal/script.c#L1939-L1943)
 
-四件复活的原速分屏约 5.7 秒，其录制与正式候选逐件复验结果一致。三个边界的正式原速分屏约 10 秒。左 Game、右 Reforge，分别保留对应声道，两条片共核 50 处双端解码像素。 [原始双端记录、反例、两条分屏与恢复入口](../../../../tasks/evidence/E2E-Q2-1-world-revival-and-poison-20261119.tar.gz)
+四件复活的原速分屏约 5.7 秒，其录制与正式候选逐件复验结果一致。三个边界的正式原速分屏约 10 秒。左 Game、右 Reforge，分别保留对应声道，两条片共核 50 处双端解码像素。 [原始双端记录、反例、两条分屏与恢复入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-revival-and-poison-20261119.tar.gz)
 
 ## 2026-11-19 战外施毒、条件用物与永久成长
 
@@ -840,7 +840,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 
 修前两端原件复现 Reforge 毒蛇卵漏扣首拍、五毒珠未挡住战外上毒以及 Game 漏执行无影毒的 0x5A。修后用同一合法输入复验，另核重复施毒不重扣首拍及装备与临时毒抗合并的定向回归。Game 成长组首次开浏览器上下文超时，同候选单组重试通过，故障原件与复验一起保留。 [原版施毒](../../../../../reference/sdlpal/script.c#L1257-L1285) · [原版体力取半](../../../../../reference/sdlpal/script.c#L1888-L1894)
 
-27 段同候选带声录像逐段与独立正式验证对照。54.7 秒分屏按原速播放，左画面及左声道为 Game，右侧为 Reforge，核对 166 处双端解码像素。 [双端原件、三组修前反例和原速分屏](../../../../tasks/evidence/E2E-Q2-1-world-poison-and-growth-20261119.tar.gz)
+27 段同候选带声录像逐段与独立正式验证对照。54.7 秒分屏按原速播放，左画面及左声道为 Game，右侧为 Reforge，核对 166 处双端解码像素。 [双端原件、三组修前反例和原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-poison-and-growth-20261119.tar.gz)
 
 ## 2026-11-19 战外解毒、状态与升级道具
 
@@ -856,7 +856,7 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 | 银针 255 | 解混乱、定身和昏睡，保留封技 3，体力由 87 降至 78。 |
 | 金蚕王 150 | 5 级升至 6 级，经验 42 清零。六次成长抽样后最大体力和真气各加 11，武术、灵力、防御、身法、吉运分别加 4、5、2、3、2。99 级局面的基础属性封顶 999，两局的当前体力和真气均保持 90、16。 |
 
-修前 Reforge 的盐巴掷到 50 时没有扣库存，并显示通用用物失败。现行完成原盘安排的反馈、扣库存和后效截断。两端各跑 21 组正式验证及 21 段独立录制，新增 18 个入口，累计 71/98。金蚕王观察工具的两次启动失败留原件，修正观察器后同一成长公式复验。盐巴分屏按实绘消息首帧对齐。Game 使用原旁白位置，Reforge 使用世界用物结果框。全片约 71 秒，左 Game，右 Reforge，实核独立声道和 188 处原生像素。 [原版盐巴语义](../../../../phase1/game-mechanics.md#2026-10-20-风险道具当前勘误) · [双端原始报告、旧版反例及原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-world-conditions-and-level-20261119.tar.gz)
+修前 Reforge 的盐巴掷到 50 时没有扣库存，并显示通用用物失败。现行完成原盘安排的反馈、扣库存和后效截断。两端各跑 21 组正式验证及 21 段独立录制，新增 18 个入口，累计 71/98。金蚕王观察工具的两次启动失败留原件，修正观察器后同一成长公式复验。盐巴分屏按实绘消息首帧对齐。Game 使用原旁白位置，Reforge 使用世界用物结果框。全片约 71 秒，左 Game，右 Reforge，实核独立声道和 188 处原生像素。 [原版盐巴语义](../../../../phase1/game-mechanics.md#2026-10-20-风险道具当前勘误) · [双端原始报告、旧版反例及原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-conditions-and-level-20261119.tar.gz)
 
 ## 2026-11-19 战外感知香、炼化与读物
 
@@ -873,17 +873,17 @@ Game 与 Reforge 都用原队 28、种子 4 和相同的空装备三人队。开
 | 包袱 280、手卷 293 | 包袱入账 500 文及六件道具。随后实际用所得手卷，李逍遥习得飞龙探云手和冰心诀。两件各消耗一份。 |
 | 天书 290 | 实际出现原文对白，关闭后返回原处并保留天书。 |
 
-Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，缺条件走现有用物反馈。两端分别核反馈、对话、扣值、库存与返场。九段独立原生录制与正式局面复算相符。23.1 秒分屏按原速保留两侧原声，驱魔香到期章取原录制的最后一段。复核 66 处成片像素。 [统一奖励组件裁决](../../../../tasks/archive/done/D14-3-reward-event-bus.md#状态与交接) · [双端原件、反例和分屏](../../../../tasks/evidence/E2E-Q2-1-world-incense-alchemy-and-reading-20261119.tar.gz)
+Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，缺条件走现有用物反馈。两端分别核反馈、对话、扣值、库存与返场。九段独立原生录制与正式局面复算相符。23.1 秒分屏按原速保留两侧原声，驱魔香到期章取原录制的最后一段。复核 66 处成片像素。 [统一奖励组件裁决](../../../../tasks/archive/done/D14-3-reward-event-bus.md#状态与交接) · [双端原件、反例和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-incense-alchemy-and-reading-20261119.tar.gz)
 
 ## 2026-11-19 引路蜂和石钥匙
 
 固定候选 `f3163e1da5450080e958eb9f7adc1b72dc9d83c9` 的两端各实跑五组。引路蜂由逍遥和灵儿从十里坡 s006 使用，进入 s004 的 (93,79)。第一张目的场景绘制中，灵儿在队首上方一个原始像素。Game 与 Reforge 的 45 号音效分别比首张目的画面早 97、19 毫秒，两端各扣一件。无出口时，两端实际显示「无任何效果」，确认后仍在原处并保留道具。 [出口、音效与聚拢的原盘依据](../../../../phase1/game-mechanics.md) · [出口指令](../../../../phase2/specs/script-system.md)
 
-石钥匙从隐龙窟石门 (77,47) 一侧实际调查，先看到「此石门已上锁」。面向门用钥匙后，两端都扣一件并在角色走动前完成开门。实绘帧 0、1、2、3 固定在原脚点，开门的两段间隔约 200 毫秒，155 号音效随第一张开门帧播放。左走穿门后到白河村 s048 的 (119,90)，剧情对白完成后恢复控制。面向错误或场景没有石门时，两端均显示失败旁白、保留钥匙。 [同局结果与分屏](../../../../tasks/evidence/E2E-Q2-1-world-scene-items-20261119.tar.gz)
+石钥匙从隐龙窟石门 (77,47) 一侧实际调查，先看到「此石门已上锁」。面向门用钥匙后，两端都扣一件并在角色走动前完成开门。实绘帧 0、1、2、3 固定在原脚点，开门的两段间隔约 200 毫秒，155 号音效随第一张开门帧播放。左走穿门后到白河村 s048 的 (119,90)，剧情对白完成后恢复控制。面向错误或场景没有石门时，两端均显示失败旁白、保留钥匙。 [同局结果与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-scene-items-20261119.tar.gz)
 
 修前两端原件复现 Reforge 扣钥匙后石门仍锁、引路蜂落地队形分散、无出口时只有顶部提示。两个在途候选的原生记录还分别复现 45 号音效缺失及晚于首个目的场景绘制约 600 毫秒。五组反例在归档回读时仍被现行判据拒绝。
 
-五组独立原生录制复算到同候选验证局面。朝向错误局的隐龙窟静默，两次原声录制返回空编码。正式录像在同一局实际转身重试，核对第一次用物后保留钥匙和第二次开门，保留原静默及随后开门原声。12.7 秒分屏左 Game、右 Reforge，双声道均实测，逐段核 36 处解码像素。 [原件、反例与带声视频](../../../../tasks/evidence/E2E-Q2-1-world-scene-items-20261119.tar.gz)
+五组独立原生录制复算到同候选验证局面。朝向错误局的隐龙窟静默，两次原声录制返回空编码。正式录像在同一局实际转身重试，核对第一次用物后保留钥匙和第二次开门，保留原静默及随后开门原声。12.7 秒分屏左 Game、右 Reforge，双声道均实测，逐段核 36 处解码像素。 [原件、反例与带声视频](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-scene-items-20261119.tar.gz)
 
 ## 2026-11-19 桂花酒和布包
 
@@ -898,7 +898,7 @@ Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，�
 
 旧 Reforge 对两条布包路线都只设置了角色触发。古董商分支未收物，宋氏分支先扣布包却没有给奖励。修复调用角色已有的触发脚本，并补古董商三段上方对白。复算同时拒绝两条旧路线和补触发后仍在下方显示的中间版本。 [用物原盘条件和消耗时点](../../../../phase1/game-mechanics.md) · [角色触发规范](../../../../phase2/specs/script-system.md)
 
-最初直达存档遗漏了场景继承的音乐。正式验证和录像都通过正常读档使用来路的原始曲目，客栈 31、古董商场景 54，宋氏场景 53。最初 Game 复用的队伍轨迹让月如挡住了古董商。修正原生存档的随队方向后重跑，五组独立录像均复算同局结果。84.3 秒分屏保留原速和两端原声，左 Game、右 Reforge，核对 38 处解码像素。 [原始回执、反例与原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-world-quest-items-20261119.tar.gz)
+最初直达存档遗漏了场景继承的音乐。正式验证和录像都通过正常读档使用来路的原始曲目，客栈 31、古董商场景 54，宋氏场景 53。最初 Game 复用的队伍轨迹让月如挡住了古董商。修正原生存档的随队方向后重跑，五组独立录像均复算同局结果。84.3 秒分屏保留原速和两端原声，左 Game、右 Reforge，核对 38 处解码像素。 [原始回执、反例与原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-quest-items-20261119.tar.gz)
 
 ## 2026-11-19 白河村钓竿和两条鱼的巡游
 
@@ -906,13 +906,13 @@ Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，�
 
 第一次分歧在鲤鱼第 2 步。旧 Reforge 每次实际单步落定后又等 100 毫秒，原版一拍，Reforge 两拍。仅删除步后等待的试验在第 4 步漏画行进资源帧 2，先画出了驻足帧 3。现用一个循环表达每条鱼的完整路线和随机驻足，连续游动使用单步命令的实际完成节拍，游停交界显式保留各自应画的帧。两条鱼分别逐步比较 32、40 次位移、资源帧、方向和全部相邻移动的时间间隔。驻足与随机分支仍由各自的巡游负责。
 
-上钩时原盘 9993 隐藏鲤鱼，9994 切换李逍遥的收竿帧 17。双端在同一绘制拍满足该关系，小鱼继续可见，钓获鲤鱼 282 一条，钓竿保留。复验李逍遥 33 次钓竿姿态及恢复操控。分屏 24.34 秒，58 个归档成员逐一回读验哈希，成片另逐帧完整解码并用原始精灵的颜色与遮罩核 20 处实绘落点。 [阶段一等待时钟](../../../../phase1/game-mechanics.md) · [双端原件、两组反例和原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-fishing-patrol-20261119.tar.gz)
+上钩时原盘 9993 隐藏鲤鱼，9994 切换李逍遥的收竿帧 17。双端在同一绘制拍满足该关系，小鱼继续可见，钓获鲤鱼 282 一条，钓竿保留。复验李逍遥 33 次钓竿姿态及恢复操控。分屏 24.34 秒，58 个归档成员逐一回读验哈希，成片另逐帧完整解码并用原始精灵的颜色与遮罩核 20 处实绘落点。 [阶段一等待时钟](../../../../phase1/game-mechanics.md) · [双端原件、两组反例和原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fishing-patrol-20261119.tar.gz)
 
 ### 2026-11-21 持竿初姿与淡入
 
-原盘 9956 的第一次世界更新兼做持竿揭幕。淡入返回后立即恢复已到期的世界更新，首个抛竿画面距全亮约七拍。双端同局重新采录并解码，实际可见停姿为 Game 686.3 毫秒、Reforge 702.5 毫秒。两端仍各走完 32 步和 40 步鱼轨迹，核到同拍收竿和鲤鱼显隐。既有正式回归的钓竿接续锚点从早期的 320 毫秒更新为当前 700 毫秒。另按原盘 12845 和 12890 刷新治疗场景的两个淡入定位。版本库中的回归正文用更新后的记录通过 72 项，工作树里的作者 800 毫秒断言仍失败。 [原盘拍点](../../../../phase1/game-mechanics.md) · [原件、两份测试回执及分屏](../../../../tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
+原盘 9956 的第一次世界更新兼做持竿揭幕。淡入返回后立即恢复已到期的世界更新，首个抛竿画面距全亮约七拍。双端同局重新采录并解码，实际可见停姿为 Game 686.3 毫秒、Reforge 702.5 毫秒。两端仍各走完 32 步和 40 步鱼轨迹，核到同拍收竿和鲤鱼显隐。既有正式回归的钓竿接续锚点从早期的 320 毫秒更新为当前 700 毫秒。另按原盘 12845 和 12890 刷新治疗场景的两个淡入定位。版本库中的回归正文用更新后的记录通过 72 项，工作树里的作者 800 毫秒断言仍失败。 [原盘拍点](../../../../phase1/game-mechanics.md) · [原件、两份测试回执及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
 
-分屏 24.37 秒，左右各解码 1,462 帧并抽核双方各十处真实鱼身像素。两声道与各自原录的相关系数为 0.99972 和 0.99974，采样位移均为零。文件 SHA-256 和恢复顺序见归档索引。 [原速带声分屏及解码回执](../../../../tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
+分屏 24.37 秒，左右各解码 1,462 帧并抽核双方各十处真实鱼身像素。两声道与各自原录的相关系数为 0.99972 和 0.99974，采样位移均为零。文件 SHA-256 和恢复顺序见归档索引。 [原速带声分屏及解码回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
 
 ## 2026-11-19 紫金丹客栈夜景与分屏验收
 
@@ -920,7 +920,7 @@ Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，�
 
 昏倒过程恢复七段原盘世界拍的等待。双端在相同落点实绘 0、3、6、9 四个转身帧，第一次画出倒地落点即使用精灵 193 的第 0 帧。李大娘 e39 在夜幕揭开前明确选用原盘静态精灵 215 的第 2 帧。旧 Reforge 第 0 帧的错姿态有独立实绘反例。两端躺姿裁片以实际世界相机和各自既有的队伍绘制落点定位，Game 绘制偏移 4 像素，Reforge 7 像素。 [原盘队伍绘制](../../../../../reference/sdlpal/scene.c#L211-L229) · [Reforge 共用绘制规则](../../../../../packages/reforge/src/render.ts#L96-L115)
 
-候选 `6db18587bb6335c06c605a9eab49442e6be14978` 重跑两端真实用物、昏倒、夜间对白及回 s001。正式分屏入口按同句起止比对喝药阶段、夜间和卧房对白三个时段，原录像通过才合成，再逐帧复验合成画面。两端原生合计 2450 帧，成片合计 2466 帧。用原盘 RLE 的实际像素遮罩检验李大娘站姿与李逍遥倒地姿态，保留两个独立声道。上版背景全黑在原生首个夜间画帧即被拒绝，完整出片入口只写失败回执。录制器保存实际画布，验收将应显示的背景和角色列为判据。 [帧比较与发布入口](../../../../../scripts/e2e/inn-dialogue-review.mjs) · [原件、失败与新版原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-inn-night-visibility-20261119.tar.gz)
+候选 `6db18587bb6335c06c605a9eab49442e6be14978` 重跑两端真实用物、昏倒、夜间对白及回 s001。正式分屏入口按同句起止比对喝药阶段、夜间和卧房对白三个时段，原录像通过才合成，再逐帧复验合成画面。两端原生合计 2450 帧，成片合计 2466 帧。用原盘 RLE 的实际像素遮罩检验李大娘站姿与李逍遥倒地姿态，保留两个独立声道。上版背景全黑在原生首个夜间画帧即被拒绝，完整出片入口只写失败回执。录制器保存实际画布，验收将应显示的背景和角色列为判据。 [帧比较与发布入口](../../../../../scripts/e2e/inn-dialogue-review.mjs) · [原件、失败与新版原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-night-visibility-20261119.tar.gz)
 
 ## 2026-11-19 紫金丹客栈逐句对白与首帧
 
@@ -930,13 +930,13 @@ Game 沿用原图标框，Reforge 的炼化奖励走既定统一用物卷轴，�
 
 原盘 SSS 1763 的 0x05 清掉姓名和头像，保留上槽和原文字起点。1764–1765 的失忆旁白如今按实际原盘布局绘制，文字从逻辑横坐标 96 开始。原盘 SSS 1771 淡出整张合成画面。Reforge 淡出开始时保留完整画帧，姓名、头像、正文和场景一同变暗。旧卧房画面首次亮起时镜头 [1040,248]，队首 [1200,360]。s001 在揭幕前准备镜头 [1168,136]、队首脚点 [1328,248]、精灵 193 帧 11。随后在夜间卧房实际起身六种姿态，直到 s001 后文。 [作者对白](../../../../../projects/pal/content/scenes/s002.json) · [卧房入场](../../../../../projects/pal/content/scenes/s001.json)
 
-候选 `1a2995d0c2e7ae90ceb77c503a53c7e12df4cb51` 双端 14 组实绘对白与原盘逐组匹配，收录 176 张 Game 与 162 张 Reforge 切场送录帧。成片逐帧解码复核淡出、地图和镜头交接，原速约 28.67 秒，左 Game、右 Reforge 声道。历史双端原件分别复算出整屏淡出错误、错首帧和错说话人。现行发布入口另实跑缺姓名字段、仅一处错姓名与头像、仅第一帧错镜头三组改记录反例，及省略 s002 存档演出态的原生反例。四组均有失败回执，均未生成成片。此前客栈视频作为原时点证据。紫金丹仍只计一个已验战外入口，累计 84/98。 [回放说明、原件和最终带声分屏](../../../../tasks/evidence/E2E-Q2-1-inn-scene-handoff-20261119.tar.gz)
+候选 `1a2995d0c2e7ae90ceb77c503a53c7e12df4cb51` 双端 14 组实绘对白与原盘逐组匹配，收录 176 张 Game 与 162 张 Reforge 切场送录帧。成片逐帧解码复核淡出、地图和镜头交接，原速约 28.67 秒，左 Game、右 Reforge 声道。历史双端原件分别复算出整屏淡出错误、错首帧和错说话人。现行发布入口另实跑缺姓名字段、仅一处错姓名与头像、仅第一帧错镜头三组改记录反例，及省略 s002 存档演出态的原生反例。四组均有失败回执，均未生成成片。此前客栈视频作为原时点证据。紫金丹仍只计一个已验战外入口，累计 84/98。 [回放说明、原件和最终带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-scene-handoff-20261119.tar.gz)
 
 ### 客栈柜面遮挡穿插
 
 双端同为 s002、map-012、镜头 [1260,598]，队首脚点 [1420,710]，实绘精灵 2 的第 10 帧。分屏左 4.27 秒、右 3.43 秒可定位到各自原生送录帧 330 和 218。两端的柜子边缘盖住一部分人物，白色袖口又压在紧邻的柜面上。
 
-Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 720。柜面先画，人物居中，柜边最后盖上。Reforge 用同局输入和实际画布复算。仅移除队首时袖口位置恢复为柜面，关闭透视后白色像素仍然出现，柜边下的半透明像素才随透视消失。该穿插是双端共有的前景画序问题。现行分屏的角色状态、画面来源与切场检查可以确认两端画到同一局面，同物件内部的遮挡一致性需要独立判据。 [逐像素回执与复算入口](../../../../tasks/evidence/E2E-Q2-1-inn-cabinet-occlusion-20261119.tar.gz)
+Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 720。柜面先画，人物居中，柜边最后盖上。Reforge 用同局输入和实际画布复算。仅移除队首时袖口位置恢复为柜面，关闭透视后白色像素仍然出现，柜边下的半透明像素才随透视消失。该穿插是双端共有的前景画序问题。现行分屏的角色状态、画面来源与切场检查可以确认两端画到同一局面，同物件内部的遮挡一致性需要独立判据。 [逐像素回执与复算入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-cabinet-occlusion-20261119.tar.gz)
 
 ## 2026-11-19 最后六种战内道具
 
@@ -952,7 +952,7 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 
 修前的 Reforge 两种香只照亮施用者，Game 金蚕王的成长调用绕过战斗随机流，隐蛊的 Game 缺少渐变，Reforge 渐隐期间继续处理战斗。修后两种香按全队绘制，战内成长消费相同随机序列，隐蛊在用物收尾与下一轮指令前同步等待渐变。交叉检查以实际绘制和原生状态拒绝旧记录。 [原盘用物及轮末时序](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
-七组独立原生带声重录逐案复算正式候选的行动与抽样。隐蛊录制由归档中的候选代码加载，安装后的固定候选独立复验。分屏约 15.2 秒，左侧和左声道为 Game，右侧和右声道为 Reforge。核对 50 处原生解码画面。 [前后双端原件、对照和分屏](../../../../tasks/evidence/E2E-Q2-1-final-battle-items-20261119.tar.gz)
+七组独立原生带声重录逐案复算正式候选的行动与抽样。隐蛊录制由归档中的候选代码加载，安装后的固定候选独立复验。分屏约 15.2 秒，左侧和左声道为 Game，右侧和右声道为 Reforge。核对 50 处原生解码画面。 [前后双端原件、对照和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-final-battle-items-20261119.tar.gz)
 
 ## 2026-11-19 战内解毒道具和毒卵
 
@@ -968,7 +968,7 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 
 旧 Reforge 的两次盐巴失败都漏画「无任何效果」，实际扣用与毒槽和 Game 相同。修复由行动结果交给用物时间线，在角色归位后显示旁白，清除后继续八拍收尾。修后两端实测约 1.4 秒自动关闭，另从同一局面实按一次方向键，两端均约 316 毫秒关闭并正常打完。抽样用途标记只在采集配置接入，随机值逐项比对。旧实录因缺失败旁白被正式判据拒绝。 [原盘盐巴使用脚本和复位时序](../../../../phase1/game-mechanics.md#2026-11-13-战斗道具与投掷)
 
-十四份同候选独立重录与验证局复算一致，核用物起手、辉光、音效 028、归位和飘字。原速带声分屏一条保留盐巴成功及失败，时长 3.4 秒，另一条涵盖六件解毒道具与四种毒卵，时长 11.6 秒。左右画面和声道分别为 Game 与 Reforge，核对 72 处解码取样。 [双端原件、修前反例与重录](../../../../tasks/evidence/E2E-Q2-1-battle-antidotes-and-poison-eggs-20261119.tar.gz)
+十四份同候选独立重录与验证局复算一致，核用物起手、辉光、音效 028、归位和飘字。原速带声分屏一条保留盐巴成功及失败，时长 3.4 秒，另一条涵盖六件解毒道具与四种毒卵，时长 11.6 秒。左右画面和声道分别为 Game 与 Reforge，核对 72 处解码取样。 [双端原件、修前反例与重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-antidotes-and-poison-eggs-20261119.tar.gz)
 
 ## 2026-11-19 十九件战内补血回气与复活道具
 
@@ -981,7 +981,7 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 | 回气 | 还神丹 105 恢复 50，龙涎草 106 恢复 110，灵山仙芝 107 恢复 260，雪莲子 108 恢复 400，天仙玉露 109 恢复 700。 |
 | 复活 | 赎魂灯 96 恢复 47，孟婆汤 97 恢复 78，对应 157 点体力上限的三成和五成取整。两局均实录倒地、复活及下一轮选招。 |
 
-逐件核原盘脚本、扣用份数、指定目标、举物和目标辉光，以及音效 028 和归位飘字。黄色体力与青色真气各用原盘位置。离线把一次回气飘字移到补血行，由实绘位置判据拒绝。十六份独立录制各自与验证局复算一致。Game 有一次录制在创建浏览器上下文时超时，按同一局面重跑通过，失败报告随原件归档。分屏 29.0 秒，左画面和声道为 Game，右侧为 Reforge，核对 118 处解码取样。 [双端原件、回气飘字反例与原速重录](../../../../tasks/evidence/E2E-Q2-1-nineteen-battle-restorative-items-20261119.tar.gz)
+逐件核原盘脚本、扣用份数、指定目标、举物和目标辉光，以及音效 028 和归位飘字。黄色体力与青色真气各用原盘位置。离线把一次回气飘字移到补血行，由实绘位置判据拒绝。十六份独立录制各自与验证局复算一致。Game 有一次录制在创建浏览器上下文时超时，按同一局面重跑通过，失败报告随原件归档。分屏 29.0 秒，左画面和声道为 Game，右侧为 Reforge，核对 118 处解码取样。 [双端原件、回气飘字反例与原速重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-nineteen-battle-restorative-items-20261119.tar.gz)
 
 ## 2026-11-19 五件战内恢复道具
 
@@ -995,7 +995,7 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 | 天香续命露 98 | 李逍遥先被灯笼打倒，体力归零。赵灵儿使用后恢复到 157，李逍遥下一轮实选指令。 |
 | 行军丹 100 | 李逍遥体力 740 → 800，达到上限。 |
 
-核对举物位移、13 拍目标辉光、音效 028、恢复飘字和归位。李逍遥在复活道具辉光期间保持倒地，归位飘字时已站起。离线把辉光中的一帧改成站姿，正式姿态判据拒绝该帧。八份独立重录与正式验证的业务结果一致。四章原速分屏约 8.7 秒，左画面和声道为 Game，右侧为 Reforge，核过 32 处解码取样。 [双端原件、反例与重录](../../../../tasks/evidence/E2E-Q2-1-five-battle-recovery-items-20261119.tar.gz)
+核对举物位移、13 拍目标辉光、音效 028、恢复飘字和归位。李逍遥在复活道具辉光期间保持倒地，归位飘字时已站起。离线把辉光中的一帧改成站姿，正式姿态判据拒绝该帧。八份独立重录与正式验证的业务结果一致。四章原速分屏约 8.7 秒，左画面和声道为 Game，右侧为 Reforge，核过 32 处解码取样。 [双端原件、反例与重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-five-battle-recovery-items-20261119.tar.gz)
 
 ## 2026-11-19 拜月教主三招
 
@@ -1007,7 +1007,7 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 | 大咒蛇 395 | 种子 42 第 2 轮，李逍遥、赵灵儿、阿奴分别损失 186、188、188 点体力，三人新增毒 553。第 4 轮再次实伤 335、339、337。 | FIRE 42 的 38 帧，音效 173。 |
 | 万蚁蚀象 354 | 种子 42 第 3 轮，阿奴损失 125 点体力。第 4 轮在大咒蛇之后再实伤 378。 | FIRE 43 的 6 帧，音效 082。 |
 
-三招实核起手姿态、伤害数字、主特效、受击归位和效果音。删去爆炸蛊第 10 号主特效帧的离线反例由帧序判据拒绝。首轮探索发现空敌槽需预先声明采集别名，另一次测试因命令采集附加字段触发误报。正式复验按实际槽位和命令字段独立复算。四份同候选重录与正式验证一致。三章分屏约 7.7 秒，左侧画面及声道为 Game，右侧为 Reforge，核对 18 处解码取样。52 个敌方仙术施放义务全部有实战原件。 [双端原件、反例及重录入口](../../../../tasks/evidence/E2E-Q2-1-moon-leader-casts-20261119.tar.gz)
+三招实核起手姿态、伤害数字、主特效、受击归位和效果音。删去爆炸蛊第 10 号主特效帧的离线反例由帧序判据拒绝。首轮探索发现空敌槽需预先声明采集别名，另一次测试因命令采集附加字段触发误报。正式复验按实际槽位和命令字段独立复算。四份同候选重录与正式验证一致。三章分屏约 7.7 秒，左侧画面及声道为 Game，右侧为 Reforge，核对 18 处解码取样。52 个敌方仙术施放义务全部有实战原件。 [双端原件、反例及重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-moon-leader-casts-20261119.tar.gz)
 
 ## 2026-11-19 六根龙柱与三种敌方仙术
 
@@ -1022,23 +1022,23 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 | 风神龙 | e2395 · 原队 310 | 7 / 46 | [74,-17] → [75,-17] |
 | 雷神龙 | e2396 · 原队 311 | 7 / 46 | [95,12] → [96,12] |
 
-三组原队试打采用战场 7。半人蛇第 4 轮两次弦月斩 338 分别造成 14、22 点伤害，第 5 轮一次 14 点，均实绘 FIRE 10 的 10 张图并起播 485。338 与已验的 339 各按原盘 ID 登记。原始 81 次抽样数值一致，初轮对照定位 Reforge 采集少了四条敌方脚本条件标签。测试配置在原生抽样调用点补标后，数值和用途均匹配，保留补标前后的各自原件。 [三组原生轨迹](../../../../tasks/evidence/E2E-Q2-1-six-dragon-entrances-and-enemy-casts-20261119.tar.gz)
+三组原队试打采用战场 7。半人蛇第 4 轮两次弦月斩 338 分别造成 14、22 点伤害，第 5 轮一次 14 点，均实绘 FIRE 10 的 10 张图并起播 485。338 与已验的 339 各按原盘 ID 登记。原始 81 次抽样数值一致，初轮对照定位 Reforge 采集少了四条敌方脚本条件标签。测试配置在原生抽样调用点补标后，数值和用途均匹配，保留补标前后的各自原件。 [三组原生轨迹](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-six-dragon-entrances-and-enemy-casts-20261119.tar.gz)
 
 女飞贼第一轮爆炸实绘 FIRE 12 的 15 帧，李逍遥受 55 点伤害，林月如体力保持。起手和效果分别实播 477、117，第二轮脚本实播 193。石长老对 1 体力的李逍遥使用气魔焰，实扣 1 并进入原生败北，起播 501 和受致命伤的声音 023。气魔焰实绘 FIRE 45 的 7 帧，按起手脚本请求，在每张主特效上上下交替 4 像素，结束清零。 [原盘 FIRE 时序](../../../../../reference/sdlpal/fight.c#L2890-L3061)
 
-两条分屏的 Game 和 Reforge 均为同候选原生录制，左画面和左声道为 Game，右侧为 Reforge。六场返场分屏 119.9 秒，六章分别完整从实际接敌到实走返场。三招分屏 7.2 秒，保留第 4 轮连续两次弦月斩。解码共核 66 处画面。龙柱的前一候选验证与本轮录制之间仅有文档差异，核全部采集依赖指纹及同端动作、随机值和出口。 [双端原件及分屏重录](../../../../tasks/evidence/E2E-Q2-1-six-dragon-entrances-and-enemy-casts-20261119.tar.gz)
+两条分屏的 Game 和 Reforge 均为同候选原生录制，左画面和左声道为 Game，右侧为 Reforge。六场返场分屏 119.9 秒，六章分别完整从实际接敌到实走返场。三招分屏 7.2 秒，保留第 4 轮连续两次弦月斩。解码共核 66 处画面。龙柱的前一候选验证与本轮录制之间仅有文档差异，核全部采集依赖指纹及同端动作、随机值和出口。 [双端原件及分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-six-dragon-entrances-and-enemy-casts-20261119.tar.gz)
 
 ## 2026-11-19 三种敌方仙术和七星盘龙柱
 
 三组原队试打使用战场 7，玩家选防御并按实际菜单推进。林天南在第 7 轮施放斩龙诀，造成 140 点伤害，然后按剧情终止且没有胜利结算。金蟾鬼母第 7 轮的三尸咒造成 27 点伤害，毒槽由 553 变为 553、555。毒神龙首轮万蛊蚀天造成 52 点伤害并新增毒槽 555，两场蛊术均在后续普攻击败敌人后正常结算。
 
-斩龙诀实绘 FIRE 11 的 14 帧，实际播放 265 和 132。原生像素见上下各 4 像素交替 14 次。两种蛊术各绘出 FIRE 25 的 20 帧，三尸咒实播 270、313，万蛊蚀天实播 230、313。录制与两端独立验证的动作、伤害、毒槽及随机抽样逐项一致。 [试打原件与分屏](../../../../tasks/evidence/E2E-Q2-1-three-enemy-spells-and-dragon-pillars-20261119.tar.gz)
+斩龙诀实绘 FIRE 11 的 14 帧，实际播放 265 和 132。原生像素见上下各 4 像素交替 14 次。两种蛊术各绘出 FIRE 25 的 20 帧，三尸咒实播 270、313，万蛊蚀天实播 230、313。录制与两端独立验证的动作、伤害、毒槽及随机抽样逐项一致。 [试打原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-three-enemy-spells-and-dragon-pillars-20261119.tar.gz)
 
 毒神龙的正式返场从七星盘龙柱 s144 实际交互 e2390。原队为赵灵儿、李逍遥、林月如，场地 32、曲 042。首柱胜利和末柱胜利各核 11 次行动、9 次实际指令与 58 次随机抽样，三人各得 3108 经验。赵灵儿体力上限增至 1603，按增长后缺口半恢复至 1601，双方返场数据一致。Game 在半恢复后记录战斗结束，Reforge 在最终写回前记录结束。以双方返场数据核最终写回。
 
 首胜只隐去毒神龙柱，实播 262 并渐变，另外六柱仍在。两端实按右方向从 [60,30] 到 [61,30]。主动按 Q 逃离走临时隐藏分支，保留全部七柱，回到同一落点并可移动。修前 Reforge 两种出口都实际跳到 s149，修后按分支结束。最后一柱样本从其余六柱已毁去的原生存档装载，胜利后才实播曲 023 并切到 s149 的 [91,39]。 [原盘分支](../../../../phase1/game-mechanics.md#2026-11-19-七星盘龙柱返场与倒塌演出)
 
-末柱修前 Reforge 的八处等待为 416、250、167、83、250、167、83、250 毫秒。修后以原盘世界帧为判据，Game 为 1001、598、400、200、600、400、199、600 毫秒，Reforge 为 999、616、402、216、600、415、217、599 毫秒，独立重录亦通过。三招分屏 5.8 秒，沿用场景修复前同版本的双端试打实录，场景修复后再核同局。盘龙柱三条出口分屏 52.6 秒，全部取修后双端实录。两条分屏均原速、左 Game 右 Reforge，各有对应声道，共核 42 处解码取样。 [修前反例、实战和分屏重录](../../../../tasks/evidence/E2E-Q2-1-three-enemy-spells-and-dragon-pillars-20261119.tar.gz)
+末柱修前 Reforge 的八处等待为 416、250、167、83、250、167、83、250 毫秒。修后以原盘世界帧为判据，Game 为 1001、598、400、200、600、400、199、600 毫秒，Reforge 为 999、616、402、216、600、415、217、599 毫秒，独立重录亦通过。三招分屏 5.8 秒，沿用场景修复前同版本的双端试打实录，场景修复后再核同局。盘龙柱三条出口分屏 52.6 秒，全部取修后双端实录。两条分屏均原速、左 Game 右 Reforge，各有对应声道，共核 42 处解码取样。 [修前反例、实战和分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-three-enemy-spells-and-dragon-pillars-20261119.tar.gz)
 
 ## 2026-11-19 姜清剧情与六种敌方仙术
 
@@ -1053,13 +1053,13 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 | 163 姜清 | 气剑指 337 | 6 | 27 | 265、129 |
 | 163 姜清 | 剑气斩 388 | 11 | 38 | 265、151 |
 
-此前玉佛寺的两份同版本验证报告各含两轮完整剧情。回读四份原生轨迹，方丈在第 2 和第 4 轮各施放一次佛法无边，李逍遥体力分别由 940 降到 858、由 856 降到 691。对应 82 和 165 点实伤，四次执行一致，计入敌方覆盖。镰刀鼬实录使用的是弦月斩 339，同名的 338 仍待实测。 [玉佛寺双端原件](../../../../tasks/evidence/E2E-Q2-1-jade-buddha-victory-20261116.tar.gz)
+此前玉佛寺的两份同版本验证报告各含两轮完整剧情。回读四份原生轨迹，方丈在第 2 和第 4 轮各施放一次佛法无边，李逍遥体力分别由 940 降到 858、由 856 降到 691。对应 82 和 165 点实伤，四次执行一致，计入敌方覆盖。镰刀鼬实录使用的是弦月斩 339，同名的 338 仍待实测。 [玉佛寺双端原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-jade-buddha-victory-20261116.tar.gz)
 
 姜清另从「锁妖塔迷宫3」的入战前存档实跑。李逍遥、林月如按原剧情从 [117,26] 交互 e2407，取得七星剑，从战场 40 完成 12 轮后获得天师道袍。双端 35 次行动、118 次抽样、24 次真实选招和 25 次音效起播逐项一致。两人各得 2500 经验，队伍得 2000 文，核过两人的战后成长及真气和体力。姜婉儿告辞后双方已恢复自由走动，实按右键从 [120,26] 走到 [121,26]。 [正式剧情入口](../../../../../projects/pal/content/scenes/s147.json)
 
 修前 Reforge 的六个等待分别量到 156、48、51、49、382、250 毫秒，均由世界帧判据拒绝。按原盘 `0x09` 和每帧 100 毫秒修正后，两端实测分别为 Game 400、100、100、100、1001、601 毫秒及 Reforge 408、101、98、102、996、598 毫秒。修后独立录制再次通过六处等待和完整剧情。 [原盘世界等待](../../../../phase1/game-mechanics.md#2026-11-19-姜清剧情里的世界等待)
 
-六招分屏 11.7 秒，沿用修前同候选的双端试打实录。修后四组试打再验相同动作、伤害、抽样及特效。依赖差异只命中锁妖塔的 e2407 场景等待。姜清剧情分屏 110.3 秒，全部取修后同候选的原生实录。两条分屏均为原速，左 Game、右 Reforge，各自声道同侧，共核 52 处解码像素。 [双端原件、等待反例和分屏重录](../../../../tasks/evidence/E2E-Q2-1-jiang-qing-enemy-casts-20261119.tar.gz)
+六招分屏 11.7 秒，沿用修前同候选的双端试打实录。修后四组试打再验相同动作、伤害、抽样及特效。依赖差异只命中锁妖塔的 e2407 场景等待。姜清剧情分屏 110.3 秒，全部取修后同候选的原生实录。两条分屏均为原速，左 Game、右 Reforge，各自声道同侧，共核 52 处解码像素。 [双端原件、等待反例和分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-jiang-qing-enemy-casts-20261119.tar.gz)
 
 ## 2026-11-19 姜清退移与末柱倒塌复验
 
@@ -1067,13 +1067,13 @@ Game 逐瓦片追到柜边和相邻柜面的深度 720 和 719，队首深度 72
 
 从六柱已毁的存档打完最后一柱，旧 Reforge 的 1、2、3 像素震屏均约每 40 毫秒换向。修后 Game 三段均约 100 毫秒，Reforge 量到 99.9、100.7、99.8 毫秒，三段均先向上。s149 两段过场均首帧淡入，按素材逐帧震屏，双端实绘 RNG 005 的 0–81 帧和 RNG 002 的 0–92 帧。旧 Reforge 的 RNG 002 在不透明黑幕下合成。修后确认幕布退出，两段实际播至末帧，随后在 s150 画出并淡入新场景。 [原盘倒塌与过场](../../../../phase1/game-mechanics.md#2026-11-19-七星盘龙柱返场与倒塌演出)
 
-姜清 111.7 秒和末柱 38.0 秒的分屏均用该候选的双端实录原速合成，左侧和左声道为 Game，右侧和右声道为 Reforge。采集回执、修前反例、末帧与声道解码随同归档。 [原件、判据与双端分屏](../../../../tasks/evidence/E2E-Q2-1-story-presentation-recheck-20261119.tar.gz)
+姜清 111.7 秒和末柱 38.0 秒的分屏均用该候选的双端实录原速合成，左侧和左声道为 Game，右侧和右声道为 Reforge。采集回执、修前反例、末帧与声道解码随同归档。 [原件、判据与双端分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-story-presentation-recheck-20261119.tar.gz)
 
 ## 2026-11-19 末柱倒塌红廊外观复验
 
 用户指出旧分屏红廊内的队员外观和颜色有差异。旧 Reforge 录制起点从默认角色表构造世界，存档遗漏了 s144 进场写入的三套精灵和 2 级水波。Game 当时从实际进场存档开始，倒塌对白时赵灵儿、李逍遥、林月如分别绘制 534、532、533。Game 调色板 0 与 Reforge 标准色表的 256 项逐值一致，三套专用精灵的解码帧一致。红色像素来自这些精灵的色号。 [原盘换装与水波](../../../../phase1/game-mechanics.md#2026-11-19-七星盘龙柱返场与倒塌演出)
 
-新回放从 Reforge 的 s144 正常进场实际确认「七星磐龙柱」旁白，取原生存档作为末柱起点。读档后核三套外观及水波，实打末柱后在「七根龙柱全部毁去」对白核最终画布的三套精灵和红色像素。旧起点由同一观察点检出默认精灵 3、2、7。赵灵儿在新分屏的对白抽样时为同一方向的相邻动作帧。新版分屏长 37.4 秒，约第 2.6 秒可看红廊及三人外观。两段过场均实际播至末帧，随后 s150 淡入。 [双端原件与新版分屏](../../../../tasks/evidence/E2E-Q2-1-dragon-pillar-party-appearance-20261119.tar.gz)
+新回放从 Reforge 的 s144 正常进场实际确认「七星磐龙柱」旁白，取原生存档作为末柱起点。读档后核三套外观及水波，实打末柱后在「七根龙柱全部毁去」对白核最终画布的三套精灵和红色像素。旧起点由同一观察点检出默认精灵 3、2、7。赵灵儿在新分屏的对白抽样时为同一方向的相邻动作帧。新版分屏长 37.4 秒，约第 2.6 秒可看红廊及三人外观。两段过场均实际播至末帧，随后 s150 淡入。 [双端原件与新版分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-dragon-pillar-party-appearance-20261119.tar.gz)
 
 ## 2026-11-19 末柱过场交接和走廊群像
 
@@ -1083,7 +1083,7 @@ s149 从倒塌后的黑场直接进入第一段首图淡入，在播放及持末
 
 用另一组合法入口走共用宿主回归。提前释放影片层时，复验会在淡出前检出缓冲态。把定位挪回揭幕后时，复验会检出第一张错误站位。两个反控分别失败，恢复后相关 22 项通过。源数据核查另确认 s011 现用的相邻淡出已声明持末帧。
 
-候选 `2db5b53ae06832fb80114a7cbd1449ba86416f4f` 实录重比末柱战斗、红廊角色、三段震屏、两个完整影片和场景交接。逐帧解码原生录像和 39.2 秒原速带声分屏，确认两段首图淡入，镜头提前回到走廊和默认雪地的匹配帧数均为零。约 23 秒看走廊，约 37 秒看雪崖切场。 [原生阶段记录、反例和新版分屏](../../../../tasks/evidence/E2E-Q2-1-dragon-pillar-cutscene-boundaries-20261119.tar.gz)
+候选 `2db5b53ae06832fb80114a7cbd1449ba86416f4f` 实录重比末柱战斗、红廊角色、三段震屏、两个完整影片和场景交接。逐帧解码原生录像和 39.2 秒原速带声分屏，确认两段首图淡入，镜头提前回到走廊和默认雪地的匹配帧数均为零。约 23 秒看走廊，约 37 秒看雪崖切场。 [原生阶段记录、反例和新版分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-dragon-pillar-cutscene-boundaries-20261119.tar.gz)
 
 ## 2026-11-19 雪崖剑圣入场正文
 
@@ -1099,7 +1099,7 @@ Game 和 Reforge 全亮都到第 7 步 `(1080,596)`，第 15 步同到 `(1144,56
 
 用户在上批分屏指出 Reforge 的鬼降受术者没有抖动。回读同局原件，Game 从起手就记录到横移 −1、0、+1，Reforge 在主特效结束后的收招期间三个偏移始终为 0。原版先完成攻击特效，再执行成功脚本。两端将新混乱的绘制起点对齐到主特效清除的第一拍。 [原盘成功脚本及画面取点](../../../../phase1/game-mechanics.md#2026-11-19-鬼降混乱抖动的起点)
 
-候选 `1d84214d2395cd12cde31b651b7a67e1412fe70a` 重跑同一成功、巫抗抵抗和概率掷到 44 的局面。成功局在起手至最后一张主特效期间的横移均为 0，收招期间两端都实绘 −1、0、+1，纵向脚点和未受术敌槽站位一致。成功仍使智杖和尚进入 4 回合混乱并实际攻击灰衣喇嘛，蓝字 93。两种失败均无位移。两端原生行动与随机轨迹也分别复算到上批原始原件。新分屏约 4 秒，抖动约在 2.7 秒出现，开场、FIRE、收招和同伴受击各验两幅原生像素。 [修前索引、三组复验及带声分屏重录](../../../../tasks/evidence/E2E-Q2-1-ghost-confusion-20261119.tar.gz)
+候选 `1d84214d2395cd12cde31b651b7a67e1412fe70a` 重跑同一成功、巫抗抵抗和概率掷到 44 的局面。成功局在起手至最后一张主特效期间的横移均为 0，收招期间两端都实绘 −1、0、+1，纵向脚点和未受术敌槽站位一致。成功仍使智杖和尚进入 4 回合混乱并实际攻击灰衣喇嘛，蓝字 93。两种失败均无位移。两端原生行动与随机轨迹也分别复算到上批原始原件。新分屏约 4 秒，抖动约在 2.7 秒出现，开场、FIRE、收招和同伴受击各验两幅原生像素。 [修前索引、三组复验及带声分屏重录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-ghost-confusion-20261119.tar.gz)
 
 ## 2026-11-16 战场载入与实绘
 
@@ -1107,7 +1107,7 @@ Game 和 Reforge 全亮都到第 7 步 `(1080,596)`，第 15 步同到 `(1144,56
 
 按原盘背景的调色板索引和逐行循环卷动计算预期像素。每帧取画布未被精灵遮挡的 316×27 区域，124 帧全部吻合。18、22、32、35、50 号各拍三帧，两端五个战场都观察到不同波动相位。用 46 号画面替换 7 号实绘，再重复 32 号的首帧来模拟波形静止，两项反控均被比较器拒绝。首轮采集曾误将 Reforge 画布宽度固定为 960，改为按画布实际整数倍取样后重跑，失败报告随原件保留。
 
-这轮覆盖战场定义、背景和常驻波动、固定阵容的初始站位及五灵系数传入。真实剧情的战场选择、其它队形与各系数参与伤害计算还按具体调用复验。 [双端轨迹、画布原件、比较器及复跑命令](../../../../tasks/evidence/E2E-Q2-1-battle-field-render-20261116.tar.gz)
+这轮覆盖战场定义、背景和常驻波动、固定阵容的初始站位及五灵系数传入。真实剧情的战场选择、其它队形与各系数参与伤害计算还按具体调用复验。 [双端轨迹、画布原件、比较器及复跑命令](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-battle-field-render-20261116.tar.gz)
 
 ## 2026-11-16 长鞭类的群攻和投掷
 
@@ -1121,7 +1121,7 @@ Game 和 Reforge 全亮都到第 7 步 `(1080,596)`，第 15 步同到 `(1144,56
 
 三把鞭子在修前的 Reforge 都于 EFFECT 6 提前绘制伤害数字，Game 于 EFFECT 7 绘制。原盘在第一帧更新 UI 后才入队伤害数字。群攻表现按同一规则改为在第二个特效帧绘制，武器音仍在第一帧。修后数值、随机抽样、位置、形象、效果帧和音效检查通过，旧候选的六次 Reforge 群攻保留为反例。另复跑玄冥宝刀双挥群攻和同局随后的单体普攻。
 
-装备由两端正式试打准备入口加载，覆盖生效后的攻击、身法和群攻。战外菜单装卸和属性恢复继续按入口验证。原速分屏的两章为长鞭群攻和金蛇鞭投掷，实际指令时间对齐，左声道为 Game，右声道为 Reforge。 [修前、修后、回归、原声分屏及逐项明细](../../../../tasks/evidence/E2E-Q2-1-whip-attacks-20261116.tar.gz)
+装备由两端正式试打准备入口加载，覆盖生效后的攻击、身法和群攻。战外菜单装卸和属性恢复继续按入口验证。原速分屏的两章为长鞭群攻和金蛇鞭投掷，实际指令时间对齐，左声道为 Game，右声道为 Reforge。 [修前、修后、回归、原声分屏及逐项明细](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-whip-attacks-20261116.tar.gz)
 
 ## 2026-11-16 玉佛寺连续两战
 
@@ -1129,7 +1129,7 @@ Game 与 Reforge 从玉佛寺 `s058` 的同一合法站位交互 `e958`，使用
 
 在作者工程的第二次起战显式设置场地 56。修后同候选两端各复跑两次，两战均实绘 56 号背景，战斗曲均按原剧情依次实际播放 42、45。第二战从方丈独占中间槽开始，提交防御后两名黄衣刀僧由方丈脚本真实召出，槽 0 与槽 2 在同一画帧显示，足点一致。
 
-召唤音效仍待修。两轮 Game 都在成功召唤时实际播放 212，Reforge 的同一窗口均没有对应启动记录。首战后生命上限为 Game 1006、Reforge 999。复核保存输入发现 Game 隐藏生命经验池是 1 级，Reforge 夹具使用角色等级 99 初始化，战后成长要在相同隐藏经验初态另跑。此次两端停在召唤实绘，第二战后续行动、胜利和剧情退场仍待测。 [原剧情输入、修前反例及修后双端原件](../../../../tasks/evidence/E2E-Q2-1-jade-buddha-temple-20261116.tar.gz)
+召唤音效仍待修。两轮 Game 都在成功召唤时实际播放 212，Reforge 的同一窗口均没有对应启动记录。首战后生命上限为 Game 1006、Reforge 999。复核保存输入发现 Game 隐藏生命经验池是 1 级，Reforge 夹具使用角色等级 99 初始化，战后成长要在相同隐藏经验初态另跑。此次两端停在召唤实绘，第二战后续行动、胜利和剧情退场仍待测。 [原剧情输入、修前反例及修后双端原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-jade-buddha-temple-20261116.tar.gz)
 
 ## 2026-11-16 玉佛寺召唤音与成长复验
 
@@ -1137,7 +1137,7 @@ Game 与 Reforge 从玉佛寺 `s058` 的同一合法站位交互 `e958`，使用
 
 首战得经验 350、金钱 673。生命经验池升到 21 级，剩余 247，武术池累计 186。体力上限 950→952，实绘卷轴为 +2。半恢复写回 HP 940/952、MP 490/500，两端以同一结果进入第二战。
 
-方丈首次成功召唤时，槽 0 和槽 2 的两名黄衣刀僧同帧出现，音效 212 每端每次实际启动一次，解码帧数 83,025。四次声音启动都在两僧首次绘制的一帧内。两战都复验了 56 号战场。冻结旧候选的两轮原件复放均检出 Reforge 召唤声缺失，无空槽用例复验未播放。成长卷轴沿用 Reforge 的居中布局，两端位置有既有差异。本轮止于第二战两僧入场。 [双端结算、召唤、反控及原声分屏](../../../../tasks/evidence/E2E-Q2-1-temple-and-whip-follow-up-20261116.tar.gz)
+方丈首次成功召唤时，槽 0 和槽 2 的两名黄衣刀僧同帧出现，音效 212 每端每次实际启动一次，解码帧数 83,025。四次声音启动都在两僧首次绘制的一帧内。两战都复验了 56 号战场。冻结旧候选的两轮原件复放均检出 Reforge 召唤声缺失，无空槽用例复验未播放。成长卷轴沿用 Reforge 的居中布局，两端位置有既有差异。本轮止于第二战两僧入场。 [双端结算、召唤、反控及原声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-temple-and-whip-follow-up-20261116.tar.gz)
 
 ## 2026-11-19 106 件装备装卸与选人
 
@@ -1147,7 +1147,7 @@ Game 与 Reforge 从玉佛寺 `s058` 的同一合法站位交互 `e958`，使用
 
 六槽分屏 10.72 秒，双人选人分屏 6.27 秒。两份分屏均为原速，左侧为 Game，右侧为 Reforge。两端每一张解码帧对照各自原生录像，单帧变白被比较器拒绝。四条声道与各自原生混音的解码相关系数均大于 0.998。
 
-同槽换上玄铁剑后两端身法都是 -2。当前 Game 面板这格留空，Reforge 显示 0。六槽录像保留这个待处理的显示差异，双端状态与画到的具体数码已按各自时间定位。另有七件装备的技能入口不同，Game 覆盖合击，Reforge 将相应技能放入可施放列表。这里登记实际装卸和属性，战内使用及两种入口的设计裁定继续留在剩余范围。 [逐件原件、录制与差异](../../../../tasks/evidence/E2E-Q2-1-equipment-operations-20261119.tar.gz)
+同槽换上玄铁剑后两端身法都是 -2。当前 Game 面板这格留空，Reforge 显示 0。六槽录像保留这个待处理的显示差异，双端状态与画到的具体数码已按各自时间定位。另有七件装备的技能入口不同，Game 覆盖合击，Reforge 将相应技能放入可施放列表。这里登记实际装卸和属性，战内使用及两种入口的设计裁定继续留在剩余范围。 [逐件原件、录制与差异](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-equipment-operations-20261119.tar.gz)
 
 ### 装备选人页的底色与外阴影
 
@@ -1155,19 +1155,19 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 旧实现双端各跑两轮六槽。装卸和角色选择通过，36 组阶段取样均检出没有外阴影和底色暗两个差异。修后候选 `71ec9ab37` 双端各做两轮六槽与双人选人验证，再各做一轮录制，72 组阶段取样均通过。
 
-同一局面换上玄铁剑、卷面显示回到背包的木剑 1 件。解码后的空白木纹均值从 Reforge 84.1 提升到 99.8，Game 在该局是 99.5，量程为 0–255。框外右侧由相邻木纹的 99% 回到 73%，Game 为 72%。录制按实际选中物、角色、属性和来源时钟定位。同场画布与录像另行核对。六槽分屏 10.78 秒及双人选人分屏 6.26 秒都保留原速、左 Game 右 Reforge，全部解码帧和左右原声通过各自原件校验。 [双端日志、旧版反例、像素回执与分屏](../../../../tasks/evidence/E2E-Q2-1-equipment-appearance-20261119.tar.gz)
+同一局面换上玄铁剑、卷面显示回到背包的木剑 1 件。解码后的空白木纹均值从 Reforge 84.1 提升到 99.8，Game 在该局是 99.5，量程为 0–255。框外右侧由相邻木纹的 99% 回到 73%，Game 为 72%。录制按实际选中物、角色、属性和来源时钟定位。同场画布与录像另行核对。六槽分屏 10.78 秒及双人选人分屏 6.26 秒都保留原速、左 Game 右 Reforge，全部解码帧和左右原声通过各自原件校验。 [双端日志、旧版反例、像素回执与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-equipment-appearance-20261119.tar.gz)
 
 ## 2026-11-19 153 种敌人的出场与行动
 
-复算新增批次的 54 个原编队、32 份报告和 216 份双端原生轨迹。每个原编队两端各两轮。新增的 71 个稳定 ID 逐槽确认开场、实际指令和出招实绘。相同敌种占多个槽时逐实例核对。先前 71 个标准记录和 11 个专用记录重新绑定原档、有效实例及行动。合集与当前 `enemies.json` 的 153 个 ID 一致。152 种有实际战斗行动，半人蛇妖 `enemy-502` 在原队 25 按专用剧情退场。逐项定位取归档中的 `rejudged-opponent-coverage.json`。 [敌人原件、重复回执与分屏](../../../../tasks/evidence/E2E-Q2-1-opponents-153-20261119.tar.gz)
+复算新增批次的 54 个原编队、32 份报告和 216 份双端原生轨迹。每个原编队两端各两轮。新增的 71 个稳定 ID 逐槽确认开场、实际指令和出招实绘。相同敌种占多个槽时逐实例核对。先前 71 个标准记录和 11 个专用记录重新绑定原档、有效实例及行动。合集与当前 `enemies.json` 的 153 个 ID 一致。152 种有实际战斗行动，半人蛇妖 `enemy-502` 在原队 25 按专用剧情退场。逐项定位取归档中的 `rejudged-opponent-coverage.json`。 [敌人原件、重复回执与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-opponents-153-20261119.tar.gz)
 
-五场代表战斗保留 85.25 秒原速带声分屏。旧拼接的音画时钟随章节偏移，第四场两侧各有一帧较早的画面回跳。修后由十份原生录制一次合成，在同一个 60 帧和 48 kHz 时钟上切换章节。两侧各 5,115 张解码帧逐一对照。故意变白的一帧两侧均能检出。十条分段声道与各自原始混音的相关系数均大于 0.99，采样位移为零。 [原生录像及捕获回执](../../../../tasks/evidence/E2E-Q2-1-opponents-native-media-20261119.tar.gz)
+五场代表战斗保留 85.25 秒原速带声分屏。旧拼接的音画时钟随章节偏移，第四场两侧各有一帧较早的画面回跳。修后由十份原生录制一次合成，在同一个 60 帧和 48 kHz 时钟上切换章节。两侧各 5,115 张解码帧逐一对照。故意变白的一帧两侧均能检出。十条分段声道与各自原始混音的相关系数均大于 0.99，采样位移为零。 [原生录像及捕获回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-opponents-native-media-20261119.tar.gz)
 
 ## 2026-11-19 隐龙窟两战与黑蜘蛛
 
-重读双端起始存档、原场景触发、战斗准备和跑完后的输入回执。蛇妖男在 `s041/e671` 触发原队 45，狐妖女在 `s047/e760` 触发原队 44，战场均为 27。黑蜘蛛在 `s139/e2346` 触发原队 43，战场为 11，另核进战前四拍和前景中的蜘蛛移动。三例都核已实绘对白、首次战斗画面、同轮下令、出手、配乐和胜利奖励，再经实际方向键恢复场景控制。狐妖女战后实收 `289`，黑蜘蛛实收 `152`。 [两端完整日志与复算](../../../../tasks/evidence/E2E-Q2-1-boss-entrances-20261119.tar.gz)
+重读双端起始存档、原场景触发、战斗准备和跑完后的输入回执。蛇妖男在 `s041/e671` 触发原队 45，狐妖女在 `s047/e760` 触发原队 44，战场均为 27。黑蜘蛛在 `s139/e2346` 触发原队 43，战场为 11，另核进战前四拍和前景中的蜘蛛移动。三例都核已实绘对白、首次战斗画面、同轮下令、出手、配乐和胜利奖励，再经实际方向键恢复场景控制。狐妖女战后实收 `289`，黑蜘蛛实收 `152`。 [两端完整日志与复算](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-boss-entrances-20261119.tar.gz)
 
-三场由六份原生录像合成一份 127.58 秒原速带声分屏。双侧各 7,655 张已解码帧通过来源核对，六条分段声道相关系数均大于 0.99，采样位移为零。 [隐龙窟原生录像](../../../../tasks/evidence/E2E-Q2-1-hidden-dragon-bosses-native-20261119.tar.gz) · [黑蜘蛛原生录像](../../../../tasks/evidence/E2E-Q2-1-black-spider-boss-native-20261119.tar.gz)
+三场由六份原生录像合成一份 127.58 秒原速带声分屏。双侧各 7,655 张已解码帧通过来源核对，六条分段声道相关系数均大于 0.99，采样位移为零。 [隐龙窟原生录像](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-hidden-dragon-bosses-native-20261119.tar.gz) · [黑蜘蛛原生录像](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-black-spider-boss-native-20261119.tar.gz)
 
 ## 2026-11-16 三把鞭子的战外装卸
 
@@ -1183,7 +1183,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 换装把旧武器退回背包。三次卸装均清空武器槽并退回鞭子，恢复空手属性，丝衣和防御 38 保持一致。卸甲槽对照真实移除丝衣，防御降至 35，比较器检出错误槽位、库存和属性差异。
 
-初轮录像还检出 Reforge 选人页省略单件数量。改为正库存均绘青色数字。修后同一局面两端各跑两轮，每次选人实绘数量 1。录像终帧绑定最后一次脚本卸装后新开的选人面板，手持栏留空，退回背包的金蛇鞭绘 1。旧采集重复引用上一次相同画面的时间戳，重跑使用新绘制次序和实际输入回执核对。 [双端装卸、反控及原声分屏](../../../../tasks/evidence/E2E-Q2-1-temple-and-whip-follow-up-20261116.tar.gz)
+初轮录像还检出 Reforge 选人页省略单件数量。改为正库存均绘青色数字。修后同一局面两端各跑两轮，每次选人实绘数量 1。录像终帧绑定最后一次脚本卸装后新开的选人面板，手持栏留空，退回背包的金蛇鞭绘 1。旧采集重复引用上一次相同画面的时间戳，重跑使用新绘制次序和实际输入回执核对。 [双端装卸、反控及原声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-temple-and-whip-follow-up-20261116.tar.gz)
 
 ## 2026-11-16 玉佛寺方丈胜利与离寺
 
@@ -1195,7 +1195,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 修后三项以同一候选在 Game 和 Reforge 各跑两次。第二战 60 次规则抽样逐项相同，两次佛法无边分别扣 82 与 165。两端实际结算 240 经验、4789 文，隐藏经验池和半恢复写回一致，李逍遥体力为 821/952、真气 495/500。罗汉袍在战斗胜利脚本入袋，庙内小石头收服后再得玉佛珠，各一件。
 
-两端按实绘完成寺外对白和 078 配乐启动。从 `s057 [72,-2,0]` 按下方向键实际走至 `[72,-1,0]`。赵灵儿脚下是 `[71,-2,0]`，李逍遥与林月如首步足点都在 `[72,-1,0]`，两个引擎的画面纵向基准相差 3 像素。同格叠画时 Game 让林月如在前，Reforge 按现行队长优先规则绘李逍遥在前。本例选择六回合胜利，方丈第九轮再召唤留作长战用例。 [双端原件、反控和原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-jade-buddha-victory-20261116.tar.gz)
+两端按实绘完成寺外对白和 078 配乐启动。从 `s057 [72,-2,0]` 按下方向键实际走至 `[72,-1,0]`。赵灵儿脚下是 `[71,-2,0]`，李逍遥与林月如首步足点都在 `[72,-1,0]`，两个引擎的画面纵向基准相差 3 像素。同格叠画时 Game 让林月如在前，Reforge 按现行队长优先规则绘李逍遥在前。本例选择六回合胜利，方丈第九轮再召唤留作长战用例。 [双端原件、反控和原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-jade-buddha-victory-20261116.tar.gz)
 
 ## 2026-11-16 九种玩家召唤仙术
 
@@ -1215,9 +1215,9 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 酒神先扣常规 1 点真气并消耗一份酒，剩余 99 点真气乘 8 得到基础伤害 792，清空真气。两次逐槽抽样分别算出 15 点灵力和防御修正，实际伤害和蓝字均为 807。旧 Reforge 用 792 直接扣体力，在这场只显示有效扣血 42，并少取两次抽样。玩家专属效果的召唤本体也缺了纵向偏移 18。两处已分别校正。 [原盘酒神前置指令](../../../../../reference/sdlpal/script.c#L1848-L1857)
 
-旧 Reforge 九种召唤都在神将退场后才绘出伤害数字，较 Game 晚约 1.3 秒。修后特效、伤害数字与敌人受击发生在神将仍在场的阶段。只比较能从原生动作、实绘与音频启动见证的施放范围。Game 的入战提示音属于开场入口，两端试打在出招前的入口表现各依原实现。酒神的缺酒和限次仍由原单测单独维护。本批的原始对照、判据和酒神 1 倍带声分屏已归档。 [九种召唤原件与酒神分屏](../../../../tasks/evidence/E2E-Q2-1-player-summons-20261116.tar.gz)
+旧 Reforge 九种召唤都在神将退场后才绘出伤害数字，较 Game 晚约 1.3 秒。修后特效、伤害数字与敌人受击发生在神将仍在场的阶段。只比较能从原生动作、实绘与音频启动见证的施放范围。Game 的入战提示音属于开场入口，两端试打在出招前的入口表现各依原实现。酒神的缺酒和限次仍由原单测单独维护。本批的原始对照、判据和酒神 1 倍带声分屏已归档。 [九种召唤原件与酒神分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-summons-20261116.tar.gz)
 
-用户查看酒神分屏时看到右侧先闪白。原分屏按施法指令对齐，右侧约 3.083 秒提亮，左侧约 3.116 秒，两侧各有两帧。采集器已增加敌方实际绘制的色偏，旧原件保持原记录。九种召唤在原队 12、战场 7、种子 1 各重跑一次。两端每个受击对象的四拍位置与色偏都符合原盘顺序，第二拍提亮，第三拍复色，第四拍归位。蓝字在提亮时仍然可见，原动作、伤害和音效判据也通过复验。 [原盘受击](../../../../../reference/sdlpal/fight.c#L3210-L3245) · [受击提亮复验和原分屏抽帧](../../../../tasks/evidence/E2E-Q2-1-player-summon-hit-flash-20261116.tar.gz)
+用户查看酒神分屏时看到右侧先闪白。原分屏按施法指令对齐，右侧约 3.083 秒提亮，左侧约 3.116 秒，两侧各有两帧。采集器已增加敌方实际绘制的色偏，旧原件保持原记录。九种召唤在原队 12、战场 7、种子 1 各重跑一次。两端每个受击对象的四拍位置与色偏都符合原盘顺序，第二拍提亮，第三拍复色，第四拍归位。蓝字在提亮时仍然可见，原动作、伤害和音效判据也通过复验。 [原盘受击](../../../../../reference/sdlpal/fight.c#L3210-L3245) · [受击提亮复验和原分屏抽帧](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-player-summon-hit-flash-20261116.tar.gz)
 
 ## 2026-11-16 红史莱姆和血云雾分裂
 
@@ -1230,7 +1230,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 | 84 血云雾，两轮防御后触发 | 同种子第三轮通过概率门，1200 分为 600、600。原队末尾空槽退出阵形，母体槽 1 位于 (140,110)，分身槽 0 滑至 (70,134)，已扫描过的槽 0 到第四轮执行起手。 |
 | 123 双红史莱姆，持续防御 | 第二轮实际出现两次分裂尝试，均被存活数挡住。体力保持 110、110，槽位没有新增。 |
 
-旧 Reforge 让分身继承毒、母体在动画末尾才跳到新站位，而且分裂新填入的后序槽少一次当轮扫描。两端都保留了血云雾的尾部空槽。血云雾展开时，旧 Reforge 还实际绘出了 29 帧选招箭头。修后两端分裂期间均为 0 帧，恢复选招时箭头同在 (232,96)。相同原队、场地、种子和真实输入各跑两轮，16 条原生轨迹通过 8 组跨端对照和 8 组同端重复。分身十帧滑动的足点符合原盘布局。两端闲站换帧相位仍有差异，红史莱姆从分裂首帧到恢复选招仍比 Game 长约 52 毫秒。 [原盘站位](../../../../../reference/sdlpal/battle.c#L931-L943) · [待机拍](../../../../../reference/sdlpal/fight.c#L496-L523) · [双端原件、反控与带声分屏](../../../../tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
+旧 Reforge 让分身继承毒、母体在动画末尾才跳到新站位，而且分裂新填入的后序槽少一次当轮扫描。两端都保留了血云雾的尾部空槽。血云雾展开时，旧 Reforge 还实际绘出了 29 帧选招箭头。修后两端分裂期间均为 0 帧，恢复选招时箭头同在 (232,96)。相同原队、场地、种子和真实输入各跑两轮，16 条原生轨迹通过 8 组跨端对照和 8 组同端重复。分身十帧滑动的足点符合原盘布局。两端闲站换帧相位仍有差异，红史莱姆从分裂首帧到恢复选招仍比 Game 长约 52 毫秒。 [原盘站位](../../../../../reference/sdlpal/battle.c#L931-L943) · [待机拍](../../../../../reference/sdlpal/fight.c#L496-L523) · [双端原件、反控与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
 
 ## 2026-11-16 方丈第九轮再召唤
 
@@ -1244,17 +1244,17 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 旧 Game 把两次入场挤入一帧，旧 Reforge 相隔约 64 毫秒，两边第二声均因重叠未实际启动。两端现以每次独立的 72 步入场溶解、80 毫秒高亮保持和 72 步复色组成，再执行下一条。两孔实跑的指令间隔约 2400 和 2417 毫秒。首次修后还观测到 Game 第二次溶解错误取未复色的旧画面。该次录制保存为反例，修后通过前一名灰衣喇嘛区域 1672 个源像素稳定检查。第九轮的新单位不占旧队列，第十轮从各自槽位正常攻击。最终相同候选覆盖零孔各两轮、一孔与两孔各一轮。 [原盘战斗场景溶解](../../../../../reference/sdlpal/battle.c#L609-L681)
 
-原速带声分屏包含方丈第九轮、红史莱姆、血云雾和菜刀婆婆四章。左声道是 Game，右声道是 Reforge。原盘召唤来源、逐条运行身份、比较结果和合成命令可从同一归档复验。 [召唤和分裂原件及分屏](../../../../tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
+原速带声分屏包含方丈第九轮、红史莱姆、血云雾和菜刀婆婆四章。左声道是 Game，右声道是 Reforge。原盘召唤来源、逐条运行身份、比较结果和合成命令可从同一归档复验。 [召唤和分裂原件及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
 
 ## 2026-11-16 菜刀婆婆召唤飞头
 
 从场景 s061 中实体 e1184 的原编队 64 和战场 44 启动独立试打。两端核对有效角色属性与六件装备，用种子 42 连续实际防御两轮。六次战斗抽样逐项相同，第二轮执行原指令 40991，把飞头填入槽 0。菜刀婆婆实绘第 1 帧手势，飞头入场后施法者结束手势并恢复第 0 帧。两端各实际起播 212 一次，召唤演出期间均隐藏指令箭头。 [原编队和战场](../../../../../projects/pal/content/scenes/s061.json) · [原盘指令](../../../../../reference/sdlpal/script.c#L2870-L2947)
 
-飞头原地待机每三拍换帧。旧 Game 复用了空槽的闲站倒计时，提前在复色时换帧。旧 Reforge 用整场时钟选帧，入场时就可能从中间帧开始。新槽现在按自身的初始帧和倒计时，在两段溶解之间推进两拍。修后两端入场、高亮保持和复色均实绘飞头第 0 帧。入场到高亮保持约 1149 至 1150 毫秒，保持到复色约 83 至 84 毫秒。 [原盘待机推进](../../../../../reference/sdlpal/fight.c#L496-L523) · [修前原件、同候选复验和分屏](../../../../tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
+飞头原地待机每三拍换帧。旧 Game 复用了空槽的闲站倒计时，提前在复色时换帧。旧 Reforge 用整场时钟选帧，入场时就可能从中间帧开始。新槽现在按自身的初始帧和倒计时，在两段溶解之间推进两拍。修后两端入场、高亮保持和复色均实绘飞头第 0 帧。入场到高亮保持约 1149 至 1150 毫秒，保持到复色约 83 至 84 毫秒。 [原盘待机推进](../../../../../reference/sdlpal/fight.c#L496-L523) · [修前原件、同候选复验和分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-summon-and-division-20261116.tar.gz)
 
 ## 2026-11-16 敌方召唤逐项验收
 
-原盘 11 种召唤者均已有同原队、场地、种子和实际指令的双端实跑。32 处原盘召唤地址已有 23 处实际触发并对照，包含容量不足的实测分支。覆盖台账保留每个地址的运行候选、原编队、命令和原始回执。多数入口沿用独立试打。跳跳蛙使用两端原场地都为 53 的 s168 入口，s156 的场地差另记。 [逐项原件、可恢复的采集程序与三段带声分屏](../../../../tasks/evidence/E2E-Q2-1-enemy-summoner-roster-20261116.tar.gz)
+原盘 11 种召唤者均已有同原队、场地、种子和实际指令的双端实跑。32 处原盘召唤地址已有 23 处实际触发并对照，包含容量不足的实测分支。覆盖台账保留每个地址的运行候选、原编队、命令和原始回执。多数入口沿用独立试打。跳跳蛙使用两端原场地都为 53 的 s168 入口，s156 的场地差另记。 [逐项原件、可恢复的采集程序与三段带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-summoner-roster-20261116.tar.gz)
 
 | 本轮对象 | 双端实测 |
 | --- | --- |
@@ -1264,7 +1264,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 拜月的原脚本 42953 会随机跳转。修前 Game 绕开战斗种子，同一局面复跑可进入不同分支。修后战斗使用同一随机序列，原版单选项无需抽样的行为也保留。 [原盘随机跳转](../../../../../reference/sdlpal/script.c#L3016-L3021)
 
-四蜂的复色使用最后一个染色姿态作为源帧，Reforge 按原盘在普通精灵之上重绘染色召唤物。原队 44 的同一复色源最终 64,000 个像素逐点相同。连续召唤修正先入场单位的待机计数，并固定施法者收势第一拍的姿态。明王首拍通过复验，进入复色时普通闲站仍随两端待机时钟相位偶有一帧差异。该局面的光影时长、实播音效和后续出手都通过双端对照。 [原盘召唤的两个待机拍](../../../../../reference/sdlpal/script.c#L2933-L2947) · [像素回执及反例](../../../../tasks/evidence/E2E-Q2-1-enemy-summoner-roster-20261116.tar.gz)
+四蜂的复色使用最后一个染色姿态作为源帧，Reforge 按原盘在普通精灵之上重绘染色召唤物。原队 44 的同一复色源最终 64,000 个像素逐点相同。连续召唤修正先入场单位的待机计数，并固定施法者收势第一拍的姿态。明王首拍通过复验，进入复色时普通闲站仍随两端待机时钟相位偶有一帧差异。该局面的光影时长、实播音效和后续出手都通过双端对照。 [原盘召唤的两个待机拍](../../../../../reference/sdlpal/script.c#L2933-L2947) · [像素回执及反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-summoner-roster-20261116.tar.gz)
 
 ## 2026-11-16 拜月鬼降的失败卷轴
 
@@ -1272,7 +1272,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 修复作用于敌方仙术的随机门失败。两端在角色归位后各实绘两次卷轴，每次约 1.4 秒。方向键提前关闭另经 Reforge 画面回归验证。新双端原件中 17 次行动与 57 次规则随机抽样逐项一致，随后铁棍魔兵均对李逍遥实绘蓝字 61。相同提示关闭至下一次可见起手，Game 为 318、317 毫秒，Reforge 为 382、336 毫秒。两处实测差为 64、19 毫秒。
 
-生产候选 `d5da81104291894c48bd6b0e606fc22518d55fa9`。两份原始回执和轨迹供离线复算，旧失败原件、局面和采集入口引用上一轮已登记归档。原速双声分屏暂存供验收，左为 Game，右为 Reforge，两次提示和后续命中均在同一条视频内。验收视频的指纹和重录入口记在执行索引。 [双端记录和离线判据](../../../../tasks/evidence/E2E-Q2-1-enemy-spell-failure-20261116.tar.gz) · [原盘分支](../../../../phase1/game-mechanics.md#2026-11-14-敌方施法与六种大毒)
+生产候选 `d5da81104291894c48bd6b0e606fc22518d55fa9`。两份原始回执和轨迹供离线复算，旧失败原件、局面和采集入口引用上一轮已登记归档。原速双声分屏暂存供验收，左为 Game，右为 Reforge，两次提示和后续命中均在同一条视频内。验收视频的指纹和重录入口记在执行索引。 [双端记录和离线判据](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-spell-failure-20261116.tar.gz) · [原盘分支](../../../../phase1/game-mechanics.md#2026-11-14-敌方施法与六种大毒)
 
 ## 2026-11-17 敌方召唤剩余九处
 
@@ -1289,7 +1289,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 菜刀婆婆首轮 Reforge 的第一段实绘渐变为 1074 毫秒，离线重算仍拒绝该回执。复录该段 Game 为 1167 毫秒、Reforge 为 1136 毫秒。五组成功召唤的入场到高亮阶段，两端时差最大为 31 毫秒。按首个召唤手势对齐后，菜刀婆婆段实际飘字的首个相差约 33 毫秒，末个累计约 368 毫秒。分屏保留这项时序差。
 
-从归档恢复五组原件独立复算均通过，同一判据拒绝首次渐变反例。原速分屏取菜刀婆婆、大手自召和赤鬼王第四次召唤，Game 在左，Reforge 在右，两侧使用各自声轨，待用户视觉确认。 [双端原件、逐项回执与重录入口](../../../../tasks/evidence/E2E-Q2-1-enemy-summon-followup-20261117.tar.gz) · [原盘召唤规则](../../../../../reference/sdlpal/script.c#L2870-L2947)
+从归档恢复五组原件独立复算均通过，同一判据拒绝首次渐变反例。原速分屏取菜刀婆婆、大手自召和赤鬼王第四次召唤，Game 在左，Reforge 在右，两侧使用各自声轨，待用户视觉确认。 [双端原件、逐项回执与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-summon-followup-20261117.tar.gz) · [原盘召唤规则](../../../../../reference/sdlpal/script.c#L2870-L2947)
 
 ## 2026-11-17 连续行动的累计节拍
 
@@ -1299,7 +1299,7 @@ Game 在同局使用带阴影的固定背景。Reforge 使用自有木纹，并�
 
 候选 `b74ce91dda71a1f23494dd96ea8f49c16e29fbbd` 的原速录制双端同局面复跑，六条防御、20 次行动及 59 次抽样一致。菜刀婆婆的八次伤害飘字全部核首个实绘帧。按各轮防御提交对齐，最大时差由 151 降至 18 毫秒；按全段首个召唤手势对齐，末次差由 351 降至 16 毫秒，整段最大差 34 毫秒。旧版原始轨迹仍触发失败判据。判据覆盖每轮提交至命中 40 毫秒的容差，以及全段 80 毫秒的取样容差。
 
-血口虫主动防御的提交至首次实绘伤害为 Game 400.6 毫秒、Reforge 400.8 毫秒。自动格挡从冲锋开始使用防御帧，受击移位期间维持防御，格挡音随命中。拜月两次失败卷轴实绘持续 1400 至 1416 毫秒，关闭到下一个实际起手为 317 至 335 毫秒。双端均命中后续 61 点伤害。617 个 Reforge 战斗单测及类型检查通过。归档只保存诊断、双端关键原件、比较器和重录入口。 [双端复验与旧版反例](../../../../tasks/evidence/E2E-Q2-1-consecutive-action-cadence-20261117.tar.gz)
+血口虫主动防御的提交至首次实绘伤害为 Game 400.6 毫秒、Reforge 400.8 毫秒。自动格挡从冲锋开始使用防御帧，受击移位期间维持防御，格挡音随命中。拜月两次失败卷轴实绘持续 1400 至 1416 毫秒，关闭到下一个实际起手为 317 至 335 毫秒。双端均命中后续 61 点伤害。617 个 Reforge 战斗单测及类型检查通过。归档只保存诊断、双端关键原件、比较器和重录入口。 [双端复验与旧版反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-consecutive-action-cadence-20261117.tar.gz)
 
 ## 2026-11-17 敌方变身与站位
 
@@ -1311,17 +1311,17 @@ Game 在六拍内使用旧精灵和原脚点，通过既有战场渐变及脚本
 
 候选 `f692f6546188221f8d827346669731bbb71bc851` 三组各跑一次同局面的真实攻击和防御。四条地址触发十次变身，22 条指令、66 次行动和 218 次规则抽样逐项一致。两端都保留已受伤的血量和原脚本游标，按新脚点实绘，并继续到正常选招。原速录像从六拍旧形象闪色跟到整张战场渐变，首个闪色帧到渐变开始的最大双端时间差为 35 毫秒。采样到的渐变窗为 1109 至 1151 毫秒，每次均实播音效 47，距首个渐变采样不超过 25 毫秒。
 
-归档恢复后三个修后局面均通过，同一判据拒绝三个旧版局面。菜刀婆婆的三次召唤及后续行动也通过。Game 1258 项和 Reforge 617 项相关测试与两端类型检查均通过。分屏为三组原队的摘录，覆盖四条变身指令。 [双端轨迹、旧版反例与重录入口](../../../../tasks/evidence/E2E-Q2-1-enemy-transform-20261117.tar.gz)
+归档恢复后三个修后局面均通过，同一判据拒绝三个旧版局面。菜刀婆婆的三次召唤及后续行动也通过。Game 1258 项和 Reforge 617 项相关测试与两端类型检查均通过。分屏为三组原队的摘录，覆盖四条变身指令。 [双端轨迹、旧版反例与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-transform-20261117.tar.gz)
 
 ### 变身的最终像素复核
 
 用户从上一版分屏指出 Reforge 一帧换到终态。上面的首次复验核到了 Reforge 的渐变合成回调，漏检了同帧后续覆盖。试打采集器把素材观察调用插在 `else` 和后续 `if` 之间，后续普通战场绘制成为独立分支，覆盖了刚合成的渐变。旧版凤梨小妖首个渐变步的 12,868 个变化像素中，渐变合成只将 143 个画成终态，完整画帧和录像采集画布却都显示 12,868 个终态像素。观察插入点现位于完整绘制分支之前，两端游戏渲染代码保持原样。
 
-候选 `cc32d9214288e559dab6f0d47293afd438807861` 同编队、同种子重跑三组并保留原有动作和声轨判据。Reforge 十次变身各在 12 个渐变区间核最终画布和录像采集像素，两处都与该步应画出的过渡一致。新分屏显示的七次变身均从成片解码核分段亮度进度，Game 与 Reforge 均通过。旧分屏的右屏七次均被同一判据拒绝。为检验共用链路，梦蛇两端各两轮正常战斗和独立录像的解码颜色复验通过，菜刀婆婆三次召唤的轨迹也通过。 [最终像素、旧版反例与重录入口](../../../../tasks/evidence/E2E-Q2-1-enemy-transform-pixels-20261117.tar.gz)
+候选 `cc32d9214288e559dab6f0d47293afd438807861` 同编队、同种子重跑三组并保留原有动作和声轨判据。Reforge 十次变身各在 12 个渐变区间核最终画布和录像采集像素，两处都与该步应画出的过渡一致。新分屏显示的七次变身均从成片解码核分段亮度进度，Game 与 Reforge 均通过。旧分屏的右屏七次均被同一判据拒绝。为检验共用链路，梦蛇两端各两轮正常战斗和独立录像的解码颜色复验通过，菜刀婆婆三次召唤的轨迹也通过。 [最终像素、旧版反例与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-enemy-transform-pixels-20261117.tar.gz)
 
 ## 2026-11-17 角色默认合击复验
 
-候选 `22e9bc60473ac401d94ec4f05a24d37407de13f1` 在仙剑原队 116 与原队 115、战场 53、seed 42 验证七个固定局面。两端各实跑一轮，另从同候选各重录一轮，14 组双端对照覆盖首轮的真实提交、入队身法、战斗随机序列、贡献者耗血、伤害、队形和实绘。赵灵儿的默认爆炸沿用先前原件。本轮有赵灵儿的试打按两端相同装备配置仙女剑，防止 Game 继承已有的装备双击状态。 [赵灵儿爆炸复验](#2026-11-13-爆炸与同批法术图层返工) · [本次原件与重录入口](../../../../tasks/evidence/E2E-Q2-1-cooperative-roster-20261117.tar.gz)
+候选 `22e9bc60473ac401d94ec4f05a24d37407de13f1` 在仙剑原队 116 与原队 115、战场 53、seed 42 验证七个固定局面。两端各实跑一轮，另从同候选各重录一轮，14 组双端对照覆盖首轮的真实提交、入队身法、战斗随机序列、贡献者耗血、伤害、队形和实绘。赵灵儿的默认爆炸沿用先前原件。本轮有赵灵儿的试打按两端相同装备配置仙女剑，防止 Game 继承已有的装备双击状态。 [赵灵儿爆炸复验](#2026-11-13-爆炸与同批法术图层返工) · [本次原件与重录入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-cooperative-roster-20261117.tar.gz)
 
 | 角色与技能 | 初态与实际结果 |
 | --- | --- |
@@ -1394,7 +1394,7 @@ Reforge原报告保留一条预期404提示：现有runner仅将 `/projects/pal/
 
 从正式病中前驱的等价原生存档开始，在医馆 s053 对李大娘 e904 实际使用六神丹 286。两端消耗一份，再经黑幕重组。亮屏第一次实际画出逍遥、月如和灵儿时，镜头为 (1264, 488)，三人脚点为 (1424, 600)、(1440, 608)、(1456, 616)，实际资源帧为 0、3、3。后续站姿为 0、6、3。候选 `cb83b4f76a150915105121482cbef9e4edd58d58` 的双端原录像与成片分别复核首个可见帧到对话的 61 和 54 帧。
 
-用实际黑幕结束定位可见首帧。旧固定取样在 Game 读到黑屏，并在旧 Reforge 读到前一画面。新判据拒绝旧 Reforge 未正确遮住重组的原录像。偏移首帧镜头、漏一名队员及残留旧头像三个反例也分别被拒绝。成片约 57.23 秒，队形、淡入和原声均核过。 [双端原件与原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-clinic-first-visible-20261119.tar.gz)
+用实际黑幕结束定位可见首帧。旧固定取样在 Game 读到黑屏，并在旧 Reforge 读到前一画面。新判据拒绝旧 Reforge 未正确遮住重组的原录像。偏移首帧镜头、漏一名队员及残留旧头像三个反例也分别被拒绝。成片约 57.23 秒，队形、淡入和原声均核过。 [双端原件与原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-clinic-first-visible-20261119.tar.gz)
 
 ## 2026-11-19 捕兽夹与芦苇漂的放置提示
 
@@ -1402,7 +1402,7 @@ Reforge原报告保留一条预期404提示：现有runner仅将 `/projects/pal/
 
 修复后的放置失败复用世界叙述框，按真实超时或按键结束后退场。捕兽夹在 s048 鹿道 (73, 38) 同一脚点朝左测试可放、朝下测试受阻。旧脚点邻近鹿的触发区，双端原录像记录了不同的移动阶段。新局面从原版可达地形进入，实际绘制轨迹确认鹿在本段验收窗持续在画外。芦苇漂使用 s213 原版可走和前方受阻的合法局面。另有旧 Game 存档残留逍遥固定帧的反例，由实际绘制方向判据拒绝。
 
-候选 `0cf4f7b3f4cc4d8719df96a17b4847486cd00513` 上，双端通过四个原生局面的录像与复算，也分别实跑两个受阻局面的方向键关闭。判据逐项核实际脚点、朝向、道具帧、库存、绘制槽、用物页显隐及地图控制恢复。旧提示原件被绘制层判据和解码帧判据拒绝。原速分屏 9.90 秒，四章共每侧 594 个输出帧，实际提示及左右原声均核过。分屏为归档成员 `build/q2/resume-20261119/world-completion/placement-verified/media/item-placement-original-speed.mp4`，SHA-256 为 `bdc2f6cbcab2bc32abcb28ac947c95fca03fd0ca163f9d7ac04dfbaa65c3b785`。 [双端原件、画面反例与带声分屏](../../../../tasks/evidence/E2E-Q2-1-world-item-placement-20261119.tar.gz)
+候选 `0cf4f7b3f4cc4d8719df96a17b4847486cd00513` 上，双端通过四个原生局面的录像与复算，也分别实跑两个受阻局面的方向键关闭。判据逐项核实际脚点、朝向、道具帧、库存、绘制槽、用物页显隐及地图控制恢复。旧提示原件被绘制层判据和解码帧判据拒绝。原速分屏 9.90 秒，四章共每侧 594 个输出帧，实际提示及左右原声均核过。分屏为归档成员 `build/q2/resume-20261119/world-completion/placement-verified/media/item-placement-original-speed.mp4`，SHA-256 为 `bdc2f6cbcab2bc32abcb28ac947c95fca03fd0ca163f9d7ac04dfbaa65c3b785`。 [双端原件、画面反例与带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-item-placement-20261119.tar.gz)
 
 当前候选归并定时叙述后重新实跑两种受阻情形。旧红底菜单提示和真实卷轴的错位帧均被解码位置判据拒绝，新的画面和输入回执见[战外用物的定时叙述](#2026-11-20-战外用物的定时叙述)。
 
@@ -1414,9 +1414,9 @@ Reforge原报告保留一条预期404提示：现有runner仅将 `/projects/pal/
 
 按实际位置放入土、雷、火、水、风，分别写入原始珠台 e4285、e4284、e4283、e4286、e4282 的帧 5、2、1、3、4，每次只消耗对应一份。首四次都留在 s241，最后一颗满足五处条件才切换。Game 的最后一珠随完成后的场景第一次可见，Reforge 也会在原场景淡黑期间绘出该珠。旧 Reforge 切入 s227 时先显示 (96, 32)，才移动队伍。修复将换装放在黑幕内的来源脚本，目标场景先完成队伍、镜头及五座珠台再淡入。修后第一张可见画面已经是 (101, 29)、镜头 (992, 928)，队首实绘 232 号精灵的第 0 帧，五座珠台实绘 4、1、2、5、3。 [求雨入场](../../../../../projects/pal/content/scenes/s227.json)
 
-候选 `cb69dbab0c214eb28f888cc866ae73d0857969fe` 的两端录像逐项复算通过。旧 Game 的空祭坛未亮与旧 Reforge 的 s227 错首帧均被指定判据拒绝。原速带声分屏约 21.05 秒，每侧 1263 个输出帧。成片分别核了空祭坛及求雨入口第一次可见画面，左右声道来自各自原录。分屏为归档成员 `build/q2/resume-20261119/world-completion/beads/media/bead-altar-original-speed.mp4`，SHA-256 为 `e3abe2255290048f7aad273143cc6d694f2335a94fbb26416733118e83fe3e62`。 [原件、反例与分屏](../../../../tasks/evidence/E2E-Q2-1-altar-bead-chain-20261119.tar.gz)
+候选 `cb69dbab0c214eb28f888cc866ae73d0857969fe` 的两端录像逐项复算通过。旧 Game 的空祭坛未亮与旧 Reforge 的 s227 错首帧均被指定判据拒绝。原速带声分屏约 21.05 秒，每侧 1263 个输出帧。成片分别核了空祭坛及求雨入口第一次可见画面，左右声道来自各自原录。分屏为归档成员 `build/q2/resume-20261119/world-completion/beads/media/bead-altar-original-speed.mp4`，SHA-256 为 `e3abe2255290048f7aad273143cc6d694f2335a94fbb26416733118e83fe3e62`。 [原件、反例与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-altar-bead-chain-20261119.tar.gz)
 
-桃花林另有真实双端诊断。两端均保留风灵珠，写回 s186 的入口选择并切到 s180。Game 保持用物处 (158, 54)，旧 Reforge 落到该场景默认 (94, -16)。后续土灵珠均到 s186 的 (108, 32)，两次传送起点受驱雾落点差异影响。修复与两处脚点的实际复验见[桃花林驱雾与传送出口](#2026-11-20-桃花林驱雾与传送出口)。祭坛实用回执按本章的用物入口计数。 [支路原件](../../../../tasks/evidence/E2E-Q2-1-altar-bead-chain-20261119.tar.gz)
+桃花林另有真实双端诊断。两端均保留风灵珠，写回 s186 的入口选择并切到 s180。Game 保持用物处 (158, 54)，旧 Reforge 落到该场景默认 (94, -16)。后续土灵珠均到 s186 的 (108, 32)，两次传送起点受驱雾落点差异影响。修复与两处脚点的实际复验见[桃花林驱雾与传送出口](#2026-11-20-桃花林驱雾与传送出口)。祭坛实用回执按本章的用物入口计数。 [支路原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-altar-bead-chain-20261119.tar.gz)
 
 ## 2026-11-20 桃花林驱雾与传送出口
 
@@ -1426,7 +1426,7 @@ Reforge原报告保留一条预期404提示：现有runner仅将 `/projects/pal/
 
 Reforge 统一精灵锚点在两处脚点均有纵向 3 像素差。采录中风声 103 的派发到有 s180 实绘的首帧，Game 约 2 毫秒，Reforge 约 104–108 毫秒。音效 45 到 s186 的第一次可见帧，Game 约 251–252 毫秒，Reforge 约 72–74 毫秒。该批对齐声效顺序与聚队时点，双端实际时差保留在原速分屏和台账。
 
-候选 `07088c58275f9d78acdfcf9562468a2cfe77236e` 的四份原生录像复算通过。成片约 14.03 秒，逐一对照每侧 842 张解码帧。左右原声相关系数均大于 0.999，采样位移为零。两局无雾画面的地形匹配超过 0.999，旧版错落点的对照值为 0.137。分屏归档成员为 `build/q2/resume-20261119/world-completion/peach/media/peach-grove-original-speed.mp4`，SHA-256 为 `363492e186af78c337a20070ca60ee4d8ca56dc9717a0887a0cc89e3be472a2f`。 [原件、反例、实页与分屏](../../../../tasks/evidence/E2E-Q2-1-peach-grove-20261120.tar.gz)
+候选 `07088c58275f9d78acdfcf9562468a2cfe77236e` 的四份原生录像复算通过。成片约 14.03 秒，逐一对照每侧 842 张解码帧。左右原声相关系数均大于 0.999，采样位移为零。两局无雾画面的地形匹配超过 0.999，旧版错落点的对照值为 0.137。分屏归档成员为 `build/q2/resume-20261119/world-completion/peach/media/peach-grove-original-speed.mp4`，SHA-256 为 `363492e186af78c337a20070ca60ee4d8ca56dc9717a0887a0cc89e3be472a2f`。 [原件、反例、实页与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-peach-grove-20261120.tar.gz)
 
 ## 2026-11-20 破天锤六次碎像与踏板开路
 
@@ -1436,15 +1436,15 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 
 另从相同入口朝上用锤，前方无石像可砸。两端均显示场景叙述「无任何效果」并保留锤。当时 Game 约 1.38 秒自动收回，Reforge 等到实际确认键才结束。关闭方式的复验见[战外用物的定时叙述](#2026-11-20-战外用物的定时叙述)。六次碎像的原声都辨认出音效 262，开路辨认出 260。以双方按下用物确认前的实时时钟对齐，六击的 Reforge 音效早约 0.34–0.42 秒。原盘 0x81 先改变对象触发方式，Reforge 由用物脚本显式调用石像触发。两端实际时差保留在分屏与原件。
 
-候选 `8d17f003f` 按既有路线和因果判据复算。原速分屏 23.85 秒，每侧 1,431 张解码帧逐张和原录比对，左右原声音轨各自与原录相关系数大于 0.99，采样位移为零。原录的 14 段取景源保留原音画包和时间戳，分屏成员为 `build/q2/resume-20261119/world-completion/hammer-008/media/heaven-breaker-original-speed.mp4`，SHA-256 为 `bdc5e8800d357c93a0563528601d04cae8d3471579d15069eb79a1cb959dac0f`。 [原件、试锤差异与分屏](../../../../tasks/evidence/E2E-Q2-1-heaven-breaker-20261120.tar.gz)
+候选 `8d17f003f` 按既有路线和因果判据复算。原速分屏 23.85 秒，每侧 1,431 张解码帧逐张和原录比对，左右原声音轨各自与原录相关系数大于 0.99，采样位移为零。原录的 14 段取景源保留原音画包和时间戳，分屏成员为 `build/q2/resume-20261119/world-completion/hammer-008/media/heaven-breaker-original-speed.mp4`，SHA-256 为 `bdc5e8800d357c93a0563528601d04cae8d3471579d15069eb79a1cb959dac0f`。 [原件、试锤差异与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-heaven-breaker-20261120.tar.gz)
 
 ### 2026-11-21 破天锤原生读回与触发时钟
 
 重跑保留 Game 在资源加载期间多推进一拍的实际拒绝回执。读入状态的 `frameNum` 原为 3846，旧宿主在成功回读时为 3847，`nowMs` 也随该拍改写。现在原生读档等待场景资源完成后再恢复逻辑拍，比较仍逐字段核完整快照。两端各读正式 007 前驱，按原路线完成 636 步、41 段、31 趟芦苇漂、六次碎像、踏板开路与桃花林终档，另开上下文读回。离线重比的录制依赖差异为零。 [原盘资源与逻辑拍顺序](../../../../../reference/sdlpal/game.c#L62-L82) · [原生读档](../../../../../packages/game/src/shell/bootstrap.ts)
 
-首锤定向录制按实际确认键重算。Game 在 76.6 毫秒收菜单、175.8 毫秒释放扫描、275.8 毫秒提交石像触发。Reforge 用物脚本直接调用已核定的石像入口。以首次碎像实绘为起点，原声音效在 Game 晚 48.3 毫秒、Reforge 晚 44.3 毫秒，相差约 4 毫秒。整段重录按菜单确认定位，各锤的音效起播时差为 309–410 毫秒，反映两种触发调度。 [触发顺序原件](../../../../tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
+首锤定向录制按实际确认键重算。Game 在 76.6 毫秒收菜单、175.8 毫秒释放扫描、275.8 毫秒提交石像触发。Reforge 用物脚本直接调用已核定的石像入口。以首次碎像实绘为起点，原声音效在 Game 晚 48.3 毫秒、Reforge 晚 44.3 毫秒，相差约 4 毫秒。整段重录按菜单确认定位，各锤的音效起播时差为 309–410 毫秒，反映两种触发调度。 [触发顺序原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
 
-新版原速带声分屏长 24.08 秒，左 Game、右 Reforge。七段各保留实际取景时间，每侧复核 1,445 帧。左右声道与各自原录相关系数最低 0.9939，采样位移为零。实际音频核到六次 262 和踏板 260。分屏成员为 `build/q2/resume-20261121/remaining/media/heaven-breaker-original-speed.mp4`，SHA-256 为 `3bc939cf763723606bfd7007da58b7358297b1b7cd946feb25f4061a3041fdb7`。 [终档、离线回执及原速分屏](../../../../tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
+新版原速带声分屏长 24.08 秒，左 Game、右 Reforge。七段各保留实际取景时间，每侧复核 1,445 帧。左右声道与各自原录相关系数最低 0.9939，采样位移为零。实际音频核到六次 262 和踏板 260。分屏成员为 `build/q2/resume-20261121/remaining/media/heaven-breaker-original-speed.mp4`，SHA-256 为 `3bc939cf763723606bfd7007da58b7358297b1b7cd946feb25f4061a3041fdb7`。 [终档、离线回执及原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
 
 ## 2026-11-20 战外用物的定时叙述
 
@@ -1452,11 +1452,11 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 
 候选 `9bea94e1c89f000d198a136884b5abe5fa864333` 从 11 个等价的原生起点，在真实用物菜单执行 16 件道具的失败分支，每端各 32 次。包括破天锤、圣灵珠与五灵珠、桂花酒、紫金丹、钓竿、六神丹、布包、玉佩、石钥匙、香蕉和凤纹手绢。实绘首帧至恢复普通画面的自动窗口，Game 约 1.38–1.40 秒，Reforge 约 1.40–1.42 秒。另在实际卷轴出现后按方向键提前收起。期间同一脚点、方向和库存保持一致，提示关闭后直接返还地图控制。桂花酒和香蕉两局的动态对象按原脚本待机帧、当前状态和触发设置核验。凤纹手绢使用从商人旁沿合法地形可达的 (118, 58)，首轮会误触商人对话的脚点保留失败回执。工作树另有用户的内容修改，16 件道具的实际失败 cue 已与固定候选逐项比较，正向覆盖仍为 94/98。
 
-捕兽夹、芦苇漂受阻时，双端分别实跑超时和方向键关闭。捕兽夹在鹿道 s048 的 (73, 38)，芦苇漂在 s213 的 (83, -11)，均保留一份，当前放置对象保持隐藏。解码两端原录和交付分屏，从首帧到退场核卷轴边界、绘制期间菜单显隐和地图恢复。位置判据拒绝旧红底菜单提示和上移 24 像素的真实卷轴帧。原速带声分屏约 6.98 秒，含这两个受阻局面及破天锤两种关闭方式，每侧 419 张输出帧，左右原声与各自原录的相关系数均大于 0.999，采样位移为零。分屏归档成员为 `build/q2/resume-20261119/world-completion/notices/media/world-notice-original-speed.mp4`，SHA-256 为 `52b37bd0a636fc6adc2e37290d5dcc272372f82586fb9e25abf470efb79309f8`。 [原件、复算脚本和原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-world-notices-20261120.tar.gz)
+捕兽夹、芦苇漂受阻时，双端分别实跑超时和方向键关闭。捕兽夹在鹿道 s048 的 (73, 38)，芦苇漂在 s213 的 (83, -11)，均保留一份，当前放置对象保持隐藏。解码两端原录和交付分屏，从首帧到退场核卷轴边界、绘制期间菜单显隐和地图恢复。位置判据拒绝旧红底菜单提示和上移 24 像素的真实卷轴帧。原速带声分屏约 6.98 秒，含这两个受阻局面及破天锤两种关闭方式，每侧 419 张输出帧，左右原声与各自原录的相关系数均大于 0.999，采样位移为零。分屏归档成员为 `build/q2/resume-20261119/world-completion/notices/media/world-notice-original-speed.mp4`，SHA-256 为 `52b37bd0a636fc6adc2e37290d5dcc272372f82586fb9e25abf470efb79309f8`。 [原件、复算脚本和原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-world-notices-20261120.tar.gz)
 
 ## 2026-11-20 四件剧情道具的战外使用
 
-沿 s118、s100、s192、s273 的原盘脚本、实际朝向距离和继承配乐准备等价的同端原生测试档。每局从背包正常选物并由正常用物入口提交一次。剧情确认用实际键盘高亮和确认，进出位置、角色头尾姿势、库存及目标状态各有独立回执。Game 的场景模板曾残留之前剧情的队伍固定帧，按正常走到测试脚点后的站姿重新准备并核两名队员确实朝同一方向。最终候选 `538052a204ccd9794471da1f9f5c9641264f28ea` 两端各跑八局。逐句核实际正文、说话人、头像、槽和布局，共 85 行。 [原盘对象判定](../../../../../reference/sdlpal/script.c#L2390) · [实绘比较与用物原件](../../../../tasks/evidence/E2E-Q2-1-final-world-quest-items-20261120.tar.gz)
+沿 s118、s100、s192、s273 的原盘脚本、实际朝向距离和继承配乐准备等价的同端原生测试档。每局从背包正常选物并由正常用物入口提交一次。剧情确认用实际键盘高亮和确认，进出位置、角色头尾姿势、库存及目标状态各有独立回执。Game 的场景模板曾残留之前剧情的队伍固定帧，按正常走到测试脚点后的站姿重新准备并核两名队员确实朝同一方向。最终候选 `538052a204ccd9794471da1f9f5c9641264f28ea` 两端各跑八局。逐句核实际正文、说话人、头像、槽和布局，共 85 行。 [原盘对象判定](../../../../../reference/sdlpal/script.c#L2390) · [实绘比较与用物原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-final-world-quest-items-20261120.tar.gz)
 
 | 道具 | 实际入口与结果 |
 | --- | --- |
@@ -1465,39 +1465,39 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | 香蕉 291 | s192 (102, 58) 与 (64, 19) 分别给两处猴子。北支逐帧核八次原盘位移及退场。南支主猴实绘三轮 4/3 帧，再由 9 帧推进至 15 帧。三只后出猴子先在世界像素 (768, 640) 站定才迈到 (760, 644)。旧 Reforge 的后两只初见已迈出半格，现行按一个世界拍显式保留初现姿势。 |
 | 凤纹手绢 292 | s273 (122, 57) 面向船商交付后扣除。实际到山神庙，再回渡口。剧情收完后在 s273 (119, 57) 朝左恢复控制，配乐 059 延续。 |
 
-凤纹手绢两次切场修前均实际亮出默认落点。首次到山神庙，旧 Reforge 镜头 (864, 912)，实际队首世界脚点 (1024, 1024)。回渡口，旧镜头 (512, 384)，实际队首脚点 (672, 496)。修后到山神庙直接切入镜头 (618, 283)、队首 (752, 376) 朝上。回渡口从黑幕揭示镜头 (784, 1272)、队首 (944, 1384) 朝右。目标入场先提交三名在场演员、队伍和镜头。双端实际首帧均含原盘对应的演员、资源帧和朝向，旧双录的两处错误均被相同位置判据拒绝。把八处原盘 0x09 的等待写回渡口演出。「上船吧」沿用有头像的文字布局及灵月宫主姓名，按此处重绘后的实帧去掉头像。 [场景准备的现行合同](../../../../phase2/guides/scene-entry-authoring.md) · [旧实绘、对白与续跑反例](../../../../tasks/evidence/E2E-Q2-1-final-world-quest-counters-20261120.tar.gz)
+凤纹手绢两次切场修前均实际亮出默认落点。首次到山神庙，旧 Reforge 镜头 (864, 912)，实际队首世界脚点 (1024, 1024)。回渡口，旧镜头 (512, 384)，实际队首脚点 (672, 496)。修后到山神庙直接切入镜头 (618, 283)、队首 (752, 376) 朝上。回渡口从黑幕揭示镜头 (784, 1272)、队首 (944, 1384) 朝右。目标入场先提交三名在场演员、队伍和镜头。双端实际首帧均含原盘对应的演员、资源帧和朝向，旧双录的两处错误均被相同位置判据拒绝。把八处原盘 0x09 的等待写回渡口演出。「上船吧」沿用有头像的文字布局及灵月宫主姓名，按此处重绘后的实帧去掉头像。 [场景准备的现行合同](../../../../phase2/guides/scene-entry-authoring.md) · [旧实绘、对白与续跑反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-final-world-quest-counters-20261120.tar.gz)
 
 渡口较早候选已能正确亮屏，但回场时 e4723 投影了原默认行为 1200 毫秒等待，选择新方案后把旧余量送给了 100 毫秒指令。修复让恢复等待核对当前游标，物品切场接到同一入场收尾。最终双端验证和独立录像均通过，Reforge 额外记录默认方案投影与新方案首次 100 毫秒等待从整段开始。场景、库存和队伍均检查到正常完成。 [自动等待归属](../../../../../packages/reforge/src/main.ts#L4800)
 
-五组双端原生录像供复算，前三件的录像在 `e456183e432eb40e6a801166f1eb6e5544999bbd`，凤纹手绢在最终候选。最终候选统一重跑全部八局。7 章成片约 33.2 秒，每侧 1993 张输出帧逐张对照原录，左右原声分别与各自原录相关系数大于 0.997，采样位移为零。分屏成员为 `build/q2/resume-20261119/remaining-world/media/quest-items-original-speed.mp4`，SHA-256 为 `aac6ceafccfac408ba1b75c91acb8acdf3e0195b62ce87b038d97e9bbc85730e`。原有作者未提交稿按实测文件哈希绑定并留在工作树，收录的是这组作者数据下的执行。战外正向入口累计 98/98。相关源目录运行时回归 82 项、全仓 typecheck、lint 以及作者工程检查通过。钓竿的既有回归仍有实稿 700 与测试期望 800 毫秒的差异，保留原失败。 [原速带声分屏与复算入口](../../../../tasks/evidence/E2E-Q2-1-final-world-quest-items-20261120.tar.gz)
+五组双端原生录像供复算，前三件的录像在 `e456183e432eb40e6a801166f1eb6e5544999bbd`，凤纹手绢在最终候选。最终候选统一重跑全部八局。7 章成片约 33.2 秒，每侧 1993 张输出帧逐张对照原录，左右原声分别与各自原录相关系数大于 0.997，采样位移为零。分屏成员为 `build/q2/resume-20261119/remaining-world/media/quest-items-original-speed.mp4`，SHA-256 为 `aac6ceafccfac408ba1b75c91acb8acdf3e0195b62ce87b038d97e9bbc85730e`。原有作者未提交稿按实测文件哈希绑定并留在工作树，收录的是这组作者数据下的执行。战外正向入口累计 98/98。相关源目录运行时回归 82 项、全仓 typecheck、lint 以及作者工程检查通过。钓竿的既有回归仍有实稿 700 与测试期望 800 毫秒的差异，保留原失败。 [原速带声分屏与复算入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-final-world-quest-items-20261120.tar.gz)
 
 ## 2026-11-20 扬州城墙女飞贼
 
-两端从 s086 夜间同一合法格点向右实际走一步，触发 e1629 和原盘 13838。起点保留前序 13627、13628 已显示的两个实体和 13705 的曲 036。原队 29、场地 31、战斗曲 048，逍遥与月如按种子 4 实打。两端首轮防御，随后普攻，第三回合获胜。56 次随机抽样、两次敌方施法及其目标、三次普攻和胜利入账一致，每人经验 1100，钱 3350。继续走原场景追赶，抵达 [58, −12] 后恢复操控，再用真实方向键离开一格。 [原盘战斗与结算](../../../../../reference/sdlpal/script.c#L3299-L3324) · [双端执行索引与原件](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+两端从 s086 夜间同一合法格点向右实际走一步，触发 e1629 和原盘 13838。起点保留前序 13627、13628 已显示的两个实体和 13705 的曲 036。原队 29、场地 31、战斗曲 048，逍遥与月如按种子 4 实打。两端首轮防御，随后普攻，第三回合获胜。56 次随机抽样、两次敌方施法及其目标、三次普攻和胜利入账一致，每人经验 1100，钱 3350。继续走原场景追赶，抵达 [58, −12] 后恢复操控，再用真实方向键离开一格。 [原盘战斗与结算](../../../../../reference/sdlpal/script.c#L3299-L3324) · [双端执行索引与原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
-旧原件定位到触发朝向错误、开场句出现在下槽、夜色未退时抢先出对白，以及女飞贼在末句时仍可见。现把追赶和跳离写进同一条前景剧情。180 毫秒后的原生结算确认原先会被剧情战的 300 毫秒试打门吞掉，现和明雷共用实绘后的结算按键门。林月如过弯曾早到一格，修正新方向起步时的离格记录。重录前还抓到开战首画面位置相差 16×8 像素，修正触发器在停止走姿前先落实这一步的队形。旧触发实跑被同一比较器在 `contactFormation` 拒绝。 [剧情触发](../../../../../packages/reforge/src/main.ts#L5305) · [实绘结算](../../../../../packages/reforge/src/battle/battle-host.ts#L165) · [双端原件](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+旧原件定位到触发朝向错误、开场句出现在下槽、夜色未退时抢先出对白，以及女飞贼在末句时仍可见。现把追赶和跳离写进同一条前景剧情。180 毫秒后的原生结算确认原先会被剧情战的 300 毫秒试打门吞掉，现和明雷共用实绘后的结算按键门。林月如过弯曾早到一格，修正新方向起步时的离格记录。重录前还抓到开战首画面位置相差 16×8 像素，修正触发器在停止走姿前先落实这一步的队形。旧触发实跑被同一比较器在 `contactFormation` 拒绝。 [剧情触发](../../../../../packages/reforge/src/main.ts#L5305) · [实绘结算](../../../../../packages/reforge/src/battle/battle-host.ts#L165) · [双端原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
-冻结候选 `96a2628b06e9dd6f859c7d21496a4cdff2487536` 的 verify 与 capture 各实跑一组双端。首张接触画面核镜头 (1088, 144)，逍遥 (1248, 256)，月如 (1216, 240)，女飞贼和另一名在场实体核 Sprite 与动作帧。返场首画面仍在夜色下，昼夜渐变完成后才实绘对白。比较三页的实绘正文、说话人、头像和槽位，复算 21 个追逐状态、七次起跳像素位移与 14 个队形站位和步态。音效 045 实际启播一次，林月如开口前女飞贼已退场。 [比较器](../../../../../scripts/e2e/boss-entrances/compare.mjs) · [执行及反例](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+冻结候选 `96a2628b06e9dd6f859c7d21496a4cdff2487536` 的 verify 与 capture 各实跑一组双端。首张接触画面核镜头 (1088, 144)，逍遥 (1248, 256)，月如 (1216, 240)，女飞贼和另一名在场实体核 Sprite 与动作帧。返场首画面仍在夜色下，昼夜渐变完成后才实绘对白。比较三页的实绘正文、说话人、头像和槽位，复算 21 个追逐状态、七次起跳像素位移与 14 个队形站位和步态。音效 045 实际启播一次，林月如开口前女飞贼已退场。 [比较器](../../../../../scripts/e2e/boss-entrances/compare.mjs) · [执行及反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
-两端以同一接触锚点合成 23.93 秒原速分屏。每侧 1436 张成片对照各自原录，左右原声相关系数分别为 0.9947 和 0.9942，采样位移均为零。两侧在实际恢复走动后再录至少 0.5 秒。当前待用户视觉验收。 [分屏 SHA 与复算命令](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+两端以同一接触锚点合成 23.93 秒原速分屏。每侧 1436 张成片对照各自原录，左右原声相关系数分别为 0.9947 和 0.9942，采样位移均为零。两侧在实际恢复走动后再录至少 0.5 秒。当前待用户视觉验收。 [分屏 SHA 与复算命令](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
-相邻的 s093 必败在相同候选上两端各自跑完。该套离线比较按固定提交核全部申报输入，拒绝了现有作者稿 `items.json`。原生执行和来源拒绝均留证。 [回归原件](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+相邻的 s093 必败在相同候选上两端各自跑完。该套离线比较按固定提交核全部申报输入，拒绝了现有作者稿 `items.json`。原生执行和来源拒绝均留证。 [回归原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
-归档 102 个成员，SHA-256 为 `c5bd4ed662b637018ad6e00f3a1fa47f8d8de94c53e57e0274f8ad0e08ab52f1`。从归档重新计算双端轨迹和分屏音画后，清理四份临时原录及旧分屏，共 75,246,405 字节。新增归档 42,278,399 字节，净减少 32,968,006 字节。 [归档原件](../../../../tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
+归档 102 个成员，SHA-256 为 `c5bd4ed662b637018ad6e00f3a1fa47f8d8de94c53e57e0274f8ad0e08ab52f1`。从归档重新计算双端轨迹和分屏音画后，清理四份临时原录及旧分屏，共 75,246,405 字节。新增归档 42,278,399 字节，净减少 32,968,006 字节。 [归档原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-rooftop-20261120.tar.gz)
 
 ## 2026-11-20 苏州城外林月如
 
-从 e395 已换到 e397 的等价原生存档恢复。李逍遥和赵灵儿从 (89, 36) 朝右实际走一格，触发 s021/e397 与原盘 5721。原队 21、场地 7、配乐 037。种子 4 的首轮双人防御，林月如两次实放 360，各命中一名队员，分别伤害 13 和 20。第二轮李逍遥普攻获胜。双端 29 次随机抽样、实绘 Boss 出手及起播音一致，两名队员各获经验 200，队伍得钱 500。原盘败北入口 6186 及其作者指向已核读。此处实跑使用胜利分支。 [原生执行与反例](../../../../tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
+从 e395 已换到 e397 的等价原生存档恢复。李逍遥和赵灵儿从 (89, 36) 朝右实际走一格，触发 s021/e397 与原盘 5721。原队 21、场地 7、配乐 037。种子 4 的首轮双人防御，林月如两次实放 360，各命中一名队员，分别伤害 13 和 20。第二轮李逍遥普攻获胜。双端 29 次随机抽样、实绘 Boss 出手及起播音一致，两名队员各获经验 200，队伍得钱 500。原盘败北入口 6186 及其作者指向已核读。此处实跑使用胜利分支。 [原生执行与反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
 
 旧 Reforge 把战斗开场写成九条无头像的逐行文本，进战前还吞了月如一步。现按原盘 41368–41384 组织五页上下槽对白，入战前六个实际脚点逐帧可见。战斗内外共核 31 页正文、标题、头像和槽位。返场第一张画面的镜头为 (768, 912)，逍遥脚点为 (928, 1024)，灵儿为 (912, 1032)。被绑月如 e403 的资源 229 第 4 帧已在首次呈现时就位。旧实录显示第 0 帧。Game 约一拍后出现返场首句，Reforge 在该次返场绘制中开始首句。 [城外脚本](../../../../../projects/pal/content/scenes/s021.json) · [战斗对白](../../../../../projects/pal/content/enemies.json)
 
-银花与长贵从旧版的四次位移恢复为前景同拍离场，沿原盘 5779–5784 和 5809–5814 的四步缓走、十二步快走编排。双端都提交第 16 步，Game 在这一拍隐藏，Reforge 实绘该步后隐藏。旧存档引用的行为定义继续可解析。回场写入 e404 的状态 1 并可实际朝上离开一格。修前原件被月如进战步态、捆绑姿势、两名退场演员位移、末点和节拍判据拒绝。 [场景实绘比较](../../../../../scripts/e2e/boss-entrances/yueru-outside-presentation.mjs) · [原件与反例](../../../../tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
+银花与长贵从旧版的四次位移恢复为前景同拍离场，沿原盘 5779–5784 和 5809–5814 的四步缓走、十二步快走编排。双端都提交第 16 步，Game 在这一拍隐藏，Reforge 实绘该步后隐藏。旧存档引用的行为定义继续可解析。回场写入 e404 的状态 1 并可实际朝上离开一格。修前原件被月如进战步态、捆绑姿势、两名退场演员位移、末点和节拍判据拒绝。 [场景实绘比较](../../../../../scripts/e2e/boss-entrances/yueru-outside-presentation.mjs) · [原件与反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
 
-冻结候选 `6a40e2db952bf8ebb3516e0b5fb6a183767d643b` 两端分别执行 verify 和 capture。原速分屏约 107.78 秒。每侧 6467 张成片已与原录对照，左右原声与各自原录的相关系数均大于 0.99654，采样位移为零。分屏 SHA-256 为 `ad63c1c6d4cc6fa89e974f081ab64d7ad6582c43c98e78379af67afcc207442f`。归档保留可重建的原录、复算命令与输出索引，验收分屏仍供用户回看。回读验证后清理自有临时录像 129,708,903 字节，新增归档 96,227,541 字节，证据与临时材料的净变化为 -33,481,362 字节。 [归档原件](../../../../tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
+冻结候选 `6a40e2db952bf8ebb3516e0b5fb6a183767d643b` 两端分别执行 verify 和 capture。原速分屏约 107.78 秒。每侧 6467 张成片已与原录对照，左右原声与各自原录的相关系数均大于 0.99654，采样位移为零。分屏 SHA-256 为 `ad63c1c6d4cc6fa89e974f081ab64d7ad6582c43c98e78379af67afcc207442f`。归档保留可重建的原录、复算命令与输出索引，验收分屏仍供用户回看。回读验证后清理自有临时录像 129,708,903 字节，新增归档 96,227,541 字节，证据与临时材料的净变化为 -33,481,362 字节。 [归档原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
 
 ## 2026-11-20 林家擂台同一入口诊断
 
-两端从共同可达的 (85, 12) 朝上走入 (85, 11) 触发 s032/e550 和原盘 8023。原队 24、场地 52，逍遥实战独斗。两次 356、25 次随机抽样和胜利入账相等。回擂台时 Game 镜头在 (944, 584)，Reforge 在 (928, 576)。原盘 41410 的 038 已由 Reforge 起播，Game 仅起播 014。随后两端 s034 第一张可见画面的镜头均为 (1072, 1128)，队首均在 (1232, 1240)。Game 此时已启播 074，Reforge 当时仍静音。擂台入口继续返工。 [同局日志和各阶段差异](../../../../tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
+两端从共同可达的 (85, 12) 朝上走入 (85, 11) 触发 s032/e550 和原盘 8023。原队 24、场地 52，逍遥实战独斗。两次 356、25 次随机抽样和胜利入账相等。回擂台时 Game 镜头在 (944, 584)，Reforge 在 (928, 576)。原盘 41410 的 038 已由 Reforge 起播，Game 仅起播 014。随后两端 s034 第一张可见画面的镜头均为 (1072, 1128)，队首均在 (1232, 1240)。Game 此时已启播 074，Reforge 当时仍静音。擂台入口继续返工。 [同局日志和各阶段差异](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-yueru-outside-20261120.tar.gz)
 
 ## 2026-11-20 林家擂台与返场
 
@@ -1507,7 +1507,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 
 战中逐页核了六页实绘、四种头像和上下槽共现。014 于最后一页前停止，Game 走现行 Win95 MIDI 即停，Reforge 已在同一剧情点开始原盘参数的 3 秒淡出。收起末句后实际播 213，录制的换曲间隔分别为 1605 和 1637 毫秒，随后 038 起播。回擂台首个实绘镜头为 (928, 576)，队首、月如、林天南分别在 (1104, 696)、(1068, 678)、(1024, 688)。切到 s034 时先准备 074，首个可见画面两端均在镜头 (1072, 1128)、队首 (1232, 1240)。Game 切场初期记录的旧坐标处于黑幕，采样一次并对原录像整帧解码。 [离线逐帧判据](../../../../../scripts/e2e/boss-entrances/compare.mjs) · [林家入场](../../../../../projects/pal/content/scenes/s034.json)
 
-候选 `5fc5c2b1b38c1cebf795e13db34ae23a30d19ec2` 两端分别通过 verify 和 capture。原速带声分屏约 187.78 秒，每侧 11,267 张解码帧核对原录。左右原声相关系数分别为 0.99766、0.99574，采样位移均为零。分屏 SHA-256 为 `54bc591eb10f9f39cf579d9509e313bd5285790373d8ce774d6f1004e92a5a51`。第 1 卷的复算索引列出两端原录的卷号、顺序、区间和恢复哈希。三卷按成员回读，并逐段复算完整原录 SHA-256。留存同一分屏，清理 10 份已归档原录或可重建的单侧转码及取帧。新增归档 226,106,751 字节，移除 367,130,760 字节，净变化 -141,024,009 字节。Game 和 Reforge 的 531 项相关定向回归通过。另行核了全量内容对照的 59 项失败，把本次三个数据文件投影到固定前驱后仍是相同的 59 项。 [原件第 1 卷](../../../../tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part1.tar.gz) · [原件第 2 卷](../../../../tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part2.tar.gz) · [原件第 3 卷](../../../../tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part3.tar.gz)
+候选 `5fc5c2b1b38c1cebf795e13db34ae23a30d19ec2` 两端分别通过 verify 和 capture。原速带声分屏约 187.78 秒，每侧 11,267 张解码帧核对原录。左右原声相关系数分别为 0.99766、0.99574，采样位移均为零。分屏 SHA-256 为 `54bc591eb10f9f39cf579d9509e313bd5285790373d8ce774d6f1004e92a5a51`。第 1 卷的复算索引列出两端原录的卷号、顺序、区间和恢复哈希。三卷按成员回读，并逐段复算完整原录 SHA-256。留存同一分屏，清理 10 份已归档原录或可重建的单侧转码及取帧。新增归档 226,106,751 字节，移除 367,130,760 字节，净变化 -141,024,009 字节。Game 和 Reforge 的 531 项相关定向回归通过。另行核了全量内容对照的 59 项失败，把本次三个数据文件投影到固定前驱后仍是相同的 59 项。 [原件第 1 卷](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part1.tar.gz) · [原件第 2 卷](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part2.tar.gz) · [原件第 3 卷](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-lin-family-ring-20261120-part3.tar.gz)
 
 ## 2026-11-20 余杭客栈苗人头领
 
@@ -1519,7 +1519,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 
 进门后两名随从的追击步幅留有区别。Game 按世界拍以 8 像素横移，Reforge 脚本追击的一次提交横移 16 像素。两端在同一脚点触发 e59。首张返场实绘是本次剧情 Boss 的终点，随后录像保留短尾。李大娘下一段对白起步的旧等待差异在原始轨迹中可见，后续剧情由分片验收。
 
-候选 `7a89aa6cd7c4a16883cd653c6aa01019e8f3657d` 的 verify 与录制两轮均双端通过。分屏约 90.93 秒，左 Game、右 Reforge，每侧核对 5,456 张解码帧，声道与各自的原录相关系数均高于 0.994 且采样位移为零。分屏归档路径为 `build/q2/resume-20261120/inn-leader/release/inn-leader-original-speed.mp4`，SHA-256 为 `abfadda35f6a20a94b16491b36628762dd71da652e37a0efc1d4b3b5dc661ca8`。对照原件、三次差异、分屏和原录恢复索引均已回读哈希。三卷共新增 104,985,552 字节，已清理 14 个可恢复或可重建的文件，释放 121,903,272 字节，净少 16,917,720 字节。 [原速分屏和执行索引](../../../../tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120.tar.gz) · [Game 原录卷](../../../../tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120-originals-1.tar.gz) · [Reforge 原录卷](../../../../tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120-originals-2.tar.gz)
+候选 `7a89aa6cd7c4a16883cd653c6aa01019e8f3657d` 的 verify 与录制两轮均双端通过。分屏约 90.93 秒，左 Game、右 Reforge，每侧核对 5,456 张解码帧，声道与各自的原录相关系数均高于 0.994 且采样位移为零。分屏归档路径为 `build/q2/resume-20261120/inn-leader/release/inn-leader-original-speed.mp4`，SHA-256 为 `abfadda35f6a20a94b16491b36628762dd71da652e37a0efc1d4b3b5dc661ca8`。对照原件、三次差异、分屏和原录恢复索引均已回读哈希。三卷共新增 104,985,552 字节，已清理 14 个可恢复或可重建的文件，释放 121,903,272 字节，净少 16,917,720 字节。 [原速分屏和执行索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120.tar.gz) · [Game 原录卷](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120-originals-1.tar.gz) · [Reforge 原录卷](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-leader-20261120-originals-2.tar.gz)
 
 全仓 lint、typecheck、作者工程检查、478 项 E2E 工具测试和 36 项出版工具测试通过。相邻的 91 项运行时测试有 90 项通过，队友阵亡旁白的一项在固定前驱也于同一行报相同的布尔值差异，两个执行原件均入归档。
 
@@ -1536,7 +1536,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | e60 | 92.16 秒 | 5530 | `13fce7d2b2f76cddf4cb26453e4def5293c11b8254b29fa54840d6195d55befc` |
 | e61 | 91.18 秒 | 5471 | `90a6820c4118d52f5d17226abe5c05586bd4bc615b32f2cd6e77eb139a37b39f` |
 
-[双端实测、原速带声分屏与复算索引](../../../../tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120.tar.gz) · [e60 原录](../../../../tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120-inn-e60-originals.tar.gz) · [e61 原录](../../../../tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120-inn-e61-originals.tar.gz)
+[双端实测、原速带声分屏与复算索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120.tar.gz) · [e60 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120-inn-e60-originals.tar.gz) · [e61 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-inn-miao-escorts-20261120-inn-e61-originals.tar.gz)
 
 全仓 lint、typecheck、作者工程检查、122 项定向运行时测试和 478 项 E2E 工具测试通过。归档逐个成员解压验哈希。保留原速分屏供复核，清理 8 个有恢复来源或可重建的临时文件，释放 213,536,912 字节。新增归档 189,228,820 字节，合计净变化 -24,308,092 字节。
 
@@ -1561,7 +1561,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | 鬼将军 | 28.96 秒 | 1738 | `b07499547fa4e94d899fc5a84cbfdae9ff8e1665b51423940c3d37901409471b` |
 | 赤鬼王 | 89.71 秒 | 5383 | `956c5df39b205e9f3499c6c545a46886fb2f34decbefd51155d2d0e9fe6a0417` |
 
-[双端实测、原速带声分屏与复算索引](../../../../tasks/evidence/E2E-Q2-1-tomb-bosses-20261120.tar.gz) · [鬼将军原录](../../../../tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-ghost-general-originals.tar.gz) · [赤鬼王 Game原录](../../../../tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-red-ghost-game-original.tar.gz) · [赤鬼王 Reforge原录](../../../../tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-red-ghost-reforge-original.tar.gz)
+[双端实测、原速带声分屏与复算索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tomb-bosses-20261120.tar.gz) · [鬼将军原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-ghost-general-originals.tar.gz) · [赤鬼王 Game原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-red-ghost-game-original.tar.gz) · [赤鬼王 Reforge原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tomb-bosses-20261120-red-ghost-reforge-original.tar.gz)
 
 全仓 lint、typecheck、作者工程检查、449 项定向运行时测试和 478 项 E2E 工具测试通过。归档逐成员解压核哈希。保留分屏供复核，清理 8 个可恢复或重建的临时文件、357,489,506 字节。新归档合计 257,204,649 字节，净变化 -100,284,857 字节。
 
@@ -1580,7 +1580,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | s148/e2436 | 31.93 秒 | 1916 | 50 / 50 毫秒 | 0.9956 / 0.9945 |
 | s165/e2716 | 31.70 秒 | 1902 | 49 / 79 毫秒 | 0.9959 / 0.9955 |
 
-[s148 双端原件与分屏](../../../../tasks/evidence/E2E-Q2-1-tower-fox-s148-20261120.tar.gz) · [s165 双端原件与分屏](../../../../tasks/evidence/E2E-Q2-1-tower-fox-s165-20261120.tar.gz)
+[s148 双端原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-fox-s148-20261120.tar.gz) · [s165 双端原件与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-fox-s165-20261120.tar.gz)
 
 全仓 lint 零诊断、typecheck、作者工程、60 项定向运行时和 478 项 E2E 工具测试通过。一次并行录制在关闭浏览器时超时，保留真实失败报告。单跑 Reforge 后复用同一候选的 Game 原录。归档共 105,730,499 字节，每个成员逐字节回读。按归档 SHA 清理 25 个副本和可再生预览，回收 145,836,442 字节，净减少 40,105,943 字节。
 
@@ -1599,7 +1599,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | Game | 7 | 6 | 0.9970 |
 | Reforge | 2 | 2 | 0.9961 |
 
-归档 86 个成员，145,539,939 字节，逐成员回读 SHA-256。清理 3 份可从归档恢复的重复录像，回收 130,978,696 字节，净增加 14,561,243 字节。原有未提交文件逐项核验。 [双端报告、反例与分屏](../../../../tasks/evidence/E2E-Q2-1-tian-ghost-20261120.tar.gz) · [Reforge 原录](../../../../tasks/evidence/E2E-Q2-1-tian-ghost-reforge-20261120.tar.gz)
+归档 86 个成员，145,539,939 字节，逐成员回读 SHA-256。清理 3 份可从归档恢复的重复录像，回收 130,978,696 字节，净增加 14,561,243 字节。原有未提交文件逐项核验。 [双端报告、反例与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tian-ghost-20261120.tar.gz) · [Reforge 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tian-ghost-reforge-20261120.tar.gz)
 
 ## 2026-11-20 锁妖塔镇狱明王与灵儿觉醒
 
@@ -1618,7 +1618,7 @@ Game 使用已发布的 007 终档。Reforge 的旧 007 原件虽绑定相同迷
 | Game | 6 | 12 | 11960 | 0.9961 | 0 |
 | Reforge | 6 | 12 | 11960 | 0.9955 | 0 |
 
-归档 174 个成员，共 388,809,064 字节。原始录制分卷按成员次序复原，已验证与原 SHA-256 一致。清理 2 份可恢复的重复原录，回收 261,480,518 字节，净新增 127,328,546 字节。 [原始报告、分屏与恢复命令](../../../../tasks/evidence/E2E-Q2-1-tower-ming-20261120.tar.gz) · [Game 原录 1/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-game-01-20261120.tar.gz) · [Game 原录 2/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-game-02-20261120.tar.gz) · [Reforge 原录 1/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-reforge-01-20261120.tar.gz) · [Reforge 原录 2/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-reforge-02-20261120.tar.gz) · [分屏 1/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-split-01-20261120.tar.gz) · [分屏 2/2](../../../../tasks/evidence/E2E-Q2-1-tower-ming-split-02-20261120.tar.gz)
+归档 174 个成员，共 388,809,064 字节。原始录制分卷按成员次序复原，已验证与原 SHA-256 一致。清理 2 份可恢复的重复原录，回收 261,480,518 字节，净新增 127,328,546 字节。 [原始报告、分屏与恢复命令](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-20261120.tar.gz) · [Game 原录 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-game-01-20261120.tar.gz) · [Game 原录 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-game-02-20261120.tar.gz) · [Reforge 原录 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-reforge-01-20261120.tar.gz) · [Reforge 原录 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-reforge-02-20261120.tar.gz) · [分屏 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-split-01-20261120.tar.gz) · [分屏 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-tower-ming-split-02-20261120.tar.gz)
 
 ## 2026-11-20 毒娘子停战和酒剑仙入场
 
@@ -1633,7 +1633,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 | game | 6756 | 0.9970 | 0 |
 | reforge | 6756 | 0.9959 | 0 |
 
-归档 114 个成员，共 134,123,214 字节。逐成员回读并核其 SHA-256。清理 2 份已可恢复的原录副本，回收 111,188,423 字节，净新增 22,934,791 字节。 [双端报告、判据和恢复入口](../../../../tasks/evidence/E2E-Q2-1-poison-lady-20261120.tar.gz) · [原录 1](../../../../tasks/evidence/E2E-Q2-1-poison-lady-game-20261120.tar.gz) · [原录 2](../../../../tasks/evidence/E2E-Q2-1-poison-lady-reforge-20261120.tar.gz)
+归档 114 个成员，共 134,123,214 字节。逐成员回读并核其 SHA-256。清理 2 份已可恢复的原录副本，回收 111,188,423 字节，净新增 22,934,791 字节。 [双端报告、判据和恢复入口](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-poison-lady-20261120.tar.gz) · [原录 1](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-poison-lady-game-20261120.tar.gz) · [原录 2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-poison-lady-reforge-20261120.tar.gz)
 
 ## 2026-11-20 鬼阴坛石长老与败北返场
 
@@ -1650,7 +1650,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 | game | 5617 | 0.9963 | 0 |
 | reforge | 5617 | 0.9959 | 0 |
 
-归档 94 个成员，共 113,493,975 字节，逐成员复验 SHA-256。清理 2 份可恢复的重复原录，回收 98,638,542 字节，净新增 14,855,433 字节。 [双端执行与复算](../../../../tasks/evidence/E2E-Q2-1-stone-elder-guiyin-20261120.tar.gz) · [Game 原录](../../../../tasks/evidence/E2E-Q2-1-stone-elder-guiyin-game-20261120.tar.gz) · [Reforge 原录](../../../../tasks/evidence/E2E-Q2-1-stone-elder-guiyin-reforge-20261120.tar.gz)
+归档 94 个成员，共 113,493,975 字节，逐成员复验 SHA-256。清理 2 份可恢复的重复原录，回收 98,638,542 字节，净新增 14,855,433 字节。 [双端执行与复算](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-guiyin-20261120.tar.gz) · [Game 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-guiyin-game-20261120.tar.gz) · [Reforge 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-guiyin-reforge-20261120.tar.gz)
 
 ## 2026-11-20 金蟾鬼母回访与起战
 
@@ -1667,7 +1667,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 | game | 4895 | 0.9955 | 0 |
 | reforge | 4895 | 0.9950 | 0 |
 
-两卷共 107 个成员，106,517,503 字节，逐成员恢复复验 SHA-256。回收两份可恢复原录共 87,864,745 字节，归档与清理净增 18,652,758 字节。 [双端执行、反例及原速分屏](../../../../tasks/evidence/E2E-Q2-1-golden-toad-20261120.tar.gz) · [双端原录](../../../../tasks/evidence/E2E-Q2-1-golden-toad-originals-20261120.tar.gz)
+两卷共 107 个成员，106,517,503 字节，逐成员恢复复验 SHA-256。回收两份可恢复原录共 87,864,745 字节，归档与清理净增 18,652,758 字节。 [双端执行、反例及原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-golden-toad-20261120.tar.gz) · [双端原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-golden-toad-originals-20261120.tar.gz)
 
 ## 2026-11-20 圣姑家后门盖罗娇与阿奴归队
 
@@ -1684,7 +1684,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 | 胜利 | 143.18 秒 | 8591 | `41260f73f7912a159eaebc6c93f38b839d6b9bd6af772f9e16acb82837a0c89a` |
 | 败北 | 84.38 秒 | 5063 | `6a2c79dbdc3c351b3a3dc61dfbde3fb1d7d28f81e72bfdb8e4467c63922c3e57` |
 
-四卷共 140 个成员、175,998,155 字节，逐成员回读 SHA-256 后清理四份临时原录、150,015,176 字节，净增加 25,982,979 字节。首卷的执行索引给出原录路径、回执、候选、恢复和重建入口。 [双端执行与两份分屏](../../../../tasks/evidence/E2E-Q2-1-gai-luojiao-20261120.tar.gz) · [败局双端原录](../../../../tasks/evidence/E2E-Q2-1-gai-luojiao-defeat-originals-20261120.tar.gz) · [胜局 Game 原录](../../../../tasks/evidence/E2E-Q2-1-gai-luojiao-victory-game-original-20261120.tar.gz) · [胜局 Reforge 原录](../../../../tasks/evidence/E2E-Q2-1-gai-luojiao-victory-reforge-original-20261120.tar.gz)
+四卷共 140 个成员、175,998,155 字节，逐成员回读 SHA-256 后清理四份临时原录、150,015,176 字节，净增加 25,982,979 字节。首卷的执行索引给出原录路径、回执、候选、恢复和重建入口。 [双端执行与两份分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-gai-luojiao-20261120.tar.gz) · [败局双端原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-gai-luojiao-defeat-originals-20261120.tar.gz) · [胜局 Game 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-gai-luojiao-victory-game-original-20261120.tar.gz) · [胜局 Reforge 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-gai-luojiao-victory-reforge-original-20261120.tar.gz)
 
 ## 2026-11-20 擂台、客栈与进战清槽复验
 
@@ -1707,7 +1707,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 擂台初次独立采录的 Game 曲 074 晚于首个可见绘制 2.5 毫秒，严格时序拒绝了这份原件。重录按相同输入和候选复验。赤鬼王有一次离场多走一格，输入账本拒绝该局。另一次首句实绘为 2391.7 毫秒，比原盘节拍多约 192 毫秒，保留为对白起步时序的反例。首句肖像在指令内按需加载。
 
-归档逐成员复算 SHA-256。新增 638,742,375 字节，清理 40 份可恢复原录及派生文件共 850,821,892 字节，净变化 -212,079,517 字节。首卷的执行索引给出原录分段、恢复顺序与合成脚本。 [双端日志与执行索引](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120.tar.gz) · [带声分屏 1/2](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-splits-1.tar.gz) · [带声分屏 2/2](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-splits-2.tar.gz) · [原录 1/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-1.tar.gz) · [原录 2/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-2.tar.gz) · [原录 3/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-3.tar.gz) · [原录 4/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-4.tar.gz) · [原录 5/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-5.tar.gz) · [原录 6/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-6.tar.gz) · [原录 7/7](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-7.tar.gz)
+归档逐成员复算 SHA-256。新增 638,742,375 字节，清理 40 份可恢复原录及派生文件共 850,821,892 字节，净变化 -212,079,517 字节。首卷的执行索引给出原录分段、恢复顺序与合成脚本。 [双端日志与执行索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120.tar.gz) · [带声分屏 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-splits-1.tar.gz) · [带声分屏 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-splits-2.tar.gz) · [原录 1/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-1.tar.gz) · [原录 2/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-2.tar.gz) · [原录 3/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-3.tar.gz) · [原录 4/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-4.tar.gz) · [原录 5/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-5.tar.gz) · [原录 6/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-6.tar.gz) · [原录 7/7](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120-originals-7.tar.gz)
 
 ## 2026-11-20 桃花林木道人与返村
 
@@ -1717,7 +1717,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 候选 `27fe9192dab0a944a66331107069c9ef4a43f23d` 双端独立 verify 和 capture 通过。两端 37 页实绘对白核正文、说话人、肖像、槽与出场时序。首轮只用普攻的试跑败北，两次中间录制分别因收窄旧对白布局及保留旧存档引用终止，原始回执按当次结果归档。
 
-分屏 160.17 秒，左 Game、右 Reforge，保留原速和原声。复查原录与成片的进战、对话、转身走位及村内揭幕，音轨相关系数最低 0.9960。分屏 SHA-256 为 `e14244ca1ea784bdfd2ef9047b4147713f37c1e86a7d606b9ceab6da797a6011`。归档 139 个成员，共 194,920,890 字节，回读校验后清理两份可恢复原录共 163,429,551 字节，净增加 31,491,339 字节。 [双端日志与原速分屏](../../../../tasks/evidence/E2E-Q2-1-wood-taoist-20261120.tar.gz) · [Game 原录](../../../../tasks/evidence/E2E-Q2-1-wood-taoist-20261120-game-original.tar.gz) · [Reforge 原录](../../../../tasks/evidence/E2E-Q2-1-wood-taoist-20261120-reforge-original.tar.gz)
+分屏 160.17 秒，左 Game、右 Reforge，保留原速和原声。复查原录与成片的进战、对话、转身走位及村内揭幕，音轨相关系数最低 0.9960。分屏 SHA-256 为 `e14244ca1ea784bdfd2ef9047b4147713f37c1e86a7d606b9ceab6da797a6011`。归档 139 个成员，共 194,920,890 字节，回读校验后清理两份可恢复原录共 163,429,551 字节，净增加 31,491,339 字节。 [双端日志与原速分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-wood-taoist-20261120.tar.gz) · [Game 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-wood-taoist-20261120-game-original.tar.gz) · [Reforge 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-wood-taoist-20261120-reforge-original.tar.gz)
 
 ## 2026-11-20 神木林金翅凤凰与风灵珠
 
@@ -1725,17 +1725,17 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 旧 Reforge 的凤凰和阿奴动作由自动行为驱动，造成凤凰入场少步、阿奴错位对白及落崖时的错拍。s188 第一次可见画面也用了旧脚点 (90, 66)。现行场景由前景编排凤凰进出、两次人物走位和蛋的显隐，镜头与下坠人物同拍露出。下一幕在揭幕前准备换装、相机和脚点。四十步下移逐个核镜头与落点，实际检查两端 13 页对白及阿奴、下坠替身、崖上四名人物的实绘姿态序列。s188 首个可见镜头为 (384, 1328)，李逍遥脚点为 (544, 1440)，换装资源 521 由第 0 帧进入首个动作。旧原件和只改一帧的坐标反例均被判据拒绝。 [神木林前景](../../../../../projects/pal/content/scenes/s185.json) · [正式入场](../../../../../projects/pal/content/scenes/s188.json) · [前景实绘判据](../../../../../scripts/e2e/boss-entrances/compare-phoenix-presentation.mjs)
 
-候选 63342b07dd2c3b990fed793eb4220889fc2fb7d8 双端独立 verify 与 capture 通过。原速分屏 77.10 秒，左 Game、右 Reforge，各保留对应原录声音。进战、阿奴出场和下坠镜头及目标场景第一张画面均从解码源复核。分屏 SHA-256 为 30570cf6cf4e0d9726eeb58db55b79b5cec7b986fba059eb81194228acc7b4a5。初次独立采录的 Game 首声在原盘播放指令后约 86 毫秒才起播，回放判据拒绝该次脚步节拍。重新独立采录通过。归档 107 个成员共 113,442,743 字节，回读 SHA-256 后清理两份可恢复原录共 81,997,815 字节，净增加 31,444,928 字节。 [双端回执、判据及分屏](../../../../tasks/evidence/E2E-Q2-1-phoenix-20261120.tar.gz) · [原录 1/2](../../../../tasks/evidence/E2E-Q2-1-phoenix-20261120-game-original.tar.gz) · [原录 2/2](../../../../tasks/evidence/E2E-Q2-1-phoenix-20261120-reforge-original.tar.gz)
+候选 63342b07dd2c3b990fed793eb4220889fc2fb7d8 双端独立 verify 与 capture 通过。原速分屏 77.10 秒，左 Game、右 Reforge，各保留对应原录声音。进战、阿奴出场和下坠镜头及目标场景第一张画面均从解码源复核。分屏 SHA-256 为 30570cf6cf4e0d9726eeb58db55b79b5cec7b986fba059eb81194228acc7b4a5。初次独立采录的 Game 首声在原盘播放指令后约 86 毫秒才起播，回放判据拒绝该次脚步节拍。重新独立采录通过。归档 107 个成员共 113,442,743 字节，回读 SHA-256 后清理两份可恢复原录共 81,997,815 字节，净增加 31,444,928 字节。 [双端回执、判据及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-phoenix-20261120.tar.gz) · [原录 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-phoenix-20261120-game-original.tar.gz) · [原录 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-phoenix-20261120-reforge-original.tar.gz)
 
 ## 2026-11-20 擂台刘晋元的转身与起移实绘
 
 旧录制已采到触发对象 e550。两端镜头第一步均在 (1022, 655)，刘晋元脚点均为 (1200, 760)。Game 用资源 405、朝下、第 0 帧。旧 Reforge 仍用朝左、第 3 帧。原盘 PAL_GameUpdate 在有方向帧的触碰对象开始执行对白前按相对脚点转向队首。这处差异在第一句之前已经出现。Reforge 的 e550 前景入口现显式面对队伍。旧判据比较了清框和月如转身，漏掉 e550 的实绘状态。 [原盘触发逻辑](../../../../../reference/sdlpal/play.c#L115-L151) · [场景前景](../../../../../projects/pal/content/scenes/s032.json) · [开场实绘判据](../../../../../scripts/e2e/boss-entrances/ring-opening-presentation.mjs)
 
-候选 63342b07dd2c3b990fed793eb4220889fc2fb7d8 的独立 verify 与 capture 均通过。两端从同一原生起点向上实走触发。从触发后的首张画面到第 72 步运镜，逐个检查采录状态中刘晋元的显隐、资源、脚点、朝向及实绘帧。开场同时核林月如尚未入镜、林天南进入视口后的姿态和两名暖场演员的原盘可达脚点与资源帧。暖场随机分支逐拍的时序待核。旧 Reforge 实录被现行判据拒绝。在修后原件上只改起移第一帧的朝向、资源、脚点或显隐，也分别触发失败。 [前次原件](../../../../tasks/evidence/E2E-Q2-1-presentation-recheck-20261120.tar.gz)
+候选 63342b07dd2c3b990fed793eb4220889fc2fb7d8 的独立 verify 与 capture 均通过。两端从同一原生起点向上实走触发。从触发后的首张画面到第 72 步运镜，逐个检查采录状态中刘晋元的显隐、资源、脚点、朝向及实绘帧。开场同时核林月如尚未入镜、林天南进入视口后的姿态和两名暖场演员的原盘可达脚点与资源帧。暖场随机分支逐拍的时序待核。旧 Reforge 实录被现行判据拒绝。在修后原件上只改起移第一帧的朝向、资源、脚点或显隐，也分别触发失败。 [前次原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-presentation-recheck-20261120.tar.gz)
 
-完整分屏 189.43 秒，另按两端真实起移画面同步裁出原速短片。左 Game、右 Reforge，分屏音轨分别取对应原录。解码逐端复查实际起移及刘晋元所占的像素区域。短片 SHA-256 为 c07859b9620c0fac7ee096fb55fc0f850adf257608ed2d04b69734f48ac87039。旧的一轮独立复验分别因暖场走位使启动快照检查失败，以及曲 074 晚于首张揭幕画面约 4 毫秒被拒绝。原件与重跑均留档。归档 65 个成员共 252,776,402 字节，回读 SHA-256 后清理两份可恢复原录共 218,116,466 字节，净增加 34,659,936 字节。 [双端回执、判据及分屏](../../../../tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120.tar.gz) · [原录 1/3](../../../../tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-game-original-1.tar.gz) · [原录 2/3](../../../../tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-game-original-2.tar.gz) · [原录 3/3](../../../../tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-reforge-original.tar.gz)
+完整分屏 189.43 秒，另按两端真实起移画面同步裁出原速短片。左 Game、右 Reforge，分屏音轨分别取对应原录。解码逐端复查实际起移及刘晋元所占的像素区域。短片 SHA-256 为 c07859b9620c0fac7ee096fb55fc0f850adf257608ed2d04b69734f48ac87039。旧的一轮独立复验分别因暖场走位使启动快照检查失败，以及曲 074 晚于首张揭幕画面约 4 毫秒被拒绝。原件与重跑均留档。归档 65 个成员共 252,776,402 字节，回读 SHA-256 后清理两份可恢复原录共 218,116,466 字节，净增加 34,659,936 字节。 [双端回执、判据及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120.tar.gz) · [原录 1/3](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-game-original-1.tar.gz) · [原录 2/3](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-game-original-2.tar.gz) · [原录 3/3](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-ring-jinyuan-20261120-reforge-original.tar.gz)
 
-2026-11-21 用同一对原录补齐暖场逐拍比较。依据原盘 8148–8210 的帧号、脚点、随机跳转和等待，核对普通对打、两条变招和各自收势中两名演员的位姿。两端分别核了 72 和 117 次实绘，各有三次完整交手。两端随机分支在运镜中的开始位置各有变化。分别在两端原件上变异一帧的姿态或让两名演员停在可达姿态，新判据拒绝四组反例。 [原盘自动脚本顺序](../../../../../reference/sdlpal/script.c#L3482-L3606) · [双端逐拍复算](../../../../tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
+2026-11-21 用同一对原录补齐暖场逐拍比较。依据原盘 8148–8210 的帧号、脚点、随机跳转和等待，核对普通对打、两条变招和各自收势中两名演员的位姿。两端分别核了 72 和 117 次实绘，各有三次完整交手。两端随机分支在运镜中的开始位置各有变化。分别在两端原件上变异一帧的姿态或让两名演员停在可达姿态，新判据拒绝四组反例。 [原盘自动脚本顺序](../../../../../reference/sdlpal/script.c#L3482-L3606) · [双端逐拍复算](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-hammer-route-and-ring-warmup-20261121.tar.gz)
 
 ## 2026-11-20 麒麟洞火麒麟与归队
 
@@ -1745,7 +1745,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 候选 881f4655b8721d08a89eff04ca8cd5cf123c45b1 双端独立 verify 与 capture 均通过。47 页实绘逐页对照正文、说话人、肖像、槽位和排版。每端实际对话输入为战前 4、战后 41 次。两处上下槽同屏、进战首张完整战场、变身过程和老人动作的清槽均单独复核。旧原件用同一前景判据复算，两端均被拒绝。逐端注入单帧镜头错位、关键演员朝向、资源帧、显隐、归队错位、旧肖像、变身首帧缺失及清框晚于取备份，16 项反例均被拒绝。
 
-2026-11-21 复算同脚点 (1584, 1464) 的归队首步。Game 稳定排序先绘阿奴再绘李逍遥。Reforge 按作者在 `adff0e374fe90650860e0101e97604a54bda765d` 定下的同深度队首优先规则，先绘李逍遥再绘阿奴。旧比较按槽位整理角色姿态时丢失画序，单帧反转仍通过。新版按各自规则核双端 verify 和 capture 的实绘顺序，成片抽帧确认两端在重叠时各自绘在前面的角色。反转原件由指定判据拒绝。 [队伍绘制规则](../../../../phase2/capability-map.md) · [逐帧复算与反例](../../../../tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
+2026-11-21 复算同脚点 (1584, 1464) 的归队首步。Game 稳定排序先绘阿奴再绘李逍遥。Reforge 按作者在 `adff0e374fe90650860e0101e97604a54bda765d` 定下的同深度队首优先规则，先绘李逍遥再绘阿奴。旧比较按槽位整理角色姿态时丢失画序，单帧反转仍通过。新版按各自规则核双端 verify 和 capture 的实绘顺序，成片抽帧确认两端在重叠时各自绘在前面的角色。反转原件由指定判据拒绝。 [队伍绘制规则](../../../../phase2/capability-map.md) · [逐帧复算与反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fishing-hold-and-qilin-order-20261121.tar.gz)
 
 | 实绘时长，毫秒 | Game | Reforge |
 | --- | ---: | ---: |
@@ -1760,7 +1760,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 同时按对白 ID 和渐变速率交叉定位了六处相同的原盘重画调用，另一处 s003/e62 由原盘直接进入渐变。逐处原盘定位保存在归档，现场复验继续按各段适用范围推进。Game 全套出现一项修前候选同样失败的战斗对白样式测试。相关定向测试、Game 类型检查、E2E 工具和作者工程检查通过。
 
-原速分屏 153.43 秒，左 Game、右 Reforge。两侧完整视频与各自原录比对，48 kHz 双声道分别核到原录音轨。解码复核两张提示、进战、两段渐变的首尾及其演员变化、归队与实走。分屏 SHA-256 为 bbf71a289412a8a3d8607628fb4c6e94cf95edf2edd2d3e2344eb40ad2d1597d。归档 93 个成员共 322,363,533 字节，回读 SHA-256 后清理两份可恢复原录共 235,266,011 字节，净增加 87,097,522 字节。 [双端回执、判据及分屏](../../../../tasks/evidence/E2E-Q2-1-fire-qilin-20261120.tar.gz) · [原录 1/4](../../../../tasks/evidence/E2E-Q2-1-fire-qilin-20261120-game-original-1.tar.gz) · [原录 2/4](../../../../tasks/evidence/E2E-Q2-1-fire-qilin-20261120-game-original-2.tar.gz) · [原录 3/4](../../../../tasks/evidence/E2E-Q2-1-fire-qilin-20261120-reforge-original-1.tar.gz) · [原录 4/4](../../../../tasks/evidence/E2E-Q2-1-fire-qilin-20261120-reforge-original-2.tar.gz)
+原速分屏 153.43 秒，左 Game、右 Reforge。两侧完整视频与各自原录比对，48 kHz 双声道分别核到原录音轨。解码复核两张提示、进战、两段渐变的首尾及其演员变化、归队与实走。分屏 SHA-256 为 bbf71a289412a8a3d8607628fb4c6e94cf95edf2edd2d3e2344eb40ad2d1597d。归档 93 个成员共 322,363,533 字节，回读 SHA-256 后清理两份可恢复原录共 235,266,011 字节，净增加 87,097,522 字节。 [双端回执、判据及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fire-qilin-20261120.tar.gz) · [原录 1/4](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fire-qilin-20261120-game-original-1.tar.gz) · [原录 2/4](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fire-qilin-20261120-game-original-2.tar.gz) · [原录 3/4](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fire-qilin-20261120-reforge-original-1.tar.gz) · [原录 4/4](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-fire-qilin-20261120-reforge-original-2.tar.gz)
 
 ## 2026-11-20 野店石长老的剧情自动战
 
@@ -1772,11 +1772,11 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 红幕第一张全帧采样曾发现四像素震屏边带。返场在揭幕前清震。Game 红幕为 (190, 73, 60)，Reforge 现有红幕为 (150, 12, 12)，两端均为实绘纯色。下一张带地图的客栈画面逐项核镜头 (672, 544)、队首 (832, 656)、e2059、e2060、e2069、e2070 的显隐、资源、脚点、朝向和资源帧，并检查上一幕对白清除。录制对纯像素显隐变化采样，即使镜头和演员描述相同也记下揭幕首帧。两个引擎分别以缺演员、镜头错位、朝向、资源、脚点和红幕带残留做反例，共 12 项均被拒绝。
 
-候选 `2155eb420c3388ab439f24c137f1391fa0dad796` 的双端独立 verify 与 capture 均通过。216.90 秒原速分屏由同次捕获的实况生成，左 Game、右 Reforge。每侧完整解码 13,014 帧，分别核对原录画面和声道，两个声道的采样位移均为零。分屏 SHA-256 为 `d2a0b93a5bc84acc56dd0581a42226f1cc1c52e1f045db970290abcb17da1a5a`。五份归档共 191,114,312 字节。回读原录完整哈希后清理两份可恢复原录及两份单侧转码，共 233,334,115 字节，净减少 42,219,803 字节。 [双端回执、反例与分屏](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120.tar.gz) · [Game 原录 1/2](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-game-original-1.tar.gz) · [Game 原录 2/2](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-game-original-2.tar.gz) · [Reforge 原录 1/2](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-reforge-original-1.tar.gz) · [Reforge 原录 2/2](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-reforge-original-2.tar.gz)
+候选 `2155eb420c3388ab439f24c137f1391fa0dad796` 的双端独立 verify 与 capture 均通过。216.90 秒原速分屏由同次捕获的实况生成，左 Game、右 Reforge。每侧完整解码 13,014 帧，分别核对原录画面和声道，两个声道的采样位移均为零。分屏 SHA-256 为 `d2a0b93a5bc84acc56dd0581a42226f1cc1c52e1f045db970290abcb17da1a5a`。五份归档共 191,114,312 字节。回读原录完整哈希后清理两份可恢复原录及两份单侧转码，共 233,334,115 字节，净减少 42,219,803 字节。 [双端回执、反例与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120.tar.gz) · [Game 原录 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-game-original-1.tar.gz) · [Game 原录 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-game-original-2.tar.gz) · [Reforge 原录 1/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-reforge-original-1.tar.gz) · [Reforge 原录 2/2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120-reforge-original-2.tar.gz)
 
 ## 2026-11-20 野店前景与分屏验收复验
 
-旧双端原件在同一句「两位吗？请这边坐」分别实绘上槽和下槽。到盖罗娇打趣两位客人时，Game 仕女 e2061 在 (832, 640) 朝下，Reforge 仍在迎客点 (928, 688) 朝右。以「府上哪里呀」接余杭问答定位旧原录，Game 底图可见，Reforge 在对白期间底图采样为零。旧原件及通过回执由新版正式入口重算后拒绝。 [旧原录及回执](../../../../tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120.tar.gz)
+旧双端原件在同一句「两位吗？请这边坐」分别实绘上槽和下槽。到盖罗娇打趣两位客人时，Game 仕女 e2061 在 (832, 640) 朝下，Reforge 仍在迎客点 (928, 688) 朝右。以「府上哪里呀」接余杭问答定位旧原录，Game 底图可见，Reforge 在对白期间底图采样为零。旧原件及通过回执由新版正式入口重算后拒绝。 [旧原录及回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-stone-elder-auto-20261120.tar.gz)
 
 16791 的场景渐隐伴随仕女走动，摆好座次后再亮场。将引座、盖罗娇迎宾走位与席边等候编排在现有前景时间轴。门口触发和首次进场执行同一场景内演出。添菜与传信也用一次性前景走位。16849 淡黑后换好桌面、人位和显隐，再淡入接对白。补核后修正苗女、轿中人的肖像继承、返场李逍遥对白槽位，以及三个确认后仍残留在动作上的对白。 [野店场景](../../../../../projects/pal/content/scenes/s110.json) · [野店对白](../../../../../projects/pal/content/shared-scripts.json) · [埋伏场景](../../../../../projects/pal/content/scenes/s106.json)
 
@@ -1784,7 +1784,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 固定执行候选 `8a30dadd3` 的 verify 与 capture 均独立跑完并通过同局对照。两端四段世界对白各 53 页，引座与入席逐次核实绘脚点、朝向和资源帧。录像档实绘对白底图分别检查 597 和 3,304 张提交帧，原录分别独立解码 3,489 和 3,262 张对白窗口内帧。首轮复录因原录缺帧拒绝，另一次复录在 4,096 条混合事件处截断。修后 Reforge 记录 6,153 条事件，包含正常战斗终止及返场。长录制回归同时核实容量内正常结束、耗尽字节预算时报错。 [正式比较](../../../../../scripts/e2e/boss-entrances/compare.mjs) · [采集容量回归](../../../../../scripts/e2e/world-dialogue-coverage.test.mjs)
 
-成片判据改用同一次仕女站姿的无遮挡实绘帧，避免字幕与头像覆盖影响素材比对。原录的双端平均 RGB 误差均低于 4.56，故意向右移动一像素后均高于 43。成片使用同一时间选择，误差均低于 5.35。分屏长 216.43 秒，独立解码每侧 12,986 帧，左右音轨同原录的相关系数约 0.9973 和 0.9962，采样位移均为零。成片 SHA-256 为 `bbe3168a53a1676707eb20f5fd921c3b66520003d1ce1ac0847d5c84e4800e96`。 [验收入口](../../../../../scripts/e2e/battle-world-review-split.mjs) · [对照回执、反例及分屏](../../../../tasks/evidence/E2E-Q2-1-forest-inn-review-20261120.tar.gz)
+成片判据改用同一次仕女站姿的无遮挡实绘帧，避免字幕与头像覆盖影响素材比对。原录的双端平均 RGB 误差均低于 4.56，故意向右移动一像素后均高于 43。成片使用同一时间选择，误差均低于 5.35。分屏长 216.43 秒，独立解码每侧 12,986 帧，左右音轨同原录的相关系数约 0.9973 和 0.9962，采样位移均为零。成片 SHA-256 为 `bbe3168a53a1676707eb20f5fd921c3b66520003d1ce1ac0847d5c84e4800e96`。 [验收入口](../../../../../scripts/e2e/battle-world-review-split.mjs) · [对照回执、反例及分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-forest-inn-review-20261120.tar.gz)
 
 当轮返场纯红幕有色值差异。Game 取原盘调色板 0x1A，旧 Reforge 使用预置红色。剧情 Boss 名单当时为 32/36，色幕见后续复验。 [历史返场证据](#2026-11-20-野店石长老的剧情自动战)
 
@@ -1798,7 +1798,7 @@ s140 的首张可见画面已经有李逍遥单人朝右站在 (1344, 1328)，�
 
 两场景使用同一显式 RGB。运行时与编辑器预览按 64 步逐色道靠近目标。共用采集器从 Canvas 实际写入之后记录普通色幕和 RGB 色阶，透明帧另记零遮挡。定向反例改写色阶距离，比较会报出对应绘制。 [色幕合成](../../../../../packages/reforge/src/fade-driver.ts) · [实绘回执](../../../../../scripts/e2e/presentation-evidence.mjs)
 
-两端从同一野店入口重新采录，独立重比正常战斗、返场对白、实绘演员和首次曝光。s110 的首张可见画面两端均精确为 RGB 190、73、60。原录与分屏各解码五张连续色幕帧，成片各色道编码误差最多为 2。分屏 218.01 秒原速，左 Game、右 Reforge。左右声道与各自原录的相关系数为 0.9972 和 0.9963，采样位移为零。分屏 SHA-256 为 `a66b75f85d9e7164bcb1e78cf725b478f9472e4e69aff2c4d7108643365c65cf`。 [实际录制、反例与分屏](../../../../tasks/evidence/E2E-Q2-1-forest-inn-color-20261121.tar.gz)
+两端从同一野店入口重新采录，独立重比正常战斗、返场对白、实绘演员和首次曝光。s110 的首张可见画面两端均精确为 RGB 190、73、60。原录与分屏各解码五张连续色幕帧，成片各色道编码误差最多为 2。分屏 218.01 秒原速，左 Game、右 Reforge。左右声道与各自原录的相关系数为 0.9972 和 0.9963，采样位移为零。分屏 SHA-256 为 `a66b75f85d9e7164bcb1e78cf725b478f9472e4e69aff2c4d7108643365c65cf`。 [实际录制、反例与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-forest-inn-color-20261121.tar.gz)
 
 新增五个归档，共 204,322,378 字节。原录分段按回执包内 `build/q2/resume-20261121/remaining/forest-inn-color-recording-index.json` 的顺序恢复，并核原录完整指纹。回读验证后清理两份本轮本地原录副本共 173,943,227 字节，归档相对清理净增加 30,379,151 字节。用于确认旧红色误差而临时恢复的两份旧原录也已去重，共 206,028,076 字节。分屏留在交付位置。 [原录归档与恢复入口](../../../../tasks/evidence/README.md)
 
@@ -1810,7 +1810,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 独立复跑还发现 Game 的风雪冰天首次请求 338 后 3,438.4 毫秒才实际开始播放，越过下一次行动。第二次请求使用缓存，只耗 0.1 毫秒。Game 现在在入场期间解码本局参战者的音效和已知仙术音效，运行时请求复用同一份缓冲或正在进行的加载。比较器在本局把 24 个实际战斗音效的请求、起播和下一动作逐个对应。新版双端 verify 中 338 的首次起播分别为 0.2 和 0.1 毫秒。 [Game 资源与播放入口](../../../../../packages/game/src/shell/bootstrap.ts) · [音效对照](../../../../../scripts/e2e/boss-entrances/stone-elder-auto-presentation.mjs)
 
-双端独立 verify 与 capture 通过，震屏开始到红幕均为 1,400 毫秒。两端清框后实绘 0–7 帧一次，175 各实际起播一次。原录和两份分屏检查八个姿态及淡出中的两处末姿。14.27 秒短片按首次震屏对齐，两侧分别解码 856 帧。全场分屏 216.67 秒，每侧复算 13,000 帧，左右音频与各自原录的相关系数为 0.99725、0.99634，采样位移均为零。 [双端原件、旧例、短片及全场分屏](../../../../tasks/evidence/E2E-Q2-1-forest-inn-explosion-20261121.tar.gz)
+双端独立 verify 与 capture 通过，震屏开始到红幕均为 1,400 毫秒。两端清框后实绘 0–7 帧一次，175 各实际起播一次。原录和两份分屏检查八个姿态及淡出中的两处末姿。14.27 秒短片按首次震屏对齐，两侧分别解码 856 帧。全场分屏 216.67 秒，每侧复算 13,000 帧，左右音频与各自原录的相关系数为 0.99725、0.99634，采样位移均为零。 [双端原件、旧例、短片及全场分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-forest-inn-explosion-20261121.tar.gz)
 
 六份归档共 244,424,036 字节。主要归档内的 `recording-index.json` 给出两侧原录的分段顺序和完整文件指纹。回读每份分段并验证完整指纹后，去重本轮两份原录 207,824,221 字节，归档相对清理净增加 36,599,815 字节。 [原录恢复入口](../../../../tasks/evidence/README.md)
 
@@ -1826,7 +1826,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 两份独立 capture 的执行候选同为 `ec50e88c1`，与 verify 的语义结果一致。首次录制的 Game 像素解码超出固定缓存，Reforge 原录有一处间隔超阈。改为逐帧读取后，同一 Game 原录解码 27,649 张原生帧，保留每张原始时间戳。单独复录的 Reforge 原录无该缺口。首轮成片的像素取样落在转身时钟边界；小片复现其 60 Hz 取样偏差后，改为从连续可见的同一站姿中段取帧。最终原录与成片像素判据均通过。 [流式解码](../../../../../scripts/e2e/world-dialogue-pixels.mjs) · [分屏入口](../../../../../scripts/e2e/battle-world-review-split.mjs)
 
-原速带声分屏长 462.23 秒，独立解码每侧 27,734 帧。左右声轨与各自原录的相关系数为 0.9997 和 0.9968，采样位移为 -1 和 0。按首次触发对齐，先到终点的一侧定格。成片 SHA-256 为 `cb3103fa304ffcbd82bfb9f6ff71b13191240e343b768238845369532da63683`。 [成片、双端原件、恢复索引与失败反例](../../../../tasks/evidence/E2E-Q2-1-shangshu-lin-tiannan-20261120.tar.gz)
+原速带声分屏长 462.23 秒，独立解码每侧 27,734 帧。左右声轨与各自原录的相关系数为 0.9997 和 0.9968，采样位移为 -1 和 0。按首次触发对齐，先到终点的一侧定格。成片 SHA-256 为 `cb3103fa304ffcbd82bfb9f6ff71b13191240e343b768238845369532da63683`。 [成片、双端原件、恢复索引与失败反例](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-shangshu-lin-tiannan-20261120.tar.gz)
 
 新增 6 个归档共 259,392,826 字节。逐段回读拼接核对完整 SHA-256 后去重 2 份本任务原录共 229,727,281 字节，媒体净变化 +29,665,545 字节。按回执包内 `build/q2/resume-20261120/shangshu-lin-tiannan/index.json` 恢复原录。 [证据清单](../../../../tasks/evidence/README.md)
 
@@ -1844,7 +1844,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 两端独立 capture 均使用上述固定候选。新版出片入口从本次原录重算验收，旧通过回执因前景调用已变化而拒绝出片。当次分屏保留原速，左 Game、右 Reforge，按安放土灵珠的实际触发对齐，先结束的一侧定格。祭坛对白底图按原录和成片分别解码。族长无遮挡站姿绑定同一脚点、朝向、资源帧及镜头，复核原录和成片像素。
 
-成片 169.08 秒。全片独立解码每侧 10,145 张，左右音轨与各自原录的相关系数为 0.9975、0.9969，采样位移均为 0。SHA-256 为 `d4150a38ca3877c2af47edefbd09d6f562318f561f542b203020d2682589416f`。按回执包内 `build/q2/resume-20261120/dali-earth-beast/index.json` 恢复原录。 [实跑、反例、成片及原录索引](../../../../tasks/evidence/E2E-Q2-1-dali-earth-beast-20261120.tar.gz)
+成片 169.08 秒。全片独立解码每侧 10,145 张，左右音轨与各自原录的相关系数为 0.9975、0.9969，采样位移均为 0。SHA-256 为 `d4150a38ca3877c2af47edefbd09d6f562318f561f542b203020d2682589416f`。按回执包内 `build/q2/resume-20261120/dali-earth-beast/index.json` 恢复原录。 [实跑、反例、成片及原录索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-dali-earth-beast-20261120.tar.gz)
 
 新归档 5 个，共 201,549,337 字节。回读各分段并按完整 SHA-256 核对后去重 2 份本批原录，共 165,679,720 字节，媒体净变化 +35,869,617 字节。当次分屏已因求雨画面缺失撤回，保留原件用于回溯。 [归档入口](../../../../tasks/evidence/README.md)
 
@@ -1858,7 +1858,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 固定候选 `3e9fd8ac9eaa3aa8b43a4c5d69b24b7ca034dd7e` 的双端 verify 和 capture 均通过。两段动画按原盘分别观察到 70 帧和 33 帧，回场首次可见提交队首为 (832, 976)、镜头为 (672, 864)。新判据拒绝旧原录的两段全黑，也拒绝仅在首张揭幕帧横移 1 像素、只把对白的一张实际绘制移到下方，以及对白首帧仍盖黑幕的反例。成片使用相同原录重新判定。幕布判断绑定实际字幕首帧，录制原件与执行依赖保持原样。两端随机张望与原版士兵随机起步按各自时钟复核。
 
-原速带声分屏按土灵珠安放对齐。新片 173.56 秒，独立解码每侧 10,414 张，左右音轨与各自原录的相关系数为 0.9975、0.9972，采样位移均为 0。两段影片与回场均通过成片解码。SHA-256 为 `ef819e42be334ec6b33a0845815b9a72ac7ff3ee837a53facbddf6a8c8d5fcb6`。原录恢复入口为回执包内 `build/q2/resume-20261120/dali-earth-beast/rain-index.json`。 [两段动画与街景的复验、已撤回的分屏及原录索引](../../../../tasks/evidence/E2E-Q2-1-dali-rain-recheck-20261120.tar.gz)
+原速带声分屏按土灵珠安放对齐。新片 173.56 秒，独立解码每侧 10,414 张，左右音轨与各自原录的相关系数为 0.9975、0.9972，采样位移均为 0。两段影片与回场均通过成片解码。SHA-256 为 `ef819e42be334ec6b33a0845815b9a72ac7ff3ee837a53facbddf6a8c8d5fcb6`。原录恢复入口为回执包内 `build/q2/resume-20261120/dali-earth-beast/rain-index.json`。 [两段动画与街景的复验、已撤回的分屏及原录索引](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-dali-rain-recheck-20261120.tar.gz)
 
 新增 5 个归档，共 211,012,925 字节。全部归档分段已回读并核整份 SHA-256。去重 4 份本任务可恢复原录，共 338,853,135 字节，媒体净变化 -127,840,210 字节。 [原件清单](../../../../tasks/evidence/README.md)
 
@@ -1870,7 +1870,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 两组对招士兵持续到各自替换拍。s244 的四人走位由一次性前景持有。三条确定性路径逐次核实精灵、脚点、朝向、动作帧与同拍镜头。村民慢步按原盘允许的隔帧起步核轨迹，停下后才释放到原地张望。蝴蝶等环境精灵核循环路径和实际动作。雨层 178 次画面变化都匹配原盘位置和 10 帧循环，镜头移动期间始终保持 192 像素的纵向世界间距。此前完整录制中，比较器发现雨层先于镜头更新一拍；现将两个动作放进同一个时钟提交。 [全路线判据](../../../../../scripts/e2e/boss-entrances/rain-route-presentation.mjs) · [村景编排](../../../../../projects/pal/content/scenes/s244.json)
 
-双端均从土灵珠正常提交实跑到 s291 返场。七次入场共检查 Game 2,570 份、Reforge 7,368 份画面回执，实际可见底图分别为 2,097 和 7,200 份。对照 19 页对白、70 帧和 33 帧两段动画及起战清屏。八个从本次实录派生的反例均被拒收，覆盖漏采一帧、村民横移 1 像素、蝴蝶偏离路径、雨层缺一帧、灵儿造型错、阿奴站姿错、士兵停帧和对白黑底。487 项 E2E 工具测试通过。 [原件、反例与成片](../../../../tasks/evidence/E2E-Q2-1-dali-rain-route-20261120.tar.gz)
+双端均从土灵珠正常提交实跑到 s291 返场。七次入场共检查 Game 2,570 份、Reforge 7,368 份画面回执，实际可见底图分别为 2,097 和 7,200 份。对照 19 页对白、70 帧和 33 帧两段动画及起战清屏。八个从本次实录派生的反例均被拒收，覆盖漏采一帧、村民横移 1 像素、蝴蝶偏离路径、雨层缺一帧、灵儿造型错、阿奴站姿错、士兵停帧和对白黑底。487 项 E2E 工具测试通过。 [原件、反例与成片](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-dali-rain-route-20261120.tar.gz)
 
 原速分屏长 181.07 秒，左右各解码 10,864 帧。两声道与各自原录的相关系数为 0.9977 和 0.9974，采样位移均为零。原录与成片像素均抽核了士兵对招、村民走位、雨层和灵儿的站姿与造型。成片 SHA-256 为 `3c06a53157818f701c4c6c0629cc8633d5a00d91fc895db6191fb7c681afcab1`。原录恢复顺序和指纹见回执包内 `build/q2/resume-20261120/dali-earth-beast/rain-route-index.json`。 [原件清单](../../../../tasks/evidence/README.md)
 
@@ -1882,7 +1882,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 旧候选的逐帧反例中，Reforge 把队伍送到 (1424, 1144) 后，先画了一帧原战斗队形。逍遥仍用 632 号精灵，阿奴还在画内。原盘 35392–35400 的第一张返场图已经绘出 e4749，以及只剩一人的逍遥抱灵儿精灵 193、帧 7。现行场景准备预载该场景命令的世界精灵，已加载的资源可在脚本边界提交。随后复验的每张返场画面都以实际画出来的队伍、镜头、NPC 和姿势核对，直至第一句完整实绘。恢复控制后另走一步，并核 35395 激活 s281/e4800。
 
-固定候选 `8f838c4bf2b7699c0f3f99cde11aa153ddd949a8` 的两端独立采录通过原件重算。分屏 126 秒，左 Game、右 Reforge，每侧解码核对 7,560 帧。首张返场姿势分别从原录与成片采样，两个声道采样位移均为零。成片 SHA-256 为 `3265e3565f27fbba2c3d03dc49718d8a700771e0f5274047581d0d00b938b97f`。 [执行与分屏](../../../../tasks/evidence/E2E-Q2-1-southern-palace-20261120.tar.gz) · [Game 原录](../../../../tasks/evidence/E2E-Q2-1-southern-palace-20261120-game-original.tar.gz) · [Reforge 原录](../../../../tasks/evidence/E2E-Q2-1-southern-palace-20261120-reforge-original.tar.gz)
+固定候选 `8f838c4bf2b7699c0f3f99cde11aa153ddd949a8` 的两端独立采录通过原件重算。分屏 126 秒，左 Game、右 Reforge，每侧解码核对 7,560 帧。首张返场姿势分别从原录与成片采样，两个声道采样位移均为零。成片 SHA-256 为 `3265e3565f27fbba2c3d03dc49718d8a700771e0f5274047581d0d00b938b97f`。 [执行与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-southern-palace-20261120.tar.gz) · [Game 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-southern-palace-20261120-game-original.tar.gz) · [Reforge 原录](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-southern-palace-20261120-reforge-original.tar.gz)
 
 ## 2026-11-20 拜月教主与结局交接
 
@@ -1890,7 +1890,7 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 旧同局原件有开场脚点路径差异、阿奴与拜月的转身不完整，以及过场第 59 帧后到对白实绘前露出一张王宫底图。现按原盘把四步脚点、镜头、脚步帧及 NPC 动作写在一次性前景中。六段动画各自的指定末帧接续其对白，直到下一段影片接手。结束指令播放结局视频期间保持已实绘画面，采录等待媒体音轨实际就绪后接入。按相同脚点、镜头和原盘对白核旧原件，首段走位和影片交界反例均保留。 [实绘比较](../../../../../scripts/e2e/boss-entrances/baiyue-presentation.mjs) · [王宫内容](../../../../../projects/pal/content/scenes/s281.json)
 
-候选 `f6e7de802badd974510db5074b1ba3f317724844` 双端完整实跑并通过比较。各核 20 页战前对白、9 页影片对白、六段可见动画帧序，以及 004 结局视频接手的起始音画。后续结局视频按剧情范围验证。原速分屏 167.219 秒，两侧各解码 10033 帧。对应原声音轨相关系数 0.99638 和 0.99582，样本位移均为零。SHA-256 为 `e869fba25cde83e79176bba71c7bdef54dde078fb833d7738eaf7bcd13859874`。原录依索引分段，连同失败实跑、原速带声分屏与复算结果归档。 [双端回执与分屏](../../../../tasks/evidence/E2E-Q2-1-baiyue-finale-20261120.tar.gz) · [原录恢复入口](../../../../tasks/evidence/README.md)
+候选 `f6e7de802badd974510db5074b1ba3f317724844` 双端完整实跑并通过比较。各核 20 页战前对白、9 页影片对白、六段可见动画帧序，以及 004 结局视频接手的起始音画。后续结局视频按剧情范围验证。原速分屏 167.219 秒，两侧各解码 10033 帧。对应原声音轨相关系数 0.99638 和 0.99582，样本位移均为零。SHA-256 为 `e869fba25cde83e79176bba71c7bdef54dde078fb833d7738eaf7bcd13859874`。原录依索引分段，连同失败实跑、原速带声分屏与复算结果归档。 [双端回执与分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-baiyue-finale-20261120.tar.gz) · [原录恢复入口](../../../../tasks/evidence/README.md)
 
 ## 2026-11-20 七件装备授予的战斗仙术
 
@@ -1898,11 +1898,11 @@ Reforge 的替身改由一次性前景明确给定第 0 至第 7 帧。清掉「
 
 Game 合击同时从两人 HP 扣除原盘代价。Reforge 由灵儿消耗对应 MP。两端在仙术的 FIRE 资源帧序相同，原生播放合击与普通施法各自的拍点。佛法无边的 Game 八个独立 FIRE 帧在 Reforge 也全部出现，后者施法收尾有重复保持。该差异沿现有装备授法设计验收，产品如需合击语义另行裁定。 [装备授法查询](../../../../../packages/content/src/item.ts) · [装备设计依据](../../../../phase2/archive/audits/ec-data-audit.md)
 
-七组执行冻结于 `df0ec78fbbcfe062cb8d58ba7714072730516ea3`。代表性佛法无边另用 `c5309ac5b1503ce53a4a027521489ba8a159febd` 双端采原速带声分屏，完整核两侧各 620 张输出帧，左右声轨零采样偏移。SHA-256 为 `662a551660ee34fb53f5bc96285ca77f13a02b4e14417bd015a6c4916e7e0984`。 [实战回执及原速带声分屏](../../../../tasks/evidence/E2E-Q2-1-equipment-grants-20261120.tar.gz)
+七组执行冻结于 `df0ec78fbbcfe062cb8d58ba7714072730516ea3`。代表性佛法无边另用 `c5309ac5b1503ce53a4a027521489ba8a159febd` 双端采原速带声分屏，完整核两侧各 620 张输出帧，左右声轨零采样偏移。SHA-256 为 `662a551660ee34fb53f5bc96285ca77f13a02b4e14417bd015a6c4916e7e0984`。 [实战回执及原速带声分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-equipment-grants-20261120.tar.gz)
 
 ## 2026-11-21 扬州院内女飞贼
 
-原名单 33 队、36 个起战入口已完成。禁逃编队复核找到 s092 院内触发 e1692 的独立首领战。原盘 14691 起队 30，另有左右两名敌人 526，中央敌物件 479。此局场地 57、曲 040，剧情前驱使女飞贼和两名护卫可见。两端从合法原生存档 (36, -2) 向下走一格实触发。新登记后为 34 队、37 个剧情起战入口，双端实测进度 **37/37**。 [起战场景与盘点回执](../../../../../projects/pal/content/scenes/s092.json) · [分类及实际原件](../../../../tasks/evidence/E2E-Q2-1-yangzhou-courtyard-20261120.tar.gz)
+原名单 33 队、36 个起战入口已完成。禁逃编队复核找到 s092 院内触发 e1692 的独立首领战。原盘 14691 起队 30，另有左右两名敌人 526，中央敌物件 479。此局场地 57、曲 040，剧情前驱使女飞贼和两名护卫可见。两端从合法原生存档 (36, -2) 向下走一格实触发。新登记后为 34 队、37 个剧情起战入口，双端实测进度 **37/37**。 [起战场景与盘点回执](../../../../../projects/pal/content/scenes/s092.json) · [分类及实际原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-courtyard-20261120.tar.gz)
 
 旧 Reforge 同一帧覆盖三次转向。胜利后又露出源场景，并把客栈首张可见画面画在默认格 (74, 40)。独立重录还查到进战第一道过渡的对白残留。修复在一次性前景实际绘出三次转向，保留战斗末帧经过异步加载，切场前准备客栈队伍及实体状态，进战前实际清掉对白。收口比较要求核每段实际出画，旧版首帧与留字原录均被拒绝。单帧朝向、缺水面精灵、满黑对白和战后源场景闪现的反例也均被拒绝。 [切场准备](../../../../../projects/pal/content/scenes/s081.json) · [实绘判据](../../../../../scripts/e2e/boss-entrances/courtyard-presentation.mjs)
 
@@ -1910,11 +1910,11 @@ Game 合击同时从两人 HP 扣除原盘代价。Reforge 由灵儿消耗对应
 
 s081 实际首帧队首 (1536, 1008)、镜头 (1376, 896)，双方共同的 18 名实绘 NPC 均按资源、脚点、朝向及帧号核对。Reforge 另绘屏底下缘 3 行，Game 的原盘垂直剔除参考点下移 4 像素。核同一演员资源、脚点、边界与遮罩后，该下缘条带内素材有 6 个不透明像素。队首地图脚点相同，两端 blit 基准各为脚点后 4 和 7 像素。 [原盘绘制](../../../../../packages/game/src/present/present.ts)
 
-原速成片 37.865 秒。原录与成片的首帧窗口均只有从战场到正确目标场景的单向切换。复查原录及成片首次出现的队首位置和站姿像素，两侧各解码 2272 张输出帧。音轨相关系数 0.99206 和 0.99073，采样位移均为零。SHA-256 为 `a9067f84b405d97022c94182ba42712ef554b0bd2c6f90deddd988b353d25875`。 [原速带声分屏及复算回执](../../../../tasks/evidence/E2E-Q2-1-yangzhou-courtyard-20261120.tar.gz)
+原速成片 37.865 秒。原录与成片的首帧窗口均只有从战场到正确目标场景的单向切换。复查原录及成片首次出现的队首位置和站姿像素，两侧各解码 2272 张输出帧。音轨相关系数 0.99206 和 0.99073，采样位移均为零。SHA-256 为 `a9067f84b405d97022c94182ba42712ef554b0bd2c6f90deddd988b353d25875`。 [原速带声分屏及复算回执](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-yangzhou-courtyard-20261120.tar.gz)
 
 ## 2026-11-21 酒神缺酒实跑
 
-保持两端等价菜单入口，李逍遥已学酒神，真气 100、无桂花酒，原队 1 单灯笼。经原生菜单施法，原盘 43075 跳到 43078。两端真气均变为 99，灯笼仍 30 HP，均未出召唤像或对应 FIRE，第二回合实打收尾。Game 中央框实绘「酒不足，无法召唤酒神」，实际确认一次。Reforge 使用现有缺少材料的通用场景卷轴文字，自动收回。差异写入台账，仍待明确提示样式及关闭方式。 [同场实战及失败提示原件](../../../../tasks/evidence/E2E-Q2-1-wine-without-item-20261120.tar.gz)
+保持两端等价菜单入口，李逍遥已学酒神，真气 100、无桂花酒，原队 1 单灯笼。经原生菜单施法，原盘 43075 跳到 43078。两端真气均变为 99，灯笼仍 30 HP，均未出召唤像或对应 FIRE，第二回合实打收尾。Game 中央框实绘「酒不足，无法召唤酒神」，实际确认一次。Reforge 使用现有缺少材料的通用场景卷轴文字，自动收回。差异写入台账，仍待明确提示样式及关闭方式。 [同场实战及失败提示原件](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-wine-without-item-20261120.tar.gz)
 
 本轮南诏、拜月、装备授法、扬州院内和酒神缺酒新增 15 份证据归档，共 324,253,838 字节。按索引回读已通过的原录像并核重组 SHA-256 后，去除 8 份可恢复的本地原录副本，共 276,930,211 字节。净变化 47,323,627 字节。原速成片保留，旧失败轨迹可按其报告或归档索引定位。 [证据与恢复入口](../../../../tasks/evidence/README.md)
 
@@ -1924,7 +1924,7 @@ s081 实际首帧队首 (1536, 1008)、镜头 (1376, 896)，双方共同的 18 �
 
 装备按六槽原生替换路线复测，每端两个独立 verify 会话及一份 capture。旧版玄铁剑后的实际身法两端均为 `-2`，Game 画面缺值，Reforge 绘 0。新版使用既有位置和数字素材绘负号及 2，取同一次装卸实绘的原录与成片像素核对，旧帧被同一判据拒绝。装备录制时已逐 ID 核对未提交道具改动仅为四件非装备剧情物品，报告保存实际项目文件字节与 ID。
 
-酒神成片两侧各解码 592 帧，装备两侧各 643 帧，按真实画面分别回对原录。左右声道各自保持原速原声，四路音轨位移均为零。酒神截取保留约 0.7 秒的战斗结算后画面。大理既有双端原件另经新版比较重算通过，在雨中村景的连续绘制间删去一帧底图后，正式出片入口拒绝该反例。 [双端原件、可复算回执与两份分屏](../../../../tasks/evidence/E2E-Q2-1-signed-equipment-and-wine-20261121.tar.gz)
+酒神成片两侧各解码 592 帧，装备两侧各 643 帧，按真实画面分别回对原录。左右声道各自保持原速原声，四路音轨位移均为零。酒神截取保留约 0.7 秒的战斗结算后画面。大理既有双端原件另经新版比较重算通过，在雨中村景的连续绘制间删去一帧底图后，正式出片入口拒绝该反例。 [双端原件、可复算回执与两份分屏](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-signed-equipment-and-wine-20261121.tar.gz)
 
 证据包含 57 个成员和固定索引。按索引回读四份原录像 SHA-256 后清理其本地副本，共 27,483,311 字节。归档新增 35,427,851 字节，净增加 7,944,540 字节。原速分屏留在本轮输出目录并随归档保存。 [恢复索引](../../../../tasks/evidence/README.md)
 
@@ -1941,7 +1941,7 @@ s081 实际首帧队首 (1536, 1008)、镜头 (1376, 896)，双方共同的 18 �
 
 ## 2026-11-21 主线候选复验
 
-合并保护基点后，野店石长老用同一剧情局面重新采录 Game 和 Reforge，正式比较无差异。两端报告与当前运行代码、内容和资源的 388 项、371 项依赖逐一核对。新增回归覆盖同拍镜头与实体实绘、隐藏实体记录清除、酒神中央确认提示及战斗对白后的音效等待。五个定向错误都由预期业务断言拒绝，撤回后复跑通过。 [主线集成双端原件与反控](../../../../tasks/evidence/E2E-Q2-1-protected-integration-20261121.tar.gz)
+合并保护基点后，野店石长老用同一剧情局面重新采录 Game 和 Reforge，正式比较无差异。两端报告与当前运行代码、内容和资源的 388 项、371 项依赖逐一核对。新增回归覆盖同拍镜头与实体实绘、隐藏实体记录清除、酒神中央确认提示及战斗对白后的音效等待。五个定向错误都由预期业务断言拒绝，撤回后复跑通过。 [主线集成双端原件与反控](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-protected-integration-20261121.tar.gz)
 
 ## 2026-11-21 四件剧情道具的主线复验
 
@@ -1951,4 +1951,4 @@ PR #74 上一次收口把读了本地稿的八个局面计入主线。已保留�
 
 固定候选 `aab54db0f443b44e4b864788b25c8d583a4cde1b` 的八个局面在两端分别 verify 和独立 capture。逐一核同一相邻脚点、一次用物、首末姿、正常返场、库存、85 行实绘对白的内容、身份、头像和槽位。两处猴群核实绘的姿态序列和起步。凤纹手绢核两次切场的所有已提交画面、首个可见场景和关键演员，船商三次转向逐拍复算。首次 Reforge 捕捉在山神庙首句前只记录三张可见帧，判据拒绝并保留原件。独立重录通过同一判据。来源校验用 Git 的四份内容字节复核每条报告，旧带稿录制作为真实的来源反例。作者工程检查及全包类型检查通过。并跑时一个既有测试超时，隔开浏览器负载后相同八文件的 5,438 项全部通过。
 
-原速带声分屏 95.87 秒，八章左 Game 右 Reforge，按每次用物确认对齐，先结束的一侧保留收尾帧。解码逐章核原录画面和各端声轨。归档内 `native-restoration.json` 接回 16 份通过的原录与首次凤纹手绢被拒绝的 Reforge 原录，逐份登记 SHA-256。五份本地差异分开保全。 [执行、比较器和成片](../../../../tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121.tar.gz) · [原录卷 1](../../../../tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121-native-1.tar.gz) · [原录卷 2](../../../../tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121-native-2.tar.gz)
+原速带声分屏 95.87 秒，八章左 Game 右 Reforge，按每次用物确认对齐，先结束的一侧保留收尾帧。解码逐章核原录画面和各端声轨。归档内 `native-restoration.json` 接回 16 份通过的原录与首次凤纹手绢被拒绝的 Reforge 原录，逐份登记 SHA-256。五份本地差异分开保全。 [执行、比较器和成片](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121.tar.gz) · [原录卷 1](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121-native-1.tar.gz) · [原录卷 2](https://github.com/IllegalCreed/type-pal/blob/165c8764b55c629ba9e185ce13de76cf6c3bbed3/docs/tasks/evidence/E2E-Q2-1-quest-main-recheck-20261121-native-2.tar.gz)

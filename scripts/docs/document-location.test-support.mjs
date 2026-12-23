@@ -19,6 +19,7 @@ export const docsCliModulePaths = Object.freeze([
   'scripts/docs/git-inventory.mjs',
   'scripts/docs/markdown-source-spans.mjs',
   'scripts/docs/markdown.mjs',
+  'scripts/docs/q2-evidence-archive.mjs',
   'scripts/docs/relocate.mjs',
   'scripts/docs/review-record-storage-io.mjs',
   'scripts/docs/review-record-storage.mjs',
@@ -56,6 +57,7 @@ export function installHistoricalLocationFixture(root) {
     fileURLToPath(new URL('../../', import.meta.url)).replace(/\/$/u, ''),
   )
   const {
+    q2EvidenceRevision: _q2EvidenceRevision,
     testingGovernanceBindings: _governanceBindings,
     testingAcquisitionSourceBaseRevision: _acquisitionBase,
     testingCatalogBattlePublicationBaseRevision: _battlePublicationBase,

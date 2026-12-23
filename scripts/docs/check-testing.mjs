@@ -152,10 +152,14 @@ export function validateTestingOrphans(catalog, root = testingRoot) {
 }
 
 export function validateCanonicalEvidence(entry, root = testingRoot, sourceRoot = repoRoot) {
-  return canonicalEvidenceIssues(entry, root, sourceRoot)
+  const archive =
+    root === testingRoot && sourceRoot === repoRoot && entry.id === 'q2-battle-foundation'
+      ? loadDocumentLocations(sourceRoot)?.q2Archive
+      : undefined
+  return canonicalEvidenceIssues(entry, root, sourceRoot, undefined, archive)
 }
 
-function canonicalEvidenceIssues(entry, root, sourceRoot, readTestingSourcePredecessor) {
+function canonicalEvidenceIssues(entry, root, sourceRoot, readTestingSourcePredecessor, archive) {
   const issues = testingEvidenceLineageIssues(entry, (path) =>
     readFileSync(resolve(root, path)),
   ).map((issue) => `${entry.id}: ${issue}`)
@@ -307,15 +311,18 @@ function canonicalEvidenceIssues(entry, root, sourceRoot, readTestingSourcePrede
     for (const artifact of Array.isArray(evidence.artifacts) ? evidence.artifacts : []) {
       if (
         !safePath(artifact.path) ||
-        !existsSync(resolve(sourceRoot, currentDocumentPath(artifact.path))) ||
+        (!archive?.has(artifact.path) &&
+          !existsSync(resolve(sourceRoot, currentDocumentPath(artifact.path)))) ||
         !/^[a-f\d]{64}$/.test(artifact.sha256 ?? '')
       ) {
         issues.push(`${entry.id}: runtime artifact lacks file/hash ${artifact.path}`)
         continue
       }
       if (
-        digest(readFileSync(resolve(sourceRoot, currentDocumentPath(artifact.path)))) !==
-        artifact.sha256
+        digest(
+          archive?.read(artifact.path) ??
+            readFileSync(resolve(sourceRoot, currentDocumentPath(artifact.path))),
+        ) !== artifact.sha256
       )
         issues.push(`${entry.id}: runtime artifact hash mismatch ${artifact.path}`)
     }
@@ -596,6 +603,7 @@ export function auditTestingDocs({ root = testingRoot, today } = {}) {
         (path) =>
           locations?.readPublishedTestingSource(entry, path) ??
           locations?.readTestingSourcePredecessor(path),
+        locations?.q2Archive,
       ),
     ),
     ...validateTestingOrphans(catalog, root),
@@ -603,6 +611,7 @@ export function auditTestingDocs({ root = testingRoot, today } = {}) {
     ...validateLegacyFlat(root, today),
     ...validateLegacyClassification(root),
   ]
+  locations?.q2Archive?.verifyRemaining()
   locations?.assertUnchanged()
   return issues
 }

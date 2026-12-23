@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "5d695a0ce19c59724c373845a76a5523402ec9ff5753524daab592943eff4767",
+      "afterSha256": "3482efa3f5546bd1ac5dab2198f365e78efb4c01ca253e59673fc2aaca2b8968",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/ch2_parity",
+        "reviewer": "/root/local_receipts",
         "date": "2026-12-23",
-        "conclusion": "新增 154 个路径恰为 scripts/e2e 下 152 份工具及测试，以及 packages/reforge/src 下 checkpoint-content.ts 和 main.mobile-touch.test.ts。机器清单共 4,417 个路径。旧表 4,263 项原样保留，其中 4,070 项已验证、193 项保留。新路径均按未登记即待核处理。该结论只认定清单和证据指引一致，154 项逐文件代码治理尚未完成。",
-        "reviewedLines": 4527,
-        "acceptanceScope": "相对 1bd1f2185 的 ce9d0767 原稿，核第 4 行及第 20–23 行。逐字节对照未改表格及历史段落。用 21f6e96eb、08525a4e8 和 1bd1f2185 的 Git 树与新增路径、当前索引生成的机器清单交叉比对，清单减旧登记精确命中 154 个路径。核第二章任务卡状态与交接锚点、增量命令。用同一份机器清单复现旧稿总量和状态计数两项失配，新稿无诊断。独立运行 node scripts/quality/code-quality-ledger.mjs 通过，git diff --check 通过。未重跑全套 CI。"
+        "conclusion": "清单新增一个待核脚本，已闭合与已读待审均无增量。4,418 个文件对应已闭合 4,263、已读待审 0、尚待核验 155，未把归档功能验证折算成专项治理闭合。",
+        "reviewedLines": 4529,
+        "acceptanceScope": "复核第 20–23 行及其前后与 HEAD 的差异，第二章连续验收以下全文不变。按 Git 索引独立统计 packages 和 scripts 下登记扩展名的文件，确认新增 scripts/docs/q2-evidence-archive.mjs。执行 node scripts/quality/code-quality-ledger.mjs 通过，输出与汇总相符。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "b6caa074ea03101b23ae5f8eac108bc3c3aac37b1a56649d5fcf7bf3b0eacbf6",
+      "afterSha256": "b0ee3ded15a4f8a4215a607517c285160209885163e68a18fef550ab3af8611b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/ch2_parity",
+        "reviewer": "/root/q2_sources",
         "date": "2026-12-23",
-        "conclusion": "苏州章末索引新增交接复核入口，指向本次单独验收的比较器影响回执。支线、初态和复谈入口保持原意，连续执行正文留给章末复核。",
-        "reviewedLines": 168,
-        "acceptanceScope": "增量核第 39 行。去掉交接复核链接并还原并列标点后与 part3 的 5eb55782 完全一致。核新链接相对路径、实际目标、标题与裁定范围，原支线、预览和复谈四页沿用 part2 至 part4 的结论。章末连续执行回执另验。"
+        "conclusion": "导航表迁移 217 份 Q2 原件，其他 11 份由本批其余文档覆盖。新增恢复说明给出固定提交、原件索引、恢复命令及剑圣走位例外。脚本进度三处仍能按原路径读取剑圣走位包。",
+        "reviewedLines": 180,
+        "acceptanceScope": "核原表及全篇原有 269 处链接，单独核恢复段的两处新入口和命令。扣除恢复段并逆转链接后逐字节复原。六文档共 573 处迁移覆盖 228 件。独立流式读取 165c8764b55c629ba9e185ce13de76cf6c3bbed3 下全部 229 个 Git blob，复算对象标识、长度、SHA-256，核对原用途及留存件。归档模块读取首批示例包与 Git 原件相同。文档准入前正式命令被看板指纹拦截，正式命令的集成复测另计。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "b92a8a0ae9a6b4c71a0d85e8ca06f6f02832a8a06b682af1fd9c246f6f36a4b3",
+      "afterSha256": "043e12e9af110cfd9c97758eb31009fffeecbbada17b18c5c1e9dec4ceb968e8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/ch2_parity",
+        "reviewer": "/root/local_receipts",
         "date": "2026-12-23",
-        "conclusion": "十六张卡均在生成索引登记为 done，卡名和链接匹配。",
-        "reviewedLines": 754,
-        "acceptanceScope": "逐项核变更行，独立运行 node scripts/docs/check.mjs --print-task-index，标准输出 129,364 字节，与现稿逐字节相同，标准错误为空。"
+        "conclusion": "新增一项已完成的 Q2 原件与 E2E 工作树瘦身任务，名称、状态和相对路径对应任务卡。其他索引项未变。",
+        "reviewedLines": 755,
+        "acceptanceScope": "核第 739 行及上下相邻任务，移除新增行后逐字节复原 HEAD。实际执行 node scripts/docs/check.mjs --print-task-index，输出与现行索引逐字节相同。索引只投影任务卡状态。"
       }
     },
     {
@@ -3206,14 +3206,14 @@
     {
       "path": "docs/phase1/game-mechanics.md",
       "mode": "reviewed",
-      "afterSha256": "eacf028504d947325935c045b52e2615f01500c496a18bdad7cfa66958dff472",
+      "afterSha256": "076e981ed2822aae05310abd2c637af50d0e645b22d65c16d66f8a179ca2d71d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
+        "reviewer": "/root/q2_sources",
         "date": "2026-12-23",
-        "conclusion": "Game 的 0x93 触发脚本按有符号步长决定场景更新次数，零步长以一处理。L10729 用负四步长更新 16 次，承接此前的 30 拍，五人各走 23 步。",
+        "conclusion": "第 33 行火麒麟条目的原盘事件取证改指固定提交中的同一包。麒麟洞事件号、两段渐变、归队及历史记录的适用范围均保留。",
         "reviewedLines": 2022,
-        "acceptanceScope": "增量核第 6、10 至 15 行。对读 034 part1、palette.c 第 299 至 377 行、event-system.ts 的步数初始化和等待分支、0x93 时钟偏差测试、game-quick.log 及 g5、g7 末段原件。旧局多出第 17 次更新，g7 在 32532 至 32548 完成 16 次。限更新节拍，未将调色板插值等同于参考实现。回执内容另核。"
+        "acceptanceScope": "核全文 684 处链接，仅火麒麟一处迁移。按原文相对路径解析并对照完整提交、原件索引和 SHA-256，读取 fire-qilin-20261120 的 89 个文件目录项，含双端采集、输入和实绘对白。反向替换后与原文逐字节一致。本次未重新裁定原盘机制。"
       }
     },
     {
@@ -5539,27 +5539,27 @@
     {
       "path": "docs/tasks/cards/E2E-Q2-1-battle-foundation.md",
       "templateId": "task-card-v1",
-      "afterSha256": "06c39abdd2e2dae56553955b74ab8cf128feff2391a874bcdcaa598142341a9d",
+      "afterSha256": "25880f5f3adc23b602b3c7c74de945b25011b70e875300ffb1414caa29a29979",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 据原件复核",
-        "date": "2026-11-21",
-        "conclusion": "核保护基点后的 Q2 双端复验、反控、可复算基线和 GitHub 必需检查。 已复核四件道具的主线版本、双端原件和成片。",
+        "author": "/root",
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-23",
+        "conclusion": "原卡 112 处归档链接对应 92 份原件，重复引用各自保留。原有 done 状态、分批前提、用户验收范围、返工及失败事实均未变。",
         "reviewedLines": 1231,
-        "acceptanceScope": "本轮核新增回执、各端依赖、实际覆盖率和 GitHub 检查。既有执行及用户视觉结论沿用各自原件。"
+        "acceptanceScope": "从首批唯一归档到任务复验原录第二卷，按原行及顺序核全文 366 处链接。逐条比对旧目标与固定提交新目标，逆向恢复后全文与基点相同。首批包的 181 个文件中包含两端轨迹和双扣药反例。只核原卡出处及可恢复性，未新增战斗验证或视觉验收。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/README.md",
       "templateId": "governance-index-v1",
-      "afterSha256": "7710addd067ec8b78ca4c9080a5587e1b18c345cd284a7c3db20ad750bfc10c0",
+      "afterSha256": "50658e946491f112d55cae794f85d0f4ceb46c3e699132cc82a12761d105955c",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root 独立集成复核；/root/q2_status_rules 配对机读和变更范围核对",
-        "date": "2026-11-16",
-        "conclusion": "核实际素材、操作、保存和失败原件，按来源列明本次与历史执行。",
+        "author": "/root",
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-23",
+        "conclusion": "战后成长与明雷重现段的收尾原件改为同包固定版本。运行、比较、抓取参数和覆盖报告锚点均保留。",
         "reviewedLines": 52,
-        "acceptanceScope": "现有五批实跑和本轮收尾。仅按已执行局面、原生画帧与结算裁定。"
+        "acceptanceScope": "核全文 13 处链接，仅第 51 行收尾原件迁移。解析相对路径、比对固定包及索引，反向替换后全文复原。收尾包的 381 个文件中有 125 个路径含 post-win，含战后存读双端输入与采集。本次未重跑战斗或重验音画。"
       }
     },
     {
@@ -5578,27 +5578,27 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "fab96f2b93253e89dcefac066303788718c2c2284a7f387732308312e0282344",
+      "afterSha256": "fbe6c6ed01399cd928fd16dc87d3a598b1780bc69c39061678930a8143e7196a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-23",
+        "conclusion": "覆盖报告的 235 处原件链接对应 188 份归档。出版身份、配对机器回执、80 条主张、28 条失败记录、87 条沿革及执行范围全部保留。",
         "reviewedLines": 1955,
-        "acceptanceScope": "接受：报告元数据与另外两载体一致，元数据外正文逐字节未变，历史主壳引用未升格"
+        "acceptanceScope": "按原位置核全文 603 处链接。用仓库链接解析器逐条比对同名 Git 对象和旧索引，核 28 个运行原件的摘要。归档模块还原报告后与固定提交逐字节相同，改动一处版本号或在正文末追加空格均被拒绝。另核 catalog.json、evidence.json 和脚本进度台账与原版逐字节相同。未放宽出版合同，本次不重评战斗表现。"
       }
     },
     {
       "path": "docs/tasks/evidence/E2E-Q2-1-battle-session-source-applicability.md",
       "templateId": "evidence-receipt-v1",
-      "afterSha256": "2ca18fc8077fba31e9f5506e5328e129d470d590453fb49ea4a98230c6cbe05f",
+      "afterSha256": "b9206f4c1823ed10cba2e3b3a316310c15ce6409ede3e96136b02e9e7b7b5b28",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 据原件复核",
-        "date": "2026-11-20",
-        "conclusion": "按双端原件、同局比较、码流和现行原文核本轮增量。",
+        "author": "/root",
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-23",
+        "conclusion": "战斗会话来源回执的七个链接仍各指向原采集包。候选提交、源码摘要、调用区段和历次结论的时间边界均保留。",
         "reviewedLines": 524,
-        "acceptanceScope": "保留各执行候选、结果和原范围。核本轮回归、来源引用和音画回执。"
+        "acceptanceScope": "逐条核全文 65 处链接，复查收尾、敌变身、拜月、装备与酒、读档时钟、野店色幕和自爆七件原录。固定提交、路径及 SHA-256 与清单相符，撤销七处替换后整份回执与原文相同。核源码关联脚本读取同一回执路径，未将历史运行转为当前代码通过。"
       }
     },
     {
@@ -8334,6 +8334,19 @@
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 66,
         "acceptanceScope": "接受范围修正、三轮失败披露、阶段门统计、16 源锁定归因、焦点反控及净删减，后继静态与远端另验"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/REPO-SLIM-Q2-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "4b16c61ae52b65041e8843674f0b8c5dfa7b573bdafa19cbb94537a26f4c047f",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/local_receipts",
+        "date": "2026-12-23",
+        "conclusion": "任务卡已区分本机留存、历史原件恢复和既有剧情验收。两个提交里的 229 个包一致，检出退役 228 个，剑圣走位包仍在。第一章支线共 12 个用例、13 份分屏，014-doctor 有两版。归档净减量、转码输入移除量与留存边界均可复核。",
+        "reviewedLines": 39,
+        "acceptanceScope": "全文核对。对照 165c8764b 与 21f6e96eb 两棵 Git 树、fixed-q2.tsv、pin.log、原件索引和实际删除集，复算 9,027,772,057 字节、六篇 573 处定版链接及 28 件运行时引用。核验工作树合入关系、恢复引用及 447 个覆盖率文件。逐项合计两份媒体清单的 16 加 26 件、1,491,782,343 字节，复算主检出压缩与共享块清单。核 87 包 1,784 件归档索引 SHA 和 36 段最新样本，独立用 tar 与 zstd 抽查还原。对照保留清单和终档复验日志，核第二章 38 份分屏、96 件比较输入及 11 处衔接。本次未重录、未改验收判据。"
       }
     }
   ],
