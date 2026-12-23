@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict'
+import { isDeepStrictEqual as equal } from 'node:util'
+import { verifyReforgeTimerRegistration } from './runtime-wait-history.mjs'
+import { expectedRetained } from './story-dialogue-paint.mjs'
+import { hasInk } from './story-world-frames.mjs'
+
+// Original portrait PNG sizes, independent of the submitted draw rectangles.
+const sizes = {
+  1: [78, 91],
+  2: [78, 91],
+  3: [78, 91],
+  4: [78, 91],
+  5: [78, 91],
+  6: [78, 91],
+  7: [78, 91],
+  8: [78, 91],
+  9: [78, 91],
+  10: [78, 91],
+  11: [83, 94],
+  12: [83, 94],
+  15: [83, 94],
+  17: [83, 94],
+  21: [78, 111],
+  22: [78, 111],
+  23: [78, 111],
+  24: [78, 111],
+  25: [78, 111],
+  40: [78, 95],
+  57: [73, 92],
+  64: [92, 103],
+  90: [74, 87],
+}
+
+// Check typing as well as the input prompt. Only the active slot can
+// contain a prefix. Every retained line and its portrait must be complete.
+export function checkSlotInk(row, groups, game) {
+  assert(!row.black && (row.effects.battle || (row.lit && !row.fading && !row.backdropBlack)))
+  assert.equal(row.slots.length, groups.length, `slot count at ${row.id}`)
+  const expected = []
+  for (const [i, g] of groups.entries()) {
+    const s = row.slots.find((x) => x.slot === g.slot)
+    assert(s, `missing ${g.slot} at ${row.id}`)
+    const center = g.slot === 'center'
+    const top = g.slot === 'top',
+      y = center ? 40 : top ? 26 : 126
+    const title = g.speaker && g.speaker + (game ? '∶' : '：')
+    assert.deepEqual(
+      [s.speaker, s.portrait, s.portraitLayout],
+      [g.speaker && !game ? `spk.${g.speaker}` : title, g.portrait, g.portraitLayout],
+    )
+    if (!game)
+      assert.deepEqual(
+        s.ids,
+        g.rows.map((x) => x.id),
+      )
+    if (g.portrait) {
+      const [w, h] = sizes[g.portrait]
+      const half = (v) => (game ? Math.floor(v / 2) : v / 2)
+      expected.push([
+        'portrait',
+        game ? g.portrait : `portrait.pal.${String(g.portrait).padStart(3, '0')}`,
+        (top ? 48 : 270) - half(w),
+        (top ? 55 : 144) - half(h),
+        w,
+        h,
+      ])
+    }
+    if (title) expected.push(['title', title, g.portraitLayout ? (top ? 80 : 4) : 12, y - 18])
+    assert(s.lines.length <= g.rows.length)
+    const text = s.lines.join(''),
+      source = g.rows.map((x) => x.text).join('')
+    assert(
+      i === groups.length - 1 ? source.startsWith(text) : source === text,
+      `bad prefix or retained line ${row.id}`,
+    )
+    for (const [line, t] of s.lines.entries()) {
+      if (!t) continue
+      assert(g.rows[line].text.startsWith(t))
+      expected.push([
+        'text',
+        t,
+        center ? 80 : g.portraitLayout ? (top ? 96 : 20) : 44,
+        y + 18 * line,
+      ])
+    }
+  }
+  const actual = row.marks.filter((m) => m[0] !== 'cursor')
+  assert.deepEqual(actual.sort(), expected.sort(), `paint at ${row.id}`)
+  if (row.dialogueWait) assert.equal(row.dialogueWait, groups.at(-1).slot)
+}
+
+// Between two prompts a retained speaker may remain, but cannot reappear
+// after being wiped. A fade must carry the full outgoing picture.
+export function checkTyping(frames, groups, keys, commands, game, heldAfter) {
+  const retained = expectedRetained(groups, commands)
+  const held = new Set()
+  const firstDraws = []
+  let i = 0,
+    entered = false,
+    prior = '',
+    last
+  for (const frame of frames) {
+    if (i < keys.length && frame.atMs >= keys[i].atMs) {
+      assert(entered, `no draw before key ${i + 1}`)
+      entered = false
+      prior = ''
+      i++
+    }
+    if (frame.fading && hasInk(frame)) {
+      assert(heldAfter.includes(i) && frame.effects.held && last, 'unexpected held dialogue')
+      assert.deepEqual(
+        [frame.slots, frame.marks],
+        [last.slots, last.marks],
+        `broken outgoing page ${frame.id}`,
+      )
+      held.add(i)
+      continue
+    }
+    // During the battle the key closes the prompt synchronously. The running
+    // script can retain that complete, now cursorless page until its next draw.
+    if (frame.effects.battle && !entered && last && equal(frame.slots, last.slots)) {
+      assert(frame.atMs - keys[i - 1].atMs < 50 && !frame.dialogueWait)
+      checkSlotInk(frame, [...retained[i - 1], groups[i - 1]], game)
+      continue
+    }
+    if (!frame.slots.length) {
+      last = undefined
+      assert(
+        !frame.marks.length && !frame.dialogueWait && !entered,
+        `interrupted page at ${frame.id}`,
+      )
+      continue
+    }
+    assert(i < groups.length, `old text after release at ${frame.id}`)
+    const group = groups[i],
+      saved = retained[i]
+    const slot = frame.slots.find((s) => s.slot === group.slot)
+    if (!entered && !slot && saved.length) {
+      checkSlotInk(frame, saved, game)
+      assert(!frame.dialogueWait)
+      continue
+    }
+    checkSlotInk(frame, [...saved, group], game)
+    const text = slot.lines.join('')
+    assert(text.startsWith(prior), `regressing text at ${frame.id}`)
+    if (!entered) firstDraws.push(frame)
+    entered = true
+    prior = text
+    last = frame
+  }
+  if (frames.at(-1).effects.battle) {
+    assert(entered && frames.at(-1).atMs <= keys.at(-1).atMs)
+    assert.equal(i, keys.length - 1)
+  } else assert.equal(i, keys.length)
+  assert.deepEqual([...held], heldAfter)
+  return firstDraws
+}
+
+export function checkInteractiveWaits(story, expected) {
+  const clocks = story.causes.filter((c) => c.phase === 'clock')
+  const timers = story.causes.filter(
+    (c) =>
+      c.phase === 'wait-start' &&
+      c.occurrence?.timing === 'interactive' &&
+      c.occurrence.command?.command?.kind === 'wait',
+  )
+  assert.deepEqual(
+    timers.map((c) => [c.runId, c.occurrence.command.command.ms]),
+    expected.flatMap(([run, beats]) => beats.map((n) => [run.runId, n * 100])),
+    'unexpected interactive wait schedule',
+  )
+  const ends = story.causes.filter((c) => c.phase === 'wait-end')
+  const unique = new Set()
+  for (const t of timers) {
+    verifyReforgeTimerRegistration(t, clocks[0])
+    assert(!unique.has(t.waitId))
+    unique.add(t.waitId)
+    const [end, duplicate] = ends.filter((e) => e.waitId === t.waitId)
+    const due = clocks.find((e) => e.order > t.order && e.now >= t.deadline)
+    assert(end && !duplicate && due && end.order > due.order, 'missing timer expiry')
+    assert.deepEqual(
+      [end.reason, end.runId, end.occurrence.id, end.now, end.clock.frameId],
+      ['deadline', t.runId, t.occurrence.id, due.now, due.clock.frameId],
+      'late or early timer',
+    )
+  }
+  return timers.length
+}
+
+// Game paints the retained page first. Reforge can submit the lower slot first.
+// Preserve the native order within each slot, and compare separate screen bands
+// only after checking that the painted glyphs cannot cover one another.
+export function visibleLines(ink) {
+  const text = ink.filter(([kind]) => kind === 'text').map((m) => m.slice(1))
+  const top = text.filter(([, , y]) => y < 100)
+  const bottom = text.filter(([, , y]) => y >= 100)
+  for (const band of [top, bottom]) {
+    for (const [i, [, , y]] of band.entries()) {
+      assert.equal(y, (band === top ? 26 : 126) + 18 * i, 'text row missing or reordered')
+      assert(y + 17 <= (band === top ? 100 : 200), 'overlapping dialogue bands')
+    }
+  }
+  return [...top, ...bottom]
+}

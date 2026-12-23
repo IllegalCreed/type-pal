@@ -244,6 +244,7 @@ export * from './script-runner-core.js'
 export * from './script-world.js'
 export {
   actualFrameIndex,
+  animFrameIndex,
   deriveStepCycle,
   FACING_TO_DIR,
   idleFrameIndex,

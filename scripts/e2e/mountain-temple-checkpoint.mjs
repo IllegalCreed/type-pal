@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { openIslandGameSlot } from './fairy-island-game-slot.mjs'
 import { TEMPLE_START } from './mountain-temple-route.mjs'
+import {
+  checkpointSource,
+  foreignContinuations,
+  openCheckpointProject,
+} from './reforge-checkpoint.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 
@@ -23,7 +28,17 @@ export async function restoreTempleSave({ page, baseURL, engine, bytes, press, s
     await page.route('**/__temple-checkpoint.json', (route) =>
       route.fulfill({ contentType: 'application/json', body: bytes }),
     )
-    await page.goto(`${baseURL}/?e2e-load=%2F__temple-checkpoint.json`)
+    const proof = await checkpointSource(JSON.parse(bytes), await openCheckpointProject())
+    const url = new URL('/', baseURL)
+    url.searchParams.set('e2e-load', '/__temple-checkpoint.json')
+    if (proof) {
+      await page.route('**/__checkpoint-source.json', (route) =>
+        route.fulfill({ json: proof.originals }),
+      )
+      url.searchParams.set('e2e-origin', '/__checkpoint-source.json')
+      console.log('[reforge] checkpoint source', JSON.stringify(proof.receipt))
+    }
+    await page.goto(url.href)
     await until(
       snapshot,
       (s) => s.boot?.checkpointLoad === 'loaded',
@@ -53,7 +68,8 @@ export async function saveTemple({ page, engine, press, until, archive }) {
       }),
     )
   } else {
-    bytes = Buffer.from(JSON.stringify(await page.evaluate(() => window.__tpE2e.dumpSave())))
+    const saved = await page.evaluate(() => window.__tpE2e.dumpSave())
+    bytes = Buffer.from(JSON.stringify(saved))
   }
   const trace = await archive()
   assert.equal(trace.overflow, false)
@@ -65,5 +81,11 @@ export async function saveTemple({ page, engine, press, until, archive }) {
     assert(saved.order < completion.order)
     assertBoatGameSaveCapture(JSON.parse(bytes), saved.payload)
   }
+  // A newly recorded endpoint must always reload without historical evidence.
+  if (engine === 'reforge')
+    assert.deepEqual(
+      foreignContinuations(JSON.parse(bytes), (await openCheckpointProject()).digest),
+      [],
+    )
   return { bytes, trace }
 }

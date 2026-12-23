@@ -249,7 +249,7 @@ export class BattleSession {
   private readonly readiness: BattleTurnReadinessGate
   private readonly settlementPresentation: BattleSettlementPresentation
   private readonly selection = new BattleCommandSelection()
-  private readonly actionPresentation = new BattleActionPresentationScheduler()
+  private readonly actionPresentation: BattleActionPresentationScheduler
   private readonly state: BattleState
   private sessionUi: SessionUiPhase | null = null
   private selectionStartedForTurn: number | null = null
@@ -349,6 +349,8 @@ export class BattleSession {
     private readonly rng: () => number = Math.random,
     /** M4c:技能表(敌施法)+ 敌人表(变身/召唤)+ 难度预设 + locale(演出文本)。 */
     private readonly opts: {
+      /** 逐次合成的宿主保留每个实绘帧。按时间采样的调用方仍可一次推进整个时间区间。 */
+      playbackClock?: import('./battle-animation-player.js').BattlePlaybackClock
       skills?: Record<string, SkillData>
       enemiesById?: Record<string, EnemyDef>
       items?: Record<string, import('@type-pal/content').ItemData>
@@ -401,6 +403,7 @@ export class BattleSession {
       worldPartyIdentities?: readonly { id: string; template: string }[]
     } = {},
   ) {
+    this.actionPresentation = new BattleActionPresentationScheduler(opts.playbackClock)
     this.state = createBattleState({
       players,
       enemySlots: enemyDefs,
@@ -631,6 +634,11 @@ export class BattleSession {
     this.readiness.invalidate()
     this.hookSummonIdleTicks.clear()
     this.resolveDone(result)
+  }
+
+  /** The host can retain the last draw only after all victory pages are gone. */
+  get victorySettled(): boolean {
+    return this.doneSettled && this.settlementPresentation.result === 'victory'
   }
 
   /** 读档、切场景或 readiness fatal 退出；令所有尚未落定的准备回调失效。 */

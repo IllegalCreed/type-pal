@@ -44,7 +44,7 @@ function boundary(trace, leg, spec) {
   return { scene, position, ready: !dialogue, dialogue }
 }
 
-function checkInputs(trace, engine, walks, delivered) {
+function checkInputs(trace, engine, walks, delivered, continuous) {
   const game = engine === 'game'
   const key = game ? 'Space' : 'Enter'
   const presses = Array.from(delivered.keys())
@@ -54,7 +54,7 @@ function checkInputs(trace, engine, walks, delivered) {
       ['approach-bed', key],
       ...Array(4).fill(['wake-linger', key]),
       ...Array(15).fill(['fortune-teller', key]),
-      ...(game ? [['terminal-save', 'F5']] : []),
+      ...(game && !continuous ? [['terminal-save', 'F5']] : []),
     ],
   )
   const starts = interactiveRuns(trace, game)
@@ -95,11 +95,7 @@ function checkInputs(trace, engine, walks, delivered) {
   return starts
 }
 
-export function verifyArenaWalk(r, story, fresh) {
-  const { engine } = r
-  const game = engine === 'game'
-  const { walks, delivered } = verifySuzhouWalk(r, story, fresh, ARENA_ROUTE, ARENA_STEP, boundary)
-  const starts = checkInputs(story, engine, walks, delivered)
+function checkThreshold(fresh, game, walks) {
   const threshold = interactiveRuns(fresh, game)
   assert.equal(threshold.length, 1)
   const [first] = threshold
@@ -110,6 +106,15 @@ export function verifyArenaWalk(r, story, fresh) {
       : [first.scene, first.author.entity, first.author.behavior],
     game ? ['s032', 550, 7703] : ['s032', 'e550', 'default'],
   )
+}
+
+export function verifyArenaWalk(r, story, fresh) {
+  const { engine } = r
+  const game = engine === 'game'
+  const { walks, delivered } = verifySuzhouWalk(r, story, fresh, ARENA_ROUTE, ARENA_STEP, boundary)
+  const continuous = r.mode === 'continuous'
+  const starts = checkInputs(story, engine, walks, delivered, continuous)
+  if (!continuous) checkThreshold(fresh, game, walks)
   const changed = story.events.filter(
     (e) =>
       party(e) &&
@@ -150,7 +155,7 @@ export function verifyArenaWalk(r, story, fresh) {
   return { steps: walks.map((s) => s.length), delivered, starts, stairs: changed.slice(1, 13) }
 }
 
-export function verifyArenaAudio(events, engine, frames) {
+export function verifyArenaAudio(events, engine, frames, previousTracks = null) {
   const contacts = events.filter((e) => e.kind === 'scene-route-trigger')
   assert.deepEqual(
     contacts.map((c) => [c.scene, c.owner, ...c.position]),
@@ -162,9 +167,10 @@ export function verifyArenaAudio(events, engine, frames) {
       encounters.map((e) => e[2]),
     )
   const tracks = events.filter((e) => e.kind === 'music-start')
-  const first = tracks.findIndex((t) => t.track === 71)
+  const first = previousTracks ? 0 : tracks.findIndex((t) => t.track === 71)
   assert(first >= 0 && tracks.slice(first).every((t) => t.context === 'running'))
   const music = tracks.slice(first).map((t) => t.track)
+  if (previousTracks) music.unshift(previousTracks.at(-1))
   assert.deepEqual(music, [71, 50, 14])
   const played = frames.map((f) => Number(String(f.effects.music).split('.').at(-1)))
   assert.deepEqual(

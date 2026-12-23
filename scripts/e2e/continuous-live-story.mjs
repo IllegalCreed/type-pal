@@ -93,7 +93,7 @@ export function chapterStoryPlan(terminal = '024') {
   return fragments.slice(0, last + 1)
 }
 
-async function census(page) {
+export async function census(page, expected = [0, 0, 0, 0]) {
   const result = await page.evaluate(() => {
     const status = window.__readErrandStatus?.()
     const persistence = window.__readContinuousPersistence()
@@ -122,7 +122,7 @@ async function census(page) {
   const { gameRestores, restoreCommits, saveCaptures, saveCompletions } = result
   assert.deepEqual(
     [gameRestores, restoreCommits, saveCaptures, saveCompletions],
-    [0, 0, 0, 0],
+    expected,
     'chapter crossed a native persistence operation',
   )
   return result

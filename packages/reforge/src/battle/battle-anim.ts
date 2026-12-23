@@ -71,6 +71,8 @@ export interface EnemySummonFade {
 
 export interface AnimFrame {
   durationMs: number
+  /** A position sample between keyframes. Integrate all deltas even on a slower display. */
+  continuousMotion?: true
   fighters?: FighterDelta[]
   /** 特效 overlay(可多落点:attackAll 三点同帧)。坐标 = 一阶段 fight.c 落点真值。 */
   overlays?: OverlayDraw[]
@@ -1717,6 +1719,7 @@ export function buildEnemyEscape(input: {
   for (let t = 1; t <= ticks; t++) {
     frames.push({
       durationMs: 10,
+      ...(t > 1 && t < ticks ? { continuousMotion: true as const } : {}),
       fighters: input.enemies.map((e) => ({
         side: 'enemy' as const,
         idx: e.idx,

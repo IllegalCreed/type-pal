@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { childProgress, gateOpening, gateWait } from './suzhou-jinyuan-handoff.mjs'
 import { inspectStreetGesture, streetObservations } from './suzhou-street-gestures.mjs'
 import { changeRows, directions } from './suzhou-world-draws.mjs'
 
@@ -35,33 +36,7 @@ function counting(rows) {
 function childOpening(story, points, states) {
   assert.equal(story.restoreCommits.length, 1)
   const { payload, order } = story.restoreCommits[0]
-  const { entities, automatic } = payload.sceneRuntime.s022
-  const { cursor, wait } = automatic.e408
-  assert.deepEqual(cursor, payload.world.script.behaviors.entities.s022.e408.auto.cursor)
-  const repeat = (iteration) => ({ kind: 'repeat', iteration })
-  const completed = wait ? 0 : cursor.resume.frames[2]?.control?.iteration - 1
-  assert(Number.isInteger(completed) && completed >= 0 && completed < 4, 'invalid e408 repeat')
-  assert.deepEqual(
-    cursor.resume.frames,
-    [
-      { index: 0, control: { kind: 'loop', phase: 'body' } },
-      ...(wait
-        ? [{ index: 1 }]
-        : [
-            { index: 2, control: repeat(1) },
-            { index: 0, control: repeat(completed + 1) },
-            { index: 0 },
-          ]),
-    ],
-    'wrong saved e408 continuation',
-  )
-  const phase = (completed + 1) % 4
-  const motion = completed
-    ? { gait: { phase, source: 'auto', owner: 'e408' } }
-    : { explicitAnimation: 1 }
-  const col = 99 + completed / 4
-  assert.deepEqual(payload.world.script.entityPos.s022.e408, { col, row: 56, height: 0 })
-  assert.deepEqual(entities.e408, { facing: 'right', motion })
+  const { completed, wait, col, phase, motion } = childProgress(payload)
   const initial = states[0]
   const pose = story.causes.find(
     (c) => c.phase === 'runtime-projection-pose' && c.entity === 'e408',
@@ -107,8 +82,7 @@ function childOpening(story, points, states) {
 
 // The pause after the fourth step belongs to the ongoing run, even when
 // it is the first wait observed in this session.
-function restoreChild(story, calls, issued, first, move, openingState) {
-  const { completed, order, wait, col, phase } = openingState
+function restoredWait(calls, issued, { order, wait }) {
   const opening = calls.filter(
     (c) =>
       c.order < issued.order &&
@@ -136,18 +110,29 @@ function restoreChild(story, calls, issued, first, move, openingState) {
     assert.deepEqual(start.occurrence.path, ['initial', 0, 'body', 1])
     assert(order < start.order && wake.reason === 'deadline' && wake.tick === issued.tick)
   } else assert.equal(issued.tick, 0, 'delayed e408 direct resume')
+  return { waitMs: wait?.remainingMs ?? 0, resumed: wait ? 'wait' : 'step', tick: 0 }
+}
+
+function firstStep(story, calls, issued, first, move, openingState) {
+  const { completed, order, col, phase, gate } = openingState
+  const {
+    waitMs,
+    resumed,
+    tick: startTick,
+  } = gate ? gateWait(calls, issued) : restoredWait(calls, issued, openingState)
+  const before = gate?.before ?? ((a, b) => a.order < b.order)
   assert.deepEqual(issued.occurrence.path, ['initial', 0, 'body', 2, 'body', 0, 'body', 0])
   const registered = calls.find((c) => c.phase === 'motion-slot-registered')
   assert(
     registered &&
-      order < issued.order &&
-      issued.order < registered.order &&
-      registered.order < move.order &&
-      move.order < first.order,
+      (gate || order < issued.order) &&
+      before(issued, registered) &&
+      before(registered, move) &&
+      before(move, first),
     'misordered e408 first step registration',
   )
   assert.equal(registered.tick, issued.tick)
-  assert.equal(issued.sceneVisit, openingState.sceneVisit)
+  if (!gate) assert.equal(issued.sceneVisit, openingState.sceneVisit)
   assert.deepEqual(issued.occurrence.command.command, {
     kind: 'stepEntity',
     target: { scene: 's022', entity: 'e408' },
@@ -157,22 +142,32 @@ function restoreChild(story, calls, issued, first, move, openingState) {
   assert.equal(registered.slotId, first.slotId)
   assert.deepEqual(registered.slot, first.slot)
   for (const op of [registered, first]) {
+    if (!gate) assert.equal(op.sceneVisit, issued.sceneVisit)
     assert.deepEqual(
-      [op.runId, op.activityId, op.sceneVisit, op.occurrence.id],
-      [issued.runId, issued.activityId, issued.sceneVisit, issued.occurrence.id],
+      [op.runId, op.activityId, op.occurrence.id],
+      [issued.runId, issued.activityId, issued.occurrence.id],
     )
   }
   // Both poses are off-screen. Require the actual native cull records,
   // including the selected frame, before the on-screen sequence is checked.
-  const renders = story.events.filter(
-    (e) => e.kind === 'actor-render' && e.id === 'e408' && e.sceneVisit === issued.sceneVisit,
-  )
+  const renders =
+    gate?.renders ??
+    story.events.filter(
+      (e) => e.kind === 'actor-render' && e.id === 'e408' && e.sceneVisit === issued.sceneVisit,
+    )
   for (const [tick, position, frame] of [
-    [0, [col, 56, 0], 12 + phase],
+    [startTick, [col, 56, 0], 12 + phase],
     [first.tick, move.state.position, 12 + ((phase + 1) % 4)],
   ]) {
     const draw = renders.find((e) => e.tick === tick)
-    assert(draw && draw.order > (tick ? first.order : order), 'missing e408 startup render')
+    assert(draw, 'missing e408 startup render')
+    const submitted =
+      tick === first.tick
+        ? before(first, draw)
+        : gate
+          ? before(gate.anim, draw)
+          : draw.order > order
+    assert(submitted, 'stale e408 startup render')
     const { drawStatus, viewportCull: cull } = draw.state
     assert.deepEqual(
       [drawStatus, cull?.reason, cull?.assetId, cull?.position, cull?.facing, cull?.frame],
@@ -182,8 +177,8 @@ function restoreChild(story, calls, issued, first, move, openingState) {
   }
   return {
     tick: first.tick,
-    waitMs: wait?.remainingMs ?? 0,
-    resumed: wait ? 'wait' : 'step',
+    waitMs,
+    resumed,
     ...(completed ? { completed } : {}),
     slotId: first.slotId,
   }
@@ -192,11 +187,14 @@ function restoreChild(story, calls, issued, first, move, openingState) {
 // A checkpoint can contain a partially spent pause. Bind the first
 // step to that actual wake, then each move to its native step receipt.
 function bindSteps(story, id, moves, points, game, opening) {
-  const calls = story.causes.filter((c) =>
-    game
-      ? c.channel === 'auto' && c.phase === 'command' && `e${c.actor}` === id
-      : c.entity === id || c.occurrence?.self?.entity === id,
-  )
+  const gate = opening?.gate
+  const calls =
+    gate?.calls ??
+    story.causes.filter((c) =>
+      game
+        ? c.channel === 'auto' && c.phase === 'command' && `e${c.actor}` === id
+        : c.entity === id || c.occurrence?.self?.entity === id,
+    )
   const steps = calls.filter((c) =>
     game
       ? c.command.opcode >= 11 && c.command.opcode <= 14
@@ -209,6 +207,11 @@ function bindSteps(story, id, moves, points, game, opening) {
   )
   const first = steps[0]
   if (game) {
+    if (gate)
+      assert.deepEqual(
+        calls.slice(0, 3).map((c) => c.ip),
+        [36058, 36059, 36060],
+      )
     assert.equal(first.tick - calls[0].tick, id === 'e408' ? 2 : 0)
     return { tick: first.tick, ip: first.ip }
   }
@@ -223,15 +226,16 @@ function bindSteps(story, id, moves, points, game, opening) {
   assert.equal(commits.length, steps.length, 'missing e408 position commit')
   for (const [i, commit] of commits.entries()) {
     const step = steps[i]
-    assert.equal(commit.order, moves[i + 1].order, 'invalid e408 movement source')
+    assert.equal(commit, moves[i + 1], 'invalid e408 movement source')
     assert(commit.order < step.order && step.slot.activationOwnerId === id)
+    const visit = gate ? step.sceneVisit : issued.sceneVisit
     assert.deepEqual(
       [commit.before.position, commit.scene, commit.sceneVisit, commit.tick, step.sceneVisit],
-      [moves[i].state.position, 's022', issued.sceneVisit, step.tick, issued.sceneVisit],
+      [moves[i].state.position, 's022', visit, step.tick, visit],
       'wrong e408 movement commit',
     )
   }
-  return restoreChild(story, calls, issued, first, moves[1], opening)
+  return firstStep(story, calls, issued, first, moves[1], opening)
 }
 
 // Both turns in the child's loop run one fixed wait, zero or more
@@ -262,7 +266,7 @@ function childPause(story, previous, next, ip) {
 // Build the movement prefix directly from PAL's one-step opcodes. Adjacent
 // steps cost one world beat, an empty instruction takes another, and only
 // the two random branches may insert a longer hold at the marked junctions.
-function walk(rows, id, story, game, commands) {
+function walk(rows, id, story, game, commands, prefix) {
   const child = id === 'e408'
   const first = child ? 36060 : 7012
   const last = child ? 36122 : 7062
@@ -285,7 +289,11 @@ function walk(rows, id, story, game, commands) {
     })
   }
   const states = story.events.filter((e) => e.kind === 'actor' && e.id === id)
-  const opening = child && !game ? childOpening(story, points, states) : null
+  const opening = prefix
+    ? gateOpening(story, game, prefix)
+    : child && !game
+      ? childOpening(story, points, states)
+      : null
   if (opening) points.splice(0, opening.completed)
   const moves = changeRows(opening?.moves ?? states, (e) => position(e, game))
   assert(
@@ -363,17 +371,18 @@ function walk(rows, id, story, game, commands) {
   }
 }
 
-export function inspectJinyuanGate(gate, commands, story, game) {
+export function inspectJinyuanGate(gate, commands, story, game, prefix) {
+  const gestures = prefix ? { causes: [...prefix.gestures, ...story.causes] } : story
   return {
     e407: counting(gate),
-    e408: walk(gate, 'e408', story, game, commands),
-    e409: inspectStreetGesture(gate, 'e409', story, game, commands),
+    e408: walk(gate, 'e408', story, game, commands, prefix),
+    e409: inspectStreetGesture(gate, 'e409', gestures, game, commands),
   }
 }
 
-export function inspectJinyuanStreet([gate, market, hall], commands, story, game) {
+export function inspectJinyuanStreet([gate, market, hall], commands, story, game, prefix) {
   return {
-    ...inspectJinyuanGate(gate, commands, story, game),
+    ...inspectJinyuanGate(gate, commands, story, game, prefix),
     e425: walk(market, 'e425', story, game, commands),
     e427: inspectStreetGesture(market, 'e427', story, game, commands),
     e434: inspectStreetGesture(market, 'e434', story, game, commands),

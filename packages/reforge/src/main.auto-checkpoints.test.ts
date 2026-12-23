@@ -6,7 +6,7 @@ import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellScene } from './__tests__/runtime-shell/project.js'
 import { quickRestoreAfterStep, saveInFlight } from './__tests__/runtime-shell/quick-restore.js'
 import { advance, state } from './__tests__/runtime-shell/scenarios.js'
-import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
+import { interactiveWalker, sceneWithEntry } from './__tests__/runtime-shell/scene-entry.js'
 import { assertCurrentSaveStructure } from './save/current-structure.js'
 import { IndexedDbSaveStore } from './save/store.js'
 
@@ -290,5 +290,51 @@ test('saving as a background action is installed records the next leaf, so resto
   await advance(h, () => commits.mock.calls.length === 1)
   await advance(h, () => state().world.money === 59)
   expect(play).toHaveBeenCalledTimes(1)
+  unchanged()
+})
+
+test('a resumed patrol holds its current gait throughout a scripted entry and advances on the next scheduled step', async () => {
+  const first = sceneWithEntry('a', { kind: 'fade', outMs: 200, inMs: 500 }, [])
+  first.entities = [
+    automatic('target', [
+      { kind: 'moveEntity', target, to: { col: 10, row: 4, height: 0 }, speed: 'slow' },
+      { kind: 'giveMoney', delta: 9 },
+    ]),
+    interactiveWalker('leave', 2, [{ kind: 'loadScene', scene: 'b' }]),
+  ]
+  const second = shellScene('b')
+  second.entry = structuredClone(first.entry)
+  second.entities = [interactiveWalker('return', 2, [{ kind: 'loadScene', scene: 'a' }])]
+  const { h, unchanged } = await bootAutomaticScene(first, { second })
+  const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
+  const marks = vi.spyOn(WorldMotionRuntime.prototype, 'markGait')
+  const col = () => state().entities.find((e) => e.id === 'target')?.pos.col
+  await advance(h, () => col() === 4.5)
+  const motion = marks.mock.contexts.find((value) => value instanceof WorldMotionRuntime)
+  if (!(motion instanceof WorldMotionRuntime)) throw new Error('missing patrol motion owner')
+  await key(h, 'Enter', 1)
+  await advance(h, () => state().sceneId === 'b' && !state().script.running)
+  const saved = state().world.script?.entityPos?.a?.target
+  if (!saved) throw new Error('missing inactive patrol position')
+  await key(h, 'Enter', 1)
+  await advance(h, () => state().sceneId === 'a')
+  // The ordinary exit can include a further patrol step during the fade.
+  // Each committed slow step is 1/4 of a tile, starting at column 4.
+  const position = saved.col
+  const phase = (position - 4) * 4
+  expect(phase).toBeGreaterThanOrEqual(2)
+  expect(col()).toBe(position)
+  let revealed = false
+  await advance(h, () => {
+    if (col() !== position) return true
+    const fade = state().renderDebug.fadeBlack
+    if (fade > 0 && fade < 1) revealed = true
+    expect(motion.gaitPhase('target')).toBe(phase)
+    return false
+  })
+  expect(revealed).toBe(true)
+  expect(col()).toBe(position + 0.25)
+  expect(motion.gaitPhase('target')).toBe(phase + 1)
+  await advance(h, () => state().world.money === 59)
   unchanged()
 })

@@ -1,6 +1,6 @@
 import { type RuntimeCommand, resolveAuthorDialogueTree } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { jinyuanForeground } from './__tests__/pal-auto-cases.js'
+import { eastRoomExit, jinyuanForeground } from './__tests__/pal-auto-cases.js'
 import { actors, autos, digest, observe, shared } from './__tests__/pal-auto-trace.js'
 import { palAuthorScenes as scenes } from './pal-scene-fixture.js'
 import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
@@ -159,4 +159,161 @@ test('raises the cup once and completes both halves of the farewell inside the r
       command: { kind: 'nudgeParty', dx: 4, dy: 2 },
     })),
   )
+})
+
+async function tournamentEntry(id: string) {
+  const hook = scenes.find((scene) => scene.id === id)?.hooks?.onEnter?.variants.default
+  if (!hook) throw new Error(`missing tournament entry ${id}`)
+  const { trace } = await observe(resolveAuthorDialogueTree(hook.flow, actors), {
+    onEnter: true,
+    effects: 300,
+    timing: 'interactive',
+    seed: 1,
+    environment: false,
+  })
+  return trace
+}
+
+test('keeps the two parts of Liu’s departure on opposite sides of Li’s call', async () => {
+  const trace = await tournamentEntry('s034')
+  const moves = trace.flatMap(({ at, command: c }) =>
+    c?.kind === 'nudgeEntity' && c.target.entity === 'e576' ? [[at, c.dx, c.dy]] : [],
+  )
+  const call = trace.find(
+    ({ command: c }) =>
+      c?.kind === 'dialog' && c.cue.rows.some((r) => 'text' in r && r.text === 'dlg.2947'),
+  )
+  if (!call || !moves[0]) throw new Error('missing farewell')
+  const [start] = moves[0]
+  if (start === undefined) throw new Error('missing arrival')
+  // L_8454 snaps across the remaining ten pixels. L_8340 and L_8342 yield four
+  // beats each, then L_8346 yields twenty more after the player advances the line.
+  expect(moves).toEqual([
+    ...Array.from({ length: 17 }, (_, i) => [start + 100 * i, -6, -3]),
+    [start + 1700, -10, -5],
+    ...Array.from({ length: 14 }, (_, i) => [call.at - 700 + 200 * i, 8, 4]),
+  ])
+  expect(
+    trace.filter(({ command: c }) => c?.kind === 'setEntityState' && c.target.entity === 'e576'),
+  ).toEqual([
+    {
+      at: start - 100,
+      command: { kind: 'setEntityState', target: { scene: 's034', entity: 'e576' }, state: 2 },
+    },
+    {
+      at: call.at + 2000,
+      command: { kind: 'setEntityState', target: { scene: 's034', entity: 'e576' }, state: 0 },
+    },
+  ])
+})
+
+test('stages the attendants after the greeting and hands off only the last two steps', async () => {
+  // L_8449 loads the room directly. Its own reveal supersedes the source transition,
+  // unlike the hall whose preceding L_8115 has already faded the stage to black.
+  const entry = scenes.find(({ id }) => id === 's038')?.hooks?.onEnter?.variants.default?.flow
+    .stages[0]?.entry
+  expect(entry).toEqual({
+    prepare: [
+      { kind: 'playMusic', asset: 'music.pal.051' },
+      { kind: 'teleportParty', pos: { col: 115, row: 19, height: 0 } },
+      { kind: 'setPartyFacing', facing: 'right' },
+    ],
+    reveal: { kind: 'fade', color: 'black', outMs: 600, inMs: 600 },
+  })
+  const trace = await tournamentEntry('s038')
+  const lines = trace.filter(({ command: c }) => c?.kind === 'dialog')
+  expect(lines).toMatchObject([
+    { at: 0, command: { cue: { speaker: 'spk.春兰', slot: 'top' } } },
+    { at: 4100, command: { cue: { speaker: 'spk.李逍遥' } } },
+  ])
+  const steps = trace.filter(({ command: c }) => c?.kind === 'nudgeEntity')
+  // L_9042 waits a beat. Both attendants alternate, then the second is still
+  // 16 px short of the door when the player regains control at L_8482.
+  expect(steps).toEqual(
+    Array.from({ length: 40 }, (_, i) => ({
+      at: 100 * (i + 1),
+      command: {
+        kind: 'nudgeEntity',
+        target: { scene: 's038', entity: i % 2 ? 'e624' : 'e623' },
+        dx: -8,
+        dy: 4,
+      },
+    })),
+  )
+  const target = { scene: 's038', entity: 'e624' }
+  expect(trace.at(-1)).toEqual({
+    at: 4100,
+    command: {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'leave-room' },
+    },
+  })
+  const tail = autos.get(eastRoomExit)
+  if (!tail) throw new Error('missing door exit')
+  const result = await observe(tail, { seed: 1, environment: false })
+  expect(
+    result.trace.filter(
+      ({ command: c }) => c?.kind === 'nudgeEntity' || c?.kind === 'setEntityState',
+    ),
+  ).toEqual([
+    { at: 100, command: { kind: 'nudgeEntity', target, dx: -8, dy: 4 } },
+    { at: 300, command: { kind: 'nudgeEntity', target, dx: -8, dy: 4 } },
+    { at: 400, command: { kind: 'setEntityState', target, state: 0 } },
+  ])
+  expect(result.cursor?.kind).toBe('completed')
+})
+
+test('the Lin residence alarm clears Dongmei’s call before her sixteen-step entrance', async () => {
+  const owner = scenes.find((s) => s.id === 's034')?.entities.find((e) => e.id === 'e573')
+  const flow = owner?.behaviors?.trigger?.['legacy-001']?.flow
+  if (!flow) throw new Error('missing L_8656 front hall trigger')
+  const { trace } = await observe(resolveAuthorDialogueTree(flow, actors), {
+    effects: 180,
+    timing: 'interactive',
+    seed: 1,
+    environment: false,
+  })
+  const target = { scene: 's034', entity: 'e581' }
+  const address = (id: number) =>
+    trace.findIndex(({ command: c }) => {
+      const row = c?.kind === 'dialog' ? c.cue.rows[0] : undefined
+      return !!row && 'text' in row && row.text === `dlg.${id}`
+    })
+  const call = address(3135)
+  const reply = address(3137)
+  expect(call).toBeGreaterThan(0)
+  expect(reply).toBeGreaterThan(call)
+  const start = trace[call]?.at
+  if (start === undefined) throw new Error('missing Dongmei call')
+  expect(trace.slice(call + 1, reply)).toEqual([
+    { at: start, command: { kind: 'clearDialog' } },
+    ...Array.from({ length: 16 }, (_, i) => {
+      const at = start + (i + 1) * 100
+      return [
+        ...(i === 8 ? [{ at, command: { kind: 'setEntityFacing', target, facing: 'up' } }] : []),
+        { at, command: { kind: 'nudgeEntity', target, dx: 6, dy: i < 8 ? 3 : -3 } },
+        { at, command: { kind: 'animEntity', target } },
+        ...(i === 5 ? [{ at, command: { kind: 'setPartyFacing', facing: 'down' } }] : []),
+      ]
+    }).flat(),
+  ])
+  expect(trace[reply]?.at).toBe(start + 1600)
+  expect(trace.slice(address(3145) + 1).map((row) => row.command)).toEqual([
+    { kind: 'clearDialog' },
+    {
+      kind: 'selectEntityBehavior',
+      target: { scene: 's034', entity: 'e575' },
+      channel: 'auto',
+      selection: { kind: 'use', value: 'legacy-001' },
+    },
+    {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'stand-aside' },
+    },
+    { kind: 'playMusic', asset: 'music.pal.034' },
+  ])
 })

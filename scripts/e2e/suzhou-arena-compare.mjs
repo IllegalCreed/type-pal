@@ -4,15 +4,19 @@ import { resolve } from 'node:path'
 import { repoRoot } from './browser-journey.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { verifyReforgeTimerRegistration } from './runtime-wait-history.mjs'
 import { inspectArenaDialogue } from './suzhou-arena-dialogue.mjs'
 import { auditArenaDraws } from './suzhou-arena-draws.mjs'
 import { ARENA_END, ARENA_SCENES, ARENA_STEP, readArenaStart } from './suzhou-arena-route.mjs'
 import { assertArenaSave, verifyFreshDialogue } from './suzhou-arena-state.mjs'
 import { verifyArenaAudio, verifyArenaWalk } from './suzhou-arena-walk.mjs'
+import { checkInteractiveWaits, visibleLines } from './suzhou-dialogue-ink.mjs'
 import { verifyRebuiltJinyuan } from './suzhou-jinyuan-compare.mjs'
 import { JINYUAN_END } from './suzhou-jinyuan-route.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import {
+  compareSuzhouPair,
+  readContinuousSuzhouRecording,
+  readSuzhouRecording,
+} from './suzhou-recording.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 const read = async (name) => JSON.parse(await readFile(resolve(repoRoot, name)))
@@ -42,51 +46,10 @@ export function inspectArenaWaits(story, starts) {
     [starts[2], Array(12).fill(1)],
     [starts[4], [1, 4, 2, 1, 1, 1, 1, 1, 1, 6, 1, 1, 1, 1, 1]],
   ]
-  const clocks = story.causes.filter((c) => c.phase === 'clock')
-  const timers = story.causes.filter(
-    (c) =>
-      c.phase === 'wait-start' &&
-      c.occurrence?.timing === 'interactive' &&
-      c.occurrence.command?.command?.kind === 'wait',
-  )
-  assert.deepEqual(
-    timers.map((c) => [c.runId, c.occurrence.command.command.ms]),
-    expected.flatMap(([run, beats]) => beats.map((n) => [run.runId, n * 100])),
-    'wrong wake, stairs or street timer',
-  )
-  const ends = story.causes.filter((c) => c.phase === 'wait-end')
-  const unique = new Set()
-  for (const t of timers) {
-    verifyReforgeTimerRegistration(t, clocks[0])
-    assert(!unique.has(t.waitId))
-    unique.add(t.waitId)
-    const [end, duplicate] = ends.filter((e) => e.waitId === t.waitId)
-    const due = clocks.find((e) => e.order > t.order && e.now >= t.deadline)
-    assert(end && !duplicate && due && end.order > due.order, 'missing timer expiry')
-    assert.deepEqual(
-      [end.reason, end.runId, end.occurrence.id, end.now, end.clock.frameId],
-      ['deadline', t.runId, t.occurrence.id, due.now, due.clock.frameId],
-      'late or early timer',
-    )
-  }
-  return timers.length
+  return checkInteractiveWaits(story, expected)
 }
 
-// Game paints the retained page first. Reforge can submit the lower slot first.
-// Preserve the native order within each slot, and compare separate screen bands
-// only after checking that the painted glyphs cannot cover one another.
-export function visibleLines(ink) {
-  const text = ink.filter(([kind]) => kind === 'text').map((m) => m.slice(1))
-  const top = text.filter(([, , y]) => y < 100)
-  const bottom = text.filter(([, , y]) => y >= 100)
-  for (const band of [top, bottom]) {
-    for (const [i, [, , y]] of band.entries()) {
-      assert.equal(y, (band === top ? 26 : 126) + 18 * i, 'text row missing or reordered')
-      assert(y + 17 <= (band === top ? 100 : 200), 'overlapping dialogue bands')
-    }
-  }
-  return [...top, ...bottom]
-}
+export { visibleLines }
 
 export function inspectArenaEvidence(ctx, source) {
   const { r, rows, reloaded, save, story, fresh, recording, steps, side } = ctx
@@ -95,13 +58,29 @@ export function inspectArenaEvidence(ctx, source) {
     verifyWorldCadence(story)
     inspectArenaWaits(story, steps.starts)
   }
-  const { contacts, music } = verifyArenaAudio(recording.events, engine, rows)
+  const continuous = r.mode === 'continuous'
+  const { contacts, music } = verifyArenaAudio(
+    recording.events,
+    engine,
+    rows,
+    continuous ? ctx.priorSide.battle.tracks : null,
+  )
   const { pages, fades, witnesses } = inspectArenaDialogue(ctx, source)
   const {
     shared: movements,
     witnesses: gestures,
     ...cast
-  } = auditArenaDraws(rows, reloaded, pages, source.commands, engine, story, source.scenes, fresh)
+  } = auditArenaDraws(
+    rows,
+    reloaded,
+    pages,
+    source.commands,
+    engine,
+    story,
+    source.scenes,
+    fresh,
+    continuous,
+  )
   const state = assertArenaSave(engine, save)
   const { end } = r.markers
   return {
@@ -125,8 +104,14 @@ export function inspectArenaEvidence(ctx, source) {
   }
 }
 
-export async function inspectArenaRecording(path, engine, source, findings) {
-  const ctx = await readSuzhouRecording(path, engine, source, findings, {
+export async function inspectArenaRecording(
+  path,
+  engine,
+  source,
+  findings,
+  reader = readSuzhouRecording,
+) {
+  const ctx = await reader(path, engine, source, findings, {
     fragment,
     entry: 'suzhou-arena',
     traceConfig: 'scripts/e2e/suzhou-arena.config.mts',
@@ -142,7 +127,10 @@ export async function inspectArenaRecording(path, engine, source, findings) {
     verifyWalk: verifyArenaWalk,
     verifyFreshDialogue,
   })
-  if (ctx.r.predecessor.rebuilt) {
+  const continuous = reader === readContinuousSuzhouRecording
+  assert.equal(ctx.r.mode === 'continuous', continuous)
+  if (continuous) assert.equal(ctx.priorSide.engine, engine)
+  else if (ctx.r.predecessor.rebuilt) {
     const prior = await verifyRebuiltJinyuan(ctx.r.predecessor.report)
     assert.equal(prior.originals[0].sha256, ctx.r.predecessor.reportSha256)
   }
@@ -155,5 +143,16 @@ export async function compareSuzhouArena(gamePath, reforgePath) {
     reforgePath,
     await arenaSource(),
     inspectArenaRecording,
+  )
+}
+
+export async function compareContinuousSuzhouArena(game, reforge) {
+  return compareSuzhouPair(
+    fragment,
+    game,
+    reforge,
+    await arenaSource(),
+    (input, engine, source, findings) =>
+      inspectArenaRecording(input, engine, source, findings, readContinuousSuzhouRecording),
   )
 }

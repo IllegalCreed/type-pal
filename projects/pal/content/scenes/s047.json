@@ -32,11 +32,6 @@
         {
           "id": "open",
           "label": "已打开",
-          "trigger": "default",
-          "triggerActivation": {
-            "on": "interact",
-            "range": 1
-          },
           "animation": {
             "sprite": "sprite-255",
             "action": "open",
@@ -48,7 +43,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -56,6 +51,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提示石门已上锁",
                   "body": [
                     {
                       "cue": {
@@ -187,6 +183,7 @@
     },
     {
       "id": "e758",
+      "label": "隐龙窟后洞出口",
       "pos": {
         "col": 75,
         "row": 47,
@@ -208,7 +205,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过石门离开隐龙窟",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -216,6 +213,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从后洞转到洞外",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -290,6 +288,7 @@
     },
     {
       "id": "e760",
+      "label": "妖狐女",
       "pos": {
         "col": 64,
         "row": -26,
@@ -312,7 +311,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "洞府对质：追问灵儿下落",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -320,6 +319,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "交战后取得石钥匙，商议救人",
                   "body": [
                     {
                       "cue": {
@@ -331,7 +331,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妖狐女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -640,12 +641,17 @@
                             "text": "dlg.3416.v-42f75c5b"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -816,6 +822,7 @@
     },
     {
       "id": "e761",
+      "label": "奉茶少女",
       "pos": {
         "col": 80,
         "row": 12,
@@ -838,7 +845,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "陌生人靠近：受惊求饶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -846,7 +853,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "退开一步，转身请求饶命",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e761"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -890,6 +913,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -899,7 +926,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -908,7 +936,15 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时说明只负责端茶送物",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e761"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -922,7 +958,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -936,6 +973,7 @@
     },
     {
       "id": "e762",
+      "label": "不知内情的少女",
       "pos": {
         "col": 54,
         "row": 25,
@@ -959,7 +997,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "询问来人，声称不知情",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -967,7 +1005,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "求来人饶命",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e762"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -981,7 +1027,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -995,6 +1042,7 @@
     },
     {
       "id": "e763",
+      "label": "求援的少女",
       "pos": {
         "col": 58,
         "row": 30,
@@ -1017,7 +1065,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "请求小英雄相救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1025,7 +1073,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请求救出同伴",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e763"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1039,7 +1095,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1053,6 +1110,7 @@
     },
     {
       "id": "e764",
+      "label": "惊慌求饶的少女",
       "pos": {
         "col": 56,
         "row": 33,
@@ -1076,7 +1134,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "见到来人呼救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1084,7 +1142,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "求来人不要伤害自己",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e764"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1098,7 +1164,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1112,6 +1179,7 @@
     },
     {
       "id": "e765",
+      "label": "黑水镇少女",
       "pos": {
         "col": 60,
         "row": 25,
@@ -1135,7 +1203,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "讲述被掳经过",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1143,7 +1211,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明熟睡时被掳",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e765"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1160,7 +1236,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1174,6 +1251,7 @@
     },
     {
       "id": "e766",
+      "label": "催促离开的少女",
       "pos": {
         "col": 67,
         "row": 29,
@@ -1196,7 +1274,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "催促来人营救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1204,6 +1282,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请求尽快离开洞窟",
                   "body": [
                     {
                       "cue": {
@@ -1215,7 +1294,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1229,6 +1309,7 @@
     },
     {
       "id": "e767",
+      "label": "附近村镇的少女",
       "pos": {
         "col": 68,
         "row": 25,
@@ -1252,7 +1333,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "说明来处并求救",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1260,7 +1341,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请求救出附近村镇的少女",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e767"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1274,7 +1363,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1288,6 +1378,7 @@
     },
     {
       "id": "e768",
+      "label": "小玉",
       "pos": {
         "col": 73,
         "row": 35,
@@ -1311,7 +1402,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "洞府问话：小玉讲述被掳经过",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1319,7 +1410,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问来意，回忆和晓慧在河边遇妖",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e768"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1333,7 +1432,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小玉"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1359,7 +1459,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小玉"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1373,6 +1474,7 @@
     },
     {
       "id": "e769",
+      "label": "晓慧",
       "pos": {
         "col": 56,
         "row": -18,
@@ -1395,7 +1497,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "洞府问话：晓慧讲述在洞中的遭遇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1403,7 +1505,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回答逍遥，说明被抓来后只做杂活",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e769"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -1426,6 +1536,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1461,6 +1575,7 @@
     },
     {
       "id": "e770",
+      "label": "门廊逃跑的少女",
       "pos": {
         "col": 104,
         "row": 44,
@@ -1484,7 +1599,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入：逃走后求饶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1492,7 +1607,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "见人靠近，离开门廊",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e770"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -1520,7 +1651,15 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "停下后呼救求饶",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e770"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1534,7 +1673,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1546,7 +1686,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "受惊后：沿门廊绕行",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1554,7 +1694,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "转过长廊后向右站定",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1562,7 +1702,7 @@
                       "to": {
                         "col": 104,
                         "height": 0,
-                        "row": 51
+                        "row": 50.75
                       },
                       "target": {
                         "scene": "s047",
@@ -1570,14 +1710,19 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e770"
+                      },
+                      "dx": -4,
+                      "dy": 2
                     },
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 78,
+                        "col": 78.125,
                         "height": 0,
                         "row": 51
                       },
@@ -1587,8 +1732,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e770"
+                      },
+                      "dx": -2,
+                      "dy": -1
                     },
                     {
                       "kind": "moveEntity",
@@ -1602,10 +1752,6 @@
                         "scene": "s047",
                         "entity": "e770"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -1619,10 +1765,6 @@
                         "scene": "s047",
                         "entity": "e770"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -1648,10 +1790,6 @@
                         "scene": "s047",
                         "entity": "e770"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -1702,6 +1840,7 @@
     },
     {
       "id": "e771",
+      "label": "两次逃开的少女",
       "pos": {
         "col": 98,
         "row": 43,
@@ -1725,7 +1864,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人追来：两次躲避",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1733,7 +1872,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "初次靠近，匆忙躲避",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -1761,7 +1916,23 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再次靠近，继续逃走",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -1789,7 +1960,15 @@
                 },
                 {
                   "id": "legacy-003",
+                  "label": "停下后求来人不要靠近",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1800,7 +1979,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1812,7 +1992,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "受惊后：第一次逃开",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1820,13 +2000,13 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "绕过转角，停下等人靠近",
                   "body": [
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 93,
+                        "col": 93.125,
                         "height": 0,
                         "row": 43
                       },
@@ -1836,8 +2016,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": -2,
+                      "dy": -1
                     },
                     {
                       "kind": "moveEntity",
@@ -1851,10 +2036,6 @@
                         "scene": "s047",
                         "entity": "e771"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -1880,10 +2061,6 @@
                         "scene": "s047",
                         "entity": "e771"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -1930,7 +2107,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "受惊后：第二次逃开",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -1938,7 +2115,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿来路绕行后向上站定",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1946,7 +2123,7 @@
                       "to": {
                         "col": 87,
                         "height": 0,
-                        "row": 39
+                        "row": 39.25
                       },
                       "target": {
                         "scene": "s047",
@@ -1954,14 +2131,19 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": 4,
+                      "dy": -2
                     },
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 92,
+                        "col": 91.875,
                         "height": 0,
                         "row": 39
                       },
@@ -1971,8 +2153,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": 2,
+                      "dy": 1
                     },
                     {
                       "kind": "moveEntity",
@@ -1980,7 +2167,7 @@
                       "to": {
                         "col": 92,
                         "height": 0,
-                        "row": 40
+                        "row": 39.75
                       },
                       "target": {
                         "scene": "s047",
@@ -1988,14 +2175,19 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": -4,
+                      "dy": 2
                     },
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 97,
+                        "col": 96.875,
                         "height": 0,
                         "row": 40
                       },
@@ -2005,8 +2197,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": 2,
+                      "dy": 1
                     },
                     {
                       "kind": "moveEntity",
@@ -2022,14 +2219,10 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 104,
+                        "col": 103.75,
                         "height": 0,
                         "row": 43
                       },
@@ -2039,8 +2232,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": 4,
+                      "dy": 2
                     },
                     {
                       "kind": "moveEntity",
@@ -2056,10 +2254,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -2073,10 +2267,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -2090,14 +2280,10 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 76,
+                        "col": 76.25,
                         "height": 0,
                         "row": 25
                       },
@@ -2107,8 +2293,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": -4,
+                      "dy": -2
                     },
                     {
                       "kind": "moveEntity",
@@ -2116,7 +2307,7 @@
                       "to": {
                         "col": 76,
                         "height": 0,
-                        "row": 27
+                        "row": 26.875
                       },
                       "target": {
                         "scene": "s047",
@@ -2124,8 +2315,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e771"
+                      },
+                      "dx": -2,
+                      "dy": 1
                     },
                     {
                       "kind": "moveEntity",
@@ -2139,10 +2335,6 @@
                         "scene": "s047",
                         "entity": "e771"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -2168,10 +2360,6 @@
                         "scene": "s047",
                         "entity": "e771"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -2222,6 +2410,7 @@
     },
     {
       "id": "e772",
+      "label": "受惊尖叫的少女",
       "pos": {
         "col": 79,
         "row": 31,
@@ -2244,7 +2433,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人靠近：躲开后惊叫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2252,7 +2441,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "见人靠近，匆忙躲开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e772"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -2280,7 +2485,15 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "停下后惊叫",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e772"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -2290,7 +2503,8 @@
                           {
                             "text": "dlg.3440"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2302,7 +2516,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "受惊后：绕行躲避",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2310,7 +2524,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "连续转弯后向上站定",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -2318,7 +2532,7 @@
                       "to": {
                         "col": 79,
                         "height": 0,
-                        "row": 26
+                        "row": 26.125
                       },
                       "target": {
                         "scene": "s047",
@@ -2326,8 +2540,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e772"
+                      },
+                      "dx": 2,
+                      "dy": -1
                     },
                     {
                       "kind": "moveEntity",
@@ -2343,16 +2562,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
                         "col": 73,
                         "height": 0,
-                        "row": 28
+                        "row": 27.875
                       },
                       "target": {
                         "scene": "s047",
@@ -2360,8 +2575,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e772"
+                      },
+                      "dx": -2,
+                      "dy": 1
                     },
                     {
                       "kind": "moveEntity",
@@ -2387,10 +2607,6 @@
                         "scene": "s047",
                         "entity": "e772"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -2441,6 +2657,7 @@
     },
     {
       "id": "e773",
+      "label": "询问来客的少女",
       "pos": {
         "col": 76,
         "row": 26,
@@ -2464,7 +2681,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人靠近：躲开后问来人身份",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2472,7 +2689,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "见人靠近，向旁边躲避",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e773"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -2500,7 +2733,15 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "停下后询问来人身份",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e773"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -2510,7 +2751,8 @@
                           {
                             "text": "dlg.3441"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2522,7 +2764,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "受惊后：退到一旁",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2530,13 +2772,13 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "绕过转角后向右站定",
                   "body": [
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 74,
+                        "col": 74.125,
                         "height": 0,
                         "row": 26
                       },
@@ -2546,8 +2788,13 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e773"
+                      },
+                      "dx": -2,
+                      "dy": -1
                     },
                     {
                       "kind": "moveEntity",
@@ -2555,7 +2802,7 @@
                       "to": {
                         "col": 74,
                         "height": 0,
-                        "row": 27
+                        "row": 26.75
                       },
                       "target": {
                         "scene": "s047",
@@ -2563,14 +2810,19 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e773"
+                      },
+                      "dx": -4,
+                      "dy": 2
                     },
                     {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
-                        "col": 72,
+                        "col": 72.125,
                         "height": 0,
                         "row": 27
                       },
@@ -2578,6 +2830,15 @@
                         "scene": "s047",
                         "entity": "e773"
                       }
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s047",
+                        "entity": "e773"
+                      },
+                      "dx": -2,
+                      "dy": -1
                     },
                     {
                       "kind": "wait",
@@ -2590,10 +2851,6 @@
                         "scene": "s047",
                         "entity": "e773"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,

@@ -19,19 +19,28 @@ export function installContinuousPersistence({ recordRestore = false } = {}) {
     saveCompletions = [],
     sceneAutosaves = []
   globalThis.__chapterPersistence = {
-    gameRestore: () => gameRestores.push({ atMs: performance.now() }),
+    gameRestore(...args) {
+      gameRestores.push({ atMs: performance.now() })
+      if (recordRestore) globalThis.__errandGameRestored(...args)
+    },
     reforgeRestore(payload, input, loadId) {
       restoreCommits.push({ loadId, atMs: performance.now() })
       if (recordRestore) globalThis.__errandRestoreCommitted(payload, input, loadId)
     },
     saveCapture(slot, sceneAutosave = false) {
-      const native = sceneAutosave && slot === 'auto'
+      const native = sceneAutosave === true && slot === 'auto'
+      const stage = recordRestore && typeof slot === 'number'
       const captures = native ? sceneAutosaves : saveCaptures
       const index = captures.length
       captures.push({ index, slot, atMs: performance.now() })
-      return { index, native }
+      return {
+        index,
+        native,
+        ...(stage && { stage: globalThis.__errandGameSaving(slot, sceneAutosave) }),
+      }
     },
-    saveCompleted({ index, native }) {
+    saveCompleted({ index, native, stage }) {
+      if (stage !== undefined) globalThis.__errandGameSaved(stage)
       if (native) sceneAutosaves[index].committedAtMs = performance.now()
       else saveCompletions.push({ index, atMs: performance.now() })
     },
@@ -164,7 +173,9 @@ export async function runStoryJourney(options, live) {
     assert(Number.isSafeInteger(live.previous.nativeWorldThrough), 'missing prior native world cut')
     worldPrior = { fragment: predecessor, afterOrder: live.previous.nativeWorldThrough }
   }
-  if (live.diagnosticStart) {
+  if (live.chapterEntry) {
+    await page.addInitScript(liveStoryObservation(fragment, options.initScripts ?? []))
+  } else if (live.diagnosticStart) {
     assert.equal(live.report.profile, 'continuous-diagnostic', 'chapter cannot start mid-story')
     assert(
       await page.evaluate(
@@ -207,7 +218,9 @@ export async function runStoryJourney(options, live) {
         return { media, releasedAt: window.__chapterFrameParking.release(id) }
       }, parked)
     }
-    if (!options.startsAtTitle) await waitLiveRouteObservation(page, live.until)
+    if (live.resumeChapter) await live.resumeChapter()
+    if (!options.startsAtTitle && !live.chapterEntry)
+      await waitLiveRouteObservation(page, live.until)
     if (parked) {
       const native = await live.until(
         () => page.evaluate(() => window.__chapterFrameParking.read()),
@@ -235,7 +248,7 @@ export async function runStoryJourney(options, live) {
     }
     assert.equal(
       await page.evaluate(() => performance.timeOrigin),
-      document,
+      live.chapterEntry ? live.report.first.document : document,
       'a live story driver navigated or reloaded the page',
     )
   } catch (error) {
@@ -253,13 +266,18 @@ export async function recordLiveStory({
   point,
   archive,
   diagnosticRestore,
+  chapterEntry,
   persist = writeLongEvidenceArtifact,
 }) {
   const trace = await archive()
   assert.equal(trace.overflow, false, 'live story recording overflowed')
   assert.deepEqual(trace.errors, [], 'live story recorder reported an error')
   const restoreField = report.engine === 'game' ? 'gameRestores' : 'restoreCommits'
-  if (diagnosticRestore) {
+  if (chapterEntry) {
+    assert.equal(report.fragment, chapterEntry)
+    assert.equal(trace[restoreField].length, 1, 'chapter needs exactly one initial restore')
+    assert.equal(trace[report.engine === 'game' ? 'restoreCommits' : 'gameRestores'].length, 0)
+  } else if (diagnosticRestore) {
     assert.equal(report.profile, 'continuous-diagnostic', 'same-page runs must not restore')
     assert.equal(restoreField, 'restoreCommits', 'diagnostic receipt is for Reforge')
     const [restore, extra] = trace.restoreCommits
@@ -280,8 +298,8 @@ export async function recordLiveStory({
   }
   for (const field of ['saveCaptures', 'saveCompletions']) {
     assert.deepEqual(
-      trace[field],
-      [],
+      trace[field].length,
+      chapterEntry && report.engine === 'game' ? 1 : 0,
       `live story crossed a production persistence entry: ${field}`,
     )
   }

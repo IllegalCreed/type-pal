@@ -349,6 +349,35 @@ describe('current script compiler/runtime host', () => {
     expect(changes).toEqual(['applyActorCondition:committed', 'clearActorCondition:committed'])
   })
 
+  test('remote nudges start at the authored tile and accumulate on the committed position', async () => {
+    const world = makeWorld()
+    const options = hostOptions([], [], { currentSceneId: () => 's002' })
+    const position = () => world.script?.entityPos?.[target.scene]?.[target.entity]
+    await run(world, [{ kind: 'nudgeEntity', target, dx: -4, dy: -2 }], options)
+    expect(position()).toEqual({ col: 0.75, row: 1, height: 0 })
+    await run(world, [{ kind: 'nudgeEntity', target, dx: 0, dy: 32 }], options)
+    expect(position()).toEqual({ col: 2.75, row: 3, height: 0 })
+    expect(scene.entities[0]?.pos).toEqual({ col: 1, row: 1, height: 0 })
+  })
+
+  test('a remote nudge cannot commit to a replaced scene session', async () => {
+    const world = makeWorld()
+    const before = structuredClone(world.script)
+    let session = 1
+    const options = hostOptions([], [], {
+      currentSceneId: () => 's002',
+      currentSceneSessionId: () => session,
+      scene: () => {
+        session++
+        return scene
+      },
+    })
+    await expect(
+      run(world, [{ kind: 'nudgeEntity', target, dx: -32, dy: -16 }], options),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(world.script).toEqual(before)
+  })
+
   test('retained moveEntity forwards the endpoint commit control through the current host', async () => {
     const world = makeWorld()
     const endpoint = { col: 7, row: 9, height: 0 }
@@ -519,4 +548,41 @@ describe('current script compiler/runtime host', () => {
     })
     expect(effects).toEqual(['hideEntity'])
   })
+})
+
+test('a direct dialogue exit warms only its selected stage and never replaces the load', async () => {
+  const steps: string[] = []
+  const { runtime, scene, signal } = saveLineageFixture({
+    prefetchSceneVisuals: async (id, owner) => {
+      steps.push(`warm ${id} ${owner === signal}`)
+      throw new Error('cold read failed')
+    },
+    executeEffect: (command) => {
+      steps.push(command.kind === 'loadScene' ? `load ${command.scene}` : command.kind)
+    },
+  })
+  const trigger = expectDefined(scene.entities[0]?.behaviors?.trigger?.b)
+  const dialog: RuntimeCommand = { kind: 'dialog', cue: { rows: [{ text: 'Ready?' }] } }
+  const exit = (scene: string): RuntimeCommand => ({
+    kind: 'loadScene',
+    scene,
+    pos: { col: 1, row: 1, height: 0 },
+  })
+  trigger.flow = {
+    kind: 'stages',
+    initial: 'first',
+    stages: [
+      {
+        id: 'first',
+        body: [dialog, { kind: 'clearDialog' }, { kind: 'wait', ms: 100 }, exit('outside')],
+        next: 'again',
+      },
+      { id: 'again', body: [dialog, { kind: 'confirm', onYes: [exit('home')], onNo: [] }] },
+    ],
+  }
+  await runtime.runEntityBehavior(scene, 'e', 'trigger', { signal })
+  expect(steps).toEqual(['warm outside true', 'dialog', 'clearDialog', 'wait', 'load outside'])
+  steps.length = 0
+  await runtime.runEntityBehavior(scene, 'e', 'trigger', { signal })
+  expect(steps).toEqual(['dialog', 'load home'])
 })

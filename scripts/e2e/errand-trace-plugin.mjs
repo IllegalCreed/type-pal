@@ -38,8 +38,8 @@ export function instrumentErrandTrace(source, file) {
           frames[e.id]=actors[e.id].frame;
         }
         globalThis.__tpEntityFrames=frames;
-        globalThis.__errandPoint?.(source,{tick,renderEvidence:source==='render:world'?{engine:'reforge',...renderEvidence}:null,scene:sid,actors,money:world.money,persistent,hooks:{s004:{onEnter:slot(world.script.behaviors?.scenes?.s004?.onEnter)}},control:!runner&&!dialogBox.active&&!presentation.busy(),
-          ...(globalThis.__routeObserve ? {routeReady:!runner&&!dialogBox.active&&!presentation.busy()&&!menus.active&&!battleHost.active&&fadeDriver.value===0&&ditherTransition.active===null,routeDialogue:dialogBox.active} : {})});
+        globalThis.__errandPoint?.(source,{tick,renderEvidence:source==='render:world'?{engine:'reforge',...renderEvidence}:null,scene:sid,actors,money:world.money,persistent,hooks:{s004:{onEnter:slot(world.script.behaviors?.scenes?.s004?.onEnter)}},control:!runner&&!dialogBox.active&&!presentation.busy()&&!hostileBusy,
+          ...(globalThis.__routeObserve ? {routeReady:!runner&&!dialogBox.active&&!presentation.busy()&&!hostileBusy&&!menus.active&&!battleHost.active&&fadeDriver.value===0&&ditherTransition.active===null,routeDialogue:dialogBox.active} : {})});
       }catch(error){globalThis.__errandError?.(String(error));}
     }`
     result.code = result.code.slice(0, hook.getStart(ast)) + body + result.code.slice(hook.end)

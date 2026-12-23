@@ -551,3 +551,78 @@ test('instrumented real runner, frame timer and dialogue produce causal receipts
     /lacks its same-frame source fade/,
   )
 })
+
+test('an overlapping timeline fade completes under its own cue even after an actor command', async (t) => {
+  const { server, host } = await pageLifecycleRuntime(t, { root: 'reforge' })
+  const { ScriptRunnerCore } = await server.ssrLoadModule('/src/script-runner-core.ts')
+  const { compileBaseScriptFlow } = await server.ssrLoadModule('/src/script-compiler-core.ts')
+  host.__e2eSceneBoundary({ scene: 's001' })
+  const fade = Promise.withResolvers()
+  let time = 0
+  const runner = new ScriptRunnerCore(
+    {
+      gameplayNow: () => time,
+      wait(ms) {
+        time += ms
+      },
+      execute(cmd) {
+        if (cmd.kind === 'fade') return fade.promise
+        assert.equal(cmd.kind, 'nudgeEntity')
+        fade.resolve()
+      },
+    },
+    new AbortController().signal,
+  )
+  const tracks = [
+    {
+      id: 'light',
+      label: 'Light',
+      cues: [{ atMs: 0, body: [{ kind: 'fade', dir: 'out', ms: 200 }] }],
+    },
+    {
+      id: 'walk',
+      label: 'Walk',
+      target: { scene: 's001', entity: 'first' },
+      cues: [{ atMs: 100, body: [{ kind: 'nudgeEntity', dx: -4, dy: 2 }] }],
+    },
+  ]
+  const flow = compileBaseScriptFlow(
+    {
+      kind: 'stages',
+      initial: 'show',
+      stages: [
+        {
+          id: 'show',
+          body: [{ kind: 'sceneTimeline', label: 'Exit', tracks }],
+          next: { kind: 'complete' },
+        },
+      ],
+    },
+    { timing: 'interactive', canonicalContentDigest: 'b'.repeat(64) },
+  )
+  await runner.runFlow(flow, { cursorController: { reachSafePoint: () => 'continue' } })
+  const { causes } = host.__readOpeningMatrix()
+  const leaves = causes.filter((e) => e.phase === 'command' && e.occurrence.command.kind === 'leaf')
+  assert.deepEqual(
+    leaves.map((e) => e.occurrence.command.command.kind),
+    ['fade', 'nudgeEntity'],
+  )
+  const completions = causes.filter((e) => e.phase === 'leaf-completed')
+  assert.equal(completions.length, 2)
+  for (const [i, step] of leaves.entries()) {
+    const done = completions.filter((e) => e.occurrence.id === step.occurrence.id)
+    assert.equal(done.length, 1)
+    assert.equal(done[0].runId, step.runId)
+    assert(done[0].order > leaves[1].order)
+    assert.deepEqual(done[0].occurrence.path, [
+      'show',
+      0,
+      'tracks',
+      tracks[i].id,
+      'cues',
+      0,
+      'body',
+      0,
+    ])
+  }
+})

@@ -285,8 +285,10 @@ test('原盘等待来源按完整阶段和嵌套位置唯一登记，改写必�
   expect(sites).toHaveLength(389)
   expect(new Set(sites).size).toBe(389)
   const changed = receipt.rewritten.map((row) => row.key)
-  expect(changed).toHaveLength(12)
-  expect(new Set(changed).size).toBe(12)
+  // The hall and east room now stage Liu and both maids on the foreground clock.
+  // pal-foreground-scenes also checks their actual movements across the dialogue waits.
+  expect(changed).toHaveLength(13)
+  expect(new Set(changed).size).toBe(13)
   for (const key of changed) expect(keys).toContain(key)
   expect(await hash(receipt.stages)).toBe(
     '5206308fea4adc38f89518e15a9b12db890980e1f2f21becd251dd8a07569d04',
@@ -314,4 +316,37 @@ test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', 
     command.ms = beats * 40
   }
   expect(await hash(body)).toBe(stage.before)
+})
+
+test.each([
+  ['s036/e601/trigger/default/initial', [3015, 3018, 3021, 3027, 3033]],
+  [
+    's035/e590/trigger/default/initial',
+    [3046, 3048, 3050, 3056, 3058, 3060, 3063, 3067, 3073, 3078, 3080, 3085],
+  ],
+  [
+    's034/e573/trigger/legacy-001/initial',
+    [3108, 3113, 3119, 3122, 3124, 3126, 3128, 3131, 3137, 3139, 3142],
+  ],
+  // L_9143–9174, L_9283–9288 and L_9297–9303. L_9151 overlays
+  // Li's reply with Lin's portrait. L_9307 keeps Zhang's title.
+  ['s042/e687/trigger/default/initial', [3247, 3249, 3253, 3255, 3258, 3261, 3263]],
+  ['s043/e696/trigger/default/initial', [3312, 3316]],
+  ['s043/e696/trigger/default/legacy-002', [3321, 3324]],
+] as const)('Suzhou redraws hold one beat at each SSS 0x05 in %s', (key, source) => {
+  const body = authorBody(key)
+  let message: string | undefined
+  const redraws = []
+  for (const [i, command] of body.entries()) {
+    if (command.kind === 'dialog') {
+      const row = command.cue.rows[0]
+      message = row && 'text' in row ? row.text : undefined
+    }
+    if (command.kind !== 'wait') continue
+    expect(body[i - 1]).toEqual({ kind: 'clearDialog' })
+    expect(command.ms).toBe(100)
+    redraws.push(message)
+  }
+  // L_8692 and L_8695 (0x8e) continue the speaker without an extra beat.
+  expect(redraws).toEqual(source.map((id) => `dlg.${id}`))
 })

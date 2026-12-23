@@ -141,10 +141,13 @@ function precedes(first, second, source, game) {
   return source.get(first).id < source.get(second).id
 }
 
-export function inspectLayers(row, source, game) {
+export function inspectLayers(row, source, game, cameraOk) {
   const [cx, cy] = row.world.camera
-  const [x, y] = leader(row).position
-  assert.deepEqual([cx, cy], [x - 160, y - 112], `camera at frame ${row.id}`)
+  if (cameraOk) assert(cameraOk(row), `scripted camera at frame ${row.id}`)
+  else {
+    const [x, y] = leader(row).position
+    assert.deepEqual([cx, cy], [x - 160, y - 112], `camera at frame ${row.id}`)
+  }
   let previous = -Infinity
   let prior
   let order = -1

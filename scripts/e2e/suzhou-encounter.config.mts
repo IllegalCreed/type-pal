@@ -10,7 +10,7 @@ import { storyTraceSource } from './story-trace-source.mjs'
 
 // Magic sprites are observed in the sorted battle compositor. The cast
 // windup uses the generic effect sheet, blitted separately after that pass.
-const castOverlay: Plugin = {
+export const castOverlay: Plugin = {
   name: 'story-cast-overlay',
   enforce: 'pre',
   apply: 'serve',

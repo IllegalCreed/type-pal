@@ -135,7 +135,10 @@ test('a saved initial entity frame survives reload, seeds playback and returns o
   expect(playback.presentation.view.entity.get('a')?.frame).toBe(2)
   playback.tick(100)
   await settle()
-  expect(playback.presentation.view.entity.get('a')).toMatchObject({ frame: undefined, anim: 1 })
+  expect(playback.presentation.view.entity.get('a')).toMatchObject({
+    frame: undefined,
+    walkStep: 1,
+  })
   playback.stop()
   expect(playback.presentation.view.entity.get('a')?.frame).toBe(1)
   expect(projected.entities).toEqual(scene.entities)

@@ -42,6 +42,17 @@ const items = {
 }
 
 test.each([
+  [
+    'formation',
+    (p: StoredSavePayload) => {
+      const actor = expectDefined(p.world.party[0])
+      p.world.party.push({ ...structuredClone(actor), id: 'companion' })
+      p.formation = {
+        trail: [{ pos: { ...p.position.pos, row: p.position.pos.row + 1 }, dir: 'down' }],
+        frozen: [],
+      }
+    },
+  ],
   ['world.money', (p: StoredSavePayload) => Object.assign(p.world, { money: 'not-money' })],
   ['world.party', (p: StoredSavePayload) => Object.assign(p.world, { party: null })],
   ['position', (p: StoredSavePayload) => Object.assign(p, { position: null })],

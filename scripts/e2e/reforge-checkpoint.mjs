@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { tsImport } from 'tsx/esm/api'
+import { repoRoot, sha256 } from './browser-journey.mjs'
+
+const archive = resolve(repoRoot, 'build/e2e/checkpoint-content')
+
+let runtime
+export async function openCheckpointProject() {
+  runtime ??= tsImport('./reforge-checkpoint-runtime.mts', import.meta.url)
+  const {
+    loadAllScenes,
+    loadCurrentProjectFrom,
+    projectProgramDigest,
+    verifyCheckpointSource,
+    preflightCurrentSave,
+    normalizeCurrentSave,
+    buildEntityLifecycleReferenceIndex,
+  } = await runtime
+  const read = (path) =>
+    readFile(resolve(repoRoot, 'projects/pal', path)).catch((error) => {
+      if (error.code === 'ENOENT') throw new DOMException(path, 'NotFoundError')
+      throw error
+    })
+  const project = await loadCurrentProjectFrom({
+    readText: async (path) => (await read(path)).toString(),
+    readJson: async (path) => JSON.parse(await read(path)),
+    readBytes: async (path) => {
+      const bytes = await read(path)
+      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)
+    },
+    urlFor: async (path) => pathToFileURL(resolve(repoRoot, 'projects/pal', path)).href,
+  })
+  const scenes = await loadAllScenes(project)
+  const digest = await projectProgramDigest(project, scenes)
+  await rememberScenes(archive, digest, scenes)
+  const references = buildEntityLifecycleReferenceIndex(scenes)
+  async function normalize(payload) {
+    const resolver = await preflightCurrentSave({ manifest: project.manifest, payload })
+    return normalizeCurrentSave(payload, resolver, references)
+  }
+  return { project, scenes, digest, verifyCheckpointSource, normalize, projectProgramDigest }
+}
+
+// One compressed, immutable scene set per canonical program, shared by every
+// segment. A cache hit alone conveys no authority to read a checkpoint.
+export async function rememberScenes(directory, digest, scenes) {
+  assert.match(digest, /^[0-9a-f]{64}$/u)
+  await mkdir(directory, { recursive: true })
+  const file = resolve(directory, `${digest}.json.gz`)
+  const data = JSON.stringify(scenes)
+  try {
+    assert.equal(
+      gunzipSync(await readFile(file)).toString() === data,
+      true,
+      'checkpoint cache corrupted',
+    )
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    try {
+      await writeFile(file, gzipSync(data), { flag: 'wx' })
+    } catch (collision) {
+      if (collision.code !== 'EEXIST') throw collision
+      assert(gunzipSync(await readFile(file)).toString() === data, 'conflicting checkpoint cache')
+    }
+  }
+}
+
+function continuations(payload) {
+  const saved = []
+  for (const [scene, entries] of Object.entries(payload.world.script?.behaviors?.entities ?? {}))
+    for (const [entity, { auto }] of Object.entries(entries))
+      if (auto?.cursor?.resume)
+        saved.push({ scene, entity, source: 'world', digest: auto.cursor.resume.digest })
+  for (const [scene, { automatic }] of Object.entries(payload.sceneRuntime))
+    for (const [entity, { cursor }] of Object.entries(automatic))
+      if (cursor.resume)
+        saved.push({ scene, entity, source: 'sceneRuntime', digest: cursor.resume.digest })
+  return saved
+}
+export function foreignContinuations(payload, expectedDigest) {
+  return continuations(payload).filter(({ digest }) => digest !== expectedDigest)
+}
+
+export async function checkpointSource(input, current, directory = archive) {
+  const { project, scenes, digest, verifyCheckpointSource } = current
+  const payload = await current.normalize(input)
+  const all = continuations(payload)
+  const identities = new Set(all.map((c) => c.digest))
+  if (!all.length || (identities.size === 1 && identities.has(digest))) return
+  assert.equal(identities.size, 1, 'mixed checkpoint identities')
+  const origin = all[0].digest
+  assert.match(origin, /^[0-9a-f]{64}$/u)
+  const data = await readFile(resolve(directory, `${origin}.json.gz`))
+  const old = JSON.parse(gunzipSync(data))
+  assert.deepEqual(
+    old.map((s) => s.id),
+    scenes.map((s) => s.id),
+    'scene catalogue changed',
+  )
+  assert.equal(
+    await current.projectProgramDigest(project, old),
+    origin,
+    'checkpoint archive or shared dependencies changed',
+  )
+  const originals = old.filter((s, i) => JSON.stringify(s) !== JSON.stringify(scenes[i]))
+  const { preflight } = await verifyCheckpointSource(project, scenes, payload, originals)
+  const signal = new AbortController().signal
+  for (const [id, saved] of Object.entries(payload.sceneRuntime)) {
+    await preflight.validateAutomaticContinuations(payload.world, signal, saved.chaseClaims, id)
+    await preflight.validateSceneRuntimeContinuations(payload.world, signal, id, saved)
+  }
+  return {
+    originals,
+    receipt: {
+      origin,
+      current: digest,
+      scenes: originals.map((s) => s.id),
+      proofSha256: sha256(JSON.stringify(originals)),
+      continuations: all.filter((c) => c.source === 'world').length,
+    },
+  }
+}

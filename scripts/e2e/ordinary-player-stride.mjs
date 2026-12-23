@@ -189,7 +189,7 @@ export function inspectRouteLeaderPaints(
   legs,
   trace,
   presentation,
-  { threeFrameWalk = false, standingInputs } = {},
+  { threeFrameWalk = false, standingInputs, settledSteps } = {},
 ) {
   const evidence = leaderEvidence(trace, presentation)
   const findings = []
@@ -204,7 +204,12 @@ export function inspectRouteLeaderPaints(
     for (const [index, poses] of route.entries()) {
       const { phase } = legs[index]
       const finding = walkCycleFinding(
-        poses.map((pose) => (pose?.triggerClaim === undefined ? pose : null)),
+        poses.map((pose, i) => {
+          if (!pose || pose.triggerClaim !== undefined) return null
+          return settledSteps?.has(legs[index].replay.steps[i].order)
+            ? { ...pose, followsSettlement: true }
+            : pose
+        }),
         standingInputs?.[phase]?.input?.stepFrame,
       )
       if (finding) findings.push({ ...finding, phase, paint: poses[finding.step - 1]?.paint })
@@ -227,6 +232,10 @@ export function walkCycleFinding(poses, standingPhase) {
     const adjacent =
       previous && previous.sceneVisit === pose.sceneVisit && previous.tick + 1 === pose.tick
     let possible = adjacent ? phases.map((step) => (step + 1) % cycle.length) : [0, 1, 2, 3]
+    // A directional encounter settles the foot once even if the battle
+    // freezes the world tick. Preserve the phase through that interruption.
+    if (adjacent && pose.followsSettlement)
+      possible = phases.map((step) => (((step & 2) ^ 2) + 1) % cycle.length)
     if (index === 0 && Number.isInteger(standingPhase))
       possible = [(standingPhase + 1) % cycle.length]
     phases = possible.filter((step) => direction >= 0 && direction * 3 + cycle[step] === pose.frame)
@@ -244,9 +253,9 @@ export function walkCycleFinding(poses, standingPhase) {
   return null
 }
 
-export function inspectStoryWalkCycle(report, trace, presentation) {
+export function inspectStoryWalkCycle(report, trace, presentation, { settledSteps } = {}) {
   const legs = report.route.legs.filter(({ context }) => context === 'story')
-  return inspectRouteLeaderPaints(legs, trace, presentation, { threeFrameWalk: true })
+  return inspectRouteLeaderPaints(legs, trace, presentation, { threeFrameWalk: true, settledSteps })
 }
 
 function strideEvidence(trace, presentation) {
@@ -348,7 +357,12 @@ function compareRelease({ engine, clockTick, resources, spriteAt }, anchor, rele
  * Route commits, physical key edges, native sprite draws and the composited frame are independent
  * receipts. A route sampling the next position cannot attest to the paints between those inputs.
  */
-export function inspectOrdinaryPlayerStride(report, trace, presentation) {
+export function inspectOrdinaryPlayerStride(report, trace, presentation, { settlementEdges } = {}) {
+  // The input ledger still binds each exact down/up pair to its own drawn
+  // settlement. Only those receipts belong to the battle instead of the turn.
+  const movementEdges = settlementEdges
+    ? trace.inputs.filter((e) => !settlementEdges.has(e))
+    : trace.inputs
   const evidence = strideEvidence(trace, presentation)
   const { commits } = evidence
   let turns = 0
@@ -374,7 +388,7 @@ export function inspectOrdinaryPlayerStride(report, trace, presentation) {
         edges,
         expected,
         keydown: down,
-      } = ordinaryDirectionChange(trace.inputs, previous, next)
+      } = ordinaryDirectionChange(movementEdges, previous, next)
       if (!down) {
         findings.push({
           issue: 'unbound-player-stride-input-edges',

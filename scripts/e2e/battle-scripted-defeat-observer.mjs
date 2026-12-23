@@ -23,6 +23,7 @@ function install(
     routeContacts = [],
     itemEntrance = false,
     finale,
+    battleContacts = [],
     encounterCount = 1,
   },
   makeRng,
@@ -30,6 +31,12 @@ function install(
 ) {
   const entranceGameScene = entrance ? Number(entrance.scene.slice(1)) + 1 : null
   const sceneId = (number) => `s${String(number - 1).padStart(3, '0')}`
+  // A route can meet different owners in different scenes. Reforge's
+  // native hostiles do not run a startBattle leaf, so bind those at contact.
+  const routedBattle = (where, who) =>
+    battleContacts.some(({ scene, owner }) => scene === where && owner === who)
+  const battleAt = (number) =>
+    number === gameScene || battleContacts.some(({ scene }) => scene === sceneId(number))
   const isMainRouteScene = (id) => id === scene || id === contactScene
   const observedScene = (id) =>
     isMainRouteScene(id) || id === handoffScene || visitScenes?.includes(id)
@@ -72,6 +79,8 @@ function install(
     'entry-complete',
     'command-menu-drawn',
     'victory-summary-drawn',
+    'defeated-note-drawn',
+    'reward-note-drawn',
     'settlement',
     'party-battle-sprites',
   ])
@@ -88,6 +97,7 @@ function install(
     if (encounterCount === 1) return
     if (encounter && !ended) throw new Error('the next battle opened before the previous result')
     encounter++
+    globalThis.__battleEvidence?.beginEncounter?.()
     if (encounter > encounterCount) throw new Error('unexpected additional encounter')
     started = undefined
     ended = undefined
@@ -431,7 +441,11 @@ function install(
           ip: gs.eventCursor?.ip,
           position: grid(gs.party),
         })
-      if (routeScene !== contactScene || (id !== owner && !contactActors.includes(id))) return
+      if (
+        !routedBattle(routeScene, id) &&
+        (routeScene !== contactScene || (id !== owner && !contactActors.includes(id)))
+      )
+        return
       contact = event('trigger', {
         scene: routeScene,
         owner: id,
@@ -444,7 +458,8 @@ function install(
         once('entrance-trigger', { scene: sceneId, owner: id, position: rfPos(position) })
       if (routeContacts.some(({ scene, owner }) => scene === sceneId && owner === id))
         event('scene-route-trigger', { scene: sceneId, owner: id, position: rfPos(position) })
-      if (sceneId !== contactScene || (id !== owner && !contactActors.includes(id))) return
+      if (routedBattle(sceneId, id)) nextEncounter()
+      else if (sceneId !== contactScene || (id !== owner && !contactActors.includes(id))) return
       contact = event('trigger', { scene: sceneId, owner: id, position: rfPos(position) })
     },
     gameItemContact(gs, id, ip, target) {
@@ -475,7 +490,7 @@ function install(
       if (!contact) return
       const band = entryPendingBand
       entryPendingBand = undefined
-      if (!renderedBattle && !entryStarted && gs.wNumScene === gameScene)
+      if (!renderedBattle && !entryStarted && battleAt(gs.wNumScene))
         entryWorldPixels = indexDigests(indices)
       if (ended) return
       if (renderedBattle && band !== undefined && band !== entryLastBand)
@@ -509,8 +524,9 @@ function install(
       if (!contact) return
       const current = sceneId(gs.wNumScene)
       const ownerScript =
-        current === contactScene &&
-        (cursor.triggerOwnerId === Number(owner.slice(1)) || (itemEntrance && cursor.itemScript))
+        routedBattle(current, `e${cursor.triggerOwnerId}`) ||
+        (current === contactScene &&
+          (cursor.triggerOwnerId === Number(owner.slice(1)) || (itemEntrance && cursor.itemScript)))
       const entryScript =
         visitScenes && observedScene(current) && cursor.onEnterSceneId === gs.wNumScene
       if (!ownerScript && !entryScript) return
@@ -554,11 +570,13 @@ function install(
     reforgeOpcode(self, path, command, timing) {
       if (!contact) return
       const current = globalThis.__rfScene?.id
-      const ownerScript = self?.scene === contactScene && self.entity === owner
+      const ownerScript =
+        routedBattle(self?.scene, self?.entity) ||
+        (self?.scene === contactScene && self.entity === owner)
       const entryScript = visitScenes && !self && timing === 'interactive' && observedScene(current)
       if (!ownerScript && !entryScript) return
       const op = command.kind === 'leaf' ? command.command : command
-      if (op.kind === 'startBattle') nextEncounter()
+      if (op.kind === 'startBattle' && !routedBattle(self?.scene, self?.entity)) nextEncounter()
       if (visitScenes && ended && op.kind === 'loadScene' && op.scene === handoffScene) {
         const { party, cash, inventory } = reforgeWorld()
         once('post-battle-party', { party, cash, inventory })
@@ -580,7 +598,9 @@ function install(
       }
     },
     reforgeArm(self, path, arm) {
-      const ownerScript = self?.scene === contactScene && self.entity === owner
+      const ownerScript =
+        routedBattle(self?.scene, self?.entity) ||
+        (self?.scene === contactScene && self.entity === owner)
       const arrivalScript = contactScene !== scene && !self && globalThis.__rfScene?.id === scene
       if (ownerScript || arrivalScript) event('script-result', { path, arm })
     },
@@ -646,7 +666,7 @@ function install(
   }
   globalThis.__defeatGameRestored = (gs) => event('restore', { scene: gs.wNumScene })
   globalThis.__battleGameStarted = (gs, roles) => {
-    if (gs.wNumScene !== gameScene || !contact) return
+    if (!battleAt(gs.wNumScene) || !contact) return
     const battle = gs.battleState
     started = event('prepared', {
       field: gs.wNumBattleField,
@@ -666,11 +686,11 @@ function install(
     if (started) globalThis.__defeat.command(slot, state.turn + 1, state.pendingActions.get(slot))
   }
   globalThis.__battleGameActionStart = (state, gs, actor, action, roles) => {
-    if (started && gs.wNumScene === gameScene)
+    if (started && battleAt(gs.wNumScene))
       pendingAction = { turn: state.turn + 1, actor, action, before: liveGameParty(state, roles) }
   }
   globalThis.__battleGameActionComplete = (state, gs, roles) => {
-    if (!pendingAction || gs.wNumScene !== gameScene) return
+    if (!pendingAction || !battleAt(gs.wNumScene)) return
     event('action', {
       ...pendingAction,
       party: liveGameParty(state, roles),
@@ -679,11 +699,11 @@ function install(
     pendingAction = undefined
   }
   globalThis.__battleGameTick = (gs, state) => {
-    if (started && gs.wNumScene === gameScene && state?.phase === 'lost')
+    if (started && battleAt(gs.wNumScene) && state?.phase === 'lost')
       once('terminal-hold-eligible', { phase: state.phase })
   }
   globalThis.__battleGameTerminal = (gs, outcome) => {
-    if (!started || gs.wNumScene !== gameScene) return
+    if (!started || !battleAt(gs.wNumScene)) return
     const { party, inventory, cash, gameOver } = gameWorld(gs)
     ended = event('battle-finished', {
       result: outcome,

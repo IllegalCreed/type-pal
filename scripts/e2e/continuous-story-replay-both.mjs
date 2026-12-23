@@ -21,9 +21,16 @@ import { replayStepSamples } from './continuous-step-preflight.mjs'
 import { continuousRecordingSources } from './continuous-story-evidence.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
+import { suzhouPlan } from './suzhou-chapter.mjs'
+import { createSuzhouChapterComparison, recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
+import { reviewSuzhouChapter } from './suzhou-chapter-review.mjs'
 
 const { values } = parseArgs({
   options: {
+    'review-hold': { type: 'boolean' },
+    suzhou: { type: 'boolean' },
+    'game-from': { type: 'string' },
+    'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
     headless: { type: 'boolean' },
     headed: { type: 'boolean' },
@@ -37,19 +44,29 @@ const { values } = parseArgs({
 })
 assert(!(values.headless && values.headed))
 if (values.preflight)
-  assert.equal(Object.keys(values).length, 1, '--preflight runs offline without browser inputs')
+  assert.equal(
+    Object.keys(values).length,
+    values.suzhou ? 2 : 1,
+    '--preflight runs offline without browser inputs',
+  )
 if (values.status) {
   assert.equal(Object.keys(values).length, 1, '--status reads one recorded chapter execution')
   const recorded = JSON.parse(await readFile(values.status, 'utf8'))
   assert.equal(recorded.kind, 'continuous-story-replay')
   assert.equal(recorded.execution, 'fragment-drivers')
   assert.equal(typeof recorded.terminal, 'string')
-  const progress = continuousRunProgress(chapterStoryPlan(recorded.terminal), recorded)
+  const progress = continuousRunProgress(
+    (recorded.chapter === 2 ? suzhouPlan : chapterStoryPlan)(recorded.terminal),
+    recorded,
+  )
   console.log(JSON.stringify({ execution: 'same-page', status: recorded.status, ...progress }))
   process.exit(0)
 }
 if (values.recompare) {
-  const proof = await recompareContinuousStory(values.recompare)
+  const { chapter } = JSON.parse(await readFile(values.recompare, 'utf8'))
+  const proof = await (chapter === 2 ? recompareSuzhouChapter : recompareContinuousStory)(
+    values.recompare,
+  )
   await new Promise((done, reject) =>
     process.stdout.write(`${JSON.stringify(proof, null, 2)}\n`, (error) =>
       error ? reject(error) : done(),
@@ -58,7 +75,12 @@ if (values.recompare) {
   process.exit(proof.status === 'passed' ? 0 : 1)
 }
 const { hold, record, headless } = values
-const plan = chapterStoryPlan(values['stop-at'])
+const { suzhou } = values
+const reviewHold = values['review-hold']
+if (reviewHold) assert(suzhou && !hold, 'review hold requires a paired Suzhou chapter')
+if (suzhou && !values.preflight)
+  assert(values['game-from'] && values['reforge-from'], 'both 024 docks required')
+const plan = (suzhou ? suzhouPlan : chapterStoryPlan)(values['stop-at'])
 const output = resolve(
   repoRoot,
   'build/e2e',
@@ -68,15 +90,16 @@ const terminal = plan.at(-1)
 const engines = ['game', 'reforge']
 // Regress known transition variants before allocating either recording. Use
 // the same suite as test:e2e-tools, including new failure cases added later.
-const tests =
-  plan.at(-1) === '024'
-    ? (await readdir(resolve(repoRoot, 'scripts/e2e')))
-        .filter((name) => name.endsWith('.test.mjs'))
-        .sort()
-        .map((name) => `scripts/e2e/${name}`)
-    : []
+const tests = ['024', '036'].includes(terminal)
+  ? (await readdir(resolve(repoRoot, 'scripts/e2e')))
+      .filter((name) => name.endsWith('.test.mjs'))
+      .sort()
+      .map((name) => `scripts/e2e/${name}`)
+  : []
 const verifierGraph = await localDependencyGraph(repoRoot, [
+  'scripts/e2e/suzhou-chapter-review.mjs',
   'scripts/e2e/continuous-chapter-parity.mjs',
+  'scripts/e2e/suzhou-chapter-parity.mjs',
   'scripts/e2e/continuous-step-preflight.mjs',
 ])
 // A comparator can agree with old evidence even if a change to a shared
@@ -87,6 +110,7 @@ const timingTests = [
   'main.battle-launch',
   'main.save-flows',
   'main.touch-landing',
+  'main.mobile-touch',
   'main.party-nudge-flows',
   'main.auto-pose-authority',
   'main.auto-cadence',
@@ -160,7 +184,7 @@ const verifierPaths = [
 ]
 const verifier = await hashRepositoryFiles(repoRoot, verifierPaths)
 let regression
-if (plan.at(-1) === '024') {
+if (['024', '036'].includes(terminal)) {
   assert(tests.length, 'no chapter regressions found')
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], {
     cwd: repoRoot,
@@ -206,9 +230,27 @@ const recordings = new Map()
 let comparisonFailure
 const pair = createContinuousEnginePair()
 const preflight = createContinuousPreflightGate(pair.send)
+let cancelled = false
+const cancel = () => {
+  cancelled = true
+}
+const review = reviewHold
+  ? await reviewSuzhouChapter({
+      output,
+      paths: verifierPaths,
+      initial: verifier,
+      aborted: () => cancelled,
+    })
+  : null
+if (review) {
+  process.once('SIGINT', cancel)
+  process.once('SIGTERM', cancel)
+}
 const fragments = createContinuousFragmentGate({
   plan,
-  compare: createContinuousChapterComparison(),
+  compare:
+    review?.compare ??
+    (suzhou ? createSuzhouChapterComparison() : createContinuousChapterComparison()),
   persist: (detail) => writeEvidenceArtifact(output, `${detail.fragment}-comparison.json`, detail),
   release(engine, fragment) {
     if (!(hold && fragment === terminal)) pair.send(engine, { release: fragment })
@@ -231,6 +273,8 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
+      ...(suzhou ? ['--from', resolve(values[`${engine}-from`])] : []),
+      ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',
       terminal,
       ...(hold ? ['--hold'] : []),
@@ -273,6 +317,11 @@ const {
   interrupted,
   controllerFailure: failure,
 } = await pair.run(engines, launch, receive)
+if (review) {
+  process.off('SIGINT', cancel)
+  process.off('SIGTERM', cancel)
+  await review.close()
+}
 let controllerFailure = failure
 const receipt = {
   kind: 'continuous-story-replay',
@@ -281,12 +330,14 @@ const receipt = {
   scheduling: 'paired-engine-processes',
   results,
   terminal,
+  ...(suzhou ? { chapter: 2 } : {}),
   wholeChapter: false,
   engineReports: Object.fromEntries(engineReports),
   ...(comparisonFailure ? { comparisonFailure } : {}),
   preflight: { ...preflight.receipt(), ...(regression && { regression }) },
   ...fragments.receipt(),
-  verifier,
+  verifier: review?.hashes() ?? verifier,
+  ...(review && { reviews: review.attempts }),
 }
 const bothExited = results.length === 2 && results.every(({ code }) => code === 0)
 if (bothExited && !comparisonFailure && !controllerFailure && !interrupted) {
@@ -311,10 +362,10 @@ if (bothExited && !comparisonFailure && !controllerFailure && !interrupted) {
     )
     assert.deepEqual(
       await hashRepositoryFiles(repoRoot, verifierPaths),
-      verifier,
+      receipt.verifier,
       'chapter verifier changed during execution',
     )
-    receipt.wholeChapter = terminal === '024'
+    receipt.wholeChapter = ['024', '036'].includes(terminal)
   } catch (error) {
     controllerFailure = error.message
   }

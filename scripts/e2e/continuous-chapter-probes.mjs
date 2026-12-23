@@ -67,7 +67,7 @@ function projection(code) {
 }
 
 /** Reuse each driver's actual projection with one set of native source call sites. */
-function wireContinuousChapterProbes(source, path, result) {
+function wireContinuousChapterProbes(source, path, result, profiles) {
   if (!result) return result
   let { code } = result
   for (const [tap, method] of nativePersistenceTaps[path] ?? [])
@@ -112,13 +112,18 @@ function wireContinuousChapterProbes(source, path, result) {
   return { ...result, code }
 }
 
-export function withContinuousChapterProbes(probe) {
+export function withContinuousChapterProbes(probe, { early = true } = {}) {
   return {
     ...probe,
     transform(source, id) {
       const path = storyTraceSource(id)
       if (!path) return null
-      const result = wireContinuousChapterProbes(source, path, probe.transform(source, id))
+      const result = wireContinuousChapterProbes(
+        source,
+        path,
+        probe.transform(source, id),
+        early ? profiles : [],
+      )
       if (path === reforgeMain && result)
         return { ...result, code: wireReadDiagnosticHandoff(result.code) }
       return result

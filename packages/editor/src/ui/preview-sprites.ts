@@ -14,6 +14,7 @@ import {
 } from '@type-pal/content'
 import {
   actualFrameIndex,
+  animFrameIndex,
   idleFrameIndex,
   type SpriteDraw,
   walkFrameIndex,
@@ -91,6 +92,7 @@ export function previewSpriteDraws(
     facing: Facing,
     fixed: number | null | undefined,
     step: number | undefined,
+    anim?: number,
     options?: Pick<SpriteDraw, 'baseYBias' | 'alpha'>,
   ) {
     if (!sprite) return
@@ -103,6 +105,7 @@ export function previewSpriteDraws(
     if (fixed != null)
       index = actualFrameIndex(idleFrameIndex(layout, facing, count) + fixed, count)
     else if (step !== undefined) index = walkFrameIndex(layout, facing, step, count)
+    else if (anim !== undefined) index = animFrameIndex(layout, facing, anim, count)
     else index = idleFrameIndex(layout, facing, count)
     const frame = frames[index]
     if (!frame) return
@@ -126,6 +129,7 @@ export function previewSpriteDraws(
       overlay?.pos ?? entity.pos,
       overlay?.facing ?? entity.facing ?? 'down',
       overlay?.frame,
+      overlay?.walkStep,
       overlay?.anim,
       {
         baseYBias: entity.zBias,

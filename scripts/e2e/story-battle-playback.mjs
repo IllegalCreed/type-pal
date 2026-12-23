@@ -28,29 +28,38 @@ export async function waitForAftermath({ waiting, destination }) {
 // The Game reference receives the confirmation about 6 ms after the page is
 // drawn. Reserve half that interval for Playwright to dispatch the physical key.
 async function samplePresentedPage(afterNextPaint) {
-  const started = performance.now()
-  const readyFrame = window.__palacePresentation.read().frames.at(-1)
-  if (!readyFrame) throw new Error('missing dialogue presentation')
-  // Reforge submits on every refresh. Leave the current callback before
-  // sampling so an in-flight render cannot run between two Playwright reads.
-  if (afterNextPaint)
-    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
-  while (performance.now() - started < 1000) {
-    const { frames } = window.__palacePresentation.read()
-    const frame = frames.at(-1)
-    if (afterNextPaint && frame.id === readyFrame.id) {
-      await new Promise((resolve) => requestAnimationFrame(resolve))
-      continue
+  const display = window.__palacePresentation
+  const ready = display.read().frames.at(-1)
+  if (!ready) throw new Error('missing dialogue presentation')
+  return new Promise((resolve, reject) => {
+    let done = false
+    const timeout = setTimeout(() => {
+      done = true
+      if (afterNextPaint) display.onRefresh(null)
+      reject(
+        new Error(
+          `dialogue page never stabilized after frame ${ready.id}, last ${display.read().frames.at(-1)?.id}`,
+        ),
+      )
+    }, 1000)
+    const sample = () => {
+      if (done) return
+      const frame = display.read().frames.at(-1)
+      const remaining = Math.max(ready.atMs + 5, frame.atMs + 3) - performance.now()
+      if (afterNextPaint && (frame.id === ready.id || remaining > 0)) {
+        display.onRefresh(sample)
+        return
+      }
+      if (remaining > 0) {
+        setTimeout(sample, Math.ceil(remaining))
+        return
+      }
+      clearTimeout(timeout)
+      const box = window.__defeat.read().state?.box
+      resolve({ box, readyFrame: ready.id, sampledFrame: frame.id, atMs: performance.now() })
     }
-    const remaining = Math.max(readyFrame.atMs + 5, frame.atMs + 3) - performance.now()
-    if (remaining > 0) {
-      await new Promise((resolve) => setTimeout(resolve, Math.ceil(remaining)))
-      continue
-    }
-    const box = window.__defeat.read().state?.box
-    return { box, readyFrame: readyFrame.id, sampledFrame: frame.id, atMs: performance.now() }
-  }
-  throw new Error('dialogue page never stabilized')
+    sample()
+  })
 }
 
 export async function readPresentedPage(page, key, afterNextPaint) {
@@ -69,7 +78,7 @@ function readNativeEncounter(game) {
   const host = game ? gs.battleState : window.__rfBattle
   const state = game ? host : host?.state
   if (!state) return observed
-  const names = ['li-xiaoyao', 'zhao-linger']
+  const names = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
   const selected = game ? state.selectingPlayerIdx : host.nextSelecting()
   const player = state.players[selected]
   const selection = game ? null : host.selection.view
@@ -132,6 +141,7 @@ function readNativeEncounter(game) {
                 })),
               }
             : null,
+      settlementScreen: Number.isInteger(settlementIndex) ? screen : null,
       settlement: Number.isInteger(settlementIndex)
         ? { index: settlementIndex, kind: screen.kind }
         : null,
@@ -188,6 +198,8 @@ export async function playStoryBattle({ page, engine, health, press, capture, re
       lastPage = key
     } else if (live?.settlement && live.settlement.index > lastSettlement) {
       report.settlement.push(live.settlement)
+      report.settlementScreens ??= []
+      report.settlementScreens.push(live.settlementScreen)
       await press(confirm, 'confirm an actually drawn settlement page')
       lastSettlement = live.settlement.index
     } else if (!box && live?.selectingPlayerId && !live.busy && live.phase === 'selectAction') {

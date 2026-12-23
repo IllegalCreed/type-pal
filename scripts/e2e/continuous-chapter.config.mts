@@ -7,6 +7,7 @@ import escapeGame from './battle-enemy-escape-game.config.mts'
 import escapeReforge from './battle-enemy-escape-reforge.config.mts'
 import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
 import { chapterFrameParkingPlugin } from './continuous-frame-parking.mjs'
+import { liveMapIdentity } from './continuous-map-identity.mts'
 import { CHAPTER_SCENES } from './continuous-story.mjs'
 import { enemyEscapeRoutePlugins } from './enemy-escape-route-probe.mts'
 import { fairyIslandMazeTracePlugin } from './fairy-island-maze-reforge-trace.mjs'
@@ -90,32 +91,6 @@ const chapterReforgeTrace = {
       code = code.replace(anchor, replacement)
     }
     return { ...result, code }
-  },
-}
-
-const liveMapIdentity: Plugin = {
-  name: 'continuous-chapter-map-identity',
-  enforce: 'pre',
-  apply: 'serve',
-  transform(source, id) {
-    const file = storyTraceSource(id)
-    const mappings =
-      file === 'packages/game/src/shell/bootstrap.ts'
-        ? [
-            ['sceneAssets.tilemap', 'sceneAssets.mapNum'],
-            ['replacement.tilemap', 'mapNum'],
-          ]
-        : file === 'packages/reforge/src/main.ts'
-          ? [['assets.map', 'id']]
-          : []
-    if (!mappings.length) return null
-    let code = source
-    for (const [map, mapId] of mappings) {
-      const tap = `globalThis.__palacePresentation?.map(${map}, ${mapId})`
-      assert.equal(code.split(tap).length, 2, 'continuous map identity tap changed')
-      code = code.replace(tap, `globalThis.__liveStoryMapIds?.set(${map}, ${mapId}); ${tap}`)
-    }
-    return { code, map: null }
   },
 }
 

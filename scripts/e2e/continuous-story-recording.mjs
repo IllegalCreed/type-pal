@@ -55,7 +55,7 @@ export function installFrameTiming() {
 }
 
 /** Reuse the fragment recorder at panel size without changing frozen producer inputs. */
-export function continuousRecordingScript() {
+export function continuousRecordingScript(chapter = 1) {
   let source = installLocalCapture.toString()
   for (const [before, after] of [
     ['output.width = 1280', `output.width = ${panelWidth}`],
@@ -64,6 +64,11 @@ export function continuousRecordingScript() {
   ]) {
     assert.equal(source.split(before).length, 2, `continuous recording anchor changed: ${before}`)
     source = source.replace(before, after)
+  }
+  if (chapter === 2) {
+    const anchor = String.raw`/^005\/\d+$/u`
+    assert.equal(source.split(anchor).length, 2)
+    source = source.replace(anchor, String.raw`/^0(?:2[5-9]|3[0-5])\/\d+$/u`)
   }
   return `(${source})();(${installFrameTiming})()`
 }
@@ -93,7 +98,7 @@ function captureCheckpoint() {
   }
 }
 
-export function createContinuousRecording({ page, out, engine, health }) {
+export function createContinuousRecording({ page, out, engine, health, chapter = 1 }) {
   const marks = []
   const audioFailures = []
   let armed = false
@@ -126,6 +131,13 @@ export function createContinuousRecording({ page, out, engine, health }) {
     async arm(videoPath) {
       assert(!armed && !stopped)
       armed = true
+      if (chapter === 2) {
+        const state = await page.evaluate(() =>
+          window.__localCapture.arm({ videoPath: null, startOnVideo: false }),
+        )
+        assert.deepEqual(state.failures, [])
+        return
+      }
       await page.evaluate(
         (videoPath) => window.__localCapture.arm({ videoPath, startOnVideo: true }),
         videoPath,
@@ -142,11 +154,11 @@ export function createContinuousRecording({ page, out, engine, health }) {
       healthy()
       const { intro, phase, failures, timing, ...mark } = await page.evaluate(captureCheckpoint)
       assert(
-        phase === 'recording' || (phase === 'parked' && fragment === '005'),
+        phase === 'recording' || (phase === 'parked' && (fragment === '005' || chapter === 2)),
         `continuous recording stopped before ${fragment}`,
       )
       assert.deepEqual(failures, [])
-      assertIntroCapture(intro)
+      if (chapter === 1) assertIntroCapture(intro)
       assert(marks.length === 0 || mark.document === marks[0].document)
       assert(marks.length === 0 || mark.frames > marks.at(-1).frames)
       marks.push({ fragment, ...mark })
@@ -157,14 +169,18 @@ export function createContinuousRecording({ page, out, engine, health }) {
         healthy()
         assert(armed && !stopped && marks.length > 0)
         // Keep the final actual scene long enough to seek to it in the published video.
-        await page.evaluate(() => new Promise((done) => setTimeout(done, 450)))
+        if (chapter === 1) await page.evaluate(() => new Promise((done) => setTimeout(done, 450)))
         const stats = await page.evaluate(() => window.__localCapture.finish())
         stopped = true
         assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
         assert(captureCleanupComplete(stats.cleanup), 'continuous recorder cleanup incomplete')
-        assert(stats.canvasFrames > 0 && stats.videoFrames > 0 && stats.audioContexts > 0)
-        const startSeconds = (stats.intro.inputAt - stats.startedAt) / 1000
-        assert(startSeconds >= assertIntroCapture(stats.intro))
+        assert(
+          stats.canvasFrames > 0 &&
+            (chapter === 2 || stats.videoFrames > 0) &&
+            stats.audioContexts > 0,
+        )
+        const startSeconds = chapter === 2 ? 0 : (stats.intro.inputAt - stats.startedAt) / 1000
+        if (chapter === 1) assert(startSeconds >= assertIntroCapture(stats.intro))
         const path = resolve(out, 'continuous-story.webm')
         const sha256 = await writeNativeRecording(page, path, stats.bytes, healthy)
         healthy()

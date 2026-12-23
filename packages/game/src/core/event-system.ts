@@ -1498,17 +1498,27 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
   }
 
   // 1a'½) waiting 处理:palette-fade / scene-fade(特效 A 调色板 ramp,opcode 0x50/0x51/0x80/0x8C/0x4F/0x93)
-  //   两 tag 解析完全相同(time-based,到 totalMs 完成 → finalize 精确套 target + ip++);唯一区别在
+  //   0x93 按场景更新次数续行，其他色表渐变按 elapsed 到期。
   //   mode.ts autoScript gate:'scene-fade'(0x93 / 0x80 fUpdateScene)放行 NPC 动画,'palette-fade' 冻全场。
   //   present.ts `stepPaletteFade` 每帧按 elapsed 把 gs.palette.colors ramp 到 target。
   if (cursor.waiting === 'palette-fade' || cursor.waiting === 'scene-fade') {
     const pf = gs.paletteFadeState
     if (!pf) {
-      cursor.waiting = undefined // 防御:无 paletteFadeState 不应等
+      delete cursor.waitFramesRemaining
+      cursor.waiting = undefined
     } else {
-      const elapsed = performance.now() - pf.startTimeMs
-      if (elapsed < pf.totalMs) {
-        return // 仍在 fade
+      // PAL_SceneFade executes exactly one PAL_GameUpdate per palette step.
+      // mode.ts has already advanced the actors on this tick. RAF wall time
+      // may straddle the deadline and must never introduce another update.
+      if (
+        cursor.waiting === 'scene-fade' &&
+        pf.fade63 &&
+        cursor.waitFramesRemaining !== undefined
+      ) {
+        if (--cursor.waitFramesRemaining > 0) return
+        delete cursor.waitFramesRemaining
+      } else if (performance.now() - pf.startTimeMs < pf.totalMs) {
+        return
       }
       // 收尾:把工作调色板精确设为 target(present 最后一帧 progress<1 可能差 1 步,这里补齐)。
       if (gs.palette) finalizePaletteFade(gs.palette.colors, pf)
@@ -2497,13 +2507,14 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
             const step = toInt16(op0) || 1
             const absStep = Math.abs(step)
             const fadeIn = step > 0
-            const totalMs = Math.ceil(64 / absStep) * 100
+            const updates = Math.ceil(64 / absStep)
             startPaletteFade(
               gs,
               cursor,
-              buildSceneFade(curColors, baseColors, fadeIn, totalMs, now),
+              buildSceneFade(curColors, baseColors, fadeIn, updates * 100, now),
               true,
             )
+            cursor.waitFramesRemaining = updates
             gs.needToFadeIn = step < 0 // sdlpal script.c:2670
             return
           }
@@ -2937,13 +2948,13 @@ function runScriptFrom(opts: RunScriptOptions, position: BattleScriptPosition): 
         }
         const bs = battleCtx!.state
         const st = bs.battleDialogStyle
+        // PAL_InitText and PAL_EndDialog both select the upper slot. A
+        // fresh battle has no style object until the first explicit cue.
+        const style = st?.style ?? 'top'
         const group = beginDialogPlayback(
           commands,
           ip,
-          translatedDialogWidth(
-            st?.style ?? 'bottom',
-            st?.portraitLayout ?? st?.portrait !== undefined,
-          ),
+          translatedDialogWidth(style, st?.portraitLayout ?? st?.portrait !== undefined),
         )
         bs.battleDialogQueue ??= []
         for (const text of group.lines ?? [cmd.text]) {
@@ -2952,7 +2963,7 @@ function runScriptFrom(opts: RunScriptOptions, position: BattleScriptPosition): 
           } else {
             bs.battleDialogQueue.push({
               text,
-              style: st?.style ?? 'bottom',
+              style,
               portrait: st?.portrait,
               portraitLayout: st?.portraitLayout,
               fontColor: st?.fontColor,

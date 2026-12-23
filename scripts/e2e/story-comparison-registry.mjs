@@ -107,6 +107,62 @@ export const storyComparators = new Map([
       return compareSuzhouArena(game, reforge)
     },
   ],
+  [
+    '029',
+    async (game, reforge) => {
+      const { compareSuzhouTournament } = await import('./suzhou-tournament-compare.mjs')
+      return compareSuzhouTournament(game, reforge)
+    },
+  ],
+  [
+    '030',
+    async (game, reforge) => {
+      const { compareSuzhouAlarm } = await import('./suzhou-alarm-compare.mjs')
+      return compareSuzhouAlarm(game, reforge)
+    },
+  ],
+  [
+    '031',
+    async (game, reforge) => {
+      const { compareSuzhouSerpent } = await import('./suzhou-serpent-compare.mjs')
+      return compareSuzhouSerpent(game, reforge)
+    },
+  ],
+  [
+    '032',
+    async (game, reforge) => {
+      const { compareSuzhouXiaohui } = await import('./suzhou-xiaohui-compare.mjs')
+      return compareSuzhouXiaohui(game, reforge)
+    },
+  ],
+  [
+    '033',
+    async (game, reforge) => {
+      const { compareSuzhouCave } = await import('./suzhou-cave-compare.mjs')
+      return compareSuzhouCave(game, reforge)
+    },
+  ],
+  [
+    '034',
+    async (game, reforge) => {
+      const { compareSuzhouGuardian } = await import('./suzhou-guardian-compare.mjs')
+      return compareSuzhouGuardian(game, reforge)
+    },
+  ],
+  [
+    '035',
+    async (game, reforge) => {
+      const { compareSuzhouFox } = await import('./suzhou-fox-compare.mjs')
+      return compareSuzhouFox(game, reforge)
+    },
+  ],
+  [
+    '036',
+    async (game, reforge) => {
+      const { compareSuzhouGate } = await import('./suzhou-gate-compare.mjs')
+      return compareSuzhouGate(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',

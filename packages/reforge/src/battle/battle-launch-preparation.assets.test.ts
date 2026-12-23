@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  emptyWorldScriptState,
   palMagicEffectSpriteAssetId,
   type SkillAnimation,
   validateBattleFields,
@@ -10,9 +11,10 @@ import { battleHostFixture } from '../__tests__/battle-host-fixture.js'
 import { indexedBackgroundPng } from '../__tests__/indexed-background-fixture.js'
 import { sha256Bytes } from '../hash.js'
 import { compressGzip, encodeSpriteChunk, loadStandardPalette } from '../index.js'
+import { palScene } from '../pal-scene-fixture.js'
 import { loadCurrentProjectFrom } from '../project-loader.js'
 import { projectItemsView } from '../runtime-project-view.js'
-import type { BattleLaunchOptions } from './battle-launch-preparation.js'
+import type { BattleLaunchOptions, BattlePreparationPorts } from './battle-launch-preparation.js'
 import { BattleLaunchPreparation } from './battle-launch-preparation.js'
 
 const backdropPath = 'assets/generated/bg.wave.png'
@@ -23,7 +25,10 @@ afterEach(async () => {
   f = undefined
 })
 
-async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectTimes'> = {}) {
+async function fieldedFixture(
+  animation: Pick<SkillAnimation, 'speed' | 'effectTimes'> = {},
+  scene?: ReturnType<BattlePreparationPorts['readScene']>,
+) {
   const fixture = await battleHostFixture({ scenario: { withBattleMusic: true } })
   f = fixture
   // 战场表 + 背景 + 投掷法术呈现物品 + 对应特效精灵。
@@ -140,7 +145,7 @@ async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectT
     },
     {
       readWorld: () => world,
-      readScene: () => project.entryScene,
+      readScene: () => scene ?? project.entryScene,
       debugLeaders: () => ({ dualLeader: null, allLeader: null }),
     },
   )
@@ -175,6 +180,33 @@ test('遭遇指定的配乐优先于工程默认曲目', async () => {
     .then((result) => ({ ...result, ...result.commit() }))
   expect(prepared.battleTrack).toBe('encounter-music')
   expect(selected).toEqual(['encounter-music'])
+  fixture.assertInputs()
+})
+
+test('隐龙窟普通战斗随蛇妖男触发进度选曲，单场指定曲目仍优先', async () => {
+  const { id, battleMusic, battleMusicStage } = palScene('s041')
+  const fixture = await fieldedFixture({}, { id, battleMusic, battleMusicStage })
+  const world = fixture.world()
+  const prepare = async (options: BattleLaunchOptions = {}) => {
+    const result = await fixture.prep.prepare(
+      'encounter',
+      options,
+      new AbortController().signal,
+      () => {},
+      vi.fn(),
+    )
+    return result.battleTrack
+  }
+  expect(await prepare()).toBe('battle-music')
+  expect(await prepare({ music: 'music.pal.039' })).toBe('music.pal.039')
+  const script = emptyWorldScriptState()
+  world.script = script
+  const cursor = { behavior: 'default', at: { kind: 'stage' as const, stage: 'legacy-002' } }
+  script.behaviors.entities = { s041: { e671: { trigger: { cursor } } } }
+  const before = structuredClone(script)
+  expect(await prepare()).toBe('music.pal.040')
+  expect(await prepare({ music: null })).toBeNull()
+  expect(script).toEqual(before)
   fixture.assertInputs()
 })
 

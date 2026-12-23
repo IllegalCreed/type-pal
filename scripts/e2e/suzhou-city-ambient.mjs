@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { checkPose } from './suzhou-street-poses.mjs'
 
 // Page animations have no automatic VM. Start from the persisted fractional
 // phase, consume only unpaused native action advances, then require the pose
 // on both the clipped and visible spans, not just one sample per cycle.
+const flicker = [[0, 2, 3, 1], [1, 1, 1, 1], 1]
 const ambient = {
+  e579: flicker,
+  e580: [...flicker, 2],
+  e625: [...flicker, 3],
+  e626: [...flicker, 2],
   e407: [[0, 1, 2, 3, 0], [1, 2, 2, 2, 1], 0],
   e416: [[0, 0, 1, 2, 3, 2, 1], [1, 9, 3, 3, 21, 2, 2], 1],
   e417: [[0, 1, 2, 3], [1, 1, 1, 1], 0],
@@ -13,8 +19,8 @@ const ambient = {
 export const hasAmbientAction = (id) => Object.hasOwn(ambient, id)
 export const ambientPose = (id, index) => ambient[id][0][index]
 export function checkAmbientAction(story, scene, id, actor, views, advances = []) {
-  const [frames, lengths, loop] = ambient[id]
-  const loading = story.restoreCommits[0].payload.sceneRuntime[scene]?.actions?.find(
+  const [frames, lengths, loop, entry] = ambient[id]
+  const loading = suzhouEntry(story, false).payload.sceneRuntime[scene]?.actions?.find(
     (a) => a.entity === id,
   )?.base
   let index = loading?.stepIndex ?? 0
@@ -43,7 +49,11 @@ export function checkAmbientAction(story, scene, id, actor, views, advances = []
       // rounding tie only; both accumulated time and the next paint must agree.
       const prev = begin.state.stepIndex
       if (index !== prev) {
-        assert.equal(index, prev === frames.length - 1 ? loop : prev + 1)
+        // Page startAtMs skips the indicated loop poses only on entry.
+        assert.equal(
+          index,
+          prev === 0 && entry ? entry : prev === frames.length - 1 ? loop : prev + 1,
+        )
         elapsed -= lengths[prev] * 100
       }
       assert(

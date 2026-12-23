@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { inspectArenaDuel } from './suzhou-arena-duel.mjs'
 import { inspectArenaMotion } from './suzhou-arena-motion.mjs'
 import { inspectArenaStreet } from './suzhou-arena-street.mjs'
+import { arenaRefreshes } from './suzhou-city-arena.mjs'
 import { settle } from './suzhou-party-clock.mjs'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -70,9 +72,8 @@ function bedside(room, pages) {
 
 function auditWindow(frames, story, game, source, commands, wake, passAt) {
   const scene = frames[0].world.scene
-  const saved = game
-    ? story.gameRestores[0].payload.gs.allEventObjects
-    : story.restoreCommits[0].payload.world.script.entityState[scene]
+  const { payload } = suzhouEntry(story, game)
+  const saved = game ? payload.gs.allEventObjects : payload.world.script.entityState[scene]
   const initial = new Map(
     [...source].map(([id, actor]) => [
       id,
@@ -170,10 +171,21 @@ function restore(frames, fresh, game, source, commands) {
     ],
     'restored party or premature Liu turn',
   )
-  return { changes, duel: inspectArenaDuel(ringside, fresh, commands, game, true) }
+  const rounds = game ? undefined : arenaRefreshes(fresh, ringside, commands, { readback: true })
+  return { changes, duel: inspectArenaDuel(ringside, fresh, commands, game, true, rounds) }
 }
 
-export function auditArenaDraws(rows, reloaded, pages, commands, engine, story, scenes, fresh) {
+export function auditArenaDraws(
+  rows,
+  reloaded,
+  pages,
+  commands,
+  engine,
+  story,
+  scenes,
+  fresh,
+  continuous = false,
+) {
   const game = engine === 'game'
   const parts = visits(rows, game)
   const [room, hall, street, arena] = parts
@@ -202,7 +214,9 @@ export function auditArenaDraws(rows, reloaded, pages, commands, engine, story, 
   }
   const { motion, gait, turns } = inspectArenaMotion(parts, pages, commands, story, game)
   const crowd = inspectArenaStreet(hall, street, story, commands, game)
-  const restored = restore(reloaded, fresh, game, original.get('s032'), commands)
+  const restored = continuous
+    ? undefined
+    : restore(reloaded, fresh, game, original.get('s032'), commands)
   witnesses.push(
     witness('sitting', wake.sitting),
     witness('joined', wake.walking),

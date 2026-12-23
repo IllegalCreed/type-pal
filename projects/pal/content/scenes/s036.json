@@ -119,6 +119,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -144,6 +148,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -166,6 +174,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -217,6 +229,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -255,6 +271,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -617,20 +637,16 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
                           "kind": "setEntityFrame",
+                          "frame": 3,
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
@@ -641,20 +657,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 1,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
@@ -665,20 +677,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 2,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e604"
@@ -687,30 +695,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e604"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e604"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -720,7 +704,8 @@
             }
           }
         }
-      }
+      },
+      "facing": "left"
     },
     {
       "id": "e605",
@@ -757,20 +742,16 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 1,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
@@ -781,20 +762,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 2,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
@@ -805,20 +782,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 3,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e605"
@@ -827,78 +800,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 1,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e605"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -908,7 +809,8 @@
             }
           }
         }
-      }
+      },
+      "facing": "left"
     },
     {
       "id": "e606",
@@ -945,20 +847,16 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 2,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
@@ -969,20 +867,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 3,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
@@ -993,20 +887,16 @@
                           "ms": 100
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
+                          "facing": "down",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 1,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s036",
                             "entity": "e606"
@@ -1015,54 +905,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e606"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e606"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e606"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s036",
-                            "entity": "e606"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -1072,7 +914,8 @@
             }
           }
         }
-      }
+      },
+      "facing": "left"
     },
     {
       "id": "e607",
@@ -1392,12 +1235,21 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "ambience": "day",
-                    "kind": "setAmbience"
+                "entry": {
+                  "prepare": [
+                    {
+                      "ambience": "day",
+                      "kind": "setAmbience"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                },
+                "body": []
               }
             ]
           }

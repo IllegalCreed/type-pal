@@ -174,6 +174,7 @@ test('005 hot-path progress excludes full-world resume tapes but keeps relevant 
     scriptMotionSlots: new Map(),
     entityActions: { frame: () => 0 },
     runner: null,
+    hostileBusy: false,
     dialogBox: { active: false },
     presentation: { busy: () => false },
     __errandPoint: (_source, state) => {
@@ -184,6 +185,11 @@ test('005 hot-path progress excludes full-world resume tapes but keeps relevant 
     },
   }
   vm.runInNewContext(`${hook};__openingPoint('commit:test')`, context)
+  assert.equal(observed.control, true)
+  context.hostileBusy = true
+  vm.runInNewContext(`${hook};__openingPoint('commit:test')`, context)
+  assert.equal(observed.control, false)
+  context.hostileBusy = false
   assert.equal(observed.persistent.s005.e123.trigger.selection.value, 'legacy-001')
   assert.equal(observed.hooks.s004.onEnter.selection.value, 'legacy-003')
   assert.equal(observed.persistent.unrelated, undefined)

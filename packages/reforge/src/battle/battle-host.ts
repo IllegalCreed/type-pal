@@ -31,6 +31,7 @@ export interface BattleHostPorts {
     owner: AbortSignal,
     signal: AbortSignal,
     finish: () => Promise<void>,
+    session: BattleSession,
   ): Promise<void>
   runDefeated(
     definitions: readonly EnemyDef[],
@@ -165,6 +166,7 @@ export class BattleHost {
       Math.random,
       {
         ...sessionOptions,
+        playbackClock: 'present',
         // All encounters with a world presentation use the same rendered-page input gate.
         // Scripted callers still own the outcome branches and their return to the scene.
         ...(worldPresentation ? { worldSettlement: { boss: options?.boss === true } } : {}),
@@ -324,7 +326,7 @@ export class BattleHost {
       // The battle no longer owns input, but replacement or a parent abort still cancels its scripts.
       const scriptSignal = AbortSignal.any([signal, controller.signal])
       try {
-        await this.ports.presentVictory(signal, scriptSignal, () => finish(scriptSignal))
+        await this.ports.presentVictory(signal, scriptSignal, () => finish(scriptSignal), session)
       } finally {
         if (this.#victoryPresentation === controller) this.#victoryPresentation = null
       }

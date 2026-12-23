@@ -1,8 +1,8 @@
 # 内容工程当前格式
 
 Status: current
-Owner: Codex（规格维护；本轮仅文档与静态核读）
-Last reviewed: 2026-11-18
+Owner: Codex（规格维护）
+Last reviewed: 2026-12-22
 Template: design-spec-v1 / 1.0.0
 
 ## 问题与目标
@@ -63,6 +63,12 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 角色 `battler.casualty` 的有序台词行支持显式 `portrait`、`sameCue` 和毫秒 `autoAdvance`。首行可指向肖像，紧随的 `sameCue: true` 把台词接入同一段，实际仍按长度分页。`autoAdvance` 是文字全显后的停留毫秒，PAL 发布器由旧台词末尾的 `~数字` 生成该值。伤亡分支的回满或临时属性效果在对应对白关闭后消费。 [角色字段](../../../packages/content/src/actor.ts#L36) · [PAL 发布器](../../../packages/migrate/src/pal-casualty-scripts.ts)
 
 工程资源 `assets.roles['audio.defeatMusic']` 是可选音乐角色，编辑器将它显示在「战斗音乐」。配置时必须解析为存在的 music 资源。PAL 正式工程绑定 `music.pal.001`，普通全灭渐红开始时播放一次。 [资产角色校验](../../../packages/content/src/asset.ts) · [全灭复验](../../testing/domains/cross-phase/battle-foundation/report.md)
+
+### 场景战斗曲的生效阶段
+
+场景的可选字段 `battleMusicStage` 指定 `entity`、`behavior` 和 `stage`。三者须指向本场景同一实体的触发行为与阶段，且 `battleMusic` 必须指定非空的音乐资源 ID，不能为 `null`。战斗准备时先用本场明确指定的配乐或静音。没有指定时，若已提交的触发游标匹配该行为与阶段，使用场景曲，否则回到工程默认战斗曲。未配置生效阶段的场景仍直接采用其场景曲，缺省时沿用工程默认值。判断只读取已有脚本进度，符合 [D24](../decisions.md) 的存档边界。
+
+[隐龙窟](../../../projects/pal/content/scenes/s041.json) 在蛇妖男剧情前用 037，剧情战指定 039，e671 的 default 行为到达 legacy-002 后场景战斗曲 040 才生效。[字段校验](../../../packages/content/src/validate.ts) · [选曲验证](../../../packages/reforge/src/battle/battle-launch-preparation.assets.test.ts)
 
 ### 敌人定义数值
 

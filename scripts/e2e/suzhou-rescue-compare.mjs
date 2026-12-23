@@ -5,7 +5,12 @@ import { repoRoot } from './browser-journey.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { verifyRebuiltEncounter } from './suzhou-encounter-compare.mjs'
 import { encounterEnd } from './suzhou-encounter-route.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import { gatePrefix } from './suzhou-jinyuan-handoff.mjs'
+import {
+  compareSuzhouPair,
+  readContinuousSuzhouRecording,
+  readSuzhouRecording,
+} from './suzhou-recording.mjs'
 import { verifyRescueBattle } from './suzhou-rescue-battle.mjs'
 import { inspectRescueDialogue, rescueDialogueGroups } from './suzhou-rescue-dialogue.mjs'
 import { inspectRescueCast } from './suzhou-rescue-draws.mjs'
@@ -63,13 +68,21 @@ function pagePicture(p) {
   return [p.ids, p.scene, p.map, p.camera, p.music, actors, p.occlusion]
 }
 
-async function inspectRecording(path, engine, source, findings, beforeGate = false) {
+async function inspectRecording(
+  path,
+  engine,
+  source,
+  findings,
+  beforeGate = false,
+  reader = readSuzhouRecording,
+) {
   const endEvent = beforeGate ? 'sword-control' : 'suzhou-gate-control'
   const {
     r,
     story,
     fresh,
     recording,
+    priorSide,
     original,
     save,
     rows,
@@ -77,7 +90,7 @@ async function inspectRecording(path, engine, source, findings, beforeGate = fal
     issue,
     side,
     steps: { steps, delivered },
-  } = await readSuzhouRecording(path, engine, source, findings, {
+  } = await reader(path, engine, source, findings, {
     fragment: beforeGate ? '026-revival' : fragment,
     entry: beforeGate ? 'suzhou-revival' : 'suzhou-rescue',
     start: encounterEnd(engine),
@@ -91,10 +104,15 @@ async function inspectRecording(path, engine, source, findings, beforeGate = fal
     readStart: readRescueStart,
     verifyWalk: verifyRescueWalk,
   })
-  const prior = r.predecessor.rebuilt
-    ? await verifyRebuiltEncounter(r.predecessor.report)
-    : undefined
-  if (prior) assert.equal(prior.originals[0].sha256, r.predecessor.reportSha256)
+  const continuous = reader === readContinuousSuzhouRecording
+  assert.equal(r.mode === 'continuous', continuous)
+  if (continuous) assert(!beforeGate && priorSide.engine === engine)
+  const prior = continuous
+    ? priorSide
+    : r.predecessor.rebuilt
+      ? await verifyRebuiltEncounter(r.predecessor.report)
+      : undefined
+  if (prior && !continuous) assert.equal(prior.originals[0].sha256, r.predecessor.reportSha256)
   const inherited = prior
     ? { leader: prior.battle.finalStats[0], hive: prior.battle.hive.length }
     : undefined
@@ -120,7 +138,17 @@ async function inspectRecording(path, engine, source, findings, beforeGate = fal
     shared: movement,
     witnesses,
     ...cast
-  } = inspectRescueCast(rows, reloaded, pages, source.commands, engine, story, beforeGate, fresh)
+  } = inspectRescueCast(
+    rows,
+    reloaded,
+    pages,
+    source.commands,
+    engine,
+    story,
+    beforeGate,
+    fresh,
+    continuous,
+  )
   const samples = [...pages, ...opening]
     .filter((p) => p.frame !== undefined)
     .map((p) => ({ id: `page-${p.ids[0]}`, frame: p.frame }))
@@ -128,6 +156,7 @@ async function inspectRecording(path, engine, source, findings, beforeGate = fal
     shared: { ...shared, ...movement, pictures: pages.filter((p) => p.cast).map(pagePicture) },
     side: {
       ...side,
+      ...(continuous && { gate: gatePrefix(story, engine === 'game', save) }),
       steps,
       cast,
       pages,
@@ -161,4 +190,15 @@ export async function verifySwordStart(path, engine) {
   assert.deepEqual(findings, [])
   assert.equal(result.side.profile, 'verify')
   return result
+}
+
+export async function compareContinuousSuzhouRescue(game, reforge) {
+  return compareSuzhouPair(
+    fragment,
+    game,
+    reforge,
+    await sourceFacts(),
+    (input, engine, source, findings) =>
+      inspectRecording(input, engine, source, findings, false, readContinuousSuzhouRecording),
+  )
 }

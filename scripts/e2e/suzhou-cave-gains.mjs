@@ -1,0 +1,315 @@
+import assert from 'node:assert/strict'
+import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
+import { stock } from './suzhou-battle-contract.mjs'
+import { CAVE_FIGHTS } from './suzhou-cave-admission.mjs'
+
+const party = ['li-xiaoyao', 'lin-yueru']
+const roles = [0, 2]
+const attributes = ['attack', 'magicAttack', 'defense', 'speed', 'luck']
+const gameStats = [
+  'rgwAttackStrength',
+  'rgwMagicStrength',
+  'rgwDefense',
+  'rgwDexterity',
+  'rgwFleeRate',
+]
+const slots = ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory']
+
+// Carry forward each real save's native stats. The settlement screen
+// includes equipment. The battle recorder omits attack and defense.
+export function heroes({ gs, world }) {
+  return party.map((id, i) => {
+    const role = roles[i]
+    if (world) {
+      const p = world.party[i]
+      assert.deepEqual([p.id, p.template], [id, id])
+      const { level, exp, hp, mp, maxHP, maxMP, equipment } = p
+      return {
+        id,
+        level,
+        exp,
+        hp,
+        mp,
+        maxHP,
+        maxMP,
+        equipment,
+        stats: attributes.map((k) => p[k]),
+        known: world.learnedSkills[id].slice(),
+      }
+    }
+    const p = gs.PlayerRolesRuntime
+    const { wLevel: level, wExp: exp } = gs.Exp.rgPrimaryExp[role]
+    assert.deepEqual([gs.partyMembers[i], p.rgwLevel[role]], [role, level])
+    const equipment = Object.fromEntries(
+      slots.map((slot, j) => [slot, String(p.rgwEquipment[j][role])]),
+    )
+    const known = p.rgwMagic
+      .map((row) => row[role])
+      .filter(Boolean)
+      .map(String)
+    return {
+      id,
+      level,
+      exp,
+      hp: p.rgwHP[role],
+      mp: p.rgwMP[role],
+      maxHP: p.rgwMaxHP[role],
+      maxMP: p.rgwMaxMP[role],
+      stats: gameStats.map((k) => p[k][role]),
+      equipment,
+      known,
+    }
+  })
+}
+
+export function wornStats({ level, hp, mp, maxHP, maxMP, stats, equipment, id }, items) {
+  const shown = {
+    level,
+    hp,
+    mp,
+    maxHP,
+    maxMP,
+    ...Object.fromEntries(attributes.map((k, i) => [k, stats[i]])),
+  }
+  for (const [slot, item] of Object.entries(equipment)) {
+    const { equip } = items.find((x) => x.id === item)
+    assert.equal(equip.slot, slot)
+    assert(equip.equipableBy.includes(id))
+    for (const bonus of equip.effects)
+      if (bonus.kind === 'statBonus') shown[bonus.stat] += bonus.delta
+  }
+  return shown
+}
+
+export function teach({ actors, expTable, magicTable, skills, locale }, id, i) {
+  const actor = actors.find((x) => x.id === id)
+  assert.deepEqual(actor.battler.leveling.expTable, expTable)
+  const lessons = magicTable
+    .map((row) => row[roles[i]])
+    .filter((t) => t.magic > 0)
+    .map(({ level, magic }) => ({ level, skillId: String(magic) }))
+  assert.deepEqual(skills.levelUp[id], lessons)
+  return { name: locale[actor.name], lessons }
+}
+
+function levelPage(game, name, id, i, before, after) {
+  if (!game)
+    return {
+      kind: 'level-up',
+      name,
+      report: { characterId: id, from: before.level, to: after.level, before, after },
+    }
+  const value = (k) => ({ old: before[k], cur: after[k] })
+  const points = (k, max) => ({ ...value(k), oldMax: before[max], curMax: after[max] })
+  return {
+    kind: 'level-up',
+    data: {
+      roleId: roles[i],
+      name,
+      level: value('level'),
+      hp: points('hp', 'maxHP'),
+      mp: points('mp', 'maxMP'),
+      attack: value('attack'),
+      magic: value('magicAttack'),
+      defense: value('defense'),
+      dexterity: value('speed'),
+      flee: value('luck'),
+    },
+  }
+}
+
+// One fresh combat RNG per encounter. Each promotion consumes six draws,
+// then each eligible defeated slot consumes one more on the same stream.
+export function applyExp(
+  hero,
+  i,
+  { name, lessons },
+  amount,
+  { items, skills, expTable },
+  roll,
+  game,
+  learned,
+) {
+  hero.exp += amount
+  const before = wornStats(hero, items)
+  while (hero.exp >= expTable[hero.level]) {
+    assert(expTable[hero.level] > 0)
+    hero.exp -= expTable[hero.level++]
+    hero.maxHP += 10 + Math.floor(roll() * 8)
+    hero.maxMP += 8 + Math.floor(roll() * 6)
+    hero.hp = hero.maxHP
+    hero.mp = hero.maxMP
+    for (const [j, base] of [4, 4, 2, 2, 2].entries())
+      hero.stats[j] += base + (j < 4 ? Math.floor(roll() * 2) : 0)
+  }
+  const pages = []
+  const { id, known } = hero
+  if (hero.level > before.level)
+    pages.push(levelPage(game, name, id, i, before, wornStats(hero, items)))
+  for (const { level, skillId } of lessons) {
+    if (level > hero.level || known.includes(skillId)) continue
+    known.push(skillId)
+    learned.push([id, skillId])
+    const magicName = skills.skills.find((m) => m.id === skillId).name
+    pages.push(
+      game
+        ? {
+            kind: 'learn-magic',
+            data: { name, magicName, roleId: roles[i], magicId: Number(skillId) },
+          }
+        : { kind: 'learn-magic', name, magicName },
+    )
+  }
+  return pages
+}
+
+const dropIp = { 400: 41017, 404: 41022, 403: 41027 }
+function dropRule({ commands, enemies, locale }, number) {
+  const { onDefeated } = enemies.find((e) => e.id === `enemy-${number}`)
+  const ip = dropIp[number]
+  if (!ip) {
+    assert(!onDefeated?.length)
+    return
+  }
+  const [check, give, style, note, end] = commands.slice(ip, ip + 5)
+  const [threshold, to, extra] = check.operands
+  assert.deepEqual(
+    [check.opcode, to, extra, give.op, give.count, style.op, note.op, end.op],
+    [6, 0, 0, 'giveItem', 0, 'setDialogStyleNarration', 'showDialog', 'end'],
+  )
+  const itemId = String(give.itemId),
+    text = `dlg.${note.messageIndex}`
+  const cue = { identity: { kind: 'narration' }, slot: 'narration', rows: [{ text }] }
+  assert.equal(locale[text], note.text)
+  assert.deepEqual(onDefeated, [
+    {
+      kind: 'branch',
+      cond: { kind: 'chance', percent: threshold - 1 },
+      then: [
+        { kind: 'giveItem', itemId },
+        { kind: 'dialog', cue },
+      ],
+    },
+  ])
+  return { threshold, itemId, text, body: note.text }
+}
+
+export function drops(scene, roster, source, roll, take, inventory, notes, game) {
+  // Original instrumentation uses the full roster slot. The Reforge
+  // hook numbers only scripted definitions (e644 has one in slot 1).
+  let ordinal = 0
+  for (const [slot, [number]] of roster.entries()) {
+    const rule = dropRule(source, number)
+    if (!rule) continue
+    const caller = game ? slot : ordinal++
+    const slotEvent = (kind) => {
+      const e = take(kind)
+      assert.deepEqual([e.slot, e.id], [caller, `enemy-${number}`])
+      return e
+    }
+    slotEvent('defeated-script-start')
+    const sample = roll()
+    assert.equal(slotEvent('drop-sample').value, sample)
+    const end = slotEvent('defeated-script-end')
+    const { threshold, itemId, text, body } = rule
+    if (Math.floor(sample * 100) + 1 < threshold) {
+      notes.push({ scene, text, body })
+      const item = inventory.find((entry) => entry.itemId === itemId)
+      if (item) item.count++
+      else inventory.push({ itemId, count: 1 })
+    }
+    assert.deepEqual(stock({ world: end }), stock({ world: { inventory } }))
+  }
+}
+
+function cash({ world, gs }) {
+  return world ? world.money : gs.dwCash
+}
+
+export function caveGains(start, { r, recording, save, story, fresh }, source) {
+  const game = r.engine === 'game'
+  const team = heroes(start)
+  const programs = party.map((id, i) => teach(source, id, i))
+  const learned = [],
+    inventory = stock(start),
+    notes = []
+  let money = cash(start)
+  assert.equal(recording.seed, 4)
+  const relevant = new Set([
+    'cave-victory-request',
+    'battle-finished',
+    'defeated-script-start',
+    'drop-sample',
+    'defeated-script-end',
+    'rng',
+  ])
+  const events = recording.events.filter((e) => relevant.has(e.kind))
+  let index = 0
+  const take = (kind) => {
+    const event = events[index++]
+    assert.equal(event?.kind, kind, `settlement event ${index}`)
+    return event
+  }
+  assert(r.encounters.length)
+  for (const { id, scene, team: teamId, roster, screens, cash: prior } of r.encounters) {
+    const [where, , , admitted, foes, reward, exp] = CAVE_FIGHTS.find((f) => `e${f[1]}` === id)
+    const request = take('cave-victory-request')
+    assert.deepEqual(
+      [request.scene, request.id, scene, teamId, roster, prior, request.cash],
+      [scene, id, `s0${where}`, admitted, foes, money, money],
+    )
+    money += reward
+    const rng = createSeedableRng(recording.seed)
+    const roll = () => {
+      const x = rng.next()
+      assert.equal(take('rng').value, x)
+      return x
+    }
+    const page = game
+      ? { kind: 'exp-cash', expGained: exp, cashGained: reward, isBoss: false }
+      : { kind: 'exp-cash', exp, cash: reward }
+    const upgrades = team.flatMap((hero, i) =>
+      applyExp(hero, i, programs[i], exp, source, roll, game, learned),
+    )
+    assert.deepEqual(
+      screens.map((s) => s.screen),
+      [page, ...upgrades],
+      `${id} settlement`,
+    )
+    // Reforge commits the win before running the defeated scripts.
+    // Game records the final result only once those have returned.
+    const collect = () => drops(scene, roster, source, roll, take, inventory, notes, game)
+    if (game) collect()
+    const won = take('battle-finished')
+    assert.deepEqual(
+      [won.result, won.cash, won.inventory],
+      [game ? 'won' : 'victory', money, stock({ world: { inventory } })],
+    )
+    assert.deepEqual(
+      won.party,
+      team.map(({ id, hp, mp, maxHP, maxMP, level, exp, equipment }) => ({
+        id,
+        hp,
+        mp,
+        maxHP,
+        maxMP,
+        level,
+        exp,
+        weapon: equipment.weapon,
+      })),
+    )
+    if (!game) collect()
+  }
+  assert.equal(index, events.length)
+  assert.deepEqual([story.final.money, cash(save)], [money, money])
+  if (fresh) assert.equal(fresh.final.money, money)
+  assert.deepEqual(heroes(save), team)
+  assert.deepEqual(stock(save), stock({ world: { inventory } }))
+  return {
+    party,
+    cash: money,
+    experience: team.map(({ id, level, exp }) => [id, level, exp]),
+    learned,
+    notes,
+  }
+}

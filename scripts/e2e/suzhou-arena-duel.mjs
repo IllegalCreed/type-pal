@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { streetCommands } from './suzhou-street-gestures.mjs'
 import { activeWorldTicks, compact, pixel } from './suzhou-world-draws.mjs'
 
@@ -88,12 +89,12 @@ function exchanges(commands) {
 }
 
 function savedPoses(story, game) {
+  const { payload: saved } = suzhouEntry(story, game)
   if (game)
     return ids.map((id) => {
-      const e = story.gameRestores[0].payload.gs.allEventObjects[id.slice(1)]
+      const e = saved.gs.allEventObjects[id.slice(1)]
       return [e.x, e.y, e.scriptedFrame]
     })
-  const saved = story.restoreCommits[0].payload
   return ids.map((id) => {
     const { col, row } = saved.world.script.entityPos.s032[id]
     return [...pixel([col, row], false), saved.sceneRuntime.s032.entities[id].fixedFrame ?? 0]
@@ -176,12 +177,14 @@ export function inspectArenaDuel(ringside, story, commands, game, reload, refres
   const lastFrame = frames.at(-1)
   let events
   if (refreshes) {
-    assert(!game && reload && refreshes.length, 'missing arena loop')
+    assert(reload && refreshes.length, 'missing arena loop')
     events = refreshes.map(({ at, frame, commands }, tick) => ({
       at,
       frame,
       tick,
-      actions: commands.map(authored).filter(Boolean),
+      actions: commands
+        .map((c) => (game ? raw(c.command, `e${c.actor}`) : authored(c)))
+        .filter(Boolean),
     }))
   } else {
     events = actions(story, commands, game, reload)
@@ -249,5 +252,5 @@ export function inspectArenaDuel(ringside, story, commands, game, reload, refres
       observed.some((pair) => pair[i]),
       `missing ${ids[i]}`,
     )
-  return { beats: timeline.length - 1, poses: compact(observed, (p) => p) }
+  return { beats: timeline.length - 1, poses: compact(observed, (p) => p), final: state }
 }

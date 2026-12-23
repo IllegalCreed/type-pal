@@ -97,6 +97,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s039",
+                        "entity": "e633"
+                      }
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -122,6 +129,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -141,6 +152,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -171,6 +186,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -196,6 +215,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -238,6 +261,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -267,6 +294,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -312,6 +343,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -339,6 +374,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "left",
                       "kind": "setEntityFacing",
                       "target": {
@@ -356,6 +395,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -390,6 +433,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -436,6 +483,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -521,7 +572,7 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 220
+                          "ms": 300
                         },
                         {
                           "asset": "sound.pal.079",
@@ -529,7 +580,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 440
+                          "ms": 700
                         },
                         {
                           "kind": "branch",
@@ -539,61 +590,13 @@
                           },
                           "then": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 220
-                                },
-                                {
-                                  "asset": "sound.pal.079",
-                                  "kind": "playSound"
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 440
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 61
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 280
-                            },
-                            {
-                              "asset": "sound.pal.067",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 840
+                              "kind": "continueLoop"
                             }
                           ]
                         },
                         {
                           "kind": "wait",
-                          "ms": 280
+                          "ms": 300
                         },
                         {
                           "asset": "sound.pal.067",
@@ -601,7 +604,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 880
+                          "ms": 1800
                         }
                       ]
                     }
@@ -645,25 +648,34 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 112,
-                      "row": 11,
-                      "height": 0
+                "body": [],
+                "next": "after-checkpoint",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 112,
+                        "row": 11,
+                        "height": 0
+                      }
+                    },
+                    {
+                      "kind": "setAmbience",
+                      "ambience": "night"
+                    },
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.082"
                     }
-                  },
-                  {
-                    "kind": "setAmbience",
-                    "ambience": "night"
-                  },
-                  {
-                    "kind": "playMusic",
-                    "asset": "music.pal.082"
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ],
-                "next": "after-checkpoint"
+                }
               },
               {
                 "id": "after-checkpoint",

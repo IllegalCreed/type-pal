@@ -1,6 +1,8 @@
 import type { AssetId } from '@type-pal/content'
 import type { AnimFrame, EnemySummonFade, FighterDelta, OverlayDraw } from './battle-anim.js'
 
+export type BattlePlaybackClock = 'elapsed' | 'present'
+
 export interface AnimSideEffects {
   onSound?(asset: AssetId): void
   onDamage?(
@@ -43,8 +45,8 @@ export class AnimPlayer {
     return this.frames[this.idx]?.frameShakeOffsetY
   }
 
-  /** 推进 dt;进入的每个新帧派发其副作用。返回是否播完。 */
-  tick(dtMs: number): boolean {
+  /** Timeline consumers receive every callback. A compositor samples only the last state. */
+  tick(dtMs: number, mode: BattlePlaybackClock = 'elapsed'): boolean {
     if (this.idx >= this.frames.length) return true
     this.elapsed += dtMs
     while (true) {
@@ -65,6 +67,18 @@ export class AnimPlayer {
         if (next.waitForActionFeedback) this.fx.onActionFeedback?.()
         if (next.waitForEnemyDeathFade) this.fx.onEnemyDeathFade?.()
         if (next.waitForHidingFade) this.fx.onHidingFade?.()
+        return false
+      }
+      // Never overwrite a newly entered visible frame before the compositor
+      // can submit it. Keep normal fractional carry, discard a full backlog
+      // after a stall. Zero-time cues still belong to this same submission.
+      if (
+        mode === 'present' &&
+        !next.continuousMotion &&
+        next.durationMs > 0 &&
+        (next.overlays?.length || next.fighters?.length)
+      ) {
+        if (this.elapsed >= next.durationMs) this.elapsed = 0
         return false
       }
     }

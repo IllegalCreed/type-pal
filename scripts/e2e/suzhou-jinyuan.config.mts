@@ -11,7 +11,7 @@ import { storyTraceSource } from './story-trace-source.mjs'
 // Quick victory skips the action that would normally collect pending deaths.
 // Once the guarded first-menu request has applied, let the real battle session
 // own the three death sounds, the fade clock and the release of the reward.
-const gamblingDeathFade: Plugin = {
+export const gamblingDeathFade: Plugin = {
   name: 'gambling-house-death-fade',
   apply: 'serve',
   enforce: 'pre',

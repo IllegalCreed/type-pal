@@ -333,6 +333,33 @@ function assertWorld(value: unknown, path: string): void {
   optional(world.entityLifecycles, `${path}.entityLifecycles`, requireRecord)
 }
 
+function assertFormation(value: unknown, path: string, leader: unknown, size: number): void {
+  const formation = requireRecord(value, path)
+  const trail = requireArray(formation.trail, `${path}.trail`)
+  const frozen = requireArray(formation.frozen, `${path}.frozen`)
+  if (size < 2 || !trail.length || trail.length > 6 || frozen.length > size)
+    fail(path, '队伍与足迹长度不符')
+  const validDir = (dir: unknown, p: string) => {
+    if (typeof dir !== 'string' || !FACINGS.has(dir)) fail(p, '无效的队伍朝向')
+  }
+  eachIndex(trail, `${path}.trail`, (sample, p) => {
+    const step = requireRecord(sample, p)
+    validDir(step.dir, `${p}.dir`)
+    if (step.formationSeed !== undefined && step.formationSeed !== true) fail(p, '无效的队形起点')
+    assertGridPos(step.pos, `${p}.pos`)
+  })
+  const head = requireRecord(requireRecord(trail[0], path).pos, path)
+  const pos = requireRecord(leader, '载荷.position.pos')
+  if (['col', 'row', 'height'].some((k) => head[k] !== pos[k])) fail(path, '足迹不在队长当前格')
+  eachIndex(frozen, `${path}.frozen`, (offset, p) => {
+    if (offset === null) return
+    const f = requireRecord(offset, p)
+    validDir(f.dir, `${p}.dir`)
+    requireFiniteNumber(f.dcol, `${p}.dcol`)
+    requireFiniteNumber(f.drow, `${p}.drow`)
+  })
+}
+
 function assertPosition(value: unknown, path: string): void {
   const position = requireRecord(value, path)
   requireNonEmptyString(position.sceneId, `${path}.sceneId`)
@@ -373,5 +400,14 @@ export function assertCurrentSaveStructure(value: unknown): asserts value is Cur
     fail('载荷.contentVersion', '必须为数字（等值校验由 preflight 负责）')
   assertWorld(payload.world, '载荷.world')
   assertPosition(payload.position, '载荷.position')
+  if (payload.formation !== undefined) {
+    const party = requireArray(requireRecord(payload.world, '载荷.world').party, '载荷.world.party')
+    assertFormation(
+      payload.formation,
+      '载荷.formation',
+      requireRecord(payload.position, '载荷.position').pos,
+      party.length,
+    )
+  }
   assertSceneRuntime(payload.sceneRuntime, '载荷.sceneRuntime')
 }

@@ -1,16 +1,24 @@
 import { expect, test } from 'vitest'
 import {
   adaptedKeys,
+  brokenRoomForeground,
   changedQ2Autos,
   dingXiulanPatrol,
+  dongmeiReturn,
+  eastRoomExit,
   envoyDepartures,
+  forestFarewell,
+  gardenExits,
   governedAutoKeys,
   historicalDeparture,
+  historicalRoute,
   innAmbushRetiredAutos,
   innDepartureRetiredAutos,
   innRescueRetiredAutos,
+  motionKeys,
   ordinaryRows,
   patrolKeys,
+  retiredDongmei,
   retiredPalaceGuideAuto,
   retiredPondSlideAuto,
   retiredQ2Autos,
@@ -19,10 +27,18 @@ import {
   rowerContinuationAuto,
   suzhouArrivalAutos,
   suzhouDepartures,
+  tournamentForeground,
   yueruDeparture,
 } from './__tests__/pal-auto-cases.js'
-import { autos, hash, observe, walkCommands } from './__tests__/pal-auto-trace.js'
+import {
+  autos,
+  boundedAutoEffects,
+  hash,
+  observe,
+  walkCommands,
+} from './__tests__/pal-auto-trace.js'
 import motionTransitions from './__tests__/pal-auto-transitions.json' with { type: 'json' }
+import monsters from './__tests__/pal-monster-bindings.json' with { type: 'json' }
 import { expectDefined } from './defined.js'
 import { palAuthorScenes, palScenes } from './pal-scene-fixture.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
@@ -44,7 +60,7 @@ test('all current scene scripts project to steps with one stage per automatic fl
       }
   }
 
-  expect(flows).toBe(4583)
+  expect(flows).toBe(4568)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -74,18 +90,23 @@ test('the historical address set accounts for every current registration', () =>
     's048/e797/auto/default',
     's001/e10/auto/leave-bedroom',
     rowerContinuationAuto,
+    eastRoomExit,
+    dongmeiReturn,
     's250/e4409/auto/legacy-001',
     's252/e4440/auto/legacy-001',
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1232)
+  expect(current.size).toBe(1217)
   expect(new Set(autos.keys())).toEqual(current)
-  const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys]
+  const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys, ...motionKeys]
   expect(new Set(owners).size).toBe(owners.length)
-  expect(owners).toHaveLength(1216)
-  for (const key of owners)
-    expect(historical.has(key === rowerContinuationAuto ? retiredRowerAuto : key), key).toBe(true)
+  expect(owners).toHaveLength(1200)
+  const replacements = new Map([
+    [rowerContinuationAuto, retiredRowerAuto],
+    [dongmeiReturn, retiredDongmei],
+  ])
+  for (const key of owners) expect(historical.has(replacements.get(key) ?? key), key).toBe(true)
 })
 test('Migrated foreground scripts keep one-time choreography out of recurring behavior registrations', async () => {
   expect(retiredQ2Autos.size).toBe(oracle.q2.retired.length)
@@ -130,6 +151,10 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
     ...innRescueRetiredAutos,
     ...innAmbushRetiredAutos,
     ...innDepartureRetiredAutos,
+    ...tournamentForeground,
+    ...brokenRoomForeground,
+    ...forestFarewell,
+    retiredDongmei,
   ]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
       oracle.scenarios.length,
@@ -151,6 +176,8 @@ test.each(
   let found = false
   const timing = suzhouDepartures.get(row.key)
   let body = arrivalHold ? stage.body.slice(1) : stage.body
+  const exit = gardenExits.get(row.key)
+  if (exit) body = historicalRoute(body, exit.length)
   if (timing) {
     const [scene, entity] = row.key.split('/')
     expect(row.sourceOccurrences).toBe(1)
@@ -172,6 +199,16 @@ test.each(
   expect(found).toBe(true)
 })
 
+// These are the stationary cave encounters from the original L_35624.
+// 0x87 advances the animation. The next update executes the reset at L_35625.
+const caveGuards = new Map<string, { scene: string; entity: string }>(
+  Object.entries(monsters)
+    .filter(([scene]) => ['s040', 's041', 's044', 's045'].includes(scene))
+    .flatMap(([scene, ids]) =>
+      ids.map((entity) => [`${scene}/${entity}/auto/default`, { scene, entity }] as const),
+    ),
+)
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -184,12 +221,27 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
+    let historicalHash = actual.hash
+    const guard = caveGuards.get(key)
+    if (guard) {
+      // Check all live dispatches before reconstructing the historical
+      // 140 ms migration sample. Preserve the actual command and target.
+      expect(actual.trace).toEqual(
+        Array.from({ length: boundedAutoEffects }, (_, i) => ({
+          at: 200 * i,
+          command: { kind: 'animEntity', target: guard },
+        })),
+      )
+      historicalHash = await hash(
+        actual.trace.map(({ at, command }) => ({ at: (at / 200) * 140, command })),
+      )
+    }
     const sampled = actual.trace.some((event) => event.chance !== undefined)
     const queried = actual.trace.some((event) => event.condition !== undefined)
     for (const [j, scenario] of oracle.scenarios.entries()) {
       if (sampled && scenario.seed !== input.seed) continue
       if (queried && scenario.environment !== input.environment) continue
-      expect(actual.hash, JSON.stringify(scenario)).toBe(hashes[j])
+      expect(historicalHash, JSON.stringify(scenario)).toBe(hashes[j])
       covered.add(j)
     }
   }

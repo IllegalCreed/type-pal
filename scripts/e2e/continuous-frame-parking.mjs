@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { storyTraceSource } from './story-trace-source.mjs'
 
 /** Installed only on an owned continuous E2E document. All rAF samples remain native. */
-export function installChapterFrameParking() {
+export function installChapterFrameParking(chapter = 1) {
   const keys = new Set()
   const inputBindings = new WeakMap()
   let frameNumber = 0
@@ -25,9 +25,13 @@ export function installChapterFrameParking() {
     if (!event.isTrusted) return
     if (event.type === 'keydown') keys.add(event.code)
     else keys.delete(event.code)
+    if (chapter === 2) {
+      const release = globalThis.__chapterInputTurn?.delivered(event)
+      if (release) inputBindings.set(event, release)
+    }
     const boundary = parking ?? completed
     const input = boundary?.firstInput
-    if (!boundary || input?.up) return
+    if (!boundary || input?.up || (chapter === 2 && completed)) return
     const phase = input?.down ? 'up' : 'down'
     const { type, key, code, repeat } = event
     const receipt = { id: boundary.park.id, type, key, code, atMs: performance.now() }
@@ -43,6 +47,7 @@ export function installChapterFrameParking() {
   globalThis.__chapterFrameParking = {
     enter(engine, raf) {
       demand(!inFlight && Number.isFinite(raf), 'overlapping or invalid native frame')
+      if (chapter === 2 && globalThis.__chapterInputTurn?.pending()) return null
       if (parking && (!parking.releasedAt || raf < parking.releasedAt)) return null
       demand(
         !last || (last.frame.engine === engine && last.frame.raf < raf),
@@ -97,15 +102,21 @@ export function installChapterFrameParking() {
         'world or input has not returned to the boundary',
       )
       demand(
-        boundary.fragment === '005' &&
-          boundary.scene === 's004' &&
-          Number.isSafeInteger(boundary.renderId),
-        'missing 005 village end paint',
+        (chapter === 1
+          ? boundary.fragment === '005' && boundary.scene === 's004'
+          : chapter === 2 &&
+            /^0(?:2[5-9]|3[0-6])$/u.test(boundary.fragment) &&
+            boundary.fragment === globalThis.__continuousStoryFragment &&
+            boundary.scene ===
+              (last.frame.engine === 'game'
+                ? `s${String(last.readNative().scene - 1).padStart(3, '0')}`
+                : last.readNative().scene)) && Number.isSafeInteger(boundary.renderId),
+        'missing chapter boundary paint',
       )
       const requestedAt = performance.now()
       demand(requestedAt >= last.frame.raf, 'park request precedes the last actual frame')
       const park = {
-        id: `005/${last.frame.frameId}`,
+        id: `${boundary.fragment}/${last.frame.frameId}`,
         document: performance.timeOrigin,
         requestedAt,
         lastFrame: { ...last.frame },
@@ -124,6 +135,19 @@ export function installChapterFrameParking() {
       parking.releasedAt = performance.now()
       demand(parking.releasedAt >= parking.park.requestedAt, 'release preceded park')
       return parking.releasedAt
+    },
+    takeResume(id) {
+      demand(
+        chapter === 2 &&
+          completed &&
+          completed.park.id === id &&
+          !completed.unexpectedInput &&
+          !keys.size,
+        'unexpected chapter resume',
+      )
+      const receipt = copy(completed)
+      completed = null
+      return receipt
     },
     armFirstInput(key) {
       demand(
@@ -179,7 +203,7 @@ ${anchor}`,
           code,
           end,
           `    }
-    parking?.finish(frame, () => ({ tick: ctx.gs.frameNum, gameplayNow: ctx.gs.nowMs ?? null,
+    parking?.finish(frame, () => ({ tick: ctx.gs.frameNum, stepFrame:ctx.gs.walkingFrame.stepFrame, gameplayNow: ctx.gs.nowMs ?? null,
       accumulator: state.accumulator, scene: ctx.gs.wNumScene,
       position: [ctx.gs.party.x, ctx.gs.party.y], facing: ctx.gs.party.facing }));
 ${end}`,
@@ -198,7 +222,7 @@ ${end}`,
       return;
     }
 ${anchor}
-    parking?.finish(frame, () => ({ ...frames.__chapterTiming, tick: motion.worldTick,
+    parking?.finish(frame, () => ({ ...frames.__chapterTiming, tick: motion.worldTick,stepFrame,
       accumulator: motion.__chapterAccumulator, scene: activeScene.scene.id,
       position: [player.pos.col, player.pos.row, player.pos.height], facing }));`,
         )

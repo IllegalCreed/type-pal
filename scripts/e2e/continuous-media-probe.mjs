@@ -7,12 +7,26 @@ import { promisify } from 'node:util'
 const run = promisify(execFile)
 const timeout = 90_000
 
+// A stop mark can be created immediately after the last submitted picture.
+// Preserve a full 120 ms of native footage and one closing timestamp for
+// the 60 Hz split. A middle mark must still have its own trailing frames.
+export function chapterPictureWindow(seconds, lastSeconds, terminal) {
+  const frame = 1 / 60
+  assert(Number.isFinite(seconds) && seconds >= 0.04)
+  assert(Number.isFinite(lastSeconds) && seconds <= lastSeconds + frame, 'mark past recording')
+  const end = terminal ? Math.min(seconds + 0.08, lastSeconds - frame) : seconds + 0.08
+  assert(end >= 0.12 && end + frame <= lastSeconds, 'missing chapter picture window')
+  return { start: end - 0.12, end }
+}
+
 /** Verify actual packet timing without buffering the chapter's entire packet dump. */
 export async function probeContinuousRecording(path, expectedDuration, pauseAt) {
-  assert(
-    pauseAt === undefined ||
-      (Number.isFinite(pauseAt) && pauseAt > 0 && pauseAt < expectedDuration),
-  )
+  const seams = (pauseAt === undefined ? [] : [pauseAt].flat()).map((at, index, all) => {
+    assert(
+      Number.isFinite(at) && at > 0 && at < expectedDuration && (!index || all[index - 1] < at),
+    )
+    return { at, edges: [{}, {}] }
+  })
   const { stdout } = await run(
     'ffprobe',
     [
@@ -50,7 +64,6 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   const closed = once(child, 'close')
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
   let lastSeconds, lastAudioSeconds
-  const edges = [{}, {}]
   let frames = 0,
     longestGap = 0,
     gapsOver150Ms = 0
@@ -59,9 +72,10 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
       const [stream, raw] = line.split(',', 2)
       const at = Number(raw)
       assert(raw && Number.isFinite(at), 'recording packet is missing its clock')
-      if (pauseAt !== undefined && (stream === '0' || stream === '1')) {
+      for (const { at: seam, edges } of seams) {
+        if (stream !== '0' && stream !== '1') continue
         const edge = edges[Number(stream)]
-        if (at < pauseAt) edge.before = at
+        if (at < seam) edge.before = at
         else edge.after ??= at
       }
       if (stream === '1') {
@@ -93,9 +107,12 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   assert(Math.abs(lastAudioSeconds - lastSeconds) < 1.5, 'original audio ended before the chapter')
   const result = { lastSeconds, lastAudioSeconds, frames, longestGap, gapsOver150Ms }
   if (pauseAt === undefined) return result
-  assert(
-    edges.every(({ before, after }) => before < pauseAt && after >= pauseAt),
-    'native park is not bracketed by both original media streams',
-  )
-  return { ...result, pausePackets: { video: edges[0], audio: edges[1] } }
+  const packets = seams.map(({ at, edges }) => {
+    assert(
+      edges.every(({ before, after }) => before < at && after >= at),
+      'native park is not bracketed by both original media streams',
+    )
+    return { video: edges[0], audio: edges[1] }
+  })
+  return { ...result, pausePackets: Array.isArray(pauseAt) ? packets : packets[0] }
 }

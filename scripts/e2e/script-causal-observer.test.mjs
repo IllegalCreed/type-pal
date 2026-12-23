@@ -120,3 +120,49 @@ test('entity calls keep a positive numeric bridge ID across dispatch, child and 
   returned.bridgeId = String(returned.bridgeId)
   expectInvalidBridge(returnCopy, 'call-ended')
 })
+
+test('victory scripts run independently on the inherited signal only within startBattle', () => {
+  const { host, errors, read } = sceneObserver()
+  const root = {},
+    owner = {},
+    child = {},
+    run = { timing: 'interactive', scope: 'script', stage: '__script', self: null }
+  const end = { resolved: true, aborted: false }
+  host.__openingCauseRun(root, owner, { timing: 'interactive', scope: 'flow', stage: 'initial' })
+  host.__openingCauseStep(root, {
+    timing: 'interactive',
+    scope: 'flow',
+    command: { kind: 'startBattle' },
+    path: ['initial', 0],
+  })
+  host.__openingCauseInherit(owner, child)
+  for (let i = 0; i < 2; i++) {
+    const runner = {}
+    host.__openingCauseRun(runner, child, run)
+    host.__openingCauseStep(runner, { ...run, command: { kind: 'branch' }, path: ['__script', 0] })
+    host.__openingCauseEnded(runner, end)
+  }
+  host.__openingCauseDetach(child)
+  host.__openingCauseEnded(root, end)
+  assert.deepEqual(errors, [])
+  const causes = structuredClone(read())
+  const [parent, first, second] = causes.filter((e) => e.phase === 'run-started')
+  assert.notEqual(first.runId, second.runId)
+  assert.equal(first.activityId, second.activityId)
+  assert.notEqual(first.activityId, parent.activityId)
+  for (const e of [first, second])
+    assert.deepEqual(e.victoryOrigin, {
+      runId: parent.runId,
+      occurrenceId: causes[1].occurrence.id,
+    })
+  assert.equal(checkScriptInvocations({ causes }).status, 'proved')
+  const effect = {}
+  host.__openingCauseRun(root, owner, { timing: 'interactive', scope: 'flow', stage: 'initial' })
+  host.__openingCauseStep(root, {
+    command: { kind: 'leaf', command: { kind: 'frameAnimation' } },
+    path: ['initial', 0],
+  })
+  host.__openingCauseInherit(owner, effect)
+  host.__openingCauseRun({}, effect, run)
+  assert.deepEqual(errors, ['Error: unsupported invocation on an effect-only child signal'])
+})

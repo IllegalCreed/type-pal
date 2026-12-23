@@ -120,6 +120,8 @@ export function instrumentOpeningCausalTrace(code, file) {
       observe: observeRunner,
       expected: {
         'reforge-command': 1,
+        'timeline-fade-start': 1,
+        'timeline-fade-complete': 1,
         'reforge-leaf-completed': 1,
         'reforge-run-started': 1,
         'reforge-stage-settled': 1,
@@ -413,6 +415,23 @@ export function instrumentOpeningCausalTrace(code, file) {
   }
 
   function observeRunner(node, source) {
+    // Overlapping fades bypass runCommands. Observe the independent dispatch
+    // and fulfillment without introducing a promise, await or clock advance.
+    if (ts.isExpressionStatement(node) && source === 'this.onStep?.(event)')
+      add(
+        'timeline-fade-start',
+        node.end,
+        '\nglobalThis.__openingCauseStep?.(this,{...event,self:this.self??null,timing:this.runningTiming,scope:this.runningRootScope},visualSignal);\n',
+      )
+    if (ts.isArrowFunction(node) && source === '() => ({ ok: true })') {
+      assert.equal(node.parent.expression.name.getText(ast), 'then')
+      add(
+        'timeline-fade-complete',
+        node.body.getStart(ast),
+        '(globalThis.__openingCauseLeafCompleted?.(this,visualSignal),',
+      )
+      edits.push({ at: node.body.end, text: ')' })
+    }
     if (ts.isExpressionStatement(node) && source === 'await this.runStages(executable, options)') {
       add('reforge-result-init', node.parent.parent.getStart(ast), 'let __causeResolved = false;\n')
       add('reforge-result-success', node.end, '\n__causeResolved = true;\n')

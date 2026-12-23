@@ -3,6 +3,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { ambientPose } from './suzhou-city-ambient.mjs'
 import { streetFormation } from './suzhou-city-cover.mjs'
 import { cycle, freeClock, restoredStride, settle } from './suzhou-party-clock.mjs'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { restoreSpans } from './suzhou-street-poses.mjs'
 import { compact, directions, escort, leader, pixel } from './suzhou-world-draws.mjs'
 
@@ -11,6 +12,7 @@ const keyFor = (f) => `Arrow${f[0].toUpperCase()}${f.slice(1)}`
 const rear = (row) => row.cast.find((a) => a.id === escort)
 const aim = (p) => (p ? [...p.position, p.facing] : null)
 const starts = {
+  '030': [[1536, 1072, 'up'], null],
   '028-guard': [[640, 464, 'down'], null],
   '027-blade': [[896, 1024, 'right'], null],
   '028-morning': [[1216, 784, 'left'], null],
@@ -86,7 +88,7 @@ export function cityMotion(ctx, views, frames, visits) {
     motion = []
   const clock = freeClock(story, game)
   const detours = []
-  let phase = game ? story.gameRestores[0].payload.gs.walkingFrame.stepFrame : 0
+  let phase = suzhouEntry(story, game).stepFrame
   let shift = 0,
     player = 0
   const at = new Map(frames.map((v) => [v.row, v.pass]))
@@ -137,7 +139,10 @@ export function cityMotion(ctx, views, frames, visits) {
       assert.equal(m.tick, at.get(v).tick, `movement receipt ${key}`)
       if (m.source === manual) {
         const step = planned[player++]
-        assert(ticks.has(m.tick), `unbound movement ${key}`)
+        // The east chamber contains page lights and no automatic VM.
+        // Bind each step there to the free scene clock itself.
+        const inputClock = !game && scene === 's038' && report.fragment === '030' ? free : ticks
+        assert(inputClock.has(m.tick), `unbound movement ${key}`)
         assert.deepEqual(
           [step.key, step.from, step.to],
           [keyFor(hero.facing), m.before.position, m.state.position],
@@ -146,10 +151,15 @@ export function cityMotion(ctx, views, frames, visits) {
         assert.deepEqual(change(from, to), delta(directions.indexOf(hero.facing)), key)
         for (const tick of free)
           if (tick > (previous?.tick ?? -1) && tick < m.tick) phase = settle(phase)
-        if (!game)
-          for (const talk of visits)
-            if (talk.start > (previous?.order ?? initial.order) && talk.start < m.order)
-              phase = settle(phase)
+        // Adjacent sprite contacts also settle Game's stride before
+        // the first new input. Empty gates do not reset it.
+        for (const talk of visits)
+          if (
+            (!game || talk.touch) &&
+            talk.start > (previous?.order ?? initial.order) &&
+            talk.start < m.order
+          )
+            phase = settle(phase)
       } else {
         const action = forced[shift++]
         assert(
@@ -251,7 +261,10 @@ export function cityRestore({ report, fresh, game }, sources, hidden) {
         ? grid([cell.col, cell.row, cell.height])
         : [o.x, o.y]
     assert.deepEqual(pixel(first.state.position, game), point, `restored foot ${id}`)
-    const face = state?.facing ?? directions[o.direction]
+    // Mansion lamps use absolute frame strips; their RF pages omit
+    // orientation (down), while the legacy lamp starts facing left.
+    const pageLight = !game && ['e579', 'e580'].includes(id)
+    const face = state?.facing ?? directions[pageLight ? 0 : o.direction]
     assert.equal(first.state.facing, face, `restored facing ${id}`)
     const restored = first.state.frame ?? first.state.viewportCull?.frame
     if (restored == null) {

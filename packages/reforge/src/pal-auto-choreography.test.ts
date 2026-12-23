@@ -149,7 +149,7 @@ test.each(inputs)('adapted automatic choreography at $key seed=$seed', async (en
     const committed = actual.trace.map(({ at, command, chance, result }) => {
       if (!command) return [at, 'chance', chance, result]
       if (!('target' in command)) throw new Error(`unexpected lake command ${command.kind}`)
-      expect(command.target).toEqual({ scene: 's019', entity: lake.entity })
+      expect(command.target).toEqual({ scene: entry.key.split('/')[0], entity: lake.entity })
       switch (command.kind) {
         // The host logs dispatch before advancing its 100ms motion slot. Original SSS logs the committed step.
         case 'stepEntity':

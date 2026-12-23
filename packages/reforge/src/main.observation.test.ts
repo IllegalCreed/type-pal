@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
+import { automatic } from './__tests__/runtime-shell/automatic-scene.js'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { drain, observation } from './__tests__/runtime-shell/driver.js'
-import { shellProject, shellScene } from './__tests__/runtime-shell/project.js'
+import { drain, observation, until } from './__tests__/runtime-shell/driver.js'
+import { sceneWithCommands, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
 import { expectDefined } from './defined.js'
+import { loadAllScenes } from './project-loader.js'
 import type { StoredSavePayload } from './save/types.js'
 
 let host: ShellHost | undefined
@@ -196,4 +198,60 @@ test.each([
       ),
     )
   }
+})
+
+test('a proven unused scene edit resumes the native wait once, then reloads without proof', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1400 },
+      { kind: 'giveMoney', delta: 7 },
+    ]),
+  ]
+  const scope = { kind: 'project', projectId: 'shell-project' } as const
+  host = await installShellHost()
+  const original = await shellProject({ first, money: 50 })
+  await (await import('./main.js')).bootGame(original.project, scope)
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const snapshot = JSON.stringify(saved)
+  const scenes = await loadAllScenes(original.project)
+  const prior = expectDefined(scenes.find((s) => s.id === 'b'))
+  const before = expectDefined(saved.sceneRuntime.a?.automatic.target?.cursor.resume)
+  async function attempt(payload: StoredSavePayload, source?: unknown) {
+    await host?.close()
+    host = await installShellHost(
+      `?e2e-load=/checkpoint.json${source ? '&e2e-origin=/source.json' : ''}`,
+    )
+    host.overrides.set('/checkpoint.json', async () => Response.json(payload))
+    if (source) host.overrides.set('/source.json', async () => Response.json(source))
+    const next = await shellProject({
+      first,
+      money: 50,
+      second: sceneWithCommands('b', [{ kind: 'giveMoney', delta: 100 }]),
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await (await import('./main.js')).bootGame(next.project, scope)
+      await host.frame()
+      return probe().readBoot().checkpointLoad
+    } finally {
+      warn.mockRestore()
+    }
+  }
+  expect(await attempt(saved)).toBe('failed')
+  expect(await attempt(saved, [{ ...prior, mapId: 'wrong' }])).toBe('failed')
+  expect(await attempt(saved, scenes)).toBe('failed')
+  expect(await attempt(saved, [prior])).toBe('loaded')
+  const next = await probe().dumpSave()
+  const after = expectDefined(next.sceneRuntime.a?.automatic.target?.cursor.resume)
+  expect(after.frames).toEqual(before.frames)
+  expect(after.digest).not.toBe(before.digest)
+  expect(next.world.money).toBe(53)
+  expect(JSON.stringify(saved)).toBe(snapshot)
+  expect(await attempt(next)).toBe('loaded')
+  await until(host, () => observation().world.money === 60)
+  await host.frame(1500)
+  expect(observation().world.money).toBe(60)
 })

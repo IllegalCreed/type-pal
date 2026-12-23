@@ -6,9 +6,13 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { compareContinuousChapterStory } from './continuous-chapter-parity.mjs'
-import { probeContinuousRecording } from './continuous-media-probe.mjs'
+import { chapterPictureWindow, probeContinuousRecording } from './continuous-media-probe.mjs'
 import { bindChapterRecordingPause } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { suzhouPlan } from './suzhou-chapter.mjs'
+import { recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
+import { bindSuzhouPauses } from './suzhou-chapter-pauses.mjs'
+import { GATE_END } from './suzhou-gate-route.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const run = promisify(execFile)
@@ -16,11 +20,17 @@ const args = process.argv.slice(2)
 assert.equal(args.length, 3, 'use CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTPUT_JSON')
 const [receiptPath, output, outputReceipt] = args.map((path) => resolve(path))
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
-const fragments = Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
-const engines = ['game', 'reforge']
 const summary = await readJson(receiptPath)
+const suzhou = summary.chapter === 2
+const fragments = suzhou
+  ? suzhouPlan()
+  : Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
+const engines = ['game', 'reforge']
 assert.equal(summary.execution, 'fragment-drivers', 'chapter must use one fragment executor')
-assert(summary.wholeChapter && summary.terminal === '024', 'whole chapter replay is required')
+assert(
+  summary.status === 'passed' && summary.wholeChapter && summary.terminal === fragments.at(-1),
+  'whole chapter replay is required',
+)
 assert(
   engines.every((engine) => typeof summary.engineReports?.[engine] === 'string'),
   'replay both engines with --record before publishing a split',
@@ -29,20 +39,27 @@ assert.deepEqual(
   summary.boundaries.map(({ fragment }) => fragment),
   fragments,
 )
-assert.deepEqual(summary.boundaries.at(-1), {
-  fragment: '024',
-  scene: 's021',
-  position: [121, 52],
-  facing: 'right',
-})
+if (suzhou)
+  assert.deepEqual(
+    summary.boundaries.at(-1).engines.map((e) => e.end),
+    engines.map(() => ({ ...GATE_END, controlReturned: true })),
+  )
+else
+  assert.deepEqual(summary.boundaries.at(-1), {
+    fragment: '024',
+    scene: 's021',
+    position: [121, 52],
+    facing: 'right',
+  })
 assert.deepEqual(
   summary.results.map(({ engine, code }) => [engine, code]),
   engines.map((id) => [id, 0]),
 )
 
-const parity = await compareContinuousChapterStory(receiptPath)
+const parity = await (suzhou ? recompareSuzhouChapter : compareContinuousChapterStory)(receiptPath)
 if (parity.status !== 'passed') {
   await writeFile(outputReceipt, `${JSON.stringify(parity, null, 2)}\n`, { flag: 'wx' })
+  if (suzhou) assert.fail(`chapter comparison failed at ${parity.fragment}`)
   const rejected = parity.fragments.find(({ status }) => status !== 'passed')
   if (rejected) assert.fail(`chapter story comparison failed at ${rejected.fragment}`)
   assert.fail(`missing paired barrier for ${fragments[parity.fragments.length]}`)
@@ -79,8 +96,14 @@ for (const engine of engines) {
   )
   assert.equal(browser.contexts.length, 1)
   assert.deepEqual(browser.contexts[0].initialDatabases, [])
-  assert.equal(story.actions.filter(({ reason }) => reason === '新的故事').length, 1)
-  assert(!story.actions.some(({ key }) => ['F5', 'F9'].includes(key)))
+  assert.equal(story.actions.filter(({ reason }) => reason === '新的故事').length, suzhou ? 0 : 1)
+  assert(
+    !story.actions.some(
+      ({ key, fragment, phase }) =>
+        ['F5', 'F9'].includes(key) &&
+        !(suzhou && fragment === '025' && phase === 'restore' && key === 'F9'),
+    ),
+  )
   const opening = story.fragments[0]
   const { first } = opening.receipt
     ? (await readEvidenceArtifact(directory, opening.receipt)).value
@@ -93,7 +116,11 @@ for (const engine of engines) {
   assert.equal(media.path, recording)
   assert.equal(await sha256(recording), media.sha256, 'original continuous recording changed')
   const { startedAt, durationMs, activeDurationMs, finishedAt, boundaryPauses = [] } = media.stats
-  const pause = await bindChapterRecordingPause(directory, story, media)
+  const pause = await (suzhou ? bindSuzhouPauses : bindChapterRecordingPause)(
+    directory,
+    story,
+    media,
+  )
   const activeAt = (wallAt) =>
     wallAt -
     startedAt -
@@ -113,16 +140,20 @@ for (const engine of engines) {
     if (activeElapsedMs !== undefined) assert.equal(activeElapsedMs, elapsed)
     return { ...mark, seconds: elapsed / 1000 }
   })
-  const spans = marks.map(({ fragment, seconds, luma }) => ({
+  const spans = marks.map(({ fragment, seconds, luma }, i) => ({
     id: fragment,
-    start: seconds - 0.04,
-    end: seconds + 0.08,
+    ...chapterPictureWindow(seconds, timing.lastSeconds, i === marks.length - 1),
     minLitFraction: Math.min(
       0.12,
       Buffer.from(luma, 'base64').filter((v) => v >= 18).length / 1280,
     ),
     sample: 'picture',
   }))
+  const terminal = marks.at(-1)
+  const terminalError =
+    terminal.seconds + 0.08 + 1 / 60 > timing.lastSeconds
+      ? await lastNativePicture(recording, timing.lastSeconds, terminal)
+      : undefined
   recordings.push({
     engine,
     browserReport,
@@ -132,6 +163,7 @@ for (const engine of engines) {
     ...(pause && { pause }),
     anchor: media.startSeconds,
     ...timing,
+    terminalError,
     marks,
     spans,
   })
@@ -149,6 +181,37 @@ function sampleError(expected, observed, offset) {
   let error = 0
   for (let i = 0; i < expected.length; i++) error += Math.abs(expected[i] - observed[offset + i])
   return error / expected.length
+}
+
+// A frozen tail on the shorter panel cannot prove the original made it
+// to the chapter endpoint. Check its final decoded picture before padding.
+async function lastNativePicture(recording, lastSeconds, mark) {
+  const expected = Buffer.from(mark.luma, 'base64')
+  const { stdout } = await run(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-nostdin',
+      '-ss',
+      (lastSeconds - 0.12).toFixed(6),
+      '-i',
+      recording,
+      '-an',
+      '-vf',
+      'scale=32:20:flags=area,format=gray',
+      '-fps_mode',
+      'passthrough',
+      '-f',
+      'rawvideo',
+      'pipe:1',
+    ],
+    { encoding: 'buffer', timeout: 30_000 },
+  )
+  assert(stdout.length >= expected.length && stdout.length % expected.length === 0)
+  const error = sampleError(expected, stdout, stdout.length - expected.length)
+  assert(error <= 11, `wrong final native picture: ${mark.fragment}`)
+  return error
 }
 
 async function checkScene(side, clip, trim, panel) {
@@ -181,6 +244,9 @@ async function checkScene(side, clip, trim, panel) {
     let error = Infinity
     for (let i = 0; i < images.length; i += expected.length) {
       error = Math.min(error, sampleError(expected, images, i))
+    }
+    if (side.terminalError !== undefined && fragment === side.marks.at(-1).fragment) {
+      error = sampleError(expected, images, images.length - expected.length)
     }
     checks.push({
       fragment,

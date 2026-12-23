@@ -48,6 +48,16 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-027-CITY-1 — 苏州城其余支线与客栈阻拦](E2E-027-CITY-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-027-MARKET-1 — 苏州过夜前的街市支线](E2E-027-MARKET-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-028-1 — 叫醒灵儿与林家堡擂台前停步](E2E-028-1-suzhou-arena.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-029-1 — 比武招亲与林家堡东厢房](E2E-029-1-suzhou-tournament.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-030-1 — 林家堡探病、合八字与西厢房报妖](E2E-030-1-suzhou-alarm.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-031-1 — 西厢房半人蛇妖与后山结伴](E2E-031-1-suzhou-serpent.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-032-1 — 张老头托付与进入隐龙窟](E2E-032-1-suzhou-xiaohui.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-033-1 — 穿过隐龙窟至蛇妖男面前](E2E-033-1-suzhou-cave.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-034-1 — 隐龙窟蛇妖男与战后还权](E2E-034-1-suzhou-guardian.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-035-1 — 隐龙窟府邸与石钥匙](E2E-035-1-suzhou-fox.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-036-1 — 隐龙窟救人与出洞告别](E2E-036-1-suzhou-gate.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
