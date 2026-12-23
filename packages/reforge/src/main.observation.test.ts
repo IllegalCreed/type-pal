@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+import type { AuthorCommand, AuthorItemData } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
 import { automatic } from './__tests__/runtime-shell/automatic-scene.js'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, observation, until } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
+import { medicine } from './__tests__/runtime-shell/scenarios.js'
+import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
+import { verifyCheckpointSource } from './checkpoint-content.js'
 import { expectDefined } from './defined.js'
 import { loadAllScenes } from './project-loader.js'
 import type { StoredSavePayload } from './save/types.js'
@@ -254,4 +258,124 @@ test('a proven unused scene edit resumes the native wait once, then reloads with
   await until(host, () => observation().world.money === 60)
   await host.frame(1500)
   expect(observation().world.money).toBe(60)
+})
+
+function itemScene(extraInteraction: boolean, reward = 1) {
+  const scene = shellScene('b')
+  const door = interactiveWalker('door', 1, [{ kind: 'giveMoney', delta: reward }])
+  const variant = expectDefined(door.behaviors?.trigger?.go)
+  variant.label = extraInteraction ? 'Open' : 'Open the door'
+  expectDefined(door.pages).push({
+    id: 'used',
+    label: 'Used',
+    ...(extraInteraction
+      ? { trigger: 'go', triggerActivation: { on: 'interact' as const, range: 1 } }
+      : {}),
+  })
+  scene.entities = [
+    door,
+    {
+      id: 'trap',
+      sprite: 'walker',
+      pos: { col: 5, row: 3, height: 0 },
+      facing: 'left',
+      hidden: true,
+    },
+  ]
+  return scene
+}
+
+// Model the stone key's facing guard and the trap's placement in an unvisited
+// room. The original digest and continuation both come from a real save.
+async function itemCheckpoint(onMiss: AuthorCommand[]) {
+  const target = { scene: 'b', entity: 'door' }
+  const items: AuthorItemData[] = [
+    {
+      ...medicine('key'),
+      use: {
+        target: 'scene',
+        consuming: false,
+        effects: [
+          {
+            kind: 'itemPrivateScript',
+            script: {
+              id: 'use',
+              body: [
+                {
+                  kind: 'branch',
+                  cond: { kind: 'not', cond: { kind: 'facingEntity', target, range: 1 } },
+                  then: onMiss,
+                },
+                {
+                  kind: 'selectEntityBehavior',
+                  target,
+                  channel: 'trigger',
+                  selection: { kind: 'use', value: 'go' },
+                },
+                { kind: 'runEntityTrigger', target },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      ...medicine('trap'),
+      use: {
+        target: 'scene',
+        consuming: true,
+        effects: [{ kind: 'placeEntityInFront', target: { scene: 'b', entity: 'trap' }, state: 2 }],
+      },
+    },
+  ]
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1800 },
+    ]),
+  ]
+  host = await installShellHost()
+  const options = { first, items, money: 50 }
+  const { project } = await shellProject({ ...options, second: itemScene(true) })
+  await (await import('./main.js')).bootGame(project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const source = expectDefined((await loadAllScenes(project)).find((scene) => scene.id === 'b'))
+  return async (second: ReturnType<typeof itemScene>, originals: unknown = [source]) => {
+    const next = await shellProject({ ...options, second })
+    return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, originals)
+  }
+}
+
+test('a guarded key allows removing only a secondary interaction, never a reward or trap edit', async () => {
+  const verify = await itemCheckpoint([
+    {
+      kind: 'dialog',
+      cue: { identity: { kind: 'narration' }, rows: [{ text: 'Locked' }], slot: 'narration' },
+    },
+    { kind: 'returnScript' },
+  ])
+  const revised = itemScene(false)
+  await expect(verify(revised)).resolves.toHaveProperty('enter')
+  await expect(verify(itemScene(false, 2))).rejects.toThrow('checkpoint dependency changed: b')
+  const moved = itemScene(false)
+  expectDefined(moved.entities[1]).pos.col++
+  await expect(verify(moved)).rejects.toThrow('checkpoint dependency changed: b')
+  const switched = itemScene(false)
+  expectDefined(switched.entities[0]).initialPage = 'used'
+  await expect(verify(switched)).rejects.toThrow('checkpoint dependency changed: b')
+  await expect(verify(revised, [])).rejects.toThrow('checkpoint requires source evidence')
+  await expect(verify(revised, [{ id: 'missing' }])).rejects.toThrow(
+    'invalid checkpoint source scene',
+  )
+  await expect(verify(itemScene(true))).rejects.toThrow('redundant checkpoint proof')
+})
+
+test('facing a different target without returning still permits remote execution and blocks reuse', async () => {
+  const verify = await itemCheckpoint([{ kind: 'giveMoney', delta: 1 }])
+  await expect(verify(itemScene(false))).rejects.toThrow('checkpoint dependency changed: b')
 })

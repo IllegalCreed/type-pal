@@ -5727,6 +5727,12 @@ describe('特效 B FBP opcode(0x76 ShowFBP)', () => {
       expect(gs.blackScreenHold).toBe(true)
       expect(gs.eventCursor?.waiting).toBe('show-fbp')
 
+      // The pending full-screen draw still owns the black frame. An intervening
+      // update cannot start the following palette ramp before it is released.
+      tickEventSystem(gs, snap())
+      expect(gs.eventCursor?.waiting).toBe('show-fbp')
+      expect(gs.paletteFadeState).toBeUndefined()
+
       cursorOf(gs).waiting = undefined
       tickEventSystem(gs, snap())
       // 2026-06-08 当夜/次日 bug:FadeIn 只 ramp 调色板,gpScreen 内容仍是 ShowFBP 填的 index0 黑 →

@@ -1,3 +1,4 @@
+import { emptyWorldScriptState, type RuntimeCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import {
   adaptedKeys,
@@ -10,6 +11,7 @@ import {
   forestFarewell,
   gardenExits,
   governedAutoKeys,
+  hillsideCalls,
   historicalDeparture,
   historicalRoute,
   innAmbushRetiredAutos,
@@ -28,6 +30,7 @@ import {
   suzhouArrivalAutos,
   suzhouDepartures,
   tournamentForeground,
+  westRoomLights,
   yueruDeparture,
 } from './__tests__/pal-auto-cases.js'
 import {
@@ -40,9 +43,11 @@ import {
 import motionTransitions from './__tests__/pal-auto-transitions.json' with { type: 'json' }
 import monsters from './__tests__/pal-monster-bindings.json' with { type: 'json' }
 import { expectDefined } from './defined.js'
-import { palAuthorScenes, palScenes } from './pal-scene-fixture.js'
+import { palAuthorScenes, palScene, palScenes, palStageBody } from './pal-scene-fixture.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
 import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
+import { entityAt, validatedBaseEntity } from './runtime-scene-bindings.js'
+import { resolveEntityBehavior, selectEntityBehavior } from './script-flow-bindings.js'
 
 test('all current scene scripts project to steps with one stage per automatic flow', () => {
   let flows = 0
@@ -208,6 +213,132 @@ const caveGuards = new Map<string, { scene: string; entity: string }>(
       ids.map((entity) => [`${scene}/${entity}/auto/default`, { scene, entity }] as const),
     ),
 )
+
+// The motion oracle starts at a selected flow. Exercise the caller separately:
+// an intact flow can still be invisible, unbound, or running before its cue.
+interface ActorEntry {
+  scene: string
+  entity: string
+  hidden?: boolean
+  initial?: string
+  calls?: { body: RuntimeCommand[]; expected: (number | string)[] }[]
+}
+
+const alarm = palStageBody('s034', 'e573', 'legacy-001', 'initial')
+const ruinedRoom = palStageBody('s037', 'hook', 'legacy-002', 'initial')
+const guestRoom = palStageBody('s038', 'hook', 'default', 'initial')
+const farewell = palStageBody('s048', 'hook', 'default', 'initial')
+const actorEntries: ActorEntry[] = [
+  ...[...caveGuards.values()].map((address) => ({ ...address, initial: 'default' })),
+  ...['e583', 'e584', 'e585', 'e591'].map((entity) => ({
+    scene: 's035',
+    entity,
+    initial: 'default',
+  })),
+  ...hillsideCalls.map((key) => {
+    const [scene, entity] = key.split('/')
+    return { scene: expectDefined(scene), entity: expectDefined(entity), initial: 'default' }
+  }),
+  {
+    scene: 's034',
+    entity: 'e576',
+    hidden: true,
+    calls: [
+      { body: palStageBody('s034', 'hook', 'default', 'initial'), expected: [2, 'nudge', 0] },
+    ],
+  },
+  {
+    scene: 's034',
+    entity: 'e581',
+    hidden: true,
+    calls: [{ body: alarm, expected: [2, 'track', 'stand-aside'] }],
+  },
+  ...['e597', 'e598', 'e599'].map((entity) => ({
+    scene: 's035',
+    entity,
+    hidden: true,
+    initial: 'default',
+    calls: [{ body: alarm, expected: [2] }],
+  })),
+  ...westRoomLights.map(({ entity }) => ({
+    scene: 's036',
+    entity,
+    initial: 'default',
+    calls: [{ body: alarm, expected: ['disabled'] }],
+  })),
+  { scene: 's037', entity: 'e613', calls: [{ body: ruinedRoom, expected: ['legacy-001'] }] },
+  {
+    scene: 's037',
+    entity: 'e616',
+    calls: [{ body: ruinedRoom, expected: ['track', 'track', 'track', 'track', 0] }],
+  },
+  ...['e617', 'e618', 'e619'].map((entity) => ({
+    scene: 's037',
+    entity,
+    hidden: true,
+    calls: [
+      {
+        body: ruinedRoom,
+        expected: entity === 'e618' ? [2, 'track', 'track', 'track', 0] : [2, 'track', 'track', 0],
+      },
+    ],
+  })),
+  { scene: 's038', entity: 'e623', calls: [{ body: guestRoom, expected: ['track'] }] },
+  {
+    scene: 's038',
+    entity: 'e624',
+    calls: [{ body: guestRoom, expected: ['track', 'leave-room'] }],
+  },
+  ...['e770', 'e771', 'e772', 'e773'].map((entity) => ({
+    scene: 's047',
+    entity,
+    calls: (entity === 'e771' ? ['initial', 'legacy-002'] : ['initial']).map((stage) => ({
+      body: palStageBody('s047', entity, 'default', stage),
+      expected: [stage === 'initial' ? 'legacy-001' : 'legacy-002'],
+    })),
+  })),
+  ...['e790', 'e791', 'e792', 'e793', 'e794'].map((entity) => ({
+    scene: 's048',
+    entity,
+    calls: [{ body: farewell, expected: ['track', 0] }],
+  })),
+]
+
+test.each(actorEntries)('chapter two caller and initial binding at $scene/$entity', (entry) => {
+  const target = { scene: entry.scene, entity: entry.entity }
+  const actor = validatedBaseEntity(entityAt(palScene(entry.scene), target))
+  const world = emptyWorldScriptState()
+  const active = () => resolveEntityBehavior(actor, world, target, 'auto')?.behaviorId
+  expect(actor.hidden ?? false).toBe(entry.hidden ?? false)
+  expect(active()).toBe(entry.initial)
+  for (const { body, expected } of entry.calls ?? []) {
+    const actual: (number | string)[] = []
+    for (const command of body) {
+      if (command.kind === 'sceneTimeline') {
+        for (const track of command.tracks) {
+          if (track.target?.scene === target.scene && track.target.entity === target.entity) {
+            expect(track.cues.length).toBeGreaterThan(0)
+            actual.push('track')
+          }
+        }
+      }
+      if (
+        command.kind !== 'setEntityState' &&
+        command.kind !== 'nudgeEntity' &&
+        command.kind !== 'selectEntityBehavior'
+      )
+        continue
+      if (command.target.scene !== target.scene || command.target.entity !== target.entity) continue
+      if (command.kind === 'setEntityState') actual.push(command.state)
+      else if (command.kind === 'nudgeEntity') actual.push('nudge')
+      else if (command.channel === 'auto') {
+        selectEntityBehavior(world, actor, target, 'auto', command.selection)
+        actual.push(active() ?? 'disabled')
+      }
+    }
+    expect(actual).toEqual(expected)
+  }
+})
 
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored

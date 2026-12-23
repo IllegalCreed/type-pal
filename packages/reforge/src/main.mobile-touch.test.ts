@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
   automatic,
   bootAutomaticScene,
   sprite,
   target,
 } from './__tests__/runtime-shell/automatic-scene.js'
+import { finishBattle, installBattleShell } from './__tests__/runtime-shell/battle.js'
 import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { shellScene } from './__tests__/runtime-shell/project.js'
-import { advance, state } from './__tests__/runtime-shell/scenarios.js'
+import { advance, bootScenario, state } from './__tests__/runtime-shell/scenarios.js'
 import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
+import { expectDefined } from './defined.js'
 
 async function approach(col: number, walk: boolean, range = 1) {
   const first = shellScene('a')
@@ -54,6 +56,40 @@ test.each([
   expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
   expect(state().world.money).toBe(balance)
   unchanged()
+})
+
+test('an immediate touch battle draws the landing and the defender turning before entry', async () => {
+  const host = await installBattleShell()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const first = shellScene('a')
+  const actor = interactiveWalker(target.entity, 1, [
+    { kind: 'startBattle', enemyTeamId: 'encounter', auto: true },
+  ])
+  actor.pos = { col: 4, row: 2, height: 0 }
+  expectDefined(actor.pages?.[0]).triggerActivation = { on: 'touch', range: 1 }
+  first.entities = [actor]
+  const fixture = await bootScenario(host, {
+    first,
+    sprites: [{ ...sprite, layout: { kind: 'directional', framesPerDir: 2 } }],
+  })
+  const draws: string[] = []
+  const render = WorldScenePresentation.prototype.renderWorld
+  vi.spyOn(WorldScenePresentation.prototype, 'renderWorld').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const result = render.call(this, input)
+    if (input.sprites.some((s) => s.eventObject) && state().player.pos.col === 3) {
+      const facing = expectDefined(state().entities.find((entity) => entity.id === actor.id)).facing
+      if (draws.at(-1) !== facing) draws.push(facing)
+    }
+    return result
+  })
+  await key(host, 'ArrowRight')
+  await advance(host, () => state().renderDebug.inBattle)
+  expect(draws).toEqual(['down', 'left'])
+  await finishBattle(host)
+  fixture.assertInputUnchanged()
 })
 
 test('a moving contact can enter a standing party once and resume the same walk', async () => {
