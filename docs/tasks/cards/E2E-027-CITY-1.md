@@ -1,13 +1,13 @@
 # E2E-027-CITY-1 — 苏州城其余支线与客栈阻拦
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,7 +28,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-[原件、预览和分屏](../evidence/E2E-027-CITY-1-20261217.md)按 23 条路线列出结果。69 次交互涉及 41 个主体，每端 2,088 步、120 页。正式与录制两轮分别复核，等待作者验收。两个已通过的儿童分支沿用原件。主线仍停在擂台前，未继承支线钱物。
+[原件、预览和分屏](../evidence/E2E-027-CITY-1-20261217.md)按 23 条路线列出结果。69 次交互涉及 41 个主体，每端 2,088 步、120 页。正式与录制两轮分别复核。[章末复核](../evidence/E2E-CH2-1-suzhou-sides-20261223.md)重算了 92 份报告。本卡按实际核查的 23 路收口，整章录像的观感结论只覆盖主线。两个已通过的儿童分支沿用原件。本批保留擂台前的主线终档，未带入支线钱物。
 
 本批修正手动交互的范围与先后、典当栏、剧情对白和复谈、拾取提示、民居追狗、店小二上下楼及街边黄狗触碰恢复。接管演员前保留到达姿态。自动动作只继承有时钟依据的余量。回归覆盖原地停留、主动交互、离开再进、存读以及替代行为不应擅自恢复触碰。脚本原件、实绘和编辑器各自独立核验。未逐人游玩的普通问候与复谈限制见回执。
 

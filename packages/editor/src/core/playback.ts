@@ -31,7 +31,12 @@ import {
   ScriptProjectRuntime,
   sameGrid,
 } from '@type-pal/reforge'
-import { type EntityOverlay, PlaybackMotion, type PreviewLeader } from './playback-motion.js'
+import {
+  advanceEntityStep,
+  type EntityOverlay,
+  PlaybackMotion,
+  type PreviewLeader,
+} from './playback-motion.js'
 import { type CanonicalPlaybackOptions, preparePlaybackProject } from './playback-project.js'
 import {
   type PreviewPlayerStart,
@@ -967,12 +972,12 @@ export class Playback {
       const [dc, dr] = D[dir]
       overlay.facing = dir
       overlay.pos = { col: base.col + dc * 0.5, row: base.row + dr * 0.5, height: base.height }
-      overlay.frame = undefined
-      overlay.anim = (overlay.anim ?? 0) + 1
+      advanceEntityStep(overlay)
     },
     animEntity: (id) => {
       const overlay = this.overlayFor(id)
-      overlay.anim = (overlay.frame ?? overlay.anim ?? 0) + 1
+      overlay.anim = (overlay.frame ?? overlay.anim ?? overlay.walkStep ?? 0) + 1
+      delete overlay.walkStep
       overlay.frame = undefined
     },
     nudgeEntity: (id, dx, dy) => {

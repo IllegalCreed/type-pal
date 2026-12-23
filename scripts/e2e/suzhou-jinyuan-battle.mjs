@@ -243,7 +243,7 @@ export function verifyGamblingBattle(
   const { requests, sounds } = bindBattleSounds(events)
   assert.deepEqual(
     music.map((t) => t.track),
-    game ? [4, 50, 37, 2, 71] : [50, 37, 2, 71],
+    r.mode === 'continuous' ? [37, 2, 71] : game ? [4, 50, 37, 2, 71] : [50, 37, 2, 71],
   )
   assert(music.every((t) => t.context === 'running'))
   assert.deepEqual(

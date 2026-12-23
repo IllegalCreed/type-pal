@@ -182,6 +182,7 @@ test('real render early returns and failed draws never claim a freshly rendered 
   const points = []
   const completed = []
   const emptyPages = []
+  const victoryComposites = []
   let continueAfterWorld = false
   let showingDefeat = false
   let presentedPartyFacing
@@ -201,6 +202,11 @@ test('real render early returns and failed draws never claim a freshly rendered 
     fadingSourceFrame: undefined,
     presentedBattleFrame: true,
     victoryFrame: undefined,
+    canvas: { width: 1280, height: 800 },
+    compositeAmbienceTint(ctx, tint, width, height) {
+      assert.equal(ctx, scope.ctx)
+      victoryComposites.push({ tint, width, height, dialoguePending: scope.dialogBox.active })
+    },
     ctx: { putImageData() {}, save() {}, scale() {}, restore() {} },
     drawFadeCurtain() {},
     syncDitherDebugDataset() {},
@@ -283,11 +289,13 @@ test('real render early returns and failed draws never claim a freshly rendered 
   points.length = 0
   continueAfterWorld = false
   showingDefeat = false
-  scope.victoryFrame = { frame: {}, signal: new AbortController().signal }
+  const tint = [117, 229, 255]
+  scope.victoryFrame = { frame: {}, tint, signal: new AbortController().signal }
   scope.dialogBox.active = true
   render()
   assert.deepEqual(points, ['before:render'], 'the held victory frame produces no world receipt')
   assert.equal(scope.dialogBox.active, false, 'the victory frame still draws its dialogue')
+  assert.deepEqual(victoryComposites, [{ tint, width: 1280, height: 800, dialoguePending: false }])
   assert.equal(scope.presentedBattleFrame, true)
   points.length = 0
   scope.victoryFrame = undefined

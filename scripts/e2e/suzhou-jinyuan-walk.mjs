@@ -94,7 +94,7 @@ export function verifyJinyuanWalk(report, story, fresh) {
   ])
   for (const [trace, end, facing] of [
     [story, JINYUAN_END, 'down'],
-    [fresh, JINYUAN_STEP.completion, 'left'],
+    ...(report.mode === 'continuous' ? [] : [[fresh, JINYUAN_STEP.completion, 'left']]),
   ]) {
     const { scene, actors, control, routeReady, routeDialogue } = trace.final
     assert.deepEqual(
@@ -119,7 +119,7 @@ export function verifyJinyuanWalk(report, story, fresh) {
     ...Array(5).fill(['banquet', key]),
     ['overnight', key],
     ...Array(3).fill(['farewell', key]),
-    ...(game ? [['terminal-save', 'F5']] : []),
+    ...(game && report.mode !== 'continuous' ? [['terminal-save', 'F5']] : []),
   ])
   return { steps: walks.map((a) => a.length), delivered }
 }

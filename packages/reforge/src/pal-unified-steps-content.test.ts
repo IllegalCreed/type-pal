@@ -90,6 +90,30 @@ const storyEntityLabels = new Map([
   ['s031/e542', '铁铺老板'],
   ['s031/e543', '谈论蛇妖的居民'],
   ['s031/e544', '挑选兵器的顾客'],
+  ['s041/e671', '蛇妖男'],
+  ['s041/e679', '隐龙窟东南守敌'],
+  ['s041/e682', '洞壁流水'],
+  ['s047/e758', '隐龙窟后洞出口'],
+  ['s047/e760', '妖狐女'],
+  ['s047/e761', '奉茶少女'],
+  ['s047/e762', '不知内情的少女'],
+  ['s047/e763', '求援的少女'],
+  ['s047/e764', '惊慌求饶的少女'],
+  ['s047/e765', '黑水镇少女'],
+  ['s047/e766', '催促离开的少女'],
+  ['s047/e767', '附近村镇的少女'],
+  ['s047/e768', '小玉'],
+  ['s047/e769', '晓慧'],
+  ['s047/e770', '门廊逃跑的少女'],
+  ['s047/e771', '两次逃开的少女'],
+  ['s047/e772', '受惊尖叫的少女'],
+  ['s047/e773', '询问来客的少女'],
+  ['s048/e790', '右后方的获救少女'],
+  ['s048/e791', '右前方的获救少女'],
+  ['s048/e792', '后排中间的获救少女'],
+  ['s048/e793', '左前方的获救少女'],
+  ['s048/e794', '左侧的获救少女'],
+  ['s048/e795', '老农夫'],
 ])
 
 type Scene = (typeof scenes)[number]
@@ -138,6 +162,82 @@ function historicalEntity(
 ): typeof entity {
   const address = `${scene.id}/${entity.id}`
   const statue = scene.id === 's017' ? mazeAshuraStatues.get(entity.id) : undefined
+  // A reviewed label may coexist with an animation migration (s041/e682).
+  const label = statue?.label ?? storyEntityLabels.get(address)
+  if (label) {
+    expect(entity.label, address).toBe(label)
+    delete entity.label
+  }
+  if (address === 's047/e757') {
+    const [locked, open] = entity.pages ?? []
+    if (!locked || !open || entity.pages?.length !== 2) throw new Error('missing stone gate')
+    expect(open.id).toBe('open')
+    expect(open.trigger).toBeUndefined()
+    expect(open.triggerActivation).toBeUndefined()
+    const { animation, ...base } = open
+    return {
+      ...entity,
+      pages: [
+        locked,
+        { ...base, trigger: 'default', triggerActivation: { on: 'interact', range: 1 }, animation },
+      ],
+    }
+  }
+  // L_8271, L_8467, L_8857 and L_10708 own these entrances. Restore only old page bindings
+  // for the original non-script digest after asserting they cannot run on arrival.
+  if (
+    [
+      's034/e576',
+      's037/e617',
+      's037/e618',
+      's037/e619',
+      's038/e623',
+      's038/e624',
+      's048/e790',
+      's048/e791',
+      's048/e792',
+      's048/e793',
+      's048/e794',
+    ].includes(address)
+  ) {
+    expect(entity.pages, address).toBeUndefined()
+    expect(entity.initialPage, address).toBeUndefined()
+    return {
+      ...entity,
+      pages: [{ id: 'default', label: '默认模式', auto: 'default' }],
+      initialPage: 'default',
+    }
+  }
+  if (address === 's034/e581') {
+    // L_8735 now owns Dongmei's entrance. Only the return runs after control resumes.
+    const page = entity.pages?.[0]
+    if (!page || entity.pages?.length !== 1) throw new Error('missing Dongmei page')
+    expect(page.auto, address).toBeUndefined()
+    const { triggerActivation, ...base } = page
+    return { ...entity, pages: [{ ...base, auto: 'default', triggerActivation }] }
+  }
+  if (
+    (scene.id === 's040' &&
+      ['e656', 'e657', 'e658', 'e659', 'e660', 'e661', 'e662', 'e663', 'e664'].includes(
+        entity.id,
+      )) ||
+    (scene.id === 's041' && ['e681', 'e682'].includes(entity.id)) ||
+    (scene.id === 's044' &&
+      ['e715', 'e716', 'e717', 'e718', 'e719', 'e720', 'e721', 'e722'].includes(entity.id))
+  ) {
+    // L_35627 starts at frame zero. Restore only the migrated 100 ms phase
+    // for this digest. pal-page-animation checks both sides of every live tick.
+    const page = entity.pages?.[0]
+    if (!page?.animation || entity.pages?.length !== 1) throw new Error(`missing strip ${address}`)
+    expect(page.animation.startAtMs, address).toBeUndefined()
+    return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
+  }
+  if (scene.id === 's036' && ['e604', 'e605', 'e606'].includes(entity.id)) {
+    // Original event objects point left before their first 0x14 tick.
+    expect(entity.facing, address).toBe('left')
+    const { facing: _facing, ...original } = entity
+    return original
+  }
   if (address === 's004/e84') {
     // Original event object 84 starts facing up (direction 2), before L_1350 advances.
     expect(entity.facing, address).toBe('up')
@@ -156,20 +256,13 @@ function historicalEntity(
     const { initialPage: _page, pages: _pages, ...original } = entity
     return original
   }
-  const label = statue?.label ?? storyEntityLabels.get(address)
-  if (!label) return entity
-
-  // Verify the author fields before projecting the entity back to the historical snapshot.
-  expect(entity.label, address).toBe(label)
-  const { label: _label, ...withoutLabel } = entity
-  if (!statue) return withoutLabel
-
-  expect(withoutLabel.facing, address).toBe(statue.facing)
-  expect(withoutLabel.initialPage, address).toBe('default')
-  expect(withoutLabel.pages, address).toEqual([
+  if (!statue) return entity
+  expect(entity.facing, address).toBe(statue.facing)
+  expect(entity.initialPage, address).toBe('default')
+  expect(entity.pages, address).toEqual([
     { id: 'default', label: '完整石像', trigger: 'break-with-hammer' },
   ])
-  const { facing: _facing, initialPage: _initialPage, pages: _pages, ...original } = withoutLabel
+  const { facing: _facing, initialPage: _initialPage, pages: _pages, ...original } = entity
   return original
 }
 
@@ -335,6 +428,16 @@ test.each(
   const projected = projectScene(scene)
   if (scene.id === 's286')
     projected.entities = projected.entities.filter((e) => e.id !== 'palace-isolated-exit')
+  if (scene.id === 's041') {
+    // The original switches to 040 only after L_9493. Keep checking the
+    // original track and every other field against the unmodified snapshot.
+    expect(projected.battleMusicStage).toEqual({
+      entity: 'e671',
+      behavior: 'default',
+      stage: 'legacy-002',
+    })
+    delete projected.battleMusicStage
+  }
   const record = scene.id === 's004' ? restoreVillageMusic(scene, projected) : projected
   const expected =
     revisions.get(scene.id) ?? q2SceneMetadata.get(scene.id) ?? sourceHashes.get(scene.id)

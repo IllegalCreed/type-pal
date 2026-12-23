@@ -103,12 +103,15 @@ export function waitContinuousPreflightRelease(channel = process, recording) {
   )
 }
 
-export function waitContinuousFragmentRelease(channel, { fragment, receipt, hold, terminal }) {
+export function waitContinuousFragmentRelease(
+  channel,
+  { fragment, receipt, hold, terminal, reviewHold },
+) {
   return sendAndWaitForRelease(
     channel,
     { checkpoint: fragment, receipt },
     hold && terminal ? 'finish' : fragment,
-    hold ? 12 * 60 * 60 * 1000 : 180000,
+    hold || reviewHold ? 12 * 60 * 60 * 1000 : 180000,
   )
 }
 

@@ -19,6 +19,7 @@ import {
 import { collectBattleBaseSounds, collectTurnActionSounds } from '../audio/sfx-readiness.js'
 import { MenuBox, statusPortraitAsset } from '../menu/menu-box.js'
 import type { RuntimeProjectView } from '../runtime-project-view.js'
+import { readOwnEntry } from '../scene-entity-values.js'
 import type { ScriptHost } from '../script-host.js'
 import { collectBattleCasualtyPortraits } from './battle-casualty-presentation.js'
 import {
@@ -65,9 +66,23 @@ export interface BattlePreparationAssets {
 }
 export interface BattlePreparationPorts {
   readWorld(): WorldState
-  readScene(): Pick<SceneDef, 'battleMusic' | 'battleFieldId'>
+  readScene(): Pick<SceneDef, 'id' | 'battleMusic' | 'battleMusicStage' | 'battleFieldId'>
   debugLeaders(): { dualLeader: string | null; allLeader: string | null }
 }
+// Resolve only from the scene and its committed trigger progress. A boss's
+// explicit request wins, and nothing is written back to the world or save.
+function sceneTrack(scene: ReturnType<BattlePreparationPorts['readScene']>, world: WorldState) {
+  const gate = scene.battleMusicStage
+  if (!gate) return scene.battleMusic
+  const entities = readOwnEntry(world.script?.behaviors.entities, scene.id)
+  const cursor = readOwnEntry(entities, gate.entity)?.trigger?.cursor
+  return cursor?.behavior === gate.behavior &&
+    cursor.at.kind === 'stage' &&
+    cursor.at.stage === gate.stage
+    ? scene.battleMusic
+    : undefined
+}
+
 export const isBattleAbort = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
 
@@ -116,12 +131,10 @@ export class BattleLaunchPreparation {
     assertCurrent()
     // Read at the original post-portrait boundary, not at request creation.
     const scene = ports.readScene()
+    const selected =
+      options?.music !== undefined ? options.music : sceneTrack(scene, ports.readWorld())
     const battleTrack =
-      options?.music !== undefined
-        ? options.music
-        : scene.battleMusic !== undefined
-          ? scene.battleMusic
-          : assets.reader.assetForRole('audio.defaultBattleMusic')
+      selected === undefined ? assets.reader.assetForRole('audio.defaultBattleMusic') : selected
     if (battleTrack !== null) onBattleTrack?.(battleTrack)
     const players = createBattlePlayers(ports.readWorld(), content, ports.debugLeaders())
     const playerSounds = ports

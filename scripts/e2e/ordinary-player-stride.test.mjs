@@ -195,6 +195,23 @@ test('either free starting foot is valid and successive moving feet still altern
   })
 })
 
+test('a directional contact settles exactly once before the next walking tick', () => {
+  const sequence = [10, 11, 9, 10].map((frame, tick) => ({
+    sceneVisit: 1,
+    facing: 'right',
+    tick,
+    frame,
+  }))
+  assert.equal(walkCycleFinding(sequence)?.step, 2)
+  sequence[1].followsSettlement = true
+  assert.equal(walkCycleFinding(sequence), null)
+  sequence[1].frame = 10
+  assert.deepEqual(walkCycleFinding(sequence)?.expectedFrames, [11])
+  sequence[1].frame = 11
+  sequence[3].frame = 11
+  assert.equal(walkCycleFinding(sequence)?.step, 4)
+})
+
 // Reduced from the 019 conversation with e56. Order 3413 is the last
 // movement, 3414 starts the script, and paint 487 shows the party at rest.
 const landing = { ...live, tick: 12118 }

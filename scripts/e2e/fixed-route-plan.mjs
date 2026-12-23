@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { committedRouteReceipt, replayCommittedRoute } from './committed-route.mjs'
 
 /** Require one native move per world beat on a route authored without pauses. */
-export function assertConsecutiveRouteSteps(trace, steps) {
+export function assertConsecutiveRouteSteps(trace, steps, battles = []) {
   const commits = new Map(
     trace.events
       .filter(({ kind, id }) => kind === 'actor' && id === 'party')
@@ -10,6 +10,7 @@ export function assertConsecutiveRouteSteps(trace, steps) {
   )
   // Offline callers supply the receipt separately from the native trace.
   // Bind the clock to the actual endpoints before comparing successive beats.
+  const pending = [...battles]
   let previous
   for (const [index, step] of steps.entries()) {
     const commit = commits.get(step.order)
@@ -24,7 +25,32 @@ export function assertConsecutiveRouteSteps(trace, steps) {
     )
     assert.deepEqual(commit.before?.position, step.from, `route step ${index + 1} start position`)
     assert.deepEqual(commit.state?.position, step.to, `route step ${index + 1} end position`)
-    if (previous) {
+    // Only a native loss of control at this exact landing can interrupt the
+    // beat clock. The caller binds the menu to the independently drawn fight.
+    const next = pending[0]
+    if (previous && next && next.menu < commit.atMs) {
+      assert.equal(next.scene, previous.scene)
+      assert(next.menu > previous.atMs && next.screens.length)
+      const edges = trace.events.filter(
+        (e) => e.kind === 'control' && e.order > previous.order && e.order < commit.order,
+      )
+      assert.deepEqual(
+        edges.map((e) => [e.sceneVisit, e.state]),
+        [
+          [previous.sceneVisit, false],
+          [previous.sceneVisit, true],
+        ],
+        'missing battle control interval',
+      )
+      assert(edges[0].tick >= previous.tick && edges[0].tick <= previous.tick + 1)
+      assert(edges[0].atMs < next.menu && next.menu < edges[1].atMs)
+      assert(next.screens.at(-1).atMs < commit.atMs)
+      // Game still owns the six palette beats after its event cursor
+      // releases. Reforge releases after the fade. No idle beat may follow.
+      const afterRelease = commit.source === 'commit:tickSceneInput' ? 7 : 1
+      assert.equal(commit.tick, edges[1].tick + afterRelease, 'first movement after battle')
+      pending.shift()
+    } else if (previous) {
       assert.equal(
         commit.tick,
         previous.tick + 1,
@@ -33,6 +59,7 @@ export function assertConsecutiveRouteSteps(trace, steps) {
     }
     previous = commit
   }
+  assert.equal(pending.length, 0, 'battle outside movement window')
 }
 
 /** Expand an authored hold plan, never a path derived from the world being tested. */
@@ -123,6 +150,7 @@ function recordFixedRouteResult(
     inputCount,
     plan,
     consecutiveSteps,
+    battles,
   },
 ) {
   const replay = committedRouteReceipt({
@@ -136,7 +164,7 @@ function recordFixedRouteResult(
     ready,
     inputCount,
   })
-  if (consecutiveSteps) assertConsecutiveRouteSteps(trace, replay.steps)
+  if (consecutiveSteps) assertConsecutiveRouteSteps(trace, replay.steps, battles)
   recordFixedRouteLeg(
     report,
     {
@@ -168,6 +196,7 @@ export async function executeFixedRoute({
   finished,
   health,
   beforeFirstInput,
+  battles,
   consecutiveSteps = false,
   releaseOnCommit = true,
 }) {
@@ -206,6 +235,7 @@ export async function executeFixedRoute({
     inputCount,
     plan,
     consecutiveSteps,
+    battles,
   })
   return end
 }

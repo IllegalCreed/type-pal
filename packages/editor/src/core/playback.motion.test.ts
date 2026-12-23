@@ -199,7 +199,7 @@ describe('Canonical preview movement', () => {
     p.tick(130)
     expect(p.view.entity.get('npc')).toEqual({
       frame: undefined,
-      anim: 1,
+      walkStep: 1,
       facing,
       pos: { col: 2 + Math.sign(col) * 0.5, row: 3 + Math.sign(row) * 0.5, height: 4 },
     })
@@ -207,7 +207,7 @@ describe('Canonical preview movement', () => {
     p.tick(390)
     await settle()
     expect(p.entityPos('npc')).toEqual({ col: 2 + col, row: 3 + row, height: 9 })
-    expect(p.view.entity.get('npc')?.anim).toBe(4)
+    expect(p.view.entity.get('npc')?.walkStep).toBe(4)
     expect(p.view.entity.has('other')).toBe(false)
     expect(p.mode).toBe('done')
     r.unchanged()

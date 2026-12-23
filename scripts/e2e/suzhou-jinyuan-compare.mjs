@@ -16,7 +16,11 @@ import {
 } from './suzhou-jinyuan-route.mjs'
 import { assertFarewellSave } from './suzhou-jinyuan-state.mjs'
 import { verifyJinyuanWalk } from './suzhou-jinyuan-walk.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import {
+  compareSuzhouPair,
+  readContinuousSuzhouRecording,
+  readSuzhouRecording,
+} from './suzhou-recording.mjs'
 import { verifyRebuiltRescue } from './suzhou-rescue-compare.mjs'
 import { CITY } from './suzhou-rescue-route.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
@@ -56,6 +60,7 @@ async function sourceFacts() {
 export function inspectJinyuanEvidence(ctx, source) {
   const { r, rows, reloaded, save, story, issue, side, steps } = ctx
   const { engine } = r
+  if (r.mode === 'continuous') assert(ctx.priorSide.gate, 'missing 026 city arrival')
   if (engine === 'reforge') verifyWorldCadence(story)
   const { shared, battle, witnesses } = verifyGamblingBattle(ctx, source.battleIndex)
   const { pages, fades, witnesses: dialogue } = inspectJinyuanDialogue(ctx, source)
@@ -72,6 +77,7 @@ export function inspectJinyuanEvidence(ctx, source) {
     story,
     source.scenes,
     ctx.fresh,
+    r.mode === 'continuous' ? ctx.priorSide.gate : undefined,
   )
   const state = assertFarewellSave(engine, save)
   const { control, end } = r.markers
@@ -112,8 +118,8 @@ export function inspectJinyuanEvidence(ctx, source) {
   }
 }
 
-async function inspectRecording(path, engine, source, findings) {
-  const ctx = await readSuzhouRecording(path, engine, source, findings, {
+async function inspectRecording(path, engine, source, findings, reader = readSuzhouRecording) {
+  const ctx = await reader(path, engine, source, findings, {
     fragment,
     entry: 'suzhou-jinyuan',
     traceConfig: 'scripts/e2e/suzhou-jinyuan.config.mts',
@@ -128,7 +134,10 @@ async function inspectRecording(path, engine, source, findings) {
     verifyStart: (e, t, b) => verifyTempleRestore(e, t, JSON.parse(b)),
     verifyWalk: verifyJinyuanWalk,
   })
-  if (ctx.r.predecessor.rebuilt) {
+  const continuous = reader === readContinuousSuzhouRecording
+  assert.equal(ctx.r.mode === 'continuous', continuous)
+  if (continuous) assert.equal(ctx.priorSide.engine, engine)
+  else if (ctx.r.predecessor.rebuilt) {
     const prior = await verifyRebuiltRescue(ctx.r.predecessor.report)
     assert.equal(prior.originals[0].sha256, ctx.r.predecessor.reportSha256)
   }
@@ -146,4 +155,15 @@ export async function verifyRebuiltJinyuan(path) {
 
 export async function compareSuzhouJinyuan(gamePath, reforgePath) {
   return compareSuzhouPair(fragment, gamePath, reforgePath, await sourceFacts(), inspectRecording)
+}
+
+export async function compareContinuousSuzhouJinyuan(game, reforge) {
+  return compareSuzhouPair(
+    fragment,
+    game,
+    reforge,
+    await sourceFacts(),
+    (input, engine, source, findings) =>
+      inspectRecording(input, engine, source, findings, readContinuousSuzhouRecording),
+  )
 }

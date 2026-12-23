@@ -64,6 +64,7 @@
     },
     {
       "id": "e671",
+      "label": "蛇妖男",
       "pos": {
         "col": 74,
         "row": 23,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "闯入洞府：盘问来人并迎战",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "李逍遥索要灵儿，与蛇妖男交战",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -264,6 +266,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "战后查看：蛇妖已死",
                   "body": [
                     {
                       "cue": {
@@ -543,6 +546,7 @@
     },
     {
       "id": "e679",
+      "label": "隐龙窟东南守敌",
       "pos": {
         "col": 117,
         "row": 58,
@@ -669,7 +673,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "守洞期间：原地待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -677,7 +681,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地循环待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -692,7 +696,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -744,8 +748,7 @@
           "animation": {
             "sprite": "sprite-262",
             "action": "pal-auto-v1-39956cf73a6ee7c7",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -753,6 +756,7 @@
     },
     {
       "id": "e682",
+      "label": "洞壁流水",
       "pos": {
         "col": 79,
         "row": 14,
@@ -767,8 +771,7 @@
           "animation": {
             "sprite": "sprite-263",
             "action": "pal-auto-v1-4d539b9ca243cd50",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1082,6 +1085,11 @@
     }
   ],
   "battleMusic": "music.pal.040",
+  "battleMusicStage": {
+    "entity": "e671",
+    "behavior": "default",
+    "stage": "legacy-002"
+  },
   "battleFieldId": 27,
   "entries": {
     "pal-entry-a7e550f2": {

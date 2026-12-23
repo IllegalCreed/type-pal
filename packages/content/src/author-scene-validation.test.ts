@@ -25,6 +25,27 @@ function sceneWithDialogue() {
   return { scene, actor }
 }
 
+test('场景战斗曲的生效阶段必须能在本场景对应的触发行为中解析', () => {
+  const { scene, actor } = sceneWithDialogue()
+  const gate = { entity: actor.id, behavior: 'talk', stage: 'start' }
+  const base = { ...scene, entities: [actor], battleMusicStage: gate }
+  const valid = { ...base, battleMusic: 'battle-music' }
+  expectAcceptsUnchanged(validateAuthorScenes, [valid])
+  const path = 'scenes[0].battleMusicStage'
+  expectRejectUnchanged(
+    validateAuthorScenes,
+    [base],
+    `${path}: 需要场景战斗曲和有效的实体、触发行为、阶段`,
+  )
+  for (const key of ['entity', 'behavior', 'stage']) {
+    expectRejectUnchanged(
+      validateAuthorScenes,
+      [{ ...valid, battleMusicStage: { ...gate, [key]: 'missing' } }],
+      `${path}: 本场景不存在指定的触发阶段`,
+    )
+  }
+})
+
 test('preserves entity IDs when display labels match or are absent', () => {
   const { scene, actor } = sceneWithDialogue()
   const input = [

@@ -8,6 +8,9 @@ function installStoryBattleDraws(engine) {
   const evidence = globalThis.__battleEvidence
   const identities = new WeakMap()
   const previous = new Map()
+  // The first paint of a new battle must be recorded even for a player
+  // whose sprite, coordinates and opening pose match the previous fight.
+  evidence.beginEncounter = () => previous.clear()
   const label = evidence.labelFighter
   const draw = evidence.fighterDrawn
   const change = (key, kind, value) => {
@@ -70,6 +73,7 @@ export function observeStoryBattle(scenes, options) {
       compactReforgeScenes: game ? [] : scenes,
       recordSpace: game,
       recordDispatchClock: true,
+      longDialogue: !game && options.longDialogue,
     }),
     palacePresentationObserver(engine, scenes, !game),
   ].join(';')

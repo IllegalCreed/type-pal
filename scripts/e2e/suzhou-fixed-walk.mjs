@@ -6,7 +6,49 @@ import { bindFixedInputs } from './fixed-route-receipts.mjs'
 
 const party = (event) => event.kind === 'actor' && event.id === 'party'
 
-function verifyLeg(engine, leg, spec, trace, readBoundary) {
+// A field dialogue must be visible before the next key. A battle prompt
+// is bound to its own combat draw and press by the battle comparator.
+export function fieldBoundary(restore, facing, battleLeg) {
+  return (trace, leg, spec) => {
+    const {
+      scene,
+      sceneVisit,
+      state: { position },
+    } = trace.events.findLast((e) => party(e) && e.order <= leg.endOrder)
+    assert.equal(scene, spec.completion.scene)
+    const dialogue = spec.completion.mode === 'dialogue'
+    const last = leg.replay.steps.at(-1)
+    if (spec === restore) {
+      const { actors, control, routeReady, routeDialogue } = trace.final
+      assert(control && routeReady && !routeDialogue)
+      assert.deepEqual([actors.party.position, actors.party.facing], [position, facing])
+    } else {
+      const edge = trace.inputs.find((e) => e.order > last.order && e.type === 'keydown')
+      if (!edge) {
+        const { actors, control, routeReady, routeDialogue } = trace.final
+        assert(!dialogue && control && routeReady && !routeDialogue)
+        assert.deepEqual(actors.party.position, position)
+        return { scene, position, ready: true, dialogue: false }
+      }
+      const before = trace.events.findLast((e) => party(e) && e.order < edge.order)
+      const control = trace.events.findLast((e) => e.kind === 'control' && e.order < edge.order)
+      assert.deepEqual(
+        [before.sceneVisit, before.state.position, control.sceneVisit, control.state],
+        [sceneVisit, position, sceneVisit, !dialogue],
+      )
+      if (dialogue && spec !== battleLeg) {
+        const prompt = trace.pages.find(
+          (p) => p.page && p.order > last.order && p.order < edge.order,
+        )
+        assert(prompt && !prompt.control && prompt.sceneVisit === sceneVisit)
+        assert.deepEqual(prompt.actors.party.position, position)
+      }
+    }
+    return { scene, position, ready: !dialogue, dialogue }
+  }
+}
+
+function verifyLeg(engine, leg, spec, trace, readBoundary, battles) {
   const { scene, position, ready, dialogue } = readBoundary(trace, leg, spec)
   const replay = committedRouteReceipt({
     ...leg,
@@ -24,7 +66,7 @@ function verifyLeg(engine, leg, spec, trace, readBoundary) {
     },
   })
   assert.deepEqual(replay, leg.replay)
-  assertConsecutiveRouteSteps(trace, replay.steps)
+  assertConsecutiveRouteSteps(trace, replay.steps, battles)
   return replay.steps
 }
 
@@ -41,11 +83,20 @@ function checkAllMoves(trace, expected) {
     expected.map((s) => s.order),
     'unaccounted movement outside declared route',
   )
-  assert.equal(
-    new Set(moves.map((e) => e.sceneVisit)).size,
-    new Set(expected.map((e) => e.scene)).size,
-    'route crossed an unexpected scene boundary',
-  )
+  // A return to a previous map starts another visit. Compare every boundary,
+  // including the ones between two consecutive legs on the same map.
+  for (const [i, move] of moves.entries()) {
+    assert.equal(move.scene, expected[i].scene)
+    assert(Number.isSafeInteger(move.sceneVisit))
+    if (!i) continue
+    const previous = moves[i - 1].sceneVisit
+    assert(
+      expected[i].scene === expected[i - 1].scene
+        ? move.sceneVisit === previous
+        : move.sceneVisit > previous,
+      `unexpected visit at movement ${i + 1}`,
+    )
+  }
 }
 
 // The same Game run may emit many commands. Reforge names the run once.
@@ -68,14 +119,22 @@ export function verifySuzhouLegs({
   inputs,
   restoredInputs,
 }) {
-  const delivered = bindFixedInputs({ report, routeSpecs, restore, inputs, restoredInputs })
-  const walks = [...routeSpecs, restore].map((spec, i) =>
+  assert(fresh || report.mode === 'continuous')
+  const delivered = bindFixedInputs({
+    report,
+    routeSpecs,
+    restore: fresh ? restore : undefined,
+    inputs,
+    restoredInputs,
+  })
+  const walks = (fresh ? [...routeSpecs, restore] : routeSpecs).map((spec, i) =>
     verifyLeg(
       report.engine,
       report.route.legs[i],
       spec,
       spec === restore ? fresh : story,
       readBoundary,
+      report.encounters?.filter((e) => e.leg === spec.id),
     ),
   )
   return { walks, delivered }
@@ -91,9 +150,9 @@ export function verifySuzhouWalk(report, story, fresh, routeSpecs, restore, read
     restore,
     readBoundary,
     inputs: story.inputs.filter((edge) => edge.atMs >= markers.start.atMs),
-    restoredInputs: fresh.inputs.filter((edge) => edge.atMs >= markers.freshStart.atMs),
+    restoredInputs: fresh?.inputs.filter((edge) => edge.atMs >= markers.freshStart.atMs) ?? [],
   })
-  checkAllMoves(story, walks.slice(0, -1).flat())
-  checkAllMoves(fresh, walks.at(-1))
+  checkAllMoves(story, (fresh ? walks.slice(0, -1) : walks).flat())
+  if (fresh) checkAllMoves(fresh, walks.at(-1))
   return { walks, delivered }
 }

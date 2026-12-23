@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
 import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
 import { ARENA_BEATS } from './suzhou-arena-route.mjs'
+import { checkSlotInk } from './suzhou-dialogue-ink.mjs'
 import { blackoutWindows } from './suzhou-world-draws.mjs'
 
 const blank = (f) => !f.slots.length && !f.marks.length && !f.dialogueWait
@@ -58,58 +59,6 @@ function transitions(rows, witnesses) {
     if (!covered.has(f)) assert(f.lit && !f.fading && !f.backdropBlack, `unplanned dimming ${f.id}`)
   }
   return fades
-}
-
-// Validate typing and dismissal too. The prompt belongs only to the active slot.
-// A second slot survives only for "人家还要睡" and the portrait-only "好呀".
-function ink(row, groups, game) {
-  assert(row.lit && !row.fading && !row.backdropBlack)
-  assert.equal(row.slots.length, groups.length, `slot count at ${row.id}`)
-  const expected = []
-  for (const [i, g] of groups.entries()) {
-    const s = row.slots.find((x) => x.slot === g.slot)
-    assert(s, `missing ${g.slot} at ${row.id}`)
-    const top = g.slot === 'top',
-      y = top ? 26 : 126
-    const title = g.speaker && g.speaker + (game ? '∶' : '：')
-    assert.deepEqual(
-      [s.speaker, s.portrait, s.portraitLayout],
-      [g.speaker && !game ? `spk.${g.speaker}` : title, g.portrait, g.portraitLayout],
-    )
-    if (!game)
-      assert.deepEqual(
-        s.ids,
-        g.rows.map((x) => x.id),
-      )
-    if (g.portrait) {
-      const [w, h] = { 1: [78, 91], 11: [83, 94], 12: [83, 94] }[g.portrait]
-      const half = (v) => (game ? Math.floor(v / 2) : v / 2)
-      expected.push([
-        'portrait',
-        game ? g.portrait : `portrait.pal.${String(g.portrait).padStart(3, '0')}`,
-        (top ? 48 : 270) - half(w),
-        (top ? 55 : 144) - half(h),
-        w,
-        h,
-      ])
-    }
-    if (title) expected.push(['title', title, g.portraitLayout ? (top ? 80 : 4) : 12, y - 18])
-    assert(s.lines.length <= g.rows.length)
-    const text = s.lines.join(''),
-      source = g.rows.map((x) => x.text).join('')
-    assert(
-      i === groups.length - 1 ? source.startsWith(text) : source === text,
-      `bad prefix or retained line ${row.id}`,
-    )
-    for (const [line, t] of s.lines.entries()) {
-      if (!t) continue
-      assert(g.rows[line].text.startsWith(t))
-      expected.push(['text', t, g.portraitLayout ? (top ? 96 : 20) : 44, y + 18 * line])
-    }
-  }
-  const actual = row.marks.filter((m) => m[0] !== 'cursor')
-  assert.deepEqual(actual.sort(), expected.sort(), `paint at ${row.id}`)
-  if (row.dialogueWait) assert.equal(row.dialogueWait, groups.at(-1).slot)
 }
 
 // 0x8e continues the same speaker. L6935 clears the old page immediately.
@@ -174,7 +123,7 @@ export function inspectArenaDialogue({ r, rows, issue, steps: { delivered } }, s
     const group = groups[i]
     const dual = i === 1 || i === 11
     if (!entered && dual && f.slots.length === 1) {
-      ink(f, [groups[i - 1]], r.engine === 'game')
+      checkSlotInk(f, [groups[i - 1]], r.engine === 'game')
       assert(!f.dialogueWait)
       continue
     }
@@ -196,7 +145,7 @@ export function inspectArenaDialogue({ r, rows, issue, steps: { delivered } }, s
       [f.world.scene, f.world.camera],
       [group.scene, i < 4 ? [480, 224] : i < 16 ? [992, 720] : [1008, 728]],
     )
-    ink(f, dual ? [groups[i - 1], group] : [group], r.engine === 'game')
+    checkSlotInk(f, dual ? [groups[i - 1], group] : [group], r.engine === 'game')
     const text = f.slots.find((s) => s.slot === group.slot).lines.join('')
     assert(text.startsWith(previous), `regressing text ${f.id}`)
     previous = text

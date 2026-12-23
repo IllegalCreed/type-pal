@@ -406,14 +406,17 @@ function inspectFighters(fighters, game) {
   return fighters.filter((t) => !t.fading).map(shape)
 }
 
-function inspectPresentation(of, game, actions, beforeGate, { requests, sounds }) {
+function inspectPresentation(of, game, actions, report, { requests, sounds }) {
+  const beforeGate = report.fragment === '026-revival'
   const effects = of('effect-drawn')
   inspectEffects(of('action'), effects, sounds, game, actions)
   const fighters = inspectFighters(of('fighter-drawn'), game)
   const music = of('music-start')
   assert.deepEqual(
     music.map((t) => t.track),
-    [...(game ? [4] : []), 71, 37, 2, 71, ...(beforeGate ? [] : [50])],
+    report.mode === 'continuous'
+      ? [37, 2, 71, 50]
+      : [...(game ? [4] : []), 71, 37, 2, 71, ...(beforeGate ? [] : [50])],
   )
   assert(music.every((t) => t.context === 'running'))
   assert.deepEqual(
@@ -492,7 +495,7 @@ export function verifyRescueBattle(r, recording, save, story, original, facts, i
     of,
     game,
     actions,
-    r.fragment === '026-revival',
+    r,
     bindBattleSounds(recording.events),
   )
   return {

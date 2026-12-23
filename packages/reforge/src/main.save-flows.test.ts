@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { chromePng, installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { key, observation, paintedText, until } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
-import { seedShellSlot } from './__tests__/runtime-shell/saved-game.js'
+import { expectedShellSave, seedShellSlot } from './__tests__/runtime-shell/saved-game.js'
 import { advance } from './__tests__/runtime-shell/scenarios.js'
 import { expectDefined } from './defined.js'
 import { IndexedDbSaveStore } from './save/store.js'
@@ -55,14 +55,7 @@ test('F5 stores real SAVE12 data, F9 restores after actual menu spell, and scope
   const before = structuredClone(observation().world)
   await key(h, 'F5')
   const payload = await saved(store)
-  expect(payload).toEqual({
-    sceneRuntime: { a: { entities: {}, automatic: {}, chaseClaims: [], actions: [] } },
-    version: 12,
-    contentVersion: 23,
-    projectId: 'shell-project',
-    world: before,
-    position: { sceneId: 'a', pos: { col: 2, row: 2, height: 0 }, facing: 'down' },
-  })
+  expect(payload).toEqual(expectedShellSave(before))
   expect((await store.listMeta())[0]?.savedTimes).toBe(1)
   expect(new Uint8Array(await expectDefined(await store.getThumb('quick')).arrayBuffer())).toEqual(
     chromePng(),

@@ -39,10 +39,14 @@ function originalOpening(binding: (typeof repairReceipt.bindings)[number], body:
   const target = { scene: binding.scene, entity: binding.entity }
   const facing = { kind: 'faceEntityToParty', target }
   const idle = { kind: 'setEntityFrame', target, frame: 0 }
-  if (binding.scene === 's010' && binding.entity === 'e191' && binding.behavior === 'legacy-001') {
+  if (
+    binding.behavior === 'legacy-001' &&
+    ((binding.scene === 's010' && binding.entity === 'e191') ||
+      (binding.scene === 's035' && binding.entity === 'e591'))
+  ) {
     expect(historicalBody.splice(0, 3)).toEqual([{ kind: 'takeEntity', target }, facing, idle])
     const greeting = historicalBody[0]
-    if (greeting?.kind !== 'dialog') throw new Error('missing Doctor Hong gift dialogue')
+    if (greeting?.kind !== 'dialog') throw new Error('missing opening dialogue')
     expect(greeting.cue.slot).toBe('top')
     delete greeting.cue.slot
   }

@@ -19,6 +19,7 @@ import {
   session,
   state,
 } from './__tests__/runtime-shell/scenarios.js'
+import { expectDefined } from './defined.js'
 
 test('an authored victory fade darkens the last drawn prompt then reveals the committed map', async () => {
   const host = await installBattleShell()
@@ -50,6 +51,14 @@ test('an authored victory fade darkens the last drawn prompt then reveals the co
   expect(state().world.party[0]?.hp).toBe(80)
   expect(state().dialogue).toBe(true)
   const ctx = screenContext()
+  const tint = vi.spyOn(await import('./ambience-compositor.js'), 'compositeAmbienceTint')
+  const labels = host.text.mock.calls.length
+  await host.frame()
+  expect(host.text.mock.calls.length).toBeGreaterThan(labels)
+  expect(tint).toHaveBeenCalledTimes(1)
+  expect(tint.mock.invocationCallOrder[0]).toBeGreaterThan(
+    expectDefined(host.text.mock.invocationCallOrder.at(-1)),
+  )
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')
   const drawWorld = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
   const readPixels = vi.spyOn(ctx, 'getImageData')
@@ -106,9 +115,11 @@ test('an authored victory fade darkens the last drawn prompt then reveals the co
   expectPaletteShade(60, false)
   for (const level of [52, 45, 37, 30, 22, 15, 7, 0]) {
     drawPixels.mockClear()
+    tint.mockClear()
     await key(host, 'Escape', 75)
     expect(state().renderDebug.menuActive).toBe(false)
     expect(drawWorld).not.toHaveBeenCalled()
+    expect(tint).not.toHaveBeenCalled()
     expect(drawPixels.mock.lastCall?.[0]).toBe(held)
     expectPaletteShade(level, false)
   }

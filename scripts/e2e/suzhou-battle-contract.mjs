@@ -21,7 +21,7 @@ export function battleEvents({ events, engine, seed, errors, overflow }, expecte
   return { of, one }
 }
 
-export function verifyEntryClear(causes, source, path, slots, precedingClear) {
+export function verifyEntryClear(causes, source, path, slots, precedingClear, hold) {
   const commands = causes.filter(
     (t) => t.phase === 'command' && t.occurrence?.command?.kind === 'startBattle',
   )
@@ -35,9 +35,17 @@ export function verifyEntryClear(causes, source, path, slots, precedingClear) {
   // slots and issues no redundant close. Check the exact command in each case.
   let request
   if (precedingClear) {
-    const authored = causes.findLast(
+    const prior = causes.filter(
       (t) => t.order < command.order && t.phase === 'command' && t.runId === command.runId,
     )
+    if (hold) {
+      const wait = prior.pop()?.occurrence
+      assert.deepEqual(
+        [wait?.path, wait?.command?.command?.kind, wait?.command?.command?.ms],
+        [hold.path, 'wait', hold.ms],
+      )
+    }
+    const authored = prior.at(-1)
     assert.deepEqual(authored?.occurrence.path, precedingClear)
     assert.equal(authored.occurrence.command.command.kind, 'clearDialog')
     request = causes.find((t) => t.order > authored.order && t.phase === 'dialogue-clear-request')

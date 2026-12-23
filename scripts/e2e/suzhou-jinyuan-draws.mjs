@@ -3,6 +3,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { inspectJinyuanFarewell } from './suzhou-jinyuan-farewell.mjs'
 import { inspectJinyuanStreet } from './suzhou-jinyuan-street.mjs'
 import { cycle, settle } from './suzhou-party-clock.mjs'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 
 import {
   activeWorldTicks,
@@ -50,7 +51,7 @@ const entry = [
   [[960, 816], [976, 824], 'left'],
   [[1008, 824], [1024, 832], 'left'],
 ]
-// A restored Game carries stepFrame. A Reforge restore starts at phase 0.
+// Live handoffs retain the running phase. A Reforge restore starts at phase 0.
 // A free, stationary world beat swaps the leading foot even when no sprite
 // changes. In this contact-only route each jump inherits its landing phase.
 function startPhase(story, game, move, phase) {
@@ -127,7 +128,7 @@ function inspectTravel(frames, stage, story, game, previous) {
 }
 
 export function inspectJinyuanApproach(frames, story, game) {
-  const phase = game ? story.gameRestores[0].payload.gs.walkingFrame.stepFrame : 0
+  const { stepFrame: phase } = suzhouEntry(story, game)
   return inspectTravel(frames, 0, story, game, phase)
 }
 
@@ -193,7 +194,17 @@ function inspectJinyuanReload(frames, source, commands, game, fresh) {
   return poses
 }
 
-export function inspectJinyuanCast(rows, reloaded, pages, commands, engine, story, scenes, fresh) {
+export function inspectJinyuanCast(
+  rows,
+  reloaded,
+  pages,
+  commands,
+  engine,
+  story,
+  scenes,
+  fresh,
+  gate,
+) {
   const game = engine === 'game'
   const parts = windows(rows, [
     ['s022', 'day'],
@@ -244,8 +255,10 @@ export function inspectJinyuanCast(rows, reloaded, pages, commands, engine, stor
       ),
     )
   }
-  const restoredGait = inspectJinyuanReload(reloaded, original.get('s026'), commands, game, fresh)
-  const street = inspectJinyuanStreet(parts, commands, story, game)
+  const restoredGait = gate
+    ? undefined
+    : inspectJinyuanReload(reloaded, original.get('s026'), commands, game, fresh)
+  const street = inspectJinyuanStreet(parts, commands, story, game, gate)
   return {
     shared: { actors, motion, scenery, gestures: farewell.gestures },
     actors,

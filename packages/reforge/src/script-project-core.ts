@@ -6,6 +6,7 @@ import type {
   TeleportOutPresentation,
   WorldScriptState,
 } from '@type-pal/content'
+import { pixelDeltaToGridDelta } from '@type-pal/content'
 import type { BattleResult } from './battle/battle-result.js'
 import {
   readOwnEntry,
@@ -264,11 +265,14 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         this.world.mapOverride[sceneId] = command.mapId
         break
       }
+      case 'nudgeEntity':
       case 'selectEntityBehavior':
       case 'selectEntityPage':
       case 'setEntityTriggerActivation':
       case 'selectSceneHooks': {
         const sourceSceneId = this.currentSceneId()
+        // The active projection already commits its own sub-tile displacement.
+        if (command.kind === 'nudgeEntity' && command.target.scene === sourceSceneId) break
         const sourceSessionId = this.currentSceneSessionId()
         const scene = await scriptWorkIO(
           Promise.resolve(
@@ -286,7 +290,8 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
             this.currentSceneSessionId() !== sourceSessionId
           )
             throw new DOMException('selection source session changed', 'AbortError')
-          this.commitSelection(scene, command)
+          if (command.kind === 'nudgeEntity') this.commitInactiveNudge(scene, command)
+          else this.commitSelection(scene, command)
         })
         break
       }
@@ -318,6 +323,19 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         if (state === 'pending') state = 'expired'
       },
     }
+  }
+
+  private commitInactiveNudge(
+    scene: BaseSceneDef,
+    command: Extract<BaseRuntimeLeafCommand, { kind: 'nudgeEntity' }>,
+  ): void {
+    const { target, dx, dy } = command
+    const entity = entityAt(scene, target)
+    this.world.entityPos ??= {}
+    const positions = this.world.entityPos
+    const pos = readOwnEntry(readOwnEntry(positions, target.scene), target.entity) ?? entity.pos
+    const { dcol, drow } = pixelDeltaToGridDelta(dx, dy)
+    writeEntityValue(positions, target, { ...pos, col: pos.col + dcol, row: pos.row + drow })
   }
 
   private commitSelection(

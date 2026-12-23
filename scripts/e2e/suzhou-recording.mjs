@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { basename, dirname } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertActorRecording } from './actor-recording-contract.mjs'
+import { auditAutomaticSteps } from './automatic-step-projection.mjs'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
@@ -9,18 +10,25 @@ import { assertDependencyClosure, recordingDependencies } from './evidence-depen
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
+import { partyPoseTimers, verifyPartyPoseTimer } from './party-pose-timing.mjs'
 import { assertNoUnplannedYield } from './route-yield.mjs'
 import { inspectStoryActorDraws } from './story-actor-draws.mjs'
 import { displayRows, inspectDraws, standing } from './story-world-frames.mjs'
+import { continuousSuzhouContext, verifyRouteReleases } from './suzhou-continuous-context.mjs'
+import { verifySuzhouHandoff } from './suzhou-encounter-handoff.mjs'
+import {
+  historicalProducer,
+  verifyCheckpointCommits,
+  verifyRecordingHashes,
+  withCheckpointAncestors,
+} from './suzhou-releases.mjs'
 
 const pin = ({ path, sha256, byteLength }) => ({ path, sha256, byteLength })
 
-export async function readSuzhouRecording(
-  path,
-  engine,
-  source,
-  findings,
-  {
+export async function readSuzhouRecording(path, engine, source, findings, options) {
+  if (typeof path !== 'string')
+    return readContinuousSuzhouRecording(path, engine, source, findings, options)
+  const {
     fragment,
     entry,
     traceConfig = 'scripts/e2e/suzhou-encounter.config.mts',
@@ -28,17 +36,13 @@ export async function readSuzhouRecording(
     end,
     startEvent,
     endEvent,
-    freshStep,
-    freshFacing,
     maps,
     readStart,
     verifyStart,
-    verifyWalk,
-    verifyFreshDialogue,
-  },
-) {
+  } = options
   const file = await readEvidenceArtifact(dirname(path), { path: basename(path) })
   const r = file.value
+  assert.notEqual(r.mode, 'continuous', 'standalone receipt required')
   const { markers, storyBounds, dependencies, contextTraces, profile, checks } = r
   assert.deepEqual(
     [r.fragment, r.engine, r.case, r.status, r.route.status, r.kind],
@@ -51,6 +55,15 @@ export async function readSuzhouRecording(
     ['passed', 'passed', true, 2],
   )
   assert.deepEqual(r.checkpointWorld, { ...end, controlReturned: true })
+  for (const action of r.actions.filter((a) => a.phase === 'terminal-save'))
+    assert.equal(action.scene, end.scene, 'terminal save scene')
+  if (profile === 'capture') {
+    for (const [mark, point, event] of [
+      [r.media.semanticStart, start, startEvent],
+      [r.media.semanticEnd, end, endEvent],
+    ])
+      assert.deepEqual([mark.event, mark.scene, mark.grid], [event, point.scene, point.position])
+  }
   assert.deepEqual(storyBounds, { startAtMs: markers.start.atMs, endAtMs: markers.end.atMs })
   assert.deepEqual(
     [dependencies.definition.entry, dependencies.definition.packageName],
@@ -74,9 +87,14 @@ export async function readSuzhouRecording(
     )
   }
   assert.deepEqual(r.hashes, dependencies.hashes)
-  const current = await recordingDependencies(repoRoot, dependencies.definition)
-  assertDependencyClosure(dependencies, current)
-  assert.deepEqual(r.hashes, current.hashes)
+  // Only a byte-bound ancestor may retain its historical producer. Its
+  // raw trace, evidence bindings and scene oracles are still checked below.
+  const retained = await historicalProducer(file)
+  if (!retained) {
+    const current = await recordingDependencies(repoRoot, dependencies.definition)
+    assertDependencyClosure(dependencies, current)
+    verifyRecordingHashes(file, current.hashes)
+  }
   const { original, predecessor } = await readStart(engine, r.predecessor.report)
   assert.deepEqual(predecessor, r.predecessor)
   const bound = async (ref, loader = readEvidenceArtifact) => {
@@ -109,6 +127,10 @@ export async function readSuzhouRecording(
     { ...verifyTempleRestore(engine, fresh, save), freshContext: true },
     r.persistence,
   )
+  const program =
+    engine === 'reforge' && !retained
+      ? await verifyCheckpointCommits(story.restoreCommits[0], fresh.restoreCommits[0], file.sha256)
+      : undefined
   if (engine === 'game') {
     const capture = story.saveCaptures.at(-1),
       completed = story.saveCompletions.at(-1)
@@ -116,36 +138,122 @@ export async function readSuzhouRecording(
     assert.equal(completed.captureSeq, capture.seq)
     assertBoatGameSaveCapture(save, capture.payload)
   }
+  return audit(
+    {
+      r,
+      file,
+      story,
+      fresh,
+      recording,
+      presentation,
+      restored,
+      save,
+      original,
+      path,
+      predecessor,
+      artifacts,
+      program,
+    },
+    source,
+    findings,
+    options,
+  )
+}
+export async function readContinuousSuzhouRecording(input, engine, source, findings, options) {
+  const context = await continuousSuzhouContext(input, engine, options)
+  const result = await audit(context, source, findings, options)
+  result.priorSide = input.prior?.side
+  result.dockHashes = context.dockHashes
+  result.side.releases = verifyRouteReleases(context.r, context.story)
+  Object.assign(
+    result.side,
+    verifySuzhouHandoff(
+      result.inspected,
+      context.r,
+      context.story,
+      input.prior?.side.handoff,
+      source,
+    ),
+  )
+  if (engine === 'reforge') {
+    result.side.automaticSteps = auditAutomaticSteps(context.story).summary
+    const plans = partyPoseTimers(context.story.causes)
+    for (const start of plans.keys()) verifyPartyPoseTimer(start, plans)
+    result.side.partyPoseHolds = plans.size
+  }
+  return result
+}
+
+async function audit(
+  {
+    r,
+    file,
+    story,
+    fresh,
+    recording,
+    presentation,
+    restored,
+    save,
+    original,
+    path,
+    predecessor,
+    artifacts,
+    program,
+  },
+  source,
+  findings,
+  {
+    start,
+    end,
+    startEvent,
+    endEvent,
+    maps,
+    verifyWalk,
+    cameraOk,
+    freshStep,
+    freshFacing,
+    verifyFreshDialogue,
+  },
+) {
+  const { engine, profile, markers, storyBounds } = r
   const steps = verifyWalk(r, story, fresh)
   for (const inspect of [inspectStoryWalkCycle, inspectOrdinaryPlayerStride]) {
-    const result = inspect(r, story, presentation)
+    const result = inspect(r, story, presentation, steps.stride)
     for (const finding of result.findings) findings.push({ engine, ...finding })
   }
   const issue = (rule, row, detail = {}) =>
     findings.push({ engine, issue: rule, frame: row?.id, ...detail })
-  const rows = displayRows(presentation, storyBounds),
-    reloaded = displayRows(restored)
-  for (const [frames, trace] of [
-    [rows, story],
-    [reloaded, fresh],
-  ]) {
+  const full = displayRows(presentation, fresh ? storyBounds : undefined)
+  const rows = fresh ? full : full.slice(markers.start.frameId, markers.end.frameId + 1),
+    inspected = !fresh && r.fragment === '025' ? full.slice(markers.start.frameId) : full,
+    reloaded = fresh ? displayRows(restored) : []
+  for (const [frames, trace] of [[inspected, story], ...(fresh ? [[reloaded, fresh]] : [])]) {
     inspectStoryActorDraws(frames, trace, engine, issue)
-    await inspectDraws(frames, trace, source.atlas, issue, maps)
+    await inspectDraws(
+      frames,
+      trace,
+      source.atlas,
+      issue,
+      maps,
+      trace === story ? cameraOk : undefined,
+    )
   }
   standing(rows, markers.start, start, issue, startEvent)
   standing(rows, markers.end, end, issue, endEvent)
-  standing(reloaded, markers.freshStart, end, issue, 'restore')
-  if (freshStep.completion.mode === 'dialogue') {
-    assert(verifyFreshDialogue, 'readback crossed a trigger without a dialogue oracle')
-    verifyFreshDialogue(reloaded, fresh, markers.freshStep, source, engine)
-  } else {
-    standing(
-      reloaded,
-      markers.freshStep,
-      { ...freshStep.completion, facing: freshFacing },
-      issue,
-      'step',
-    )
+  if (fresh) {
+    standing(reloaded, markers.freshStart, end, issue, 'restore')
+    if (freshStep.completion.mode === 'dialogue') {
+      assert(verifyFreshDialogue, 'readback crossed a trigger without a dialogue oracle')
+      verifyFreshDialogue(reloaded, fresh, markers.freshStep, source, engine)
+    } else {
+      standing(
+        reloaded,
+        markers.freshStep,
+        { ...freshStep.completion, facing: freshFacing },
+        issue,
+        'step',
+      )
+    }
   }
   return {
     r,
@@ -155,6 +263,7 @@ export async function readSuzhouRecording(
     save,
     original,
     rows,
+    inspected,
     reloaded,
     issue,
     steps,
@@ -165,6 +274,7 @@ export async function readSuzhouRecording(
       report: path,
       predecessor,
       originals: [file, ...artifacts].map(pin),
+      ...(program && { checkpointSource: program }),
       frames: rows.length,
     },
   }
@@ -173,7 +283,9 @@ export async function readSuzhouRecording(
 export async function compareSuzhouPair(fragment, gamePath, reforgePath, source, inspectRecording) {
   const findings = []
   const game = await inspectRecording(gamePath, 'game', source, findings)
-  const reforge = await inspectRecording(reforgePath, 'reforge', source, findings)
+  const reforge = await withCheckpointAncestors(() =>
+    inspectRecording(reforgePath, 'reforge', source, findings),
+  )
   assert.equal(game.side.profile, reforge.side.profile)
   assert.equal(game.side.revision, reforge.side.revision)
   const keys = new Set([...Object.keys(game.shared), ...Object.keys(reforge.shared)])

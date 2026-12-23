@@ -58,15 +58,8 @@ export const innBattleObservers = base.plugins.map((plugin: Plugin): Plugin => {
     async transform(code, id, options) {
       const file = storyTraceSource(id)
       if (!file) return null
-      if (file === 'packages/reforge/src/audio/bgm.ts') {
-        if (battleFrame) return null
-        const play = '      player.play()\n      playingAsset = asset'
-        assert.equal(code.split(play).length, 2, 'native MIDI playback commit changed')
-        return {
-          code: code.replace(play, `${play}\n      globalThis.__defeat?.music(asset, ctx.state)`),
-          map: null,
-        }
-      }
+      // Use the battle observer's native MIDI play and stop commits together.
+      if (battleFrame && file === 'packages/reforge/src/audio/bgm.ts') return null
       if (battleFrame) return transform.call(this, code, id, options)
       // The scene trace already captures all visible party geometry, including followers.
       if (

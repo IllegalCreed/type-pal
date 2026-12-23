@@ -40,7 +40,7 @@ export function invalidateInactiveEntity(
 ): void {
   const pose = readOwnEntry(saved.entities, id)
   if (pose && resetFrameEntity === id) delete pose.fixedFrame
-  if (command.kind === 'setEntityPos' && pose) {
+  if ((command.kind === 'setEntityPos' || command.kind === 'nudgeEntity') && pose) {
     delete pose.motion.gait
     delete pose.motion.move
   }

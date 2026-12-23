@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（导航维护）；各任务Owner维护原件与caller
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-23
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -30,6 +30,15 @@ current只指导航；当前状态以原卡顶部及明确后继裁决为准。[
 | 第二章苏州过夜前的街市支线 | [小豆子与买菜孩子的实跑、预览和分屏回执](E2E-027-MARKET-1-20261217.md) |
 | 第二章苏州城其余支线 | [城郊拾剑、访客、交易、民居和次晨的 23 条分支](E2E-027-CITY-1-20261217.md) |
 | 第二章叫醒灵儿与林家堡擂台前停步 | [028 双端实跑、编辑器预览和分屏回执](E2E-028-1-suzhou-arena-20261217.md) |
+| 第二章比武招亲与林家堡东厢房 | [029 演出、战斗、预览和分屏回执](E2E-029-1-suzhou-tournament-20261221.md) |
+| 第二章林家堡探病、合八字与西厢房报妖 | [030 走位、转场、对白、预览和分屏回执](E2E-030-1-suzhou-alarm-20261222.md) |
+| 第二章林家堡西厢房半人蛇妖与后山结伴 | [031 原生敌逃、破墙房、换队与预览回执](E2E-031-1-suzhou-serpent-20261222.md) |
+| 第二章张家与隐龙窟入口 | [032 三次交谈、洞口同行与预览回执](E2E-032-1-suzhou-xiaohui-20261222.md) |
+| 第二章穿过隐龙窟 | [033 沿途速胜、触发边界和预览回执](E2E-033-1-suzhou-cave-20261222.md) |
+| 第二章出洞告别 | [036 石门、少女退场与还权](E2E-036-1-suzhou-gate-20261223.md) |
+| 第二章苏州收口 | [连续执行](E2E-CH2-1-suzhou-closeout-20261223.md)、[支线与商铺](E2E-CH2-1-suzhou-sides-20261223.md)、[初态与预览](E2E-CH2-1-suzhou-preview-20261223.md)、[洞内复谈](E2E-CH2-1-suzhou-maids-20261223.md)、[相关预览](E2E-CH2-1-suzhou-maids-preview-20261223.md)及[交接复核](E2E-CH2-1-suzhou-live-20261223.md) |
+| 第二章府邸与石钥匙 | [035 逃跑、剧情战和石钥匙交接](E2E-035-1-suzhou-fox-20261222.md) |
+| 第二章蛇妖男守洞 | [034 剧情战、定时对白与还权](E2E-034-1-suzhou-guardian-20261222.md) |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |
 | 编辑器目录与地图工作区 | [逐文件归档](QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)、[三个测试来源回绑](QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md) |
 | 编辑器导航与地图留审 | [逐文件复核及执行原件](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.tar.gz)、[地图指针来源](EDITOR-MAP-POINTER-OWNERSHIP-1-source-binding.md) |

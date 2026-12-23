@@ -180,7 +180,7 @@ export function instrumentInnTrace(code, file) {
     assert.equal(ordered[2].call.getText(restoreAst), 'replaceWorld(candidate)')
     assert.equal(
       ordered[3].call.getText(restoreAst),
-      'commitSceneSwitch(plan, world, false, restoreActions)',
+      'commitSceneSwitch(plan, world, false, restoreActions, structuredClone(payload.formation))',
     )
     const resume = ordered.at(-1)
     assert.equal(

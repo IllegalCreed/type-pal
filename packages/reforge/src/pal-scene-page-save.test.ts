@@ -63,6 +63,11 @@ test.each([
     expect(world.script?.entityState[scene]?.[entity]).toBe(1)
     const view = projectedAction(world, scene, entity)
     expect(view.page.animation).toEqual({ sprite: `sprite-${sprite}`, action: 'open', loop: false })
+    if (entity === 'e757') {
+      expect(view.page.trigger).toBeUndefined()
+      const recheck = palPresentationHost(scene, { restoredWorld: world })
+      expect(await recheck.activate(entity)).toBe(false)
+    }
     expect(view.player.frame(entity)).toBe(frame)
     view.player.advance(6000)
     expect(view.player.frame(entity)).toBe(frame)

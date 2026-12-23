@@ -12,8 +12,41 @@ const variants = [
   [maze, '{ clockSnapshots: false, skipSnapshot: () => skipMazeCausalSnapshot }'],
 ]
 
+// The long chapter collector only appends detached, final causal rows.
+// Keep its count visible to the recorder (seq, order and byte limits still
+// belong to it), but don't retain half a million live JS object trees.
+// Materialize the ordinary archive at the cut, with the same JSON semantics
+// as the browser transport. The early story bridge needs random access.
+export function chapterCausePages() {
+  const encoder = new TextEncoder()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  const pages = []
+  let tail = []
+  const capacity = 64
+  return {
+    get length() {
+      return pages.length * capacity + tail.length
+    },
+    push(row) {
+      tail.push(row)
+      if (tail.length === capacity) {
+        pages.push(encoder.encode(JSON.stringify(tail)))
+        tail = []
+      }
+      return this.length
+    },
+    read() {
+      const records = []
+      for (const page of pages) records.push(...JSON.parse(decoder.decode(page)))
+      records.push(...tail)
+      if (records.length !== this.length) throw new Error('incomplete chapter cause archive')
+      return records
+    },
+  }
+}
+
 /** Move the evidence destination at a story boundary while native owners stay alive. */
-function installLiveCausalObserver(factory) {
+function installLiveCausalObserver(factory, pages) {
   const errors = []
   const activeRunners = new Map()
   const taps = new Map()
@@ -63,7 +96,8 @@ function installLiveCausalObserver(factory) {
       }))
     },
     bind(options, settings) {
-      const current = { fragment: segment, options, settings, causes: [] }
+      const causes = /^0(2[5-9]|3[0-6])$/u.test(segment) ? pages() : []
+      const current = { fragment: segment, options, settings, causes }
       destination = current
       if (!core) {
         const causalKeys = () =>
@@ -114,7 +148,7 @@ function installLiveCausalObserver(factory) {
           if (before.get(key) !== value) taps.set(key, value)
         }
       }
-      return { ...core, read: () => current.causes }
+      return { ...core, read: () => (Array.isArray(causes) ? causes : causes.read()) }
     },
     bridge() {
       if (expandBridge) {
@@ -153,7 +187,7 @@ export function liveCausalObserverEntry(fragment, prior, diagnosticStart) {
       snapshotTap,
       `${snapshotTap}\n    if (globalThis.__liveCausality.skipSnapshot()) return`,
     )
-  return `globalThis.__liveCausality ??= (${installLiveCausalObserver})(${factory});
+  return `globalThis.__liveCausality ??= (${installLiveCausalObserver})(${factory}, ${chapterCausePages});
     globalThis.__liveCausality.startSegment(${JSON.stringify(fragment)}, ${JSON.stringify(prior)}, ${JSON.stringify(diagnosticStart)});
     globalThis.__readChapterCausalBridge = () => globalThis.__liveCausality.bridge();`
 }

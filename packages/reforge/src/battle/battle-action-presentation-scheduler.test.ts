@@ -87,3 +87,45 @@ describe('BattleActionPresentationScheduler', () => {
     expect(scheduler.consumeActionCadence(1)).toBe(true)
   })
 })
+
+// Two 026 FIRE stalls. Only the last overlay submitted in a refresh reaches
+// BattleSession.draw. An intermediate callback alone is not a visible frame.
+test.each([
+  { scripted: false, start: 28, carry: 16.7, stall: 66.6 },
+  { scripted: true, start: 25, carry: 33.3, stall: 50 },
+])('shows the middle effect after a $stall ms tick (scripted=$scripted)', ({
+  scripted,
+  start,
+  carry,
+  stall,
+}) => {
+  const scheduler = new BattleActionPresentationScheduler('present')
+  const frames: AnimFrame[] = [0, 1, 2].map((i) => ({
+    durationMs: 40,
+    overlays: [{ sheet: 'magic', frameIdx: start + i, x: 100, y: 110 }],
+    ...(i === 1 ? { sound: 'sound.middle' } : {}),
+  }))
+  const sound = vi.fn()
+  let visible: number | undefined
+  scheduler.start(
+    frames,
+    {
+      onOverlay: (draw) => {
+        visible = draw?.[0]?.frameIdx
+      },
+      onSound: sound,
+    },
+    scripted,
+  )
+  const paint = (ms: number) => {
+    const state = scripted ? scheduler.advanceScript(ms) : scheduler.advancePlayback(ms)
+    return [state, visible]
+  }
+  expect(paint(carry)).toEqual(['playing', start])
+  expect(paint(stall)).toEqual(['playing', start + 1])
+  expect(paint(0)).toEqual(['playing', start + 1])
+  expect(paint(39)).toEqual(['playing', start + 1])
+  expect(paint(6)).toEqual(['playing', start + 2])
+  expect(paint(35)).toEqual(['finished', undefined])
+  expect(sound).toHaveBeenCalledExactlyOnceWith('sound.middle')
+})

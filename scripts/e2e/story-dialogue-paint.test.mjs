@@ -174,3 +174,33 @@ test('028 switching the fortune teller script clears the prior speaker even with
     ],
   )
 })
+
+test('029 applause uses the fixed center box without an input cursor', () => {
+  const groups = sourceDialogueGroups(commands, [{ scene: 's032', first: 8039, last: 8040 }])
+  const text = '擂台下响起一片掌声'
+  const page = { atMs: 110, readyFrame: 2790, sampledFrame: 2790, text }
+  const run = (marks) => {
+    const failures = []
+    const draw = {
+      id: 2790,
+      atMs: 100,
+      dialogueWait: 'center',
+      cast: [],
+      effects: {},
+      backdropBlack: false,
+      world: { scene: 's032', cover: [] },
+      slots: [
+        { slot: 'center', speaker: null, portrait: null, portraitLayout: false, lines: [text] },
+      ],
+      marks,
+    }
+    inspectStoryDialogue([draw], [page], groups, commands, [{ atMs: 115 }], 'game', {}, (issue) =>
+      failures.push(issue),
+    )
+    return failures
+  }
+  const ink = ['text', text, 80, 40]
+  assert.deepEqual(run([ink]), [])
+  assert.deepEqual(run([['text', text, 44, 126]]), ['wrong-painted-dialogue-layout'])
+  assert.deepEqual(run([ink, ['cursor', 0, 224, 40]]), ['wrong-painted-dialogue-layout'])
+})

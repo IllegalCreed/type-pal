@@ -302,6 +302,36 @@ function inspectSwordReload(rows, fresh, game) {
   )
 }
 
+function inspectReadback(reloaded, fresh, cast, beforeGate, engine) {
+  assert(
+    reloaded.every(
+      (row) => row.lit && actorSet(row) === cast.at(-1) && !row.slots.length && !row.marks.length,
+    ),
+  )
+  if (beforeGate) {
+    // Game persists the previous trail. Reforge reconstructs a one-step
+    // formation on load. The live approach to the sword is checked below
+    // before either engine has reloaded.
+    inspectSwordReload(reloaded, fresh, engine === 'game')
+  } else {
+    assert.deepEqual(
+      sequence(reloaded, (r) => [foot(r), foot(r, escort)]),
+      [
+        [
+          [448, 1296],
+          [432, 1304],
+        ],
+        [
+          [464, 1288],
+          [432, 1304],
+        ],
+      ],
+    )
+    for (const row of reloaded)
+      assert(frame(row) === frame(row, escort) && [6, 7, 8].includes(frame(row)))
+  }
+}
+
 export function inspectRescueCast(
   rows,
   reloaded,
@@ -311,6 +341,7 @@ export function inspectRescueCast(
   story,
   beforeGate,
   fresh,
+  continuous = false,
 ) {
   const field = rows.filter((r) => r.lit)
   const normal = 'party party-member-1',
@@ -341,7 +372,7 @@ export function inspectRescueCast(
     sequence(field, (r) => r.world.scene),
     beforeGate ? ['s021'] : ['s021', 's022'],
   )
-  for (const row of [...field, ...reloaded]) {
+  for (const row of continuous ? field : [...field, ...reloaded]) {
     const [x, y] = foot(row)
     assert.deepEqual(row.world.camera, [x - 160, y - 112], `camera at ${row.id}`)
     assert.equal(row.world.ambience, 'day')
@@ -360,44 +391,21 @@ export function inspectRescueCast(
       if (a.id === 'e398') assert.equal(a.frame, 0)
     }
   }
-  assert(
-    reloaded.every(
-      (row) => row.lit && actorSet(row) === cast.at(-1) && !row.slots.length && !row.marks.length,
-    ),
-  )
-  if (beforeGate) {
-    // Game persists the previous trail. Reforge reconstructs a one-step
-    // formation on load. The live approach to the sword is checked below
-    // before either engine has reloaded.
-    inspectSwordReload(reloaded, fresh, engine === 'game')
-  } else {
-    assert.deepEqual(
-      sequence(reloaded, (r) => [foot(r), foot(r, escort)]),
-      [
-        [
-          [448, 1296],
-          [432, 1304],
-        ],
-        [
-          [464, 1288],
-          [432, 1304],
-        ],
-      ],
-    )
-    for (const row of reloaded)
-      assert(frame(row) === frame(row, escort) && [6, 7, 8].includes(frame(row)))
-  }
+  if (!continuous) inspectReadback(reloaded, fresh, cast, beforeGate, engine)
   const calls = [inspectTurn(field, pages, 2076, 800), inspectTurn(field, pages, 2089, 600)]
   const flight = inspectEscape(field, story, commands, engine)
   const revival = inspectRevival(field, commands)
   const fades = inspectFades(rows, pages, beforeGate)
-  // The restored trail differs until the third step. Game restores an upward
+  // Live playback preserves Ling’er’s upward trail. Only a Reforge reload
+  // seeds it facing down. Game restores an upward
   // heading but still draws the leader facing down. Inspect each composite
   // before convergence, including repaints that did not change the footpoint.
   const route = changeRows(field, (r) => foot(r))
   assert.equal(route.length, beforeGate ? 303 : 385)
   const game = engine === 'game'
-  const prior = game ? [912, 1032] : [944, 1016]
+  const up = game || continuous
+  const prior = up ? [912, 1032] : [944, 1016]
+  const following = up ? 'up' : 'down'
   const heading = game ? 'up' : 'down'
   const direction = (row, id) => Math.floor(frame(row, id) / 3)
   assert.deepEqual(
@@ -410,11 +418,11 @@ export function inspectRescueCast(
       direction(row, escort),
     ]),
     [
-      [[928, 1024], heading, 0, prior, heading, game ? 2 : 0],
-      [[912, 1016], 'left', 1, prior, heading, game ? 2 : 0],
-      [[896, 1008], 'left', 1, [944, 1032], heading, game ? 2 : 0],
+      [[928, 1024], heading, 0, prior, following, up ? 2 : 0],
+      [[912, 1016], 'left', 1, prior, following, up ? 2 : 0],
+      [[896, 1008], 'left', 1, [944, 1032], following, up ? 2 : 0],
     ],
-    '025 restored formation and first two steps',
+    '025 formation and first two steps',
   )
   // Match visible poses independently of queue order. Page occlusion is
   // checked in pagePicture, and the stride audit checks each moving foot.

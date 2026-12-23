@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "0187f83cca9ced4975e8122645d180024ceaf282cbc84ac7ff8b5bdff1321602",
+      "afterSha256": "8d9e9e891f2780feb841c5cfd18b14ac13e8624d04b8674aa2eaa25e201d9b15",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "城外拾剑、访客线索、银钗、求药、借钱、拾物与离店受阻按实际时段分列，主线不继承所得。",
-        "reviewedLines": 697,
-        "acceptanceScope": "复核两处新增剧情及卡片链接，核 L6176、6463、6711、6961、6991、7238、7445、7482 与路线。去除新增两段可还原上一版字节。"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "第二章主线从苏州码头继续，到五人离场后洞外还权。保留张家进度，未将白河村或旁线逐项验收计入。",
+        "reviewedLines": 757,
+        "acceptanceScope": "对照原时间线、025–036 分段记载、整章确认与两份 s048 终档。原剧情明细未重写。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "ce9d0767c0bc47766ebc8bc21a43c78e4396844fac0b465330338b3deec0cb48",
+      "afterSha256": "5d695a0ce19c59724c373845a76a5523402ec9ff5753524daab592943eff4767",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-21",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4525,
-        "acceptanceScope": "接受资源维护路径退出、承接及四条增量证据指针，4263 项身份及原状态保持"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "新增 154 个路径恰为 scripts/e2e 下 152 份工具及测试，以及 packages/reforge/src 下 checkpoint-content.ts 和 main.mobile-touch.test.ts。机器清单共 4,417 个路径。旧表 4,263 项原样保留，其中 4,070 项已验证、193 项保留。新路径均按未登记即待核处理。该结论只认定清单和证据指引一致，154 项逐文件代码治理尚未完成。",
+        "reviewedLines": 4527,
+        "acceptanceScope": "相对 1bd1f2185 的 ce9d0767 原稿，核第 4 行及第 20–23 行。逐字节对照未改表格及历史段落。用 21f6e96eb、08525a4e8 和 1bd1f2185 的 Git 树与新增路径、当前索引生成的机器清单交叉比对，清单减旧登记精确命中 154 个路径。核第二章任务卡状态与交接锚点、增量命令。用同一份机器清单复现旧稿总量和状态计数两项失配，新稿无诊断。独立运行 node scripts/quality/code-quality-ledger.mjs 通过，git diff --check 通过。未重跑全套 CI。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "87879fb000f72be3f51a62c3dc351a37c48a9ff2cfa2bd066ae1f9df5705599a",
+      "afterSha256": "7b0d08443abb7c4035e0e14dca8714ffd946a88880c02100578a74930e56bb85",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-21",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 213,
-        "acceptanceScope": "接受两卡 done 后退出活动看板"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "活动看板仅退出已收口的十六张卡，各卡仍可从任务索引进入。",
+        "reviewedLines": 207,
+        "acceptanceScope": "核原文件逐行差异，移出的十六行与十二段、两张支线卡、整章和终档复用卡一一对应。其他活动任务不变。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "74db2e95f1600d569d059d0e3fe3435f070de84cb6c7f8e66560ad59b48e9527",
+      "afterSha256": "b6caa074ea03101b23ae5f8eac108bc3c3aac37b1a56649d5fcf7bf3b0eacbf6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "证据索引新增 23 案入口，涵盖城郊到次晨，与两孩子回执分开。",
-        "reviewedLines": 159,
-        "acceptanceScope": "核入链、标题、目标回执及范围，去掉新增行可还原前版。"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "苏州章末索引新增交接复核入口，指向本次单独验收的比较器影响回执。支线、初态和复谈入口保持原意，连续执行正文留给章末复核。",
+        "reviewedLines": 168,
+        "acceptanceScope": "增量核第 39 行。去掉交接复核链接并还原并列标点后与 part3 的 5eb55782 完全一致。核新链接相对路径、实际目标、标题与裁定范围，原支线、预览和复谈四页沿用 part2 至 part4 的结论。章末连续执行回执另验。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "77cdc7322131ecc07ccb8bee30bb179eb12afbf9ed5a81a175ba4783a102b1a5",
+      "afterSha256": "b92a8a0ae9a6b4c71a0d85e8ca06f6f02832a8a06b682af1fd9c246f6f36a4b3",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-21",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 744,
-        "acceptanceScope": "接受资源精简卡由 build 转 done 的唯一索引投影"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "十六张卡均在生成索引登记为 done，卡名和链接匹配。",
+        "reviewedLines": 754,
+        "acceptanceScope": "逐项核变更行，独立运行 node scripts/docs/check.mjs --print-task-index，标准输出 129,364 字节，与现稿逐字节相同，标准错误为空。"
       }
     },
     {
@@ -3206,14 +3206,14 @@
     {
       "path": "docs/phase1/game-mechanics.md",
       "mode": "reviewed",
-      "afterSha256": "10278090861ef97cc221db2f426449385f76921a13a4fc2628d9c0f59f72b906",
+      "afterSha256": "eacf028504d947325935c045b52e2615f01500c496a18bdad7cfa66958dff472",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e022_review",
-        "date": "2026-12-05",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 2012,
-        "acceptanceScope": "核原盘活对象和穿云掌及客房过场的实际指令。"
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-23",
+        "conclusion": "Game 的 0x93 触发脚本按有符号步长决定场景更新次数，零步长以一处理。L10729 用负四步长更新 16 次，承接此前的 30 拍，五人各走 23 步。",
+        "reviewedLines": 2022,
+        "acceptanceScope": "增量核第 6、10 至 15 行。对读 034 part1、palette.c 第 299 至 377 行、event-system.ts 的步数初始化和等待分支、0x93 时钟偏差测试、game-quick.log 及 g5、g7 末段原件。旧局多出第 17 次更新，g7 在 32532 至 32548 完成 16 次。限更新节拍，未将调色板插值等同于参考实现。回执内容另核。"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "3a0a44f3d64de70194596fecc1c4427939cef91793cb58af339e56f34fd57539",
+      "afterSha256": "20a0ce1cb44a88c4c3bd20aba7efc52b2c13b7f0baaea0e0ac50034c9057ad78",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "双零 source 亮场直切，已有幕布零时揭开，目标 entry 优先。移动时钟在整拍边界消除浮点尾差，不多走一步。",
-        "reviewedLines": 434,
-        "acceptanceScope": "核切场分支、游标、幕布与 294 场景中 L_5624、L_5626 两处双零配置。核 advanceCadence 和 4472.4 毫秒红绿反例，保留冻结和单帧一拍约束。"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "整数范围以半格外缘为严格上界，小数范围包含端点。自动行走角色在队伍停步且可控时从外进入可触发一次，原地保持不会反复触发。主动交互仍有单独的面向搜索。",
+        "reviewedLines": 440,
+        "acceptanceScope": "增量核 120 至 121 行及 112 至 124 行的触发顺序，旧正文还原到 036 part1 的 6800c3d9。对读 main.ts 的 runTouch、touchesRange、findTrigger，entity-proximity.ts 的双轴最大距离与严格半径，main.mobile-touch.test.ts 的 1.5 格外缘、小数上下界、停步触发和恢复行走。仅核 Reforge 规则与测试输入，任务链接不代表林家堡或整章验收。"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "8de9ad383b11b241d83fcf04c3531955e95b4e6c4db4f8bd35ec12dabf74da0f",
+      "afterSha256": "0a524956e815658e1086421cdcf3653e9a3c0b8b72d973cf8d05297893b04924",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 162,
-        "acceptanceScope": "核标题加载失败的退出边界与打开失败后下一次主动重试的范围，存档内容及格式不变。"
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-23",
+        "conclusion": "同版前驱复用继续逐项核同一索引的目标。面向守卫只允许指定编辑标题变更或非初始页撤销手动交互，原生放置要求完整目标不变。已访问或另有引用的场景仍须拒绝。",
+        "reviewedLines": 169,
+        "acceptanceScope": "增量核第 4、122 行。对读 035 part1、checkpoint-content.ts、item-use-placement.ts、reforge-checkpoint.test.mjs 和 deps-test.log。核石钥匙 289、e757 的开门页、改对白、改触发、移动索引及已访反控。本轮 Reforge 的 034 前驱证明限 s047 与 s048，实际重建 035。"
       }
     },
     {
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "78f3e67c105be52eed88eb3b36d41abf1be55356147630026e560e3d55dd6bb7",
+      "afterSha256": "72bca63e2da8ec8dea91bddbda783d767f9ff8a0a8ab758eeec35c4b696545c0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "支线入口、重绘、问句、商店、自动时钟、退步及楼梯遮挡判据与实现相符，说话人仍须逐端核。",
-        "reviewedLines": 813,
-        "acceptanceScope": "核 027 与支线增量、原盘 0x05 和 0x8e、问句与清屏比较器、二宝恢复、送菜时序和遮挡的实证与反例。"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "第二章从两端各自的 024 终档进入，沿同一页面依次调用 025 至 036 的操控和判据。分片另读试走与整章分开，保留自动存档。放键等待、段间暂停和只改比较器后的复算有不同的放行条件。",
+        "reviewedLines": 849,
+        "acceptanceScope": "增量核 69、73 至 77、109 行，退回改动后逐字匹配 036 docs-review/part1 的 e898e46e。对读 67 至 111、143 至 217 行第一章连续合同、第二章各分片与章末必查项。核 continuous-story-replay-both 的双端参数和进度、suzhou-chapter 的操控交接、suzhou-input-turn 和 suzhou-continuous-context 的可信事件、方向交接与 250 毫秒，复验 suzhou-input-turn.test.mjs、suzhou-chapter-review 的失败摘要和前段逐份复算、capture-browser 的暂停与恢复。仅审合同与调用。整章实测、跨段计时及成片验收尚待独立证据。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4682,14 +4682,14 @@
       "path": "docs/phase2/specs/content-schema.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "b05ae3b313991239c45ae9cde84b055ff0ab8523adfae78eeb49b7e5d61d7f53",
+      "afterSha256": "4c3404a29a77da97efc303b5e668bf5541dd74a21461b1088d020ae32a1dde50",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 290,
-        "acceptanceScope": "核战外资源上限、经验表和位置、敌人数值与法术单精度和截断的完整适用前提。"
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "battleMusicStage 的本场触发引用和非空曲目要求已写清。显式选曲或静音优先，未到指定阶段回落工程默认。选择只读现有触发进度，符合 D24 补充决定。",
+        "reviewedLines": 296,
+        "acceptanceScope": "增量核页首与场景曲生效阶段，移除增量可还原 HEAD。核 SceneDef、validateAuthorScenes、资源引用、BattleLaunchPreparation、两处针对性测试、manifest 与 s041。原盘 L9671 至 L9673 及两端实跑支持剧情前 037。L9490 至 L9494、e671 配置与准备测试支持剧情战 039、后续 040 的说明。本段未实跑剧情战及胜后分支。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "ac5b80597eb9f755b0c61fdaf1f3d67f70b1b629e891ad341bb2685f3af35783",
+      "afterSha256": "384e1ec9fffa69e89f6a6e8a58ac456f5b75a313c06a40a3d07be36272f48b32",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "追加 485 条事件，涉及 193 个上下文，含前案 219 条。影响项无新问题，保留 506 项旧问题与 44 个孤项。",
-        "reviewedLines": 276300,
-        "acceptanceScope": "对照 preview/progress-events.json 与 ledger-impact.json，核移除追加恢复 79cb6d2f 前驱和 origin/main 追加约束，按场景、预设与证据只读重算 reportProgress。"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "本次仅为 s036/e607 的 initial 和 legacy-002 两个现场各追加审查与优化记录。四处证据均指向原卡 Git 版本，旧裁定和其他依赖未改。四项原有代码依赖仍失配，两个现场的审查与优化均待复核，初态仍未审。未增加开箱实跑或作者验收。全仓仍有 506 个待核现场和 44 条失去入口的历史记录，第二章 364 个现场无新增问题。",
+        "reviewedLines": 279364,
+        "acceptanceScope": "增量核第 279346–279349 行。逐字节撤去四条新增记录后复原 08525a4e8e327052fc40931f1fb0ad03ff9230c1 的 f6c2f458 台账及原 8,425 条。核 817 条旧卡引用中当前生效的四条，逐字段比对来源、选择器、每条七项依赖及两件证据。独立读取固定 Git 原卡与原场景，复核依赖复核段和 e607 本体。执行 history.mjs --verify，核原卡、现卡及修正后三组结果。另用 reportProgress 只读重算 8,429 条，失配与失去入口的列表逐项等于 equivalent-candidate 原始结果。"
       }
     },
     {
@@ -7021,79 +7021,209 @@
     {
       "path": "docs/tasks/cards/E2E-025-1-suzhou-encounter.md",
       "templateId": "task-card-v1",
-      "afterSha256": "1b29524ddd704e7e3186301c5849025a880a991fa7abd0c57431ffd50353bed2",
+      "afterSha256": "fe6e63000b1a3b688e9e2c8529be59ddd84e58648b4a723bd925ff5b59ddd666",
       "review": {
         "author": "/root",
-        "reviewer": "/root/rescue_preview",
-        "date": "2026-12-14",
-        "conclusion": "核新版作者验收与后续前驱来源。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "025 初遇按修复双光标后的新版通过。首版撤回及第一章只核绘制的界限保留。",
         "reviewedLines": 87,
-        "acceptanceScope": "核保留的初遇、双光标修复及同格接替结论。"
+        "acceptanceScope": "核状态、日期、025 修正版与旧片区分。核留存清单的 025-suzhou-cursor 分屏、报告与连续入口。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-026-1-suzhou-rescue.md",
       "templateId": "task-card-v1",
-      "afterSha256": "fd95f0c708078f3695c743617986a9d99eaaf51fcad186965f1352b4e052fc0f",
+      "afterSha256": "8210f873ec00ee5a319e0af9196424ef5a510687284a26d5d651a0b0e935be59",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "城门交接指向 027，Game 两次均读取同一份 026 正式终档，026 观感仍待作者验收。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "026 营救及入城演出随 025–036 连续分屏验收。独立旧片仅保留双端复核事实，未补记作者单独验收。",
         "reviewedLines": 83,
-        "acceptanceScope": "核交接句、任务卡链接与 s022 [95,67] 朝上起点。还原旧句后原有正文散列一致。"
+        "acceptanceScope": "核两次呼救、折返、还魂和入城的交接范围，对照旧卡待验文字、026 历史回执与整章确认。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-1-suzhou-jinyuan.md",
       "templateId": "task-card-v1",
-      "afterSha256": "bcde904d2653067c7006f5d2089bfaf4519eeb61d11f8ed449e2583e8c7b7cde",
+      "afterSha256": "8fefc4292250681af03677cf44388f3d6c23662422e8831724456192fdd73437",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "027 标明观感通过，交接到 028 的客房起点与两端读回相符。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "027 赌坊至刘晋元告辞沿用原作者验收，s026 还权仍接 028。",
         "reviewedLines": 50,
-        "acceptanceScope": "核用户验收口径、卡与回执链接、两轮前驱报告和终档摘要。Game 用原终档，Reforge 用重建后同一交接局面。"
+        "acceptanceScope": "核状态与日期、026 本端前驱、027 终点及本段留存分屏，未重写旧执行身份。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-MARKET-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "b4a2cae563b6aa3095c86c5969dfc74d496316b814dfebb4cc866785de72a74e",
+      "afterSha256": "d72665c9278168e318c077e707c393f84731c7c6fbcb8ec1b166863e25e8185c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "两个孩子已验收。赌鬼和药铺的复谈修复归入后续支线，原市场回执未改。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "两条过夜前支线沿用原作者验收，维持交付、钱物及换岗后的复谈边界。",
         "reviewedLines": 66,
-        "acceptanceScope": "核全文、原回执及 pawn、credit、decline 的连续选择和收支，核后继卡和证据链接。"
+        "acceptanceScope": "核变更前后的两项独立路线、日期与交接说明。核 market 和 errand 两份留存分屏及回执。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-027-CITY-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "cf46d1570e74005d4b244c92b0ca94228265e2a270d407a1fce480c1ec43d0c1",
+      "afterSha256": "af786534234fd3c101101453d40836dca591a3b8e981ec3dac272f2ec0b35ea8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "23 条路线的起点与交接口径一致，分屏待作者验收，未越过擂台前主线。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "本轮按 23 路实际核验收口。主线观感不扩大为 23 条逐片作者确认。两个孩子分支另计，未游玩问候仍限原有核读。",
         "reviewedLines": 45,
-        "acceptanceScope": "核全文及复验命令、四类前驱、69 次交互、41 个主体、每端 2088 步与 120 页。"
+        "acceptanceScope": "对照旧卡和原回执、章末支线复核及 part3 的 92 份报告。逐一复核留存的城中 23 份分屏及配对原件指针。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-028-1-suzhou-arena.md",
       "templateId": "task-card-v1",
-      "afterSha256": "01476e25647885c6de4d7864b032af7484fe15a9051c15c8acb9d41a3956c5f4",
+      "afterSha256": "0a63baca51888e57a8a45962ddcfafcf7c6e35673d0ab92ed19a177d935e3d5f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/jinyuan_script",
-        "date": "2026-12-17",
-        "conclusion": "主线 157 步、19 页、三次转场。终档 s032 [87,11] 朝左还权，读回触发另核，分屏待作者验收。",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "028 的叫醒、同行及擂台前停步由整章观感确认覆盖，未写成独立旧片补签。",
         "reviewedLines": 46,
-        "acceptanceScope": "核前驱、独立录制、23 个预览入口及三处纯转场。核验交接和另开会话的触发格、跟随差异、复验命令与相对链接。"
+        "acceptanceScope": "核 027 客房接续、028 在触发区前停步及 029 入口。核原卡文字与保留的独立分屏。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-029-1-suzhou-tournament.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "daa27dce7a7320c6acfb7dada6d24ba3998ff0b8ae33ed187a738074e4cc2669",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "029 比武及入厅到东厢房沿用分片验收，旧分片结果未覆盖两次整章录制的拒收事实。",
+        "reviewedLines": 50,
+        "acceptanceScope": "核变更前后的日期、状态、验收时间与交接，参照原分片和连续回执的不同执行身份。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-030-1-suzhou-alarm.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "bcbf7f157efdc4580ea71a5d52d3f1471c33a2c5cd404f91a7cbf3aabd4c77d9",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "030 探病至报妖沿用分片作者确认，前厅还权接 031。",
+        "reviewedLines": 48,
+        "acceptanceScope": "核状态和日期，原有前驱、演员巡游、正式终档和分片收据内容未改。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-031-1-suzhou-serpent.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "831e297e90136d3c49d548b06747187c01678a824d62d00d3d062c32985bbd73",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "031 的自动战内剧情、原生敌逃、后山交接及分段九项优化保留原验收结论。",
+        "reviewedLines": 36,
+        "acceptanceScope": "对照旧卡、原双端裁定及 part6 已核的 42 页场景与三页战中对白，删除待集成字样未扩大覆盖。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-032-1-suzhou-xiaohui.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "3d3360b7a121b4a0b3d7915bc38dd698e286ce9714eb70c8d1ae7b8ebde930bd",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "032 保留张家进度并停在洞口，分片八项优化的确认仍限原段。",
+        "reviewedLines": 35,
+        "acceptanceScope": "核后山至 s044 的交接、既有作者确认与原档身份。连续洞口灯焰与鸟鸣以另行核过的连续证据为准。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-033-1-suzhou-cave.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "7cda18cf34e483da17c9668c32c0c71bc8022f54e65f9a5c425f450e3a4fe684",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "033 的迷宫、普通遭遇和蛇妖男触发前停步沿用原结论。早期缺少音频手势的样本仍限实体。",
+        "reviewedLines": 36,
+        "acceptanceScope": "核日期、作者确认及十一项优化的范围，分片回执与后续比较器复核范围保持一致。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-034-1-suzhou-guardian.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6cc3ae55a5c48ecb41773e844e7de4018e689ff35629eb1677a2f75095d16f28",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "034 保留蛇妖男战、战中定时对白及战后还权验收，未延伸至狐妖女。",
+        "reviewedLines": 36,
+        "acceptanceScope": "核卡面状态与作者原话、实际战斗及读回的边界，保留原回执入口。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-035-1-suzhou-fox.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "603876391511fc5e1645d2d6e1b4c62cae8f896b871d760dfaa18f62142c4ac2",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "035 以取得石钥匙并还权为止，原分片验收不包括独立复谈。",
+        "reviewedLines": 36,
+        "acceptanceScope": "核原作者确认与交接范围，独立分支与通向 036 的两端终档仍分开。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-036-1-suzhou-gate.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "0d813ee3886ffd623a6d116839262bce6c402ceedac55bef9a069b8c2762a708",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "036 保留作者对洞外告别的分片验收。整章收口另有连续证据。",
+        "reviewedLines": 34,
+        "acceptanceScope": "本次仅更新状态。对照 036 分片原回执、五人退场、s048 还权与试走未写回的记录。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH2-1-suzhou-closeout.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "c1bdeff2ae4dc35736ba0dbe885bdb3e13fe664326a085749cb0cb69d3dc5726",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "025–036 连续主线的作者观感确认成立。31 条独立路线和 364 个现场仍各按其技术范围，未据此作逐条作者验收或全仓台账通过结论。",
+        "reviewedLines": 47,
+        "acceptanceScope": "对照 part6 及 part7、原卡与作者审片结论，复核 96 件比较原件、11 处交接、读回终档及留存。按现场与场景查 equivalent 原件，699 处原待核中剩 506 处，44 条失去入口的旧记录不变。核 39 项共用对白依赖变化和 s037 四个新增键。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CHECKPOINT-REUSE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "ffb92fdd182530a5d003b5043d278c8fa8eb3490e11b6e1ff1afb929c8873f1c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "按实访依赖选取最近本端前驱的结论保留。整章只读一次 024 的复核另列，未改存档格式。",
+        "reviewedLines": 59,
+        "acceptanceScope": "核卡面、025–030 接续范围和旧 029 拒收、028 重接事实。检查台账消费者，现行 s036/e607 两个现场的四条卡面证据指纹须另案核补，既有内容依赖仍待复核。"
       }
     },
     {
@@ -7437,6 +7567,188 @@
         "conclusion": "两轮双端语义复算一致。旧算命仙在末句未清时迈出第一步，仍在画内。成片原速双声道，招呼只在读回出现。",
         "reviewedLines": 2684,
         "acceptanceScope": "复核 32 份源码、83 个文件引用及四轨原件散列，核 204 项人物与物件反例、64 项对白路线反例及两项补强。核预览、遮挡、声道和四条兵器声检测记录，用 ffprobe 核片长和声道。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-029-1-suzhou-tournament-20261221.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "f597bb52d72fe63599881f62ce95661185a7945aaa4e47c3909927dc8a4ede4e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-21",
+        "conclusion": "双端验证、独立录制和原速分屏身份相符。热身落点差保留，八回合的升级增量、92 加 6 页对白、侍女退场和试走均有对应证据。",
+        "reviewedLines": 47,
+        "acceptanceScope": "全文复核含内嵌记录，重算回执直接列出的 44 份文件摘要。对照四份报告、落点轨迹、预览保存重开、反例日志、清理记录与解码统计，并抽读两次用药的分屏画面核药名与举物。未重跑浏览器、全片解码或替作者作观感验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-030-1-suzhou-alarm-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "94b4f21d94d6d476b315a99c36d03bad61258f16a6c048a218ec847724594b12",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "回执五个必备标题齐全。独立录制时侍女 e591 在 Game 走了 92 步，在 Reforge 走了 339 步。分屏 155.975 秒。原始机器记录和验收范围未变。",
+        "reviewedLines": 2149,
+        "acceptanceScope": "相对 part2 的 ebae5f97 增量核第 12、20、24、33、37 行。对照 evidence-receipt-v1 所需标题、cap1-verdict.json 的巡游步数、media-check.json 的两轨时长与 18,717 帧。核对结构化记录逐字未变，原程序结论沿用，030 仍待作者验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-031-1-suzhou-serpent-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "8ccb20860373f27b3d8c2ca4e36d6241ae608c2184e29c9e094d049206e85bd8",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "四份实跑均完成 209 步主线和独立读回一格，42 页场景与 3 页战内对白，89 个锚点落在 87 帧。第 25 队原生敌逃、零奖励、换队及跟随者站定有原件。成片 189.208 秒，左 Game、右 Reforge。旧反例未命中及编辑器局限均已披露。031 观感待作者裁定。",
+        "reviewedLines": 2587,
+        "acceptanceScope": "全文核正文与机器记录。对读 g8、r9、gc1、rc1 的 28 件原件、两组裁定、前驱终档、36 项附证及反例。核 split.json、media-check.json 与成片摘要，22,705 帧，每侧 45 段对白和 115 项检查，双声道采样偏移均为 0。保留 rc1 原探针未拒绝的事实，复核解码倒序、缺停顿和 20 毫秒反例。核 28 个编辑器样本及 864 个边缘像素的复核记录。检查清理档案摘要、字节和恢复说明。本次离线复核，未重新运行浏览器或编解码。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-032-1-suzhou-xiaohui-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "f820f1be79d964bf6d0f3b85c746ea14133539cfc275906c04e7c7518e6d9bad",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "正式 g5、r5、gc2、rc3 均核完 301 步、16 页、38 个画面锚点和独立读回。早期错标与超时均保留失败。入洞换队、两条交互续点、山壁遮挡和追击分路有据，尚未探索洞内或与晓慧交谈。目录新增链接已落到此件。",
+        "reviewedLines": 2887,
+        "acceptanceScope": "全文及机器块。核 42 份检查记录及关联原件，核正式双端裁定与复算、原生输入、逐页反例、预读计时、音轨零采样偏移、分屏解码、预览实件与两笔清理净额。7 状态与 15 绑定精确反推旧库，核首轮 21 例 42 次导航和补验 2 例 4 次，四端次共 32 页遮挡。旧错标早检 4 份，预览 admission 另抽其中 3 份。g4、r4 不作为本次正式裁定。未代替作者观感验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-033-1-suzhou-cave-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "8888c16b40a1884425d0795c57b7f3c89cb8453a8f10737cb5c1b923d884d540",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "按 evidence-receipt-v1 的注册顺序包含五节必备内容，模板正文检查零问题。新增限制与已签范围一致，主线停在触发区外，独立读回仅验首句开始显示。",
+        "reviewedLines": 1479,
+        "acceptanceScope": "增量核第 18、32、49 行三处标题与第 51 行限制说明。对照模板注册表和模板源，调用 checkTemplateBody，反推原文逐字还原 part4 的 61abbc86。机器段、原始记录、结果和待作者观感验收状态未变。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-034-1-suzhou-guardian-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "ae773bb8833f022d95d55e898d43dfeaa90dbf7c3c12d27525fe40f53f326173",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-22",
+        "conclusion": "双端验证和独立录制支持十回合剧情战、一次定时喊话、三次弦月斩、七页结算、返场站定及终档另读。首次启动记录与 g1、r1 前驱校验漏项相符。025 至 032 沿用存档，依赖复核覆盖 028 至 033。手选预设与旧默认分开，战后再次查看和作者观感未计入。",
+        "reviewedLines": 56,
+        "acceptanceScope": "全文核 034 回执及机器段，五个模板必备标题顺序正确，checkTemplateBody 零问题。核 31 份检查原件、工具、报告及预览来源摘要，逐份比对 g5、r5、gc2、rc2 的 56 个见证点、战斗实录、原生终档和反例。分屏 SHA 与实件、split.json 和 media-check.json 一致，8750 帧，左右各 12 段留显校验，无异常近黑，原声偏移为零。另核 s041 八处命名、三种手选状态及 033 重建前后 21 场遭遇。先前合同、索引及任务卡所引回执已落地。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-035-1-suzhou-fox-20261222.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "6100f525078f2b4d5f85cd85d6ce53514fc749d82e2d6f4539495caac1d83923",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-23",
+        "conclusion": "验证及独立录制均从 034 原档起步，主线 186 步。四人逃离、八回合胜利、四蜂召唤与掉落、石钥匙入包一次、自动收屏和七页商议救人对白均有原件。终档在 s047 [62,-24] 朝右，另读才向左一步。入镜时差、屋檐遮挡、呼吸帧、继承数值和编辑器预览限制已列明。保留 r6 时限失败，观感待作者验收。",
+        "reviewedLines": 61,
+        "acceptanceScope": "全文核回执与机器段。核五项模板标题、30 份检查依据及 g7、r7、gc1、rc1 的报告、终档与原件摘要。核 76 处见证，每份流程反例 30 处、战斗 36 处、演员 Game 31 处及 Reforge 32 处。实件 SHA 与 split、media-check 一致，15849 帧，两端各 27 段文字和 95 项声画检查，原声采样偏移为零，近黑仅在入府转场。核 47 组取样时点、12 份编辑器预览及保存重开、6 项初次回归失败和复验记录。卡与导航所引回执路径有效。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-036-1-suzhou-gate-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "4844115838b27bba555f92a487c72ee4370841076dec607b87eec252964ccb2f",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/tournament_script",
+        "date": "2026-12-23",
+        "conclusion": "本次双端验证和独立录制从 035 终档接续，主段 132 步，开门只消耗一把石钥匙。11 页对白、五人共 115 步与洞外还权相符。另读后才走下一步。记录了原先第 17 拍、清屏见证顺序、步相差及预览限制，观感和整章验收未计入。",
+        "reviewedLines": 60,
+        "acceptanceScope": "全文核五项模板标题、机器段、四份实跑各七份原件及前驱、32 项检查依据和 20 份脚本摘要。原先两场景摘要可由压缩前态还原。核 g7、r4 的 19、29 项反控与四份演员反控。成片摘要与 split、media-check 相同，6611 帧，每侧 11 段对白、38 项画面和 1 项原声对位。核六套布局、七个入口、编辑器保存重开、清理净减字节和任务卡、导航、机制页的回执链接。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-closeout-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "197e3bde74e9fee73accea487be89f3cd745955f6a185ee20211dc9b95396303",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "整章原速双声道分屏已获作者确认。保留整章、十二分片、二十五支线共 38 份分屏。复算原件与重录条件已区分，两批退役的媒体仍可据散列追溯。",
+        "reviewedLines": 98,
+        "acceptanceScope": "对照 part7 与原回执，重核两份终档、96 件比较原件、38 份分屏的散列、流、时长和 76 份单端报告及退役清单。重新解码两声道，超过满幅的样本为 710 和 2,059。核 3,888 条压缩记录、154 项旧退役清单和后续留存关系，重算节省及退役字节。核全部 3,018 张图和 1,046 对共享图的散列及独立文件身份。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-preview-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "96f794ab710955aa86812692e5dc4c5d259dc9043115531445f7a283100ad58f",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "主线及前 30 路的 351 个现场仍按 268 个独立初态、58 个续行和 25 个纯传送处理。编辑器只核可配置领队、场景实体和实际显示，跟队与真实演出另验。",
+        "reviewedLines": 411,
+        "acceptanceScope": "全文对照 part2 的 28328a25。复核分节、调用样本、原审查边界和预览限制，解析后的证据内容与模板前一致。沿用 20 组报告和既有命令前布置核验。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-sides-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "4e9866dd6852d45002b158f632359f07c73c266edd4676ae33c7cf74de8b1e72",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "限定在城中 23 路、街市两路和庭院五路。交易前后、还权和复谈判据与旧证据相符。洞内补验另列，通用拾取仍限触发条件。",
+        "reviewedLines": 59,
+        "acceptanceScope": "全文对照 part3 的 d0f23078 与同批实跑判据。核新增的前驱档、对象、交易与读回要求，原 92 份历史报告、两路补验及庭院取证的结论和复核入口未改。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-maids-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "3ba99005986eda0ec31518f564c6894fcb65b91e6dba9e0e1fabe4bb443e4b25",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "独立分支核 12 次触发、11 页上栏对白及 13 段 263 拍避走。接触、转向、收脚与再次开放交谈的判据和实录相符。分支结果不带入 036。",
+        "reviewedLines": 50,
+        "acceptanceScope": "全文对照 part4 的 557034ec，复核新增业务依据及限制。核原盘指令与双端同一局面、同文触发者及反控范围，旧判退和修复后运行身份未变。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-maids-preview-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "ef657055c8a8bf4a33fb887ec180123ae28d052379344983b927db0ca268faca",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "13 个新增入口保持独立。编辑器核重开、重置、11 次首句与 12 个逃跑采样，重新开放交谈的时点以双端执行记录为准。优化仍为已改动。",
+        "reviewedLines": 124,
+        "acceptanceScope": "全文对照 part4 的 b7443016 与正式编辑器采样、绘制检查和 integrated-proof.log。复核修订后判据与 390 项实体、806 条绘制记录的范围。结构化原件不变，核 54 份证明，已变的音频源码取原压缩件解压并核变更前后散列。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH2-1-suzhou-live-20261223.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "a37392e988250f93a949e49cfe0c110984e7140825c2c8f8088b042e4d10deab",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "032–036 独立样本结论不变，033 早期样本仍限实体。独立 036 保持加速绘制全段唯一吻合，连续执行另按软件绘制复核。未扩展原有通过或拒绝范围。",
+        "reviewedLines": 43,
+        "acceptanceScope": "全文对照 part5 的 c0fe4723。仅更新结构化证据的 prior 和 pins.mjs 两处散列。核比较器与独立样本的九份证明、pins.mjs 单行变更和原签发指纹。逐一核 032–036 五份 recheck 日志与原日志、22 份报告的散列和复算结果。"
       }
     },
     {

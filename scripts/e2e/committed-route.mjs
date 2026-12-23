@@ -239,6 +239,14 @@ export function installCommittedRoutePlayback() {
       globalThis.__releaseCommittedRouteKey(String(route.releaseId))
     route.resolve?.(route.result)
   }
+  // One uninterrupted key can cross several complete battle settlements.
+  // Only the next verified landing earns a new deadline. Repaints, time
+  // spent in menus and unrelated actor movement cannot keep a stall alive.
+  const watchProgress = (request, index) =>
+    setTimeout(() => {
+      if (pending?.request === request && pending.index === index)
+        finish(`route event timeout: ${JSON.stringify({ request, index, latest })}`)
+    }, 15_000)
   const checkEnd = () => {
     if (!['end', 'face'].includes(pending?.kind) || !latest) return
     const target = pending.target
@@ -299,8 +307,12 @@ export function installCommittedRoutePlayback() {
         )
       } else {
         if (pending.requireReady && pending.index === 0) pending.readyStart = before
-        if (++pending.index === pending.steps.length)
+        if (++pending.index === pending.steps.length) {
           finish(null, pending.readyStart ? { ...latest, readyStart: pending.readyStart } : latest)
+        } else {
+          clearTimeout(pending.timer)
+          pending.timer = watchProgress(pending.request, pending.index)
+        }
       }
     }
     checkEnd()
@@ -337,12 +349,10 @@ export function installCommittedRoutePlayback() {
     }
     pending = {
       ...request,
+      request,
       index: 0,
       result: null,
-      timer: setTimeout(
-        () => finish(`route event timeout: ${JSON.stringify({ request, latest })}`),
-        15000,
-      ),
+      timer: watchProgress(request, 0),
     }
     checkEnd()
     return request.target
@@ -589,10 +599,25 @@ async function executeRouteHold(
   { key, hold, heldDown },
   { nextSteps, beginNext, binding, standing, onInput },
 ) {
+  // A turn is one ordered pair of trusted inputs. Commit notification
+  // and the normal route response may race. Only the first dispatches it.
+  let advanced = false
+  const turn = () => {
+    if (advanced) return
+    advanced = true
+    beginNext?.()
+  }
   let releaseId
   if (binding) {
     releaseId = ++binding.nextId
-    binding.pending = { id: releaseId, release: () => void hold?.up().catch(() => {}) }
+    binding.pending = {
+      id: releaseId,
+      release: () => {
+        if (!hold) return
+        void hold.up().catch(() => {}) // The shared up promise is checked below.
+        turn()
+      },
+    }
   }
   const handoff = binding || nextSteps ? { key, steps: nextSteps } : undefined
   // Observe the armed commit while the real keydown acknowledgement is in flight.
@@ -634,7 +659,7 @@ async function executeRouteHold(
   const up = hold.up()
   // Both trusted inputs use the same page connection. Native keyup arms
   // the next receipt before the newly held direction can move the party.
-  if (!observationFailure) beginNext?.()
+  if (!observationFailure) turn()
   const [keydown, keyup] = await Promise.allSettled([down, up])
   const failures = new Set()
   for (const result of [keydown, observationFailure, keyup]) {

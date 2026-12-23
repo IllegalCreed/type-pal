@@ -7,8 +7,15 @@ export interface EntityOverlay {
   hidden?: boolean
   /** 相对站立帧的偏移，优先于行走帧。 */
   frame?: number
-  /** 实体移动或 animEntity 指令推进的步数。 */
+  /** 行走与 animEntity 共用计数，只有后者推进静态精灵的整条帧带。 */
+  walkStep?: number
   anim?: number
+}
+
+export function advanceEntityStep(overlay: EntityOverlay): void {
+  overlay.walkStep = (overlay.walkStep ?? overlay.anim ?? 0) + 1
+  delete overlay.anim
+  overlay.frame = undefined
 }
 
 export interface PreviewLeader {
@@ -118,8 +125,7 @@ export class PlaybackMotion {
     const next = stepToward(from, to)
     overlay.pos = next.pos
     if (next.facing) overlay.facing = next.facing
-    overlay.frame = undefined
-    overlay.anim = (overlay.anim ?? 0) + 1
+    advanceEntityStep(overlay)
     return next.arrived
   }
 

@@ -82,6 +82,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -100,6 +104,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -144,6 +152,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -165,6 +177,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -316,12 +332,21 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "ambience": "day",
-                    "kind": "setAmbience"
+                "entry": {
+                  "prepare": [
+                    {
+                      "ambience": "day",
+                      "kind": "setAmbience"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                },
+                "body": []
               }
             ]
           }

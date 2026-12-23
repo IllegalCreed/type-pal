@@ -275,7 +275,7 @@ export interface EventCursor {
     | 'camera-pan'
   /** 'confirm' 用(opcode 0x0A):当前 否/是 选择。sdlpal 默认 否(false);Up/Down/Left/Right 切换。 */
   confirmYes?: boolean
-  /** 'frame-wait' 用:剩余帧数,每 tick 自减,归 0 时 ip++ + clear waiting。 */
+  /** 0x09 帧等待与 0x93 场景渐变的剩余逻辑拍数，每次场景更新后减一。 */
   waitFramesRemaining?: number
   /** 0x03 goto frameDelay 计数(sdlpal pEvtObj->nScriptIdleFrame,trigger 路径 PAL_InterpretInstruction
    * script.c:3243-3255):++scriptIdleFrame < frameDelay → 跳(loop);>= → reset 0 + ip++(退出 cutscene 走步循环)。

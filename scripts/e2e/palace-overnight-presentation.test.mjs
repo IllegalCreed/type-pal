@@ -4,6 +4,8 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 
+import { readPresentedPage, storyPageKey } from './story-battle-playback.mjs'
+
 // A byte-array stand-in for drawImage misses the browser's default source-over blending.
 const { Canvas } = createRequire(new URL('../../packages/game/package.json', import.meta.url))(
   'canvas',
@@ -118,4 +120,45 @@ test('indexed backdrop, final composite and recorded surface retain separate exa
     expected[0] = first
     assert.deepEqual(bytes(id), expected)
   }
+})
+
+test('a page is sampled before replacement only after both time floors and a second paint', async () => {
+  const host = presentationHost('reforge')
+  const tap = host.__palacePresentation
+  const canvas = new Canvas(320, 200)
+  let now = 0
+  host.performance = { now: () => now }
+  const box = { text: '等一下', phase: 'waiting-input' }
+  const page = {
+    evaluate: (sample, arg) =>
+      runInNewContext(`(${sample})(afterNextPaint)`, {
+        window: { __palacePresentation: tap, __defeat: { read: () => ({ state: { box } }) } },
+        afterNextPaint: arg,
+        performance: host.performance,
+        setTimeout,
+        clearTimeout,
+      }),
+  }
+  tap.arm()
+  tap.commit(canvas, {})
+  const sample = readPresentedPage(page, storyPageKey(box), true)
+  now = 2
+  tap.beforeRefresh()
+  tap.commit(canvas, {})
+  now = 4
+  tap.beforeRefresh()
+  tap.commit(canvas, {})
+  now = 6
+  tap.beforeRefresh()
+  tap.commit(canvas, {})
+  now = 14
+  tap.beforeRefresh()
+  const { atMs, readyFrame, sampledFrame } = await sample
+  assert.deepEqual([atMs, readyFrame, sampledFrame], [14, 0, 3])
+  const changed = readPresentedPage(page, storyPageKey(box), true)
+  tap.commit(canvas, {})
+  box.text = '已经翻页'
+  now = 30
+  tap.beforeRefresh()
+  await assert.rejects(changed, /changed before confirmation/u)
 })

@@ -219,7 +219,7 @@ export function verifyRescueWalk(report, story, fresh) {
   verifyScriptedMovement(story, engine, walks[0][0], gate)
   if (gate) {
     verifyCity(story, engine, null, entry)
-    verifyCity(fresh, engine, walks.at(-1)[0])
+    if (report.mode !== 'continuous') verifyCity(fresh, engine, walks.at(-1)[0])
   } else {
     assert.deepEqual(
       walks.slice(-2).map((w) => w.length),

@@ -140,6 +140,25 @@ export function validateBaseScenes(
           checkBaseAuthorCommands(hostile.onLose, `${entityPath}.hostile.onLose`, options)
       }
     })
+    if (scene.battleMusicStage !== undefined) {
+      const path = `${scenePath}.battleMusicStage`
+      const gate = scene.battleMusicStage
+      assertObject(gate, path)
+      const keys = ['entity', 'behavior', 'stage']
+      requireKeys(gate, keys, path)
+      requireOnlyKeys(gate, keys, path)
+      if (
+        typeof scene.battleMusic !== 'string' ||
+        !scene.battleMusic ||
+        ![gate.entity, gate.behavior, gate.stage].every((id) => typeof id === 'string' && id.length)
+      )
+        throw new Error(`${path}: 需要场景战斗曲和有效的实体、触发行为、阶段`)
+      const trigger = scene.entities.find((e) => e.id === gate.entity)?.behaviors?.trigger
+      const behavior =
+        trigger && Object.hasOwn(trigger, gate.behavior) ? trigger[gate.behavior] : undefined
+      if (!behavior?.flow.stages.some((s) => s.id === gate.stage))
+        throw new Error(`${path}: 本场景不存在指定的触发阶段`)
+    }
   })
 
   arr.forEach((scene, sceneIndex) => {

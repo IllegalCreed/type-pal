@@ -11,14 +11,19 @@ export const partyCommit = (order, source, from, to) => ({
   state: { position: to },
 })
 
-export const routeBrowser = () => {
+export const routeBrowser = (timers = globalThis) => {
   const target = new EventTarget()
   const host = {
     performance,
     addEventListener: target.addEventListener.bind(target),
     removeEventListener: target.removeEventListener.bind(target),
   }
-  new Function('globalThis', `(${installCommittedRoutePlayback.toString()})()`)(host)
+  new Function(
+    'globalThis',
+    'setTimeout',
+    'clearTimeout',
+    `(${installCommittedRoutePlayback.toString()})()`,
+  )(host, timers.setTimeout, timers.clearTimeout)
   const point = (
     position,
     {

@@ -362,7 +362,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -746,7 +746,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -909,7 +909,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1122,7 +1122,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1150,8 +1150,7 @@
           "animation": {
             "sprite": "sprite-261",
             "action": "pal-auto-v1-1c62d446cac4e468",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1173,8 +1172,7 @@
           "animation": {
             "sprite": "sprite-261",
             "action": "pal-auto-v1-1c62d446cac4e468",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1196,8 +1194,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1219,8 +1216,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1242,8 +1238,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1265,8 +1260,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1288,8 +1282,7 @@
           "animation": {
             "sprite": "sprite-261",
             "action": "pal-auto-v1-1c62d446cac4e468",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1311,8 +1304,7 @@
           "animation": {
             "sprite": "sprite-262",
             "action": "pal-auto-v1-39956cf73a6ee7c7",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1334,8 +1326,7 @@
           "animation": {
             "sprite": "sprite-262",
             "action": "pal-auto-v1-39956cf73a6ee7c7",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],

@@ -167,7 +167,7 @@ export function createScriptCausalObserver({
   const binding = (invocation) =>
     invocation && { ...invocation.identity, occurrence: invocation.occurrence }
   const signalBinding = (signal) =>
-    signal && (signalAliases.get(signal) ?? binding(activeSignals.get(signal)))
+    signal && (binding(activeSignals.get(signal)) ?? signalAliases.get(signal))
   const forRunner = (runner) => {
     const invocation = runners.get(runner)
     if (!invocation) throw new Error('causal receipt without active runner invocation')
@@ -238,7 +238,18 @@ export function createScriptCausalObserver({
     runnerBindings.set(runner, structuredClone(source))
   globalThis.__openingCauseRun = (runner, signal, data) => {
     if (runners.has(runner)) throw new Error('overlapping runFlow on the same runner')
-    if (signalAliases.has(signal))
+    // presentVictory inherits the battle's work queue on a distinct signal.
+    // Defeated enemies each run one command root on that signal. They aren't
+    // shared-signal entity calls. Preserve the dispatch that owns the lease.
+    const origin = signalAliases.get(signal)
+    if (
+      origin &&
+      (origin.occurrence?.command.kind !== 'startBattle' ||
+        data.scope !== 'script' ||
+        data.stage !== '__script' ||
+        data.self !== null ||
+        data.timing !== 'interactive')
+    )
       throw new Error('unsupported invocation on an effect-only child signal')
     const parent = activeSignals.get(signal)
     const call = calls.get(signal)
@@ -269,7 +280,13 @@ export function createScriptCausalObserver({
     cause(
       'reforge',
       'run-started',
-      { ...data, author: runnerBindings.get(runner) ?? null },
+      {
+        ...data,
+        author: runnerBindings.get(runner) ?? null,
+        ...(origin && {
+          victoryOrigin: { runId: origin.runId, occurrenceId: origin.occurrence.id },
+        }),
+      },
       binding(invocation),
     )
   }
@@ -390,22 +407,22 @@ export function createScriptCausalObserver({
     }
     cause('reforge', 'clock', data)
   }
-  globalThis.__openingCauseStep = (runner, data) => {
+  globalThis.__openingCauseStep = (runner, data, visualSignal) => {
     const invocation = forRunner(runner)
     snapshotReforge()
-    invocation.occurrence = { id: ++nextOccurrence, ...data }
+    // The next actor may already be moving when this fade resolves.
+    // Bind its separate signal once, without replacing the main runner's leaf.
+    const occurrence = { id: ++nextOccurrence, ...data }
+    const owner = { ...invocation.identity, occurrence }
+    if (visualSignal) signalAliases.set(visualSignal, owner)
+    else invocation.occurrence = occurrence
     if (data.command?.kind === 'leaf' && data.command.command.kind === 'dialog')
       dialogOwner = binding(invocation)
     const poseContext =
       data.timing === 'interactive' && data.command?.kind === 'leaf'
         ? (globalThis.__openingCausePoseScreen?.(invocation.signal) ?? null)
         : undefined
-    cause(
-      'reforge',
-      'command',
-      poseContext === undefined ? {} : { poseContext },
-      binding(invocation),
-    )
+    cause('reforge', 'command', poseContext === undefined ? {} : { poseContext }, owner)
   }
   globalThis.__openingCauseCadence = (data) => {
     snapshotReforge()
@@ -418,12 +435,14 @@ export function createScriptCausalObserver({
     snapshotReforge()
     cause('reforge', 'stage-settled', data, binding(forRunner(runner)))
   }
-  globalThis.__openingCauseLeafCompleted = (runner) => {
+  globalThis.__openingCauseLeafCompleted = (runner, visualSignal) => {
     const invocation = forRunner(runner)
-    if (invocation.occurrence?.command?.kind !== 'leaf')
+    const owner = visualSignal ? signalAliases.get(visualSignal) : binding(invocation)
+    if (owner?.runId !== invocation.identity.runId || owner?.occurrence?.command?.kind !== 'leaf')
       throw new Error('leaf completion without its actual dispatched leaf')
     snapshotReforge()
-    cause('reforge', 'leaf-completed', { source: 'script-runner-core' }, binding(invocation))
+    cause('reforge', 'leaf-completed', { source: 'script-runner-core' }, owner)
+    if (visualSignal) signalAliases.delete(visualSignal)
   }
   globalThis.__openingCauseEnded = (runner, data) => {
     const invocation = forRunner(runner)

@@ -369,7 +369,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -532,7 +532,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -744,7 +744,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -907,7 +907,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1070,7 +1070,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1233,7 +1233,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1396,7 +1396,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1755,8 +1755,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1778,8 +1777,7 @@
           "animation": {
             "sprite": "sprite-261",
             "action": "pal-auto-v1-1c62d446cac4e468",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1801,8 +1799,7 @@
           "animation": {
             "sprite": "sprite-260",
             "action": "pal-auto-v1-ac0be32fbdcf359c",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1824,8 +1821,7 @@
           "animation": {
             "sprite": "sprite-261",
             "action": "pal-auto-v1-1c62d446cac4e468",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1847,8 +1843,7 @@
           "animation": {
             "sprite": "sprite-263",
             "action": "pal-auto-v1-4d539b9ca243cd50",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1870,8 +1865,7 @@
           "animation": {
             "sprite": "sprite-263",
             "action": "pal-auto-v1-4d539b9ca243cd50",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1893,8 +1887,7 @@
           "animation": {
             "sprite": "sprite-263",
             "action": "pal-auto-v1-4d539b9ca243cd50",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1916,8 +1909,7 @@
           "animation": {
             "sprite": "sprite-263",
             "action": "pal-auto-v1-4d539b9ca243cd50",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1973,12 +1965,21 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "asset": "music.pal.078",
-                    "kind": "playMusic"
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.078",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                },
+                "body": []
               }
             ]
           }

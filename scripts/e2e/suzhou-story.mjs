@@ -35,6 +35,7 @@ export function observeSuzhouBattle(
   watched,
   contacts,
   battleScene = scenes[0],
+  { longDialogue = false } = {},
 ) {
   return observeStoryBattle(scenes, {
     engine,
@@ -42,6 +43,7 @@ export function observeSuzhouBattle(
     gameScene: Number(battleScene.slice(1)) + 1,
     ...(battleScene !== scenes[0] && { visitScenes: scenes }),
     owner,
+    longDialogue,
     seed: 4,
     watched,
     routeContacts: contacts.map((id) =>
@@ -61,6 +63,7 @@ export async function runSuzhouStory({
   freshFacing,
   scenes,
   maps,
+  extraSources = [],
   observation,
   beats,
   startEvent,
@@ -84,7 +87,7 @@ export async function runSuzhouStory({
   const game = engine === 'game'
   const START = typeof start === 'function' ? start(engine) : start
   const END = end(engine)
-  const { predecessor, original } = live ? {} : await readStart(engine, from)
+  const { predecessor, original } = live ? (live.dock ?? {}) : await readStart(engine, from)
   const ready = (state) =>
     kitchenReady(state, engine) && (game || state.runtime.dialogueSlots?.length === 0)
   const at = (state, point) =>
@@ -105,6 +108,7 @@ export async function runSuzhouStory({
       journeyTimeoutMs: 450_000,
       initScripts: [installCommittedRoutePlayback, observation(engine)],
       sources: [
+        ...extraSources,
         'data/extracted/events/all.json',
         'data/extracted/lookup/strings.json',
         'data/extracted/lookup/words.json',
@@ -153,7 +157,8 @@ export async function runSuzhouStory({
         let scene = START.scene
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
         const { archive, collectFailure } = storyEvidenceReader({ page: () => page, report, out })
-        const evidence = (order) => page.evaluate((n) => window.__readErrandRouteInterval(n), order)
+        const evidence = (order) =>
+          page.evaluate((n) => window.__readErrandRouteInterval(n, true), order)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
         const battleTrace = () => page.evaluate(() => window.__defeat.trace())
@@ -177,7 +182,7 @@ export async function runSuzhouStory({
         const restore = async (bytes, point, label) => {
           phase = 'restore'
           scene = point.scene
-          page = await newPage(label)
+          if (!live?.chapterEntry) page = await newPage(label)
           await restoreTempleSave({ page, baseURL, engine, bytes, press, snapshot, until })
           await control(point)
           await waitForOpeningFrame(page, until)
@@ -189,7 +194,7 @@ export async function runSuzhouStory({
           await painted()
           return proof
         }
-        const walk = async (leg, context = 'story') => {
+        const walk = async (leg, context = 'story', battles) => {
           phase = leg.id
           scene = leg.scene
           await executeFixedRoute({
@@ -205,7 +210,8 @@ export async function runSuzhouStory({
             ready,
             evidence,
             health,
-            releaseOnCommit: game,
+            releaseOnCommit: true,
+            battles,
             consecutiveSteps: true,
             finished: (state) =>
               at(state, leg.completion) &&
@@ -291,7 +297,10 @@ export async function runSuzhouStory({
         const standing = (point) =>
           until(() => marker(point), Boolean, `${phase} actual standing frame`)
         try {
-          if (live) {
+          if (live?.chapterEntry) {
+            report.checks.predecessorRestore = await restore(original, START, 'chapter-predecessor')
+            await live.onLoaded()
+          } else if (live) {
             await control(START)
             if (live.diagnosticStart && !game) {
               const handoff = live.previous.diagnosticHandoff
@@ -348,9 +357,23 @@ export async function runSuzhouStory({
               plan,
             )
           }
-          await story({ walk, advance, battle, control, press, engine, report })
+          await story({
+            walk,
+            advance,
+            battle,
+            control,
+            press,
+            engine,
+            report,
+            page,
+            capture: capture.enabled,
+            health,
+          })
           phase = 'end-control'
           await control(END)
+          // A final dialogue may transfer the party without another walk.
+          // Bind both the save action and the movie to the verified destination.
+          scene = END.scene
           if (exitActor) {
             // Game can return control while the guest is still walking out.
             // Keep hands off the keyboard until his last visible step has cleared.
@@ -374,11 +397,12 @@ export async function runSuzhouStory({
             startAtMs: report.markers.start.atMs,
             endAtMs: report.markers.end.atMs,
           }
-          if (capture.enabled)
+          if (capture.enabled && (!live || live.terminal))
             await page.waitForFunction(
               (at) => performance.now() >= at + 450,
               report.storyBounds.endAtMs,
             )
+          if (live?.parkChapter) await live.parkChapter(END)
           await page.screenshot({ path: resolve(out, `${fragment}-stop.png`) })
           // Freeze proof and persist while the terminal world is still the
           // one we filmed. Offloading the recording can take minutes, during
@@ -423,7 +447,13 @@ export async function runSuzhouStory({
             rawBattle,
           )
           if (live) {
-            await recordLiveStory({ report, out, point: END, archive })
+            await recordLiveStory({
+              report,
+              out,
+              point: END,
+              archive,
+              chapterEntry: live.chapterEntry,
+            })
             return
           }
           const { bytes, trace } = terminal
@@ -445,6 +475,7 @@ export async function runSuzhouStory({
           report.markers.freshStep = await standing({
             ...FRESH.completion,
             facing: freshFacing,
+            poses: FRESH.poses,
           })
           await page.screenshot({ path: resolve(out, `${fragment}-restored.png`) })
           report.freshPresentation = await writeEvidenceArtifact(

@@ -114,6 +114,11 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
           })`,
         )
       } else if (file === 'packages/reforge/src/main.ts') {
+        code = after(
+          code,
+          '  async function tick(t: number): Promise<void> {',
+          `    ${probe}?.beforeRefresh()`,
+        )
         if (auditAmbience)
           code = replace(
             code,
@@ -335,7 +340,19 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
       return frames.length
     },
   }
+  // Sample the last submitted image before the engine updates the next
+  // one. An independent RAF callback is allowed to run after that update.
+  let nextSample
   globalThis.__palacePresentation = {
+    onRefresh(callback) {
+      if (nextSample && callback) throw new Error('overlapping presentation samples')
+      nextSample = callback
+    },
+    beforeRefresh() {
+      const sample = nextSample
+      nextSample = undefined
+      sample?.()
+    },
     arm() {
       armed = true
     },

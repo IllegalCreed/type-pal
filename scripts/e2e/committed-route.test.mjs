@@ -6,6 +6,43 @@ import { innInputPlan } from './inn-input-plan.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { releaseContext, routeBrowser } from './route-browser-fixture.mjs'
 
+test('only a checked landing renews a held direction across consecutive battles', async () => {
+  let now = 0
+  const deadlines = new Map()
+  const { host, point } = routeBrowser({
+    setTimeout(fn, delay) {
+      deadlines.set(fn, now + delay)
+      return fn
+    },
+    clearTimeout: (fn) => deadlines.delete(fn),
+  })
+  const advance = (ms) => {
+    now += ms
+    for (const [fn, due] of deadlines) if (now >= due) fn()
+  }
+  const steps = [77, 76, 75, 74].map((row) => ({
+    scene: 's040',
+    key: 'ArrowUp',
+    source: 'commit:player.input',
+    from: [87, row, 0],
+    to: [87, row - 1, 0],
+  }))
+  point(steps[0].from, { scene: 's040' })
+  host.__routeArm({ kind: 'moves', steps })
+  const waiting = host.__routeWait()
+  for (const step of steps.slice(0, 3)) {
+    advance(6_000)
+    point(step.to, { scene: 's040' })
+    assert.deepEqual([...deadlines.values()], [now + 15_000])
+  }
+  advance(14_999)
+  point(steps[3].from, { scene: 's040', source: 'before:render', ready: false })
+  assert.deepEqual([...deadlines.values()], [now + 1])
+  advance(1)
+  assert.match((await waiting).error, /route event timeout: .*"index":3/)
+  assert.equal(deadlines.size, 0)
+})
+
 test('actor evidence comes only from the current scene and its declared actor IDs', () => {
   const { host, point } = routeBrowser()
   point([1, 2, 0])
@@ -136,7 +173,7 @@ test('event replay holds a straight line once and awaits exact control restorati
   host.__routeCancel()
 })
 
-test('a fixed route dispatches keyup directly from the main-world commit while the route read is in flight', async () => {
+test('a fixed route dispatches one consecutive turn directly from the main-world commit while the route read is in flight', async () => {
   const { host, point, evaluate, target } = routeBrowser()
   const calls = []
   const actions = []
@@ -152,6 +189,14 @@ test('a fixed route dispatches keyup directly from the main-world commit while t
     })),
     completion: { scene: 's003', position: [126, 36, 0], mode: 'ready' },
   }
+  route.steps.push({
+    scene: 's003',
+    source: 'commit:player.input',
+    key: 'ArrowLeft',
+    from: [126, 36, 0],
+    to: [125, 36, 0],
+  })
+  route.completion.position = [125, 36, 0]
   const page = {
     context: releaseContext(host, () => {
       assert.deepEqual(calls, ['down:ArrowUp'], 'an unrelated context or hold released the key')
@@ -164,6 +209,10 @@ test('a fixed route dispatches keyup directly from the main-world commit while t
     keyboard: {
       async down(key) {
         calls.push(`down:${key}`)
+        if (key === 'ArrowLeft') {
+          point([125, 36, 0])
+          return
+        }
         point([126, 37, 0])
         assert.equal(calls.length, 1)
         point([126, 36, 0])
@@ -183,16 +232,17 @@ test('a fixed route dispatches keyup directly from the main-world commit while t
     page,
     route,
     releaseOnCommit: true,
+    consecutiveSteps: true,
     onInput: (a) => actions.push(a),
   })
   try {
     await new Promise((resolve) => setImmediate(resolve))
-    assert.deepEqual(calls, ['down:ArrowUp', 'up:ArrowUp'])
+    assert.deepEqual(calls, ['down:ArrowUp', 'up:ArrowUp', 'down:ArrowLeft'])
   } finally {
     deliver()
     await run
   }
-  assert.deepEqual(calls, ['down:ArrowUp', 'up:ArrowUp'])
+  assert.deepEqual(calls, ['down:ArrowUp', 'up:ArrowUp', 'down:ArrowLeft', 'up:ArrowLeft'])
   assertInputLedger(actions, { requireReceipts: true })
 })
 

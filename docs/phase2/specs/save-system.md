@@ -1,7 +1,7 @@
 # 当前存档合同
 
 Status: current
-Last reviewed: 2026-11-07
+Last reviewed: 2026-12-23
 Owner: Codex（文档治理；原作者与原任务 Owner 保留在历史原文）
 Template: design-spec-v1 / 1.0.0
 
@@ -35,9 +35,12 @@ interface CurrentSavePayload {
   contentVersion: 23
   world: WorldState
   position: { sceneId: string; pos: GridPos; facing: Facing }
+  formation?: { trail: TrailEntry[]; frozen: (FollowerFrozen | null)[] }
   sceneRuntime: Record<string, SceneRuntimeState>
 }
 ```
+
+多人步行且已有足迹时，槽位和开发检查点在同一快照里保存 `formation`。队长位置仍由 `position` 决定。足迹从队长当前格起最多六条，保留各格方向和落位标记。冻结偏移按队员索引读取，空位写 `null`。恢复预检拒绝无效方向、非有限坐标、越界长度或首格与队长不一致的足迹。提交时复制足迹和偏移，避免第一步改写输入。无队形的落位仍按面向生成初始队列，骑乘不把载具偏移写成步行队形。版本号不变。
 
 `world.script` 由当前无版本领域模型 `WorldScriptState` 承载。它使用复合实体地址和
 Page/Behavior/Hook 选择，保存作者 `FlowCursor`。自动槽的cursor可带引擎内部`resume`：冻结内容digest、
@@ -113,6 +116,10 @@ DEV检查点导出使用`await window.__tpE2e.dumpSave()`，与普通槽保存�
 2. 非当前 SAVE、非 content23、项目 id 不匹配或非法 `minimumSaveVersion` 都 fail-loud；不读
    sidecar、不尝试升级、不提供产品迁移入口。
 3. PAL 与其他开发期工程重新生成 current 数据；开发期旧存档重新开档。历史实现由 Git 保存。
+
+开发态文件接续可以按 [E2E 同版本复用合同](../../testing/e2e/contract.md#跨章接续与前驱重建2026-12-14)显式提交旧场景定义。引擎独立重算原程序身份，核旧定义与本次世界无交集后，仍按原身份完成全部恢复预检。仅在成功提交的运行态生成当前程序的续点，旧定义不执行，输入载荷不变。普通存档槽位和发行版没有该入口。
+
+道具私有脚本只有在以下条件齐备时，才可把地址认定为目标场景内的引用。首条分支判断未面向指定实体，命中后只允许对白和直接返回，不带另一分支。场景外的面向检查恒为假。目标在新旧场景同一索引，逐项比对定义。仅允许触发方案及其阶段的编辑标题变化，或非初始页撤销既有的手动交互及其触发绑定。初始页、指令正文、对白和其他运行字段必须一致。此时只认可这次检查和后续顶层对同一实体的行为选择与触发。原生 `placeEntityInFront` 在目标场景外直接返回失败，仅当目标索引和完整定义均不变才认可该处地址。其余引用照常核验，已访问或保存了状态的场景仍阻止复用。
 
 `manifest.minimumSaveVersion` 当前必须为 12。
 

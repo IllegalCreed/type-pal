@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { PLAYER_PROFILE } from '../__tests__/battle-workflows/catalog.js'
 import { buildEnemyEscape, buildFleeFail, buildPartyFlee, buildSteal } from './battle-anim.js'
 
+import { AnimPlayer } from './battle-animation-player.js'
+
 const PLAYER_FRAMES = PLAYER_PROFILE.frames
 
 describe('战斗撤退和偷窃的呈现', () => {
@@ -82,5 +84,23 @@ describe('战斗撤退和偷窃的呈现', () => {
     expect(frames[0]!.fighters![0]!.pos).toEqual({ x: 95, y: 110 })
     expect(frames[29]!.fighters![0]!.pos).toEqual({ x: -50, y: 110 }) // 完全出屏
     expect(frames[30]).toEqual({ durationMs: 500 })
+
+    // Run the host presentation clock at 60 Hz, slower than the 10 ms deltas.
+    const positions: number[] = []
+    const sounds: string[] = []
+    const player = new AnimPlayer(frames, {
+      onFighter: ({ pos }) => {
+        if (pos) positions.push(pos.x)
+      },
+      onSound: (sound) => sounds.push(sound),
+    })
+    player.tick(0, 'present')
+    for (let i = 0; i < 18; i++) expect(player.tick(1000 / 60, 'present')).toBe(false)
+    expect(positions).toEqual(Array.from({ length: 30 }, (_, i) => 95 - i * 5))
+    expect(sounds).toEqual(['sound.pal.045'])
+    // The last visible sample keeps its own 10 ms before the 500 ms hold.
+    expect(player.tick(10, 'present')).toBe(false)
+    expect(player.tick(499, 'present')).toBe(false)
+    expect(player.tick(1, 'present')).toBe(true)
   })
 })

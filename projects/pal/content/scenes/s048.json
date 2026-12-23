@@ -65,298 +65,62 @@
     },
     {
       "id": "e790",
+      "label": "右后方的获救少女",
       "pos": {
         "col": 119,
         "row": 93,
         "height": 0
       },
       "sprite": "sprite-267",
-      "facing": "up",
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e790"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "up"
     },
     {
       "id": "e791",
+      "label": "右前方的获救少女",
       "pos": {
         "col": 120,
         "row": 95,
         "height": 0
       },
       "sprite": "sprite-148",
-      "facing": "left",
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e791"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "left"
     },
     {
       "id": "e792",
+      "label": "后排中间的获救少女",
       "pos": {
         "col": 118,
         "row": 94,
         "height": 0
       },
       "sprite": "sprite-143",
-      "facing": "up",
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e792"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "up"
     },
     {
       "id": "e793",
+      "label": "左前方的获救少女",
       "pos": {
         "col": 119,
         "row": 97,
         "height": 0
       },
       "sprite": "sprite-139",
-      "facing": "left",
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e793"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "left"
     },
     {
       "id": "e794",
+      "label": "左侧的获救少女",
       "pos": {
         "col": 117,
         "row": 96,
         "height": 0
       },
       "sprite": "sprite-141",
-      "facing": "right",
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e794"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "right"
     },
     {
       "id": "e795",
+      "label": "老农夫",
       "pos": {
         "col": 111,
         "row": 67,
@@ -455,7 +219,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "老农夫待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -463,7 +227,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放站立时的动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -2263,7 +2027,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "出洞告别：获救的少女们道谢",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2271,27 +2035,37 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "asset": "music.pal.012",
-                    "kind": "playMusic"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 119,
-                      "height": 0,
-                      "row": 90
+                "label": "少女邀约后离开，月如宽慰逍遥",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.012",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 119,
+                        "height": 0,
+                        "row": 90
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "ambience": "day",
+                      "kind": "setAmbience"
                     }
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "ambience": "day",
-                    "kind": "setAmbience"
-                  },
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
+                },
+                "body": [
                   {
                     "kind": "clearDialog"
                   },
@@ -2317,6 +2091,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -2335,6 +2113,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2358,13 +2140,249 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 1200
+                    "kind": "clearDialog"
                   },
                   {
-                    "dir": "out",
-                    "kind": "fade",
-                    "ms": 1600
+                    "kind": "sceneTimeline",
+                    "label": "五位少女结伴离开",
+                    "tracks": [
+                      {
+                        "id": "girl-790",
+                        "label": "右后方的获救少女",
+                        "target": {
+                          "scene": "s048",
+                          "entity": "e790"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 400,
+                            "repeat": {
+                              "count": 22,
+                              "intervalMs": 200
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "girl-791",
+                        "label": "右前方的获救少女",
+                        "target": {
+                          "scene": "s048",
+                          "entity": "e791"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "repeat": {
+                              "count": 22,
+                              "intervalMs": 200
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "girl-792",
+                        "label": "后排中间的获救少女",
+                        "target": {
+                          "scene": "s048",
+                          "entity": "e792"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 400,
+                            "repeat": {
+                              "count": 22,
+                              "intervalMs": 200
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "girl-793",
+                        "label": "左前方的获救少女",
+                        "target": {
+                          "scene": "s048",
+                          "entity": "e793"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 400,
+                            "repeat": {
+                              "count": 22,
+                              "intervalMs": 200
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "girl-794",
+                        "label": "左侧的获救少女",
+                        "target": {
+                          "scene": "s048",
+                          "entity": "e794"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "repeat": {
+                              "count": 22,
+                              "intervalMs": 200
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "curtain",
+                        "label": "少女走远时渐暗",
+                        "cues": [
+                          {
+                            "atMs": 3000,
+                            "body": [
+                              {
+                                "dir": "out",
+                                "kind": "fade",
+                                "ms": 1600
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "setEntityState",
@@ -2407,16 +2425,9 @@
                     }
                   },
                   {
-                    "kind": "clearDialog"
-                  },
-                  {
                     "kind": "fade",
                     "dir": "in",
                     "ms": 600
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 120
                   },
                   {
                     "kind": "dialog",
@@ -2438,6 +2449,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "kind": "dialog",

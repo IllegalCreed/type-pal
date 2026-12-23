@@ -131,18 +131,29 @@ export function poseWithoutRect({ id: _id, rect: _rect, ...pose }) {
   return pose
 }
 
-export async function inspectDraws(rows, story, atlas, issue, sceneMaps) {
+function centeredOnParty(row) {
+  const lead = sprite(row)
+  return lead && equal(cameraAt(lead.position), row.world.camera)
+}
+
+export async function inspectDraws(
+  rows,
+  story,
+  atlas,
+  issue,
+  sceneMaps,
+  cameraOk = centeredOnParty,
+) {
   const resources = new Map(story.resources.map((entry) => [entry.order, entry]))
   const checked = new Set()
   for (const row of rows) {
     if (row.cinematic) issue('unexpected-cinematic-layer', row)
     if (!row.painted || !row.world || row.effects.battle) continue
     const { world, cast } = row
-    const lead = sprite(row)
     if (
       world.map !== sceneMaps[world.scene] ||
       !vector(world.camera, 2) ||
-      (row.lit && (!lead || !equal(cameraAt(lead.position), world.camera)))
+      (row.lit && !cameraOk(row))
     )
       issue('wrong-drawn-world-or-camera', row, { actual: witness(row) })
     if (row.backdropBlack && row.slots.some(caption) && !row.fading)

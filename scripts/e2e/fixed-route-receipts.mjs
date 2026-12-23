@@ -115,14 +115,16 @@ export function bindFixedInputs({
   stationary = new Set(),
 }) {
   const { engine, route, actions } = report
-  const specs = [...routeSpecs, restore]
+  assert(restore || report.mode === 'continuous')
+  const specs = restore ? [...routeSpecs, restore] : routeSpecs
   const walking = actions.filter((a) => !stationary.has(a))
   assertFixedSchedule({ actions: walking, route }, specs, restore)
   const held = new Map(specs.map((s) => [s.id, []]))
   const body = actions.filter((a) => a.scope === 'story' && a.context !== 'terminal-restore')
   const delivered = bindRouteSession(body, inputs, held)
   const restored = actions.filter((a) => a.context === 'terminal-restore')
-  assert.equal(bindRouteSession(restored, restoredInputs, held).size, 0)
+  if (!restore) assert.deepEqual([restored, restoredInputs], [[], []])
+  else assert.equal(bindRouteSession(restored, restoredInputs, held).size, 0)
   for (const [i, spec] of specs.entries())
     verifyHeldLeg(engine, route.legs[i], spec, held.get(spec.id), restore)
   return delivered

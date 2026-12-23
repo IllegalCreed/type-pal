@@ -33,6 +33,7 @@ export function createBattleTrialSession(
     },
     rng,
     {
+      playbackClock: 'present',
       skills: project.skills,
       enemiesById: project.enemiesById,
       actorsById: project.actorsById,

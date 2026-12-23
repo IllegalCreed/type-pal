@@ -82,7 +82,10 @@ export async function replayStepSamples(build, plan) {
       const stage = report.value
       if (stage.engine !== 'reforge' || stage.status !== 'passed') continue
       assert.equal(stage.fragment, fragment)
-      assert(['continuous', 'continuous-diagnostic'].includes(stage.profile))
+      if (fragment >= '025') {
+        assert.deepEqual([stage.mode, stage.kind], ['continuous', stage.profile])
+        assert(['verify', 'capture'].includes(stage.profile))
+      } else assert(['continuous', 'continuous-diagnostic'].includes(stage.profile))
       const [pin] = stage.contextTraces
       assert.equal(pin.path, `${fragment}-live-trace.json`)
       const trace = await readEvidenceArtifact(dir, pin)

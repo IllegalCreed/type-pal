@@ -165,9 +165,30 @@ test.each(
   for (let attempt = 0; attempt < 3; attempt++) {
     const commands = await run.activate(entry.entityId)
     expect(dialogueRows(commands)).toEqual(entry.repeatRows.map((id) => `dlg.${id}`))
-    expect(
-      commands.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
-    ).toBe(true)
+    if (
+      entry.sceneId === 's035' &&
+      entry.entityId === 'e591' &&
+      entry.behaviorId === 'legacy-001'
+    ) {
+      const target = { scene: entry.sceneId, entity: entry.entityId }
+      expect(commands).toEqual([
+        { kind: 'takeEntity', target },
+        { kind: 'faceEntityToParty', target },
+        { kind: 'setEntityFrame', target, frame: 0 },
+        {
+          kind: 'dialog',
+          cue: {
+            speaker: 'spk.丫鬟',
+            slot: 'top',
+            rows: [{ text: 'dlg.3245' }],
+          },
+        },
+      ])
+    } else {
+      expect(
+        commands.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
+      ).toBe(true)
+    }
     expect(run.cursor(entry.entityId)).toEqual({ kind: 'stage', stage: entry.next })
     expect(run.world.inventory).toEqual([])
   }

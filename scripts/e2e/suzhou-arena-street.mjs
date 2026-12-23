@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { cycle } from './suzhou-party-clock.mjs'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { inspectStreetGesture, streetCommands } from './suzhou-street-gestures.mjs'
 import { compact, directions, pixel } from './suzhou-world-draws.mjs'
 
@@ -60,9 +61,8 @@ function waiter(rows, story, game, commands) {
   const moves = movement(story, 'e480', game)
   const calls = streetCommands(story, 'e480', game)
   assert.deepEqual(commands[7103].operands, [30, 35, 0])
-  const start = game
-    ? story.gameRestores[0].payload.gs.allEventObjects[480]
-    : story.restoreCommits[0].payload
+  const { payload } = suzhouEntry(story, game)
+  const start = game ? payload.gs.allEventObjects[480] : payload
   const { col, row } = game ? {} : start.world.script.entityPos.s025.e480
   const [x, y] = game ? [start.x, start.y] : pixel([col, row], false)
   const saved = game ? start : start.sceneRuntime.s025.entities.e480
@@ -270,12 +270,11 @@ function teller(rows, story, game, commands) {
 }
 
 export function inspectArenaStreet(hall, street, story, commands, game) {
-  const initial = game
-    ? story.gameRestores[0].payload.gs.allEventObjects[434]
-    : story.restoreCommits[0].payload.sceneRuntime.s023.entities.e434
+  const { payload } = suzhouEntry(story, game)
+  const initial = game ? payload.gs.allEventObjects[434] : payload.sceneRuntime.s023.entities.e434
   const cursor = game
     ? initial.autoCursor.ip
-    : story.restoreCommits[0].payload.sceneRuntime.s023.automatic.e434.cursor.resume.frames[1].index
+    : payload.sceneRuntime.s023.automatic.e434.cursor.resume.frames[1].index
   const turnOffset = game
     ? Number(cursor >= 36127 && cursor <= 36129)
     : Number(cursor >= 4 && cursor <= 9)

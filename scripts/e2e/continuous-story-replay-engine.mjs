@@ -17,6 +17,7 @@ import {
 import { readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, withRecordedInputSession } from './input-ledger.mjs'
 import { installContinuousPersistence } from './story-journey.mjs'
+import { playSuzhouChapter, suzhouPlan } from './suzhou-chapter.mjs'
 import { hillsideVisualPaths } from './temple-return-battle-compare.mjs'
 
 const { values } = parseArgs({
@@ -25,8 +26,10 @@ const { values } = parseArgs({
     reforge: { type: 'boolean' },
     headless: { type: 'boolean' },
     headed: { type: 'boolean' },
+    'review-hold': { type: 'boolean' },
     hold: { type: 'boolean' },
     record: { type: 'boolean' },
+    from: { type: 'string' },
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -34,7 +37,10 @@ const { values } = parseArgs({
 assert(!(values.game && values.reforge) && !(values.headless && values.headed))
 const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
-const plan = chapterStoryPlan(values['stop-at'])
+const suzhou = Boolean(values.from)
+const plan = suzhou ? suzhouPlan(values['stop-at']) : chapterStoryPlan(values['stop-at'])
+if (suzhou && plan.at(-1) === '036')
+  assert(process.send, 'whole chapter requires the paired controller')
 // Writing 005 evidence takes real time even without a paired controller.
 // Hold Xianglan's departure until the 006 observer and input driver are ready.
 const park005 = plan.includes('006')
@@ -146,6 +152,9 @@ await runBrowserJourney({
   arguments: [headless ? '--headless' : '--headed'],
   browserArgs: [
     ...(headless ? [] : ['--window-size=756,982', `--window-position=${game ? 0 : 756},0`]),
+    // Chapter two reads the native canvas, backdrop, tint and captured surface
+    // synchronously on every presentation. Keep those 2D surfaces CPU-side.
+    ...(suzhou && record && headless ? ['--disable-accelerated-2d-canvas'] : []),
     ...(record
       ? [
           '--mute-audio',
@@ -156,17 +165,24 @@ await runBrowserJourney({
       : []),
   ],
   viewport: { width: record ? 1360 : 756, height: 900 },
-  journeyTimeoutMs: continuousJourneyBudget(plan.length, hold),
-  traceConfig: 'scripts/e2e/continuous-chapter.config.mts',
+  journeyTimeoutMs: continuousJourneyBudget(plan.length, hold || values['review-hold']),
+  traceConfig: suzhou
+    ? 'scripts/e2e/suzhou-chapter.config.mts'
+    : 'scripts/e2e/continuous-chapter.config.mts',
   initScripts: [
-    installContinuousPersistence,
+    ...(suzhou
+      ? [
+          `(${installContinuousPersistence})({recordRestore:true});(${installChapterFrameParking})(2)`,
+        ]
+      : [installContinuousPersistence]),
     ...(park005 ? [installChapterFrameParking] : []),
-    ...(record ? [continuousRecordingScript()] : []),
+    ...(record ? [continuousRecordingScript(suzhou ? 2 : 1)] : []),
   ],
   sources: [
     'projects/pal/manifest.json',
     'projects/pal/assets/index.json',
     ...dataSources.flat(),
+    ...(suzhou ? ['data/extracted/lookup/words.json', 'data/extracted/lookup/strings.json'] : []),
     ...hillsideVisualPaths,
   ],
   journey: async ({ newPage, baseURL, out, until, health, report: browser }) => {
@@ -179,7 +195,9 @@ await runBrowserJourney({
     })
     const page = await newPage(`continuous-${engine}`)
     const read = () => page.evaluate(game ? readInnGame : readInnReforge)
-    const recording = record ? createContinuousRecording({ page, out, engine, health }) : null
+    const recording = record
+      ? createContinuousRecording({ page, out, engine, health, chapter: suzhou ? 2 : 1 })
+      : null
     const report = {
       engine,
       mode: 'continuous',
@@ -191,14 +209,19 @@ await runBrowserJourney({
     const publish = () =>
       writeFile(resolve(out, 'continuous-report.json'), `${JSON.stringify(report, null, 2)}\n`)
     try {
-      await withRecordedInputSession({
-        keyboard: page.keyboard,
-        record: (action) => report.actions.push(action),
-        body: (execute) => openTitle({ page, baseURL, read, until, execute }),
-      })
-      await page.screenshot({ path: resolve(out, 'continuous-title.png') })
-      await recording?.arm(introPath)
-      await continueLiveStory({
+      if (!suzhou) {
+        await withRecordedInputSession({
+          keyboard: page.keyboard,
+          record: (action) => report.actions.push(action),
+          body: (execute) => openTitle({ page, baseURL, read, until, execute }),
+        })
+        await page.screenshot({ path: resolve(out, 'continuous-title.png') })
+        await recording?.arm(introPath)
+      }
+      const run = suzhou ? playSuzhouChapter : continueLiveStory
+      await run({
+        from: values.from,
+        recording,
         page,
         baseURL,
         engine,
@@ -235,11 +258,15 @@ await runBrowserJourney({
             fragment: fragment.fragment,
             receipt,
             hold,
+            reviewHold: values['review-hold'],
             terminal: fragment.fragment === plan.at(-1),
           })
         },
       })
-      assert.equal(report.actions.filter(({ reason }) => reason === '新的故事').length, 1)
+      assert.equal(
+        report.actions.filter(({ reason }) => reason === '新的故事').length,
+        suzhou ? 0 : 1,
+      )
       assertInputLedger(report.actions, { requireReceipts: true })
       report.sceneAutosaves = await page.evaluate(
         () => window.__readContinuousPersistence().sceneAutosaves,

@@ -124,18 +124,18 @@ function hasCostumePixel(canvas: HTMLCanvasElement) {
   return colorCensus(canvas).opaque.has('200,84,68,255')
 }
 
-async function registerCostume() {
+async function registerCostume(colors = [10]) {
   const width = 12
   const height = 16
   const encoded = await compressGzip(
-    encodeSpriteChunk([
-      {
+    encodeSpriteChunk(
+      colors.map((color) => ({
         width,
         height,
-        pixels: new Uint8Array(width * height).fill(10),
+        pixels: new Uint8Array(width * height).fill(color),
         opaque: new Uint8Array(width * height).fill(1),
-      },
-    ]),
+      })),
+    ),
   )
   const bytes = Uint8Array.from(encoded).buffer
   const asset = 'sprite.story-costume'
@@ -156,6 +156,36 @@ async function registerCostume() {
   ]
   return { costume, path }
 }
+
+test('a static strip advances on animEntity and returns to its standing pose on movement', async () => {
+  const { costume } = await registerCostume([8, 10, 10, 10])
+  const scene = legal.state.scenes[0]!
+  const target = { scene: scene.id, entity: 'guest' }
+  scene.entities.push({ id: target.entity, sprite: costume, pos: { ...scene.entry.pos } })
+  assertProjectSaveValid(legal.state)
+  const session = await readyPreviewCanvas(legal, {
+    focusEntityId: target.entity,
+    flow: flowOf([
+      { kind: 'stepEntity', target, dir: 'left' },
+      { kind: 'animEntity', target },
+      { kind: 'stepEntity', target, dir: 'right' },
+      { kind: 'wait', ms: 100 },
+    ]),
+  })
+  const step = session.host.querySelector<HTMLButtonElement>('button[aria-label="单步"]')
+  if (!step) throw new Error('Expected the preview step button')
+  await pumpPreviewRaf()
+  expect(hasCostumePixel(session.canvas())).toBe(false)
+  for (const [i, visible] of [false, true, false].entries()) {
+    await act(async () => {
+      step.click()
+      await settle()
+    })
+    await pumpPreviewRaf()
+    expect(session.sessionPlayback.stepNumber).toBe(i + 1)
+    expect(hasCostumePixel(session.canvas())).toBe(visible)
+  }
+})
 
 test('changing the actor sprite updates the same scene without reopening the preview', async () => {
   const { costume } = await registerCostume()

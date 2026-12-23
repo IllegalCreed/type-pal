@@ -104,7 +104,19 @@ function bindEncoded(decoded, { samples, windows, witnesses, startedAt }, trim =
 }
 
 export async function publishStoryBattleSplit(
-  { compare, fragment, start, end, scenes, firstEvent, lastEvent, battlePages, worldPages },
+  {
+    compare,
+    fragment,
+    start,
+    end,
+    scenes,
+    firstEvent,
+    lastEvent,
+    battlePages,
+    worldPages,
+    messageWitnesses,
+    checkMessagePixels,
+  },
   args = process.argv.slice(2),
 ) {
   const paths = args.map((path) => resolve(path))
@@ -181,6 +193,12 @@ export async function publishStoryBattleSplit(
     assert.equal(witnesses.at(-1).id, lastEvent)
     assert.equal(side.battle.pages.length, battlePages)
     assert.equal(side.pages.length, worldPages)
+    // Settlement screens and item notices can be the only text on a
+    // traversal. Check their backgrounds without inventing dialogue pages.
+    const messages = [
+      ...[...side.battle.pages, ...side.pages].map(({ ids, atMs }) => ({ id: ids[0], atMs })),
+      ...(messageWitnesses?.(witnesses) ?? []),
+    ]
     const samples = submittedPaints(native)
     const nativeBindings = bindEncoded(decoded, { samples, windows, witnesses, startedAt })
     assert(
@@ -206,13 +224,14 @@ export async function publishStoryBattleSplit(
       cadence,
       nativeBindings,
       lastSeconds: decoded.at(-1).seconds,
-      spans: [...side.battle.pages, ...side.pages].map(({ ids, atMs }) => ({
-        id: ids[0],
+      spans: messages.map(({ id, atMs }) => ({
+        id,
         start: seconds(atMs) + 0.04,
         end: seconds(atMs) + 0.17,
         minLitFraction: 0.06,
       })),
     })
+    if (checkMessagePixels) side.messagePixels = await checkMessagePixels(recording, side.spans)
   }
 
   comparison.formalAcceptance = formal.recordings.map(({ engine, originals }) => ({
@@ -225,6 +244,7 @@ export async function publishStoryBattleSplit(
     receipt,
     async (source, clip, trim, panel) => [
       ...bindEncoded(await decodeSceneHandoff(clip, panel), originals.get(source.engine), trim),
+      ...(checkMessagePixels ? await checkMessagePixels(clip, source.spans, { trim, panel }) : []),
       await bindOriginalAudio(source, clip, trim, panel),
     ],
     { frameRate: 120 },

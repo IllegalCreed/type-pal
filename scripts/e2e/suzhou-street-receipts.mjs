@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
 import { readPageLoop } from './page-loop-receipt.mjs'
+import { suzhouPrevious } from './suzhou-stage-entry.mjs'
 
 // Both recorders emit a boolean when control changes. Check it before
 // looking for an interaction, so a corrupt edge cannot borrow a later one.
@@ -90,10 +91,55 @@ function readFrame(events, start, previous, counters, advances) {
   return cursor
 }
 
-// Each recorder numbers frames and advances from one. A checkpoint restore
-// starts a fresh stream, with its own action player and motion slots.
+// Same-page observers keep their action and slot IDs. After a visit
+// without installed loops the last counters can be one visit further back.
+// Orders, unlike world clocks, are local to each observer.
+function carry(trace) {
+  const counters = { frame: 0, advance: 0 }
+  const prior = suzhouPrevious(trace)
+  if (!prior) return { counters, history: trace.runtimeHistory }
+  const old = prior.causes
+  const clock = old.findLast((e) => e.phase === 'clock')
+  const previous = old.findLast(
+    (e) => e.phase === 'action-installed' || e.phase === 'action-frame-end',
+  )
+  assert(previous && clock, 'missing preceding action player')
+  const frame = old.findLast((e) => e.phase === 'action-frame-end')
+  const advance = old.findLast((e) => e.phase === 'action-advance-end')
+  const earlier = !frame || !advance ? suzhouPrevious(prior)?.causes : null
+  counters.frame =
+    frame?.actionFrameId ??
+    earlier?.findLast((e) => e.phase === 'action-frame-end')?.actionFrameId ??
+    0
+  counters.advance =
+    advance?.advanceId ?? earlier?.findLast((e) => e.phase === 'action-advance-end')?.advanceId ?? 0
+  // Only a slot registered on the previous side and still in progress
+  // may settle in this one. Shift the prior order axis below zero without
+  // changing a tick, slot identity, command, owner or ordering relationship.
+  const slots = old.filter((e) => e.phase.startsWith('motion-slot-') && e.slotId !== null)
+  const live = new Set()
+  const ids = new Set()
+  for (const e of slots) {
+    if (e.phase === 'motion-slot-registered') {
+      assert(!ids.has(e.slotId), 'reused motion slot registration')
+      ids.add(e.slotId)
+      live.add(e.slotId)
+    } else if (e.phase === 'motion-slot-settled' || e.phase === 'motion-slot-cancelled')
+      live.delete(e.slotId)
+  }
+  for (const e of trace.causes)
+    if (e.phase === 'motion-slot-registered')
+      assert(!ids.has(e.slotId), 'motion slot reused after handoff')
+  const offset = old.at(-1).order + 1
+  const history = slots
+    .filter((e) => live.has(e.slotId))
+    .map((e) => ({ ...e, order: e.order - offset }))
+  return { counters, history, clock, previous }
+}
+
 export function verifyStreetReceipts(trace) {
-  verifyMotionSlotLifetimes(trace.causes, trace.runtimeHistory)
+  const inherited = carry(trace)
+  verifyMotionSlotLifetimes(trace.causes, inherited.history)
   const events = trace.causes.filter(
     (e) =>
       e.phase === 'clock' ||
@@ -103,8 +149,9 @@ export function verifyStreetReceipts(trace) {
       e.phase.startsWith('action-advance-'),
   )
   const advances = new Map()
-  const counters = { frame: 0, advance: 0 }
-  let previous, clock, dt
+  const { counters } = inherited
+  let { previous, clock } = inherited
+  let dt
   for (let i = 0; i < events.length; i++) {
     const e = events[i]
     if (e.phase === 'clock') {

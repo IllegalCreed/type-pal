@@ -16,6 +16,7 @@ import type { Palette } from '@type-pal/shared'
 import type { LoadedSprite } from './assets.js'
 import { type EntityActionSeed, resolveSpriteActionBinding } from './entity-action-player.js'
 import { runtimeSceneEntry, runtimeSceneView } from './runtime-project-view.js'
+import { readOwnEntry } from './scene-entity-values.js'
 import type { SceneMapAssets } from './scene-map.js'
 import {
   assertSceneSwitchDependenciesCurrent,
@@ -61,6 +62,29 @@ export class ScenePreparer<TRenderer> {
     private readonly actors: Readonly<Record<string, ActorDef>>,
     private readonly ports: ScenePreparationPorts<TRenderer>,
   ) {}
+
+  // Only warm project-owned immutable visual assets. Never retain a spawn,
+  // renderer, selection or world snapshot across an interactive dialogue.
+  async prefetchVisuals(
+    sceneId: string,
+    script: WorldScriptState,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (signal.aborted) return
+    const canonical = await this.ports.canonicalScene(sceneId)
+    if (signal.aborted) return
+    const def = runtimeSceneView(canonical, script)
+    const map = readOwnEntry(script.mapOverride, sceneId) ?? def.mapId
+    const assets = new Set<AssetId>()
+    for (const entity of def.entities) {
+      const id = resolveEntitySpriteId(entity, this.actors)
+      if (id) assets.add(this.ports.requireSprite(id, `实体 ${entity.id}`).asset)
+    }
+    await Promise.all([
+      this.ports.map(map),
+      ...Array.from(assets, (asset) => this.ports.loadSprite(asset)),
+    ])
+  }
 
   async prepare(
     sceneId: string,

@@ -15,6 +15,7 @@ export function installErrandObserver(
     compactReforgeScenes = [],
     recordSpace = false,
     recordDispatchClock = false,
+    longDialogue = false,
     actorChanged,
     sparseRefresh = false,
   } = {},
@@ -54,8 +55,8 @@ export function installErrandObserver(
     // 005/006 traverse several scenes and keep complete NPC/restore evidence.
     // This is a byte budget only; no events or overflow failures are filtered.
     budgets: {
-      events: 64 * 1024 * 1024,
-      causes: 96 * 1024 * 1024,
+      events: (longDialogue ? 96 : 64) * 1024 * 1024,
+      causes: (longDialogue ? 320 : 96) * 1024 * 1024,
       atomicSnapshots: 32 * 1024 * 1024,
     },
     context: (value) => draws.context(value),
@@ -347,7 +348,7 @@ export function installErrandObserver(
     globalThis.addEventListener(type, (event) => {
       const wallAtMs = recordDispatchClock && Date.now()
       // Match the physical shortcuts sent by pressRecordedKey, regardless of layout or case.
-      const menuKey = recordDispatchClock && ['KeyW', 'KeyD', 'KeyQ'].includes(event.code)
+      const menuKey = recordDispatchClock && ['KeyW', 'KeyD', 'KeyQ', 'KeyE'].includes(event.code)
       const key = menuKey || (recordSpace && event.code === 'Space') ? event.code : event.key
       if (
         ['Enter', 'Escape', 'F5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
@@ -376,7 +377,9 @@ export function installErrandObserver(
     expandCausalRecords: (records) => snapshots.unpack(records, snapshots.nodes),
     // Some causal payloads have kind=command (runtime-wait-consumed). Store the
     // complete actual causal stream, not a selection by its payload discriminant.
-    append: (list, value, limit) => append(list, value, limit, true),
+    // A six-minute spoken scene can emit more than 300k native clock and
+    // script events. Keep every occurrence and fail closed on either bound.
+    append: (list, value, limit) => append(list, value, longDialogue ? 500_000 : limit, true),
     fail,
     scenes: ['s001', 's002', 's003', 's004', 's005', 's014'],
     snapshotGame: globalThis.__errandGame,
@@ -406,7 +409,7 @@ export function installErrandObserver(
       errors,
       overflow,
     })
-  globalThis.__readErrandRouteInterval = (afterOrder) => {
+  globalThis.__readErrandRouteInterval = (afterOrder, withControl = false) => {
     const isParty = ({ kind, id }) => kind === 'actor' && id === 'party'
     const throughOrder = events.findLast(isParty)?.order ?? -1
     const commits = []
@@ -415,8 +418,9 @@ export function installErrandObserver(
         const event = events[index]
         if (event.order <= afterOrder) break
         if (
-          isParty(event) &&
-          ['commit:tickSceneInput', 'commit:player.input'].includes(event.source)
+          (withControl && event.kind === 'control') ||
+          (isParty(event) &&
+            ['commit:tickSceneInput', 'commit:player.input'].includes(event.source))
         )
           commits.push(event)
       }

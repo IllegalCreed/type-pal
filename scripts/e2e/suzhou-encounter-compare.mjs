@@ -29,7 +29,11 @@ import {
   START,
   verifyDockRestore,
 } from './suzhou-encounter-route.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import {
+  compareSuzhouPair,
+  readContinuousSuzhouRecording,
+  readSuzhouRecording,
+} from './suzhou-recording.mjs'
 
 const fragment = '025'
 const { scene } = START
@@ -55,19 +59,24 @@ function verifyWalk(report, story, fresh) {
   const { engine, route } = report
   for (const list of [report.actions, route.inputs])
     assertInputLedger(list, { requireReceipts: true })
+  const continuous = report.mode === 'continuous'
+  const specs = continuous ? [APPROACH] : [APPROACH, FRESH]
   assert.deepEqual(
     route.inputs.map(({ kind, key }) => [kind, key]),
-    ['ArrowUp', 'ArrowLeft', 'ArrowDown'].flatMap((key) => [
-      ['down', key],
-      ['up', key],
-    ]),
+    specs
+      .flatMap((s) => s.holds.map(([key]) => key))
+      .flatMap((key) => [
+        ['down', key],
+        ['up', key],
+      ]),
   )
-  assert.equal(route.legs.length, 2)
-  verifyHolds(
-    fresh.inputs.filter((t) => t.atMs >= report.markers.freshStart.atMs),
-    route.inputs.slice(-2),
-  )
-  return [APPROACH, FRESH].map((spec, i) => {
+  assert.equal(route.legs.length, specs.length)
+  if (!continuous)
+    verifyHolds(
+      fresh.inputs.filter((t) => t.atMs >= report.markers.freshStart.atMs),
+      route.inputs.slice(-2),
+    )
+  return specs.map((spec, i) => {
     const leg = route.legs[i],
       trace = i ? fresh : story
     const plan = fixedRoutePlan(engine, spec)
@@ -237,7 +246,7 @@ export function inspectSuzhouCast(rows, engine, issue) {
   }
 }
 
-async function verifyRebuild(predecessor, hashes) {
+export async function verifyRebuild(predecessor, hashes) {
   const dir = dirname(predecessor.report)
   const series = await readEvidenceArtifact(dir, {
     path: 'continuous-report.json',
@@ -293,8 +302,8 @@ async function verifyRebuild(predecessor, hashes) {
   return { leader: prior, hive: bees.after.hive }
 }
 
-async function inspectRecording(path, engine, source, findings) {
-  const recording = await readSuzhouRecording(path, engine, source, findings, {
+async function inspectRecording(path, engine, source, findings, reader = readSuzhouRecording) {
+  const recording = await reader(path, engine, source, findings, {
     fragment,
     entry: 'suzhou-encounter',
     start: START,
@@ -311,10 +320,12 @@ async function inspectRecording(path, engine, source, findings) {
 
   const { r, story, rows, reloaded, issue, steps, side } = recording
   const { markers, predecessor } = r
+  const continuous = reader === readContinuousSuzhouRecording
+  assert.equal(r.mode === 'continuous', continuous)
   const inherited = predecessor.browserSha256
-    ? await verifyRebuild(predecessor, r.hashes)
+    ? await verifyRebuild(predecessor, continuous ? recording.dockHashes : r.hashes)
     : undefined
-  verifyRestoredCast(reloaded, engine)
+  if (!continuous) verifyRestoredCast(reloaded, engine)
   const {
     shared: battleSamples,
     menu,
@@ -360,4 +371,15 @@ export async function verifyRebuiltEncounter(path) {
 
 export async function compareSuzhouEncounter(gamePath, reforgePath) {
   return compareSuzhouPair(fragment, gamePath, reforgePath, await sourceFacts(), inspectRecording)
+}
+
+export async function compareContinuousSuzhouEncounter(game, reforge) {
+  return compareSuzhouPair(
+    fragment,
+    game,
+    reforge,
+    await sourceFacts(),
+    (input, engine, source, findings) =>
+      inspectRecording(input, engine, source, findings, readContinuousSuzhouRecording),
+  )
 }

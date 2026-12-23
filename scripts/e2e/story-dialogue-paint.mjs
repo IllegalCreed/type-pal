@@ -22,7 +22,7 @@ function sameSlot(slot, group, locale) {
   )
 }
 
-function expectedRetained(groups, commands) {
+export function expectedRetained(groups, commands) {
   let visible = []
   return groups.map((group, i) => {
     const previous = groups[i - 1]
@@ -43,6 +43,10 @@ function expectedRetained(groups, commands) {
 
 function inspectInk(row, active, groups, engine, locale, issue) {
   const expected = groups.flatMap(({ slot, portraitLayout, speaker, rows }) => {
+    if (slot === 'center') {
+      assert(!speaker && !portraitLayout, 'center box cannot carry a portrait or speaker')
+      return rows.map(({ text }, i) => ['text', normalized(text), 80, 40 + 18 * i])
+    }
     const top = slot === 'top'
     const x = portraitLayout ? (top ? 96 : 20) : 44
     const y = top ? 26 : 126
@@ -69,8 +73,9 @@ function inspectInk(row, active, groups, engine, locale, issue) {
     !equal(sorted(actual), sorted(expected)) ||
     !positioned ||
     portraits.length !== selected.length ||
-    cursors.length !== 1 ||
-    cursors[0][3] !== cursorY ||
+    (active.slot === 'center'
+      ? cursors.length !== 0
+      : cursors.length !== 1 || cursors[0][3] !== cursorY) ||
     row.dialogueWait !== active.slot
   )
     issue('wrong-painted-dialogue-layout', row, {

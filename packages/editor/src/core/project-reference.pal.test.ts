@@ -130,7 +130,13 @@ describe('ED-3 PAL project reference index', () => {
     // The street dog claims its pose and faces the party at rest before barking.
     // L_7223/7225 now finish the ascent outside the loop. Each step
     // targets the waiter twice, once for the offset and once for his gait.
-    expect(diagnostics.entityAddressReferences).toHaveLength(21_641)
+    // Staging the tournament retires 16 ring addresses. The hall adds six
+    // for Liu and the east room adds four across the two departing maids.
+    // The garden patrols and west room lamps lose 62 repeated targets.
+    // Three speakers now face Li and Dongmei's staged run adds ten targets.
+    // The garden chase loses eight Yueru targets and adds seven maid landings.
+    // Staging e616 through e619 removes 24 targets. Facing Li on the hill adds one.
+    expect(diagnostics.entityAddressReferences).toHaveLength(21_562)
     const delivery = diagnostics.entityAddressReferences.filter(
       ({ sceneId, entityId, locator, path }) =>
         sceneId === 's025' &&
@@ -339,7 +345,10 @@ describe('ED-3 PAL project reference index', () => {
         )
         .map((edge) => edge.locator),
     ).toEqual([{ kind: 'object', object: { kind: 'entity', sceneId: 's026', entityId: 'e507' } }])
-    expect(actualEntityBlockers).toHaveLength(4_743)
+    // External references change by -16 on stage, +11 in the hall (including
+    // two to Dongmei during the alarm) and +3 in the east room.
+    // The room hook drops two e616 targets and gains one e617 and two each for e618 and e619.
+    expect(actualEntityBlockers).toHaveLength(4_744)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -1011,7 +1020,9 @@ describe('ED-3 PAL project reference index', () => {
     const assetEdges = edges.filter((edge) => edge.relation.kind === 'asset-use')
     // The shared inn ambush and retired enemy-485 dialogue account for the main asset changes.
     // Each of e536 and e540 loses three misplaced Li portraits and one dead-end reply.
-    expect(assetEdges).toHaveLength(5_969)
+    // Lin's room assignment (dlg.2999) reserves portrait space without drawing portrait 064.
+    // The hillside and cave approach each have one call site per bird sound (079 and 067).
+    expect(assetEdges).toHaveLength(5_964)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1178,7 +1189,9 @@ describe('ED-3 PAL project reference index', () => {
     // The inn ambush consolidation removes duplicate behavior selections. The s093
     // shared continuation and the direct s273 item route also retire old auto selections.
     // After the farewell walk, e425 returns to his existing patrol.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_353)
+    // Four former auto selections give way to e624's two-step departure after control returns.
+    // The broken room hook replaces four auto selections and three page bindings.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_343)
     expect(
       index
         .referencesTo({
@@ -1422,8 +1435,10 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_501)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_488)
+    // Three new blockers offset seven retired behavior rows and four bird sound rows.
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_487)
+    // The four removed hook selections also lose their parent entity buckets.
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_471)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

@@ -1,4 +1,5 @@
 import type { CONTENT_VERSION, EntityAddress, Facing, GridPos, WorldState } from '@type-pal/content'
+import type { FollowerFrozen, TrailEntry } from '../follower.js'
 import type { SceneRuntimeStates } from '../scene-runtime-state.js'
 
 export type SlotKind = 'auto' | 'quick' | 'manual'
@@ -48,6 +49,8 @@ export interface CurrentSavePayload {
   contentVersion: typeof CONTENT_VERSION
   world: WorldState
   position: { sceneId: string; pos: GridPos; facing: Facing }
+  /** On-foot group pose. Absent when placed without a movement history. */
+  formation?: { trail: TrailEntry[]; frozen: (FollowerFrozen | null)[] }
   sceneRuntime: SceneRuntimeStates
 }
 

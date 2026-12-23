@@ -21,6 +21,130 @@ export const rowerContinuationAuto = 's005/e117/auto/row-away'
 export const dingXiulanPatrol = 's008/e177/auto/default'
 export const suzhouArrivalAutos = new Set(['s021/e405/auto/default', 's021/e406/auto/default'])
 export const jinyuanForeground = ['s026/e505/auto/default', 's026/e509/auto/legacy-001']
+export const tournamentForeground = [
+  's034/e576/auto/default',
+  's034/e576/auto/legacy-001',
+  's038/e623/auto/default',
+  's038/e624/auto/default',
+]
+export const eastRoomExit = 's038/e624/auto/leave-room'
+export const retiredDongmei = 's034/e581/auto/default'
+export const dongmeiReturn = 's034/e581/auto/stand-aside'
+export const gardenPatrol = 's035/e591/auto/default'
+export const westRoomLights = [
+  { entity: 'e604', first: 3 },
+  { entity: 'e605', first: 1 },
+  { entity: 'e606', first: 2 },
+]
+// The seven entrances and exits at L8857–9002 now belong to the room hook.
+// L10728 begins one finite procession after the invitation.
+export const forestFarewell = [790, 791, 792, 793, 794].map((id) => `s048/e${id}/auto/default`)
+export const brokenRoomForeground = [
+  's037/e616/auto/legacy-001',
+  's037/e616/auto/legacy-002',
+  's037/e617/auto/default',
+  's037/e617/auto/legacy-001',
+  's037/e618/auto/default',
+  's037/e618/auto/legacy-001',
+  's037/e619/auto/default',
+]
+// L9077–9090. Residual pixels for the last 0x10 step on each leg.
+export const gardenExits = new Map<string, [number, number][]>([
+  [
+    's035/e597/auto/default',
+    [
+      [0, 0],
+      [4, -2],
+      [4, 2],
+    ],
+  ],
+  [
+    's035/e598/auto/default',
+    [
+      [4, -2],
+      [0, 0],
+    ],
+  ],
+  [
+    's035/e599/auto/default',
+    [
+      [-2, 1],
+      [2, 1],
+      [-2, 1],
+      [2, 1],
+    ],
+  ],
+])
+// The last 0x10 stride in the den is a 6 by 3 pixel step or its remainder.
+// Unlike the garden actors these four turn, stand and become interactive.
+export const denFlights = new Map<string, [number, number][]>([
+  [
+    's047/e770/auto/legacy-001',
+    [
+      [-4, 2],
+      [-2, -1],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  ],
+  [
+    's047/e771/auto/legacy-001',
+    [
+      [-2, -1],
+      [0, 0],
+      [0, 0],
+    ],
+  ],
+  // L_9630–9642 start at (752, 1016). Each leg spends its final
+  // 6 × 3 stride on the same tick as any remaining pixel correction.
+  [
+    's047/e771/auto/legacy-002',
+    [
+      [4, -2],
+      [2, 1],
+      [-4, 2],
+      [2, 1],
+      [0, 0],
+      [4, 2],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [-4, -2],
+      [-2, 1],
+      [0, 0],
+      [0, 0],
+    ],
+  ],
+  [
+    's047/e772/auto/legacy-001',
+    [
+      [2, -1],
+      [0, 0],
+      [-2, 1],
+      [0, 0],
+    ],
+  ],
+  [
+    's047/e773/auto/legacy-001',
+    [
+      [-2, -1],
+      [-4, 2],
+      [-2, -1],
+    ],
+  ],
+])
+export const roomLamp = 's037/e613/auto/legacy-001'
+export const hillsideCalls = ['s039/e634/auto/default', 's042/e695/auto/default']
+export const motionKeys = new Set([
+  ...gardenExits.keys(),
+  ...denFlights.keys(),
+  roomLamp,
+  ...hillsideCalls,
+  dongmeiReturn,
+  gardenPatrol,
+  ...westRoomLights.map(({ entity }) => `s036/${entity}/auto/default`),
+])
 export const yueruDeparture = 's021/e397/auto/legacy-001'
 export const innRescueRetiredAutos = [
   's001/e25/auto/legacy-001',
@@ -39,6 +163,10 @@ export const innDepartureRetiredAutos = [
 const openingForegroundAutos = [
   ...retiredWeddingAutos,
   ...jinyuanForeground,
+  ...tournamentForeground,
+  ...brokenRoomForeground,
+  ...forestFarewell,
+  retiredDongmei,
   retiredRowerAuto,
   retiredPondSlideAuto,
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
@@ -54,6 +182,16 @@ export const openingLakeAutos = new Map<
     program.entities.map((entity) => [`s019/${entity}/auto/default`, { entity, program }] as const),
   ),
 )
+// The three garden fish use the same SSS programs as the island lake.
+for (const [entity, entry] of [
+  ['e583', 35725],
+  ['e584', 35799],
+  ['e585', 35799],
+] as const) {
+  const program = oracle.openingLake.programs.find((row) => row.entry === entry)
+  if (!program) throw new Error(`missing SSS program ${entry}`)
+  openingLakeAutos.set(`s035/${entity}/auto/default`, { entity, program })
+}
 export const governedAutoKeys = new Set([
   ...openingForegroundAutos,
   ...motionTransitions.map((row) => row.key),
@@ -74,6 +212,10 @@ export const governedAutoKeys = new Set([
 // three original routes only wait for scripted holds and the final hide tick.
 export const suzhouDepartures = new Map([
   [
+    's034/e575/auto/legacy-001', // L_9027–9029: start next beat, turn without a pause.
+    { sourceWaits: [100, 100], dispatch: [100, 200, 400] },
+  ],
+  [
     's024/e466/auto/legacy-001', // L_7541–7552: face left, stand, hold three beats.
     {
       sourceWaits: [100, 100, 100, 100, 100, 320, 100, 100, 100, 100, 100],
@@ -92,6 +234,26 @@ export const suzhouDepartures = new Map([
     { sourceWaits: [100, 100, 100], dispatch: [0, 100, 200, 400] },
   ],
 ])
+
+// Undo each same-tick residual to recover the original full destination.
+// The historical trace and terminal-wait path must still identify that route.
+export function historicalRoute(body: RuntimeCommand[], legs: number, restoreInteraction = false) {
+  const original: RuntimeCommand[] = []
+  for (const command of body) {
+    if (command.kind !== 'nudgeEntity') {
+      original.push(structuredClone(command))
+      continue
+    }
+    const prior = original.at(-1)
+    if (prior?.kind !== 'moveEntity') throw new Error('detached final step')
+    prior.to.col += command.dx / 32 + command.dy / 16
+    prior.to.row += command.dy / 16 - command.dx / 32
+  }
+  if (!restoreInteraction) return historicalDeparture(original, Array(legs).fill(100))
+  const previous = historicalDeparture(original, Array(legs + 2).fill(100))
+  previous.splice(-1, 0, { kind: 'wait', ms: 100 })
+  return previous
+}
 
 export function historicalDeparture(body: RuntimeCommand[], sourceWaits: number[]) {
   const effects = body.filter((command) => command.kind !== 'wait')
@@ -178,7 +340,7 @@ const activeRows = oracle.cases.flatMap((row) => {
   return [{ key, hashes }]
 })
 export const ordinaryRows = activeRows.filter(
-  (row) => !adaptedKeys.has(row.key) && !patrolKeys.has(row.key),
+  (row) => !adaptedKeys.has(row.key) && !patrolKeys.has(row.key) && !motionKeys.has(row.key),
 )
 export function scenariosFor(key: string) {
   const row = activeRows.find((row) => row.key === key)

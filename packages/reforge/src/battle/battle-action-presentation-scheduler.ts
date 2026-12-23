@@ -1,5 +1,9 @@
 import { type AnimFrame, BATTLE_FRAME_MS } from './battle-anim.js'
-import { AnimPlayer, type AnimSideEffects } from './battle-animation-player.js'
+import {
+  AnimPlayer,
+  type AnimSideEffects,
+  type BattlePlaybackClock,
+} from './battle-animation-player.js'
 
 export type BattlePlaybackAdvance = 'inactive' | 'playing' | 'finished'
 
@@ -10,6 +14,8 @@ export class BattleActionPresentationScheduler {
   private actionElapsedMs = 0
   private player: AnimPlayer | null = null
   private scripted = false
+
+  constructor(private readonly clock: BattlePlaybackClock = 'elapsed') {}
 
   get active(): boolean {
     return this.player !== null
@@ -23,7 +29,7 @@ export class BattleActionPresentationScheduler {
     this.scripted = scripted
     this.player = new AnimPlayer(timeline, effects)
     // 保持旧采样点：start 同一调用栈立即进入首帧并派发副作用。
-    this.player.tick(0)
+    this.player.tick(0, this.clock)
   }
 
   /** 首个战斗帧包含全员交招后启动音效准备的一拍，挂起期间的时间不计入。 */
@@ -49,7 +55,7 @@ export class BattleActionPresentationScheduler {
   /** 脚本 pump 专用：完成时同时清 player 与 scripted 标志。 */
   advanceScript(dtMs: number): BattlePlaybackAdvance {
     if (!this.scripted) return 'inactive'
-    if (this.player && !this.player.tick(dtMs)) return 'playing'
+    if (this.player && !this.player.tick(dtMs, this.clock)) return 'playing'
     this.player = null
     this.scripted = false
     return 'finished'
@@ -62,7 +68,7 @@ export class BattleActionPresentationScheduler {
     // elapsed past that dispatch when the next advancing frame arrives.
     const elapsed = dtMs > 0 ? dtMs + this.actionElapsedMs : dtMs
     if (dtMs > 0) this.actionElapsedMs = 0
-    if (!this.player.tick(elapsed)) return 'playing'
+    if (!this.player.tick(elapsed, this.clock)) return 'playing'
     const overrunMs = this.player.overrunMs
     this.actionElapsedMs = overrunMs < BATTLE_FRAME_MS ? overrunMs : 0
     this.player = null

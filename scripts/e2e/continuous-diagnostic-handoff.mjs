@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { tsImport } from 'tsx/esm/api'
 import { isDirectCommand } from '../direct-command.mjs'
@@ -16,6 +15,13 @@ import {
 } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles } from './evidence-dependencies.mjs'
+import {
+  checkpointSource,
+  foreignContinuations,
+  openCheckpointProject,
+} from './reforge-checkpoint.mjs'
+
+export { foreignContinuations }
 
 const engines = ['game', 'reforge']
 const stages = Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
@@ -129,49 +135,6 @@ async function nativeSourceChanges(input, engine) {
   return changes.filter(Boolean)
 }
 
-async function currentReforgeProjectDigest() {
-  const { loadAllScenes, loadCurrentProjectFrom } = await tsImport(
-    '../../packages/reforge/src/project-loader.ts',
-    import.meta.url,
-  )
-  const read = (path) =>
-    readFile(resolve(repoRoot, 'projects/pal', path)).catch((error) => {
-      if (error.code === 'ENOENT') throw new DOMException(path, 'NotFoundError')
-      throw error
-    })
-  const project = await loadCurrentProjectFrom({
-    readText: async (path) => (await read(path)).toString(),
-    readJson: async (path) => JSON.parse(await read(path)),
-    readBytes: async (path) => {
-      const bytes = await read(path)
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)
-    },
-    urlFor: async (path) => pathToFileURL(resolve(repoRoot, 'projects/pal', path)).href,
-  })
-  const scenes = await loadAllScenes(project)
-  return sha256(
-    JSON.stringify({
-      manifest: project.manifest,
-      items: project.items,
-      sharedScripts: project.sharedScripts,
-      scenes,
-    }),
-  )
-}
-
-export function foreignContinuations(payload, expectedDigest) {
-  const saved = []
-  for (const [scene, entries] of Object.entries(payload.world.script?.behaviors?.entities ?? {}))
-    for (const [entity, { auto }] of Object.entries(entries))
-      if (auto?.cursor?.resume)
-        saved.push({ scene, entity, source: 'world', digest: auto.cursor.resume.digest })
-  for (const [scene, { automatic }] of Object.entries(payload.sceneRuntime))
-    for (const [entity, { cursor }] of Object.entries(automatic))
-      if (cursor.resume)
-        saved.push({ scene, entity, source: 'sceneRuntime', digest: cursor.resume.digest })
-  return saved.filter(({ digest }) => digest !== expectedDigest)
-}
-
 function nativeReferences({ pair, upstream, verdict }) {
   return {
     verdict: continuousEvidencePin(verdict),
@@ -205,7 +168,7 @@ export async function resolveContinuousDiagnosticHandoff(controllerPath, { engin
   )
   const progress = continuousRunProgress(stages.slice(0, length), batch)
   const skipped = []
-  let canonicalDigest
+  let current, codec
   for (let i = Math.min(target, progress.passed) - 1; i >= 0; i--) {
     const fragment = stages[i]
     const binding = await releasedStage(opened, fragment)
@@ -223,7 +186,7 @@ export async function resolveContinuousDiagnosticHandoff(controllerPath, { engin
     }
     const released = await readReleasedDiagnosticPair(opened, fragment, binding)
     const stage = released.pair[index]
-    const codec =
+    codec ??=
       engine === 'game'
         ? await tsImport('../../packages/game/src/tools/save-io.ts', import.meta.url)
         : await tsImport('../../packages/reforge/src/save/current-structure.ts', import.meta.url)
@@ -250,15 +213,18 @@ export async function resolveContinuousDiagnosticHandoff(controllerPath, { engin
       })
       continue
     }
+    let proof
     if (engine === 'reforge') {
-      canonicalDigest ??= await currentReforgeProjectDigest()
-      const foreign = foreignContinuations(payload, canonicalDigest)
-      if (foreign.length) {
+      current ??= await openCheckpointProject()
+      try {
+        proof = await checkpointSource(payload, current)
+      } catch (error) {
         skipped.push({
           fragment,
           reason: 'native-continuation-digest-mismatch',
-          canonicalDigest,
-          continuations: foreign,
+          detail: error.message,
+          canonicalDigest: current.digest,
+          continuations: foreignContinuations(payload, current.digest),
           originals: nativeReferences(released),
         })
         continue
@@ -275,7 +241,8 @@ export async function resolveContinuousDiagnosticHandoff(controllerPath, { engin
         localSegments: stages.slice(i + 1, target + 1),
         nativeWorldUpstream: bridgedPredecessors[before] ?? null,
         nativeReadbackRequired: true,
-        ...(canonicalDigest && { canonicalDigest }),
+        ...(current && { canonicalDigest: current.digest }),
+        ...(proof && { checkpointSource: proof.receipt }),
         liveOriginals: nativeReferences(released),
         sourceChanges: await nativeSourceChanges(input, engine),
         skipped,

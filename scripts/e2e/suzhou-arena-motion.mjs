@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { cycle, settle } from './suzhou-party-clock.mjs'
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import {
   activeWorldTicks,
   compact,
@@ -225,9 +226,17 @@ function ledger(frames, stage, story, game, phase) {
       const release = control.findLast((c) => c.order < m.order && c.state)
       const beforeTalk =
         stage === 0 && i === 16 ? control.find((c) => !c.state && c.order > previous.order) : null
+      // On a live handoff, the first control observation can belong to
+      // the first ordinary tick itself. Count every idle update after the
+      // last parked tick, including that observation.
+      const start = stage === 0 && !previous ? suzhouEntry(story, game).startTick : undefined
+      if (start !== undefined) {
+        assert(start <= release.tick && release.tick <= m.tick)
+        for (let t = start + 1; t < m.tick; t++) assert(beats.has(t), 'unobserved bedside tick')
+      }
       const { resume, interact } =
         game || (stage === 0 && !previous)
-          ? { resume: release.tick, interact: beforeTalk?.tick }
+          ? { resume: start ?? release.tick, interact: beforeTalk?.tick }
           : reforgeHandoff(story, release, previous, beforeTalk)
       if (!game && beforeTalk) phase = settle(phase)
       for (const t of beats)
@@ -241,7 +250,7 @@ function ledger(frames, stage, story, game, phase) {
 }
 
 export function inspectArenaMotion(parts, pages, commands, story, game) {
-  let phase = game ? story.gameRestores[0].payload.gs.walkingFrame.stepFrame : 0
+  let phase = suzhouEntry(story, game).stepFrame
   const motion = [],
     gait = []
   for (const [stage, frames] of parts.entries()) {

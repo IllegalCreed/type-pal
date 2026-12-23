@@ -17,18 +17,49 @@ function page(key: string) {
 }
 
 // 99 页中有相同的动作与起始相位。共用原盘采样序列，每个地址仍从工程取自己的绑定。
-// 其余 286 页只冻结绑定，不把它们声明为逐帧比对。
+// 另有 19 个洞内页按 L_35627 的初相和帧数独立核对，其余 267 页只冻结绑定。
+const caveStrips = [
+  { scene: 's040', size: 25, pages: [656, 657, 658, 659, 660, 661, 662] },
+  { scene: 's040', size: 4, pages: [663, 664] },
+  { scene: 's041', size: 4, pages: [681, 682] },
+  { scene: 's044', size: 25, pages: [715, 716, 717, 718] },
+  { scene: 's044', size: 4, pages: [719, 720, 721, 722] },
+].flatMap(({ scene, size, pages }) => pages.map((id) => ({ key: `${scene}/e${id}/default`, size })))
+
 test('每个原页面地址都有独立的精灵、动作、循环与起始相位', () => {
   const seen = new Set<string>()
   for (const group of [...samples.traces, ...samples.bindings]) {
     for (const key of group.pages) {
       expect(seen.has(key), key).toBe(false)
       seen.add(key)
-      expect(page(key), key).toEqual(group.binding)
+      if (caveStrips.some((strip) => strip.key === key)) {
+        const { sprite, action } = group.binding
+        expect(group.binding).toEqual({ sprite, action, loop: true, startAtMs: 100 })
+        expect(page(key), key).toEqual({ sprite, action, loop: true })
+      } else expect(page(key), key).toEqual(group.binding)
     }
   }
   expect(seen.size).toBe(385)
   expect(samples.traces.flatMap((group) => group.pages)).toHaveLength(99)
+})
+
+// L_35627 is 0x87 with an immediate back edge. The original scene stores frame 0.
+// Only the first active world tick advances it. Check both sides of each boundary.
+test.each(caveStrips)('$key enters on frame zero and wraps after $size live ticks', ({
+  key,
+  size,
+}) => {
+  const binding = page(key)
+  const track = resolveSpriteActionBinding(expectDefined(sprites.get(binding.sprite)), binding)
+  const player = new EntityActionPlayer()
+  player.replaceScene([{ entity: key, ...track }])
+  expect(player.frame(key)).toBe(0)
+  for (let tick = 0; tick < size * 2; tick++) {
+    player.advance(99)
+    expect(player.frame(key)).toBe(tick % size)
+    player.advance(1)
+    expect(player.frame(key)).toBe((tick + 1) % size)
+  }
 })
 
 test.each(samples.traces)('$binding.sprite $source 逐拍核对循环或最终停帧', (row) => {

@@ -97,7 +97,11 @@ test.each([
     dismountParty: cleanup,
     releaseAllAuthority: cleanup,
     drainPendingTouchTrigger: cleanup,
+    // A touch zone starts this script without a directional actor to turn.
+    scriptAbort: f.controller,
     touchLandingSceneSession: 'landing',
+    currentMotionSceneSessionId: () => 'landing',
+    runnerTriggerOwnerId: undefined,
     frames: { waitForWorldPaint },
     sceneChangedByScript: false,
     result: 'victory',

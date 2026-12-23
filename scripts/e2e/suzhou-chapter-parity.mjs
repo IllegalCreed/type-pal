@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import { dirname } from 'node:path'
+import {
+  continuousRecordingSources,
+  continuousStageInputs,
+  openContinuousStoryEvidence,
+} from './continuous-story-evidence.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { compareSuzhouAlarm } from './suzhou-alarm-compare.mjs'
+import { compareContinuousSuzhouArena } from './suzhou-arena-compare.mjs'
+import { compareSuzhouCave } from './suzhou-cave-compare.mjs'
+import { suzhouPlan } from './suzhou-chapter.mjs'
+import { compareContinuousSuzhouEncounter } from './suzhou-encounter-compare.mjs'
+import { compareSuzhouFox } from './suzhou-fox-compare.mjs'
+import { compareSuzhouGate } from './suzhou-gate-compare.mjs'
+import { compareSuzhouGuardian } from './suzhou-guardian-compare.mjs'
+import { compareContinuousSuzhouJinyuan } from './suzhou-jinyuan-compare.mjs'
+import { compareContinuousSuzhouRescue } from './suzhou-rescue-compare.mjs'
+import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
+import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
+import { compareSuzhouXiaohui } from './suzhou-xiaohui-compare.mjs'
+
+const checks = [
+  compareContinuousSuzhouEncounter,
+  compareContinuousSuzhouRescue,
+  compareContinuousSuzhouJinyuan,
+  compareContinuousSuzhouArena,
+  compareSuzhouTournament,
+  compareSuzhouAlarm,
+  compareSuzhouSerpent,
+  compareSuzhouXiaohui,
+  compareSuzhouCave,
+  compareSuzhouGuardian,
+  compareSuzhouFox,
+  compareSuzhouGate,
+]
+
+export function createSuzhouChapterComparison() {
+  const plan = suzhouPlan()
+  assert.equal(checks.length, plan.length)
+  let index = 0,
+    previous
+  return async (fragment, inputs) => {
+    assert.equal(fragment, plan[index])
+    try {
+      const entries = inputs.map((input, i) => ({ ...input, prior: previous?.[i] }))
+      const detail = await checks[index](...entries)
+      assert.equal(detail.fragment, fragment)
+      if (detail.status === 'passed' && detail.findings.length === 0) {
+        previous = await Promise.all(
+          entries.map(async ({ directory, receipt }, i) => {
+            const side = detail.recordings[i]
+            assert.equal(side.originals[0].sha256, receipt.sha256)
+            const { value: r } = await readEvidenceArtifact(directory, receipt)
+            return { r, side, before: previous && { r: previous[i].r } }
+          }),
+        )
+        detail.boundary = {
+          fragment,
+          engines: previous.map(({ r, side }) => ({
+            engine: r.engine,
+            document: r.last.document,
+            end: r.endWorld,
+            frames: side.frames,
+            park: r.framePark.native.id,
+            receipt: side.originals[0].sha256,
+          })),
+        }
+        index++
+      }
+      return detail
+    } catch (error) {
+      return {
+        fragment,
+        status: 'needs-review',
+        findings: [{ issue: 'suzhou-evidence', error: error.stack }],
+      }
+    }
+  }
+}
+
+export async function recompareSuzhouChapter(path) {
+  const { batch, runs } = await openContinuousStoryEvidence(path)
+  assert.equal(batch.chapter, 2)
+  const plan = suzhouPlan(batch.terminal)
+  assert.deepEqual(
+    batch.comparisons.map((r) => r.fragment),
+    plan,
+  )
+  const compare = createSuzhouChapterComparison(),
+    boundaries = []
+  for (const [i, fragment] of plan.entries()) {
+    const inputs = continuousStageInputs(runs, batch, fragment)
+    continuousRecordingSources(inputs)
+    const verdict = await compare(fragment, inputs)
+    if (verdict.status !== 'passed') return verdict
+    const saved = await readEvidenceArtifact(dirname(path), batch.comparisons[i].verdict)
+    assert.equal(saved.binding.status, 'verified')
+    assert.deepEqual(JSON.parse(JSON.stringify(verdict)), saved.value, 'continuous verdict changed')
+    boundaries.push(verdict.boundary)
+  }
+  assert.deepEqual(boundaries, batch.boundaries)
+  return { status: batch.status, boundaries }
+}

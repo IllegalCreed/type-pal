@@ -1,13 +1,13 @@
 # E2E-027-MARKET-1 — 苏州过夜前的街市支线
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
 Reviewer: Codex（独立验收）
 Visual Verification Owner: Codex（双轨复核）/ User（观感验收）
 Visual Verification Timing: mixed
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-23
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -50,7 +50,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-[双端原件、预览与分屏](../evidence/E2E-027-MARKET-1-20261217.md)记录两条独立路线。小豆子一线买齐三样共花 160 文，依次交付后背包回到各自的起始数量，无回礼。买菜一线等待孩子自己走到街角再问两次。两端正式验证、另开会话读回和独立原速录制均已复核。两条分屏均于 2026-12-17 经作者验收通过，候选待集成。
+[双端原件、预览与分屏](../evidence/E2E-027-MARKET-1-20261217.md)记录两条独立路线。小豆子一线买齐三样共花 160 文，依次交付后背包回到各自的起始数量，无回礼。买菜一线等待孩子自己走到街角再问两次。两端正式验证、另开会话读回和独立原速录制均已复核。两条分屏均于 2026-12-17 经作者验收通过。
 
 本轮由 Codex 维护方案、路线、执行和最终复核。实绘比较、脚本盘点、预览和既有记录复算分别在隔离候选上完成。主线走原路线至 [028 擂台前](E2E-028-1-suzhou-arena.md)，不读支线终档。其余时段的实测和未逐人游玩的普通问候见[苏州城支线](E2E-027-CITY-1.md)。
 

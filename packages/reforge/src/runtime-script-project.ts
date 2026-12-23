@@ -55,6 +55,7 @@ export interface ProjectScriptHostOptions
     'executeEffect' | 'worldChanged' | 'scene' | 'startBattle'
   > {
   lifecycleReferences: EntityLifecycleReferenceIndex
+  prefetchSceneVisuals?(id: string, signal: AbortSignal): Promise<void>
   /** The source describes a runner already holding the exact activity before this call. */
   startBattle(
     request: Parameters<ScriptRuntimeHost['startBattle']>[0],
@@ -256,6 +257,21 @@ export class ProjectScriptRuntimeHost implements ScriptRuntimeHost {
   }
 }
 
+export function dialogueDestination(body: readonly RuntimeCommand[]): string | undefined {
+  if (body[0]?.kind !== 'dialog') return
+  for (const step of body) {
+    if (step.kind === 'loadScene') return step.scene
+    if (
+      step.kind !== 'dialog' &&
+      step.kind !== 'clearDialog' &&
+      step.kind !== 'wait' &&
+      step.kind !== 'setPartyFacing'
+    )
+      return
+  }
+  return
+}
+
 export interface RunProjectFlowOptions {
   signal: AbortSignal
   runSceneEntry?: boolean
@@ -277,6 +293,7 @@ export class ScriptProjectRuntime {
   private readonly shared: RuntimeSharedScriptResolver
   private readonly script: WorldScriptState
   private readonly preflight: AutomaticScriptPreflight
+  private readonly prefetchSceneVisuals: ProjectScriptHostOptions['prefetchSceneVisuals']
   private readonly hostScene: ProjectScriptHostOptions['scene']
   private readonly observers: Pick<ProjectScriptHostOptions, 'beforeStep' | 'onStep'>
   private readonly invocationScopes = new WeakMap<
@@ -295,6 +312,7 @@ export class ScriptProjectRuntime {
     this.coordinator = new FlowRuntimeCoordinator(host.flowCompleted)
     if (!world.script) world.script = emptyWorldScriptState()
     this.script = world.script
+    this.prefetchSceneVisuals = host.prefetchSceneVisuals
     this.observers = { beforeStep: host.beforeStep, onStep: host.onStep }
     this.host = new ProjectScriptRuntimeHost(world, this.coordinator, {
       ...host,
@@ -492,6 +510,23 @@ export class ScriptProjectRuntime {
     const runner = this.runner(options.signal, target, channel === 'auto')
     const releaseScope = this.inheritInvocationScope(options.signal)
     try {
+      // Inspect only the selected stage. Never speculate across a branch,
+      // a call or a suspended command. The real load still owns all errors.
+      const cursor = resolved.cursor
+      if (
+        channel === 'trigger' &&
+        !resolved.resume &&
+        cursor.kind === 'stage' &&
+        this.prefetchSceneVisuals
+      ) {
+        const stage = behavior.flow.stages.find((s) => s.id === cursor.stage)
+        const targetScene = stage && dialogueDestination(stage.body)
+        if (targetScene) {
+          void this.prefetchSceneVisuals(targetScene, options.signal).catch(() => {
+            // Resource readers release failed entries for the authoritative request.
+          })
+        }
+      }
       await withRegisteredScriptActivityLineage(
         this.host,
         this.coordinator,

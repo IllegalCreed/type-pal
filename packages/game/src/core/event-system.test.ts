@@ -872,7 +872,7 @@ describe('runScript (M3 T17, battle mode)', () => {
     expect(ctx.state.battleDialogQueue).toEqual([
       {
         text: '受到攻击',
-        style: 'bottom',
+        style: 'top',
         portrait: undefined,
         fontColor: undefined,
         clearBefore: undefined,
@@ -924,7 +924,7 @@ describe('runScript (M3 T17, battle mode)', () => {
     expect(ctx.state.battleDialogQueue).toEqual([
       {
         text: '何方妖孽',
-        style: 'bottom',
+        style: 'top',
         portrait: undefined,
         fontColor: undefined,
         clearBefore: undefined,
@@ -932,7 +932,7 @@ describe('runScript (M3 T17, battle mode)', () => {
       { effect: { opcode: 0x69, operands: [0, 0, 0] } },
       {
         text: '半人蛇妖逃走了',
-        style: 'bottom',
+        style: 'top',
         portrait: undefined,
         fontColor: undefined,
         clearBefore: undefined,
@@ -5218,6 +5218,28 @@ describe('特效 A 调色板淡入淡出引擎(2026-05-29 — sdlpal palette.c F
     expect(gs.paletteFadeState?.targetColors[0]).toEqual([0, 0, 0])
   })
 
+  it.each([
+    [0xfffc, 16, -0.5],
+    [0xfffc, 16, 0.5],
+    [3, 22, 500],
+  ])('0x93 步长 %i 只更新 %i 拍，墙钟偏差 %f ms 不增减场景拍', (step, ticks, drift) => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    try {
+      const gs = gsWithPalette([100, 0, 0], [80, 80, 80])
+      loadEvent(gs, [{ op: 'raw', opcode: OP_SCENE_FADE, operands: [step, 0, 0] }, { op: 'end' }])
+      tickEventSystem(gs, snap())
+      for (let i = 1; i <= ticks; i++) {
+        expect(gs.eventCursor?.waiting).toBe('scene-fade')
+        clock.mockReturnValue(1000 + i * 100 + drift)
+        tickEventSystem(gs, snap([], i))
+      }
+      expect(gs.eventCursor).toBeUndefined()
+      expect(gs.paletteFadeState).toBeUndefined()
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('0x80 PaletteFade → toggle night + crossfade;op0=0 → fUpdateScene → scene-fade;op0!=0 → palette-fade', () => {
     // op0=0:fUpdateScene=true → scene-fade,32*100=3200ms
     const gs = gsWithPalette([0, 0, 0], [80, 80, 80])
@@ -5704,6 +5726,12 @@ describe('特效 B FBP opcode(0x76 ShowFBP)', () => {
       expect(captured?.chunkIdx).toBe(65535)
       expect(gs.blackScreenHold).toBe(true)
       expect(gs.eventCursor?.waiting).toBe('show-fbp')
+
+      // The pending full-screen draw still owns the black frame. An intervening
+      // update cannot start the following palette ramp before it is released.
+      tickEventSystem(gs, snap())
+      expect(gs.eventCursor?.waiting).toBe('show-fbp')
+      expect(gs.paletteFadeState).toBeUndefined()
 
       cursorOf(gs).waiting = undefined
       tickEventSystem(gs, snap())
