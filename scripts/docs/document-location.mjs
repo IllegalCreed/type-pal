@@ -13,6 +13,7 @@ import { documentLocationAdmission } from './document-location-admission.mjs'
 import { gitBlobObjectId, loadGitDocumentTree } from './git-document-tree.mjs'
 import { markdownLinks } from './markdown.mjs'
 import { preservedMarkdownRanges } from './markdown-source-spans.mjs'
+import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
 import { rewriteLinks } from './relocate.mjs'
 import { fileState } from './review-record-storage-io.mjs'
 import { parseTerminalJson } from './terminal-json.mjs'
@@ -289,6 +290,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const changes = new Map()
   const additions = new Map()
   const artifacts = new Map()
+  const q2Archive =
+    admission.q2EvidenceRevision === undefined
+      ? undefined
+      : loadQ2EvidenceArchive(root, admission.q2EvidenceRevision, manifest.artifacts ?? [])
   const retired = new Map()
   const identities = new Map()
   const auditedPaths = new Set()
@@ -675,6 +680,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
     restoreBindings(path, current, inputs) {
+      if (q2Archive) current = q2Archive.restoreReport(path, current)
       if (rebindings) current = rebindings.restore(path, current)
       const restoreStory = (bytes) =>
         restoreTestingE2EStoryBindings(path, bytes, {
@@ -978,7 +984,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const readBuffer = (identity) =>
     artifactRetirements.get(identity)
       ? undefined
-      : (currentState(aliases.resolve(identity)).buffer ?? undefined)
+      : (q2Archive?.read(identity) ?? currentState(aliases.resolve(identity)).buffer ?? undefined)
   const read = (identity) => readBuffer(identity)?.toString('utf8')
   const assertCurrent = (path, expectedBeforeSha256) => {
     auditedPaths.add(path)
@@ -987,6 +993,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       !artifactRetirements.get(path),
       `retired artifact has no current body; recover the fixed Git source explicitly: ${path}`,
     )
+    if (q2Archive?.has(path)) {
+      const artifact = artifacts.get(path)
+      if (expectedBeforeSha256) assert.equal(artifact.sha256, expectedBeforeSha256, path)
+      return { current: q2Archive.read(path), artifact }
+    }
     const state = currentState(aliases.resolve(path))
     const current = state.buffer
     assert(current, `document location: current file missing: ${currentDocumentPath(path)}`)
@@ -1251,10 +1262,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     assert(ordinaryBytes(root, identity) === undefined, `old location still exists: ${identity}`)
     if (!artifactRetirements.get(identity)) assertCurrent(identity)
   }
+  const checkoutArtifacts = [...artifacts.keys()].filter((path) => !q2Archive?.has(path))
   for (const path of [
     ...changes.keys(),
     ...additions.keys(),
-    ...artifacts.keys(),
+    ...checkoutArtifacts,
     ...compressed.entries.map((row) => row.path),
   ])
     assertCurrent(path)
@@ -1273,7 +1285,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           !artifactRetirements.get(path),
       ),
       ...[...additions.keys()].filter(managedPath),
-      ...artifacts.keys(),
+      ...checkoutArtifacts,
       ...compressed.entries.map((row) => row.stored).filter(managedPath),
       documentLocationManifest,
     ]),
@@ -1292,6 +1304,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     changes,
     additions,
     artifacts,
+    q2Archive,
     retired,
     retiredArtifacts: artifactRetirements.entries,
     read,

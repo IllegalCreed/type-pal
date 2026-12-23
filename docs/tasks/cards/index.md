@@ -736,6 +736,7 @@ Template: governance-index-v1 / 1.0.0
 | [REFORGE-SCRIPT-ENTRY-IDENTITY-1 — 脚本调用目标和自动进度的身份](REFORGE-SCRIPT-ENTRY-IDENTITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-VIDEO-PLAY-RETRY-1 — 二阶段视频多次播放重试](REFORGE-VIDEO-PLAY-RETRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REPO-SLIM-PLAN-1 仓库瘦身总纲](REPO-SLIM-PLAN-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REPO-SLIM-Q2-1 — Q2 历史原件与 E2E 工作树瘦身](REPO-SLIM-Q2-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [TEST-GLM-GAME-TURN-BOUNDARIES-1 — battle turn and finalization contracts](TEST-GLM-GAME-TURN-BOUNDARIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [TESTING-EVIDENCE-REVISION-1 — 以版本适用性替代 E2E 日历期限](TESTING-EVIDENCE-REVISION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 

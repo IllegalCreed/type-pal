@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
+import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
 import { loadGovernanceSourceBindings } from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
@@ -14,6 +16,11 @@ const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
 test('replays the catalog and each affected report and evidence pair and preserves the previous reader only for unchanged sources', () => {
   const replay = loadGovernanceSourceBindings(admission, base, read)
+  const archive = loadQ2EvidenceArchive(
+    fileURLToPath(root),
+    documentLocationAdmission.q2EvidenceRevision,
+    JSON.parse(read('docs/phase-governance/document-locations.json')).artifacts,
+  )
   const catalog = JSON.parse(read(testingCatalogPath))
   const previous = JSON.parse(base(testingCatalogPath))
   assert.deepEqual(
@@ -30,7 +37,8 @@ test('replays the catalog and each affected report and evidence pair and preserv
     const entry = catalog.entries.find((row) => row.id === id)
     for (const carrier of [entry.canonical, entry.evidence]) {
       const path = `docs/testing/${carrier}`
-      assert.deepEqual(replay.restore(path, read(path)), base(path))
+      const published = archive.restoreReport(path, read(path))
+      assert.deepEqual(replay.restore(path, published), base(path))
     }
   }
   const scene = catalog.entries.find((row) => row.id === 'runtime-active-scene')

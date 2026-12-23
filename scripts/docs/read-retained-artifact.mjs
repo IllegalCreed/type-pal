@@ -14,7 +14,8 @@ export function readRetainedArtifact(root, args) {
   const identity = locations.identity(path)
   const alias = locations.artifactAliases.find((row) => row.path === identity)
   const compressed = locations.compressedArtifact(alias?.retained ?? identity)
-  assert(alias || compressed, 'Path is not an admitted retained artifact')
+  const archived = locations.q2Archive?.has(identity)
+  assert(archived || alias || compressed, 'Path is not an admitted retained artifact')
   const bytes = locations.assertCurrent(identity).current
   locations.assertUnchanged()
   return flag === '--cat'
@@ -22,10 +23,12 @@ export function readRetainedArtifact(root, args) {
     : Buffer.from(
         `${JSON.stringify(
           {
-            ...(alias ?? compressed),
+            ...(archived ? locations.artifacts.get(identity) : (alias ?? compressed)),
             ...(alias && compressed ? { compression: compressed } : {}),
-            sourceRevision: locations.manifest.baseRevision,
-            currentPath: locations.currentPath(identity),
+            sourceRevision: archived
+              ? locations.q2Archive.revision
+              : locations.manifest.baseRevision,
+            currentPath: archived ? null : locations.currentPath(identity),
             executionIdentity:
               'Fixed carrier bytes; original execution provenance and display/original distinctions stay in existing receipts/maps',
           },

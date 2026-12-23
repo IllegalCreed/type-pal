@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,417。
-当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：154；合计未闭合：154。
+起始基点机器清单：2,962。当前 tracked 清单：4,418。
+当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：155；合计未闭合：155。
+
+2026-12-23，[Q2 证据归档](../cards/REPO-SLIM-Q2-1.md)新增 `scripts/docs/q2-evidence-archive.mjs`，待专项逐文件核验。
 
 2026-12-23，[第二章连续验收](../cards/E2E-CH2-1-suzhou-closeout.md#状态与交接)新增 152 份 E2E 工具及测试、Reforge 的 `checkpoint-content.ts` 和 `main.mobile-touch.test.ts`。这 154 份均待专项逐文件核验。可用 `git diff --name-only --diff-filter=A 21f6e96eb 08525a4e8 -- packages scripts` 复核增量。
 
