@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "ce9d0767c0bc47766ebc8bc21a43c78e4396844fac0b465330338b3deec0cb48",
+      "afterSha256": "5d695a0ce19c59724c373845a76a5523402ec9ff5753524daab592943eff4767",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-21",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 4525,
-        "acceptanceScope": "接受资源维护路径退出、承接及四条增量证据指针，4263 项身份及原状态保持"
+        "reviewer": "/root/ch2_parity",
+        "date": "2026-12-23",
+        "conclusion": "新增 154 个路径恰为 scripts/e2e 下 152 份工具及测试，以及 packages/reforge/src 下 checkpoint-content.ts 和 main.mobile-touch.test.ts。机器清单共 4,417 个路径。旧表 4,263 项原样保留，其中 4,070 项已验证、193 项保留。新路径均按未登记即待核处理。该结论只认定清单和证据指引一致，154 项逐文件代码治理尚未完成。",
+        "reviewedLines": 4527,
+        "acceptanceScope": "相对 1bd1f2185 的 ce9d0767 原稿，核第 4 行及第 20–23 行。逐字节对照未改表格及历史段落。用 21f6e96eb、08525a4e8 和 1bd1f2185 的 Git 树与新增路径、当前索引生成的机器清单交叉比对，清单减旧登记精确命中 154 个路径。核第二章任务卡状态与交接锚点、增量命令。用同一份机器清单复现旧稿总量和状态计数两项失配，新稿无诊断。独立运行 node scripts/quality/code-quality-ledger.mjs 通过，git diff --check 通过。未重跑全套 CI。"
       }
     },
     {
