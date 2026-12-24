@@ -17,7 +17,7 @@
 | 第二阶段引擎、编辑器或内容 | [Reforge 开工规则](docs/phase2/READ-FIRST.md) | 干净架构、当前 canonical；先 harvest，演出差异先归因 |
 | 世界观查证、剧情设定或创作 | [世界观与创作资料](docs/lore/README.md) | 按主题区分来源、版本、项目已定约束与创意候选；取舍由作者裁定 |
 | 第三阶段规划、储备或参考 | [第三阶段储备](docs/phase3/README.md) | 按需进入议题、设计或参考；储备不代表已立项或获准实施 |
-| E2E、剧情回写或编辑器预览起点 | [E2E 合同](docs/testing/e2e/contract.md)、[剧情时间线](docs/lore/timeline.md) | 只将实际核读、实跑与用户判断写回各自证据范围 |
+| E2E、剧情回写或编辑器预览起点 | [E2E 合同](docs/testing/e2e/contract.md)、[剧情时间线](docs/lore/timeline.md)、[分片验收后清理](docs/engineering/guides/agent-workflow.md#分片验收后清理) | 按实测与用户裁定回写，每段验收后核留存、清理并复验 |
 | 封板、合并或发布回执 | [文档完成定义](docs/engineering/guides/documentation-model.md#完成定义)、[文档检查](docs/engineering/guides/documentation.md) | 静态零诊断是必要条件，不能代替 runtime、E2E、视觉或部署验收 |
 
 动手前按此表加载命中规范，并向用户说明本轮工作流、任务范围、首步及验收。仓库开工命令从本表读取必读路径：`node scripts/workflow/open.mjs WORKFLOW[,WORKFLOW] [CARD]`。名称与拦截边界见[开工流程](docs/engineering/guides/agent-workflow.md#开工入口与工具拦截)。

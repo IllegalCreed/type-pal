@@ -550,6 +550,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-Q2-1 — Q2 战斗专项与首批小闭环](E2E-Q2-1-battle-foundation.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-RETENTION-1 — 分片验收后清理与双检出复核](E2E-RETENTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [ED-BATTLEFIELD-ID-EXHAUSTION-1 — 战场建议编号耗尽](ED-BATTLEFIELD-ID-EXHAUSTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [ED-HOSTILE-CHASE-FIELDS-1 — 明雷追逐参数与保存校验](ED-HOSTILE-CHASE-FIELDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [ED-PREVIEW-STEP-OWNER-1 — 不同实体的预览步骤隔离](ED-PREVIEW-STEP-OWNER-1.md) | done | 完成证据、历史签字与交接见原卡。 |

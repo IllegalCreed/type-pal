@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,418。
-当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：155；合计未闭合：155。
+起始基点机器清单：2,962。当前 tracked 清单：4,421。
+当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：158；合计未闭合：158。
+
+2026-12-24，[分片验收后清理](../cards/E2E-RETENTION-1.md)新增 `scripts/e2e/fragment-retention-plan.mjs`、`scripts/e2e/fragment-retention.mjs` 和 `scripts/quality/fragment-retention.test.mjs`，三份待专项逐文件核验。
 
 2026-12-23，[Q2 证据归档](../cards/REPO-SLIM-Q2-1.md)新增 `scripts/docs/q2-evidence-archive.mjs`，待专项逐文件核验。
 
