@@ -6,14 +6,14 @@
     {
       "path": "AGENTS.md",
       "mode": "reviewed",
-      "afterSha256": "f7f1017da11cb55248bb178920fccfd36da5631192cb8a67e60b99a87dfc36b9",
+      "afterSha256": "d8e50406ced84a3ac5a0defd867852b6bdec78b72d85ad0384e2906c414919d6",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 核实际增量与双端原件",
-        "date": "2026-11-19",
-        "conclusion": "登记执行前加载根路由并向用户说明范围与验收。",
+        "author": "/root",
+        "reviewer": "/root/local_receipts",
+        "date": "2026-12-24",
+        "conclusion": "根入口把验收后核留存、清理和复验接回原 E2E 路由，保留原有合同和剧情时间线，步骤细则由协作流程维护。根路由、用户验收及证据保全边界一致。",
         "reviewedLines": 49,
-        "acceptanceScope": "本轮开工准入、分片范围和实测适用性；历史执行和既有接受保留原时点。"
+        "acceptanceScope": "按 1d4ed1ff2 与当前索引核完整根入口，除第 20 行 E2E 操作外逐行相同。对照 scripts/workflow/open.mjs 的标签、链接与锚点解析，实调 openWorkflow 的 e2e 单项并核对返回全文，同时执行 docs、cleanup、e2e、task 组合入口。确认三份必读来源和 E2E-RETENTION-1 卡均正常加载。入口加载只证明来源可达，实际清理另核。"
       }
     },
     {
@@ -63,16 +63,16 @@
     {
       "path": "docs/ops/agent-workflow.md",
       "mode": "reviewed",
-      "afterSha256": "dabcf38550ef4281a345b38cb56d8de3f502545581bc37434a9fbfbb36809edc",
+      "afterSha256": "ee38c2ecbd6e0ab60f15796e168c78514d76b8cef61399e373a66d13022751c8",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 核实际增量与双端原件",
-        "date": "2026-11-19",
-        "conclusion": "登记项目开工命令、工具拦截和实际信任边界。",
-        "reviewedLines": 170,
-        "acceptanceScope": "本轮开工准入、分片范围和实测适用性；历史执行和既有接受保留原时点。"
+        "author": "/root",
+        "reviewer": "/root/local_receipts",
+        "date": "2026-12-24",
+        "conclusion": "五步规则把清理放在每段主支线验收后、下一段开始前。修订后的直接引用检查明确限于 docs 与 scripts 的相对路径或 SHA 字面量，保留跨检出、压缩包、间接引用及独有失败的人工核查责任。计划、例外、执行、复验和原卡登记与实现一致。新完成编号卡由持续集成检查摘要，本地负责文件复验。",
+        "reviewedLines": 180,
+        "acceptanceScope": "核全篇准入、产物退出、长期覆盖和停止线。去掉第 133–142 行新增小节后逐字节复原基点。对照 E2E 合同每段最小留存、fragment-retention-plan.mjs、fragment-retention.mjs、fragment-retention.test.mjs、package.json 和 coverage.yml，核同路线与验收时间边界、终档读回、计划身份、例外和恢复。复核 new-tests.log 五项及其反控，用当前 readRetentionLine 重读 post-code.verify 共 37 条，逐项检查路线注册、摘要、计数和去重。没有据此推定未登记路线已验收或远端 CI 已完成。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "3482efa3f5546bd1ac5dab2198f365e78efb4c01ca253e59673fc2aaca2b8968",
+      "afterSha256": "1b8fa8486ea807d81fee89be98252f563251eef65af2427312941fd6b8b4db60",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/local_receipts",
-        "date": "2026-12-23",
-        "conclusion": "清单新增一个待核脚本，已闭合与已读待审均无增量。4,418 个文件对应已闭合 4,263、已读待审 0、尚待核验 155，未把归档功能验证折算成专项治理闭合。",
-        "reviewedLines": 4529,
-        "acceptanceScope": "复核第 20–23 行及其前后与 HEAD 的差异，第二章连续验收以下全文不变。按 Git 索引独立统计 packages 和 scripts 下登记扩展名的文件，确认新增 scripts/docs/q2-evidence-archive.mjs。执行 node scripts/quality/code-quality-ledger.mjs 通过，输出与汇总相符。"
+        "date": "2026-12-24",
+        "conclusion": "两份分片留存实现和一份质量门测试已纳入待核清单。当前 4,421 件，闭合 4,263、已读待审 0、待核 158，历史逐文件状态未变。工具测试与本轮执行通过没有折算成代码治理专项闭合。",
+        "reviewedLines": 4531,
+        "acceptanceScope": "核第 20–23 行及全文保全，除当前统计与本次增量外全篇与 1d4ed1ff2 一致。按清单的目录和后缀从 Git 索引与基点树分别重算新增三条、删除零条，逐行提取 4,263 个闭合路径，无重复，与索引作差得 158 个待核。核 ledger-before.log 的旧数值失配，现行 node scripts/quality/code-quality-ledger.mjs 复跑通过。保留已有逐文件语义结论，未替新增三件作专项裁定。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "043e12e9af110cfd9c97758eb31009fffeecbbada17b18c5c1e9dec4ceb968e8",
+      "afterSha256": "0d892916e6c7917e5b54e3d54d427ed9f243814392849f3dc823f12e85af0805",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-23",
-        "conclusion": "新增一项已完成的 Q2 原件与 E2E 工作树瘦身任务，名称、状态和相对路径对应任务卡。其他索引项未变。",
-        "reviewedLines": 755,
-        "acceptanceScope": "核第 739 行及上下相邻任务，移除新增行后逐字节复原 HEAD。实际执行 node scripts/docs/check.mjs --print-task-index，输出与现行索引逐字节相同。索引只投影任务卡状态。"
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-24",
+        "conclusion": "索引仅在已完成区第 553 行增加 E2E-RETENTION-1 一项，标题、入口及 done 状态与卡面一致。活动 35 项、已完成 668 项、已取消 8 项，合计 711 个唯一入口。撤去新增行可逐字节复原 1d4ed1ff2a3cfe8022fecb6a3b8403b1042f9c8f 的旧索引。生成器固定的历史说明与日期保留，未改变原卡裁决。",
+        "reviewedLines": 756,
+        "acceptanceScope": "全文核导航、职责、治理边界及三张状态表。逐行解析全部条目，核原卡相对位置、标题转义、顶部状态、分组、排序及取消说明。与实际任务卡集合双向比对，无缺项或重复。重新执行 node scripts/docs/check.mjs --print-task-index，结果与候选整份逐字节一致。索引只提供路由及顶部状态，不代表重新验收历史执行、覆盖率或产品表现。"
       }
     },
     {
@@ -8347,6 +8347,19 @@
         "conclusion": "任务卡已区分本机留存、历史原件恢复和既有剧情验收。两个提交里的 229 个包一致，检出退役 228 个，剑圣走位包仍在。第一章支线共 12 个用例、13 份分屏，014-doctor 有两版。归档净减量、转码输入移除量与留存边界均可复核。",
         "reviewedLines": 39,
         "acceptanceScope": "全文核对。对照 165c8764b 与 21f6e96eb 两棵 Git 树、fixed-q2.tsv、pin.log、原件索引和实际删除集，复算 9,027,772,057 字节、六篇 573 处定版链接及 28 件运行时引用。核验工作树合入关系、恢复引用及 447 个覆盖率文件。逐项合计两份媒体清单的 16 加 26 件、1,491,782,343 字节，复算主检出压缩与共享块清单。核 87 包 1,784 件归档索引 SHA 和 36 段最新样本，独立用 tar 与 zstd 抽查还原。对照保留清单和终档复验日志，核第二章 38 份分屏、96 件比较输入及 11 处衔接。本次未重录、未改验收判据。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-RETENTION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "0559582fd46511116ee43f3618eebd7eba7434bb6bce67c6ba81b0bf25bf534b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/q2_sources",
+        "date": "2026-12-24",
+        "conclusion": "任务卡的完成结论适用于验收后的本地清理与交接复核。按同口径重算主检出退出 19,110 件、净减少 19,095,660,217 内容字节，E2E 检出退出 6,890 件、新增 45 件、净减少 13,217,252,594 内容字节，净减少分配字节分别为 8,913,297,408 和 5,104,922,624。新增项含两段音视频尾段、六份记录与工具和 37 份清单。现行入口、旧片与独有失败的保留边界清楚。两个目录的计块变化与系统可用空间分开解释。归档包待总检后封装，当前核对解包前目录，不将其计为已验证压缩包。",
+        "reviewedLines": 44,
+        "acceptanceScope": "全文核目标、分工、依据、保护与限制。比对基点、三处引用、工作流、质量测试及执行原件。复算 account.py，与 account.log 一致。核主目录 4,708 项和第一章 945 项的复验回执，重算两份原始尾段摘要，运行 restore_frames.py verify 验证 3,022 个映射，未回填文件。逐条校验 post-code.verify 的 37 份回执及原清单，复核 342 件退出和 9 轮保留。核失败计划、五次旧前驱与 36 个步进样本。按 handoff.log 核 38 份成片、76 项记录、12 组比较、11 个衔接及 96 份输入。重算 036 原档和旧报告摘要，两端与读回相符，s048（119，91）已还权，十件临时产物均不存在。核五组新测试、1,105 项 E2E 工具、49 项脚本治理及类型检查原始日志。本次未重跑剧情、签署视觉验收或重建已退出录像。"
       }
     }
   ],
