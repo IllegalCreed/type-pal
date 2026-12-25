@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "id": "e2e-037",
+  "kind": "runtime-execution",
+  "status": "verified",
+  "candidateSha": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+  "versions": {
+    "content": 23,
+    "minimumSave": 12,
+    "gameSave": 1
+  },
+  "sourceRefs": [
+    {
+      "path": "scripts/e2e/baihe-arrival.mjs",
+      "lines": "13-20",
+      "anchor": "export async function runBaiheArrival",
+      "role": "caller",
+      "sha256": "846c7ec0ee2d3491d183019e8e750a611012c913d8ba4819f019f0358c0c4fd5"
+    },
+    {
+      "path": "scripts/e2e/baihe-arrival-route.mjs",
+      "lines": "60-67",
+      "anchor": "export const BAIHE_ROUTE",
+      "role": "route-contract",
+      "sha256": "d67d194e72b2a748141a6fbf1f8301febfcb36d7e726caca741dae42312f33a3"
+    },
+    {
+      "path": "scripts/e2e/chapter-two-checkpoint.mjs",
+      "lines": "16-23",
+      "anchor": "export async function readChapterTwoCheckpoint",
+      "role": "handoff",
+      "sha256": "2d93f0967f15c4272d0cec0798a9815ee2917b65cef1893f8eca8a9ea7cec381"
+    },
+    {
+      "path": "scripts/e2e/baihe-arrival-compare.mjs",
+      "lines": "149-156",
+      "anchor": "export async function inspectBaihe",
+      "role": "comparison",
+      "sha256": "0f73ecb6cc94f91bffd39e8cab9e16243c2c37b66b4992f2ae26f39cf87461ac"
+    },
+    {
+      "path": "scripts/e2e/baihe-draws.mjs",
+      "lines": "71-78",
+      "anchor": "export function baiheDraws",
+      "role": "draws",
+      "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+    },
+    {
+      "path": "scripts/e2e/baihe-farmer.mjs",
+      "lines": "64-71",
+      "anchor": "export function inspectForest",
+      "role": "actor",
+      "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+    },
+    {
+      "path": "scripts/e2e/stationary-reveal.mjs",
+      "lines": "6-13",
+      "anchor": "export function assertStationaryReveal",
+      "role": "reveal",
+      "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+    },
+    {
+      "path": "scripts/e2e/baihe-arrival-split.mjs",
+      "lines": "6-13",
+      "anchor": "await publishStoryBattleSplit",
+      "role": "split",
+      "sha256": "35f031aae78cd996dba5aef8c976530759e69f6e2ea447162ebd73ae1bfb0e64"
+    }
+  ],
+  "publicCallers": [
+    "scripts/e2e/baihe-arrival.mjs",
+    "scripts/e2e/recompare-recording.mjs 037",
+    "scripts/e2e/baihe-arrival-split.mjs"
+  ],
+  "legalInputs": [
+    "同端第二章连续终档与正式读回回执，Reforge 允许从同一轮 035 重新验证 036。",
+    "按路线消费 25 次方向按住，终档独立读回后向上一步。"
+  ],
+  "businessOracle": {
+    "type": "native-story-replay-and-presentation",
+    "assertions": [
+      "231 次移动，唯一触碰 e789，还权在 s049 [120,84] 朝上。",
+      "核同一步的实绘、老农和鹿、无对白、首亮镜头和乐曲 12。",
+      "保留张家支线、4118 文和队形，另读可走。"
+    ]
+  },
+  "dedupe": {
+    "result": "本段唯一正式报告。复用第二章原生交接和通用双端比较，不重复验证此前战斗。",
+    "against": ["e2e-contract", "E2E-CH2-1"]
+  },
+  "execution": {
+    "cwd": ".",
+    "commands": [
+      "scripts/e2e/baihe-arrival.mjs",
+      "scripts/e2e/recompare-recording.mjs 037",
+      "scripts/e2e/baihe-arrival-split.mjs"
+    ],
+    "producerRevision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+    "sourceSnapshot": "原生报告内各自的 dependencies 和 hashes，基点加本次工作树。",
+    "resultSource": "docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md"
+  },
+  "runtimeExecution": {
+    "performed": true,
+    "date": "2026-12-24",
+    "engines": ["game", "reforge"],
+    "producerRevision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+    "technicalResult": "passed",
+    "continuous": false,
+    "userReviewCurrent": "accepted"
+  },
+  "artifacts": [
+    {
+      "path": "docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md",
+      "sha256": "387af9a400dc782aadfb684497f2a6c87f2cf4346bc29efd580cf9871beeddf3",
+      "role": "实跑回执与本地原件索引"
+    }
+  ],
+  "claims": [
+    {
+      "id": "e2e-037-route-and-restore",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#结果"]
+    },
+    {
+      "id": "e2e-037-actors-and-preview",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#断言与业务-oracle"]
+    }
+  ],
+  "failures": [
+    "第一次 Game 前驱存档字节校验未通过。",
+    "老农动作周期不符，首亮黑帧反控曾漏检。",
+    "两轮浏览器超时和两次旧分屏窗口校验失败，未采用这些成片。"
+  ],
+  "cleanup": {
+    "scope": "已核验本地留存清单。双端原始输入离线复算一致，清理明细与保留例外见任务卡。",
+    "retained": [
+      "docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md",
+      "docs/tasks/cards/E2E-037-1-baihe-arrival.md"
+    ],
+    "localEvidenceBase": "build/e2e/baihe-037-20261224",
+    "retentionPlan": "8a5c9cd2056db8859fe9b6bb1acda8f0648e9690b292f4f484f649d555a2164c"
+  },
+  "history": [
+    {
+      "revision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+      "date": "2026-12-24",
+      "action": "dual-run-working-tree",
+      "evidence": "docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md",
+      "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+    },
+    {
+      "revision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+      "date": "2026-12-26",
+      "action": "author-accepted",
+      "evidence": "docs/tasks/cards/E2E-037-1-baihe-arrival.md",
+      "scope": "作者验收 2026-12-24 的原速带声分屏，范围止于白河村入口。验收后复算与留存复验通过。"
+    }
+  ],
+  "_governance": {
+    "templateId": "test-machine-evidence-v1",
+    "templateVersion": "1.5.0",
+    "variant": "execution",
+    "lastReviewed": "2026-12-26",
+    "owner": "Codex",
+    "provenance": [
+      "037 实跑回执与双端原生报告",
+      "原生回执的 Git blob 来自本次工作树，未用基点提交代替原件。"
+    ],
+    "sourceSha256": "387af9a400dc782aadfb684497f2a6c87f2cf4346bc29efd580cf9871beeddf3",
+    "scope": "洞外到村口，附录制和预览。",
+    "beforeAfter": "修正老农循环及首亮检测后，正式和录制两组均通过。",
+    "stopLine": "白河村入口自由行动。",
+    "nextStep": "下一段按同端正式终档从白河村村口接续。",
+    "sourceGitObject": "2deff25e8de0d3c3b5a52da811929fe9a4f65e1c"
+  },
+  "steps": [
+    {
+      "name": "同端前驱校验与 Reforge 036 就近重建",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#来源与输入"]
+    },
+    {
+      "name": "核对山道队形、老农时序、野鹿与村口首亮",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#断言与业务-oracle"]
+    },
+    {
+      "name": "复验老农循环与两端十六项反控",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#差异与修复"]
+    },
+    {
+      "name": "正式验证、终档读回、独立录制及原速分屏回解",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#结果"]
+    },
+    {
+      "name": "复核编辑器入口及原件",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md#限制与复核"]
+    }
+  ],
+  "hashes": {
+    "nativeReceipt": "387af9a400dc782aadfb684497f2a6c87f2cf4346bc29efd580cf9871beeddf3",
+    "formalComparison": "e84b22e0108c9245e904fbd0092f1784eac230bd9e1026996b94d1dfbb18ec28",
+    "recordingComparison": "1f443c5b79e4558b7d39807e24f9f92326462e5e001a2b8c0b98981bc370d0e7",
+    "splitReport": "495d405ff8a10517798feb759e41f6bbf0e6624c7e7b075c7581f218a127875e",
+    "split": "e5be58f0572964bd779d55f6ba68503184b805c4f3a8c9fb2738178e31090cc7",
+    "independentReview": "7fcdb75d386c135b1eaa8143ce93c207bba8c8ebbdd36a25d8e9d9542158ed14"
+  }
+}

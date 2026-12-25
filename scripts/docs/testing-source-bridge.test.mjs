@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
+  assertBaiheStagePublication,
   assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
@@ -542,4 +543,38 @@ test('malformed native roots, catalog entries and appended events fail at their 
     () => assertTestingSourceBridge(catalogPath, bytes(f.before), bytes(badEvent), f.read),
     /bridge history event required/,
   )
+})
+
+test('037 pairs its own evidence without revising the existing catalog or reopening 023', () => {
+  const f = stagePublicationFixture()
+  const before = bytes(f.published)
+  const stage = {
+    id: 'e2e-037',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/037-baihe-arrival/report.md',
+    index: 'e2e/stages/037-baihe-arrival/README.md',
+    evidence: 'e2e/evidence/e2e-037.json',
+  }
+  const appended = structuredClone(f.published)
+  appended.entries.push(stage)
+  appended._governance.entryReadings.push({
+    id: stage.id,
+    conclusion: 'Verified arrival at the village.',
+  })
+  const additions = new Map([
+    [`docs/testing/${stage.canonical}`, { templateId: 'test-run-report-v1' }],
+    [`docs/testing/${stage.index}`, { templateId: 'test-e2e-stage-v1' }],
+    [`docs/testing/${stage.evidence}`, { templateId: 'test-machine-evidence-v1' }],
+  ])
+  const check = () => assertBaiheStagePublication(before, bytes(appended), additions)
+  check()
+  assert.throws(
+    () => assertTestingInnDepartureStagePublication(before, bytes(appended), additions),
+    /admitted 023/,
+  )
+  stage.evidence = 'e2e/evidence/e2e-023.json'
+  assert.throws(check, /admitted 037/)
+  stage.evidence = 'e2e/evidence/e2e-037.json'
+  appended.entries[0].title = 'unrelated'
+  assert.throws(check, /changed existing catalog facts/)
 })

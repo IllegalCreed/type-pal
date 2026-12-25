@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-26
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -162,6 +162,8 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 代码、文档和覆盖率按影响范围提供门禁，不要求全部存量先清零。实体初态与脚本用途整理随实际剧情一起推进。
 
 010 已完成同路双轨、终档存读与作者分屏验收。苗刀箱续查的开启帧仍在预览台账待核。[010 正式报告](../testing/e2e/stages/010-water-moon-palace/report.md)
+
+第三章主线已验收到[037 白河村入口](../testing/e2e/stages/037-baihe-arrival/report.md)。接续用同端村口正式终档，尚未和村民交谈。
 
 ### 当前执行任务
 

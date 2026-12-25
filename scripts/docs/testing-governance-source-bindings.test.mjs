@@ -7,6 +7,7 @@ import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
 import { loadGovernanceSourceBindings } from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
+import { assertBaiheStagePublication } from './testing-source-bridge.mjs'
 
 const admission = documentLocationAdmission.testingGovernanceBindings
 const base = (path) => readFixed(admission.baseRevision, path)
@@ -16,17 +17,25 @@ const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 
 test('replays the catalog and each affected report and evidence pair and preserves the previous reader only for unchanged sources', () => {
   const replay = loadGovernanceSourceBindings(admission, base, read)
+  const locations = JSON.parse(read('docs/phase-governance/document-locations.json'))
   const archive = loadQ2EvidenceArchive(
     fileURLToPath(root),
     documentLocationAdmission.q2EvidenceRevision,
-    JSON.parse(read('docs/phase-governance/document-locations.json')).artifacts,
+    locations.artifacts,
   )
-  const catalog = JSON.parse(read(testingCatalogPath))
+  const current = read(testingCatalogPath)
+  const publishedCatalog = readFixed(
+    documentLocationAdmission.testingCatalogBaiheBaseRevision,
+    testingCatalogPath,
+  )
+  assertBaiheStagePublication(
+    publishedCatalog,
+    current,
+    new Map(locations.additions.map((row) => [row.path, row])),
+  )
+  const catalog = JSON.parse(current)
   const previous = JSON.parse(base(testingCatalogPath))
-  assert.deepEqual(
-    replay.restore(testingCatalogPath, read(testingCatalogPath)),
-    base(testingCatalogPath),
-  )
+  assert.deepEqual(replay.restore(testingCatalogPath, publishedCatalog), base(testingCatalogPath))
   for (const id of [
     'runtime-active-scene',
     'editor-command-form-families',

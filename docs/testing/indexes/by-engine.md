@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 5 个引擎组、47 个成员关系、26 个唯一 ID：content 1；editor 4；game 19；pal-extract 1；reforge 22。多引擎成员不是新增测试。
+当前 5 个引擎组、49 个成员关系、27 个唯一 ID：content 1；editor 4；game 20；pal-extract 1；reforge 23。多引擎成员不是新增测试。
 
 ## 当前状态
 
@@ -57,6 +57,7 @@ catalog.engines 决定成员；下游回报告核 source audit 与 runtime-execu
 | e2e-009 | [009 桃花林采药与池塘初遇](../e2e/stages/009-fairy-island-pool/report.md) | verified | Codex |
 | e2e-010 | [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md) | verified | Codex |
 | e2e-023 | [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md) | verified | Codex |
+| e2e-037 | [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |
@@ -89,6 +90,7 @@ catalog.engines 决定成员；下游回报告核 source audit 与 runtime-execu
 | e2e-009 | [009 桃花林采药与池塘初遇](../e2e/stages/009-fairy-island-pool/report.md) | verified | Codex |
 | e2e-010 | [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md) | verified | Codex |
 | e2e-023 | [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md) | verified | Codex |
+| e2e-037 | [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |

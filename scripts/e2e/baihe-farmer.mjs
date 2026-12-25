@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import { fieldClock, runtimeClock } from './suzhou-gate-clock.mjs'
+import { checkPose } from './suzhou-street-poses.mjs'
+
+// L36205 advances into the first pose. Each set-frame consumes its own beat,
+// including the return through L36213 and L36205 after the last pose.
+export function farmerCadence(commands, definition) {
+  const first = 36205
+  assert(commands[first].advance && commands[first + 8].resetTo === first)
+  const durations = [0, 1, 2, 3].map((frame) => {
+    const offset = first + 1 + frame * 2
+    const set = commands[offset],
+      next = commands[offset + 1]
+    assert.deepEqual([set.opcode, set.operands[0]], [0x14, frame])
+    if (frame === 3) return 300
+    assert.equal(next.opcode, 9)
+    return 100 * (1 + next.operands[0])
+  })
+  const actor = definition.entities.find((e) => e.id === 'e795')
+  const body = actor.behaviors.auto.default.flow.stages[0].body
+  const target = { scene: 's048', entity: 'e795' }
+  assert.deepEqual(
+    body,
+    [
+      {
+        kind: 'loop',
+        mode: 'forever',
+        body: durations.flatMap((ms, frame) => [
+          { kind: 'setEntityFrame', frame, target },
+          { kind: 'wait', ms },
+        ]),
+      },
+    ],
+    'farmer loop must follow the original pose holds',
+  )
+  return durations
+}
+
+// An automatic pose carries over the preceding frame's deadline overrun.
+// Logging time includes observer latency. Check the first eligible game frame.
+function poseWait(causes) {
+  const byOrder = new Map(causes.map((c) => [c.order, c]))
+  const waits = causes.filter(
+    (c) => c.phase === 'wait-start' && c.occurrence?.self?.entity === 'e795',
+  )
+  const ends = new Map(causes.filter((c) => c.phase === 'wait-end').map((e) => [e.waitId, e]))
+  const frames = causes.filter((c) => c.phase === 'clock')
+  return (a, b, duration) => {
+    const start = waits.find((c) => a.order < c.order && c.order < b.order)
+    assert(start, 'missing farmer timer')
+    assert.equal(start.occurrence.command.command.ms, duration)
+    assert.equal(start.now, byOrder.get(a.order).clock.now)
+    const due = frames.find((c) => c.order > start.order && c.now >= start.deadline)
+    const end = ends.get(start.waitId)
+    assert(end && due && start.order < end.order && end.order < b.order)
+    assert.deepEqual(
+      [end.reason, end.clock.frameId, byOrder.get(b.order).clock.frameId],
+      ['deadline', due.clock.frameId, due.clock.frameId],
+      'farmer must change on the first frame due',
+    )
+  }
+}
+
+export function inspectForest(config, views) {
+  const { game, story, commands, definitions, scenes } = config
+  const durations = farmerCadence(commands, definitions.s048)
+  const objects = scenes.s048.eventObjects
+  const farmer = objects.find((e) => e.id === 795),
+    deer = objects.find((e) => e.id === 796)
+  const clock = game ? fieldClock : runtimeClock
+  const { initial, updates } = clock(config, story, farmer)
+  const checkWait = !game && poseWait(story.causes)
+  assert(updates.length > 4, 'farmer never completed a cycle')
+  for (let i = 1; i < updates.length; i++) {
+    const a = updates[i - 1],
+      b = updates[i]
+    assert.equal(b.frame, (a.frame + 1) % 4)
+    if (game) assert.equal((b.tick - a.tick) * 100, durations[a.frame])
+    else checkWait(a, b, durations[a.frame])
+  }
+  let j = 0,
+    frame = initial
+  const seen = new Set()
+  for (const v of views) {
+    while (updates[j]?.order < v.pass.order) frame = updates[j++].frame
+    if (checkPose(v, game, 'e795', [farmer.x, farmer.y], farmer.direction, frame)) seen.add(frame)
+    checkPose(
+      v,
+      game,
+      'e796',
+      [deer.x, deer.y],
+      deer.direction,
+      deer.nSpriteFrames * deer.direction + deer.currentFrameNum,
+    )
+  }
+  assert.deepEqual([...seen].sort(), [0, 1, 2, 3])
+  return { durations, initial, updates: updates.length }
+}

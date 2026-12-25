@@ -111,12 +111,14 @@ import {
   testingRuntimeOwnershipPublicationBase,
 } from './testing-reforge-source-bindings.mjs'
 import {
+  assertBaiheStagePublication,
   assertTestingChestSourceBridge,
   assertTestingInnDepartureStagePublication,
   assertTestingPalaceStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
   assertTestingStagePublication,
+  baiheStageEvidencePath,
   fixedTestingDocumentSourceReader,
   isPublishedTestingStagePath,
   isTestingChestSourceBridgePath,
@@ -483,6 +485,14 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const e2eStoryRevision = admission.testingE2EStorySourceRevision
   if (e2eStoryRevision)
     assert(editorCommandFormRevision && /^[a-f0-9]{40}$/u.test(e2eStoryRevision))
+  const baiheBaseRevision = admission.testingCatalogBaiheBaseRevision
+  if (baiheBaseRevision !== undefined)
+    assert(
+      admission.testingCatalogInnDeparturePublicationRevision &&
+        /^[a-f0-9]{40}$/u.test(baiheBaseRevision),
+    )
+  const baiheBase =
+    baiheBaseRevision && loadGitDocumentTree(root, baiheBaseRevision, [testingCatalogPath])
   const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
   if (innDepartureRevision !== undefined)
     assert(
@@ -680,6 +690,12 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
     restoreBindings(path, current, inputs) {
+      // Direct validation and dependency reads must replay the same catalog.
+      if (baiheBase && path === testingCatalogPath) {
+        const previous = baiheBase.read(path)
+        assertBaiheStagePublication(previous, current, additions)
+        current = previous
+      }
       if (q2Archive) current = q2Archive.restoreReport(path, current)
       if (rebindings) current = rebindings.restore(path, current)
       const restoreStory = (bytes) =>
@@ -867,6 +883,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (row.path !== baiheStageEvidencePath || baiheBase !== undefined) &&
       (!isTestingInnDepartureStagePath(row.path) || innDeparture !== undefined) &&
       (row.path !== 'docs/testing/e2e/evidence/e2e-010.json' ||
         palacePublicationRevision !== undefined)

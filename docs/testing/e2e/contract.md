@@ -192,6 +192,8 @@ node scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTP
 
 苏州先运行 `node --experimental-strip-types scripts/e2e/suzhou-rebuild.mjs REFORGE_REPORT 036 --plan`。输入为本端最近的苏州验证报告或同页 024 报告，目标可选 025 至 036。按输出的起点、跳过原因和待跑分片核定范围。去掉 `--plan` 执行同一决策。待跑列表为空时直接返回已核报告。每个新分片仍须通过正式比较器的单端核验，才能启动下一段。旧原件须有双端裁定固定的来源和已核的依赖变化，新录制仍逐文件核当前执行依赖。上一段过关或成功存档不足以证明每个战斗画面都提交过。流入正式分段前核整条来源，双端验收另作裁定。
 
+2026-12-24 核对的片段 [037](stages/037-baihe-arrival/report.md) 接续第二章连续链。Game 直接读取 036 原生终档。Reforge 因已访问的 s048 老农循环变化，从同轮 035 交接重建并复核 036。原生存档字节和文件封装分别核对。两端先核洞外队形、老农恢复节拍和鹿，再沿山道到村口。整段没有对白，须核空的对白与绘字层，成片按实绘事件核背景。若入场后为静止画面，淡入期间连同判作近黑的起始样本一起核亮度和画面位置。按首步对齐分屏时，两端开头必须是静止的同一局面，保留各自起始画面，音频和画面等量延后，不改变中途速度。
+
 #### 路人推挤和交接
 
 固定路线分开核主动走格、剧情移步与被动让位。除 Game 的 `commit:pushPartyAwayFromBlockingNpcs` 和 Reforge 的 `commit:player.passive-yield` 外，Reforge 自动行走的路人还可能在移动提交后引起 `commit:player.pos`。核同一次进场、同一世界拍的路人移动、阻挡状态、身体接触和队伍位移前后坐标。通用位置写入还用于读档与剧情，不能只按标签认定推挤。

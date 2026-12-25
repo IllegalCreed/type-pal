@@ -163,6 +163,13 @@ export const storyComparators = new Map([
       return compareSuzhouGate(game, reforge)
     },
   ],
+  [
+    '037',
+    async (game, reforge) => {
+      const { compareBaiheArrival } = await import('./baihe-arrival-compare.mjs')
+      return compareBaiheArrival(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',

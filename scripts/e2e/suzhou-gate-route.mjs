@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { sha256 } from './browser-journey.mjs'
+import { readChapterTwoCheckpoint } from './chapter-two-checkpoint.mjs'
 import { readSuzhouCheckpoint } from './suzhou-checkpoint.mjs'
 import { FOX_END } from './suzhou-fox-route.mjs'
 
@@ -15,6 +16,8 @@ export async function readGateStart(engine, from) {
   const bytes = await readFile(report)
   const prior = JSON.parse(bytes)
   const reportSha256 = sha256(bytes)
+  if (engine === 'reforge' && prior.name === 'reforge-suzhou-readback')
+    return readChapterTwoCheckpoint(engine, from, '035')
   const rebuilt = reportSha256 !== accepted[engine]
   if (rebuilt) {
     assert.equal(engine, 'reforge')

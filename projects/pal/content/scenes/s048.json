@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e789",
+      "label": "通往白河村的山道出口",
       "pos": {
         "col": 151,
         "row": 37,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走出山道：进入白河村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从南侧村口进村",
                   "body": [
                     {
                       "entryId": "pal-entry-05cd8400",
@@ -227,28 +229,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "循环播放站立时的动作",
+                  "label": "按三、三、四、三拍循环站立动作",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
-                        {
-                          "kind": "wait",
-                          "ms": 40
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e795"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
                         {
                           "frame": 0,
                           "kind": "setEntityFrame",
@@ -259,19 +245,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 280
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e795"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          "ms": 300
                         },
                         {
                           "frame": 1,
@@ -283,19 +257,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 280
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e795"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          "ms": 300
                         },
                         {
                           "frame": 2,
@@ -307,19 +269,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 320
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e795"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          "ms": 400
                         },
                         {
                           "frame": 3,
@@ -331,7 +281,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 300
                         }
                       ]
                     }
@@ -474,6 +424,7 @@
     },
     {
       "id": "e796",
+      "label": "林中野鹿",
       "pos": {
         "col": 86,
         "row": 38,

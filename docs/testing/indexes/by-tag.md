@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 45 个标签组、101 个成员关系、26 个唯一 ID；标签成员数不是测试数。
+当前 45 个标签组、105 个成员关系、27 个唯一 ID；标签成员数不是测试数。
 
 ## 当前状态
 
@@ -56,6 +56,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-004 — [004 端菜、赠酒与道士离场](../e2e/stages/004-meal/report.md)（verified）
 - e2e-005 — [005 买虾、报信与返程](../e2e/stages/005-shrimp/report.md)（verified）
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
+- e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）
 
 ### chest
@@ -177,6 +178,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-009 — [009 桃花林采药与池塘初遇](../e2e/stages/009-fairy-island-pool/report.md)（verified）
 - e2e-010 — [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md)（verified）
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
+- e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 
 ### opening
 
@@ -247,6 +249,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-009 — [009 桃花林采药与池塘初遇](../e2e/stages/009-fairy-island-pool/report.md)（verified）
 - e2e-010 — [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md)（verified）
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
+- e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 
 ### visual
 
@@ -256,6 +259,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-009 — [009 桃花林采药与池塘初遇](../e2e/stages/009-fairy-island-pool/report.md)（verified）
 - e2e-010 — [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md)（verified）
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
+- e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 
 ### world
 

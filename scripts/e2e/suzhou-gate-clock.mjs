@@ -56,7 +56,7 @@ export function fieldClock({ commands }, trace, actor, stop = Infinity) {
   return { initial: saved.scriptedFrame, updates, batches }
 }
 
-function runtimeClock({ definitions }, trace, actor) {
+export function runtimeClock({ definitions }, trace, actor) {
   const id = `e${actor.id}`
   const saved = suzhouEntry(trace, false).payload.sceneRuntime[scene]?.entities[id]
   const entity = definitions[scene].entities.find((e) => e.id === id)

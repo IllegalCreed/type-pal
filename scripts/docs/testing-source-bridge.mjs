@@ -74,12 +74,13 @@ const stagePublications = [
 ]
 const palaceStagePublication = stagePublication('010', 'water-moon-palace')
 const innDepartureStagePublication = stagePublication('023', 'inn-departure')
+const baiheStagePublication = stagePublication('037', 'baihe-arrival')
+export const baiheStageEvidencePath = `docs/testing/${baiheStagePublication.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
-  [...publishedStages, innDepartureStagePublication].map(({ evidence, id }) => [
-    `docs/testing/${evidence}`,
-    id,
-  ]),
+  [...publishedStages, innDepartureStagePublication, baiheStagePublication].map(
+    ({ evidence, id }) => [`docs/testing/${evidence}`, id],
+  ),
 )
 export const isTestingStageEvidencePath = (path) => stageEvidenceIds.has(path)
 const publishedStagePaths = new Set(
@@ -123,6 +124,16 @@ export function assertTestingInnDepartureStagePublication(previousBytes, current
     additions,
     [innDepartureStagePublication],
     'only the admitted 023 stage entry may be appended',
+  )
+}
+
+export function assertBaiheStagePublication(previousBytes, currentBytes, additions) {
+  assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [baiheStagePublication],
+    'only the admitted 037 stage entry may be appended',
   )
 }
 

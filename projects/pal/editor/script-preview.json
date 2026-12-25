@@ -48251,6 +48251,359 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e037-s049-enter",
+      "name": "白河村 · 从隐龙窟进入村口",
+      "scenes": [
+        {
+          "sceneId": "s049",
+          "player": {
+            "pos": {
+              "col": 120,
+              "row": 84,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e809",
+              "pos": {
+                "col": 114,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e810",
+              "pos": {
+                "col": 117,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e811",
+              "pos": {
+                "col": 115,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e812",
+              "pos": {
+                "col": 115,
+                "row": 48,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e813",
+              "pos": {
+                "col": 66,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e816",
+              "pos": {
+                "col": 97,
+                "row": 11,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e817",
+              "pos": {
+                "col": 97,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e818",
+              "pos": {
+                "col": 96,
+                "row": 7,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e819",
+              "pos": {
+                "col": 98,
+                "row": 84,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e820",
+              "pos": {
+                "col": 99,
+                "row": 86,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e821",
+              "pos": {
+                "col": 132,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e822",
+              "pos": {
+                "col": 134,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e823",
+              "pos": {
+                "col": 135,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e824",
+              "pos": {
+                "col": 133,
+                "row": 64,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e825",
+              "pos": {
+                "col": 131,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e826",
+              "pos": {
+                "col": 132,
+                "row": 61,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e827",
+              "pos": {
+                "col": 134,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e828",
+              "pos": {
+                "col": 130,
+                "row": 58,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e831",
+              "pos": {
+                "col": 134,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 1
+            },
+            {
+              "entityId": "e832",
+              "pos": {
+                "col": 82,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e833",
+              "pos": {
+                "col": 80,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e834",
+              "pos": {
+                "col": 81,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e835",
+              "pos": {
+                "col": 83,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e836",
+              "pos": {
+                "col": 84,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e837",
+              "pos": {
+                "col": 85,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e838",
+              "pos": {
+                "col": 87,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e839",
+              "pos": {
+                "col": 79,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e840",
+              "pos": {
+                "col": 91,
+                "row": 0,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e841",
+              "pos": {
+                "col": 98,
+                "row": 4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e842",
+              "pos": {
+                "col": 95,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -52488,6 +52841,15 @@
         "stageId": "legacy-003"
       },
       "stateId": "e2ech2-s047-maids-stop"
+    },
+    {
+      "entry": {
+        "sceneId": "s049",
+        "channel": "onEnter",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e037-s049-enter"
     }
   ],
   "schemeDefaults": [

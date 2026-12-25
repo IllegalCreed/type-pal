@@ -14616,7 +14616,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "白河村平日：村中配乐",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -14624,6 +14624,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "播放村中乐曲",
                 "body": [
                   {
                     "asset": "music.pal.012",

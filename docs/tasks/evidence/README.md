@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（导航维护）；各任务Owner维护原件与caller
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-24
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -49,6 +49,7 @@ node scripts/docs/read-retained-artifact.mjs "docs/tasks/evidence/$file" --cat >
 | 第二章穿过隐龙窟 | [033 沿途速胜、触发边界和预览回执](E2E-033-1-suzhou-cave-20261222.md) |
 | 第二章出洞告别 | [036 石门、少女退场与还权](E2E-036-1-suzhou-gate-20261223.md) |
 | 第二章苏州收口 | [连续执行](E2E-CH2-1-suzhou-closeout-20261223.md)、[支线与商铺](E2E-CH2-1-suzhou-sides-20261223.md)、[初态与预览](E2E-CH2-1-suzhou-preview-20261223.md)、[洞内复谈](E2E-CH2-1-suzhou-maids-20261223.md)、[相关预览](E2E-CH2-1-suzhou-maids-preview-20261223.md)及[交接复核](E2E-CH2-1-suzhou-live-20261223.md) |
+| 第三章白河村 | [037 洞外山道、入村与首亮复核](E2E-037-1-baihe-arrival-20261224.md) |
 | 第二章府邸与石钥匙 | [035 逃跑、剧情战和石钥匙交接](E2E-035-1-suzhou-fox-20261222.md) |
 | 第二章蛇妖男守洞 | [034 剧情战、定时对白与还权](E2E-034-1-suzhou-guardian-20261222.md) |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |
