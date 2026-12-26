@@ -544,6 +544,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-035-1 — 隐龙窟府邸与石钥匙](E2E-035-1-suzhou-fox.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-036-1 — 隐龙窟救人与出洞告别](E2E-036-1-suzhou-gate.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-037-1 — 隐龙窟外到白河村](E2E-037-1-baihe-arrival.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-038-1 — 韩家求医与分头找药](E2E-038-1-baihe-prescription.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |

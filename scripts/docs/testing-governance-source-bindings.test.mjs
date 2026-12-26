@@ -7,7 +7,10 @@ import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
 import { loadGovernanceSourceBindings } from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
-import { assertBaiheStagePublication } from './testing-source-bridge.mjs'
+import {
+  assertBaiheStagePublication,
+  assertPrescriptionStagePublication,
+} from './testing-source-bridge.mjs'
 
 const admission = documentLocationAdmission.testingGovernanceBindings
 const base = (path) => readFixed(admission.baseRevision, path)
@@ -28,9 +31,18 @@ test('replays the catalog and each affected report and evidence pair and preserv
     documentLocationAdmission.testingCatalogBaiheBaseRevision,
     testingCatalogPath,
   )
+  const village = readFixed(
+    documentLocationAdmission.testingCatalogPrescriptionBaseRevision,
+    testingCatalogPath,
+  )
+  assertPrescriptionStagePublication(
+    village,
+    current,
+    new Map(locations.additions.map((row) => [row.path, row])),
+  )
   assertBaiheStagePublication(
     publishedCatalog,
-    current,
+    village,
     new Map(locations.additions.map((row) => [row.path, row])),
   )
   const catalog = JSON.parse(current)

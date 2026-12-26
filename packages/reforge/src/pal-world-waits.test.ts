@@ -252,8 +252,41 @@ function checkEnvoy(body: readonly AuthorCommand[], stage: WaitStage) {
   ])
 }
 
+// L10081–10145. Acknowledge the patient first, redraw before each turn,
+// and continue the three prescription pages without clearing in between.
+// Rebuild the historical order only after checking every changed beat.
+function bedsideReceiptBody(body: readonly AuthorCommand[]) {
+  const target = { scene: 's053', entity: 'e905' }
+  const beat = { kind: 'wait', ms: 100 }
+  const clear = { kind: 'clearDialog' }
+  expect(body.slice(0, 3)).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    beat,
+  ])
+  expect(body.slice(46)).toEqual([clear, { kind: 'releaseEntity', target }])
+  const redraws = new Set([7, 10, 14, 18, 21, 24, 27, 30, 33, 43])
+  const turns = new Set([12, 16])
+  return body.flatMap((command, i): unknown[] => {
+    if (i < 3 || i >= 46) return []
+    if (redraws.has(i)) {
+      expect(command).toEqual(beat)
+      return []
+    }
+    if (turns.has(i) || i === 37) {
+      expect(command).toEqual(clear)
+      return []
+    }
+    if (turns.has(i - 1)) return [command, clear]
+    if (i === 35 || i === 36 || i === 44) return [clear, command]
+    return [command]
+  })
+}
+
 function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonly unknown[] {
   switch (stage.key) {
+    case 's053/e905/trigger/default/initial':
+      return bedsideReceiptBody(body)
     case 's026/e507/trigger/default/initial':
       return wakeReceiptBody(body)
     case 's021/e396/trigger/default/initial':

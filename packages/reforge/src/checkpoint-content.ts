@@ -22,12 +22,13 @@ function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-// Only the editor captions on trigger variants and their stages are inert.
+// Entity, trigger variant and stage captions are editor text. The facing
+// guard and both script operations resolve the entity by its stable ID.
 // Keep every address, page, command, dialogue and label inside a command.
 function targetDefinition(value: unknown) {
   if (!record(value) || !record(value.behaviors) || !record(value.behaviors.trigger))
     return JSON.stringify(value)
-  const captions = new WeakSet<object>()
+  const captions = new WeakSet<object>([value])
   for (const variant of Object.values(value.behaviors.trigger)) {
     if (!record(variant)) continue
     captions.add(variant)

@@ -112,6 +112,7 @@ import {
 } from './testing-reforge-source-bindings.mjs'
 import {
   assertBaiheStagePublication,
+  assertPrescriptionStagePublication,
   assertTestingChestSourceBridge,
   assertTestingInnDepartureStagePublication,
   assertTestingPalaceStagePublication,
@@ -125,6 +126,7 @@ import {
   isTestingInnDepartureStagePath,
   isTestingSourceBridgePath,
   isTestingStageEvidencePath,
+  prescriptionStageEvidencePath,
   testingChestSourcePath,
 } from './testing-source-bridge.mjs'
 import { assertTestingSourceMaintenance } from './testing-source-maintenance.mjs'
@@ -493,6 +495,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     )
   const baiheBase =
     baiheBaseRevision && loadGitDocumentTree(root, baiheBaseRevision, [testingCatalogPath])
+  const prescriptionRevision = admission.testingCatalogPrescriptionBaseRevision
+  if (prescriptionRevision !== undefined)
+    assert(baiheBase && /^[a-f0-9]{40}$/u.test(prescriptionRevision))
+  const prescriptionBase =
+    prescriptionRevision && loadGitDocumentTree(root, prescriptionRevision, [testingCatalogPath])
   const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
   if (innDepartureRevision !== undefined)
     assert(
@@ -691,6 +698,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (prescriptionBase && path === testingCatalogPath) {
+        const previous = prescriptionBase.read(path)
+        assertPrescriptionStagePublication(previous, current, additions)
+        current = previous
+      }
       if (baiheBase && path === testingCatalogPath) {
         const previous = baiheBase.read(path)
         assertBaiheStagePublication(previous, current, additions)
@@ -883,6 +895,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (row.path !== prescriptionStageEvidencePath || prescriptionBase !== undefined) &&
       (row.path !== baiheStageEvidencePath || baiheBase !== undefined) &&
       (!isTestingInnDepartureStagePath(row.path) || innDeparture !== undefined) &&
       (row.path !== 'docs/testing/e2e/evidence/e2e-010.json' ||

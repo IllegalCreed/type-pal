@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-26
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,421。
-当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：158；合计未闭合：158。
+起始基点机器清单：2,962。当前 tracked 清单：4,439。
+当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：176；合计未闭合：176。
+
+2026-12-26，[白河入村](../cards/E2E-037-1-baihe-arrival.md)新增 10 份工具与测试，[韩家求医](../cards/E2E-038-1-baihe-prescription.md)新增 8 份。均待专项逐文件核验。
 
 2026-12-24，[分片验收后清理](../cards/E2E-RETENTION-1.md)新增 `scripts/e2e/fragment-retention-plan.mjs`、`scripts/e2e/fragment-retention.mjs` 和 `scripts/quality/fragment-retention.test.mjs`，三份待专项逐文件核验。
 

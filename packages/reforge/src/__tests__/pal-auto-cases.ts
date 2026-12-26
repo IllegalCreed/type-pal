@@ -353,3 +353,68 @@ export function scenariosFor(key: string) {
 }
 
 export type AutoCase = ReturnType<typeof scenariosFor>[number]
+
+// Independent samples from the PAL automatic programs, keyed by start IP.
+// One command costs 100 ms, plus a 100 ms movement slot for the bounded host.
+// Advance/reset costs 40 ms. 0x09 adds 100 + 40 * operand to the prior wait.
+// 0x06 retries only the preceding gesture. Both outcomes consume one beat.
+// L36205 instead holds the four poses for 300/300/400/300 ms (037).
+// Identical programs share a trace only after checking every target address.
+// See scripts/e2e/baihe-ambient.test.mjs for the full circuit including tails
+// beyond the 90-effect sample. These digests cover all dispatch times,
+// commands, chance thresholds and branch outcomes for seeds 1 and 17.
+export const baiheSamples = new Map<string, ReadonlyMap<number, string>>()
+function sourceSample(actors: Record<string, number[]>, one: string, seventeen: string) {
+  const samples = new Map([
+    [1, one],
+    [17, seventeen],
+  ])
+  for (const [scene, ids] of Object.entries(actors))
+    for (const id of ids) baiheSamples.set(`${scene}/e${id}/auto/default`, samples)
+}
+// L_36205
+sourceSample(
+  { s048: [795] },
+  'c4271a5fb5aa6d823f7fb1120cdaa3cd0e8cb60904d17ed2c6762c82f7bffa21',
+  'c4271a5fb5aa6d823f7fb1120cdaa3cd0e8cb60904d17ed2c6762c82f7bffa21',
+)
+// L_36235
+sourceSample(
+  { s049: [822] },
+  'b6e9e242e8c01a45b5b5de271028287aa0c4efad661bcc57cd035ddf2f9ab135',
+  '60fa7a68069da3a5012cfd7f7d1ad1de16e1ab070bddf75518197f4f7e08342e',
+)
+// L_36252
+sourceSample(
+  { s049: [823, 826], s206: [3489, 3491] },
+  '7f3ef22d08f632d18ef9590b0fbd22ff877dd3a0a0ad0d2a51e4a34861c0ab38',
+  '4a6fbbc39f4560190e7d2710787fb5348b8edc3885bb22b6c757f81c4b20a66e',
+)
+// L_36275
+sourceSample(
+  { s049: [821, 824], s206: [3492] },
+  'e0196d3d0040b99752c3f61286813d180375d19e6badbc38a9920681298f68e0',
+  'e92d51ba8da989d5e83830afeb9e886dda7e67c9bc94eebd53d1f35a06845d9c',
+)
+// L_35858
+sourceSample(
+  {
+    s049: [840, 841, 842],
+    s052: [898, 899],
+    s108: [2012, 2013, 2015, 2017, 2019, 2020, 2022, 2024, 2026, 2027, 2030, 2032, 2033],
+  },
+  '3271531569951f8bd94e4019528ff65e9f8b6ff6fc94534693fceb122fc323f9',
+  '6dce4fae49a1240eb4030c39fe20b78c967dc956b55d9322d041658c3dd4e612',
+)
+// L_35931
+sourceSample(
+  { s052: [900, 901, 902], s108: [2014, 2016, 2018, 2021, 2023, 2025, 2028, 2029, 2031] },
+  'e969c8884e0e6c56e44223fe97860a3c9eeb839b86e92b4cd2a7f88dcd03633f',
+  '59a0c3a071740d70efa7e079eff9b1a237f894872a5e85a412245cbd2ba26cdd',
+)
+// L_10032
+sourceSample(
+  { s053: [908] },
+  '6da4240a8d9473569704307296501aeb27b612fa5089b422195ad6497ed420ed',
+  '3292fe9c343c6c78aeb1a17b1c3a06ddb8f97434f490e3e477dbc294b9457c8c',
+)

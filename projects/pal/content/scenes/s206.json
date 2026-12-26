@@ -5556,68 +5556,11 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3489"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
+                              "kind": "animEntity",
                               "target": {
                                 "scene": "s206",
                                 "entity": "e3489"
@@ -5626,6 +5569,27 @@
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
                             }
                           ]
                         },
@@ -5658,83 +5622,9 @@
                           "ms": 320
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3489"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
-                            {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 320
-                            },
-                            {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
-                                {
-                                  "dir": "up",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                }
-                              ]
-                            },
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
                               "kind": "animEntity",
                               "target": {
@@ -5749,81 +5639,23 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "chance",
-                                "percent": 91
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
                               },
                               "then": [
                                 {
-                                  "kind": "loop",
-                                  "mode": "forever",
-                                  "body": [
-                                    {
-                                      "kind": "animEntity",
-                                      "target": {
-                                        "scene": "s206",
-                                        "entity": "e3489"
-                                      }
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    },
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "not",
-                                        "cond": {
-                                          "kind": "chance",
-                                          "percent": 91
-                                        }
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "breakLoop"
-                                        }
-                                      ],
-                                      "else": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 100
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "dir": "left",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "left",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s206",
-                                "entity": "e3489"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -5850,68 +5682,11 @@
                           ]
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3489"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "left",
-                              "kind": "stepEntity",
+                              "kind": "animEntity",
                               "target": {
                                 "scene": "s206",
                                 "entity": "e3489"
@@ -5920,6 +5695,27 @@
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
                             }
                           ]
                         },
@@ -5952,77 +5748,35 @@
                           "ms": 100
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3489"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3489"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "down",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3489"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
@@ -6214,68 +5968,11 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
+                              "kind": "animEntity",
                               "target": {
                                 "scene": "s206",
                                 "entity": "e3491"
@@ -6284,6 +5981,27 @@
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
                             }
                           ]
                         },
@@ -6316,83 +6034,9 @@
                           "ms": 320
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
-                            {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 320
-                            },
-                            {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
-                                {
-                                  "dir": "up",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                }
-                              ]
-                            },
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
                               "kind": "animEntity",
                               "target": {
@@ -6407,81 +6051,23 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "chance",
-                                "percent": 91
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
                               },
                               "then": [
                                 {
-                                  "kind": "loop",
-                                  "mode": "forever",
-                                  "body": [
-                                    {
-                                      "kind": "animEntity",
-                                      "target": {
-                                        "scene": "s206",
-                                        "entity": "e3491"
-                                      }
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    },
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "not",
-                                        "cond": {
-                                          "kind": "chance",
-                                          "percent": 91
-                                        }
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "breakLoop"
-                                        }
-                                      ],
-                                      "else": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 100
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "dir": "left",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "left",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s206",
-                                "entity": "e3491"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -6508,68 +6094,11 @@
                           ]
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dir": "left",
-                              "kind": "stepEntity",
+                              "kind": "animEntity",
                               "target": {
                                 "scene": "s206",
                                 "entity": "e3491"
@@ -6578,6 +6107,27 @@
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
                             }
                           ]
                         },
@@ -6610,77 +6160,35 @@
                           "ms": 100
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 91
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 91
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3491"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 91
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "down",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3491"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
@@ -6761,77 +6269,35 @@
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3492"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 85
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 85
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3492"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 85
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "down",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
@@ -6893,77 +6359,35 @@
                           "ms": 180
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3492"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 85
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 85
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3492"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 85
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "left",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
@@ -7025,77 +6449,35 @@
                           "ms": 180
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3492"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 85
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 85
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3492"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 85
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "right",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100
@@ -7157,77 +6539,35 @@
                           "ms": 180
                         },
                         {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s206",
-                            "entity": "e3492"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 85
-                          },
-                          "then": [
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "kind": "animEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 85
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s206",
+                                "entity": "e3492"
+                              }
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "repeat",
-                              "count": 2,
-                              "body": [
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "not",
+                                "cond": {
+                                  "kind": "chance",
+                                  "percent": 85
+                                }
+                              },
+                              "then": [
                                 {
-                                  "dir": "right",
-                                  "kind": "stepEntity",
-                                  "target": {
-                                    "scene": "s206",
-                                    "entity": "e3492"
-                                  }
-                                },
+                                  "kind": "breakLoop"
+                                }
+                              ],
+                              "else": [
                                 {
                                   "kind": "wait",
                                   "ms": 100

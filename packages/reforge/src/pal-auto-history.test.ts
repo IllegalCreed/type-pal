@@ -2,6 +2,7 @@ import { emptyWorldScriptState, type RuntimeCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import {
   adaptedKeys,
+  baiheSamples,
   brokenRoomForeground,
   changedQ2Autos,
   dingXiulanPatrol,
@@ -340,6 +341,33 @@ test.each(actorEntries)('chapter two caller and initial binding at $scene/$entit
   }
 })
 
+// Keep the content21 samples immutable, including all four results at
+// every corrected address. Never bless a new recording as the old oracle.
+test('Baihe corrections retain the historical records at the same addresses', async () => {
+  const source = oracle.cases.filter((row) => baiheSamples.has(row.key))
+  expect(source).toHaveLength(40)
+  expect(ordinaryRows.filter((row) => baiheSamples.has(row.key)).map((row) => row.key)).toEqual(
+    source.map((row) => row.key),
+  )
+  expect(await hash(source)).toBe(
+    '951fcf4cf9de7a078403964b7b35cea67d97aefaa6a91effee211b5543ee4527',
+  )
+})
+
+async function baiheTrace(key: string, trace: Awaited<ReturnType<typeof observe>>['trace']) {
+  const [scene, entity] = key.split('/')
+  return hash(
+    trace.map((event) => {
+      const cmd = event.command
+      if (!cmd) return event
+      if (!('target' in cmd)) throw new Error(`Missing automatic action target for ${key}`)
+      const { target, ...command } = cmd
+      expect(target, key).toEqual({ scene, entity })
+      return { ...event, command }
+    }),
+  )
+}
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -352,9 +380,11 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
-    let historicalHash = actual.hash
+    const source = baiheSamples.get(key)
+    let observedHash = actual.hash
     const guard = caveGuards.get(key)
-    if (guard) {
+    if (source) observedHash = await baiheTrace(key, actual.trace)
+    else if (guard) {
       // Check all live dispatches before reconstructing the historical
       // 140 ms migration sample. Preserve the actual command and target.
       expect(actual.trace).toEqual(
@@ -363,7 +393,7 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
           command: { kind: 'animEntity', target: guard },
         })),
       )
-      historicalHash = await hash(
+      observedHash = await hash(
         actual.trace.map(({ at, command }) => ({ at: (at / 200) * 140, command })),
       )
     }
@@ -372,7 +402,8 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
     for (const [j, scenario] of oracle.scenarios.entries()) {
       if (sampled && scenario.seed !== input.seed) continue
       if (queried && scenario.environment !== input.environment) continue
-      expect(historicalHash, JSON.stringify(scenario)).toBe(hashes[j])
+      const expected = source ? expectDefined(source.get(scenario.seed)) : hashes[j]
+      expect(observedHash, JSON.stringify(scenario)).toBe(expected)
       covered.add(j)
     }
   }

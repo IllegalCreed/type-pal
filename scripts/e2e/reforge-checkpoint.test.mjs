@@ -175,6 +175,7 @@ test('a facing guard isolates only inert captions and removal of an inactive int
   other.use.effects[0].script.body.at(-1).target.entity = maiden.id
   const obsolete = structuredClone(old)
   const [original] = obsolete.entities
+  delete original.label
   const read = original.behaviors.trigger.default
   read.label = 'Old editor caption'
   delete read.flow.stages[0].label
@@ -182,6 +183,11 @@ test('a facing guard isolates only inert captions and removal of an inactive int
   opened.trigger = 'default'
   opened.triggerActivation = { on: 'interact', range: 1 }
   assert.ok((await check({ prior: obsolete })).preflight)
+  const caption = structuredClone(old)
+  caption.entities[0].label = '房门'
+  assert.ok((await check({ prior: caption })).preflight)
+  const changedPage = structuredClone(caption)
+  changedPage.entities[0].pages[0].label = 'different page'
   const wrongDialogue = structuredClone(obsolete)
   wrongDialogue.entities[0].behaviors.trigger.default.flow.stages[0].body[0].cue.rows[0].text =
     'dlg.3360'
@@ -194,6 +200,8 @@ test('a facing guard isolates only inert captions and removal of an inactive int
   for (const options of [
     { prior: obsolete, visited: true },
     { prior: wrongDialogue },
+    { prior: changedPage },
+    { prior: caption, visited: true },
     { prior: remote },
     { scene: obsolete },
     { scene: brokenEntry },

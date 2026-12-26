@@ -170,6 +170,13 @@ export const storyComparators = new Map([
       return compareBaiheArrival(game, reforge)
     },
   ],
+  [
+    '038',
+    async (game, reforge) => {
+      const { compareBaihePrescription } = await import('./baihe-prescription-compare.mjs')
+      return compareBaihePrescription(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',

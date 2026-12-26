@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "320ec1df087c0b4d306d875202e1d42a77646f0e3b2687e95341f9f9d0901d37",
+      "afterSha256": "d7933e1b0c171be4a34fffa431edb768bda0b39060b545782d526f174427a25f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-24",
-        "conclusion": "逐项核对 036 至 037 的前后边界，山道入村、老农与鹿实际可见、白天、无对白无战斗、保留张家进度均与原件及比较器约束一致。止于村口，未将村内问话及支线写成已完成，保留历史概览。",
-        "reviewedLines": 762,
-        "acceptanceScope": "037 隐龙窟外至白河村的登记、双端复验和第二章衔接，保留已核历史范围。"
+        "reviewer": "/root/rx_editor",
+        "date": "2026-12-26",
+        "conclusion": "复核 038 路线表、正文及前后分片衔接。原生 Game 与 Reforge 的 12 页求医、6 页分工、7 页私谈支持采药途中发现灵儿、活鲤肝药引、月如与逍遥各负责三样及正午前返回的叙述。止于院内单人行动，未将采药写成既成剧情，任务卡与阶段报告可达。",
+        "reviewedLines": 769,
+        "acceptanceScope": "038 操作合同、预览、剧情、当前进度及同端接续，保留历史证据和既有任务的原判。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "1b8fa8486ea807d81fee89be98252f563251eef65af2427312941fd6b8b4db60",
+      "afterSha256": "cddccdb166ddef1d64a031d122c2d7d97b60e8316f4b788824e6481fbdff5a63",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-24",
-        "conclusion": "两份分片留存实现和一份质量门测试已纳入待核清单。当前 4,421 件，闭合 4,263、已读待审 0、待核 158，历史逐文件状态未变。工具测试与本轮执行通过没有折算成代码治理专项闭合。",
-        "reviewedLines": 4531,
-        "acceptanceScope": "核第 20–23 行及全文保全，除当前统计与本次增量外全篇与 1d4ed1ff2 一致。按清单的目录和后缀从 Git 索引与基点树分别重算新增三条、删除零条，逐行提取 4,263 个闭合路径，无重复，与索引作差得 158 个待核。核 ledger-before.log 的旧数值失配，现行 node scripts/quality/code-quality-ledger.mjs 复跑通过。保留已有逐文件语义结论，未替新增三件作专项裁定。"
+        "reviewer": "/root/rx_editor",
+        "date": "2026-12-26",
+        "conclusion": "对照 037 提交及 038 Git index，分别新增 10 与 8 个工具测试。独立执行 code-quality-ledger.mjs，实算 4439 项、4263 闭合、0 留审、176 待核。新增项均未冒充逐文件质量核验，沿用当前专项总账。",
+        "reviewedLines": 4533,
+        "acceptanceScope": "038 操作合同、预览、剧情、当前进度及同端接续，保留历史证据和既有任务的原判。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "63531015f16d960ddd9f2b5e979beb46a659109ae175e77918159aea93528147",
+      "afterSha256": "b0da78ef29d48b7afc99faba47c971301043817c47e6495b4da41fb9f2286bed",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "看板仅调整复核日期、移除任务表内已完成的 037 并链接已验收的正式报告。还权于村口，未授村内问话信用。文件中的活动记录保留。",
+        "conclusion": "对照验收前看板，038 已移出待验队列。第三章进度止于韩家私谈后逍遥单人还权，明确尚未采药，阶段报告链接有效。",
         "reviewedLines": 209,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "9188402975014a8d8ab9db1fa3c2bc486e1fb39d311918cf99e96470a76ac309",
+      "afterSha256": "ac7050b7921e009917bf9b1139587c4e99935c76c95a5e0005847153d19ef1de",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-24",
-        "conclusion": "仅更新审阅日期与第三章 037 实证导航行。相对链接可达，和原任务卡及阶段报告一致，未改 Q2 恢复说明。专属实证正文不在此项复核范围。",
+        "reviewer": "/root/rx_editor",
+        "date": "2026-12-26",
+        "conclusion": "第三章白河村导航并列保留 037 和 038，目标为同日录制回执。实际核过回执内 30 处路径和 SHA、两轮双端数据及独立编辑器回执。该页只提供查证入口，未复制原件或把作者观感标为已通过。",
         "reviewedLines": 181,
-        "acceptanceScope": "037 隐龙窟外至白河村的登记、双端复验和第二章衔接，保留已核历史范围。"
+        "acceptanceScope": "038 操作合同、预览、剧情、当前进度及同端接续，保留历史证据和既有任务的原判。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "7a70ca2b6cd686fb9a9ee12dcb2039a4119bd632af2b55e5c9711e36e2d46396",
+      "afterSha256": "5039fe9fe80ee4cf9bfe1e0542c41c27fb1a801124108bb2764190a5e61992c6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "按 checkoutFiles、isTaskDocument、taskInfo 和 renderTaskIndex 只读重算 712 卡全文一致。037 唯一条目随卡首状态由 review 移到 done。",
-        "reviewedLines": 757,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "实际重生成任务索引后逐字节一致。038 仅出现一次，已从 review 移至 done，标题和链接对应同一任务卡。",
+        "reviewedLines": 758,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "0a524956e815658e1086421cdcf3653e9a3c0b8b72d973cf8d05297893b04924",
+      "afterSha256": "8d2be5af1614cb5d1a278ed0c2597aef62efba510de5b27de239d979a7f65d0f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/tournament_script",
-        "date": "2026-12-23",
-        "conclusion": "同版前驱复用继续逐项核同一索引的目标。面向守卫只允许指定编辑标题变更或非初始页撤销手动交互，原生放置要求完整目标不变。已访问或另有引用的场景仍须拒绝。",
+        "reviewer": "/root/rx_editor",
+        "date": "2026-12-26",
+        "conclusion": "核对 checkpoint-content.ts 的 targetDefinition、sameGuardedTarget、guardedItemTargets 和 assertDetached。带触发方案且按固定地址寻址时，实体名、触发方案名与阶段名可变化，其他字段继续核验。专测包含实体更名可复用、页面变化与已访问反控，原生放置仍查完整定义。未扩大至存档格式或跳过场景依赖。",
         "reviewedLines": 169,
-        "acceptanceScope": "增量核第 4、122 行。对读 035 part1、checkpoint-content.ts、item-use-placement.ts、reforge-checkpoint.test.mjs 和 deps-test.log。核石钥匙 289、e757 的开门页、改对白、改触发、移动索引及已访反控。本轮 Reforge 的 034 前驱证明限 s047 与 s048，实际重建 035。"
+        "acceptanceScope": "038 操作合同、预览、剧情、当前进度及同端接续，保留历史证据和既有任务的原判。"
       }
     },
     {
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "98a7c5537fe61be7b4213546123978cdf0b7e4f6833368e0a87606258a9067c6",
+      "afterSha256": "22267ca533b7239489771bbc20f50b9ca494c1e79c76b27422905116b0a9b413",
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-24",
-        "conclusion": "核对连续剧情合同恢复逻辑，只有连续剧情验收内新增 037 专段和 2026-12-24 核对日期，移除此段后与 HEAD 逐字节一致，顶层日期保持 2026-12-03。两轮前驱报告及摘要确认 Game 直接承接 036，Reforge 从同轮 035 重建复核 036。另核原生字节与封装、空对白、近黑首亮和镜头反控及原速双声道首步对齐，旧门槛未变。",
-        "reviewedLines": 851,
-        "acceptanceScope": "037 隐龙窟外至白河村的登记、双端复验和第二章衔接，保留已核历史范围。"
+        "reviewer": "/root/rx_editor",
+        "date": "2026-12-26",
+        "conclusion": "按修订后的口径复核旧 037 终档、s048 的 setEntityState 目标与存档预检。旧档已访问 s048，脚本可写 s052/e887，原件未保存该实体状态。核实 035 重建 036、037 的同端链及 038 实跑。分片边界、按世界拍核步、按实绘核随机出镜、s052 [84,28] 向右还权和另读 [85,28] 与证据一致，未放宽其他分片判据。",
+        "reviewedLines": 853,
+        "acceptanceScope": "038 操作合同、预览、剧情、当前进度及同端接续，保留历史证据和既有任务的原判。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4072,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "cad24319aa0b2a72b23af40b9ee8871fe4c6fef853490b96e44ee7f1c56764ff",
+      "afterSha256": "28c6da26409d929d4617a4072437efbbbf991eda56ebe18a5e0df199071db841",
       "review": {
         "author": "/root",
-        "reviewer": "/root/local_receipts",
-        "date": "2026-12-24",
-        "conclusion": "导航列出 001–010、023 和 037 十二项正式登记阶段。新阶段页和正式报告均可达，登记数量未被当作全部实跑片段数。",
-        "reviewedLines": 101,
-        "acceptanceScope": "037 隐龙窟外至白河村的登记、双端复验和第二章衔接，保留已核历史范围。"
+        "reviewer": "/root/rx_route",
+        "date": "2026-12-26",
+        "conclusion": "现行阶段导航新增 038，阶段页与正式报告相对链接均可达。清点现行 13 个阶段与 catalog 一致，历史引文未改动，未把新增登记写作作者已验收。",
+        "reviewedLines": 102,
+        "acceptanceScope": "038 登记与机器回执、阶段入口和投影，原有阶段保留原判，只查 038 引入的变化。"
       }
     },
     {
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "9a015df22ad14afabc9d931d37d09ae5e89008cd2ca973b4d722c2ce4062575a",
+      "afterSha256": "9e2345e192c9969e2f644ae439ada084095ab4d8ec3e244c12cc719af23d4665",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "对照 HEAD 与验收前版本，26 个旧条目及评价不动，037 更新状态、验收历史及评价。assertBaiheStagePublication、validateCatalog 和 validateCanonicalEvidence 通过，八处源码及配对报告、执行历史一致。",
-        "reviewedLines": 13303,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "还原验收前后目录，改动仅为 038 的 verified 状态、作者验收历史和审读结论。8 处源码散列及行段锚点有效，目录、规范回执与生成索引校验零诊断。",
+        "reviewedLines": 13425,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
@@ -4534,105 +4534,105 @@
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "3c9d3627d4aede1e51f507000738fd1514d9e7c2662b1a22358b480302c9883a",
+      "afterSha256": "24c745e303860720508b76f419a03f3606637b9f25165bf1ac5e174adf566e62",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。仅 e2e 域白河村一行由草稿转为已验证，标题、链接与维护人一致。",
-        "reviewedLines": 95,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。e2e 领域唯一一条 038 已标 verified，链接指向韩家求医报告。",
+        "reviewedLines": 96,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "fe9c1bbbd17fc4ee6aa8b3e21317735876b9ab0dd5ae2d1983b22f65efae4f8c",
+      "afterSha256": "41206578fd5dd0eb688440ac1d2ce85e63963ce74b582bb4c71debbeacafe573",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。分别核 Game 和 Reforge 的两处 037 条目均为 verified，双端实测报告对应，其他项目未变。",
-        "reviewedLines": 111,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。game 和 reforge 各有一条 038，均为 verified，指向同一阶段报告。",
+        "reviewedLines": 113,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "763a2f229a06aa34f4fa173a328f233c4a5ee4032d0994c3239167e18115e4be",
+      "afterSha256": "5db259c95e1b554e4700f0e672964e4962b1540d8d81bec2fd3bd89429b2e238",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。baihe-arrival 的唯一 037 条目转为 verified，模块归属与入口链接未变。",
-        "reviewedLines": 215,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。e2e/baihe-prescription 模块唯一一条 038 的归类、状态和报告链接相符。",
+        "reviewedLines": 222,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "39294f0068f834411209c324d7d6f8fe718b82dc4aceacb46423f97663907d4a",
+      "afterSha256": "95b038f6aa186d988124700ef87e815f8af82876beae6a667d7670596ff3fa48",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。037 仍在 Codex 维护组，状态改 verified，维护人和验收人分别由目录和 037 原卡界定。",
-        "reviewedLines": 63,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。038 在 Codex 分组仅出现一次，verified 状态与归属一致。",
+        "reviewedLines": 64,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "440891b090ef941e875d01022aa83ce9be709e3d9708fd0713e18865ecd1f236",
+      "afterSha256": "117dd41f8bcecf058e5b98fea5c03a0eab5f07b3c1a6ee8cfadd8a60ba3a6511",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。phase1 与 phase2 各有一项 037，状态和报告一致，未扩展到其他阶段。",
-        "reviewedLines": 96,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。phase1 和 phase2 各列一次 038，均按双端实测标为 verified。",
+        "reviewedLines": 98,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "c58f047b9334e740d8e6313585bfa08d8c1771ccff842bb070991b97664c32c0",
+      "afterSha256": "fa6797784404911b0ef7a61a15437dbbfe82f2bd5009a9c8d8e75eb185677017",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 逐字节比对。12 个阶段现为 verified 11、rework 1。037 仅更新发布状态，依赖版本和执行核验日期仍为 12 月 24 日。",
-        "reviewedLines": 69,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。阶段入口状态为 verified，版本行与执行基点、内容版本 23、最低存档版本 12 及 8 个来源锚点相符。",
+        "reviewedLines": 71,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "02a4ab104aa6aee718c0a7cf3e3190b74df8bd71ada479c7a71f6e7afd6b3e75",
+      "afterSha256": "89f1aa2c638c8b4eeef38b4d9fdccde63c99843cf65bbb1b94771907f63b32bd",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。27 项五组，verified 13，037 离开唯一的 draft 项后只归 verified，其他状态总数不变。",
-        "reviewedLines": 91,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。038 仅在 verified 分组出现一次，无遗留 draft 记录。",
+        "reviewedLines": 92,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "5eed527ece68460614f7540e0d101d77be418128eb9de6c3d0a813907500b8f3",
+      "afterSha256": "f7efd4e84c173c0a7c6bc4283ddae6554a281607bf8d60a7da0ee7f2974cda67",
       "review": {
         "author": "/root",
         "reviewer": "/root/accept037_review",
         "date": "2026-12-26",
-        "conclusion": "实调 renderIndexes 与全文比对。checkpoint、npc、story、visual 四处 037 均转为 verified，未改分类或增加执行次数。",
-        "reviewedLines": 273,
-        "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+        "conclusion": "按目录复核生成结果。checkpoint、npc、story 和 visual 四个标签各有一条 038，均指向同一 verified 报告。",
+        "reviewedLines": 277,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "00cc394da5534b585d739a060fc2883a85e41a3758f828280d36db25e92da575",
+      "afterSha256": "0d7125879b0802b37ed75e03c2ecca5f24eccaad2b20af30e72133644788df76",
       "review": {
         "author": "/root",
-        "reviewer": "/root/q2_sources",
-        "date": "2026-12-24",
-        "conclusion": "核全文增量边界，撤销本次追加后可逐字节复原 HEAD，8,429 条既有事件不变。逐项核对 036 十个现场的 21 条补证，沿用原入口、上下文、证据及状态，保留 9 个 verified、7 个 accepted、4 个 in-review、1 个 not-needed。新增 037 四个入口共 10 项，含 4 项脚本审查、3 项优化、3 项预览初态。纯传送 e789 不补预设，e797 的捕获行为仍待核。复算新增依赖及证据摘要，脚本进度工具重算得 1,039 个待核轴及 44 份孤立事件，与既有漂移清单一致，不把全仓台账判为无缺口。",
-        "reviewedLines": 279395,
-        "acceptanceScope": "037 隐龙窟外至白河村的登记、双端复验和第二章衔接，保留已核历史范围。"
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "对照 037 基线，原 8460 条事件和围栏外正文保持不变。追加 282 条覆盖 174 个现场，164 条历史复核保留原判，6 个前台入口 15 条，79 次自动运行只记核查中，含 24 次优化已改。复算来源、上下文、证据与预览指纹，受影响项无失配。",
+        "reviewedLines": 279677,
+        "acceptanceScope": "038 双端实跑、预览与背景角色原件复核，限本次追加事件和旧指纹影响范围。"
       }
     },
     {
@@ -8425,6 +8425,71 @@
         "conclusion": "核机器模板、用户通过事实、留存计划和历史追加。复算原生回执 Git blob、六项摘要、原生报告 23 处路径、115 件复核原件和双端两轮 28 项输入。原速分屏每侧 13 项与 6 个窗口均通过，保留原执行日期与失败项。",
         "reviewedLines": 213,
         "acceptanceScope": "037 分屏验收、终档交接和分片清理。保留原执行身份。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-038-1-baihe-prescription-20261226.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "ef64a85914b9b642ca3b62a32b58501da3108158f795bd5599bc58242562e33b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "逐项回读 30 个引用和 65 个复核绑定，核明 s048 对 s052/e887 的写入依赖。验证与录制各端 281 步、25 页、5 次转场，终档与独立试走分开。实核 3 处编辑器预览、11/12/12 个反控，核分屏尺寸、时长及 8 kHz 双声道峰值。明确韩梦慈随机入镜、阿宝原地动画、未覆盖事项及作者待验收。",
+        "reviewedLines": 49,
+        "acceptanceScope": "038 双端实跑、预览与背景角色原件复核，限本次追加事件和旧指纹影响范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-038-1-baihe-prescription.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "45c016a86339a20c37201ab79129549a47ef3dbd6121960796263ea62d42f520",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "确认作者验收后转 done。逐项核对工具删除 10 份、额外清理 109 份和新增 8608 字节留存清单，净减 303947983 字节。留存工具复验一致，验证与录制两轮复算均逐字节匹配。正式终档在 s052 [84,28] 朝右。",
+        "reviewedLines": 42,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/038-baihe-prescription/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "27660390ce2ffcd2ea881efd8f95574f5df47f5b453265ae39a3568e1485b81d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "正文和元数据同为 verified，明确来自 037 同端终档，私谈后还权。报告、回执、台账及合同链接有效。",
+        "reviewedLines": 36,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/038-baihe-prescription/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "79d2f6533eadf26b36bbe890f9fd120adc99f6c36350988b55f232cfc246b1ef",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "报告修订历史保留验收前结论，另记 2026-12-26 作者通过及清理。两轮实测 281 步、25 页、5 次转场和读回试走核实，韩梦慈与阿宝的差异说明仍在。",
+        "reviewedLines": 51,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-038.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "97094d0184bba1cdcc56fd718bfad6302a9c0b24b7809b8f2cddb5f921c43cfc",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/accept037_review",
+        "date": "2026-12-26",
+        "conclusion": "核清 038 两项执行身份和用户通过状态，仍为独立分片。保留失败记录与历史，核过原生回执 30 个引用、复核绑定、两轮原件、终档、分屏和清理计划。",
+        "reviewedLines": 200,
+        "acceptanceScope": "038 作者验收、同端终档与分屏留存复核。保留原始执行结果与筛查余项。"
       }
     }
   ],

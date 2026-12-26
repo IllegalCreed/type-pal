@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
   assertBaiheStagePublication,
+  assertPrescriptionStagePublication,
   assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
@@ -572,6 +573,28 @@ test('037 pairs its own evidence without revising the existing catalog or reopen
     () => assertTestingInnDepartureStagePublication(before, bytes(appended), additions),
     /admitted 023/,
   )
+  const next = structuredClone(appended)
+  const prescription = {
+    id: 'e2e-038',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/038-baihe-prescription/report.md',
+    index: 'e2e/stages/038-baihe-prescription/README.md',
+    evidence: 'e2e/evidence/e2e-038.json',
+  }
+  next.entries.push(prescription)
+  next._governance.entryReadings.push({
+    id: prescription.id,
+    conclusion: 'Checked the bedside conversation and return to the courtyard.',
+  })
+  const publish = () => assertPrescriptionStagePublication(bytes(appended), bytes(next), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${prescription[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  publish()
+  next.entries.at(-2).title = 'silently replaced'
+  assert.throws(publish, /changed existing catalog facts/)
+  next.entries[next.entries.length - 2] = structuredClone(stage)
+  prescription.evidence = stage.evidence
+  assert.throws(publish, /admitted 038/)
   stage.evidence = 'e2e/evidence/e2e-023.json'
   assert.throws(check, /admitted 037/)
   stage.evidence = 'e2e/evidence/e2e-037.json'

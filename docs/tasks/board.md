@@ -163,7 +163,7 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 
 010 已完成同路双轨、终档存读与作者分屏验收。苗刀箱续查的开启帧仍在预览台账待核。[010 正式报告](../testing/e2e/stages/010-water-moon-palace/report.md)
 
-第三章主线已验收到[037 白河村入口](../testing/e2e/stages/037-baihe-arrival/report.md)。接续用同端村口正式终档，尚未和村民交谈。
+第三章主线已验收到[038 韩家求医与分头找药](../testing/e2e/stages/038-baihe-prescription/report.md)。私谈结束，逍遥独自在院内恢复行动。后续从同端正式终档接续，尚未采药。
 
 ### 当前执行任务
 
