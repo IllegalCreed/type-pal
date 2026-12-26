@@ -5,6 +5,7 @@ import {
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
+  assertRecoveryStagePublication,
   assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
@@ -547,7 +548,7 @@ test('malformed native roots, catalog entries and appended events fail at their 
   )
 })
 
-test('037 through 039 each append their own evidence and preserve earlier publications', () => {
+test('037 through 040 each append their own evidence and preserve earlier publications', () => {
   const f = stagePublicationFixture()
   const before = bytes(f.published)
   const stage = {
@@ -608,6 +609,28 @@ test('037 through 039 each append their own evidence and preserve earlier public
   for (const key of ['canonical', 'index', 'evidence'])
     additions.set(`docs/testing/${ingredients[key]}`, additions.get(`docs/testing/${stage[key]}`))
   brew()
+  const recovery = {
+    id: 'e2e-040',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/040-baihe-recovery/report.md',
+    index: 'e2e/stages/040-baihe-recovery/README.md',
+    evidence: 'e2e/evidence/e2e-040.json',
+  }
+  const present = structuredClone(last)
+  present.entries.push(recovery)
+  present._governance.entryReadings.push({
+    id: recovery.id,
+    conclusion: 'Checked the medicine, recovery and handoff to the party of three.',
+  })
+  const recover = () => assertRecoveryStagePublication(bytes(last), bytes(present), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${recovery[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  recover()
+  present.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(recover, /changed existing catalog facts/)
+  present.entries[present.entries.length - 2] = structuredClone(ingredients)
+  recovery.evidence = ingredients.evidence
+  assert.throws(recover, /admitted 040/)
   last.entries.at(-2).title = 'changed earlier stage'
   assert.throws(brew, /changed existing catalog facts/)
   last.entries[last.entries.length - 2] = structuredClone(prescription)

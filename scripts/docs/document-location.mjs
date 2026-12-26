@@ -117,6 +117,7 @@ import {
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
+  assertRecoveryStagePublication,
   assertTestingChestSourceBridge,
   assertTestingInnDepartureStagePublication,
   assertTestingPalaceStagePublication,
@@ -132,6 +133,7 @@ import {
   isTestingSourceBridgePath,
   isTestingStageEvidencePath,
   prescriptionStageEvidencePath,
+  recoveryStageEvidencePath,
   testingChestSourcePath,
 } from './testing-source-bridge.mjs'
 import { assertTestingSourceMaintenance } from './testing-source-maintenance.mjs'
@@ -513,6 +515,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const villageBindings =
     ingredientsBase &&
     loadBaiheSourceBindings(ingredientsRevision, ingredientsBase.read, readCurrentSource)
+  const recoveryRevision = admission.testingCatalogRecoveryBaseRevision
+  if (recoveryRevision !== undefined)
+    assert(ingredientsBase && /^[a-f0-9]{40}$/u.test(recoveryRevision))
+  const recoveryBase =
+    recoveryRevision && loadGitDocumentTree(root, recoveryRevision, [testingCatalogPath])
   const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
   if (innDepartureRevision !== undefined)
     assert(
@@ -711,6 +718,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (recoveryBase && path === testingCatalogPath) {
+        const previous = recoveryBase.read(path)
+        assertRecoveryStagePublication(previous, current, additions)
+        current = previous
+      }
       if (ingredientsBase && path === testingCatalogPath) {
         assertIngredientsStagePublication(villageBindings.publicationBase, current, additions)
         current = ingredientsBase.read(path)
@@ -912,6 +924,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (row.path !== recoveryStageEvidencePath || recoveryBase !== undefined) &&
       (row.path !== ingredientsStageEvidencePath || ingredientsBase !== undefined) &&
       (row.path !== prescriptionStageEvidencePath || prescriptionBase !== undefined) &&
       (row.path !== baiheStageEvidencePath || baiheBase !== undefined) &&

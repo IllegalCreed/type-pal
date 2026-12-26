@@ -148,7 +148,7 @@ export async function readSuzhouRecording(path, engine, source, findings, option
       presentation,
       restored,
       save,
-      original,
+      original: expectedLiveEntry(original, program),
       path,
       predecessor,
       artifacts,
@@ -182,6 +182,31 @@ export async function readContinuousSuzhouRecording(input, engine, source, findi
     result.side.partyPoseHolds = plans.size
   }
   return result
+}
+
+// State oracles compare the exit with the expected live entry. The raw
+// predecessor is checked above before this point. Only an independently
+// verified program transition can rebind automatic cursor digests. Derive
+// both mirrors from the original bytes, never from the observed exit.
+export function expectedLiveEntry(bytes, proof) {
+  if (!proof) return bytes
+  const entry = JSON.parse(bytes)
+  let holders = 0
+  for (const [scene, actors] of Object.entries(entry.world.script.behaviors.entities)) {
+    for (const [id, actor] of Object.entries(actors)) {
+      const resume = actor.auto?.cursor?.resume
+      if (!resume) continue
+      const mirror = entry.sceneRuntime[scene].automatic[id].cursor.resume
+      assert.equal(resume.digest, proof.origin)
+      assert.deepEqual(mirror, resume)
+      resume.digest = proof.current
+      mirror.digest = proof.current
+      holders++
+    }
+  }
+  assert(holders > 0 && proof.origin !== proof.current)
+  assert.equal(holders, proof.continuations)
+  return Buffer.from(JSON.stringify(entry))
 }
 
 async function audit(

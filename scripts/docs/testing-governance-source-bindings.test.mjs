@@ -14,6 +14,7 @@ import {
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
+  assertRecoveryStagePublication,
 } from './testing-source-bridge.mjs'
 
 const admission = documentLocationAdmission.testingGovernanceBindings
@@ -44,7 +45,12 @@ test('replays the catalog and each affected report and evidence pair and preserv
   const prescription = villageBase(testingCatalogPath)
   const additions = new Map(locations.additions.map((row) => [row.path, row]))
   const bindings = loadBaiheSourceBindings(villageRevision, villageBase, read)
-  assertIngredientsStagePublication(bindings.publicationBase, current, additions)
+  const ingredients = readFixed(
+    documentLocationAdmission.testingCatalogRecoveryBaseRevision,
+    testingCatalogPath,
+  )
+  assertRecoveryStagePublication(ingredients, current, additions)
+  assertIngredientsStagePublication(bindings.publicationBase, ingredients, additions)
   assert.deepEqual(bindings.restore(testingCatalogPath, bindings.publicationBase), prescription)
   assertPrescriptionStagePublication(village, prescription, additions)
   assertBaiheStagePublication(publishedCatalog, village, additions)

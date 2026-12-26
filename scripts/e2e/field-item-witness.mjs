@@ -6,7 +6,7 @@ export function checkFieldItem(keyMenu, profile, game, menu, item, path, markerX
     : '108 99 61 105 131'
   const items = [
     ...order.split(' '),
-    ...(game && item !== '289' ? ['281'] : []),
+    ...(game && ['284', '285'].includes(item) ? ['281'] : []),
     ...(game && item === '285' ? ['282'] : []),
     item,
   ]

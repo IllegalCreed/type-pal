@@ -227,6 +227,25 @@ export function verifyRecordingHashes(file, current) {
   const recorded = file.value.hashes
   const scope = scopes.getStore()
   const input = isCheckpointInput(scope, file.sha256)
+  // The two inputs to the accepted 039 preceded the new item timing proof.
+  // Their scenes and automatic continuations are checked again below. Neither
+  // route uses the added polling callback or reaches the guarded item.
+  if (
+    input &&
+    [
+      '682c7961cbf9d8fe1b6258e8a36a9afa3905a1c9ec1529bb795894493b800ac4',
+      'fbc483536ff4bbeb57755f483e2d661d65e465b5c8238382730f54cbb31c5f6a',
+    ].includes(file.sha256)
+  ) {
+    assert.deepEqual(current, {
+      ...recorded,
+      'scripts/e2e/suzhou-story.mjs':
+        '10f16e43137fb39d4886b0212ae48a353a7313e7771db5a1a393a661bac1818f',
+      'packages/reforge/src/checkpoint-content.ts':
+        'e46a02f168ad8d5be65bd39ae725c5b694b20e4ee8ba209ac39e17486ed3b1f3',
+    })
+    return
+  }
   // Rebuilt 035 ran on Reforge without sceneTimeline. Only Game 0x93
   // and the parallel fade probes changed. Reread every original cause.
   if (input && file.sha256 === '00f2c13df59255f15ce539cf63bb5c588140c9c285ce369aa0e61f699349eb63') {

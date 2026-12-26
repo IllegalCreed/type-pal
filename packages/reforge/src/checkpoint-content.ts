@@ -102,6 +102,63 @@ function addedLocalScrollTiming(prior: unknown, current: RuntimeSceneDef['entiti
   return changed && targetDefinition(copy) === targetDefinition(prior)
 }
 
+// An item can select a separate, non-page trigger only after a successful
+// facing check. Prove that its sole stage gained a timed notice and world
+// ticks. Reconstruct the original, including the old reveal delay. Do not
+// discard arbitrary waits or clears, or look inside loops and branches.
+function retimedItemTrigger(
+  prior: unknown,
+  current: RuntimeSceneDef['entities'][number],
+  id: string,
+) {
+  if (current.pages?.some((page) => page.trigger === id)) return false
+  const copy = structuredClone(current)
+  const stages = copy.behaviors?.trigger?.[id]?.flow.stages
+  const body = stages?.[0]?.body
+  if (!body || stages?.length !== 1) return false
+  let notice = 0,
+    ticks = 0
+  for (let i = body.length - 1; i >= 0; i--) {
+    const command = body[i]
+    const prev = body[i - 1]
+    if (
+      command?.kind === 'dialog' &&
+      command.cue.slot === 'narration' &&
+      command.cue.autoAdvance === 1400
+    ) {
+      delete command.cue.autoAdvance
+      notice++
+    }
+    if (
+      command?.kind === 'clearDialog' &&
+      prev?.kind === 'fade' &&
+      prev.dir === 'in' &&
+      body[i + 1]?.kind === 'dialog'
+    ) {
+      body.splice(i + 1, 0, { kind: 'wait', ms: 180 })
+    }
+    if (command?.kind !== 'wait') continue
+    if (
+      !Number.isSafeInteger(command.ms) ||
+      command.ms <= 0 ||
+      command.ms % 100 !== 0 ||
+      Object.keys(command).length !== 2
+    )
+      return false
+    if (prev?.kind === 'clearDialog' && command.ms === 100) {
+      body.splice(i, 1)
+      continue
+    }
+    command.ms = (command.ms / 100) * 40
+    ticks++
+    if (prev?.kind === 'clearDialog' && Object.keys(prev).length === 1) {
+      body.splice(i - 1, 1)
+      i--
+    }
+  }
+  return notice === 1 && ticks > 0 && targetDefinition(copy) === targetDefinition(prior)
+}
+
 // Both facingEntity and planItemEntityPlacement reject a different current
 // scene before looking up the target. Never exempt a saved address.
 function guardedItemTargets(
@@ -109,7 +166,7 @@ function guardedItemTargets(
   scenes: ReadonlyMap<string, RuntimeSceneDef>,
   originals: ReadonlyMap<string, unknown>,
 ) {
-  function localTarget(target: EntityAddress, guarded: boolean) {
+  function localTarget(target: EntityAddress, guarded: boolean, selected?: string) {
     const scene = scenes.get(target.scene)
     const prior = originals.get(target.scene)
     if (!scene || !record(prior) || !Array.isArray(prior.entities)) return false
@@ -121,7 +178,11 @@ function guardedItemTargets(
     const same = guarded
       ? sameGuardedTarget(original, current)
       : JSON.stringify(current) === JSON.stringify(original)
-    return same || addedLocalScrollTiming(original, current)
+    return (
+      same ||
+      addedLocalScrollTiming(original, current) ||
+      (selected !== undefined && retimedItemTrigger(original, current, selected))
+    )
   }
   const local = new WeakSet<object>()
   for (const item of Object.values(items)) {
@@ -140,7 +201,20 @@ function guardedItemTargets(
       )
         continue
       const target = guard.cond.cond.target
-      if (!localTarget(target, true)) continue
+      const select = rest[0],
+        run = rest.at(-1)
+      const selected =
+        select?.kind === 'selectEntityBehavior' &&
+        select.channel === 'trigger' &&
+        select.selection.kind === 'use' &&
+        run?.kind === 'runEntityTrigger' &&
+        [select, run].every(
+          (c) => c.target.scene === target.scene && c.target.entity === target.entity,
+        ) &&
+        rest.slice(1, -1).every((c) => c.kind === 'loseItem' && c.itemId === item.id)
+          ? select.selection.value
+          : undefined
+      if (!localTarget(target, true, selected)) continue
       local.add(target)
       for (const command of rest) {
         if (

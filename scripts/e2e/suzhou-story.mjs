@@ -358,6 +358,7 @@ export async function runSuzhouStory({
             )
           }
           await story({
+            until,
             walk,
             advance,
             battle,

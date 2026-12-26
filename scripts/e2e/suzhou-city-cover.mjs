@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { canCover } from './patrol-cover.mjs'
-import { member, pixel } from './suzhou-world-draws.mjs'
+import { member, memberDepth, pixel } from './suzhou-world-draws.mjs'
 
 // A route may revisit the same terrain for collision and drawing. Keep decoded
 // cells only for that report, and verify the next report against its own files.
@@ -143,7 +143,7 @@ export function cityCover(scene, hashes, game) {
         const active = actors.filter((p) => {
           const [l, t, r, b] = p.rect
           return (
-            p.position[1] + (p.id === 'party' ? 10 : 9.92) <= depth &&
+            p.position[1] + memberDepth(p.id, false) <= depth &&
             l < x + w &&
             t < y + h &&
             x < l + r &&

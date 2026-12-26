@@ -20,12 +20,15 @@ const sizes = {
   12: [83, 94],
   15: [83, 94],
   17: [83, 94],
+  19: [84, 94],
   21: [78, 111],
   22: [78, 111],
   23: [78, 111],
   24: [78, 111],
   25: [78, 111],
   40: [78, 95],
+  50: [62, 104],
+  51: [62, 104],
   57: [73, 92],
   64: [92, 103],
   65: [75, 98],
@@ -100,7 +103,7 @@ export function checkTyping(frames, groups, keys, commands, game, heldAfter) {
     entered = false,
     prior = '',
     last
-  for (const frame of frames) {
+  for (const [index, frame] of frames.entries()) {
     if (i < keys.length && frame.atMs >= keys[i].atMs) {
       assert(entered, `no draw before key ${i + 1}`)
       entered = false
@@ -115,6 +118,26 @@ export function checkTyping(frames, groups, keys, commands, game, heldAfter) {
         `broken outgoing page ${frame.id}`,
       )
       held.add(i)
+      continue
+    }
+    // Reforge may submit the exact confirmed picture without its prompt
+    // immediately before freezing it. Only the planned outgoing page may do so.
+    if (
+      !game &&
+      !entered &&
+      last &&
+      heldAfter.includes(i) &&
+      frames[index + 1]?.effects.held &&
+      equal(frame.slots, last.slots) &&
+      !frame.dialogueWait
+    ) {
+      assert(frame.atMs - keys[i - 1].atMs < 50 && last.dialogueWait === groups[i - 1].slot)
+      assert.deepEqual(
+        frame.marks,
+        last.marks.filter((m) => m[0] !== 'cursor'),
+      )
+      checkSlotInk(frame, [...retained[i - 1], groups[i - 1]], game)
+      last = frame
       continue
     }
     // During the battle the key closes the prompt synchronously. The running

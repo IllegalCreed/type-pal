@@ -413,3 +413,85 @@ test('an unused scene may add timed scroll presentation but must retain both gua
   expectDefined(moved.entities[1]).pos.col++
   await expect(verify(moved)).rejects.toThrow('checkpoint dependency changed: b')
 })
+
+function guardedTiming(
+  timed: boolean,
+  edit: Partial<{
+    reward: number
+    text: string
+    turned: boolean
+    notice: number
+    tick: number
+    redraw: number
+    inspect: number
+    initial: boolean
+  }> = {},
+) {
+  const scene = itemScene(false, edit.inspect ?? 1)
+  const door = expectDefined(scene.entities[0])
+  const triggers = expectDefined(door.behaviors?.trigger)
+  const go = expectDefined(triggers.go)
+  triggers.inspect = { ...structuredClone(go), order: 1, label: 'Inspect' }
+  if (!edit.initial) expectDefined(door.pages?.[0]).trigger = 'inspect'
+  const wait = (ms: number): AuthorCommand => ({ kind: 'wait', ms })
+  const body: AuthorCommand[] = [
+    { kind: 'clearDialog' },
+    ...(timed ? [wait(edit.redraw ?? 100)] : []),
+    {
+      kind: 'dialog',
+      cue: {
+        identity: { kind: 'narration' },
+        slot: 'narration',
+        rows: [{ text: edit.text ?? 'line.one' }],
+        ...(timed ? { autoAdvance: edit.notice ?? 1400 } : {}),
+      },
+    },
+    { kind: 'fade', dir: 'in', ms: 600 },
+    { kind: 'clearDialog' },
+    ...(timed ? [] : [wait(180)]),
+    {
+      kind: 'dialog',
+      cue: { identity: { kind: 'unbound', speaker: 'name.hero' }, rows: [{ text: 'line.two' }] },
+    },
+    ...(timed ? [{ kind: 'clearDialog' as const }] : []),
+    wait(timed ? (edit.tick ?? 200) : 80),
+    { kind: 'setPartyFacing', facing: edit.turned ? 'down' : 'left' },
+    wait(timed ? 400 : 160),
+    { kind: 'giveMoney', delta: edit.reward ?? 2 },
+  ]
+  go.flow = { kind: 'stages', initial: 's0', stages: [{ id: 's0', body }] }
+  return scene
+}
+
+test('an item-only trigger can adopt native timing without changing its effects or other variants', async () => {
+  const verify = await itemCheckpoint([{ kind: 'returnScript' }], guardedTiming(false))
+  await expect(verify(guardedTiming(true))).resolves.toHaveProperty('preflight')
+  for (const edit of [
+    { reward: 3 },
+    { text: 'line.two' },
+    { turned: true },
+    { inspect: 2 },
+    { notice: 1300 },
+    { tick: 300 },
+    { tick: 201 },
+    { redraw: 200 },
+  ]) {
+    await expect(verify(guardedTiming(true, edit)), JSON.stringify(edit)).rejects.toThrow(
+      'checkpoint dependency changed: b',
+    )
+  }
+})
+
+test.each([
+  'active page',
+  'fallthrough',
+])('rejects item timing reachable via %s', async (reason) => {
+  const initial = reason === 'active page'
+  const verify = await itemCheckpoint(
+    initial ? [{ kind: 'returnScript' }] : [{ kind: 'giveMoney', delta: 1 }],
+    guardedTiming(false, { initial }),
+  )
+  await expect(verify(guardedTiming(true, { initial }))).rejects.toThrow(
+    'checkpoint dependency changed: b',
+  )
+})

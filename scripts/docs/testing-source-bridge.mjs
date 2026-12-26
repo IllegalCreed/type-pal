@@ -80,6 +80,8 @@ const prescriptionStagePublication = stagePublication('038', 'baihe-prescription
 export const prescriptionStageEvidencePath = `docs/testing/${prescriptionStagePublication.evidence}`
 const ingredientsStagePublication = stagePublication('039', 'baihe-ingredients')
 export const ingredientsStageEvidencePath = `docs/testing/${ingredientsStagePublication.evidence}`
+const recoveryStagePublication = stagePublication('040', 'baihe-recovery')
+export const recoveryStageEvidencePath = `docs/testing/${recoveryStagePublication.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -88,6 +90,7 @@ const stageEvidenceIds = new Map(
     baiheStagePublication,
     prescriptionStagePublication,
     ingredientsStagePublication,
+    recoveryStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
 export const isTestingStageEvidencePath = (path) => stageEvidenceIds.has(path)
@@ -162,6 +165,16 @@ export function assertIngredientsStagePublication(previousBytes, currentBytes, a
     additions,
     [ingredientsStagePublication],
     'only the admitted 039 stage entry may be appended',
+  )
+}
+
+export function assertRecoveryStagePublication(previousBytes, currentBytes, additions) {
+  assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [recoveryStagePublication],
+    'only the admitted 040 stage entry may be appended',
   )
 }
 

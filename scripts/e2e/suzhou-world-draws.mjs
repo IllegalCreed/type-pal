@@ -4,7 +4,9 @@ import { actorRenderPasses } from './native-actor-passes.mjs'
 export const directions = ['down', 'left', 'up', 'right']
 export const escort = 'party-member-1'
 export const leader = (row) => row.cast.find((a) => a.id === 'party')
-export const member = (id) => id === 'party' || id === escort
+const partySlots = ['party', escort, 'party-member-2']
+export const member = (id) => partySlots.includes(id)
+export const memberDepth = (id, game) => 10 - (game ? 0 : 0.08 * partySlots.indexOf(id))
 export const pixel = (p, game) =>
   game ? p : [16 * (p[0] - p[1]), 8 * (p[0] + p[1]) - 16 * (p[2] ?? 0)]
 // Keep the first row even when its selected pose is absent. The interval
@@ -137,7 +139,7 @@ export function inspectPresence(row, pass, source, game, activeOf) {
 // party first, Reforge enqueues the event objects first.
 function precedes(first, second, source, game) {
   if (member(first) !== member(second)) return member(first) === game
-  if (member(first)) return first === 'party' && second === escort
+  if (member(first)) return partySlots.indexOf(first) < partySlots.indexOf(second)
   return source.get(first).id < source.get(second).id
 }
 
@@ -164,9 +166,7 @@ export function inspectLayers(row, source, game, cameraOk) {
       [position[0], position[1] + (crew ? 4 : 7)],
       `wrong sprite anchor of ${key}`,
     )
-    const depth =
-      position[1] +
-      (crew ? 10 - (id === escort && !game ? 0.08 : 0) : 9 + 8 * source.get(id).sLayer)
+    const depth = position[1] + (crew ? memberDepth(id, game) : 9 + 8 * source.get(id).sLayer)
     assert(previous <= depth && order < pose.drawOrder, `bad actor depth at ${key}`)
     if (previous === depth)
       assert(precedes(prior, id, source, game), `unstable actor order at ${key}`)
@@ -186,7 +186,7 @@ export function inspectLayers(row, source, game, cameraOk) {
       const [l, t, w, h] = actor.rect
       const [left, top] = [l - cx, t - cy]
       assert.deepEqual(owner.rect, [left, top, w, h])
-      assert.equal(owner.depth, actor.position[1] + (owner.actor === escort ? 9.92 : 10))
+      assert.equal(owner.depth, actor.position[1] + memberDepth(owner.actor, false))
       assert(
         owner.depth <= tile.depth &&
           left < tx + tw &&

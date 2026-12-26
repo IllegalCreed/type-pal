@@ -116,7 +116,7 @@
             }
           },
           "c8-a962aeca50ea": {
-            "label": "六神丹剧情方案 5",
+            "label": "服下六神丹：灵儿苏醒归队",
             "order": 1024,
             "flow": {
               "kind": "stages",
@@ -129,6 +129,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -139,7 +143,8 @@
                             "text": "dlg.3672"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
@@ -189,10 +194,6 @@
                       "kind": "clearDialog"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 180
-                    },
-                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -213,6 +214,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -237,6 +242,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -348,7 +357,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -373,6 +382,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -433,6 +446,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -459,6 +476,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -489,6 +510,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -561,6 +586,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -583,8 +612,11 @@
                       "facing": "right"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "setPartyFacing",
@@ -593,6 +625,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -615,6 +651,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -657,6 +697,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -680,6 +724,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -745,6 +793,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "up",
                       "member": 1
@@ -767,6 +819,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -821,6 +877,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -840,8 +900,11 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "setPartyFacing",
@@ -849,7 +912,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "setPartyFacing",
@@ -857,7 +920,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -882,6 +945,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -910,12 +977,20 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "left",
                       "member": 1
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -970,12 +1045,16 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "setPartyFacing",
@@ -984,7 +1063,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "dialog",
@@ -1068,7 +1147,8 @@
                         "entity": "e815"
                       }
                     }
-                  ]
+                  ],
+                  "label": "听韩家父女讲尸妖之患、玉佛寺和江家兄弟的下落"
                 }
               ]
             }
@@ -1706,7 +1786,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "床边候诊：韩医仙守在灵儿身旁",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1714,7 +1794,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝向病床，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -3020,7 +3100,8 @@
             }
           }
         }
-      }
+      },
+      "label": "韩梦慈（韩家屋内）"
     },
     {
       "id": "e909",
@@ -3084,7 +3165,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "韩家屋内：江少云的待机朝向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3092,7 +3173,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -3130,7 +3211,8 @@
             }
           }
         }
-      }
+      },
+      "label": "江少云（韩家屋内）"
     },
     {
       "id": "e910",

@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 29 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 15。每个 ID 仅落入自己的原状态组。
+当前 30 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 16。每个 ID 仅落入自己的原状态组。
 
 ## 当前状态
 
@@ -82,6 +82,7 @@ Template: governance-index-v1 / 1.0.0
 | e2e-037 | [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md) | verified | Codex |
 | e2e-038 | [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md) | verified | Codex |
 | e2e-039 | [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md) | verified | Codex |
+| e2e-040 | [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md) | verified | Codex |
 | game-input-rotation | [第一阶段可选45°方向控制回归](../domains/phase1-runtime/control-rotation/report.md) | verified | Codex |
 | q2-battle-foundation | [Q2 首批正常战斗入口与对照闭环](../domains/cross-phase/battle-foundation/report.md) | verified | Codex |
 
