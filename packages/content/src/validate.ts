@@ -146,7 +146,12 @@ export function validateBaseScenes(
       assertObject(gate, path)
       const keys = ['entity', 'behavior', 'stage']
       requireKeys(gate, keys, path)
-      requireOnlyKeys(gate, keys, path)
+      requireOnlyKeys(gate, [...keys, 'otherwise'], path)
+      if (
+        Object.hasOwn(gate, 'otherwise') &&
+        (typeof gate.otherwise !== 'string' || !gate.otherwise.trim())
+      )
+        throw new Error(`${path}.otherwise: 需要有效的音乐资源 ID`)
       if (
         typeof scene.battleMusic !== 'string' ||
         !scene.battleMusic ||

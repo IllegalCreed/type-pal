@@ -80,7 +80,7 @@ function sceneTrack(scene: ReturnType<BattlePreparationPorts['readScene']>, worl
     cursor.at.kind === 'stage' &&
     cursor.at.stage === gate.stage
     ? scene.battleMusic
-    : undefined
+    : gate.otherwise
 }
 
 export const isBattleAbort = (error: unknown): boolean =>

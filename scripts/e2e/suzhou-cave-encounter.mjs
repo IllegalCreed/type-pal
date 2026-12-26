@@ -3,7 +3,7 @@ import { CAVE_FIGHTS } from './suzhou-cave-admission.mjs'
 
 // A route may enter several battles. Bind both the request and its consumer
 // to the same native battle instance, exact caller, first menu and roster.
-function install(game, { encounters, field: expectedField, gameParty, roles }) {
+function install(game, { encounters, field: fields, gameParty, roles }) {
   const observer = globalThis.__defeat
   const once = observer.eventOnce,
     event = observer.event
@@ -53,6 +53,8 @@ function install(game, { encounters, field: expectedField, gameParty, roles }) {
     const resume = gs?.postBattleResume
     const scene = game ? gs.wNumScene - 1 : Number(owner?.scene.slice(1))
     const id = game ? resume?.currentEventObjectId : Number(owner?.id.slice(1))
+    const expectedField = typeof fields === 'number' ? fields : fields[scene]
+    if (!Number.isSafeInteger(expectedField)) throw new Error(`unplanned encounter scene ${scene}`)
     const match = encounters.find(([where, who]) => where === scene && who === id)
     if (!match)
       throw new Error(

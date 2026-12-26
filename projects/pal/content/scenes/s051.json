@@ -716,7 +716,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：居民提议雕像致谢",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -727,6 +727,7 @@
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4050"
@@ -742,13 +743,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "提议为恩人雕像"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "居民"
     },
     {
       "id": "e879",
@@ -1018,7 +1021,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：居民向三人道谢",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1028,7 +1031,27 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e882"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e882"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4047"
@@ -1044,13 +1067,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "转身感谢三人除妖"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "居民"
     },
     {
       "id": "e883",
@@ -1123,7 +1148,27 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4039"
@@ -1153,6 +1198,25 @@
                   "id": "boast-of-restraint",
                   "label": "夸口自己只是不想出手",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "dialog",
                       "cue": {

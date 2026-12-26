@@ -12,9 +12,12 @@ type Program = Pick<LoadedCurrentProject, 'manifest' | 'items' | 'sharedScripts'
 export function projectProgramDigest(
   { manifest, items, sharedScripts }: Program,
   scenes: readonly unknown[],
+  originalLibrary: unknown = sharedScripts,
 ) {
   return sha256Bytes(
-    new TextEncoder().encode(JSON.stringify({ manifest, items, sharedScripts, scenes })),
+    new TextEncoder().encode(
+      JSON.stringify({ manifest, items, sharedScripts: originalLibrary, scenes }),
+    ),
   )
 }
 
@@ -22,24 +25,59 @@ function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-// Entity, trigger variant and stage captions are editor text. The facing
-// guard and both script operations resolve the entity by its stable ID.
-// Keep every address, page, command, dialogue and label inside a command.
-function targetDefinition(value: unknown) {
-  if (!record(value) || !record(value.behaviors) || !record(value.behaviors.trigger))
-    return JSON.stringify(value)
-  const captions = new WeakSet<object>([value])
-  for (const variant of Object.values(value.behaviors.trigger)) {
+// Only the direct owner and stage names are editor captions. Never ignore
+// a label on a page, a nested command or a timeline track.
+function markFlowCaptions(captions: WeakSet<object>, variants: unknown) {
+  if (!record(variants)) return
+  for (const variant of Object.values(variants)) {
     if (!record(variant)) continue
     captions.add(variant)
     if (record(variant.flow) && Array.isArray(variant.flow.stages)) {
       for (const stage of variant.flow.stages) if (record(stage)) captions.add(stage)
     }
   }
+}
+
+function withoutCaptions(value: unknown, captions: WeakSet<object>) {
   return JSON.stringify(value, function (key, field: unknown) {
     if (key === 'label' && typeof field === 'string' && captions.has(this)) return undefined
     return field
   })
+}
+
+// The facing guard and both script operations resolve a trigger by stable ID.
+// Keep automatic behavior definitions strict on these external targets.
+function targetDefinition(value: unknown) {
+  if (!record(value) || !record(value.behaviors) || !record(value.behaviors.trigger))
+    return JSON.stringify(value)
+  const captions = new WeakSet<object>([value])
+  markFlowCaptions(captions, value.behaviors.trigger)
+  return withoutCaptions(value, captions)
+}
+
+// Scene-local automatic and entry flows are also addressed by ID. Preserve
+// order, selection, entry preparation, reveal and the entire instruction stream.
+// Reconstruct the old digest from the full unmodified archive below.
+function sceneDefinition(value: unknown) {
+  if (!record(value) || !Array.isArray(value.entities)) return undefined
+  const captions = new WeakSet<object>()
+  for (const actor of value.entities) {
+    if (!record(actor)) continue
+    captions.add(actor)
+    if (!record(actor.behaviors)) continue
+    markFlowCaptions(captions, actor.behaviors.trigger)
+    markFlowCaptions(captions, actor.behaviors.auto)
+  }
+  if (record(value.hooks) && record(value.hooks.onEnter))
+    markFlowCaptions(captions, value.hooks.onEnter.variants)
+  return withoutCaptions(value, captions)
+}
+
+function sameSceneExceptCaptions(prior: unknown, scene: RuntimeSceneDef) {
+  // A matching copy of a visited scene is redundant evidence, not a rename.
+  if (JSON.stringify(prior) === JSON.stringify(scene)) return false
+  const before = sceneDefinition(prior)
+  return before !== undefined && before === sceneDefinition(scene)
 }
 
 // On an unvisited, unreferenced scene no secondary page can have been
@@ -243,20 +281,49 @@ function assertDetached(value: unknown, changed: ReadonlySet<string>, local?: We
   }
 }
 
-/** Derive a previous program identity from the current canonical project.
- * Only whole, unused scenes may differ. Untrusted data is hashed, never run.
- * A missing scene, different ordering or any other change fails the digest. */
+// A shared script is reachable through its owner, a nested call, an item
+// or a saved execution frame. Reject even an indirect caller in another
+// library entry. Unknown data is compared and hashed, never compiled.
+function verifyDetachedLibrary(
+  project: Program,
+  scenes: readonly RuntimeSceneDef[],
+  payload: StoredSavePayload,
+  prior: unknown,
+) {
+  const current = project.sharedScripts
+  if (!record(prior) || JSON.stringify(Object.keys(prior)) !== JSON.stringify(Object.keys(current)))
+    throw new Error('checkpoint shared catalogue changed')
+  const changed = new Set(
+    Object.keys(current).filter((id) => JSON.stringify(current[id]) !== JSON.stringify(prior[id])),
+  )
+  if (!changed.size) throw new Error('redundant shared checkpoint proof')
+  assertDetached(payload, changed)
+  assertDetached(project.items, changed)
+  for (const [id, entry] of Object.entries(current))
+    if (!changed.has(id)) assertDetached(entry, changed)
+  for (const scene of scenes) {
+    if (payload.sceneRuntime[scene.id] || payload.world.script?.behaviors.entities?.[scene.id])
+      assertDetached(scene, changed)
+  }
+}
+
+/** Reconstruct the exact earlier program from unused scene definitions
+ * and, when supplied, a library with identical keys and unused edits.
+ * A missing definition, reordered catalogue or unrelated change fails closed. */
 export async function verifyCheckpointSource(
   project: Program,
   scenes: readonly RuntimeSceneDef[],
   payload: StoredSavePayload,
   originals: unknown,
 ) {
-  if (!Array.isArray(originals) || !originals.length)
+  const bundle = record(originals) ? originals : undefined
+  const sourceScenes = bundle ? bundle.scenes : originals
+  if (!Array.isArray(sourceScenes) || (!sourceScenes.length && !bundle))
     throw new Error('checkpoint requires source evidence')
+  if (bundle) verifyDetachedLibrary(project, scenes, payload, bundle.sharedScripts)
   const byId = new Map(scenes.map((s) => [s.id, s]))
   const changed = new Map<string, unknown>()
-  for (const entry of originals) {
+  for (const entry of sourceScenes) {
     if (
       !entry ||
       typeof entry !== 'object' ||
@@ -267,7 +334,25 @@ export async function verifyCheckpointSource(
       throw new Error('invalid checkpoint source scene')
     changed.set(entry.id, entry)
   }
+  // Item guards and placement scripts have a stricter contract: they
+  // require the original target, its position in the scene and no visit.
+  // Keep those and any shared entry on the full dependency path.
+  const captions = new Set(changed.keys())
+  function excludeExternal(value: unknown) {
+    if (typeof value === 'string') captions.delete(value)
+    if (!value || typeof value !== 'object') return
+    for (const [key, child] of Object.entries(value)) {
+      captions.delete(key)
+      excludeExternal(child)
+    }
+  }
+  excludeExternal(project.items)
+  excludeExternal(project.sharedScripts)
   const ids = new Set(changed.keys())
+  for (const scene of scenes) {
+    if (captions.has(scene.id) && sameSceneExceptCaptions(changed.get(scene.id), scene))
+      ids.delete(scene.id)
+  }
   assertDetached(payload, ids)
   for (const scene of scenes)
     if (payload.sceneRuntime[scene.id] || payload.world.script?.behaviors.entities?.[scene.id])
@@ -277,6 +362,7 @@ export async function verifyCheckpointSource(
   const digest = await projectProgramDigest(
     project,
     scenes.map((scene) => changed.get(scene.id) ?? scene),
+    bundle?.sharedScripts,
   )
   let count = 0
   for (const actors of Object.values(payload.world.script?.behaviors.entities ?? {}))
@@ -292,7 +378,7 @@ export async function verifyCheckpointSource(
   const preflight = new AutomaticScriptPreflight(
     (id) => {
       const scene = byId.get(id)
-      if (!scene || changed.has(id)) throw new Error('checkpoint scene outside proven scope')
+      if (!scene || ids.has(id)) throw new Error('checkpoint scene outside proven scope')
       return scene
     },
     new RuntimeSharedScriptResolver(project.sharedScripts, digest),

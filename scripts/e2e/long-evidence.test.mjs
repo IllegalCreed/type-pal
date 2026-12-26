@@ -13,6 +13,7 @@ import { createSnapshotGraph } from './snapshot-graph.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('real long collector preserves pre-encoding causal facts, historical snapshots, progress and draw payloads', async () => {
+  let poses = {}
   const host = { addEventListener() {} },
     expected = []
   const causal = new Function('globalThis', `return (${createScriptCausalObserver})`)(host)
@@ -33,7 +34,13 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
             const { snapshotRefs: _, ...envelope } = event
             expected.push(
               JSON.parse(
-                JSON.stringify({ ...envelope, ...value, order: event.order, seq: event.seq }),
+                JSON.stringify({
+                  ...envelope,
+                  ...value,
+                  ...(Object.hasOwn(value, 'poses') ? { poses } : {}),
+                  order: event.order,
+                  seq: event.seq,
+                }),
               ),
             )
           }
@@ -41,7 +48,21 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
         },
       }),
     new Function('globalThis', `return (${createEvidenceRecorder})`)(host),
-    createSnapshotGraph,
+    () => {
+      const graph = createSnapshotGraph()
+      // Keep an independent, uncompressed table of the ordered pre-pack commits.
+      return {
+        ...graph,
+        commitPose(id, state, commitOrder) {
+          poses[id] = { state: structuredClone(state), commitOrder }
+          graph.commitPose(id, state, commitOrder)
+        },
+        resetPoses() {
+          poses = {}
+          graph.resetPoses()
+        },
+      }
+    },
   )
   const world = { script: { ordered: { z: 1, a: 2 } }, party: [{ id: 'hero' }] },
     actor = { position: [3, 4, 0], facing: 'left', visible: true },

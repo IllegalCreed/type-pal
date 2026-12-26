@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual as equal } from 'node:util'
+import { commandCompletion, verifyCommandOrigin } from './script-command-origin.mjs'
 import { cursorPath } from './story-motion-contract.mjs'
 
 function only(rows, phase, match) {
@@ -170,4 +172,288 @@ export function verifyStepAtExit(trace, commit, changes, proof) {
     sequence.every((e, i) => !i || e.order > sequence[i - 1].order),
     'wrong exit sequence',
   )
+}
+
+// A step can move just before a scene is retired. On a later visit the
+// continuation completes in a new runner without queuing another movement.
+// Bind both visits before counting either the resumed leaf or the old stride.
+export function verifyResumedStep(trace, done, pending) {
+  const { scene, sceneVisit, occurrence, activityId, lifecycle } = done
+  const { entity } = occurrence.self
+  const here = (e) => e.scene === scene && e.sceneVisit === sceneVisit
+  const one = (phase, match) => only(trace.causes, phase, match)
+  const sameCommand = (e) => e.runId === done.runId && e.occurrence?.id === occurrence.id
+  const command = one('command', sameCommand)
+  verifyCommandOrigin(command, done)
+  assert.equal(done.source, 'script-runner-core')
+  assert(!trace.causes.some((e) => sameCommand(e) && e.phase.startsWith('motion-slot-')))
+  const start = one('auto-started', (e) => here(e) && e.activationId === activityId)
+  assert.equal(start.entity, entity)
+  assert.equal(start.sceneSession, lifecycle.sceneSession)
+  const current = {
+    entity,
+    epoch: start.epoch,
+    sceneSession: start.sceneSession,
+    activityId,
+    aborted: false,
+  }
+  for (const c of [start, command, done]) {
+    assert.deepEqual(
+      c.lifecycle.activations.filter((a) => a.activityId === activityId),
+      [current],
+    )
+  }
+  const project = one('runtime-projection-start', here)
+  const { snapshotId } = project
+  assert(Number.isSafeInteger(snapshotId))
+  const capture = one('runtime-captured', (e) => e.snapshotId === snapshotId)
+  assert.equal(capture.scene, scene)
+  assert(capture.sceneVisit < sceneVisit)
+  assert.notEqual(capture.lifecycle.sceneSession, start.sceneSession)
+  assert.deepEqual(project.cursors[entity], capture.cursors[entity])
+  const projected = (e) => here(e) && e.snapshotId === snapshotId
+  const pose = one('runtime-projection-pose', (e) => projected(e) && e.entity === entity)
+  const installed = one('runtime-projection-end', projected)
+  const saved = capture.saved.entities[entity]
+  assert.deepEqual(
+    [pose.motion, pose.actualMotion, pose.facing],
+    [saved.motion, saved.motion, saved.facing],
+  )
+  const cached = capture.saved.automatic[entity]
+  assert.deepEqual(cached.cursor.resume.frames.at(-1).control, {
+    kind: 'leaf',
+    command: 'stepEntity',
+    phase: 'continuation',
+  })
+  const commit = one(
+    'motion-slot-committed',
+    (e) =>
+      e.scene === scene &&
+      e.sceneVisit === capture.sceneVisit &&
+      e.entity === entity &&
+      e.worldTick === capture.tick &&
+      e.slot.source === 'auto' &&
+      e.slot.kind === 'step',
+  )
+  assert(pending.has(commit), 'step lacks unique verified exit')
+  assert.notEqual(commit.activityId, activityId)
+  assert.notEqual(commit.runId, done.runId)
+  assert.notEqual(commit.occurrence.id, occurrence.id)
+  assert.deepEqual({ ...commit.occurrence, id: occurrence.id }, occurrence)
+  const cancel = one('motion-slot-cancelled', (e) => e.slotId === commit.slotId)
+  const events = trace.events ?? trace.actors
+  const ready = events.filter(
+    (e) => here(e) && e.id === entity && e.source === 'commit:scene-ready',
+  )
+  assert.equal(ready.length, 1)
+  const { position, facing, behavior, frameDebug } = ready[0].state
+  const { col, row, height } = capture.positions[entity]
+  assert.deepEqual(
+    [position, facing, frameDebug.gait, behavior.auto],
+    [[col, row, height], saved.facing, saved.motion.gait.phase, cached],
+  )
+  assert(
+    !events.some(
+      (e) =>
+        here(e) &&
+        e.id === entity &&
+        ready[0].order < e.order &&
+        e.order <= done.order &&
+        (e.source.startsWith('commit:') ||
+          (e.state?.position && !equal(e.state.position, position))),
+    ),
+    'replayed position write during step continuation',
+  )
+  const sequence = [
+    commit,
+    capture,
+    cancel,
+    project,
+    pose,
+    ready[0],
+    installed,
+    start,
+    command,
+    done,
+  ]
+  assert(
+    sequence.every((e, i) => !i || e.order > sequence[i - 1].order),
+    'out-of-order automatic step re-entry',
+  )
+  pending.delete(commit)
+}
+
+// A state change can disable a moving actor between its position commit
+// and the end of that tick. Its script then owns a passive continuation
+// until the scene is retired. There is no successful leaf completion.
+export function verifyDisabledStep(trace, commit, settled, end, changes, release, { move, phase }) {
+  const { scene, sceneVisit, entity, slot, slotId, worldTick, occurrence, activityId } = commit
+  const rows = trace.causes.filter(
+    (e) => e.runId === commit.runId && e.occurrence?.id === occurrence.id && e !== end,
+  )
+  const [command, registered, committed, attempted, ...waits] = rows
+  assert.equal(command.phase, 'command')
+  assert.equal(registered.phase, 'motion-slot-registered')
+  assert.equal(committed, commit)
+  assert.equal(attempted, settled)
+  assert(Number.isSafeInteger(slot.activationEpoch))
+  const self = { scene, entity }
+  const active = {
+    entity,
+    epoch: slot.activationEpoch,
+    sceneSession: slot.sceneSessionId,
+    activityId,
+    aborted: false,
+  }
+  for (const e of rows) {
+    verifyCommandOrigin(commit, e)
+    const owner = e.lifecycle.activations.filter((a) => a.activityId === activityId)
+    const cancelled = e.phase === 'wait-end' && e.reason === 'abort'
+    assert.deepEqual(owner, [{ ...active, aborted: cancelled }])
+  }
+  assert.deepEqual(
+    trace.causes.filter((e) => e.slotId === slotId),
+    [registered, commit, settled],
+  )
+  const sameTick = (c) => c.scene === scene && c.sceneVisit === sceneVisit && c.tick === worldTick
+  assert.deepEqual([move.state.state, move.state.visible], [1, true])
+  const hide = trace.causes.filter(
+    (c) =>
+      sameTick(c) &&
+      c.phase === 'command' &&
+      c.occurrence.timing === 'interactive' &&
+      equal(c.occurrence.command.command, { kind: 'setEntityState', state: 0, target: self }),
+  )
+  assert.equal(hide.length, 1, 'inactive stride requires the author command')
+  const [disable] = hide
+  assert.deepEqual(disable.clock, commit.clock)
+  const hidden = commandCompletion(trace.causes, disable, 'disable moving actor')
+  const firstInvisible = changes.find((e) => e.order > disable.order && e.state.visible === false)
+  const absent = trace.events.find(
+    (e) =>
+      sameTick(e) &&
+      e.id === entity &&
+      e.kind === 'actor-render' &&
+      e.order > release.order &&
+      e.source === 'render:world' &&
+      e.state.drawStatus === 'not-drawn',
+  )
+  assert(firstInvisible && release && absent, 'missing disabled final pose')
+  assert.equal(release.state.frameDebug.autoSlot, null)
+  assert.strictEqual(absent.state.visible, false)
+  assert.deepEqual(absent.state.position, move.state.position)
+  for (const e of changes.slice(changes.indexOf(move) + 1, changes.indexOf(release) + 1)) {
+    assert.deepEqual(
+      [e.state.visible, e.state.state],
+      e.order < firstInvisible.order ? [true, 1] : [false, 0],
+    )
+  }
+  const sequence = [
+    command,
+    registered,
+    move,
+    commit,
+    disable,
+    firstInvisible,
+    hidden,
+    settled,
+    release,
+    absent,
+  ]
+  assert(
+    sequence.every((e, i) => !i || e.order > sequence[i - 1].order),
+    'disabled motion order',
+  )
+  const last = verifyDisabledExit(trace, commit, settled, waits, end, release, phase)
+  assert(
+    !trace.events.some(
+      (e) =>
+        e.id === entity &&
+        e.order > release.order &&
+        e.order < last.order &&
+        (e.state?.visible || e.source.startsWith('commit:')),
+    ),
+    'disabled actor resumed before exit',
+  )
+}
+
+function verifyDisabledExit(trace, commit, settled, waits, end, release, phase) {
+  const { scene, sceneVisit, activityId, entity, slot, runnerId, runId, occurrence } = commit
+  const abort = only(trace.causes, 'auto-aborted', (e) => e.activationId === activityId)
+  assert.deepEqual(
+    [abort.scene, abort.sceneVisit, abort.entity, abort.aborted, abort.epoch, abort.sceneSession],
+    [scene, sceneVisit, entity, true, slot.activationEpoch, slot.sceneSessionId],
+  )
+  const captured = only(
+    trace.causes,
+    'runtime-captured',
+    (e) =>
+      e.scene === scene &&
+      e.sceneVisit === sceneVisit &&
+      equal(e.clock, abort.clock) &&
+      e.order < abort.order,
+  )
+  const stored = only(trace.causes, 'runtime-stored', (e) => e.snapshotId === captured.snapshotId)
+  assert.equal(stored.destination, 'cache')
+  assert.deepEqual(stored.saved, captured.saved)
+  const [col, row, height] = release.state.position
+  assert.deepEqual(captured.positions[entity], { col, row, height })
+  assert.deepEqual(stored.saved.entities[entity], {
+    facing: slot.dir,
+    motion: { gait: { phase, source: 'auto', owner: entity } },
+  })
+  const auto = release.state.behavior.auto
+  assert.deepEqual(auto.cursor.resume.frames.at(-1).control, {
+    kind: 'leaf',
+    command: 'stepEntity',
+    phase: 'continuation',
+  })
+  assert.deepEqual(cursorPath(auto.cursor.at.stage, auto.cursor.resume.frames), occurrence.path)
+  assert.deepEqual(stored.saved.automatic[entity], auto)
+  assert.deepEqual(captured.cursors[entity].auto, auto)
+  assert(waits.length >= 2 && waits.length % 2 === 0)
+  const usedTimers = new Set()
+  let previous = settled
+  for (let i = 0; i < waits.length; i += 2) {
+    const start = waits[i],
+      finish = waits[i + 1],
+      last = i === waits.length - 2
+    assert.deepEqual(
+      [start.phase, finish.phase, start.ms, finish.waitId, finish.reason],
+      ['wait-start', 'wait-end', 120, start.waitId, last ? 'abort' : 'deadline'],
+    )
+    assert(start.order > previous.order && start.order < finish.order)
+    assert.deepEqual(start.clock, previous.clock)
+    assert(Number.isSafeInteger(start.waitId) && !usedTimers.has(start.waitId))
+    usedTimers.add(start.waitId)
+    assert.equal(start.now, start.clock.now)
+    assert.equal(start.deadline, start.now + 120)
+    assert.equal(finish.now, finish.clock.now)
+    if (!last) assert(finish.now >= start.deadline)
+    previous = finish
+  }
+  assert.equal(
+    trace.causes.filter((c) => usedTimers.has(c.waitId) && c.phase.startsWith('wait-')).length,
+    waits.length,
+  )
+  assert.deepEqual(previous.clock, abort.clock)
+  assert.deepEqual(
+    [end.runId, end.runnerId, end.activityId, end.occurrence, end.aborted, end.resolved, end.clock],
+    [runId, runnerId, activityId, occurrence, true, false, abort.clock],
+  )
+  const exit = only(
+    trace.causes,
+    'session-invalidated',
+    (e) => e.scene === scene && e.sceneVisit === sceneVisit && equal(e.clock, abort.clock),
+  )
+  const next = trace.events.find((e) => e.kind === 'scene' && e.order > exit.order)
+  assert(
+    next && next.scene !== scene && next.scene === end.scene && next.sceneVisit === end.sceneVisit,
+  )
+  const order = [waits.at(-2), captured, stored, abort, previous, exit, next, end]
+  assert(
+    order.every((e, i) => !i || e.order > order[i - 1].order),
+    'disabled motion did not retire with scene',
+  )
+  return exit
 }

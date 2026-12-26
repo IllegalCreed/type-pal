@@ -18,7 +18,12 @@ export function verifyWalk(r, story, fresh) {
     [9, 35, ...(fresh ? [1] : [])],
   )
   const keys = [...delivered.keys()]
-  const nav = [...(game ? 'EVVDDDDDR' : 'EDDVDVDRR')].map(
+  // Only the uninterrupted 039 → 040 route retains the trap menu cursor.
+  // The shorter list clamps Game's 18 to 16. Reforge retains usable slot 5.
+  const carry = r.mode === 'continuous'
+  const path = carry ? (game ? [16] : [5]) : game ? [0, 3, 6, 9, 12, 15, 16] : [0, 3, 4, 5]
+  const sequence = carry ? (game ? 'EVV' : 'EVDV') : game ? 'EVVDDDDDR' : 'EDDVDVDRR'
+  const nav = [...sequence].map(
     (c) => ({ E: 'Escape', V: 'Enter', D: 'ArrowDown', R: 'ArrowRight' })[c],
   )
   assert.deepEqual(
@@ -36,15 +41,7 @@ export function verifyWalk(r, story, fresh) {
   )
   assert.deepEqual(Object.keys(r.menus), ['286'])
   const menu = keys.slice(0, nav.length + 1).map((k) => delivered.get(k))
-  checkFieldItem(
-    r.menus['286'],
-    r.profile,
-    game,
-    menu,
-    '286',
-    game ? [0, 3, 6, 9, 12, 15, 16] : [0, 3, 4, 5],
-    140,
-  )
+  checkFieldItem(r.menus['286'], r.profile, game, menu, '286', path, 140)
   const runs = interactiveRuns(story, game)
   assert.deepEqual(
     runs.map((e) =>

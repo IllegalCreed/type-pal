@@ -104,7 +104,9 @@ function checkChase(value: unknown, path: string): void {
     throw new Error(`${path}.speed: 期望正有限数`)
   if (chase.cadence !== undefined) {
     const cadence = record(chase.cadence, `${path}.cadence`)
-    exactKeys(cadence, ['moveTicks', 'restTicks'], `${path}.cadence`)
+    exactKeys(cadence, ['moveTicks', 'restTicks', 'holdOnRest'], `${path}.cadence`)
+    if (cadence.holdOnRest !== undefined && typeof cadence.holdOnRest !== 'boolean')
+      throw new Error(`${path}.cadence.holdOnRest: 期望 boolean`)
     checkPositiveSafeInt(cadence.moveTicks, `${path}.cadence.moveTicks`)
     checkPositiveSafeInt(cadence.restTicks, `${path}.cadence.restTicks`)
     checkPositiveSafeInt(cadence.moveTicks + cadence.restTicks, `${path}.cadence`)

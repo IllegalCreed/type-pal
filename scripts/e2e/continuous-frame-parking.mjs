@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { storyTraceSource } from './story-trace-source.mjs'
 
+export function chapterFrameParkingScript(chapter, plan) {
+  return `(${installChapterFrameParking})(${chapter},${JSON.stringify(plan)})`
+}
+
 /** Installed only on an owned continuous E2E document. All rAF samples remain native. */
-export function installChapterFrameParking(chapter = 1) {
+export function installChapterFrameParking(chapter = 1, plan = []) {
   const keys = new Set()
   const inputBindings = new WeakMap()
   let frameNumber = 0
@@ -25,13 +29,13 @@ export function installChapterFrameParking(chapter = 1) {
     if (!event.isTrusted) return
     if (event.type === 'keydown') keys.add(event.code)
     else keys.delete(event.code)
-    if (chapter === 2) {
+    if (chapter === 2 || chapter === 3) {
       const release = globalThis.__chapterInputTurn?.delivered(event)
       if (release) inputBindings.set(event, release)
     }
     const boundary = parking ?? completed
     const input = boundary?.firstInput
-    if (!boundary || input?.up || (chapter === 2 && completed)) return
+    if (!boundary || input?.up || ((chapter === 2 || chapter === 3) && completed)) return
     const phase = input?.down ? 'up' : 'down'
     const { type, key, code, repeat } = event
     const receipt = { id: boundary.park.id, type, key, code, atMs: performance.now() }
@@ -47,7 +51,7 @@ export function installChapterFrameParking(chapter = 1) {
   globalThis.__chapterFrameParking = {
     enter(engine, raf) {
       demand(!inFlight && Number.isFinite(raf), 'overlapping or invalid native frame')
-      if (chapter === 2 && globalThis.__chapterInputTurn?.pending()) return null
+      if ((chapter === 2 || chapter === 3) && globalThis.__chapterInputTurn?.pending()) return null
       if (parking && (!parking.releasedAt || raf < parking.releasedAt)) return null
       demand(
         !last || (last.frame.engine === engine && last.frame.raf < raf),
@@ -104,8 +108,8 @@ export function installChapterFrameParking(chapter = 1) {
       demand(
         (chapter === 1
           ? boundary.fragment === '005' && boundary.scene === 's004'
-          : chapter === 2 &&
-            /^0(?:2[5-9]|3[0-6])$/u.test(boundary.fragment) &&
+          : (chapter === 2 || chapter === 3) &&
+            plan.includes(boundary.fragment) &&
             boundary.fragment === globalThis.__continuousStoryFragment &&
             boundary.scene ===
               (last.frame.engine === 'game'
@@ -138,7 +142,7 @@ export function installChapterFrameParking(chapter = 1) {
     },
     takeResume(id) {
       demand(
-        chapter === 2 &&
+        (chapter === 2 || chapter === 3) &&
           completed &&
           completed.park.id === id &&
           !completed.unexpectedInput &&

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
-import { verifyStepAtExit } from './automatic-step-retirement.mjs'
+import {
+  verifyDisabledStep,
+  verifyResumedStep,
+  verifyStepAtExit,
+} from './automatic-step-retirement.mjs'
 import { verifyCommandOrigin } from './script-command-origin.mjs'
 import { authoredMotionStep } from './story-motion-contract.mjs'
 
@@ -8,6 +12,13 @@ function verifySlot(commit, event) {
   assert.equal(event.entity, commit.entity, `${event.phase} changed entity`)
   assert.equal(event.slotId, commit.slotId, `${event.phase} changed slotId`)
   assert.deepEqual(event.slot, commit.slot, `${event.phase} changed slot`)
+}
+
+function verifySettlement(committed, settled) {
+  verifySlot(committed, settled)
+  assert.equal(settled.tick, committed.tick, 'motion-slot-settled changed tick')
+  assert.equal(settled.worldTick, committed.worldTick, 'motion-slot-settled changed worldTick')
+  assert.deepEqual(settled.clock, committed.clock, 'motion-slot-settled changed clock')
 }
 
 // The recorder may start with a step already queued. Once we have seen
@@ -35,10 +46,7 @@ export function automaticStepProjection(changes, committed, settled, completed) 
   assert.equal(settled.outcome, 'attempted')
   assert.equal(completed?.phase, 'leaf-completed')
   assert(committed.order < settled.order && settled.order < completed.order)
-  verifySlot(committed, settled)
-  assert.equal(settled.tick, committed.tick, 'motion-slot-settled changed tick')
-  assert.equal(settled.worldTick, committed.worldTick, 'motion-slot-settled changed worldTick')
-  assert.deepEqual(settled.clock, committed.clock, 'motion-slot-settled changed clock')
+  verifySettlement(committed, settled)
   // Continuation can wait for a touch reservation. Completion still belongs
   // to the same invocation, but need not share the slot's clock.
   verifyCommandOrigin(committed, completed)
@@ -164,6 +172,21 @@ function projectStep(trace, changes, commit, settled, done) {
     verifyStepAtExit(trace, commit, changes, proof)
     return proof
   }
+  if (settled && !done) {
+    const retired = trace.causes.filter(
+      (e) =>
+        e.phase === 'run-ended' &&
+        e.runId === commit.runId &&
+        e.occurrence?.id === commit.occurrence.id,
+    )
+    assert(retired.length === 1 && retired[0].aborted, 'incomplete settlement')
+    verifySettlement(commit, settled)
+    const final = changes.find((e) => e.order > settled.order)
+    assert(final && final.state.frameDebug.autoSlot === null, 'missing disabled final pose')
+    const proof = verifyDisplacement(changes, commit, final)
+    verifyDisabledStep(trace, commit, settled, retired[0], changes, final, proof)
+    return proof
+  }
   assert(settled && done, 'incomplete settlement')
   return automaticStepProjection(
     changes.filter((row) => row.order < done.order),
@@ -180,13 +203,22 @@ export function auditAutomaticSteps(trace) {
   const { actors, moved } = stepObservations(trace.events ?? trace.actors)
   const steps = new Map()
   const observations = {}
-  let cachedAtExit = 0
+  const pending = new Set()
+  let disabledAtExit = 0
+  let resumed = 0
   for (const id of new Set([...commits.keys(), ...settlements.keys(), ...completions.keys()])) {
     const commit = commits.get(id),
       settled = settlements.get(id),
       done = completions.get(id)
     const receipt = commit ?? settled ?? done
     const label = `${receipt.scene}/${receipt.entity ?? receipt.occurrence.self.entity} step ${id} at order ${receipt.order}`
+    // Commit keys are visited first. A later visit can finish the exact
+    // continuation only after the independently proved exit is available.
+    if (!commit && done && !settled && pending.size) {
+      verifyResumedStep(trace, done, pending)
+      resumed++
+      continue
+    }
     assert(commit, `incomplete ${label}`)
     const group = actors.get(actorKey(commit, commit.entity, commit.worldTick)) ?? []
     try {
@@ -194,7 +226,8 @@ export function auditAutomaticSteps(trace) {
       verifyDispatch(commit, proof.move, commands.get(id), registrations.get(commit.slotId))
       assert(moved.delete(proof.move.order), 'step reused a previous position write')
       if (!done) {
-        cachedAtExit++
+        if (settled) disabledAtExit++
+        else pending.add(commit)
         continue
       }
       assert(!steps.has(done.order), 'duplicate step completion order')
@@ -210,12 +243,15 @@ export function auditAutomaticSteps(trace) {
     0,
     `unverified automatic position write at order ${moved.values().next().value}`,
   )
+  const cachedAtExit = pending.size + resumed
   return {
     steps,
     summary: {
       commits: commits.size,
       completed: completions.size,
-      verified: steps.size + cachedAtExit,
+      ...(resumed ? { resumed } : {}),
+      verified: steps.size + cachedAtExit + disabledAtExit,
+      ...(disabledAtExit ? { disabledAtExit } : {}),
       ...(cachedAtExit ? { cachedAtExit } : {}),
       observations,
     },

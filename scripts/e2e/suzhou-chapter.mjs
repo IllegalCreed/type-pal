@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
+import { runBaiheArrival } from './baihe-arrival.mjs'
+import { readBaiheStart } from './baihe-arrival-route.mjs'
+import { runBead } from './baihe-bead.mjs'
+import { runBridges } from './baihe-bridges.mjs'
+import { runCrypt } from './baihe-crypt.mjs'
+import { runGeneral } from './baihe-general.mjs'
+import { runBaiheIngredients } from './baihe-ingredients.mjs'
+import { runPassage } from './baihe-passage.mjs'
+import { runPool } from './baihe-pool.mjs'
+import { runBaihePrescription } from './baihe-prescription.mjs'
+import { runBaiheRecovery } from './baihe-recovery.mjs'
+import { runRedKing } from './baihe-red-king.mjs'
+import { runReturn } from './baihe-return.mjs'
+import { runTomb } from './baihe-tomb.mjs'
 import { readableMs, readCaptureWorld } from './capture-local.mjs'
 import { census } from './continuous-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
+import { runAbbot } from './jade-abbot.mjs'
+import { runCourtyard } from './jade-courtyard.mjs'
+import { runJadeGate } from './jade-gate.mjs'
 import { runSuzhouAlarm } from './suzhou-alarm.mjs'
 import { runSuzhouArena } from './suzhou-arena.mjs'
 import { runSuzhouCave } from './suzhou-cave.mjs'
@@ -16,6 +33,7 @@ import { observeRouteRelease } from './suzhou-input-turn.mjs'
 import { runSuzhouJinyuan } from './suzhou-jinyuan.mjs'
 import { runSuzhouRescue } from './suzhou-rescue.mjs'
 import { runSuzhouSerpent } from './suzhou-serpent.mjs'
+import { describeStorySources } from './suzhou-story.mjs'
 import { runSuzhouTournament } from './suzhou-tournament.mjs'
 import { runSuzhouXiaohui } from './suzhou-xiaohui.mjs'
 
@@ -33,6 +51,39 @@ const handlers = new Map([
   ['035', runSuzhouFox],
   ['036', runSuzhouGate],
 ])
+const baihe = new Map([
+  ['037', runBaiheArrival],
+  ['038', runBaihePrescription],
+  ['039', runBaiheIngredients],
+  ['040', runBaiheRecovery],
+  ['041', runJadeGate],
+  ['042', runCourtyard],
+  ['043', runAbbot],
+  ['044', runPassage],
+  ['045', runBead],
+  ['046', runTomb],
+  ['047', runCrypt],
+  ['048', runGeneral],
+  ['049', runBridges],
+  ['050', runPool],
+  ['051', runRedKing],
+  ['052', runReturn],
+])
+export const BAIHE_TERMINAL = '052'
+export function baihePlan(last = BAIHE_TERMINAL) {
+  const keys = [...baihe.keys()]
+  assert(baihe.has(last), 'unregistered Baihe terminal')
+  const plan = keys.slice(0, keys.indexOf(last) + 1)
+  assert.deepEqual(
+    plan,
+    Array.from({ length: Number(last) - 36 }, (_, i) => String(i + 37).padStart(3, '0')),
+  )
+  return plan
+}
+export function dockPlan(chapter) {
+  assert(chapter === 2 || chapter === 3)
+  return chapter === 3 ? baihePlan : suzhouPlan
+}
 export function suzhouPlan(last = '036', first = '025') {
   const keys = [...handlers.keys()]
   assert(handlers.has(first) && handlers.has(last) && first <= last, 'invalid Suzhou range')
@@ -121,11 +172,41 @@ async function resume(page, previous, recording, until) {
   return { native, release, heap }
 }
 
+function chapterDrivers(plan) {
+  const third = plan[0] === '037'
+  assert.deepEqual(plan, (third ? baihePlan : suzhouPlan)(plan.at(-1)))
+  return third ? baihe : handlers
+}
+
+export async function chapterStorySources(engine, plan) {
+  const drivers = chapterDrivers(plan)
+  const sources = new Set()
+  for (const fragment of plan) {
+    const declared = await drivers.get(fragment)(['--engine', engine], describeStorySources)
+    assert.equal(declared.fragment, fragment, 'mismatched story driver')
+    for (const path of declared.sources) sources.add(path)
+  }
+  return [...sources].sort()
+}
+
+export function verifyChapterSources(required, { dependencies, hashes }) {
+  const declared = new Set(dependencies.definition.declared)
+  for (const [path, hash] of Object.entries(required)) {
+    assert(declared.has(path), `undeclared chapter source: ${path}`)
+    assert(
+      hashes[path] === hash && dependencies.hashes[path] === hash,
+      `unbound chapter source: ${path}`,
+    )
+  }
+}
+
 export async function playSuzhouChapter(session) {
   const { engine, from, out, page, plan, arrive, recording, health, until } = session
   const counts = engine === 'game' ? [1, 0, 1, 1] : [0, 1, 0, 0]
   const read = () => census(page, counts)
-  const dock = await readSuzhouStart(engine, from)
+  const third = plan[0] === '037'
+  const drivers = chapterDrivers(plan)
+  const dock = await (third ? readBaiheStart : readSuzhouStart)(engine, from)
   let previous
   for (const fragment of plan) {
     health()
@@ -143,7 +224,7 @@ export async function playSuzhouChapter(session) {
     const publish = () => writeEvidenceArtifact(out, `continuous-${fragment}-live.json`, report)
     try {
       if (previous) report.first = await read()
-      await handlers.get(fragment)(['--engine', engine], {
+      await drivers.get(fragment)(['--engine', engine], {
         ...session,
         report,
         terminal,

@@ -180,6 +180,44 @@ async function holdMovieRead(fixture: Awaited<ReturnType<typeof shellProject>>) 
   }
 }
 
+test('首帧阻塞时已震屏的整幅快照不二次震屏，解码末帧保持原偏移', async () => {
+  const { h, fixture, unchanged } = await boot([
+    { kind: 'shakeScreen', frames: 90, level: 4 },
+    { kind: 'wait', ms: 2500 },
+  ])
+  const shift = async () => {
+    const start = h.draws.length
+    await h.frame(100)
+    return h.draws.slice(start).flatMap(({ method, args, canvas }) => {
+      const source = args[0]
+      return method === 'drawImage' &&
+        source === canvas &&
+        args.length === 3 &&
+        args[1] === 0 &&
+        args[2] !== 0
+        ? [Number(args[2])]
+        : []
+    })
+  }
+  const [first] = await shift()
+  expect(Math.abs(expectDefined(first))).toBeGreaterThan(0)
+  const slow = await holdMovieRead(fixture)
+  const playing = movie().play('movie-a', { holdLastFrame: true })
+  try {
+    await slow.waitForRead()
+    expect(movie().visible).toBe(true)
+    expect(await shift()).toEqual([])
+    expect(await shift()).toEqual([])
+  } finally {
+    await slow.finish()
+    await playing
+  }
+  expect(slow.samples()).toEqual([17, 18])
+  expect(movie().mode).toBe('held')
+  expect(await shift()).toEqual([first])
+  unchanged()
+})
+
 test('a late container read cannot repaint or hide the newer held frame', async () => {
   const { fixture, unchanged } = await boot()
   const oldRead = await holdMovieRead(fixture)

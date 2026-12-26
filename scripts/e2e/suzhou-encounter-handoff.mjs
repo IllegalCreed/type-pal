@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { poolBoundaryFrames, waveBeforeFirstComposite } from './baihe-pool-clocks.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { crew } from './story-world-frames.mjs'
 import { ambientPose, hasAmbientAction } from './suzhou-city-ambient.mjs'
@@ -13,11 +14,18 @@ const moving = {
   s038: ['e626'],
   s041: ['e682'],
   s044: ['e715', 'e716', 'e719'],
+  s052: ['e897'],
+  s058: ['e946', 'e947', 'e948', 'e949', 'e950', 'e951', 'e952'],
 }
 
 function handoff(row) {
   assert(row.lit && !row.fading && !row.effects.battle && !row.cinematic)
   assert(!row.slots.length && !row.marks.length && !row.dialogueWait, 'ink across control handoff')
+  // A fragment with a film observer records null between frames. Without
+  // the observer the key is absent. A movie submission at either end of
+  // free control is always a failure, even on two otherwise identical cuts.
+  const { film, ...effects } = row.effects
+  assert(film == null && !effects.filmWrite, 'film across control handoff')
   const { scene, map, camera, ambience, partyLayer, cover, coverOwners } = row.world
   assert(row.cast.some((actor) => actor.id === 'party'))
   // Frame-resource IDs are local to an observer. inspectDraws verifies
@@ -28,7 +36,7 @@ function handoff(row) {
     camera,
     ambience,
     partyLayer,
-    effects: row.effects,
+    effects,
     cover: sha256(JSON.stringify([cover, coverOwners])),
     cast: row.cast.map(({ id, asset, position, facing, frame, rect, drawOrder }) => [
       id,
@@ -57,6 +65,12 @@ function project(pose, scene, actions, game) {
       assert.equal(c.after.facing, facing)
       xy = c.after.position
       index = c.after.frame
+    } else if (scene === 's052') {
+      if (c.phase !== 'command' || c.occurrence?.self?.entity !== id) continue
+      const command = c.occurrence.command.command
+      assert.equal(c.occurrence.timing, 'auto')
+      if (command.kind === 'animEntity') index = (index + 1) % 2
+      else assert.equal(command.kind, 'wait')
     } else if (scene === 's032') {
       const cmd = c.occurrence?.command.command
       if (c.phase !== 'leaf-completed' || cmd?.target?.entity !== id) continue
@@ -73,22 +87,54 @@ function project(pose, scene, actions, game) {
         ['automatic', `sprite-${sprite}`, false],
       )
       const step = c.state.stepIndex
+      if (scene === 's058') {
+        assert.equal(c.state.binding.action, 'pal-auto-v1-06f5a00e1f6d5d04')
+        assert([1, 2, 3].includes(step))
+      }
       index = hasAmbientAction(id) ? ambientPose(id, step) : step
     }
   }
   return [id, sprite, xy, facing, index]
 }
 
-function compare(before, after, row, actions, game, actors) {
+function compare(before, after, row, actions, game, actors, hashes, entry, intervening) {
+  const entryFrames = entry?.frames ?? entry
   const { cast: prior, ...world } = before
-  const { cast, ...now } = after
+  // The complete current draw was verified independently. Rebuild the
+  // preceding queue before the patrol entered and compare its full digest.
+  const earlier = entry?.beforeArrival?.(new Set(prior.map(([id]) => id)))
+  const { cast, ...now } = earlier ? handoff(earlier) : after
   const key = `chapter handoff ${row.id}`
-  assert.deepEqual(now, world, key)
+  if (entryFrames && world.scene === 's059') {
+    // The current composition advances only the following phase.
+    const [level, phase, advance] = world.effects.fieldMotion.wave
+    const wave = now.effects.fieldMotion.wave
+    assert(level === 2 && Number.isInteger(phase) && phase >= 0 && phase < 32)
+    assert.equal(typeof advance, 'boolean')
+    assert.equal(typeof wave[2], 'boolean')
+    assert.deepEqual(wave, [level, (phase + Number(advance) + intervening) % 32, wave[2]], key)
+    assert.deepEqual(
+      now,
+      {
+        ...world,
+        effects: { ...world.effects, fieldMotion: { ...world.effects.fieldMotion, wave } },
+      },
+      key,
+    )
+  } else assert.deepEqual(now, world, key)
+  if (entryFrames) {
+    // The preceding frame and the resumed frame still have to agree on
+    // identity, asset, foot, facing, geometry and the entire draw queue.
+    const projected = prior.map((p) =>
+      entryFrames.has(p[0]) ? p.with(4, entryFrames.get(p[0])) : p,
+    )
+    return assert.deepEqual(cast, projected, key)
+  }
   const animated = moving[now.scene]
   if (!animated) return assert.deepEqual(cast, prior, key)
   // A challenger can move through the queue. Verify the actual new depth
   // order and foot placement, preserving identity across a changed index.
-  inspectLayers(row, actors, game)
+  inspectLayers(row, actors, game, hashes)
   const actual = new Map(cast.map((p) => [p[0], p]))
   assert.equal(actual.size, prior.length, key)
   assert.equal(cast.length, prior.length, key)
@@ -106,18 +152,28 @@ function compare(before, after, row, actions, game, actors) {
 // The route's standing marker can be later than the first composite. Also
 // keep any submissions between the semantic end and the native frame park.
 // 'inspected' is the full interval already joined to the independent draw tap.
-export function verifySuzhouHandoff(inspected, report, story, previous, source) {
+export function verifySuzhouHandoff(
+  inspected,
+  report,
+  story,
+  previous,
+  source,
+  projectEntryFrames,
+) {
   const { start, end } = report.markers
   const first = inspected[0]
-  assert.equal(first.id, previous ? 0 : start.frameId)
+  // The Baihe dock records from the first restored paint. Reforge can
+  // paint before the initial input marker. Verify that entire prefix too.
+  const checkHead = previous || report.fragment === '037'
+  assert.equal(first.id, checkHead ? 0 : start.frameId)
   assert.equal(inspected.at(-1).id, first.id + inspected.length - 1)
-  const head = previous ? inspected.slice(0, start.frameId + 1) : []
+  const head = checkHead ? inspected.slice(0, start.frameId + 1) : []
   const tail = inspected.slice(end.frameId - first.id)
   assert.equal(tail[0].id, end.frameId)
-  if (previous) assert.equal(head.at(-1).id, start.frameId)
+  if (checkHead) assert.equal(head.at(-1).id, start.frameId)
   const actors = source.scenes ? sceneActors(source.scenes) : null
   const frames = []
-  function verify(rows, prior) {
+  function verify(rows, prior, framesById) {
     let lower = -1
     for (const row of rows) {
       const pass = story.worldRenders.findLast((e) => e.atMs <= row.atMs)
@@ -135,7 +191,19 @@ export function verifySuzhouHandoff(inspected, report, story, previous, source) 
             )
           : []
       if (prior)
-        compare(prior, next, row, actions, report.engine === 'game', actors?.get(next.scene))
+        compare(
+          prior,
+          next,
+          row,
+          actions,
+          report.engine === 'game',
+          actors?.get(next.scene),
+          report.hashes,
+          framesById?.get(row.id),
+          row.id === 0 && next.scene === 's059'
+            ? waveBeforeFirstComposite(story, report, row, pass)
+            : 0,
+        )
       frames.push({
         frame: row.id,
         render: pass.renderId,
@@ -147,7 +215,12 @@ export function verifySuzhouHandoff(inspected, report, story, previous, source) 
     }
     return prior
   }
-  if (previous) verify(head, previous)
-  const last = verify(tail)
+  const poolRows = [...head, ...tail].filter((row) => row.world?.scene === 's059')
+  const pool = poolRows.length
+    ? poolBoundaryFrames(poolRows, report, story, source, actors.get('s059'))
+    : undefined
+  if (checkHead)
+    verify(head, previous, projectEntryFrames?.(head, report, story, source, pool) ?? pool)
+  const last = verify(tail, undefined, pool)
   return { handoff: last, ...(previous && { entry: handoff(first) }), handoffFrames: frames }
 }

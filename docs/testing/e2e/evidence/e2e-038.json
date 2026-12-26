@@ -36,7 +36,7 @@
       "lines": "177-184",
       "anchor": "export async function inspectPrescription",
       "role": "comparison",
-      "sha256": "d228305f49084a927d7e9bdac96c9dad542df03acd26836d35dbedf808d7a192"
+      "sha256": "cfbd34504dd7ca37862c6db42c76f31a9929c3fd1b7e344dcc84c2c12ff968cb"
     },
     {
       "path": "scripts/e2e/baihe-prescription-draws.mjs",
@@ -47,10 +47,10 @@
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
-      "lines": "387-394",
+      "lines": "388-395",
       "anchor": "export function auditBaiheBackground",
       "role": "actor",
-      "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
+      "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -192,6 +192,29 @@
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
           "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
+        }
+      ]
+    },
+    {
+      "action": "baihe-chapter-source-rebinding",
+      "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+      "scope": "核白河村巡行来源和韩家配乐。连续入场延续村中曲目，独立读档仍核启动顺序。保留原验收边界。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-prescription-compare.mjs",
+          "lines": "177-184",
+          "anchor": "export async function inspectPrescription",
+          "role": "comparison",
+          "sha256": "d228305f49084a927d7e9bdac96c9dad542df03acd26836d35dbedf808d7a192"
+        },
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "387-394",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
         }
       ]
     }

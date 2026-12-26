@@ -40,7 +40,7 @@ function readback(config, rows, sources) {
       key,
     )
     inspectPresence(row, pass, sources.get('s039'), game, () => false)
-    inspectLayers(row, sources.get('s039'), game)
+    inspectLayers(row, sources.get('s039'), game, report.hashes)
     cover(row, pass)
     const walk = pass.tick >= movement.tick
     const foot = walk && (idle == null || pass.tick < idle) ? lift : 0

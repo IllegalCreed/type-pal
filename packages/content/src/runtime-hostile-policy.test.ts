@@ -18,6 +18,10 @@ test('preserves explicit victory and flee policies, transitions and legal zero v
   const timed = hostilePolicy()
   const policies = [
     timed,
+    {
+      ...timed,
+      chase: { range: 9, speed: 4, cadence: { moveTicks: 1, restTicks: 1, holdOnRest: true } },
+    },
     { ...timed, chase: { range: 8, speed: 4, cadence: { moveTicks: 2, restTicks: 4 } } },
     {
       ...timed,
@@ -103,6 +107,13 @@ const invalidPolicies: { label: string; patch: Record<string, unknown>; message:
     label: 'an empty resting phase',
     patch: { chase: { range: 8, speed: 4, cadence: { moveTicks: 2, restTicks: 0 } } },
     message: 'hostile.chase.cadence.restTicks: 期望正安全整数',
+  },
+  {
+    label: 'a non-boolean rest pose selector',
+    patch: {
+      chase: { range: 9, speed: 4, cadence: { moveTicks: 1, restTicks: 1, holdOnRest: 1 } },
+    },
+    message: 'hostile.chase.cadence.holdOnRest: 期望 boolean',
   },
   {
     label: 'a cycle exceeding the safe integer range',

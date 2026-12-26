@@ -88,6 +88,7 @@ export function sceneWithCommands(id: string, body: AuthorCommand[]): AuthorScen
 
 export async function shellProject(
   options: {
+    mapSize?: number
     party?: string[]
     items?: AuthorItemCore[] | AuthorItemData[]
     first?: AuthorSceneDef
@@ -311,21 +312,22 @@ export async function shellProject(
     'application/json',
   )
   files['assets/generated/palette.json'] = palette
+  const size = options.mapSize ?? 8
   for (const id of ['a', 'b'])
     files[`content/maps/${id}.json`] = {
       version: 4,
-      width: 8,
-      height: 8,
+      width: size,
+      height: size,
       tilesetRefs: ['tiles'],
       layers: [
         {
           id: 'floor',
           name: 'Floor',
-          tiles: Array.from({ length: 16 }, () => Array(8).fill(0)),
-          sources: Array.from({ length: 16 }, () => Array(8).fill(0)),
+          tiles: Array.from({ length: size * 2 }, () => Array(size).fill(0)),
+          sources: Array.from({ length: size * 2 }, () => Array(size).fill(0)),
         },
       ],
-      collision: Array.from({ length: 16 }, () => Array(8).fill(0)),
+      collision: Array.from({ length: size * 2 }, () => Array(size).fill(0)),
     }
   const reads: string[] = []
   const hooks: { read?: (path: string) => Promise<void> | void } = {}

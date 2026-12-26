@@ -17,6 +17,17 @@ function inheritWaitHistory(history, story, command) {
     const segment = []
     let started = false
     for (const c of previous.causes) {
+      // A loop may have resumed from a saved scene earlier in this
+      // visit. Its restoration is owned by the entity, outside the run.
+      if (
+        c.phase === 'runtime-wait-restored' &&
+        c.entity === command.occurrence.self.entity &&
+        c.scene === scene &&
+        c.sceneVisit === last.sceneVisit
+      ) {
+        segment.push(c)
+        continue
+      }
       if (c.runId === runId) {
         assert.deepEqual(
           [c.scene, c.sceneVisit, c.activityId, c.runnerId],
@@ -29,7 +40,11 @@ function inheritWaitHistory(history, story, command) {
       segment.push(c)
     }
     if (!started) replay(suzhouPrevious(previous))
-    for (const c of segment) history.observe({ ...c, sceneVisit: visit })
+    for (const c of segment) {
+      const carried = { ...c, sceneVisit: visit }
+      if (c.phase === 'runtime-wait-restored') history.restore(carried)
+      else history.observe(carried)
+    }
   }
   replay(suzhouPrevious(story))
 }
@@ -61,14 +76,26 @@ function openWait(story, scene, entity) {
     ['command', 'wait-start', 'runtime-wait-consumed'],
   )
   const [, begin, used] = prior
-  assert.deepEqual(
-    [used.origin, used.resumed, used.durationMs, used.remainingMs],
-    [null, null, ms, begin.ms],
-  )
-  assert.deepEqual(
-    [begin.deadline, begin.ms],
-    [begin.now + begin.ms, ms - (used.poseElapsedMs ?? 0)],
-  )
+  let scheduled = ms - (used.poseElapsedMs ?? 0)
+  if (used.origin) {
+    const saved = previousTrace.causes.filter(
+      (c) =>
+        c.phase === 'runtime-wait-restored' &&
+        c.scene === scene &&
+        c.sceneVisit === command.sceneVisit &&
+        c.snapshotId === used.origin.snapshotId &&
+        c.entity === entity,
+    )
+    assert.equal(saved.length, 1, 'open timer must have one restore')
+    const [source] = saved
+    assert(source.order < command.order && used.poseElapsedMs === undefined)
+    assert.equal(used.origin.entity, entity)
+    assert.deepEqual(source.value, { kind: 'command', durationMs: ms, remainingMs: begin.ms })
+    assert.deepEqual(used.resumed, source.value)
+    scheduled = source.value.remainingMs
+  } else assert.deepEqual([used.origin, used.resumed], [null, null])
+  assert.deepEqual([used.durationMs, used.remainingMs], [ms, begin.ms])
+  assert.deepEqual([begin.deadline, begin.ms], [begin.now + begin.ms, scheduled])
   assert(begin.order > command.order && used.order > begin.order)
   const last = previousTrace.causes.findLast((c) => c.phase === 'clock')
   assert.equal(command.sceneVisit, last.sceneVisit, 'stale automatic visit')

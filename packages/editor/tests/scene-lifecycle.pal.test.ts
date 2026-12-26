@@ -38,7 +38,7 @@ const source: FileSource = {
   },
 }
 
-test('s108 的 3,128 条结构化 self 引用全部由 deletion scope 排除，只留下真实外部 blocker', async () => {
+test('s108 的结构化自引用由删除范围排除，只保留外部阻断项', async () => {
   const project = await loadCurrentProjectFrom(source)
   const scenes = await loadAllAuthorScenes(project)
   const shell = toEditorState(project, scenes, {}, {}, await loadStampTemplates(project))
@@ -60,14 +60,17 @@ test('s108 的 3,128 条结构化 self 引用全部由 deletion scope 排除，�
         return false
     }
   })
-  expect(selfReferences).toHaveLength(3128)
+  // e2012–e2033 的自动行为压缩后，13 组各有 40 个目标，9 组各有 65 个。
+  // 其余 129 个场内引用不变。
+  expect(selfReferences).toHaveLength(1_234)
 
   const index = collectCurrentProjectReferenceIndex(shell, canonical)
   const target = { kind: 'scene' as const, id: 's108' }
   const impact = index.deletionImpact(target, index.deletionScopeFor([target]))
-  expect(impact.blockers.length).toBeGreaterThan(0)
+  // 外部仍有 3 个进场入口、2 个场景钩子和 8 个实体地址。
+  expect(impact.blockers).toHaveLength(13)
   expect(
-    impact.blockers.filter((edge) => projectReferenceSourceSceneId(edge.source) === 's108'),
+    impact.blockers.filter((edge) => projectReferenceSourceSceneId(edge.source.owner) === 's108'),
   ).toEqual([])
   expect(
     impact.blockers.every((edge) => {

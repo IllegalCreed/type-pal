@@ -12,7 +12,7 @@ import { PRESCRIPTION_END } from './baihe-prescription-route.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { asset } from './story-world-frames.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import { compareSuzhouPair, readSuzhouRecording, restoreMusicEvents } from './suzhou-recording.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 const maps = { s049: 'map-046', s052: 'map-047', s048: 'map-045', s051: 'map-048' }
@@ -88,16 +88,9 @@ export async function inspectIngredients(path, engine, source, findings) {
   const tracks = recording.events.filter(
     (e) => e.kind.startsWith('music-') || e.kind.startsWith('sfx-'),
   )
-  const intro =
-    engine === 'game'
-      ? [
-          ['music-start', 4],
-          ['music-stop', 4],
-        ]
-      : []
   assert.deepEqual(
     tracks.filter((e) => e.kind.startsWith('music-')).map((e) => [e.kind, e.track, e.context]),
-    [...intro, ['music-start', 12]].map((pair) => [...pair, 'running']),
+    restoreMusicEvents(r, 12).map((pair) => [...pair, 'running']),
   )
   for (const row of [...ctx.rows, ...ctx.reloaded]) assert.equal(asset(row.effects.music), 12)
   assert.deepEqual(

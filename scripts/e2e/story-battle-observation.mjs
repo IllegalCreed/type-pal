@@ -73,7 +73,7 @@ export function observeStoryBattle(scenes, options) {
       compactReforgeScenes: game ? [] : scenes,
       recordSpace: game,
       recordDispatchClock: true,
-      longDialogue: !game && options.longDialogue,
+      longDialogue: (!game || options.longGameVisit === true) && options.longDialogue,
     }),
     palacePresentationObserver(engine, scenes, !game),
   ].join(';')

@@ -210,6 +210,35 @@ test('隐龙窟普通战斗随蛇妖男触发进度选曲，单场指定曲目�
   fixture.assertInputs()
 })
 
+test('血池的普通遭遇在赤鬼王触发提交后换曲，首领显式选曲不受影响', async () => {
+  const { id, battleMusic, battleMusicStage } = palScene('s059')
+  const fixture = await fieldedFixture({}, { id, battleMusic, battleMusicStage })
+  const world = fixture.world()
+  const script = emptyWorldScriptState()
+  world.script = script
+  const prepare = async (options: BattleLaunchOptions = {}) => {
+    const result = await fixture.prep.prepare(
+      'encounter',
+      options,
+      new AbortController().signal,
+      () => {},
+      vi.fn(),
+    )
+    return result.battleTrack
+  }
+  const cursor = { behavior: 'default', at: { kind: 'stage' as const, stage: 'initial' } }
+  script.behaviors.entities = { s059: { e1048: { auto: { cursor } } } }
+  // The ambient animation has its own cursor from the moment the pool opens.
+  expect(await prepare()).toBe('music.pal.045')
+  expect(await prepare({ music: 'music.pal.044' })).toBe('music.pal.044')
+  script.behaviors.entities = { s059: { e1048: { trigger: { cursor } } } }
+  const before = structuredClone(script)
+  expect(await prepare()).toBe('music.pal.039')
+  expect(await prepare({ music: null })).toBeNull()
+  expect(script).toEqual(before)
+  fixture.assertInputs()
+})
+
 test('战场背景、常驻波幅与背包投掷特效在开战前备齐', async () => {
   const fixture = await fieldedFixture()
   const options: BattleLaunchOptions = { fieldId: 7 }

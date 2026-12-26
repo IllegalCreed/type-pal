@@ -67,6 +67,34 @@ const inputs = {
   readFixed: readSource,
 }
 
+test('Baihe restores the full 041 contract before replaying the 024 publication', () => {
+  const before = fixedPublicationTree(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+  ).read(contract)
+  const published = suzhouSource(contract)
+  const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      before,
+    )
+  assert.equal(restore(text), published)
+  assert.throws(
+    () => restore(text.replace('--baihe --headless', '--baihe --stop-at 048')),
+    /replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('Last reviewed: 2026-12-26', 'Last reviewed: 2026-12-25')),
+    /editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('#### 路人推挤和交接', '#### 路人推挤和交接改动')),
+    /041 predecessor/,
+  )
+})
+
 test('chapter one continuous workflow preserves the prior 024 contract byte for byte', () => {
   const contractBytes = suzhouSource(contract)
   const boundary = '\n### 1. 产品定位与前置关系\n'

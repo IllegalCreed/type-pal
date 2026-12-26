@@ -25,7 +25,8 @@
         }
       ],
       "initialPage": "default",
-      "facing": "up"
+      "facing": "up",
+      "label": "棺椁旁的赵灵儿"
     },
     {
       "id": "e1337",
@@ -42,7 +43,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "棺椁旁的李逍遥"
     },
     {
       "id": "e1338",
@@ -59,7 +61,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "棺椁旁的林月如"
     }
   ],
   "hooks": {
@@ -67,7 +70,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "战后墓室坍塌",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -222,7 +225,8 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 300
+                    "ms": 300,
+                    "alignWorldCadence": true
                   },
                   {
                     "asset": "sound.pal.117",
@@ -231,6 +235,7 @@
                   {
                     "asset": "frame-animation.pal.000",
                     "frameRate": 14,
+                    "holdLastFrame": true,
                     "kind": "playFrameAnimation",
                     "startFrame": 0
                   },
@@ -281,6 +286,11 @@
                       }
                     },
                     {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-232"
+                    },
+                    {
                       "kind": "setParty",
                       "members": [
                         "li-xiaoyao"
@@ -301,11 +311,10 @@
                     }
                   ],
                   "reveal": {
-                    "kind": "fade",
-                    "outMs": 0,
-                    "inMs": 0
+                    "kind": "cut"
                   }
-                }
+                },
+                "label": "三人回望棺椁，随墓室坍塌跌入血池"
               }
             ]
           }

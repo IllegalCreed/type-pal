@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { readFile, rename } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { parentPort, Worker, workerData } from 'node:worker_threads'
 import { repoRoot } from './browser-journey.mjs'
 import {
@@ -16,7 +17,7 @@ import { createSuzhouChapterComparison } from './suzhou-chapter-parity.mjs'
 // A fresh module graph must reproduce every already published decision. A
 // retry is for offline comparison fixes only. Inputs and execution stay pinned.
 if (workerData?.suzhouReview && parentPort) {
-  const compare = createSuzhouChapterComparison()
+  const compare = createSuzhouChapterComparison(workerData.chapter)
   parentPort.on('message', async ({ fragment, inputs }) => {
     const detail = await compare(fragment, inputs)
     parentPort.postMessage(JSON.parse(JSON.stringify(detail)))
@@ -31,7 +32,7 @@ async function readRequest(path) {
   }
 }
 
-export async function reviewSuzhouChapter({ output, paths, initial, aborted }) {
+export async function reviewSuzhouChapter({ output, paths, initial, aborted, chapter = 2 }) {
   let current = initial,
     worker
   const attempts = [],
@@ -44,7 +45,7 @@ export async function reviewSuzhouChapter({ output, paths, initial, aborted }) {
   }
   const submit = async (row) => {
     if (!worker)
-      worker = new Worker(new URL(import.meta.url), { workerData: { suzhouReview: true } })
+      worker = new Worker(new URL(import.meta.url), { workerData: { suzhouReview: true, chapter } })
     const result = once(worker, 'message')
     worker.postMessage(row)
     return (await result)[0]
@@ -65,7 +66,8 @@ export async function reviewSuzhouChapter({ output, paths, initial, aborted }) {
           (p) =>
             graph.files.includes(p) &&
             !inputs.some((i) => p in i.hashes) &&
-            p.startsWith('scripts/e2e/suzhou-'),
+            (p.startsWith('scripts/e2e/suzhou-') ||
+              (chapter === 3 && /^scripts\/e2e\/(?:baihe|jade)-/u.test(p))),
         ),
       'only isolated comparison changes can be replayed',
     )
@@ -108,13 +110,27 @@ export async function reviewSuzhouChapter({ output, paths, initial, aborted }) {
         console.error(`[held] ${output}/${failed.path}`)
         const until = Date.now() + 20 * 60 * 1000
         const path = resolve(output, `${name}.retry`)
-        let request
+        let changed = false
         while (!aborted() && Date.now() < until) {
-          request = await readRequest(path)
-          if (request !== undefined) break
-          await delay(1500)
+          const request = await readRequest(path)
+          // A shell redirection may create an empty file before the digest
+          // is written. Only a complete request can ever trigger a replay.
+          if (request === undefined || request === '') {
+            await delay(1500)
+            continue
+          }
+          if (request !== failed.sha256) return detail
+          // A failed edit can leave a correctly signed request but no new
+          // verifier. Keep both pages parked under the original deadline.
+          if (isDeepStrictEqual(await hashes(), current)) {
+            await rename(path, `${path}.unchanged`)
+            console.error(`[held] unchanged comparison sources, retry after editing: ${path}`)
+            continue
+          }
+          changed = true
+          break
         }
-        if (request !== failed.sha256) return detail
+        if (!changed) return detail
         await replay(inputs)
       }
     },

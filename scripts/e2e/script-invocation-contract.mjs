@@ -81,7 +81,15 @@ export function checkScriptInvocations(trace) {
                   call.runId === e.parentRunId &&
                   call.occurrence === e.parentOccurrence &&
                   !call.child &&
-                  same(call.target, e.self) &&
+                  (call.target.hook === 'onTeleport'
+                    ? e.self === null &&
+                      e.scope === 'flow' &&
+                      e.timing === 'interactive' &&
+                      e.author?.kind === 'scene-hook' &&
+                      e.author.slot === call.target.hook &&
+                      e.author.scene === call.target.scene &&
+                      e.scene === call.target.scene
+                    : same(call.target, e.self)) &&
                   parent.identity.activityId === e.activityId,
                 'child-call-lineage',
                 'live matching explicit parent call',
@@ -185,9 +193,11 @@ export function checkScriptInvocations(trace) {
             requireTrace(
               !s.calls[e.bridgeId] &&
                 run.occurrence === e.occurrence?.id &&
-                run.command?.kind === 'leaf' &&
-                run.command.command.kind === 'runEntityTrigger' &&
-                same(run.command.command.target, e.target),
+                (run.command?.kind === 'teleportOut'
+                  ? same(e.target, { scene: e.scene, hook: 'onTeleport' })
+                  : run.command?.kind === 'leaf' &&
+                    run.command.command.kind === 'runEntityTrigger' &&
+                    same(run.command.command.target, e.target)),
               'fresh-call',
               'current parent occurrence',
               e,
@@ -203,6 +213,7 @@ export function checkScriptInvocations(trace) {
                 call.runId === e.runId &&
                 call.occurrence === e.occurrence?.id &&
                 same(call.target, e.target) &&
+                (call.target.hook !== 'onTeleport' || Boolean(call.child)) &&
                 (!call.child || s.runs[call.child]?.ended),
               'call-return-order',
               'own call after child ended',

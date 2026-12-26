@@ -157,6 +157,7 @@ test('the live party branch clears the authored pose on displacement and acknowl
   assert.equal(branches.length, 1, 'expected one live party movement branch')
   const [branch] = branches
   const motionContinuations = []
+  let arrivalResets = 0
   const pointSources = []
   const originalPartyHook = globalThis.__openingCausePartyMotion
   globalThis.__openingCausePartyMotion = (phase, ...args) => {
@@ -169,6 +170,9 @@ test('the live party branch clears the authored pose on displacement and acknowl
     return originalPartyHook(phase, ...args)
   }
   const deps = {
+    clearArrivalPose() {
+      arrivalResets++
+    },
     __openingPoint: (source) => pointSources.push(source),
     motion,
     player,
@@ -210,6 +214,7 @@ test('the live party branch clears the authored pose on displacement and acknowl
     globalThis.__openingCauseFrame({ now, realNow: now, frozen: false, stepping: false })
     assert(motion.advanceCadence(100, false))
     assert.equal(advance(), null, 'committed party displacement releases the authored pose')
+    assert.equal(arrivalResets, i + 1)
     assert.deepEqual(player.pos, { col: i === 0 ? 0.875 : 1.25, row: 0, height: 0 })
     assert.equal(motionContinuations.length, i, 'only arrival queues the acknowledgement')
     for (const resume of motionContinuations.splice(0)) resume()

@@ -14,7 +14,7 @@ import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { asset } from './story-world-frames.mjs'
 import { stock } from './suzhou-battle-contract.mjs'
 import { fieldBoundary, interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import { compareSuzhouPair, readSuzhouRecording, restoreMusicEvents } from './suzhou-recording.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 const maps = { s049: 'map-046', s052: 'map-047', s053: 'map-049' }
@@ -203,16 +203,9 @@ export async function inspectPrescription(path, engine, source, findings) {
   const tracks = recording.events.filter(
     (e) => e.kind.startsWith('music-') || e.kind.startsWith('sfx-'),
   )
-  const intro =
-    engine === 'game'
-      ? [
-          ['music-start', 4],
-          ['music-stop', 4],
-        ]
-      : []
   assert.deepEqual(
     tracks.map((e) => [e.kind, e.track, e.context]),
-    [...intro, ['music-start', 12]].map((pair) => [...pair, 'running']),
+    restoreMusicEvents(r, 12).map((pair) => [...pair, 'running']),
   )
   for (const row of [...ctx.rows, ...ctx.reloaded]) assert.equal(asset(row.effects.music), 12)
   const { shared, ...visual } = prescriptionDraws(ctx, source)

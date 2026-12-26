@@ -18,10 +18,12 @@ import { continuousSuzhouContext, verifyRouteReleases } from './suzhou-continuou
 import { verifySuzhouHandoff } from './suzhou-encounter-handoff.mjs'
 import {
   historicalProducer,
+  verifyChapterDock,
   verifyCheckpointCommits,
   verifyRecordingHashes,
   withCheckpointAncestors,
 } from './suzhou-releases.mjs'
+import { chapterActionIds } from './suzhou-street-receipts.mjs'
 
 const pin = ({ path, sha256, byteLength }) => ({ path, sha256, byteLength })
 
@@ -128,7 +130,7 @@ export async function readSuzhouRecording(path, engine, source, findings, option
     r.persistence,
   )
   const program =
-    engine === 'reforge' && !retained
+    engine === 'reforge' && (!retained || fragment >= '037')
       ? await verifyCheckpointCommits(story.restoreCommits[0], fresh.restoreCommits[0], file.sha256)
       : undefined
   if (engine === 'game') {
@@ -161,10 +163,25 @@ export async function readSuzhouRecording(path, engine, source, findings, option
 }
 export async function readContinuousSuzhouRecording(input, engine, source, findings, options) {
   const context = await continuousSuzhouContext(input, engine, options)
+  if (context.r.fragment === '037' && engine === 'reforge') {
+    assert(!input.prior)
+    const { story, predecessor } = context
+    assert.equal(story.restoreCommits.length, 1)
+    context.program = await verifyChapterDock(story.restoreCommits[0], predecessor.reportSha256)
+    context.original = expectedLiveEntry(context.original, context.program)
+  }
   const result = await audit(context, source, findings, options)
   result.priorSide = input.prior?.side
   result.dockHashes = context.dockHashes
   result.side.releases = verifyRouteReleases(context.r, context.story)
+  if (engine === 'reforge') {
+    if (input.prior) assert(input.prior.side.actionIds, 'missing prior action IDs')
+    result.side.actionIds = chapterActionIds(context.story, input.prior?.side.actionIds)
+    result.side.automaticSteps = auditAutomaticSteps(context.story).summary
+    const plans = partyPoseTimers(context.story.causes)
+    for (const start of plans.keys()) verifyPartyPoseTimer(start, plans)
+    result.side.partyPoseHolds = plans.size
+  }
   Object.assign(
     result.side,
     verifySuzhouHandoff(
@@ -173,14 +190,9 @@ export async function readContinuousSuzhouRecording(input, engine, source, findi
       context.story,
       input.prior?.side.handoff,
       source,
+      options.projectEntryFrames,
     ),
   )
-  if (engine === 'reforge') {
-    result.side.automaticSteps = auditAutomaticSteps(context.story).summary
-    const plans = partyPoseTimers(context.story.causes)
-    for (const start of plans.keys()) verifyPartyPoseTimer(start, plans)
-    result.side.partyPoseHolds = plans.size
-  }
   return result
 }
 
@@ -238,6 +250,7 @@ async function audit(
     freshStep,
     freshFacing,
     verifyFreshDialogue,
+    verifyFilm,
   },
 ) {
   const { engine, profile, markers, storyBounds } = r
@@ -249,9 +262,11 @@ async function audit(
   const issue = (rule, row, detail = {}) =>
     findings.push({ engine, issue: rule, frame: row?.id, ...detail })
   const full = displayRows(presentation, fresh ? storyBounds : undefined)
+  steps.verifyLanding?.(full)
   const rows = fresh ? full : full.slice(markers.start.frameId, markers.end.frameId + 1),
     inspected = !fresh && r.fragment === '025' ? full.slice(markers.start.frameId) : full,
     reloaded = fresh ? displayRows(restored) : []
+  const film = verifyFilm?.(r, presentation, inspected)
   for (const [frames, trace] of [[inspected, story], ...(fresh ? [[reloaded, fresh]] : [])]) {
     inspectStoryActorDraws(frames, trace, engine, issue)
     await inspectDraws(
@@ -261,6 +276,7 @@ async function audit(
       issue,
       maps,
       trace === story ? cameraOk : undefined,
+      trace === story ? film?.ids : undefined,
     )
   }
   standing(rows, markers.start, start, issue, startEvent)
@@ -290,6 +306,7 @@ async function audit(
     rows,
     inspected,
     reloaded,
+    ...(film && { film }),
     issue,
     steps,
     side: {
@@ -305,7 +322,14 @@ async function audit(
   }
 }
 
-export async function compareSuzhouPair(fragment, gamePath, reforgePath, source, inspectRecording) {
+export async function compareSuzhouPair(
+  fragment,
+  gamePath,
+  reforgePath,
+  source,
+  inspectRecording,
+  pairFormation,
+) {
   const findings = []
   const game = await inspectRecording(gamePath, 'game', source, findings)
   const reforge = await withCheckpointAncestors(() =>
@@ -322,8 +346,10 @@ export async function compareSuzhouPair(fragment, gamePath, reforgePath, source,
       })
       continue
     }
-    const left = game.shared[key]
-    const right = reforge.shared[key]
+    const [left, right] =
+      key === 'formation' && pairFormation
+        ? pairFormation(game, reforge)
+        : [game.shared[key], reforge.shared[key]]
     if (equal(left, right)) continue
     if (!Array.isArray(left) || !Array.isArray(right)) {
       findings.push({ issue: `different-${key}`, game: left, reforge: right })
@@ -343,4 +369,18 @@ export async function compareSuzhouPair(fragment, gamePath, reforgePath, source,
     sourceChanges: [],
     comparison: { findings },
   }
+}
+
+// A live handoff keeps the previous track playing. A restart of that
+// track would itself be a difference, even if every frame names it.
+export function restoreMusicEvents(report, track) {
+  if (report.mode === 'continuous') return []
+  const title =
+    report.engine === 'game'
+      ? [
+          ['music-start', 4],
+          ['music-stop', 4],
+        ]
+      : []
+  return [...title, ['music-start', track]]
 }

@@ -1,10 +1,103 @@
 import type { RuntimeCommand } from '@type-pal/content'
 import { expect } from 'vitest'
 import oracle from '../pal-unified-steps-auto-oracle.json' with { type: 'json' }
+import { templeForeground } from './pal-auto-return.js'
 import motionTransitions from './pal-auto-transitions.json' with { type: 'json' }
 export const retiredPalaceGuideAuto = 's019/e270/auto/legacy-001'
 export const retiredYangzhouThiefAuto = 's093/e1759/auto/legacy-001'
 export const duetCallers = ['s006/e168/auto/default', 's007/e173/auto/default']
+export const threeStageCallers = [
+  's061/e1179/auto/default',
+  's063/e1206/auto/default',
+  's064/e1221/auto/default',
+]
+// SSS 38641–38656 and 38658–38672, PAL_RunAutoScript and the original 10 fps world clock.
+// An authored branch can run immediately; the source only advances free of
+// charge on a nonzero jump, so compare both draw and sound clocks.
+export function sourceAmbientTrace(
+  source: 'duet' | 'three-stage',
+  seed: number,
+  milliseconds = 30_000,
+  effectLimit = 90,
+): Record<string, unknown>[] {
+  const start = source === 'duet' ? 38641 : 38658
+  const opcodes =
+    source === 'duet'
+      ? ([
+          [9, 8],
+          [71, 66],
+          [6, 60, 38648],
+          [9, 6],
+          [6, 20],
+          [71, 66],
+          [9, 8],
+          [6, 8],
+          [6, 33, 38641],
+          [9, 20],
+          [71, 73],
+          [9, 20],
+          [6, 70, 38641],
+          [71, 73],
+          [6, 2],
+          [2, 38641],
+        ] as const)
+      : ([
+          [9, 20],
+          [6, 6],
+          [71, 60],
+          [9, 15],
+          [6, 50, 38666],
+          [6, 10],
+          [71, 61],
+          [9, 12],
+          [6, 10],
+          [71, 62],
+          [9, 20],
+          [6, 4],
+          [6, 30, 38662],
+          [6, 2],
+          [2, 38658],
+        ] as const)
+  const trace: Record<string, unknown>[] = []
+  let ip = start
+  let at = 0
+  let effects = 0
+  let random = seed
+  while (at < milliseconds && effects < effectLimit) {
+    const row = opcodes[ip - start]
+    if (!row) throw new Error(`unexpected source entry ${ip}`)
+    const [opcode, operand] = row
+    if (opcode === 6) {
+      random ^= random << 13
+      random ^= random >>> 17
+      random ^= random << 5
+      const roll = 1 + Math.floor(((random >>> 0) / 2 ** 32) * 100)
+      const result = roll < operand
+      trace.push({ at, chance: operand - 1, result })
+      if (result) ip++
+      else if (row[2]) {
+        ip = row[2]
+        continue
+      }
+    } else if (opcode === 9) {
+      at += operand * 100
+      ip++
+      continue
+    } else if (opcode === 71) {
+      trace.push({
+        at,
+        command: { kind: 'playSound', asset: `sound.pal.${String(operand).padStart(3, '0')}` },
+      })
+      effects++
+      ip++
+    } else {
+      ip = operand
+    }
+    at += 100
+  }
+  return trace
+}
+
 export const retiredQ2Autos = new Set(oracle.q2.retired)
 export const changedQ2Autos = new Map(oracle.q2.changed.map((row) => [row.key, row]))
 export const miaoDepartures = [
@@ -166,6 +259,7 @@ export const releasedDeer = 's048/e796/auto/legacy-007'
 export const zhizeForeground = ['s056/e938/auto/legacy-001', 's056/e938/auto/legacy-002']
 const openingForegroundAutos = [
   ...zhizeForeground,
+  ...templeForeground,
   releasedDeer,
   ...retiredWeddingAutos,
   ...jinyuanForeground,

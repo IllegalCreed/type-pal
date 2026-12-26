@@ -43,7 +43,7 @@ export function installErrandObserver(
   // Eviction only changes compression. Live callers always see detached states.
   const recentPoses = new Map()
   const prior = new Map()
-  let priorProgress
+  let priorProgress, progressJson
   let final = null,
     order = 0,
     overflow = false,
@@ -97,6 +97,9 @@ export function installErrandObserver(
     causalClock: () => causal?.clock() ?? null,
     onVisit: () => {
       control = undefined
+      snapshots.resetPoses()
+      const party = prior.get('party')
+      if (party) snapshots.commitPose('party', party.state, party.order)
     },
   })
   const { startPoint, retainRender, worldRenders } = draws
@@ -104,7 +107,23 @@ export function installErrandObserver(
   const appendObserved = (value) => append(events, value)
   // Persistent actor snapshots are large and mostly unchanged on each boat step. Store a
   // lossless key delta internally; exported progress events retain their full before/state DTO.
-  const point = (source, state) => {
+  // The native DTO below has scalar fields apart from position and the
+  // resumable trigger. Never trust object identity for a live cursor.
+  const sameGameNpc = (a, b) =>
+    a.position[0] === b.position[0] &&
+    a.position[1] === b.position[1] &&
+    a.facing === b.facing &&
+    a.visible === b.visible &&
+    a.state === b.state &&
+    a.sprite === b.sprite &&
+    a.frame === b.frame &&
+    a.trigger === b.trigger &&
+    a.resume === null &&
+    b.resume === null &&
+    a.auto === b.auto &&
+    a.autoIp === b.autoIp &&
+    a.triggerMode === b.triggerMode
+  const point = (source, state, game = false) => {
     if (overflow) return
     try {
       startPoint(source, state)
@@ -122,8 +141,13 @@ export function installErrandObserver(
       for (const [id, actor] of Object.entries(state.actors)) {
         const key = id === 'party' ? 'party' : `${draws.sceneVisit}/${state.scene}/${id}`,
           previous = prior.get(key),
-          before = previous?.state,
-          bytes = JSON.stringify(actor),
+          before = previous?.state
+        if (game && !actorChanged && id !== 'party' && before && sameGameNpc(actor, before)) {
+          actors[id] = before
+          if (source === 'render:world') retainRender(source, state, id, actor)
+          continue
+        }
+        const bytes = JSON.stringify(actor),
           changed = actorJson.get(key) !== bytes
         let detached = changed ? undefined : before
         if (
@@ -163,6 +187,7 @@ export function installErrandObserver(
             detached = original ? original.state : committed.state
             actorJson.set(key, bytes)
             prior.set(key, { state: detached, seq: committed.seq, order: committed.order })
+            snapshots.commitPose(id, detached, committed.order)
           }
         }
         actors[id] = detached ?? structuredClone(actor)
@@ -191,7 +216,9 @@ export function installErrandObserver(
         control = state.control
       }
       const progress = { money: state.money, persistent: state.persistent, hooks: state.hooks }
-      if (JSON.stringify(priorProgress) !== JSON.stringify(progress)) {
+      const progressBytes = JSON.stringify(progress)
+      if (progressJson !== progressBytes) {
+        progressJson = progressBytes
         append(events, {
           kind: 'progress',
           source,
@@ -201,7 +228,9 @@ export function installErrandObserver(
         priorProgress = structuredClone(progress)
       }
       if (!sparseRefresh || source !== 'commit:refreshRuntimeProjection' || order !== beforeOrder) {
-        final = structuredClone({ ...state, actors: null })
+        final = structuredClone({ ...state, actors: null, persistent: null, hooks: null })
+        final.persistent = priorProgress.persistent
+        final.hooks = priorProgress.hooks
         final.actors = actors
       }
       globalThis.__routeObserve?.(source, { ...state, sceneVisit: draws.sceneVisit })
@@ -256,6 +285,9 @@ export function installErrandObserver(
       fail(error)
     }
   }
+  const pinnedIds = new Set([
+    19, 35, 36, 44, 59, 60, 61, 62, 83, 84, 94, 95, 115, 116, 117, 123, 124, 127, 203,
+  ])
   globalThis.__errandGame = (gs, source, renderEvidence) => {
     if (gs)
       globalThis.__e2eSceneBoundary({
@@ -278,15 +310,8 @@ export function installErrandObserver(
         autoIp: e.autoCursor?.ip ?? null,
         triggerMode: e.triggerMode,
       })
-      const trackedNpcs = gs.npcs.concat(
-        gs.allEventObjects.find((e) => e.id === 203 && !gs.npcs.some((npc) => npc.id === 203)) ??
-          [],
-      )
-      point(source, {
-        tick: gs.frameNum ?? null,
-        renderEvidence: renderEvidence ?? null,
-        scene: `s${String(gs.wNumScene - 1).padStart(3, '0')}`,
-        actors: {
+      const persistent = {},
+        npcs = {
           party: {
             position: [gs.party.x, gs.party.y],
             facing: gs.party.facing,
@@ -295,22 +320,26 @@ export function installErrandObserver(
             sprite: gs.PlayerRolesRuntime.rgwSpriteNum[gs.partyMembers[0]],
             scriptedFrame: gs.partyScriptedFrame[0] ?? null,
           },
-          ...Object.fromEntries(trackedNpcs.map((e) => [`e${e.id}`, actor(e)])),
+        }
+      for (const e of gs.allEventObjects)
+        if (e.id <= 203 && pinnedIds.has(e.id)) persistent[`e${e.id}`] = actor(e)
+      for (const e of gs.npcs) npcs[`e${e.id}`] = actor(e)
+      if (!npcs.e203 && persistent.e203) npcs.e203 = persistent.e203
+      point(
+        source,
+        {
+          tick: gs.frameNum ?? null,
+          renderEvidence: renderEvidence ?? null,
+          scene: `s${String(gs.wNumScene - 1).padStart(3, '0')}`,
+          actors: npcs,
+          persistent,
+          hooks: gs.sceneOnEnterOverride ?? {},
+          money: gs.dwCash,
+          control: gs.mode === 'explore' && !gs.eventCursor && !gs.dialogBox && !gs.sceneLoading,
+          ...globalThis.__routeGameReadiness?.(gs),
         },
-        persistent: Object.fromEntries(
-          gs.allEventObjects
-            .filter((e) =>
-              [
-                19, 35, 36, 44, 59, 60, 61, 62, 83, 84, 94, 95, 115, 116, 117, 123, 124, 127, 203,
-              ].includes(e.id),
-            )
-            .map((e) => [`e${e.id}`, actor(e)]),
-        ),
-        hooks: gs.sceneOnEnterOverride ?? {},
-        money: gs.dwCash,
-        control: gs.mode === 'explore' && !gs.eventCursor && !gs.dialogBox && !gs.sceneLoading,
-        ...globalThis.__routeGameReadiness?.(gs),
-      })
+        true,
+      )
     } catch (error) {
       fail(error)
     }
@@ -389,18 +418,7 @@ export function installErrandObserver(
       sceneVisit: draws.sceneVisit,
       tick: draws.tick,
       renderId: worldRenders.at(-1)?.renderId ?? null,
-      poses: includePoses
-        ? Object.fromEntries(
-            [...prior]
-              .filter(
-                ([key]) => key === 'party' || key.startsWith(`${draws.sceneVisit}/${draws.scene}/`),
-              )
-              .map(([key, { state, order: commitOrder }]) => [
-                key.split('/').at(-1),
-                { state, commitOrder },
-              ]),
-          )
-        : undefined,
+      poses: includePoses ? snapshots.poses : undefined,
     }),
   })
   globalThis.__readErrandRouteEvidence = () =>
@@ -427,7 +445,38 @@ export function installErrandObserver(
     }
     // The live input ledger only needs the current interval. The unfiltered
     // archive retains every actor event for independent replay and comparison.
-    return structuredClone({ events: commits.reverse(), throughOrder, errors, overflow })
+    // Return just the native explore brackets for interrupted Game walks.
+    // These primitive fields are outside the interned snapshot graph.
+    const causes = []
+    if (withControl && commits.some((event) => event.kind === 'control' && event.state)) {
+      const records = causal?.read() ?? []
+      for (let index = records.length - 1; index >= 0; index--) {
+        const { order, engine, phase, sceneVisit, scene, tick, paletteFade, clock } = records[index]
+        if (order <= afterOrder) break
+        if (
+          order <= throughOrder &&
+          engine === 'game' &&
+          ['auto-explore-start', 'auto-explore-end', 'auto-batch-start'].includes(phase)
+        )
+          causes.push({
+            order,
+            engine,
+            phase,
+            sceneVisit,
+            scene,
+            tick,
+            paletteFade,
+            clock: { now: clock.now },
+          })
+      }
+    }
+    return structuredClone({
+      events: commits.reverse(),
+      causes: causes.reverse(),
+      throughOrder,
+      errors,
+      overflow,
+    })
   }
   globalThis.__readErrandStatus = () =>
     structuredClone({
@@ -463,6 +512,7 @@ export function installErrandObserver(
   globalThis.__readErrandArchive = () => structuredClone(archiveData())
   globalThis.__readErrandArchiveCut = () => {
     const archive = archiveData()
+    globalThis.__e2eSealBattleAtWorldCut?.()
     for (const [field, values] of Object.entries(archive)) {
       if (Array.isArray(values))
         archive[field] = field === 'events' ? draws.exportPoses() : values.slice()

@@ -390,3 +390,22 @@ test.each([
   expect(actions.capture()).toEqual(atReturn)
   unchanged()
 })
+
+test('an open world menu suspends an automatic wait until control returns', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      { kind: 'wait', ms: 400 },
+      { kind: 'giveMoney', delta: 9 },
+    ]),
+  ]
+  const { h } = await bootAutomaticScene(first)
+  await h.frame(100)
+  await key(h, 'Escape')
+  expect(state().renderDebug.menuActive).toBe(true)
+  for (let i = 0; i < 6; i++) await h.frame(100)
+  expect(state().world.money).toBe(50)
+  await key(h, 'Escape')
+  expect(state().renderDebug.menuActive).toBe(false)
+  await advance(h, () => state().world.money === 59)
+})

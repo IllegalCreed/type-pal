@@ -82,8 +82,10 @@ const ingredientsStagePublication = stagePublication('039', 'baihe-ingredients')
 export const ingredientsStageEvidencePath = `docs/testing/${ingredientsStagePublication.evidence}`
 const recoveryStagePublication = stagePublication('040', 'baihe-recovery')
 const jadeGateStagePublication = stagePublication('041', 'jade-gate')
+const baiheReturnStagePublication = stagePublication('042-052', 'baihe-return')
 export const recoveryStageEvidencePath = `docs/testing/${recoveryStagePublication.evidence}`
 export const jadeGateStageEvidencePath = `docs/testing/${jadeGateStagePublication.evidence}`
+export const baiheReturnStageEvidencePath = `docs/testing/${baiheReturnStagePublication.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -94,6 +96,7 @@ const stageEvidenceIds = new Map(
     ingredientsStagePublication,
     recoveryStagePublication,
     jadeGateStagePublication,
+    baiheReturnStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
 export const isTestingStageEvidencePath = (path) => stageEvidenceIds.has(path)
@@ -187,6 +190,16 @@ export function assertJadeGateStagePublication(previousBytes, currentBytes, addi
     additions,
     [jadeGateStagePublication],
     'only the admitted 041 stage entry may be appended',
+  )
+}
+
+export function assertBaiheReturnStagePublication(previousBytes, currentBytes, additions) {
+  assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [baiheReturnStagePublication],
+    'only the admitted 042-052 stage group may be appended',
   )
 }
 

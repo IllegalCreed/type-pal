@@ -295,3 +295,22 @@ test('a completed party walk advances its last stride before settling and handin
   expect(next).toMatchObject({ walking: true, stepFrame: 3 })
   run.assertInputUnchanged()
 })
+
+test('regrouping under the original leader preserves the departing solo actor’s fractional trail', async () => {
+  const run = await bootNudge([
+    { kind: 'teleportParty', pos: { col: 3, row: 3, height: 0 } },
+    { kind: 'setParty', members: ['friend'] },
+    { kind: 'moveParty', speed: 'slow', to: { col: 5, row: 3, height: 0 } },
+    { kind: 'setParty', members: ['hero', 'friend'] },
+    { kind: 'setPartyFacing', facing: 'right' },
+    { kind: 'wait', ms: 500 },
+  ])
+  const layout = () => run.sprites.mock.lastCall?.[0]
+  await advance(run.h, () => layout()?.player.pos.col === 5 && !!layout()?.followers[1])
+  expect(layout()?.player.walking).toBe(false)
+  expect(layout()?.followers[1]).toEqual({
+    pos: { col: 4.5, row: 3, height: 0 },
+    facing: 'right',
+  })
+  run.assertInputUnchanged()
+})

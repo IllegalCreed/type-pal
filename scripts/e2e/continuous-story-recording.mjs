@@ -55,7 +55,7 @@ export function installFrameTiming() {
 }
 
 /** Reuse the fragment recorder at panel size without changing frozen producer inputs. */
-export function continuousRecordingScript(chapter = 1) {
+export function continuousRecordingScript(chapter = 1, plan) {
   let source = installLocalCapture.toString()
   for (const [before, after] of [
     ['output.width = 1280', `output.width = ${panelWidth}`],
@@ -65,10 +65,15 @@ export function continuousRecordingScript(chapter = 1) {
     assert.equal(source.split(before).length, 2, `continuous recording anchor changed: ${before}`)
     source = source.replace(before, after)
   }
-  if (chapter === 2) {
+  if (chapter > 1) {
     const anchor = String.raw`/^005\/\d+$/u`
     assert.equal(source.split(anchor).length, 2)
-    source = source.replace(anchor, String.raw`/^0(?:2[5-9]|3[0-5])\/\d+$/u`)
+    // Only a successor needs a media pause. Use the actual run (including --stop-at).
+    assert(plan.length && plan.every((id) => /^\d{3}$/u.test(id)))
+    const edges = plan.slice(0, -1)
+    const pattern = edges.length ? edges.join('|') : '(?!)'
+    source = source.replace(anchor, () => `/^(?:${pattern})\\/[1-9]\\d*$/u`)
+    source = source.replace('actual 005 parking boundary', 'actual chapter parking boundary')
   }
   return `(${source})();(${installFrameTiming})()`
 }
@@ -131,7 +136,7 @@ export function createContinuousRecording({ page, out, engine, health, chapter =
     async arm(videoPath) {
       assert(!armed && !stopped)
       armed = true
-      if (chapter === 2) {
+      if (chapter > 1) {
         const state = await page.evaluate(() =>
           window.__localCapture.arm({ videoPath: null, startOnVideo: false }),
         )
@@ -154,7 +159,7 @@ export function createContinuousRecording({ page, out, engine, health, chapter =
       healthy()
       const { intro, phase, failures, timing, ...mark } = await page.evaluate(captureCheckpoint)
       assert(
-        phase === 'recording' || (phase === 'parked' && (fragment === '005' || chapter === 2)),
+        phase === 'recording' || (phase === 'parked' && (fragment === '005' || chapter > 1)),
         `continuous recording stopped before ${fragment}`,
       )
       assert.deepEqual(failures, [])
@@ -176,10 +181,10 @@ export function createContinuousRecording({ page, out, engine, health, chapter =
         assert(captureCleanupComplete(stats.cleanup), 'continuous recorder cleanup incomplete')
         assert(
           stats.canvasFrames > 0 &&
-            (chapter === 2 || stats.videoFrames > 0) &&
+            (chapter > 1 || stats.videoFrames > 0) &&
             stats.audioContexts > 0,
         )
-        const startSeconds = chapter === 2 ? 0 : (stats.intro.inputAt - stats.startedAt) / 1000
+        const startSeconds = chapter > 1 ? 0 : (stats.intro.inputAt - stats.startedAt) / 1000
         if (chapter === 1) assert(startSeconds >= assertIntroCapture(stats.intro))
         const path = resolve(out, 'continuous-story.webm')
         const sha256 = await writeNativeRecording(page, path, stats.bytes, healthy)

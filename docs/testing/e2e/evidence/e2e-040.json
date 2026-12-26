@@ -36,35 +36,35 @@
       "lines": "23-30",
       "anchor": "export async function inspectRecovery",
       "role": "comparison",
-      "sha256": "7b6e4a23b9549cda595ec29f3fb422bd3f2e1e4b1501e0265c0bdfde72e54d35"
+      "sha256": "8a4e03bdf4f8cef3f86f41447da6c440fcf76debed5cb5682db85988f33fdcb4"
     },
     {
       "path": "scripts/e2e/baihe-recovery-draws.mjs",
-      "lines": "306-313",
+      "lines": "351-358",
       "anchor": "export function recoveryDraws",
       "role": "draws",
-      "sha256": "2ed893ee9f04e308c8775504dec30e2139970d4545263473790515e576d36cd3"
+      "sha256": "6653ea6ae94ff2d6e523754cacae83e56f276943cd91453c4a1bfaa31825f5fc"
     },
     {
       "path": "scripts/e2e/baihe-recovery-dialogue.mjs",
-      "lines": "88-95",
+      "lines": "132-139",
       "anchor": "export function recoveryDialogue",
       "role": "comparison",
-      "sha256": "ff70f02cd681ff24b57ebafd876c0c5f1b27360a8dbc40f18495ac0117a9d298"
+      "sha256": "2973f229fa5224058e202b47cdceb3485d765b4b8ce52ef364b88c1a5370a047"
     },
     {
       "path": "scripts/e2e/baihe-recovery-state.mjs",
       "lines": "6-13",
       "anchor": "export function verifyWalk",
       "role": "route-contract",
-      "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+      "sha256": "1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526"
     },
     {
       "path": "scripts/e2e/baihe-recovery-state.mjs",
-      "lines": "81-88",
+      "lines": "78-85",
       "anchor": "export function recoveryState",
       "role": "comparison",
-      "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+      "sha256": "1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -169,6 +169,50 @@
       "action": "author-accepted",
       "evidence": "docs/tasks/cards/E2E-040-1-baihe-recovery.md",
       "scope": "作者验收 040 原速带声分屏，止于灵儿服药归队、韩家谈话结束、三人屋内恢复行动。验收后两组复算和留存复验通过。"
+    },
+    {
+      "action": "baihe-chapter-source-rebinding",
+      "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH3-1-revisit-20261227.md",
+      "scope": "核服药前后的曲目和菜单光标、换场时的画面与调色节拍、归队资源加载时的对白清页，以及按菜单键后的站姿。另从单段与连续实录复算，保留原执行和验收结论。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-recovery-compare.mjs",
+          "lines": "23-30",
+          "anchor": "export async function inspectRecovery",
+          "role": "comparison",
+          "sha256": "7b6e4a23b9549cda595ec29f3fb422bd3f2e1e4b1501e0265c0bdfde72e54d35"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-draws.mjs",
+          "lines": "306-313",
+          "anchor": "export function recoveryDraws",
+          "role": "draws",
+          "sha256": "2ed893ee9f04e308c8775504dec30e2139970d4545263473790515e576d36cd3"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-dialogue.mjs",
+          "lines": "88-95",
+          "anchor": "export function recoveryDialogue",
+          "role": "comparison",
+          "sha256": "ff70f02cd681ff24b57ebafd876c0c5f1b27360a8dbc40f18495ac0117a9d298"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-state.mjs",
+          "lines": "6-13",
+          "anchor": "export function verifyWalk",
+          "role": "route-contract",
+          "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-state.mjs",
+          "lines": "81-88",
+          "anchor": "export function recoveryState",
+          "role": "comparison",
+          "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+        }
+      ]
     }
   ],
   "_governance": {

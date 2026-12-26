@@ -52,6 +52,49 @@ export function observeSuzhouBattle(
   })
 }
 
+// A same-map pressure plate runs one world beat after Game commits
+// the landing. Do not arm the final ready guard during that free beat.
+// The ordinary completion and the independent snapshot still run after it.
+export function plateReleased({ afterOrder, scene, position }) {
+  const { events } = globalThis.__readErrandRouteInterval(afterOrder, true)
+  const last = events.findLast((q) => q.id === 'party' && q.source === 'commit:tickSceneInput')
+  if (!last || last.scene !== scene || position.some((v, i) => v !== last.state.position[i]))
+    throw new Error('pressure plate landing moved')
+  const edges = events.filter((e) => e.kind === 'control' && e.order > last.order)
+  if (
+    edges.length > 2 ||
+    edges.some(
+      (e, i) =>
+        e.sceneVisit !== last.sceneVisit ||
+        e.scene !== scene ||
+        e.state !== (i === 1) ||
+        e.tick !== last.tick + i + 1,
+    )
+  )
+    throw new Error('pressure plate control interval')
+  return edges.length === 2
+}
+
+// A floor switch can take control one world tick after the player
+// lands. The route already released its last key and witnessed the target.
+// Recheck the independent snapshot at that same cell. Never feed another
+// input, wait through a dialogue, or follow the party to another tile.
+export async function arrivalSnapshot({ snapshot, until, at, ready }, leg) {
+  const point = leg.completion
+  const initial = await snapshot()
+  const pending = (s) =>
+    at(s, point) &&
+    !ready(s) &&
+    !s.dialog &&
+    !s.runtime?.dialogue &&
+    !s.runtime?.dialogueSlots?.length
+  if (point.mode !== 'ready' || leg.scene !== point.scene || !pending(initial)) return initial
+  return until(snapshot, (s) => !pending(s), `${leg.id} landing control`)
+}
+
+// The chapter runner asks each real driver for its complete source manifest
+// before opening a page. The symbol cannot be supplied via CLI options.
+export const describeStorySources = Symbol('describe story sources')
 export async function runSuzhouStory({
   args,
   live,
@@ -86,6 +129,36 @@ export async function runSuzhouStory({
   assert(engine === 'game' || engine === 'reforge', 'choose --engine game or reforge')
   assert(live || from, `${fragment} requires a same-engine readback`)
   const game = engine === 'game'
+  const sources = [
+    ...extraSources,
+    'data/extracted/events/all.json',
+    'data/extracted/lookup/strings.json',
+    'data/extracted/lookup/words.json',
+    'data/extracted/data/event-objects.json',
+    ...scenes.flatMap((id) => [
+      `data/extracted/data/scene/${Number(id.slice(1))}.json`,
+      `projects/pal/content/scenes/${id}.json`,
+    ]),
+    ...maps.flatMap((map) => [
+      `data/extracted/data/tilemap/${map}.json`,
+      `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
+    ]),
+    ...[
+      'ambiences',
+      'locale',
+      'sprites',
+      'shared-scripts',
+      'enemy-teams',
+      'enemies',
+      'battle-fields',
+      'items',
+      'skills',
+    ].map((name) => `projects/pal/content/${name}.json`),
+    ...(game
+      ? PALACE_RENDER_SOURCES
+      : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
+  ]
+  if (live === describeStorySources) return { fragment, sources }
   const START = typeof start === 'function' ? start(engine) : start
   const END = end(engine)
   const { predecessor, original } = live ? (live.dock ?? {}) : await readStart(engine, from)
@@ -108,35 +181,7 @@ export async function runSuzhouStory({
       arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
       journeyTimeoutMs: 450_000,
       initScripts: [installCommittedRoutePlayback, observation(engine)],
-      sources: [
-        ...extraSources,
-        'data/extracted/events/all.json',
-        'data/extracted/lookup/strings.json',
-        'data/extracted/lookup/words.json',
-        'data/extracted/data/event-objects.json',
-        ...scenes.flatMap((id) => [
-          `data/extracted/data/scene/${Number(id.slice(1))}.json`,
-          `projects/pal/content/scenes/${id}.json`,
-        ]),
-        ...maps.flatMap((map) => [
-          `data/extracted/data/tilemap/${map}.json`,
-          `projects/pal/content/maps/map-${String(map).padStart(3, '0')}.json`,
-        ]),
-        ...[
-          'ambiences',
-          'locale',
-          'sprites',
-          'shared-scripts',
-          'enemy-teams',
-          'enemies',
-          'battle-fields',
-          'items',
-          'skills',
-        ].map((name) => `projects/pal/content/${name}.json`),
-        ...(game
-          ? PALACE_RENDER_SOURCES
-          : ['projects/pal/manifest.json', 'projects/pal/assets/index.json']),
-      ],
+      sources,
       async journey({ newPage, baseURL, report, out, health, until, capture }) {
         Object.assign(report, {
           engine,
@@ -202,12 +247,24 @@ export async function runSuzhouStory({
             page,
             engine,
             plan: fixedRoutePlan(engine, leg),
+            beforeEnd:
+              game && leg.pressurePlate
+                ? async (afterOrder) => {
+                    const { scene, position } = fixedRoutePlan(engine, leg).completion
+                    const released = await page.waitForFunction(
+                      plateReleased,
+                      { afterOrder, scene, position },
+                      { timeout: 2500 },
+                    )
+                    await released.dispose()
+                  }
+                : undefined,
             scene,
             phase,
             id: leg.id,
             context,
             report,
-            snapshot,
+            snapshot: () => arrivalSnapshot({ snapshot, until, at, ready }, leg),
             ready,
             evidence,
             health,
@@ -424,6 +481,14 @@ export async function runSuzhouStory({
           const checkpoint = async () => {
             await page.evaluate(() => window.__palacePresentation.seal())
             if (live) return null
+            // The page keeps animating while the video is encoded. Freeze
+            // sounds and encounters on the very same cut as world scripts.
+            await page.evaluate(() => {
+              window.__e2eSealBattleAtWorldCut = () => {
+                window.__e2eBattleAtWorldCut = structuredClone(window.__defeat.trace())
+                delete window.__e2eSealBattleAtWorldCut
+              }
+            })
             phase = 'terminal-save'
             await control(END)
             const data = await saveTemple({ page, engine, press, until, archive })
@@ -452,7 +517,10 @@ export async function runSuzhouStory({
             `${fragment}-presentation.json`,
             recorded,
           )
-          const rawBattle = await battleTrace()
+          const rawBattle = live
+            ? await battleTrace()
+            : await page.evaluate(() => window.__e2eBattleAtWorldCut)
+          assert(rawBattle, 'missing paired battle/world evidence cut')
           assert.equal(rawBattle.overflow, false)
           assert.deepEqual(rawBattle.errors, [])
           report.battleTrace = await writeEvidenceArtifact(

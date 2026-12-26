@@ -65,13 +65,20 @@ describe('WorldMotionRuntime ownership', () => {
     expect(motion.advanceCadence(50, false)).toBe(true)
     expect(motion.worldTick).toBe(1)
     expect(motion.worldTicksThisFrame).toBe(1)
+    expect(motion.elapsedWorldBeatMs).toBe(10)
     expect(motion.advanceCadence(1000, true)).toBe(false)
     expect(motion.worldTicksThisFrame).toBe(0)
+    expect(motion.elapsedWorldBeatMs).toBe(10)
     expect(motion.advanceCadence(89, false)).toBe(false)
     expect(motion.advanceCadence(1, false)).toBe(true)
     expect(motion.worldTick).toBe(2)
     motion.resetCadence()
     expect(motion.advanceCadence(99, false)).toBe(false)
+    // A complete beat held for the next commit is not partial progress
+    // that a proximity poll may subtract from its own wait.
+    expect(motion.advanceCadence(101, false)).toBe(true)
+    expect(motion.elapsedWorldBeatMs).toBe(0)
+    expect(motion.advanceCadence(0, false)).toBe(true)
   })
 
   test('party move replacement wakes the old waiter while abort rejects only the current waiter', async () => {

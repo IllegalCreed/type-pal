@@ -106,7 +106,7 @@ export function checkFork(trace, game, source, room, fights) {
 }
 
 const placed = (p) => pixel([p.col, p.row, p.height], false)
-function monkStart(trace, game, source, restored) {
+export function monkStart(trace, game, source, restored) {
   const saved = suzhouEntry(trace, game).payload
   const raw = source.scenes.s056.eventObjects.find((a) => a.id === 939)
   const path = source.commands.slice(11760, 11776).map((op) => {
@@ -140,9 +140,10 @@ function monkStart(trace, game, source, restored) {
 
 // Search turns him on the input beat. His scripted patrol may resume only
 // after the final page has cleared. Other actors still have their own clocks.
-function encounter(trace, room, game, restored) {
+function encounter(trace, room, game, restored, repeat) {
   const speech = room.filter(
-    ({ row }) => row.slots.length && leader(row).position.join() === '1248,1792',
+    ({ row }) =>
+      row.slots.length && leader(row).position.join() === (repeat ? '944,1592' : '1248,1792'),
   )
   if (restored) {
     assert.equal(speech.length, 0)
@@ -228,12 +229,12 @@ function resumedSlot(trace, talk, target) {
   return launch
 }
 
-function monkTicks(trace, game, state, talk) {
+function monkTicks(trace, game, state, talk, repeat) {
   // 0x11 in Game gates on native tick parity. Reforge tracks a rest
   // bit on the live movement slot and persists it across saves.
   if (game) return [...activeWorldTicks(trace, true, 's056')].filter((t) => t % 2 === 1)
   const ticks = []
-  const launch = talk && resumedSlot(trace, talk, state.path[1])
+  const launch = talk && resumedSlot(trace, talk, state.path[repeat ? 5 : 1])
   let rest = state.rest
   for (const c of trace.causes) {
     if (c.phase !== 'cadence' || c.scene !== 's056' || c.frozen || c.after.tick === c.before.tick)
@@ -249,7 +250,7 @@ function monkTicks(trace, game, state, talk) {
   return ticks
 }
 
-function monkStep(q, e, game) {
+export function monkStep(q, e, game) {
   const [x, y] = q.point,
     [u, v] = q.path[q.leg]
   const key = `e939 move at ${e.tick}`
@@ -266,13 +267,15 @@ function monkStep(q, e, game) {
   if (game) assert.deepEqual([e.state.frame, e.state.facing], [q.phase, directions[q.dir]], key)
 }
 
-export function checkRoadMonk(trace, game, source, room, restored = false) {
-  const q = monkStart(trace, game, source, restored)
-  const talk = encounter(trace, room, game, restored)
+// The optional second encounter starts from the live patrol saved at the gate.
+// It suspends the fifth waypoint's wait before continuing along L11765.
+export function checkRoadMonk(trace, game, source, room, restored = false, repeat = false) {
+  const q = monkStart(trace, game, source, restored || repeat)
+  const talk = encounter(trace, room, game, restored, repeat)
   const moves = walkEvents(trace, 'e939')
   assert.deepEqual(
     moves.map((e) => e.tick),
-    monkTicks(trace, game, q, talk),
+    monkTicks(trace, game, q, talk, repeat),
     'road monk cadence',
   )
   const zone = source.scenes.s056.eventObjects.find((a) => a.id === 940)

@@ -12,7 +12,7 @@ evidence: e2e/evidence/e2e-contract.json
 
 Owner: Codex
 Status: current（验收合同；不表示片段或完整链已通过）
-Last reviewed: 2026-12-03
+Last reviewed: 2026-12-26
 Template: test-contract-v1 / 1.0.0
 
 ## Contract question
@@ -201,6 +201,17 @@ node scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTP
 片段 [040](stages/040-baihe-recovery/report.md) 接续同端 039 的双人终档。离线核对入场时，先校验原件和自动行为镜像绑定，再只对预期副本重建已证实的运行标识。面对病床从物品栏使用六神丹，核一次定时卷轴、三次渐变、28 页手动对白和三人归队。逐拍核清页、短暂转身和淡入第一帧，逐人核位置、画帧与前景遮挡。核床上实体退场和村口守桥状态。止于韩家屋内恢复行动，另读试走不计入路线。
 
 片段 [041](stages/041-jade-gate/report.md) 从同端 040 韩家三人终档出发。核守桥问路、岔路普通遭遇和寺前对话。重复台词逐次核实离屏或换字，留屏重绘不能抵作下一页。区分路僧持续巡行、智泽通报往返与还权后退场。逐拍核队伍位置、人物朝向、姿态、遮挡和镜头裁切。智泽第二次离场且隐藏才保存，另读向前一步验证可控。
+
+片段 [042–052](stages/042-052-baihe-return/report.md) 覆盖寺前争执、方丈战、黑水镇、将军冢、血池和返回白河村。分段核同端前驱、独立存取与还权试走。支线另读指定前驱，不写回主线。第三章连续执行从各端经核实的 036 终档起步，按 037 至 052 的操控顺序执行，中间不进读档或存档菜单。命令中的报告路径均指同端原件。
+
+```sh
+node --experimental-strip-types scripts/e2e/continuous-story-replay-both.mjs --baihe --headless --record --review-hold --game-from GAME_036_REPORT --reforge-from REFORGE_036_REPORT
+node --experimental-strip-types scripts/e2e/suzhou-chapter-readback.mjs CONTINUOUS_BOTH_JSON game
+node --experimental-strip-types scripts/e2e/suzhou-chapter-readback.mjs CONTINUOUS_BOTH_JSON reforge
+node --experimental-strip-types scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTPUT_JSON
+```
+
+同页交接保留正在播放的曲目、物品栏游标、队伍脚步、自动动作与等待。跨界动作要匹配上一段的发令、活动身份和保存的进度，逐拍核后续执行直到实际完成。换场淡出按调色时钟复算，另核绘制提交、暗场停留和首亮。独立读档仍核起播和新开菜单的完整输入。暂停裁定期间只允许离线重判原件，修订比较器须重判已通过前缀并核结果无变化。
 
 #### 路人推挤和交接
 
@@ -453,7 +464,7 @@ E2E用于代表性观感/端到端验证和发现新类型问题，不能成为�
 
 #### 随剧情命名实体、方案与步骤（用户，2026-10-02）
 
-剧情理解同时回写[滚动流程攻略](../../lore/timeline.md#盛渔村开场滚动攻略)，不只留在聊天和测试回执中。
+剧情理解同时回写[滚动流程攻略](../../lore/timeline.md)，不只留在聊天和测试回执中。
 每段补齐前因、人物称呼、自然路线、必需条件/可选对话、剧情变化、停止边界与一手来源；
 “范围已确认、源码已核”不能标成“E2E已通过”。碎片目录只同步边界/前驱/状态，不另维护一套不同的剧情解释。
 

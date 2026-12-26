@@ -137,6 +137,10 @@
                   "label": "完成本段自动动作",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
                     },
@@ -151,10 +155,6 @@
                         "scene": "s187",
                         "entity": "e3152"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -177,10 +177,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -201,10 +197,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -223,10 +215,6 @@
                         "scene": "s187",
                         "entity": "e3152"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,

@@ -141,7 +141,7 @@ export function fairyIslandMazeObserverScript() {
     observer,
     "if (source === 'render:world') retainRender(source, state, id, actor)",
     "if (source === 'render:world' && (!isMazeRaft(id) || id === 'e259')) retainRender(source, state, id, actor)",
-    1,
+    2,
   )
   observer = replaceAnchor(
     observer,

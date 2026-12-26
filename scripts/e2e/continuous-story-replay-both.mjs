@@ -21,7 +21,12 @@ import { replayStepSamples } from './continuous-step-preflight.mjs'
 import { continuousRecordingSources } from './continuous-story-evidence.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
-import { suzhouPlan } from './suzhou-chapter.mjs'
+import {
+  BAIHE_TERMINAL,
+  chapterStorySources,
+  dockPlan,
+  verifyChapterSources,
+} from './suzhou-chapter.mjs'
 import { createSuzhouChapterComparison, recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { reviewSuzhouChapter } from './suzhou-chapter-review.mjs'
 
@@ -29,6 +34,7 @@ const { values } = parseArgs({
   options: {
     'review-hold': { type: 'boolean' },
     suzhou: { type: 'boolean' },
+    baihe: { type: 'boolean' },
     'game-from': { type: 'string' },
     'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
@@ -43,10 +49,13 @@ const { values } = parseArgs({
   },
 })
 assert(!(values.headless && values.headed))
+assert(!(values.baihe && values.suzhou), 'choose one chapter')
+const chapter = values.baihe ? 3 : values.suzhou ? 2 : 1
+const selectPlan = (id) => (id === undefined || id === 1 ? chapterStoryPlan : dockPlan(id))
 if (values.preflight)
   assert.equal(
     Object.keys(values).length,
-    values.suzhou ? 2 : 1,
+    chapter > 1 ? 2 : 1,
     '--preflight runs offline without browser inputs',
   )
 if (values.status) {
@@ -55,16 +64,13 @@ if (values.status) {
   assert.equal(recorded.kind, 'continuous-story-replay')
   assert.equal(recorded.execution, 'fragment-drivers')
   assert.equal(typeof recorded.terminal, 'string')
-  const progress = continuousRunProgress(
-    (recorded.chapter === 2 ? suzhouPlan : chapterStoryPlan)(recorded.terminal),
-    recorded,
-  )
+  const progress = continuousRunProgress(selectPlan(recorded.chapter)(recorded.terminal), recorded)
   console.log(JSON.stringify({ execution: 'same-page', status: recorded.status, ...progress }))
   process.exit(0)
 }
 if (values.recompare) {
   const { chapter } = JSON.parse(await readFile(values.recompare, 'utf8'))
-  const proof = await (chapter === 2 ? recompareSuzhouChapter : recompareContinuousStory)(
+  const proof = await (chapter > 1 ? recompareSuzhouChapter : recompareContinuousStory)(
     values.recompare,
   )
   await new Promise((done, reject) =>
@@ -75,12 +81,12 @@ if (values.recompare) {
   process.exit(proof.status === 'passed' ? 0 : 1)
 }
 const { hold, record, headless } = values
-const { suzhou } = values
+const fromDock = chapter > 1
 const reviewHold = values['review-hold']
-if (reviewHold) assert(suzhou && !hold, 'review hold requires a paired Suzhou chapter')
-if (suzhou && !values.preflight)
-  assert(values['game-from'] && values['reforge-from'], 'both 024 docks required')
-const plan = (suzhou ? suzhouPlan : chapterStoryPlan)(values['stop-at'])
+if (reviewHold) assert(fromDock && !hold, 'review hold requires paired checkpoint inputs')
+if (fromDock && !values.preflight)
+  assert(values['game-from'] && values['reforge-from'], 'both chapter checkpoints required')
+const plan = selectPlan(chapter)(values['stop-at'])
 const output = resolve(
   repoRoot,
   'build/e2e',
@@ -88,9 +94,18 @@ const output = resolve(
 )
 const terminal = plan.at(-1)
 const engines = ['game', 'reforge']
+// The preflight-only command must catch missing files too. Keep this
+// independent of the engine's actual declaration and verify both at release.
+const required = new Map()
+if (fromDock) {
+  for (const engine of engines) {
+    const sources = await chapterStorySources(engine, plan)
+    required.set(engine, await hashRepositoryFiles(repoRoot, sources))
+  }
+}
 // Regress known transition variants before allocating either recording. Use
 // the same suite as test:e2e-tools, including new failure cases added later.
-const tests = ['024', '036'].includes(terminal)
+const tests = ['024', '036', BAIHE_TERMINAL].includes(terminal)
   ? (await readdir(resolve(repoRoot, 'scripts/e2e')))
       .filter((name) => name.endsWith('.test.mjs'))
       .sort()
@@ -184,7 +199,7 @@ const verifierPaths = [
 ]
 const verifier = await hashRepositoryFiles(repoRoot, verifierPaths)
 let regression
-if (['024', '036'].includes(terminal)) {
+if (['024', '036', BAIHE_TERMINAL].includes(terminal)) {
   assert(tests.length, 'no chapter regressions found')
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], {
     cwd: repoRoot,
@@ -236,6 +251,7 @@ const cancel = () => {
 }
 const review = reviewHold
   ? await reviewSuzhouChapter({
+      chapter,
       output,
       paths: verifierPaths,
       initial: verifier,
@@ -250,7 +266,7 @@ const fragments = createContinuousFragmentGate({
   plan,
   compare:
     review?.compare ??
-    (suzhou ? createSuzhouChapterComparison() : createContinuousChapterComparison()),
+    (fromDock ? createSuzhouChapterComparison(chapter) : createContinuousChapterComparison()),
   persist: (detail) => writeEvidenceArtifact(output, `${detail.fragment}-comparison.json`, detail),
   release(engine, fragment) {
     if (!(hold && fragment === terminal)) pair.send(engine, { release: fragment })
@@ -262,6 +278,7 @@ function registerRecording(engine, recording) {
   assert.equal(dirname(recording.directory), resolve(repoRoot, 'build/e2e'))
   assert(basename(recording.directory).startsWith(`continuous-${engine}-`))
   continuousRecordingSources([...recordings.values(), recording])
+  if (fromDock) verifyChapterSources(required.get(engine), recording)
   recordings.set(engine, recording)
   preflight.ready(engine)
 }
@@ -273,7 +290,8 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
-      ...(suzhou ? ['--from', resolve(values[`${engine}-from`])] : []),
+      ...(chapter === 3 ? ['--baihe'] : []),
+      ...(fromDock ? ['--from', resolve(values[`${engine}-from`])] : []),
       ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',
       terminal,
@@ -330,7 +348,7 @@ const receipt = {
   scheduling: 'paired-engine-processes',
   results,
   terminal,
-  ...(suzhou ? { chapter: 2 } : {}),
+  ...(fromDock ? { chapter } : {}),
   wholeChapter: false,
   engineReports: Object.fromEntries(engineReports),
   ...(comparisonFailure ? { comparisonFailure } : {}),
@@ -365,7 +383,7 @@ if (bothExited && !comparisonFailure && !controllerFailure && !interrupted) {
       receipt.verifier,
       'chapter verifier changed during execution',
     )
-    receipt.wholeChapter = ['024', '036'].includes(terminal)
+    receipt.wholeChapter = ['024', '036', BAIHE_TERMINAL].includes(terminal)
   } catch (error) {
     controllerFailure = error.message
   }

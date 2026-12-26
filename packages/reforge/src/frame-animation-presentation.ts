@@ -9,6 +9,7 @@ export type FrameAnimationPresentationMode = 'idle' | 'playing' | 'buffered' | '
 export class FrameAnimationPresentationState {
   #frame: FrameAnimationFrameSnapshot | undefined
   #mode: FrameAnimationPresentationMode = 'idle'
+  #capturedOutput = false
   #receivedCurrentFrame = false
   readonly #intent = new AsyncIntentController()
   #owner: number | undefined
@@ -18,7 +19,10 @@ export class FrameAnimationPresentationState {
     const owner = this.#intent.begin()
     this.#owner = owner
     this.#playing = true
-    if (fallback) this.#frame = fallback
+    if (fallback) {
+      this.#frame = fallback
+      this.#capturedOutput = true
+    }
     this.#receivedCurrentFrame = false
     this.#mode = 'playing'
     return owner
@@ -31,6 +35,7 @@ export class FrameAnimationPresentationState {
   present(frame: FrameAnimationFrameSnapshot, owner: number): boolean {
     if (!this.isCurrent(owner) || !this.#playing) return false
     this.#frame = frame
+    this.#capturedOutput = false
     this.#receivedCurrentFrame = true
     return true
   }
@@ -43,7 +48,10 @@ export class FrameAnimationPresentationState {
       this.reset()
       return
     }
-    if (!this.#receivedCurrentFrame) this.#frame = undefined
+    if (!this.#receivedCurrentFrame) {
+      this.#frame = undefined
+      this.#capturedOutput = false
+    }
     if (this.#mode !== 'dialogue')
       this.#mode = options.holdLastFrame && this.#receivedCurrentFrame ? 'held' : 'buffered'
   }
@@ -57,12 +65,18 @@ export class FrameAnimationPresentationState {
     this.#owner = undefined
     this.#playing = false
     this.#frame = undefined
+    this.#capturedOutput = false
     this.#receivedCurrentFrame = false
     this.#mode = 'idle'
   }
 
   get mode(): FrameAnimationPresentationMode {
     return this.#mode
+  }
+
+  /** 首帧解码前的画布快照已合成震屏，连续段复用的上段解码帧仍需震屏。 */
+  get showingCapturedOutput(): boolean {
+    return this.#capturedOutput && this.visibleFrame !== undefined
   }
 
   get hasBufferedFrame(): boolean {

@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e843",
+      "label": "米铺出口",
       "pos": {
         "col": 83,
         "row": 35,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开骆家米铺：回白河村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从米铺门口回村",
                   "body": [
                     {
                       "entryId": "pal-entry-b55d4ad1",
@@ -89,7 +91,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "尸患未平：骆员外兼售兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -97,6 +99,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "质问抬价，听骆员外推销兵器",
                   "body": [
                     {
                       "kind": "dialog",
@@ -326,6 +329,7 @@
                 },
                 {
                   "id": "after-checkpoint",
+                  "label": "再访骆员外，选购兵器",
                   "body": [
                     {
                       "kind": "dialog",
@@ -413,7 +417,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.骆员外"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -451,7 +456,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：骆员外待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -459,7 +464,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向右方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -525,7 +530,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "购买糯米（100文）",
+            "label": "尸患未平：伙计出售糯米",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -534,6 +539,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e845"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e845"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e845"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -545,7 +572,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.伙计"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -568,7 +597,18 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.伙计"
-                            }
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s050",
+                            "entity": "e845"
                           }
                         },
                         {
@@ -578,7 +618,11 @@
                           }
                         }
                       ],
-                      "onYes": []
+                      "onYes": [
+                        {
+                          "kind": "clearDialog"
+                        }
+                      ]
                     },
                     {
                       "kind": "branch",
@@ -590,9 +634,6 @@
                         }
                       },
                       "then": [
-                        {
-                          "kind": "clearDialog"
-                        },
                         {
                           "kind": "dialog",
                           "cue": {
@@ -607,7 +648,18 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.伙计"
-                            }
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s050",
+                            "entity": "e845"
                           }
                         },
                         {
@@ -625,15 +677,22 @@
                     {
                       "kind": "giveItem",
                       "itemId": "75"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e845"
+                      }
                     }
                   ],
-                  "label": "确认购买并支付一百文"
+                  "label": "询问是否购买，核对一百文米钱"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：米铺积货",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -641,6 +700,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感叹再没人买糯米",
                   "body": [
                     {
                       "cue": {
@@ -652,7 +712,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.骆家伙计"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -664,7 +725,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：糯米店伙计待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -672,7 +733,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向下方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -738,7 +799,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "购买糯米（100文）",
+            "label": "尸患未平：伙计出售糯米",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -747,6 +808,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e846"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e846"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e846"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -758,7 +841,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.伙计"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -781,7 +866,18 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.伙计"
-                            }
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s050",
+                            "entity": "e846"
                           }
                         },
                         {
@@ -791,7 +887,11 @@
                           }
                         }
                       ],
-                      "onYes": []
+                      "onYes": [
+                        {
+                          "kind": "clearDialog"
+                        }
+                      ]
                     },
                     {
                       "kind": "branch",
@@ -803,9 +903,6 @@
                         }
                       },
                       "then": [
-                        {
-                          "kind": "clearDialog"
-                        },
                         {
                           "kind": "dialog",
                           "cue": {
@@ -820,7 +917,18 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.伙计"
-                            }
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s050",
+                            "entity": "e846"
                           }
                         },
                         {
@@ -838,15 +946,22 @@
                     {
                       "kind": "giveItem",
                       "itemId": "75"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s050",
+                        "entity": "e846"
+                      }
                     }
                   ],
-                  "label": "确认购买并支付一百文"
+                  "label": "询问是否购买，核对一百文米钱"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：米铺积货",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -854,6 +969,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "担心积压的存货卖不完",
                   "body": [
                     {
                       "cue": {
@@ -865,7 +981,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.骆家总管"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -877,7 +994,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：糯米店伙计待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -885,7 +1002,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向下方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -927,6 +1044,7 @@
     },
     {
       "id": "e847",
+      "label": "保镖",
       "pos": {
         "col": 75,
         "row": 28,
@@ -951,7 +1069,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "骆家米铺：保镖指路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -959,6 +1077,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "让买米的人到柜台前排队",
                   "body": [
                     {
                       "cue": {
@@ -973,7 +1092,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.保镖"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -985,7 +1105,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：保镖待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -993,7 +1113,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向右方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1035,6 +1155,7 @@
     },
     {
       "id": "e848",
+      "label": "骆记总管",
       "pos": {
         "col": 75,
         "row": 24,
@@ -1059,7 +1180,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "骆家米铺：总管收购旧物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1067,6 +1188,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否变卖物品，打开出售清单",
                   "body": [
                     {
                       "cue": {
@@ -1081,7 +1203,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.骆记总管"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1101,7 +1224,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：骆记总管待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1109,7 +1232,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向右方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1151,6 +1274,7 @@
     },
     {
       "id": "e849",
+      "label": "排队村民（说附近只有骆家卖糯米）",
       "pos": {
         "col": 84,
         "row": 24,
@@ -1175,7 +1299,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1183,6 +1307,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说附近只有骆家卖糯米",
                   "body": [
                     {
                       "cue": {
@@ -1197,7 +1322,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1209,7 +1335,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1217,7 +1343,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1259,6 +1385,7 @@
     },
     {
       "id": "e850",
+      "label": "排队村民（提醒小兄弟提防僵尸）",
       "pos": {
         "col": 84,
         "row": 25,
@@ -1283,7 +1410,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1291,6 +1418,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒小兄弟提防僵尸",
                   "body": [
                     {
                       "cue": {
@@ -1308,7 +1436,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1320,7 +1449,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1328,7 +1457,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1370,6 +1499,7 @@
     },
     {
       "id": "e851",
+      "label": "排队村民（盼村里有人对付尸妖）",
       "pos": {
         "col": 85,
         "row": 26,
@@ -1394,7 +1524,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1402,6 +1532,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "盼村里有人对付尸妖",
                   "body": [
                     {
                       "cue": {
@@ -1416,7 +1547,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1428,7 +1560,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1436,7 +1568,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1478,6 +1610,7 @@
     },
     {
       "id": "e852",
+      "label": "排队村民（盼玉佛寺和尚相助）",
       "pos": {
         "col": 84,
         "row": 27,
@@ -1502,7 +1635,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1510,6 +1643,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "盼玉佛寺和尚相助",
                   "body": [
                     {
                       "cue": {
@@ -1527,7 +1661,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1539,7 +1674,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1547,7 +1682,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1589,6 +1724,7 @@
     },
     {
       "id": "e853",
+      "label": "排队村民（后悔没改行种糯米）",
       "pos": {
         "col": 84,
         "row": 29,
@@ -1613,7 +1749,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1621,6 +1757,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "后悔没改行种糯米",
                   "body": [
                     {
                       "cue": {
@@ -1635,7 +1772,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1647,7 +1785,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1655,7 +1793,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1697,6 +1835,7 @@
     },
     {
       "id": "e854",
+      "label": "排队村民（谴责商人趁乱抬价）",
       "pos": {
         "col": 84,
         "row": 30,
@@ -1721,7 +1860,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1729,6 +1868,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "谴责商人趁乱抬价",
                   "body": [
                     {
                       "cue": {
@@ -1746,7 +1886,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1758,7 +1899,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1766,7 +1907,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1808,6 +1949,7 @@
     },
     {
       "id": "e855",
+      "label": "排队村民（痛骂没良心的商人）",
       "pos": {
         "col": 84,
         "row": 32,
@@ -1832,7 +1974,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1840,6 +1982,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "痛骂没良心的商人",
                   "body": [
                     {
                       "cue": {
@@ -1854,7 +1997,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1866,7 +2010,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1874,7 +2018,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1916,6 +2060,7 @@
     },
     {
       "id": "e856",
+      "label": "排队村民（提醒提防以黏米冒充糯米）",
       "pos": {
         "col": 84,
         "row": 34,
@@ -1940,7 +2085,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1948,6 +2093,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒提防以黏米冒充糯米",
                   "body": [
                     {
                       "cue": {
@@ -1962,7 +2108,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1974,7 +2121,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1982,7 +2129,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2024,6 +2171,7 @@
     },
     {
       "id": "e857",
+      "label": "排队村民（警告不要插队）",
       "pos": {
         "col": 82,
         "row": 24,
@@ -2048,7 +2196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2056,6 +2204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "警告不要插队",
                   "body": [
                     {
                       "cue": {
@@ -2070,7 +2219,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2082,7 +2232,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2090,7 +2240,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2132,6 +2282,7 @@
     },
     {
       "id": "e858",
+      "label": "排队村民（请人替自己排队）",
       "pos": {
         "col": 82,
         "row": 26,
@@ -2156,7 +2307,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2164,6 +2315,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请人替自己排队",
                   "body": [
                     {
                       "cue": {
@@ -2181,7 +2333,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2193,7 +2346,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2201,7 +2354,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向上方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2243,6 +2396,7 @@
     },
     {
       "id": "e859",
+      "label": "排队村民（劝前后村民别吵）",
       "pos": {
         "col": 83,
         "row": 26,
@@ -2267,7 +2421,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抢购糯米：村民排队交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2275,6 +2429,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "劝前后村民别吵",
                   "body": [
                     {
                       "cue": {
@@ -2286,7 +2441,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2298,7 +2454,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "骆家米铺：排队村民待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2306,7 +2462,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方站定",
                   "body": [
                     {
                       "kind": "loop",

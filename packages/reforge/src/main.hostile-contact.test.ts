@@ -67,7 +67,36 @@ test('a world hostile takes quarter-steps and only claims near contact at the ne
   fixture.assertInputUnchanged()
 })
 
-test('a pursuer stands for four world ticks, then resumes from its last foot point', async () => {
+test.each([
+  {
+    name: 'stands for four ticks and starts a fresh stride',
+    cadence: { moveTicks: 2, restTicks: 4 },
+    expected: [
+      [4.75, 1],
+      [4.5, 2],
+      [4.5, 0],
+      [4.5, 0],
+      [4.5, 0],
+      [4.5, 0],
+      [4.25, 1],
+      [4, 2],
+    ],
+  },
+  {
+    name: 'holds its facing and frame during a reset-only beat, then takes the next stride',
+    cadence: { moveTicks: 1, restTicks: 1, holdOnRest: true },
+    expected: [
+      [4.75, 1],
+      [4.75, 1],
+      [4.5, 2],
+      [4.5, 2],
+      [4.25, 3],
+      [4.25, 3],
+      [4, 4],
+      [4, 4],
+    ],
+  },
+])('a pursuer $name', async ({ cadence, expected }) => {
   const host = await installBattleShell()
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')
   const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
@@ -79,7 +108,7 @@ test('a pursuer stands for four world ticks, then resumes from its last foot poi
       pos: { col: 5, row: 2, height: 0 },
       hostile: {
         enemyTeamId: 'encounter',
-        chase: { range: 8, speed: 2, cadence: { moveTicks: 2, restTicks: 4 } },
+        chase: { range: 8, speed: 2, cadence },
         onVictory: { kind: 'remain' },
         onPlayerFlee: { kind: 'remain' },
       },
@@ -96,16 +125,7 @@ test('a pursuer stands for four world ticks, then resumes from its last foot poi
     const enemy = state().entities.find((entity) => entity.id === 'chaser')
     beats.push([enemy?.pos.col, painter.renderedEntityFrame('chaser')])
   }
-  expect(beats).toEqual([
-    [4.75, 1],
-    [4.5, 2],
-    [4.5, 0],
-    [4.5, 0],
-    [4.5, 0],
-    [4.5, 0],
-    [4.25, 1],
-    [4, 2],
-  ])
+  expect(beats).toEqual(expected)
   fixture.assertInputUnchanged()
 })
 
@@ -259,5 +279,59 @@ test('a directional hostile keeps its departing stride and paints its contact tu
   expect(state().entities.find((e) => e.id === 'chaser')?.facing).toBe('down')
   expect(contact[0]).toBe(0)
   expect([...new Set(visits[2]?.party)]).toEqual(['right'])
+  fixture.assertInputUnchanged()
+})
+
+test('offscreen respawn clears the contact frame and the next chase tick advances in place', async () => {
+  const host = await installBattleShell()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const target = { scene: 'a', entity: 'watch' }
+  const first = sceneWithCommands('a', [
+    { kind: 'setEntityFrame', target, frame: 0 },
+    { kind: 'hideEntity', target, ticks: 2 },
+  ])
+  const pos = { col: 24, row: 2, height: 0 }
+  first.entities = [
+    {
+      id: target.entity,
+      sprite: 'walker',
+      pos: { ...pos },
+      facing: 'left',
+      hostile: {
+        enemyTeamId: 'encounter',
+        chase: { range: 2, speed: 2, cadence: { moveTicks: 1, restTicks: 1, holdOnRest: true } },
+        onVictory: { kind: 'hide', ticks: 2 },
+        onPlayerFlee: { kind: 'remain' },
+      },
+    },
+  ]
+  const fixture = await bootScenario(host, {
+    first,
+    mapSize: 16,
+    sprites: [
+      {
+        id: 'walker',
+        label: 'Walker',
+        asset: 'sprite',
+        layout: { kind: 'directional', framesPerDir: 3 },
+      },
+    ],
+  })
+  const frame = () => {
+    const world = sprites.mock.contexts.at(-1)
+    if (!(world instanceof WorldScenePresentation)) throw new Error('world has not painted')
+    return world.renderedEntityFrame(target.entity)
+  }
+  await advance(host, () => state().world.entityLifecycles?.a?.watch?.phase === 'awaitingExit')
+  expect(frame()).toBeUndefined()
+  // The 3-frame group runs 0,1,0,2. Every rest beat holds its last pose.
+  for (const expected of [3, 4, 4, 3, 3, 5]) {
+    await host.frame(100)
+    await drain()
+    expect(frame()).toBe(expected)
+    expect(state().world.entityLifecycles?.a?.watch).toBeUndefined()
+    expect(state().entities[0]?.pos).toEqual(pos)
+  }
   fixture.assertInputUnchanged()
 })

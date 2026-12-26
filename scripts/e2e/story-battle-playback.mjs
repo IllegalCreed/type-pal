@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { nextGameBattleKey } from './battle-game-input.mjs'
+import { gameStoryMenuDriver } from './battle-game-input.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 
 export const STORY_PAGE_WAITING = new Set(['waiting-input', 'waiting-page-key', 'waiting-end-key'])
@@ -171,7 +171,7 @@ function readNativeEncounter(game) {
 export async function playStoryBattle({ page, engine, health, press, capture, report }, plan) {
   const game = engine === 'game'
   const confirm = game ? 'Space' : 'Enter'
-  const nextKey = game ? nextGameBattleKey : nextReforgeBattleKey
+  const nextKey = game ? gameStoryMenuDriver() : nextReforgeBattleKey
   const read = () => page.evaluate(readNativeEncounter, game)
   const deadline = Date.now() + 160_000
   let lastPage,

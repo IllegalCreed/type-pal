@@ -143,11 +143,12 @@ export async function inspectDraws(
   issue,
   sceneMaps,
   cameraOk = centeredOnParty,
+  verifiedCinema,
 ) {
   const resources = new Map(story.resources.map((entry) => [entry.order, entry]))
   const checked = new Set()
   for (const row of rows) {
-    if (row.cinematic) issue('unexpected-cinematic-layer', row)
+    if (row.cinematic && !verifiedCinema?.has(row.id)) issue('unexpected-cinematic-layer', row)
     if (!row.painted || !row.world || row.effects.battle) continue
     const { world, cast } = row
     if (

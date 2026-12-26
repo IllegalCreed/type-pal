@@ -90,6 +90,7 @@ import {
   testingEditorMapWorkspaceBase,
 } from './testing-editor-map-source-bindings.mjs'
 import {
+  loadBaiheReturnSourceBindings,
   loadBaiheSourceBindings,
   loadGovernanceSourceBindings,
   loadJadeGateSourceBindings,
@@ -115,6 +116,7 @@ import {
   testingRuntimeOwnershipPublicationBase,
 } from './testing-reforge-source-bindings.mjs'
 import {
+  assertBaiheReturnStagePublication,
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
@@ -126,6 +128,7 @@ import {
   assertTestingSourceBridge,
   assertTestingStageEvidence,
   assertTestingStagePublication,
+  baiheReturnStageEvidencePath,
   baiheStageEvidencePath,
   fixedTestingDocumentSourceReader,
   ingredientsStageEvidencePath,
@@ -525,9 +528,20 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     assert(recoveryBase && /^[a-f0-9]{40}$/u.test(jadeGateRevision))
   const jadeGateBase =
     jadeGateRevision && loadGitDocumentTree(root, jadeGateRevision, [testingCatalogPath])
+  const returnRevision = admission.testingCatalogBaiheReturnBaseRevision
+  if (returnRevision !== undefined) assert(jadeGateBase && /^[a-f0-9]{40}$/u.test(returnRevision))
+  const returnBase =
+    returnRevision &&
+    loadGitDocumentTree(root, returnRevision, [testingCatalogPath, testingE2EStoryContractPath])
+  const returnBindings =
+    returnBase && loadBaiheReturnSourceBindings(returnRevision, returnBase.read, readCurrentSource)
   const gateBindings =
     jadeGateBase &&
-    loadJadeGateSourceBindings(jadeGateRevision, jadeGateBase.read, readCurrentSource)
+    loadJadeGateSourceBindings(
+      jadeGateRevision,
+      jadeGateBase.read,
+      returnBindings?.readPrevious ?? readCurrentSource,
+    )
   const villageBindings =
     ingredientsBase &&
     loadBaiheSourceBindings(
@@ -733,6 +747,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (returnBase && path === testingCatalogPath) {
+        assertBaiheReturnStagePublication(returnBindings.publicationBase, current, additions)
+        current = returnBase.read(path)
+      }
       if (jadeGateBase && path === testingCatalogPath) {
         const previous = jadeGateBase.read(path)
         assertJadeGateStagePublication(gateBindings.publicationBase, current, additions)
@@ -785,6 +803,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
                 current,
                 suzhouArrival.read(path),
                 changes.get(path).afterSha256,
+                returnBase?.read(path),
               )
             : current
         return restoreTestingE2ESuzhouArrivalPublication(
@@ -945,6 +964,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
       (row.path !== recoveryStageEvidencePath || recoveryBase !== undefined) &&
+      (row.path !== baiheReturnStageEvidencePath || returnBase !== undefined) &&
       (row.path !== jadeGateStageEvidencePath || jadeGateBase !== undefined) &&
       (row.path !== ingredientsStageEvidencePath || ingredientsBase !== undefined) &&
       (row.path !== prescriptionStageEvidencePath || prescriptionBase !== undefined) &&
@@ -1125,7 +1145,8 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
-      const beforeGate = gateBindings?.restore(path, current) ?? current
+      const beforeReturn = returnBindings?.restore(path, current) ?? current
+      const beforeGate = gateBindings?.restore(path, beforeReturn) ?? beforeReturn
       villageBindings?.restore(path, beforeGate)
       if (isTestingInnDepartureStagePath(path))
         assert(
@@ -1474,6 +1495,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       retirementList.assertUnchanged()
       versionRebinding?.assertUnchanged()
       rebindings?.assertUnchanged()
+      returnBindings?.assertUnchanged()
       gateBindings?.assertUnchanged()
       villageBindings?.assertUnchanged()
       assertInventory()

@@ -20,7 +20,7 @@ Template: guide-runbook-v1 / 1.0.0
 
 ### 1. 固定唯一身份与位置
 
-正式测试记录使用稳定`e2e-NNN`、`coverage-YYYYMMDD-slug`或既有任务ID，返工不换ID。目录按工程域、模块与功能命名，阶段使用`NNN-lower-kebab-case`（如`002-inn-guests-and-reward`）；`e56`/`s003`仅作sourceRefs、caller或正文锚点。canonical/index/evidence路径不用Agent名；原始历史路径和owner/provenance中的作者身份保留，不借命名规则静默删除证据。
+正式测试记录使用稳定`e2e-NNN`、`coverage-YYYYMMDD-slug`或既有任务ID，返工不换ID。连续多段共享一份正式报告时，记录使用 `e2e-NNN-NNN`，目录使用 `NNN-NNN-lower-kebab-case`，各段保留原分片号和独立执行回执。目录按工程域、模块与功能命名，阶段使用`NNN-lower-kebab-case`（如`002-inn-guests-and-reward`）；`e56`/`s003`仅作sourceRefs、caller或正文锚点。canonical/index/evidence路径不用Agent名；原始历史路径和owner/provenance中的作者身份保留，不借命名规则静默删除证据。
 
 | 位置 | 唯一职责 |
 |---|---|

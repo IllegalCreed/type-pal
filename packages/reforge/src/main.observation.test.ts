@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import type { AuthorCommand, AuthorItemData } from '@type-pal/content'
+import type { AuthorCommand, AuthorItemData, AuthorScriptLibrary } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
 import { automatic } from './__tests__/runtime-shell/automatic-scene.js'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain, observation, until } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellProject, shellScene } from './__tests__/runtime-shell/project.js'
-import { medicine } from './__tests__/runtime-shell/scenarios.js'
+import { medicine, scenarioProject } from './__tests__/runtime-shell/scenarios.js'
 import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
 import { verifyCheckpointSource } from './checkpoint-content.js'
 import { expectDefined } from './defined.js'
@@ -260,6 +260,111 @@ test('a proven unused scene edit resumes the native wait once, then reloads with
   expect(observation().world.money).toBe(60)
 })
 
+test('a checkpoint can resume past an unused library edit but a pending shared call keeps its dependency', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1400 },
+      { kind: 'callScript', script: 'reward' },
+    ]),
+  ]
+  const grant = (delta: number): AuthorScriptLibrary[string] => ({
+    name: 'Grant',
+    description: '',
+    self: 'none',
+    body: [{ kind: 'giveMoney', delta }],
+  })
+  const library: AuthorScriptLibrary = {
+    optional: grant(1),
+    reward: { name: 'Reward', self: 'none', body: [{ kind: 'callScript', script: 'bonus' }] },
+    bonus: grant(7),
+  }
+  const scope = { kind: 'project', projectId: 'shell-project' } as const
+  host = await installShellHost()
+  const original = await scenarioProject({ first, sharedScripts: library })
+  await (await import('./main.js')).bootGame(original.project, scope)
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const source = { scenes: [], sharedScripts: original.project.sharedScripts }
+  const snapshot = JSON.stringify(saved)
+  const changed = { ...library, optional: grant(9) }
+  const check = async (sharedScripts: AuthorScriptLibrary, prior = source) => {
+    const { project } = await scenarioProject({ first, sharedScripts })
+    return verifyCheckpointSource(project, await loadAllScenes(project), saved, prior)
+  }
+  await expect(check(library)).rejects.toThrow('redundant shared checkpoint proof')
+  await expect(check(changed, { scenes: [], sharedScripts: {} })).rejects.toThrow(
+    'checkpoint shared catalogue changed',
+  )
+  await expect(check({ ...library, bonus: grant(8) })).rejects.toThrow(
+    'checkpoint dependency changed: bonus',
+  )
+  await expect(check({ ...library, reward: grant(8) })).rejects.toThrow(
+    'checkpoint dependency changed: reward',
+  )
+  await expect(
+    check(changed, {
+      scenes: [],
+      sharedScripts: {
+        ...source.sharedScripts,
+        optional: expectDefined(source.sharedScripts.bonus),
+      },
+    }),
+  ).rejects.toThrow('checkpoint source digest mismatch')
+  await host.close()
+  host = await installShellHost('?e2e-load=/checkpoint.json&e2e-origin=/source.json')
+  host.overrides.set('/checkpoint.json', async () => Response.json(saved))
+  host.overrides.set('/source.json', async () => Response.json(source))
+  const next = await scenarioProject({ first, sharedScripts: changed })
+  await (await import('./main.js')).bootGame(next.project, scope)
+  await host.frame()
+  expect(probe().readBoot().checkpointLoad).toBe('loaded')
+  expect(observation().world.money).toBe(53)
+  await until(host, () => observation().world.money === 60)
+  expect(JSON.stringify(saved)).toBe(snapshot)
+})
+
+test('a visited scene keeps its automatic wait across flow captions alone', async () => {
+  function scene(ms = 1400, command = 'face', facing: 'left' | 'down' = 'left') {
+    const first = sceneWithCommands('a', [
+      { kind: 'repeat', count: 1, label: command, body: [{ kind: 'setPartyFacing', facing }] },
+    ])
+    first.entities = [
+      automatic('target', [
+        { kind: 'giveMoney', delta: 3 },
+        { kind: 'wait', ms },
+        { kind: 'giveMoney', delta: 7 },
+      ]),
+    ]
+    return first
+  }
+  host = await installShellHost()
+  const original = await shellProject({ first: scene(), money: 50 })
+  await (await import('./main.js')).bootGame(original.project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const prior = expectDefined((await loadAllScenes(original.project)).find((s) => s.id === 'a'))
+  async function verify(first: ReturnType<typeof scene>) {
+    const auto = expectDefined(first.entities[0]?.behaviors?.auto?.routine)
+    const entry = expectDefined(first.hooks?.onEnter?.variants.main)
+    auto.label = 'Reward'
+    expectDefined(auto.flow.stages[0]).label = 'Pay in two steps'
+    entry.label = 'Arrival'
+    expectDefined(entry.flow.stages[0]).label = 'Look left'
+    const next = await shellProject({ first, money: 50 })
+    return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, [prior])
+  }
+  await expect(verify(scene())).resolves.toHaveProperty('preflight')
+  const page = scene()
+  expectDefined(page.entities[0]?.pages?.[0]).label = 'Other'
+  for (const change of [page, scene(1500), scene(1400, 'renamed'), scene(1400, 'face', 'down')])
+    await expect(verify(change)).rejects.toThrow('checkpoint dependency changed: a')
+})
+
 function itemScene(extraInteraction: boolean, reward = 1) {
   const scene = shellScene('b')
   const door = interactiveWalker('door', 1, [{ kind: 'giveMoney', delta: reward }])
@@ -287,7 +392,7 @@ function itemScene(extraInteraction: boolean, reward = 1) {
 
 // Model the stone key's facing guard and the trap's placement in an unvisited
 // room. The original digest and continuation both come from a real save.
-async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true)) {
+async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true), cost?: string) {
   const target = { scene: 'b', entity: 'door' }
   const items: AuthorItemData[] = [
     {
@@ -312,6 +417,7 @@ async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true))
                   channel: 'trigger',
                   selection: { kind: 'use', value: 'go' },
                 },
+                ...(cost ? [{ kind: 'loseItem' as const, itemId: cost }] : []),
                 { kind: 'runEntityTrigger', target },
               ],
             },
@@ -464,7 +570,7 @@ function guardedTiming(
 }
 
 test('an item-only trigger can adopt native timing without changing its effects or other variants', async () => {
-  const verify = await itemCheckpoint([{ kind: 'returnScript' }], guardedTiming(false))
+  const verify = await itemCheckpoint([{ kind: 'returnScript' }], guardedTiming(false), 'key')
   await expect(verify(guardedTiming(true))).resolves.toHaveProperty('preflight')
   for (const edit of [
     { reward: 3 },
@@ -485,11 +591,13 @@ test('an item-only trigger can adopt native timing without changing its effects 
 test.each([
   'active page',
   'fallthrough',
+  'consuming another item',
 ])('rejects item timing reachable via %s', async (reason) => {
   const initial = reason === 'active page'
   const verify = await itemCheckpoint(
-    initial ? [{ kind: 'returnScript' }] : [{ kind: 'giveMoney', delta: 1 }],
+    reason === 'fallthrough' ? [{ kind: 'giveMoney', delta: 1 }] : [{ kind: 'returnScript' }],
     guardedTiming(false, { initial }),
+    reason === 'consuming another item' ? 'trap' : undefined,
   )
   await expect(verify(guardedTiming(true, { initial }))).rejects.toThrow(
     'checkpoint dependency changed: b',

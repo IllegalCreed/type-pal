@@ -79,6 +79,7 @@ export function inspectArenaEvidence(ctx, source) {
     story,
     source.scenes,
     fresh,
+    r.hashes,
     continuous,
   )
   const state = assertArenaSave(engine, save)

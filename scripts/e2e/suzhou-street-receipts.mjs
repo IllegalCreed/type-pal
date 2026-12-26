@@ -91,28 +91,58 @@ function readFrame(events, start, previous, counters, advances) {
   return cursor
 }
 
-// Same-page observers keep their action and slot IDs. After a visit
-// without installed loops the last counters can be one visit further back.
-// Orders, unlike world clocks, are local to each observer.
+// Action IDs belong to the browser, not to a room. Empty rooms can
+// separate two action players by any number of fragment boundaries.
+// Retain two counters only. Previous events are still used to validate
+// the player, clock, installed tracks and outstanding motion slots.
+const starts = new WeakMap()
+export function chapterActionIds(trace, prior) {
+  const initial = prior ?? { frame: 0, advance: 0 }
+  starts.set(trace, initial)
+  let { frame, advance } = initial
+  let drawing = false,
+    stepping = false
+  for (const c of trace.causes) {
+    switch (c.phase) {
+      case 'action-frame-start':
+        assert(!drawing && c.actionFrameId === ++frame, 'chapter action frame identity')
+        drawing = true
+        break
+      case 'action-advance-start':
+        assert(drawing && !stepping && c.advanceId === ++advance, 'chapter action advance identity')
+        stepping = true
+        break
+      case 'action-advance-end':
+        assert(
+          stepping && !c.failed && c.advanceId === advance,
+          'chapter action advance completion',
+        )
+        stepping = false
+        break
+      case 'action-frame-end':
+        assert(
+          drawing && !stepping && !c.failed && c.actionFrameId === frame,
+          'chapter action frame completion',
+        )
+        drawing = false
+        break
+    }
+  }
+  assert(!drawing && !stepping, 'incomplete action at handoff')
+  return { frame, advance }
+}
+
 function carry(trace) {
-  const counters = { frame: 0, advance: 0 }
   const prior = suzhouPrevious(trace)
-  if (!prior) return { counters, history: trace.runtimeHistory }
+  if (!prior) return { counters: { frame: 0, advance: 0 }, history: trace.runtimeHistory }
+  assert(starts.has(trace), 'missing chapter action identity')
+  const counters = { ...starts.get(trace) }
   const old = prior.causes
   const clock = old.findLast((e) => e.phase === 'clock')
   const previous = old.findLast(
     (e) => e.phase === 'action-installed' || e.phase === 'action-frame-end',
   )
   assert(previous && clock, 'missing preceding action player')
-  const frame = old.findLast((e) => e.phase === 'action-frame-end')
-  const advance = old.findLast((e) => e.phase === 'action-advance-end')
-  const earlier = !frame || !advance ? suzhouPrevious(prior)?.causes : null
-  counters.frame =
-    frame?.actionFrameId ??
-    earlier?.findLast((e) => e.phase === 'action-frame-end')?.actionFrameId ??
-    0
-  counters.advance =
-    advance?.advanceId ?? earlier?.findLast((e) => e.phase === 'action-advance-end')?.advanceId ?? 0
   // Only a slot registered on the previous side and still in progress
   // may settle in this one. Shift the prior order axis below zero without
   // changing a tick, slot identity, command, owner or ordering relationship.

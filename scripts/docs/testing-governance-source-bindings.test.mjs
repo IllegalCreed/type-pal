@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
 import {
+  loadBaiheReturnSourceBindings,
   loadBaiheSourceBindings,
   loadGovernanceSourceBindings,
   loadJadeGateSourceBindings,
@@ -12,6 +13,7 @@ import {
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
 import {
+  assertBaiheReturnStagePublication,
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
@@ -26,6 +28,8 @@ const read = (path) => readFileSync(new URL(path, root))
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 const villageRevision = documentLocationAdmission.testingCatalogIngredientsBaseRevision
 const gateRevision = documentLocationAdmission.testingCatalogJadeGateBaseRevision
+const returnRevision = documentLocationAdmission.testingCatalogBaiheReturnBaseRevision
+const returnBase = (path) => readFixed(returnRevision, path)
 const gateBase = (path) => readFixed(gateRevision, path)
 const villageBase = (path) => readFixed(villageRevision, path)
 
@@ -48,7 +52,8 @@ test('replays the catalog and each affected report and evidence pair and preserv
   )
   const prescription = villageBase(testingCatalogPath)
   const additions = new Map(locations.additions.map((row) => [row.path, row]))
-  const gate = loadJadeGateSourceBindings(gateRevision, gateBase, read)
+  const chapter = loadBaiheReturnSourceBindings(returnRevision, returnBase, read)
+  const gate = loadJadeGateSourceBindings(gateRevision, gateBase, chapter.readPrevious)
   const bindings = loadBaiheSourceBindings(villageRevision, villageBase, gate.readPrevious)
   const ingredients = readFixed(
     documentLocationAdmission.testingCatalogRecoveryBaseRevision,
@@ -58,7 +63,10 @@ test('replays the catalog and each affected report and evidence pair and preserv
     documentLocationAdmission.testingCatalogJadeGateBaseRevision,
     testingCatalogPath,
   )
-  assertJadeGateStagePublication(gate.publicationBase, current, additions)
+  const gateCatalog = returnBase(testingCatalogPath)
+  assertBaiheReturnStagePublication(chapter.publicationBase, current, additions)
+  assert.deepEqual(chapter.restore(testingCatalogPath, chapter.publicationBase), gateCatalog)
+  assertJadeGateStagePublication(gate.publicationBase, gateCatalog, additions)
   assert.deepEqual(gate.restore(testingCatalogPath, gate.publicationBase), recovery)
   assertRecoveryStagePublication(ingredients, recovery, additions)
   assertIngredientsStagePublication(bindings.publicationBase, ingredients, additions)
@@ -301,14 +309,15 @@ test('village comparisons preserve the accepted executions and reject stale or a
 })
 
 test('041 restores both comparison callers without carrying the new proof into the old run', () => {
-  const replay = loadJadeGateSourceBindings(gateRevision, gateBase, read)
+  const replay = loadJadeGateSourceBindings(gateRevision, gateBase, returnBase)
   const old = JSON.parse(gateBase(testingCatalogPath))
   for (const id of ['e2e-038', 'e2e-039']) {
     const stage = old.entries.find((row) => row.id === id)
     const evidence = `docs/testing/${stage.evidence}`
     const report = `docs/testing/${stage.canonical}`
-    for (const p of [report, evidence]) assert.deepEqual(replay.restore(p, read(p)), gateBase(p))
-    const proof = JSON.parse(read(evidence))
+    for (const p of [report, evidence])
+      assert.deepEqual(replay.restore(p, returnBase(p)), gateBase(p))
+    const proof = JSON.parse(returnBase(evidence))
     const event = proof.history.at(-1)
     assert.equal(event.base, gateRevision)
     const [ref] = event.previousSourceRefs
@@ -316,7 +325,7 @@ test('041 restores both comparison callers without carrying the new proof into t
     assert.throws(
       () =>
         loadJadeGateSourceBindings(gateRevision, gateBase, (p) =>
-          p === ref.path ? gateBase(p) : read(p),
+          p === ref.path ? gateBase(p) : returnBase(p),
         ),
       /hash mismatch/,
     )
@@ -329,7 +338,91 @@ test('041 restores both comparison callers without carrying the new proof into t
   }
   assert.deepEqual(
     replay.readPrevious('scripts/e2e/baihe-farmer.mjs'),
-    read('scripts/e2e/baihe-farmer.mjs'),
+    returnBase('scripts/e2e/baihe-farmer.mjs'),
   )
   replay.assertUnchanged()
+})
+
+test('the Baihe chapter replays the changed references and leaves the five accepted runs intact', () => {
+  const replay = loadBaiheReturnSourceBindings(returnRevision, returnBase, read)
+  const previous = JSON.parse(returnBase(testingCatalogPath))
+  const sources = new Set()
+  for (const id of ['e2e-037', 'e2e-038', 'e2e-039', 'e2e-040', 'e2e-041']) {
+    const entry = previous.entries.find((row) => row.id === id)
+    const path = `docs/testing/${entry.evidence}`
+    for (const p of [path, `docs/testing/${entry.canonical}`])
+      assert.deepEqual(replay.restore(p, read(p)), returnBase(p))
+    const proof = JSON.parse(read(path))
+    const event = proof.history.at(-1)
+    const changed = entry.sourceRefs.filter((ref) => !read(ref.path).equals(returnBase(ref.path)))
+    assert.equal(event.base, returnRevision)
+    assert.deepEqual(event.previousSourceRefs, changed)
+    for (const ref of changed) {
+      sources.add(ref.path)
+      assert.deepEqual(replay.readPrevious(ref.path), returnBase(ref.path))
+    }
+    proof.runtimeExecution.performed = false
+    assert.throws(
+      () => replay.restore(path, Buffer.from(JSON.stringify(proof))),
+      /evidence changed outside/,
+    )
+  }
+  assert.equal(sources.size, 11)
+  assert(sources.has('scripts/e2e/baihe-recovery-dialogue.mjs'))
+  const advisory = 'docs/tasks/evidence/E2E-CH3-1-revisit-20261227.md'
+  assert.throws(
+    () =>
+      loadBaiheReturnSourceBindings(returnRevision, returnBase, (p) =>
+        p === advisory ? undefined : read(p),
+      ),
+    /missing stage comparison receipt/,
+  )
+  replay.assertUnchanged()
+})
+
+test('Baihe patrol callers must match their own generation through the final read', () => {
+  const patrol = 'scripts/e2e/baihe-background.mjs'
+  let bytes = read(patrol)
+  const load = () =>
+    loadBaiheReturnSourceBindings(returnRevision, returnBase, (path) =>
+      path === patrol ? bytes : read(path),
+    )
+  const chapter = load()
+  const gate = loadJadeGateSourceBindings(gateRevision, gateBase, chapter.readPrevious)
+  assert.deepEqual(gate.readPrevious(patrol), gateBase(patrol))
+  const farmer = 'scripts/e2e/baihe-farmer.mjs'
+  const village = loadBaiheSourceBindings(villageRevision, villageBase, gate.readPrevious)
+  assert.deepEqual(gate.readPrevious(farmer), gateBase(farmer))
+  assert.deepEqual(village.readPrevious(farmer), villageBase(farmer))
+  assert.throws(
+    () =>
+      loadBaiheSourceBindings(villageRevision, villageBase, (path) =>
+        path === farmer ? read(farmer) : gate.readPrevious(path),
+      ),
+    /hash mismatch.*baihe-farmer/,
+  )
+  bytes = returnBase(patrol)
+  assert.throws(load, /hash mismatch.*baihe-background/)
+  assert.throws(() => chapter.assertUnchanged(), /source changed during read.*baihe-background/)
+})
+
+test('040 keeps the walk and recovery checks distinct even though they share a source hash', () => {
+  const chapter = loadBaiheReturnSourceBindings(returnRevision, returnBase, read)
+  const catalog = JSON.parse(chapter.publicationBase)
+  const stage = catalog.entries.find((entry) => entry.id === 'e2e-040')
+  const refs = stage.sourceRefs.filter((ref) => ref.path === 'scripts/e2e/baihe-recovery-state.mjs')
+  assert.deepEqual(
+    refs.map(({ anchor, lines }) => [anchor, lines]),
+    [
+      ['export function verifyWalk', '6-13'],
+      ['export function recoveryState', '78-85'],
+    ],
+  )
+  const [walk, state] = refs
+  assert.equal(walk.sha256, state.sha256)
+  state.lines = walk.lines
+  assert.throws(
+    () => chapter.restore(testingCatalogPath, Buffer.from(JSON.stringify(catalog))),
+    /catalog changed outside/,
+  )
 })

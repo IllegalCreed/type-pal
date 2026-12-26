@@ -8,7 +8,7 @@ import { recoveryState, verifyWalk } from './baihe-recovery-state.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { asset } from './story-world-frames.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import { compareSuzhouPair, readSuzhouRecording, restoreMusicEvents } from './suzhou-recording.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 export async function recoverySource() {
@@ -54,16 +54,9 @@ export async function inspectRecovery(path, engine, source, findings) {
   const tracks = recording.events.filter(
     (e) => e.kind.startsWith('music-') || e.kind.startsWith('sfx-'),
   )
-  const intro =
-    engine === 'game'
-      ? [
-          ['music-start', 4],
-          ['music-stop', 4],
-        ]
-      : []
   assert.deepEqual(
     tracks.map((e) => [e.kind, e.track, e.context]),
-    [...intro, ['music-start', 12], ['music-stop', 12], ['music-start', 55]].map((p) => [
+    [...restoreMusicEvents(r, 12), ['music-stop', 12], ['music-start', 55]].map((p) => [
       ...p,
       'running',
     ]),

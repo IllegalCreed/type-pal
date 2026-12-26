@@ -78,7 +78,7 @@ export function previewSpriteAssets(
 
 export function previewSpriteDraws(
   scene: SceneDef,
-  view: Pick<PlaybackView, 'player' | 'entity'>,
+  view: Pick<PlaybackView, 'player' | 'partyLayer' | 'entity'>,
   actorsById: Readonly<Record<string, ActorDef>>,
   sprites: ReadonlyMap<string, SpriteDef>,
   loaded: StageAssets['spritesByAsset'],
@@ -93,7 +93,10 @@ export function previewSpriteDraws(
     fixed: number | null | undefined,
     step: number | undefined,
     anim?: number,
-    options?: Pick<SpriteDraw, 'baseYBias' | 'alpha'>,
+    options?: Pick<
+      SpriteDraw,
+      'baseYBias' | 'alpha' | 'sortOffset' | 'coverILayer' | 'coverSortOffset' | 'occlusionTrigger'
+    >,
   ) {
     if (!sprite) return
     const frames = loaded.get(sprite.asset)?.frames
@@ -139,6 +142,23 @@ export function previewSpriteDraws(
   }
   const player = view.player
   const costume = player.spriteId ? sprites.get(player.spriteId) : undefined
-  append(costume ?? leader, player.pos, player.facing, player.gesture, player.walkStep)
+  const layer = view.partyLayer
+  append(
+    costume ?? leader,
+    player.pos,
+    player.facing,
+    player.gesture,
+    player.walkStep,
+    undefined,
+    layer === undefined
+      ? undefined
+      : {
+          sortOffset: 10,
+          coverILayer: layer * 8 + 6,
+          coverSortOffset: layer * 8 + 10,
+          baseYBias: layer,
+          occlusionTrigger: true,
+        },
+  )
   return draws
 }

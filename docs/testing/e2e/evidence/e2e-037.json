@@ -47,10 +47,10 @@
     },
     {
       "path": "scripts/e2e/baihe-farmer.mjs",
-      "lines": "86-93",
+      "lines": "109-116",
       "anchor": "export function inspectForest",
       "role": "actor",
-      "sha256": "6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26"
+      "sha256": "f7193a0f8e32d13675c7a8c468b26aeb08864cbdcf97f435c1107d42aebceb16"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -176,6 +176,22 @@
           "anchor": "export function inspectForest",
           "role": "actor",
           "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+        }
+      ]
+    },
+    {
+      "action": "baihe-chapter-source-rebinding",
+      "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+      "scope": "复核农夫动作计时。打开背包暂停时核剩余时长，恢复后核新截止时间和首个到期帧。原执行与验收范围不变。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-farmer.mjs",
+          "lines": "86-93",
+          "anchor": "export function inspectForest",
+          "role": "actor",
+          "sha256": "6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26"
         }
       ]
     }

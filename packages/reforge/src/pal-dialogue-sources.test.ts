@@ -53,6 +53,14 @@ function originalOpening(binding: (typeof repairReceipt.bindings)[number], body:
   if (binding.scene === 's008' && binding.entity === 'e176' && binding.behavior === 'legacy-004') {
     expect(historicalBody.splice(0, 2)).toEqual([facing, idle])
   }
+  if (binding.scene === 's050' && binding.entity === 'e844' && binding.behavior === 'legacy-001') {
+    // L11053 骆员外初次问答的 4015 / 4016 共用上栏，词条与说话人仍由原摘要校验。
+    expect(binding.sourceEntry).toBe(11053)
+    const greeting = historicalBody[0]
+    if (greeting?.kind !== 'dialog') throw new Error('missing Luo greeting')
+    expect(greeting.cue.slot).toBe('top')
+    delete greeting.cue.slot
+  }
   return historicalBody
 }
 

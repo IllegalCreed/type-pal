@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（导航维护）；各任务Owner维护原件与caller
-Last reviewed: 2026-12-26
+Last reviewed: 2026-12-27
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -50,6 +50,7 @@ node scripts/docs/read-retained-artifact.mjs "docs/tasks/evidence/$file" --cat >
 | 第二章出洞告别 | [036 石门、少女退场与还权](E2E-036-1-suzhou-gate-20261223.md) |
 | 第二章苏州收口 | [连续执行](E2E-CH2-1-suzhou-closeout-20261223.md)、[支线与商铺](E2E-CH2-1-suzhou-sides-20261223.md)、[初态与预览](E2E-CH2-1-suzhou-preview-20261223.md)、[洞内复谈](E2E-CH2-1-suzhou-maids-20261223.md)、[相关预览](E2E-CH2-1-suzhou-maids-preview-20261223.md)及[交接复核](E2E-CH2-1-suzhou-live-20261223.md) |
 | 第三章白河村 | [037 洞外山道、入村与首亮复核](E2E-037-1-baihe-arrival-20261224.md) · [038 韩家求医、分工与私谈](E2E-038-1-baihe-prescription-20261226.md) · [039 采药、捕鹿、炼丹与月如归队](E2E-039-1-baihe-ingredients-20261226.md) · [040 灵儿服药与玉佛寺线索](E2E-040-1-baihe-recovery-20261226.md) · [041 白河村问路与玉佛寺山门](E2E-041-1-jade-gate-20261226.md) |
+| 第三章收尾 | [山门至回村、支线与编辑器](E2E-CH3-1-baihe-20261226.md)、[全章连续执行与复测](E2E-CH3-1-continuous-20261227.md)、[战后回访与接档](E2E-CH3-1-revisit-20261227.md) |
 | 第二章府邸与石钥匙 | [035 逃跑、剧情战和石钥匙交接](E2E-035-1-suzhou-fox-20261222.md) |
 | 第二章蛇妖男守洞 | [034 剧情战、定时对白与还权](E2E-034-1-suzhou-guardian-20261222.md) |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |

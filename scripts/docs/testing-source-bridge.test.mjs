@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
+  assertBaiheReturnStagePublication,
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
@@ -669,4 +670,34 @@ test('037 through 041 each append their own evidence and preserve earlier public
   stage.evidence = 'e2e/evidence/e2e-037.json'
   appended.entries[0].title = 'unrelated'
   assert.throws(check, /changed existing catalog facts/)
+})
+
+test('042-052 is one publication and cannot borrow the previous evidence or rewrite a prior reading', () => {
+  const { published } = stagePublicationFixture()
+  const next = structuredClone(published)
+  const entry = {
+    id: 'e2e-042-052',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/042-052-baihe-return/report.md',
+    index: 'e2e/stages/042-052-baihe-return/README.md',
+    evidence: 'e2e/evidence/e2e-042-052.json',
+  }
+  next.entries.push(entry)
+  next._governance.entryReadings.push({
+    id: entry.id,
+    conclusion: 'Verified the final approach and return to the village.',
+  })
+  const additions = new Map([
+    [`docs/testing/${entry.canonical}`, { templateId: 'test-run-report-v1' }],
+    [`docs/testing/${entry.index}`, { templateId: 'test-e2e-stage-v1' }],
+    [`docs/testing/${entry.evidence}`, { templateId: 'test-machine-evidence-v1' }],
+  ])
+  const publish = () => assertBaiheReturnStagePublication(bytes(published), bytes(next), additions)
+  publish()
+  const evidence = entry.evidence
+  entry.evidence = 'e2e/evidence/e2e-041.json'
+  assert.throws(publish, /admitted 042-052/)
+  entry.evidence = evidence
+  next._governance.entryReadings[0].conclusion = 'Changed old verdict'
+  assert.throws(publish, /changed existing catalog facts/)
 })

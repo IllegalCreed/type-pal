@@ -220,6 +220,69 @@ function patrolReveal(ramp, ids, next) {
   assertStationaryReveal([...ramp.slice(0, -1), still], false)
 }
 
+// During a fade the river patrol can walk into the viewport. Compare each
+// affected cell against another real submission with the same sprite coverage.
+// A cell uncovered by a moving actor must match the exposed ground again.
+function verifyMovingCells(ramp, ids, next) {
+  const full = ramp.at(-1)
+  const [cx, cy] = full.world.camera
+  const frames = [...ramp]
+  if (
+    next?.lit &&
+    !next.fading &&
+    next.world.scene === full.world.scene &&
+    String(next.world.camera) === String(full.world.camera)
+  )
+    frames.push(next)
+  const samples = frames.map((f) => ({
+    f,
+    gain: 1 - f.effects.paletteFade,
+    cast: f.cast.filter((a) => ids.includes(a.id)),
+  }))
+  const cells = new Set()
+  for (const { cast } of samples)
+    for (const {
+      rect: [l, t, w, h],
+    } of cast) {
+      for (let y = 0; y < 40; y++)
+        for (let x = 0; x < 64; x++) {
+          const sx = cx + 5 * x + 2,
+            sy = cy + 5 * y + 2
+          if (l <= sx && sx < l + w && t <= sy && sy < t + h) cells.add(y * 64 + x)
+        }
+    }
+  for (const i of cells) {
+    const x = cx + (i % 64) * 5 + 2,
+      y = cy + Math.floor(i / 64) * 5 + 2
+    const byPose = Map.groupBy(samples, ({ cast }) =>
+      JSON.stringify(
+        cast
+          .filter(({ rect: [l, t, w, h] }) => l <= x && x < l + w && t <= y && y < t + h)
+          .map((a) => [a.id, a.asset, a.frame, a.rect]),
+      ),
+    )
+    for (const [pose, group] of byPose) {
+      if (group[0].f === next) continue
+      const ref = group.at(-1)
+      if (ref.gain === 0) {
+        for (const { f, gain } of group) assert.deepEqual([gain, f.image.luma[i]], [0, 0])
+        continue
+      }
+      assert(
+        group.length >= 2 && ref.gain > 0,
+        `single moving sample ${group[0].f.id} cell ${i} ${pose}`,
+      )
+      for (const { f, gain } of group) {
+        const expected = (ref.f.image.luma[i] * gain) / ref.gain
+        assert(
+          Math.abs(f.image.luma[i] - expected) <= 2,
+          `moving reveal at ${f.id} cell ${i} against ${ref.f.id}`,
+        )
+      }
+    }
+  }
+}
+
 // Fish and medicine keep moving throughout the ramp. Their actual
 // geometry and poses are checked in caveStage and the per-actor audit.
 function reveal(ramp, game, index, next) {
@@ -227,7 +290,8 @@ function reveal(ramp, game, index, next) {
   if (!game && index === 10) return patrolReveal(ramp, ['e898', 'e899', 'e900', 'e901'], next)
   if (game || ![3, 4, 11].includes(index)) return assertStationaryReveal(ramp, game)
   const full = ramp.at(-1)
-  const allowed = index === 11 ? ['e897'] : ['e819', 'e820']
+  const allowed = index === 11 ? ['e897'] : ['e819', 'e820', 'e831']
+  verifyMovingCells(ramp, allowed, next)
   const [cx, cy] = full.world.camera
   const clean = ramp.map((f) => {
     const boxes = []
@@ -333,13 +397,47 @@ function stage(ctx, source, frames, trace, sequence) {
     trace,
     parts,
     sceneActors(source.scenes),
-    visibility(frames, sequence.length === 1),
+    visibility(frames, sequence.length === 1, game, trace),
   )
   return { parts, rooms, visible, overlays }
 }
 
 const _live = ['e796', 'e797', 'e819', 'e830', 'e877', 'e887']
-function visibility(frames, restored) {
+// A paint can happen after the next tick begins but before its suspended
+// runner is resumed. Bind the catch and the hide to that same invocation.
+function trapWindow(trace) {
+  const completed = trace.causes.filter(
+    (e) =>
+      e.scene === 's048' &&
+      e.phase === 'leaf-completed' &&
+      e.occurrence?.timing === 'auto' &&
+      e.occurrence.self?.entity === 'e797',
+  )
+  const command = (e) => e.occurrence.command.command
+  const hides = completed.filter((e) => command(e).kind === 'setEntityState')
+  assert.equal(hides.length, 1, 'unique automatic trap release')
+  const [hide] = hides
+  const [caught, wait] = completed.slice(completed.indexOf(hide) - 2)
+  assert.deepEqual([caught.runId, wait.runId], [hide.runId, hide.runId])
+  assert.deepEqual(command(caught), {
+    kind: 'selectEntityPage',
+    target: { scene: 's048', entity: 'e796' },
+    selection: { kind: 'use', value: 'caught' },
+  })
+  assert.deepEqual(command(wait), { kind: 'wait', ms: 100 })
+  assert.deepEqual(command(hide), {
+    kind: 'setEntityState',
+    target: { scene: 's048', entity: 'e797' },
+    state: 0,
+  })
+  assert.equal(hide.tick, caught.tick + 1, 'trap must clear on the next world step')
+  const elapsed = wait.clock.now - caught.clock.now
+  assert(Math.abs(elapsed - 100) < 35, 'trap latch cadence')
+  return { caught, hide }
+}
+
+function visibility(frames, restored, game, trace) {
+  const trap = !game && !restored && trapWindow(trace)
   let snap
   const joint = frames.find((f) => actor(f, escort))
   const caught = frames.find((f) => actor(f, 'e796')?.frame === 16)
@@ -356,6 +454,11 @@ function visibility(frames, restored) {
     if (id === 'e819') return row.id < fishing.id
     if (id === 'e830') return row.id < shore.id
     if (id === 'e797' && row.id >= caught.id) {
+      if (trap) {
+        assert(pass.order > trap.caught.order, 'deer painted before the trap fired')
+        if (row.id === caught.id) assert(pass.order < trap.hide.order, 'trap vanished at impact')
+        return pass.order < trap.hide.order
+      }
       snap ??= pass.tick
       return snap === pass.tick
     }

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寺庙消失后返回岔路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-11114"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开玉佛寺旧址"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "玉佛寺旧址回岔路"
     }
   ],
   "entries": {

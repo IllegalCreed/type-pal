@@ -149,7 +149,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "守住鬼阴山路口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -158,6 +158,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -228,16 +247,37 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "两人转身喝退来者"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -248,11 +288,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次上前询问"
                 }
               ]
             }
@@ -408,7 +450,8 @@
             }
           }
         }
-      }
+      },
+      "label": "山口南侧苗人"
     },
     {
       "id": "e935",
@@ -434,7 +477,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "守住鬼阴山路口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -443,6 +486,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -513,16 +575,37 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "两人转身喝退来者"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -533,11 +616,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次上前询问"
                 }
               ]
             }
@@ -693,7 +778,8 @@
             }
           }
         }
-      }
+      },
+      "label": "山口北侧苗人"
     }
   ],
   "battleFieldId": 6,

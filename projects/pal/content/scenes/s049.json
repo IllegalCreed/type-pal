@@ -865,7 +865,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "与陌生人说话后离开",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -874,6 +874,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e810"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e810"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -884,7 +903,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -903,7 +923,8 @@
                   ],
                   "next": {
                     "kind": "complete"
-                  }
+                  },
+                  "label": "转身回应问话"
                 }
               ]
             }
@@ -911,7 +932,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "答话后自行跑回家",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -919,7 +940,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿小路跑开后离场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -935,10 +956,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -952,10 +969,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "normal",
                       "to": {
@@ -967,10 +980,6 @@
                         "scene": "s049",
                         "entity": "e810"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -1012,7 +1021,8 @@
             }
           }
         }
-      }
+      },
+      "label": "怕生的小孩"
     },
     {
       "id": "e811",
@@ -1114,7 +1124,34 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4033"
@@ -1129,6 +1166,16 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      }
                     }
                   ],
                   "label": "赞叹少侠除妖身手",
@@ -1138,6 +1185,32 @@
                   "id": "village-at-peace",
                   "label": "庆幸白河村恢复安宁",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -1154,6 +1227,16 @@
                             "text": "dlg.4037"
                           }
                         ]
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s049",
+                        "entity": "e811"
                       }
                     }
                   ]
@@ -1405,6 +1488,7 @@
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4021"
@@ -1440,12 +1524,9 @@
                     },
                     {
                       "cue": {
+                        "slot": "bottom",
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.守桥壮丁"
                         },
                         "rows": [
@@ -1458,7 +1539,8 @@
                           {
                             "text": "dlg.4027"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },

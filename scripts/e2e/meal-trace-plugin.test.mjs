@@ -54,13 +54,16 @@ test('004 observes actual synchronous materialization before player placement an
     const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
     const functions = []
     const find = (node) => {
-      if (ts.isFunctionDeclaration(node) && node.name?.text === 'commitSceneSwitch')
+      if (
+        ts.isFunctionDeclaration(node) &&
+        ['commitSceneSwitch', 'clearArrivalPose'].includes(node.name?.text)
+      )
         functions.push(node)
       ts.forEachChild(node, find)
     }
     find(ast)
-    assert.equal(functions.length, 1)
-    const body = ts.transpileModule(functions[0].getText(ast), {
+    assert.equal(functions.length, 2)
+    const body = ts.transpileModule(functions.map((fn) => fn.getText(ast)).join('\n'), {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
     }).outputText
     return new Function(
@@ -74,10 +77,10 @@ test('004 observes actual synchronous materialization before player placement an
         seedFormationTrail=()=>[], followerFrozen=[], followerPos=[], followerAuth=new Map(),
         motion={resetCadence:()=>{}}, updateCamera=()=>{}, bgm={stop:()=>{},play:()=>{}},
         __openingPoint=source=>points.push({source,scene:activeScene.scene.id,pos:{...player.pos}});
-      let facing='up',authoredPartyFacing=null,walking=true,stepFrame=2,trail=[],caught;
+      let displacedParty={owner:{}},facing='up',authoredPartyFacing=null,walking=true,stepFrame=2,trail=[],caught;
       ${body}
       try{commitSceneSwitch({neededSprites:[],spawn:{pos:{col:2,row:3},facing:'down'},def:{}},{})}catch(error){if(error!==failure)throw error; caught=error}
-      return {points,state:{pos:player.pos,facing,partyLayer:canonicalScript.vars['sys:partyLayer'],walking,stepFrame,trail},sameThrow:caught===failure};
+      return {points,state:{arrivalCleared:displacedParty===null,pos:player.pos,facing,partyLayer:canonicalScript.vars['sys:partyLayer'],walking,stepFrame,trail},sameThrow:caught===failure};
     `,
     )(fails)
   }
@@ -88,6 +91,7 @@ test('004 observes actual synchronous materialization before player placement an
     assert.equal(original.sameThrow, fails)
     assert.equal(instrumented.sameThrow, fails)
     assert.deepEqual(original.state, {
+      arrivalCleared: !fails,
       pos: fails ? { col: 1, row: 1 } : { col: 2, row: 3 },
       facing: fails ? 'up' : 'down',
       partyLayer: fails ? 8 : undefined,

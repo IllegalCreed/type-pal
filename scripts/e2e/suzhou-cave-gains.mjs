@@ -321,6 +321,18 @@ export function caveGains(
   assert.equal(index, events.length)
   assert.deepEqual([story.final.money, cash(save)], [money, money])
   if (fresh) assert.equal(fresh.final.money, money)
+  if (spec.accessoryExchange) {
+    // The final save may include a later menu operation. Account for the exact
+    // equipped item and the returned stock without mutating the entry save.
+    const { role, previous, next } = spec.accessoryExchange
+    const member = team.find((p) => p.id === role)
+    const item = inventory.find((p) => p.itemId === next)
+    assert.equal(member.equipment.accessory, previous)
+    assert.equal(item.count, 1)
+    assert(!inventory.some((p) => p.itemId === previous))
+    item.itemId = previous
+    member.equipment = { ...member.equipment, accessory: next }
+  }
   assert.deepEqual(heroes(save, members, indices), team)
   assert.deepEqual(stock(save), stock({ world: { inventory } }))
   return {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { verifyChapterMedia } from './suzhou-continuous-context.mjs'
 import { compareSuzhouPair, expectedLiveEntry } from './suzhou-recording.mjs'
 
 function compare(game, reforge) {
@@ -62,4 +63,28 @@ test('a verified checkpoint rebinds only the expected resume digests in both mir
   const bad = JSON.parse(bytes)
   bad.sceneRuntime.street.automatic.walker.cursor.resume.frames[0].index++
   assert.throws(() => expectedLiveEntry(JSON.stringify(bad), proof), assert.AssertionError)
+})
+
+test('chapter capture must bind both control marks even if the final scene is correct', () => {
+  const spec = {
+    startEvent: 'forest-farewell-control',
+    start: { scene: 's048', position: [119, 90] },
+    endEvent: 'baihe-village-control',
+    end: { scene: 's049', position: [120, 84] },
+  }
+  const media = {
+    semanticStart: { event: 'forest-farewell-control', scene: 's048', grid: [119, 90] },
+    semanticEnd: { event: 'baihe-village-control', scene: 's049', grid: [120, 84] },
+  }
+  verifyChapterMedia(media, spec)
+  for (const name of ['semanticStart', 'semanticEnd']) {
+    const missing = { ...media }
+    delete missing[name]
+    assert.throws(() => verifyChapterMedia(missing, spec), new RegExp(name))
+    for (const field of ['event', 'scene', 'grid']) {
+      const changed = structuredClone(media)
+      changed[name][field] = media[name === 'semanticEnd' ? 'semanticStart' : 'semanticEnd'][field]
+      assert.throws(() => verifyChapterMedia(changed, spec), new RegExp(name))
+    }
+  }
 })

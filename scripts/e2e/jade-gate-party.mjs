@@ -8,7 +8,7 @@ const offset = ([x, y], [dx, dy], scale = 1) => [x + dx * scale, y + dy * scale]
 function placement(position, dir) {
   return [position, offset(position, vector(dir), -1), offset(position, vector(dir), -2)]
 }
-function formation(history, terrain, pass, game, events) {
+export function formation(history, terrain, pass, game, events) {
   const lead = history.at(-1)
   const base = history.at(-3) ?? history[0]
   const dir = history.at(-2).dir
@@ -88,7 +88,7 @@ export function gateParty(ctx, source, stage) {
     [992, 1152],
     [1024, 1152],
   ])
-  for (const { row, pass } of stage.restoredRooms[0]) {
+  for (const { row, pass } of ctx.fresh ? stage.restoredRooms[0] : []) {
     const step = ctx.steps.walks.at(-1)[0]
     const moved = pass.order >= step.order
     const foot = sprite(row).frame % 3

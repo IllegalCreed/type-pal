@@ -36,14 +36,14 @@
       "lines": "57-64",
       "anchor": "export async function inspectIngredients",
       "role": "comparison",
-      "sha256": "71f297a0a47689b8e0523316b61d839c02d8c0b8b88e7f0764c04d0854308315"
+      "sha256": "ef3c57d53ba8ba8a2c40c355673adcf25f31004779ce2e9a19aca1687ffd2dce"
     },
     {
       "path": "scripts/e2e/baihe-ingredients-draws.mjs",
-      "lines": "386-393",
+      "lines": "489-496",
       "anchor": "export function ingredientsDraws",
       "role": "draws",
-      "sha256": "8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75"
+      "sha256": "247faa918769c1322a44c4d18aa83d42e190f0c8cda438dd93fa359694923829"
     },
     {
       "path": "scripts/e2e/baihe-foraging-background.mjs",
@@ -183,6 +183,29 @@
           "anchor": "export function ingredientsDraws",
           "role": "draws",
           "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+        }
+      ]
+    },
+    {
+      "action": "baihe-chapter-source-rebinding",
+      "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+      "scope": "核采药配乐与取物音效。捕兽夹按 Game 逻辑拍和 Reforge 同次调用等待 100 毫秒后提交的隐藏指令复核。原执行与验收范围不变。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-ingredients-compare.mjs",
+          "lines": "57-64",
+          "anchor": "export async function inspectIngredients",
+          "role": "comparison",
+          "sha256": "71f297a0a47689b8e0523316b61d839c02d8c0b8b88e7f0764c04d0854308315"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+          "lines": "386-393",
+          "anchor": "export function ingredientsDraws",
+          "role": "draws",
+          "sha256": "8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75"
         }
       ]
     }

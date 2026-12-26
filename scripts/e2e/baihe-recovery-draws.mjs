@@ -37,7 +37,7 @@ const cameras = [
 // The shared visibility mask includes faint pixels (Y <= 7). Keep those
 // frames in the spatial checks, but time blackout from the first zero
 // submission. Neither dim shoulder may hide a pause or interrupted fade.
-function blackInterval(rows, firstBlack, end, fadeMs, tag) {
+function blackInterval(rows, firstBlack, end, fadeMs, tag, trace) {
   const dim = rows.slice(firstBlack, end + 1)
   const peaks = dim.map((f) => Math.max(...f.image.luma))
   const start = peaks.indexOf(0)
@@ -52,7 +52,34 @@ function blackInterval(rows, firstBlack, end, fadeMs, tag) {
   const next = rows[firstBlack + stop]
   const bright = rows[end + 1]
   const blackMs = next.atMs - first.atMs
-  assert(first.atMs - dim[0].atMs < fadeMs / 20, tag)
+  // On a scene load the final fade step and the room upload share a RAF.
+  // Pair each painted submission to the actual draw rather than billing the
+  // entire synchronous upload to the palette. Still bound the whole gap.
+  const shoulder = dim[0]
+  if (trace && shoulder.world.scene !== first.world.scene) {
+    const draws = trace.causes.filter(
+      (c) =>
+        c.phase === 'presentation-draw' &&
+        c.atMs > rows[firstBlack - 1].atMs &&
+        c.atMs <= first.atMs,
+    )
+    assert.equal(draws.length, start + 1, tag)
+    for (const [i, draw] of draws.entries()) {
+      const frame = dim[i]
+      assert(draw.atMs > rows[firstBlack + i - 1].atMs && draw.atMs <= frame.atMs, tag)
+      assert.deepEqual(
+        [draw.scene, draw.presentation.color, draw.presentation.value, draw.presentation.now],
+        [frame.world.scene, 'black', frame.effects.paletteFade, draw.clock.now],
+        tag,
+      )
+      assert.equal(draw.clock.frameId, draws[0].clock.frameId + i, tag)
+    }
+    const last = draws.at(-1)
+    assert.equal(last.presentation.value, 1, tag)
+    assert(last.clock.now - draws[0].clock.now < fadeMs / 20, tag)
+    assert(last.clock.realNow - draws[0].clock.realNow < fadeMs / 20, tag)
+    assert(first.atMs - shoulder.atMs < 100 && first.effects.blackHold, tag)
+  } else assert(first.atMs - shoulder.atMs < fadeMs / 20, tag)
   assert(bright.atMs - next.atMs < 50, tag)
   assert(blackMs > 0 && bright.atMs - first.atMs < 350, `blackout overrun at ${tag}`)
   return {
@@ -63,7 +90,7 @@ function blackInterval(rows, firstBlack, end, fadeMs, tag) {
   }
 }
 
-function transitions(rows, cuts, game) {
+function transitions(rows, cuts, game, story) {
   assert.equal(cuts.length, 3)
   for (const [i, f] of rows.entries()) {
     if (!cuts.some((c) => i >= c.from && i <= c.to))
@@ -83,7 +110,7 @@ function transitions(rows, cuts, game) {
     assert(departure.lit && first.lit && full.lit && from < firstBlack && end < to, tag)
     const fadeMs = i === 1 ? 1800 : 600
     assert(Math.abs(outMs - fadeMs) < 100 && Math.abs(inMs - 600) < 100, tag)
-    const interval = blackInterval(rows, firstBlack, end, fadeMs, tag)
+    const interval = blackInterval(rows, firstBlack, end, fadeMs, tag, game ? null : story)
     const switched = rows.findIndex(
       (f, j) => j >= firstBlack && f.world?.scene === 's053' && !f.effects.held,
     )
@@ -158,9 +185,26 @@ function stage(ctx, source, frames, trace, arrival) {
 
 // Follow the native clock on both sides of the door. Idle ticks can
 // change the first foot without changing the trail or any input.
-function approach({ r, story }, rooms, stop) {
+function approach({ r, story, steps }, rooms, stop) {
   const game = r.engine === 'game'
   const clock = clocks(story, game, caveBeats(story, game, []))
+  // The verified Escape press opens the item menu at the bedside. Reforge
+  // stops drawing the stride on that input edge even between two world ticks.
+  // This changes the pose, not the gait counter. No further step precedes use.
+  const menu = steps.delivered.values().next().value
+  assert.equal(menu.key, 'Escape')
+  if (!game) {
+    const paint = story.worldRenders.find((f) => f.order > menu.order)
+    const actor = story.events.findLast(
+      (e) => e.kind === 'actor' && e.id === 'party' && e.order < paint.order,
+    )
+    assert.equal(actor.sceneVisit, paint.sceneVisit)
+    assert.deepEqual(
+      [actor.scene, actor.state.position, actor.state.facing, actor.state.walking],
+      ['s053', [82, -7, 0], 'up', false],
+      'bedside menu opened without stopping the party',
+    )
+  }
   const path = []
   for (const room of rooms) {
     const actions = clock.actions(room[0].pass)
@@ -180,6 +224,7 @@ function approach({ r, story }, rooms, stop) {
         foot = cycle[clock.phase]
         clock.gait.push(foot)
       }
+      if (!game && pass.order > menu.order) foot = 0
       for (const [id, asset] of [
         ['party', 2],
         [escort, 7],
@@ -307,7 +352,7 @@ export function recoveryDraws(ctx, source) {
   const { r, rows, story, fresh, reloaded } = ctx
   const game = r.engine === 'game',
     cuts = blackoutWindows(rows)
-  const fades = transitions(rows, cuts, game)
+  const fades = transitions(rows, cuts, game, story)
   const witnesses = [
     witness(rows[0], r.markers.start, 'six-spirit-pill-control'),
     point(

@@ -4,6 +4,16 @@ import { bindBattleSounds } from './suzhou-battle-contract.mjs'
 
 // Indexed enemy sprites used by this route. Width, height and idle count.
 const poses = {
+  407: [50, 67, 2],
+  408: [84, 100, 2],
+  419: [73, 93, 1],
+  427: [73, 90, 1],
+  433: [44, 72, 4],
+  436: [99, 53, 1],
+  439: [138, 98, 4],
+  504: [107, 60, 1],
+  505: [107, 66, 1],
+  506: [79, 78, 1],
   489: [94, 61, 2],
   488: [55, 27, 2],
   487: [55, 27, 2],
@@ -82,7 +92,9 @@ function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summar
   return { frames, fade }
 }
 
-function verifyEnemyTeam(fight, source, of, one, game, { field, music, roles, allies }) {
+function verifyEnemyTeam(fight, source, of, one, game, { field: fields, music, roles, allies }) {
+  const field = typeof fields === 'number' ? fields : fields[Number(fight.scene.slice(1))]
+  assert.equal(fight.field, field)
   const prepared = one('prepared')
   const team = source.teams.find((e) => e.id === `team-${fight.team}`)
   assert.deepEqual(
@@ -140,7 +152,12 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source, spec = 
     steps.calls.map(([scene, id, ip, x, y]) => [scene, id, ...(game ? [ip] : []), x, y, 0]),
   )
   assert.equal(triggers.length, steps.battles.length)
-  const { requests, sounds } = bindBattleSounds(events)
+  // Validate the complete native cue sequence before separating the world
+  // sounds that the route bound to actual environmental script commands.
+  const all = bindBattleSounds(events)
+  const battleCue = (e) => !spec.ambient?.has(e.cue)
+  const requests = all.requests.filter(battleCue),
+    sounds = all.sounds.filter(battleCue)
   assert.deepEqual(
     events.filter((e) => ['command', 'action', 'effect-drawn'].includes(e.kind)),
     [],
@@ -204,10 +221,12 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source, spec = 
     )
     const expected = defs.map((e) => Number(e.sounds.death.split('.').at(-1)))
     assert.deepEqual(
-      of('sfx-request').map((e) => e.asset),
+      of('sfx-request')
+        .filter(battleCue)
+        .map((e) => e.asset),
       expected,
     )
-    const started = of('sfx-start')
+    const started = of('sfx-start').filter(battleCue)
     assert.deepEqual(
       started.map((e) => e.asset),
       expected.filter((id, j) => !j || id !== expected[j - 1]),
@@ -240,7 +259,9 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source, spec = 
     // A later field conversation starts a different dialogue owner.
     const nextTalk = events.find(
       (e) =>
-        e.order > finished.order && e.kind === 'scene-route-trigger' && e.scene !== fight.scene,
+        e.order > finished.order &&
+        e.kind === 'scene-route-trigger' &&
+        (e.scene !== fight.scene || spec.nextFieldSpeaker === e.owner),
     )
     const caption = rows.filter(
       (e) =>

@@ -89,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往黑水镇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -110,13 +110,15 @@
                         "evidenceId": "pal-load-scene-9716"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从岔路进入黑水镇"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "岔路东北口"
     },
     {
       "id": "e925",

@@ -98,7 +98,7 @@ export function computeFollowerPos(
     if (fo) {
       return {
         pos: { col: s.party.col + fo.dcol, row: s.party.row + fo.drow, height: s.party.height },
-        dir: curDir,
+        dir: fo.dir,
       }
     }
     // After placement both engines seed the current position in slot zero.

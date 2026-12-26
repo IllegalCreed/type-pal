@@ -119,8 +119,7 @@ function validCoverOwners(tile, world, engine) {
     )
       return false
     actors.add(actor)
-    const slot = actor === 'party' ? 0 : Number(actor.slice('party-member-'.length))
-    const expectedDepth = actual.groundY + 10 + 8 * (world.partyLayer - 0.01 * slot)
+    const expectedDepth = actual.groundY + 10 + 8 * world.partyLayer
     if (Math.abs(expectedDepth - depth) > 1e-6) return false
     const [x, y, width, height] = actual.rect
     if (!equal(rect, [Math.round(x - cx), Math.round(y - cy), width, height])) return false

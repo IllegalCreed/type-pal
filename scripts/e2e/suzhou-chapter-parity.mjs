@@ -1,15 +1,29 @@
 import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
+import { compareBaiheArrival } from './baihe-arrival-compare.mjs'
+import { compareBead } from './baihe-bead-compare.mjs'
+import { compareGeneral } from './baihe-general-compare.mjs'
+import { compareBaiheIngredients } from './baihe-ingredients-compare.mjs'
+import { comparePassage } from './baihe-passage-compare.mjs'
+import { compareBridges, comparePool } from './baihe-pool-compare.mjs'
+import { compareBaihePrescription } from './baihe-prescription-compare.mjs'
+import { compareBaiheRecovery } from './baihe-recovery-compare.mjs'
+import { compareRedKing } from './baihe-red-king-compare.mjs'
+import { compareReturn } from './baihe-return-compare.mjs'
+import { compareCrypt, compareTomb } from './baihe-tomb-compare.mjs'
 import {
   continuousRecordingSources,
   continuousStageInputs,
   openContinuousStoryEvidence,
 } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { compareAbbot } from './jade-abbot-compare.mjs'
+import { compareCourtyard } from './jade-courtyard-compare.mjs'
+import { compareJadeGate } from './jade-gate-compare.mjs'
 import { compareSuzhouAlarm } from './suzhou-alarm-compare.mjs'
 import { compareContinuousSuzhouArena } from './suzhou-arena-compare.mjs'
 import { compareSuzhouCave } from './suzhou-cave-compare.mjs'
-import { suzhouPlan } from './suzhou-chapter.mjs'
+import { dockPlan } from './suzhou-chapter.mjs'
 import { compareContinuousSuzhouEncounter } from './suzhou-encounter-compare.mjs'
 import { compareSuzhouFox } from './suzhou-fox-compare.mjs'
 import { compareSuzhouGate } from './suzhou-gate-compare.mjs'
@@ -20,7 +34,7 @@ import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
 import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
 import { compareSuzhouXiaohui } from './suzhou-xiaohui-compare.mjs'
 
-const checks = [
+const suzhouChecks = [
   compareContinuousSuzhouEncounter,
   compareContinuousSuzhouRescue,
   compareContinuousSuzhouJinyuan,
@@ -35,8 +49,27 @@ const checks = [
   compareSuzhouGate,
 ]
 
-export function createSuzhouChapterComparison() {
-  const plan = suzhouPlan()
+const baiheChecks = [
+  compareBaiheArrival,
+  compareBaihePrescription,
+  compareBaiheIngredients,
+  compareBaiheRecovery,
+  compareJadeGate,
+  compareCourtyard,
+  compareAbbot,
+  comparePassage,
+  compareBead,
+  compareTomb,
+  compareCrypt,
+  compareGeneral,
+  compareBridges,
+  comparePool,
+  compareRedKing,
+  compareReturn,
+]
+export function createSuzhouChapterComparison(chapter = 2) {
+  const plan = dockPlan(chapter)()
+  const checks = chapter === 3 ? baiheChecks : suzhouChecks
   assert.equal(checks.length, plan.length)
   let index = 0,
     previous
@@ -81,13 +114,12 @@ export function createSuzhouChapterComparison() {
 
 export async function recompareSuzhouChapter(path) {
   const { batch, runs } = await openContinuousStoryEvidence(path)
-  assert.equal(batch.chapter, 2)
-  const plan = suzhouPlan(batch.terminal)
+  const plan = dockPlan(batch.chapter)(batch.terminal)
   assert.deepEqual(
     batch.comparisons.map((r) => r.fragment),
     plan,
   )
-  const compare = createSuzhouChapterComparison(),
+  const compare = createSuzhouChapterComparison(batch.chapter),
     boundaries = []
   for (const [i, fragment] of plan.entries()) {
     const inputs = continuousStageInputs(runs, batch, fragment)

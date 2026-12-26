@@ -202,39 +202,25 @@ export function withPalacePresentation(base, { auditAmbience = false, auditParty
         code = replace(
           code,
           `      sprites.push(
-        partySprite(
-          frame,
-          follower.pos,
-          gridToPixel(follower.pos),
-          input.player.layer,
-          partyIndex,
-          true,
-        ),
+        partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true),
       )`,
           `      sprites.push(
         ${probe}?.reforgeFollower('party-member-' + partyIndex,
-          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
+          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true),
           follower, visual.def, frameIndex, pose?.facing ?? follower.facing)
-        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
+        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true),
       )`,
         )
         code = replace(
           code,
           `      sprites.push(
-        partySprite(
-          frame,
-          follower.pos,
-          gridToPixel(follower.pos),
-          input.player.layer,
-          partyIndex,
-          false,
-        ),
+        partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, false),
       )`,
           `      sprites.push(
         ${probe}?.reforgeFollower('follower-' + runtimeSlot,
-          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, false),
+          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, false),
           follower, definition, frameIndex, follower.facing)
-        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, false),
+        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, false),
       )`,
         )
       } else if (file === 'packages/reforge/src/render.ts') {
@@ -343,16 +329,19 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   // Sample the last submitted image before the engine updates the next
   // one. An independent RAF callback is allowed to run after that update.
   let nextSample
+  // Continuous map rebinding forwards world as a bare function. Keep the
+  // pending read local to this observer, independent of its call receiver.
+  function beforeRefresh() {
+    const sample = nextSample
+    nextSample = undefined
+    sample?.()
+  }
   globalThis.__palacePresentation = {
     onRefresh(callback) {
       if (nextSample && callback) throw new Error('overlapping presentation samples')
       nextSample = callback
     },
-    beforeRefresh() {
-      const sample = nextSample
-      nextSample = undefined
-      sample?.()
-    },
+    beforeRefresh,
     arm() {
       armed = true
     },
@@ -400,6 +389,10 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
       if (armed) cover.push({ tile, rect, depth, revealedParty, ...(owners ? { owners } : {}) })
     },
     world(id, map, camera, actors, ambience, partyLayer) {
+      // A full world pass may occupy most of the refresh. Give a pending
+      // dialogue reader one last look at the prior submission before this
+      // one replaces it. The reader still checks frame identity and age.
+      if (nextSample) beforeRefresh()
       if (!armed || !allowed.has(id)) return
       if (!maps.has(map) || !actors) {
         if (errors.length < 20)

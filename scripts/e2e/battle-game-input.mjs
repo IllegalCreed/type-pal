@@ -63,3 +63,25 @@ export function nextGameBattleKey(readout, command) {
   if (targetSide === 'enemies') assert(target.alive, 'Game command targets a defeated enemy')
   return readout.uiCursor === target.slot ? (cancel ? 'Escape' : 'Space') : 'ArrowRight'
 }
+
+// Polling a browser animation frame can observe the same native menu tick
+// twice. The next key belongs to a changed selector, never to the old grid.
+export function gameStoryMenuDriver() {
+  let pending
+  return (live, command) => {
+    const state = JSON.stringify([
+      live.turn,
+      live.selectingPlayerId,
+      live.uiState,
+      live.menuState,
+      live.selectedAction,
+      live.uiCursor,
+      live.itemMenu?.cursor,
+      live.skillMenu?.cursor,
+    ])
+    if (state === pending) return null
+    const key = nextGameBattleKey(live, command)
+    if (key) pending = state
+    return key
+  }
+}

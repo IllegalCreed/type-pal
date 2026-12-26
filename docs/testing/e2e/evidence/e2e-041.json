@@ -57,7 +57,7 @@
       "lines": "37-44",
       "anchor": "export function gateParty",
       "role": "draws",
-      "sha256": "ee5e6865e3803ff116245a9ae2dc55a78072d87542ed7feca048bba566251b6c"
+      "sha256": "782a10900735b490490e57f87672235b207e795d69b747eaffb53150d6621ad5"
     },
     {
       "path": "scripts/e2e/jade-gate-background.mjs",
@@ -68,10 +68,10 @@
     },
     {
       "path": "scripts/e2e/jade-gate-ambient.mjs",
-      "lines": "269-276",
+      "lines": "272-279",
       "anchor": "export function checkRoadMonk",
       "role": "comparison",
-      "sha256": "898ef8170bb7956289a838d39d4d63a21b63e4a3a4b7f97599ba033f0f313c3c"
+      "sha256": "621dd957aa494489480567e73586f34aa130b640445eff565a02ec0700274ed2"
     },
     {
       "path": "scripts/e2e/jade-gate-split.mjs",
@@ -170,6 +170,29 @@
       "action": "verified",
       "evidence": "docs/tasks/cards/E2E-041-1-jade-gate.md",
       "scope": "依作者授权由 Codex 验收山门段。智泽第二次离场后三人可行动。清理后两轮复算与留存复验通过。"
+    },
+    {
+      "action": "baihe-chapter-source-rebinding",
+      "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+      "scope": "核山门队形、独立读回试走和路僧初问、复问各自恢复的巡逻位置。原执行与验收范围不变。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/jade-gate-party.mjs",
+          "lines": "37-44",
+          "anchor": "export function gateParty",
+          "role": "draws",
+          "sha256": "ee5e6865e3803ff116245a9ae2dc55a78072d87542ed7feca048bba566251b6c"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-ambient.mjs",
+          "lines": "269-276",
+          "anchor": "export function checkRoadMonk",
+          "role": "comparison",
+          "sha256": "898ef8170bb7956289a838d39d4d63a21b63e4a3a4b7f97599ba033f0f313c3c"
+        }
+      ]
     }
   ],
   "_governance": {

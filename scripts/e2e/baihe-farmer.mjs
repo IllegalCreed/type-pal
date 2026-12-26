@@ -45,14 +45,37 @@ function poseWait(causes) {
   )
   const ends = new Map(causes.filter((c) => c.phase === 'wait-end').map((e) => [e.waitId, e]))
   const frames = causes.filter((c) => c.phase === 'clock')
+  const interruptions = Map.groupBy(
+    causes.filter((c) => c.phase === 'wait-pause' || c.phase === 'wait-resume'),
+    (c) => c.waitId,
+  )
   return (a, b, duration) => {
     const start = waits.find((c) => a.order < c.order && c.order < b.order)
     assert(start, 'missing farmer timer')
     assert.equal(start.occurrence.command.command.ms, duration)
     assert.equal(start.now, byOrder.get(a.order).clock.now)
-    const due = frames.find((c) => c.order > start.order && c.now >= start.deadline)
+    // An item menu can interrupt any member of the loop. Verify each
+    // suspended remainder and rebase only this timer's first eligible frame.
+    let timer = start
+    const events = interruptions.get(start.waitId) ?? []
+    for (let i = 0; i < events.length; i += 2) {
+      const pause = events[i],
+        resume = events[i + 1]
+      assert(resume && timer.order < pause.order && pause.order < resume.order)
+      assert.deepEqual([pause.phase, resume.phase], ['wait-pause', 'wait-resume'])
+      assert.equal(pause.remainingMs, Math.max(0, timer.deadline - pause.now))
+      assert.equal(resume.deadline, resume.now + pause.remainingMs)
+      assert(
+        !frames.some(
+          (c) => c.order > timer.order && c.order < pause.order && c.now >= timer.deadline,
+        ),
+        'farmer stalled before menu',
+      )
+      timer = resume
+    }
+    const due = frames.find((c) => c.order > timer.order && c.now >= timer.deadline)
     const end = ends.get(start.waitId)
-    assert(end && due && start.order < end.order && end.order < b.order)
+    assert(end && due && timer.order < end.order && end.order < b.order)
     assert.deepEqual(
       [end.reason, end.clock.frameId, byOrder.get(b.order).clock.frameId],
       ['deadline', due.clock.frameId, due.clock.frameId],

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { cameraAt } from './story-world-frames.mjs'
+import { checkPresentationEffects } from './presentation-contract.mjs'
+import { cameraAt, hasInk } from './story-world-frames.mjs'
 import { cityCover } from './suzhou-city-cover.mjs'
 import { destination } from './suzhou-city-paths.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
@@ -13,12 +14,73 @@ import {
 } from './suzhou-world-draws.mjs'
 
 export const nightField = (scene) =>
-  !['s043', 's049', 's052', 's053', 's054', 's056'].includes(scene)
+  ![
+    's043',
+    's049',
+    's052',
+    's053',
+    's054',
+    's056',
+    's057',
+    's058',
+    's059',
+    's060',
+    's061',
+    's063',
+    's064',
+    's065',
+    's066',
+  ].includes(scene)
+
+// Reforge retires an explicit dissolve immediately after putting step 72
+// on the canvas, before the presentation recorder reads the active effect.
+// Bind every draw, including that untagged target, to its own submission.
+export function explicitDissolves({ story, rows }, layers, duration) {
+  const proof = checkPresentationEffects(story)
+  assert.equal(proof.status, 'proved')
+  const draws = story.causes.filter(
+    (c) => c.phase === 'presentation-draw' && c.presentation.step != null,
+  )
+  const groups = Array.from(Map.groupBy(draws, (c) => c.effectId).values())
+  assert.equal(groups.length, layers.length)
+  const indexed = new Map(rows.map((r) => [r.id, r]))
+  return groups.map((group, i) => {
+    const layer = layers[i]
+    assert.equal(group.length, layer.length + 1)
+    const first = layer[0]
+    for (const [n, d] of group.entries()) {
+      const id = first.id + n
+      const row = indexed.get(id)
+      assert.equal(d.clock.frameId, group[0].clock.frameId + n)
+      assert.equal(d.scene, first.world.scene)
+      assert.equal(d.presentation.ms, duration)
+      assert(d.atMs >= indexed.get(id - 1).atMs && d.atMs <= row.atMs, `dither draw ${id}`)
+      assert(row.painted && row.lit && !row.fading && !hasInk(row))
+      if (n < layer.length) {
+        assert.equal(row, layer[n])
+        assert.equal(row.effects.dither, d.presentation.step)
+      } else {
+        assert.equal(d.presentation.step, 72)
+        assert.equal(row.effects.dither, null)
+        assert.equal(row.world.scene, first.world.scene)
+        assert.deepEqual(row.world.camera, first.world.camera)
+        assert.equal(row.pixels, layer.at(-1).backdrop, 'dissolve did not reach target')
+        assert.equal(row.pixels, row.backdrop)
+      }
+    }
+    return indexed.get(first.id + layer.length)
+  })
+}
 
 export function exposure(row, game) {
   const fx = row.effects,
     key = `lighting at frame ${row.id}`
-  assert(!fx.battle && !row.cinematic && !fx.dither && !fx.shake && !fx.wave, key)
+  assert(!fx.battle && !row.cinematic && !fx.dither && !fx.shake, key)
+  if (row.world?.scene === 's059') {
+    assert.equal(fx.wave, 2, key)
+    assert.equal(fx.fieldMotion?.shift, 0, key)
+    if (row.painted) assert.equal(fx.fieldMotion?.wave?.[0], 2, key)
+  } else assert(!fx.wave, key)
   if (row.black) return
   const dark = nightField(row.world.scene)
   if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, dark], key)
@@ -49,6 +111,7 @@ export function caveTransfers({ commands, game }, rows, visits, ports) {
     const inMs = game ? rows[to].atMs - rows[end].atMs : (rows[to].atMs - after.atMs) / ramp
     if (!game) assert(after.effects.paletteFade >= 0.8 && ramp > 0.75, key)
     assert(Math.abs(outMs - 600) < 100 && Math.abs(inMs - 600) < 110, `${key} duration`)
+    let origin = from
     for (let j = from - 1; j <= to + 1; j++) {
       const row = rows[j],
         leaving = j < firstBlack
@@ -65,14 +128,21 @@ export function caveTransfers({ commands, game }, rows, visits, ports) {
       if (game) assert.equal(row.effects.paletteFade, leaving ? 'out' : 'in', key)
       else {
         const last = rows[j - 1].effects.paletteFade
-        // The first held copy can be submitted at progress zero.
-        const origin = j === from && row.effects.held && row.effects.paletteFade === 0 && last === 0
+        // Resource IO may hold the exact departing pixels before the first
+        // fade tick. Check both elapsed times, and never skip a moving tick.
+        if (leaving && row.effects.paletteFade === 0) {
+          assert(row.effects.held && last === 0 && row.pixels === before.pixels, `${key} preload`)
+          assert(row.atMs - rows[from].atMs < 100, `${key} preload delay`)
+          origin = j
+          continue
+        }
         assert(
-          leaving ? origin || row.effects.paletteFade > last : row.effects.paletteFade < last,
-          `${key} fade direction`,
+          leaving ? row.effects.paletteFade > last : row.effects.paletteFade < last,
+          `${key} fade direction at ${row.id} (${last} → ${row.effects.paletteFade})`,
         )
       }
     }
+    assert(Math.abs(rows[firstBlack].atMs - rows[origin].atMs - 600) < 100, `${key} moving fade`)
     return {
       from: rows[from].id,
       firstBlack: rows[firstBlack].id,
@@ -94,7 +164,7 @@ export function caveStage(config, trace, parts, sources, active) {
     const scene = rows[0].world.scene,
       cast = sources.get(scene)
     const cover = cityCover(scenes[scene], report.hashes, game)
-    return rows.map((row) => {
+    return rows.map((row, index) => {
       const pass = next(row)
       const key = `cast at frame ${row.id}`
       assert.equal(new Set(row.cast.map((a) => a.id)).size, row.cast.length, key)
@@ -104,8 +174,14 @@ export function caveStage(config, trace, parts, sources, active) {
         visible[a.id] = (visible[a.id] ?? 0) + 1
       }
       inspectPresence(row, pass, cast, game, (id) => active(id, row, pass))
-      inspectLayers(row, cast, game)
-      overlays += cover(row, pass)
+      const layer = config.partyLayer?.(row) ?? 0
+      inspectLayers(row, cast, game, report.hashes, undefined, layer)
+      overlays += cover(
+        row,
+        pass,
+        index === 0 ? config.restoredReveal?.(trace, pass) : undefined,
+        layer,
+      )
       return { row, pass }
     })
   })

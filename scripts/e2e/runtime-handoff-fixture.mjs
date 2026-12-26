@@ -137,6 +137,7 @@ export async function handoffSession(t, digest) {
     sourceExitFadeOwner: undefined,
     worldBattleEntry: undefined,
     battleHost: { active: null },
+    menus: { active: false },
     asyncIntentAbortError: (await server.ssrLoadModule('/src/async-intent.ts'))
       .asyncIntentAbortError,
     readOwnEntry,

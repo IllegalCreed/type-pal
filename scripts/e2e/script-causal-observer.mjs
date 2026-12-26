@@ -252,10 +252,27 @@ export function createScriptCausalObserver({
     )
       throw new Error('unsupported invocation on an effect-only child signal')
     const parent = activeSignals.get(signal)
+    const author = runnerBindings.get(runner)
+    // teleportOut calls the current scene's hook on the live item's signal.
+    // The author binding is available only when the real child runner starts.
+    // A later onEnter may reuse that signal after the item has returned.
+    let teleport
+    if (
+      parent?.occurrence?.command.kind === 'teleportOut' &&
+      author?.kind === 'scene-hook' &&
+      author.slot === 'onTeleport' &&
+      author.scene === context(false).scene &&
+      data.self === null &&
+      data.timing === 'interactive' &&
+      data.scope === 'flow'
+    ) {
+      teleport = startCall(signal, parent, { scene: author.scene, hook: author.slot })
+    }
     const call = calls.get(signal)
-    if (parent) {
+    if (parent && !teleport) {
       if (
         call?.parent !== parent ||
+        call.target.hook ||
         call.target.scene !== data.self?.scene ||
         call.target.entity !== data.self?.entity
       )
@@ -273,6 +290,7 @@ export function createScriptCausalObserver({
       occurrence: null,
       signal,
       parent,
+      teleport,
     }
     runners.set(runner, invocation)
     activeSignals.set(signal, invocation)
@@ -301,6 +319,9 @@ export function createScriptCausalObserver({
       command.command.target.entity !== target.entity
     )
       throw new Error('entity invocation bridge does not match its parent occurrence')
+    return startCall(signal, parent, target)
+  }
+  function startCall(signal, parent, target) {
     const call = {
       callId: ++nextCall,
       target,
@@ -453,6 +474,8 @@ export function createScriptCausalObserver({
     if (invocation.parent) activeSignals.set(invocation.signal, invocation.parent)
     else activeSignals.delete(invocation.signal)
     runners.delete(runner)
+    if (invocation.teleport)
+      globalThis.__openingCauseCallEnd(invocation.signal, invocation.teleport)
   }
   globalThis.__openingCauseTimer = (phase, timer, signal, data) => {
     snapshotReforge()

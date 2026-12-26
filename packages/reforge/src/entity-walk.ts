@@ -7,12 +7,20 @@ import {
 } from '@type-pal/content'
 
 /** The hostile gait already counts committed beats, even when blocked or out of range.
- * Keep that counter intact across a save. Zero selects the idle pose on a rest beat. */
+ * Keep that counter intact across a save. Zero suppresses pursuit on a rest beat. */
 export function hostileStride(chase: HostileBehavior['chase'], beat: number): number {
   if (!chase?.cadence || !beat) return beat
   const { moveTicks, restTicks } = chase.cadence
   const step = ((beat - 1) % (moveTicks + restTicks)) + 1
   return step <= moveTicks ? step : 0
+}
+
+/** Held pauses consume world beats without advancing or resetting the sprite cycle. */
+export function hostilePoseStride(chase: HostileBehavior['chase'], beat: number): number {
+  const cadence = chase?.cadence
+  if (!cadence?.holdOnRest) return hostileStride(chase, beat)
+  const period = cadence.moveTicks + cadence.restTicks
+  return Math.floor(beat / period) * cadence.moveTicks + Math.min(beat % period, cadence.moveTicks)
 }
 
 /** Direction to one logical diamond-grid step. */

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { RECOVERY_BEATS } from './baihe-recovery-route.mjs'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
 import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
+import { verifyStoryWorkIO } from './story-hold-schedule.mjs'
 import { sprite } from './story-world-frames.mjs'
 import { checkInteractiveWaits, checkTyping, visibleLines } from './suzhou-dialogue-ink.mjs'
 import { changeRows, directions } from './suzhou-world-draws.mjs'
@@ -85,6 +86,49 @@ function intervening(commands, from, to, pose) {
   return timeline
 }
 
+// The third confirmation removes the arrow before setParty can load Ling'er's
+// sprite. A slow load can paint the same picture more than once. Prove each
+// repeat against its own IO window. The ordinary typing check still times the
+// first cursorless paint from the actual key and compares it to the held fade.
+export function verifyRecoveryLoad(frames, story, key) {
+  const start = frames.findIndex((f) => f.atMs >= key.atMs)
+  const held = frames.findIndex((f, i) => i >= start && f.effects.held)
+  if (start < 0 || held <= start + 1) return frames
+  const first = frames[start]
+  const fade = frames[held]
+  const events = story.causes.filter(
+    (e) => e.atMs >= key.atMs && e.atMs <= fade.atMs && e.occurrence?.self?.entity === 'e904',
+  )
+  const io = events.filter((e) => e.occurrence.command.command?.kind === 'setParty')
+  const edges = io.filter((e) => e.phase.startsWith('work-io-'))
+  const [begin, end] = edges
+  assert.deepEqual(
+    edges.map((e) => e.phase),
+    ['work-io-start', 'work-io-end'],
+  )
+  assert.deepEqual(begin.occurrence.command.command.members, [
+    'li-xiaoyao',
+    'zhao-linger',
+    'lin-yueru',
+  ])
+  assert.equal(begin.occurrence.self.scene, 's053')
+  assert(
+    verifyStoryWorkIO(story).completed.some((w) => w.start === begin.order && w.end === end.order),
+  )
+  const next = events.find((e) => e.phase === 'presentation-start' && e.runId === begin.runId)
+  assert.equal(next?.occurrence.command.command?.kind, 'fade')
+  assert(end.order < next.order && end.atMs <= next.atMs && fade.atMs - end.atMs < 50)
+  assert(fade.atMs - key.atMs < 250, 'delayed recovery fade')
+  const picture = (f) => [f.world, f.image, f.slots, f.marks, f.effects, f.dialogueWait]
+  for (let i = start; i < held; i++) {
+    const f = frames[i]
+    assert(f.painted && f.lit && !f.fading && !f.dialogueWait && !f.backdropBlack)
+    assert(begin.atMs <= f.atMs && f.atMs <= end.atMs, 'paint outside party load')
+    assert.deepEqual(picture(f), picture(first), `changed picture during party load at ${f.id}`)
+  }
+  return [...frames.slice(0, start + 1), ...frames.slice(held)]
+}
+
 export function recoveryDialogue(
   { r, story, rows, steps, issue },
   { commands, groups, locale },
@@ -112,7 +156,8 @@ export function recoveryDialogue(
     locale,
     issue,
   )
-  const first = checkTyping(manual, groups, keys, commands, game, [3])
+  const typing = game ? manual : verifyRecoveryLoad(manual, story, keys[2])
+  const first = checkTyping(typing, groups, keys, commands, game, [3])
   assert.equal(first.length, 28)
   assert.equal(first[0].id, rows[cuts[1].to + 1].id)
   const schedule = [1]

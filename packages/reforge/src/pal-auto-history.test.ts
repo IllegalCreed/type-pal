@@ -29,13 +29,26 @@ import {
   retiredRowerAuto,
   retiredYangzhouThiefAuto,
   rowerContinuationAuto,
+  sourceAmbientTrace,
   suzhouArrivalAutos,
   suzhouDepartures,
+  threeStageCallers,
   tournamentForeground,
   westRoomLights,
   yueruDeparture,
   zhizeForeground,
 } from './__tests__/pal-auto-cases.js'
+import {
+  decks,
+  exitWrites,
+  king,
+  returnTrace,
+  stillMonsters,
+  templeExit,
+  templeForeground,
+  templeTracks,
+  tombDoors,
+} from './__tests__/pal-auto-return.js'
 import {
   autos,
   boundedAutoEffects,
@@ -68,7 +81,15 @@ test('all current scene scripts project to steps with one stage per automatic fl
       }
   }
 
-  expect(flows).toBe(4565)
+  // The twelve one-off temple registrations moved into two triggers.
+  // The unlocked cemetery staircase now has its own touch trigger.
+  expect(templeForeground).toHaveLength(12)
+  expect(
+    palStageBody('s064', 'tomb-stairs', 'default', 'initial').some(
+      (c) => c.kind === 'loadScene' && c.scene === 's060',
+    ),
+  ).toBe(true)
+  expect(flows).toBe(4565 - templeForeground.length + 1)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -105,9 +126,15 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1214)
+  expect(current.size).toBe(1214 - templeForeground.length)
   expect(new Set(autos.keys())).toEqual(current)
-  const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys, ...motionKeys]
+  const owners = [
+    ...ordinaryRows.map((r) => r.key),
+    ...adaptedKeys,
+    ...patrolKeys,
+    ...motionKeys,
+    ...templeForeground,
+  ]
   expect(new Set(owners).size).toBe(owners.length)
   expect(owners).toHaveLength(1197)
   const replacements = new Map([
@@ -198,8 +225,14 @@ test.each(
     ])
     body = historicalDeparture(body, timing.sourceWaits)
   }
+  const write = exitWrites.get(row.key)
+  if (write) {
+    expect(row.sourceOccurrences).toBe(1)
+    expect(row.path).toEqual([write.previous])
+  }
+  const location = write ? [write.current] : row.path
   walkCommands(body, (command, siblings, index, path) => {
-    if (JSON.stringify(path) !== JSON.stringify(row.path)) return
+    if (JSON.stringify(path) !== JSON.stringify(location)) return
     found = true
     const [scene, entity] = row.key.split('/')
     expect(command).toEqual({ target: { scene, entity }, kind: 'setEntityState', state: 0 })
@@ -591,6 +624,63 @@ function chaseSample(seed: number) {
   return expected
 }
 
+// Hash only immutable content-21 inputs, never replacement observations.
+// All four stored outcomes of every changed address must still exist.
+test('the temple and return corrections retain every historical input', async () => {
+  const changed = new Set([
+    ...templeForeground,
+    ...exitWrites.keys(),
+    ...decks,
+    ...tombDoors,
+    ...stillMonsters,
+    king,
+    ...threeStageCallers,
+  ])
+  const source = oracle.cases.filter((row) => changed.has(row.key))
+  expect(changed.size).toBe(82)
+  expect(source).toHaveLength(changed.size)
+  expect(await hash(source)).toBe(
+    'fb852620e18d8371ff51bcf7db2892b5fbbf801348b39ebea296943e5edcbcee',
+  )
+})
+
+// Exercise the actual caller. A deleted registration alone cannot prove
+// that the actor will ever perform its part of the scene.
+test.each(templeForeground)('foreground owner and every scheduled beat replacing %s', (key) => {
+  expect(autos.has(key)).toBe(false)
+  const [scene, entity] = key.split('/')
+  if (!scene || !entity) throw new Error(key)
+  const body = palStageBody(scene, scene === 's056' ? 'e941' : 'e958', 'default', 'initial')
+  const lanes = body.flatMap((c) =>
+    c.kind === 'sceneTimeline'
+      ? c.tracks
+          .filter((t) => t.target?.scene === scene && t.target.entity === entity)
+          .map((track) =>
+            track.cues.flatMap((cue) =>
+              Array.from({ length: cue.repeat?.count ?? 1 }, (_, index) => ({
+                atMs: cue.atMs + index * (cue.repeat?.intervalMs ?? 0),
+                body: cue.body,
+              })),
+            ),
+          )
+      : [],
+  )
+  const current = expectDefined(templeTracks.get(key))
+  // Only the rescued villagers had separate approach and exit registrations.
+  const prefix = `${scene}/${entity}/auto/`
+  const paired = templeTracks.has(`${prefix}default`) && templeTracks.has(`${prefix}legacy-001`)
+  const actual = !paired ? lanes : key.endsWith('/default') ? lanes.slice(0, -1) : lanes.slice(-1)
+  expect(actual, key).toStrictEqual(current)
+  if (entity === 'e942') {
+    expect(body.at(-1)).toEqual({
+      kind: 'selectEntityBehavior',
+      channel: 'auto',
+      target: { scene, entity },
+      selection: { kind: 'use', value: templeExit.split('/')[3] },
+    })
+  }
+})
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -603,6 +693,25 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
+    const finite = returnTrace(key)
+    if (finite) {
+      expect({ trace: actual.trace, now: actual.now }, key).toStrictEqual(finite)
+      expect(actual.cursor?.kind, key).toBe('completed')
+      continue
+    }
+    if (threeStageCallers.includes(key)) {
+      expect(actual.trace, key).toStrictEqual(sourceAmbientTrace('three-stage', input.seed))
+      continue
+    }
+    if (key === king) {
+      expect(actual.trace, key).toStrictEqual(
+        Array.from({ length: boundedAutoEffects }, (_, i) => ({
+          at: i * 100,
+          command: { kind: 'animEntity', target: { scene: 's059', entity: 'e1048' } },
+        })),
+      )
+      continue
+    }
     if (key === zhizeExit || key === 's049/e816/auto/default' || key === 's049/e817/auto/default') {
       const expected =
         key === zhizeExit ? exitSample() : riderSample(key === 's049/e816/auto/default', input.seed)
@@ -625,7 +734,9 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
     let observedHash = actual.hash
     // L35624 animates, then L35625 spends a beat resetting the loop.
     const guard =
-      key === 's052/e897/auto/default' ? { scene: 's052', entity: 'e897' } : caveGuards.get(key)
+      key === 's052/e897/auto/default' || stillMonsters.has(key)
+        ? { scene: key.split('/')[0], entity: key.split('/')[1] }
+        : caveGuards.get(key)
     if (source) observedHash = await baiheTrace(key, actual.trace)
     else if (guard) {
       // Check all live dispatches before reconstructing the historical

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开黑水镇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-11843"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从黑水镇走到村外岔路"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "黑水镇通往村外的出口"
     },
     {
       "id": "e1175",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开黑水镇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-11847"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从镇西进入郊外"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "黑水镇西口"
     },
     {
       "id": "e1176",
@@ -308,7 +312,8 @@
             }
           }
         }
-      }
+      },
+      "label": "黑水镇环境声"
     },
     {
       "id": "e1180",
@@ -322,7 +327,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -333,7 +343,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-58"
-      }
+      },
+      "label": "东路僵尸"
     },
     {
       "id": "e1181",
@@ -347,7 +358,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -358,7 +374,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-59"
-      }
+      },
+      "label": "巷口灯笼与僵尸"
     },
     {
       "id": "e1182",
@@ -372,7 +389,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -383,7 +405,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-61"
-      }
+      },
+      "label": "北巷开膛鬼与僵尸"
     },
     {
       "id": "e1183",
@@ -412,7 +435,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-60"
-      }
+      },
+      "label": "北巷僵尸群"
     },
     {
       "id": "e1184",
@@ -426,7 +450,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -451,7 +480,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -462,7 +496,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-59"
-      }
+      },
+      "label": "镇中灯笼与僵尸"
     },
     {
       "id": "e1186",
@@ -476,7 +511,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -501,7 +541,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -512,7 +557,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-58"
-      }
+      },
+      "label": "西口僵尸"
     },
     {
       "id": "e1188",
@@ -526,7 +572,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -537,7 +588,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-58"
-      }
+      },
+      "label": "西街僵尸"
     },
     {
       "id": "e1189",
@@ -563,7 +615,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "领取引路蜂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -614,7 +666,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初次开箱取得引路蜂"
                 },
                 {
                   "id": "legacy-002",
@@ -633,13 +686,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "提示宝箱已空"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "引路蜂宝箱"
     }
   ],
   "battleFieldId": 44,
@@ -691,7 +746,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "黑水镇",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -704,7 +759,8 @@
                     "asset": "music.pal.060",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "播放黑水镇乐曲"
               }
             ]
           }
