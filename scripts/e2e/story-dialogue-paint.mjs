@@ -30,6 +30,7 @@ export function expectedRetained(groups, commands) {
       !previous ||
       previous.scene !== group.scene ||
       previous.visit !== group.visit ||
+      previous.rows.at(-1).ip >= group.rows[0].ip ||
       commands
         .slice(previous.rows.at(-1).ip + 1, group.rows[0].ip)
         // Setting an automatic script (0x24) also runs the pre-command clear.

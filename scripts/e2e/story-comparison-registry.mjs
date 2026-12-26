@@ -191,6 +191,13 @@ export const storyComparators = new Map([
       return compareBaiheRecovery(game, reforge)
     },
   ],
+  [
+    '041',
+    async (game, reforge) => {
+      const { compareJadeGate } = await import('./jade-gate-compare.mjs')
+      return compareJadeGate(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',

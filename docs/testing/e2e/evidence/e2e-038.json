@@ -47,10 +47,10 @@
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
-      "lines": "386-393",
+      "lines": "387-394",
       "anchor": "export function auditBaiheBackground",
       "role": "actor",
-      "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
+      "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -176,6 +176,22 @@
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
           "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+        }
+      ]
+    },
+    {
+      "action": "jade-gate-comparison-source-rebinding",
+      "base": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md",
+      "scope": "核白河村巡行和药炉实绘，复核两版追击步态来源，保留原执行和验收范围。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "386-393",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
         }
       ]
     }

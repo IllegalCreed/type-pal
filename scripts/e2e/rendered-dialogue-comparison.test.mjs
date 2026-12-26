@@ -181,3 +181,18 @@ test('a literal speaker may match an inherited name without resolving a locale e
   const locale = { constructor: '李逍遥', null: '林月如' }
   assert.equal(compareRenderedDialogue(draws, expected, locale).status, 'passed')
 })
+
+test('game repeats the same line on a new page only after visibly releasing the old one', () => {
+  const first = expected[0]
+  const second = { ...first, rows: [{ ...first.rows[0], id: 'dlg.631' }] }
+  const paint = (atMs) => ({ ...visible(0, { ids: undefined }), atMs })
+  const check = (...middle) =>
+    compareRenderedDialogue([paint(0), ...middle, paint(300)], [first, second])
+  const held = check(paint(100), paint(200))
+  assert.equal(held.status, 'rejected')
+  assert.deepEqual(
+    held.findings.map(({ issue, rows }) => [issue, rows[0].id]),
+    [['missing-complete-dialogue-draw', 'dlg.631']],
+  )
+  assert.equal(check({ scene, atMs: 150, slots: [] }).status, 'passed')
+})

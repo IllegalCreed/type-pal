@@ -12,14 +12,15 @@ import {
   renderPasses,
 } from './suzhou-world-draws.mjs'
 
-const ambience = (scene) => (scene === 's043' ? 'day' : 'night')
+export const nightField = (scene) =>
+  !['s043', 's049', 's052', 's053', 's054', 's056'].includes(scene)
 
 export function exposure(row, game) {
   const fx = row.effects,
     key = `lighting at frame ${row.id}`
   assert(!fx.battle && !row.cinematic && !fx.dither && !fx.shake && !fx.wave, key)
   if (row.black) return
-  const dark = ambience(row.world.scene) === 'night'
+  const dark = nightField(row.world.scene)
   if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, dark], key)
   else assert.deepEqual(fx.tint, dark ? [117, 229, 255] : [255, 255, 255], key)
 }

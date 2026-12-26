@@ -4,6 +4,7 @@ import { bindBattleSounds } from './suzhou-battle-contract.mjs'
 
 // Indexed enemy sprites used by this route. Width, height and idle count.
 const poses = {
+  489: [94, 61, 2],
   488: [55, 27, 2],
   487: [55, 27, 2],
   534: [43, 20, 2],
@@ -16,19 +17,22 @@ const poses = {
   399: [25, 77, 2],
   520: [180, 106, 2],
 }
-const roles = ['li-xiaoyao', 'lin-yueru']
-const allies = [
-  [200, 176, 57, 66],
-  [256, 152, 61, 61],
-]
-function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summary) {
+const cave = {
+  field: 27,
+  music: 37,
+  roles: ['li-xiaoyao', 'lin-yueru'],
+  allies: [
+    [0, 200, 176, 57, 66],
+    [6, 256, 152, 61, 61],
+  ],
+}
+function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summary, { allies }) {
   const spots = layouts[fight.roster.length - 1]
   const frames = [],
     fade = []
-  for (const [i, [x, y, w, h]] of allies.entries()) {
+  for (const [i, [sprite, x, y, w, h]] of allies.entries()) {
     const actor = draws.filter((e) => e.side === 'player' && e.slot === i)
     assert(actor.length && actor[0].order < menu.order, `missing opening ${fight.id} player ${i}`)
-    const sprite = [0, 6][i]
     for (const e of actor)
       assert.deepEqual(
         [e.asset, e.frame, e.fading, e.x, e.y, ...e.size],
@@ -40,7 +44,9 @@ function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summar
       (e) =>
         Number.isInteger(e.slot) &&
         e.slot >= 0 &&
-        (e.side === 'player' ? e.slot < 2 : e.side === 'enemy' && e.slot < fight.roster.length),
+        (e.side === 'player'
+          ? e.slot < allies.length
+          : e.side === 'enemy' && e.slot < fight.roster.length),
     ),
   )
   for (const [slot, [id]] of fight.roster.entries()) {
@@ -76,7 +82,7 @@ function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summar
   return { frames, fade }
 }
 
-function verifyEnemyTeam(fight, source, of, one, game) {
+function verifyEnemyTeam(fight, source, of, one, game, { field, music, roles, allies }) {
   const prepared = one('prepared')
   const team = source.teams.find((e) => e.id === `team-${fight.team}`)
   assert.deepEqual(
@@ -95,17 +101,17 @@ function verifyEnemyTeam(fight, source, of, one, game) {
       prepared.music,
       prepared.players.map((p) => (game ? p.id : p.roleId)),
     ],
-    [false, false, game ? 37 : 'music.pal.037', roles],
+    [false, false, game ? music : `music.pal.${String(music).padStart(3, '0')}`, roles],
   )
   assert.deepEqual(
     one('party-battle-sprites').sprites,
-    game ? [0, 6] : ['player-fighter-0', 'player-fighter-6'],
+    allies.map(([id]) => (game ? id : `player-fighter-${id}`)),
   )
   if (game) {
     const caller = one('battle-caller')
     assert.deepEqual(
       [caller.enemyTeamId, caller.battleFieldId, caller.isBoss, prepared.field],
-      [fight.team, 27, false, 27],
+      [fight.team, field, false, field],
     )
     assert.deepEqual(
       prepared.slots.map((e) => [e.id, e.hp]),
@@ -116,14 +122,14 @@ function verifyEnemyTeam(fight, source, of, one, game) {
     assert.equal(contact.length, 1)
     assert.deepEqual(
       [prepared.team, one('field').fieldId, one('battle-finished').slots],
-      [team.id, 27, team.slots],
+      [team.id, field, team.slots],
     )
     if (contact[0].enemyTeamId) assert.equal(contact[0].enemyTeamId, team.id)
   }
   return defs
 }
 
-export function verifyCaveBattles({ r, recording, steps, rows }, source) {
+export function verifyCaveBattles({ r, recording, steps, rows }, source, spec = cave) {
   const game = r.engine === 'game',
     { events } = recording
   const triggers = events.filter((e) => e.kind === 'trigger')
@@ -184,7 +190,7 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source) {
     )
     assert.deepEqual([applied.id, applied.after], [fight.id, fight.roster.map(() => 0)])
     verifyEntryBands(of, one, menu)
-    const defs = verifyEnemyTeam(fight, source, of, one, game)
+    const defs = verifyEnemyTeam(fight, source, of, one, game, spec)
     const { frames, fade } = verifyFighters(
       of('fighter-drawn'),
       game,
@@ -194,6 +200,7 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source) {
       menu,
       applied,
       summary,
+      spec,
     )
     const expected = defs.map((e) => Number(e.sounds.death.split('.').at(-1)))
     assert.deepEqual(
@@ -230,9 +237,16 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source) {
       witnesses.push({ id: `cave-reward-${fight.id}-${index}`, frame: row.id })
     }
     const loot = of(game ? 'reward-note-drawn' : 'defeated-note-drawn')
+    // A later field conversation starts a different dialogue owner.
+    const nextTalk = events.find(
+      (e) =>
+        e.order > finished.order && e.kind === 'scene-route-trigger' && e.scene !== fight.scene,
+    )
     const caption = rows.filter(
       (e) =>
-        e.atMs >= summary.atMs && e.atMs < (triggers[i + 1]?.atMs ?? Infinity) && e.slots.length,
+        e.atMs >= summary.atMs &&
+        e.atMs < Math.min(triggers[i + 1]?.atMs ?? Infinity, nextTalk?.atMs ?? Infinity) &&
+        e.slots.length,
     )
     const notes = loot.map((e) => e.text)
     assert.deepEqual([...new Set(caption.map((e) => e.slots[0].lines[0]))], notes)

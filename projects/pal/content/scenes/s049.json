@@ -1,7 +1,6 @@
 {
   "id": "s049",
   "mapId": "map-046",
-  "music": "music.pal.012",
   "entry": {
     "pos": {
       "col": 103,
@@ -67,6 +66,7 @@
     },
     {
       "id": "e801",
+      "label": "白河村西桥出口",
       "pos": {
         "col": 59,
         "row": 9,
@@ -88,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "过桥离开白河村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -109,7 +109,8 @@
                         "evidenceId": "pal-load-scene-9712"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从桥头走入村外岔路"
                 }
               ]
             }
@@ -1511,7 +1512,7 @@
             }
           },
           "c8-d175236a94ed": {
-            "label": "六神丹剧情方案 4",
+            "label": "让路后为三人指路",
             "order": 1023,
             "flow": {
               "kind": "stages",
@@ -1537,11 +1538,16 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.守桥壮丁"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -1567,12 +1573,13 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.守桥壮丁"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       }
                     }
-                  ]
+                  ],
+                  "label": "说明玉佛寺、黑水镇和鬼阴山的方向"
                 }
               ]
             }
@@ -1651,225 +1658,6 @@
                   "label": "四处走动与驻足",
                   "body": [
                     {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s049",
-                        "entity": "e816"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s049",
-                        "entity": "e816"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "branch",
-                      "cond": {
-                        "kind": "chance",
-                        "percent": 51
-                      },
-                      "then": [
-                        {
-                          "kind": "loop",
-                          "mode": "forever",
-                          "body": [
-                            {
-                              "facing": "left",
-                              "kind": "setEntityFacing",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e816"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "frame": 0,
-                              "kind": "setEntityFrame",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e816"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 51
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                }
-                              ],
-                              "else": [
-                                {
-                                  "kind": "breakLoop"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 87,
-                            "height": 0,
-                            "row": 11
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 87,
-                            "height": 0,
-                            "row": 12
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 97,
-                            "height": 0,
-                            "row": 12
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 97,
-                            "height": 0,
-                            "row": 11
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 200
-                        }
-                      ],
-                      "else": [
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 87,
-                            "height": 0,
-                            "row": 11
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 87,
-                            "height": 0,
-                            "row": 12
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 97,
-                            "height": 0,
-                            "row": 12
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 97,
-                            "height": 0,
-                            "row": 11
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e816"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    },
-                    {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
@@ -1886,10 +1674,6 @@
                               }
                             },
                             {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
                               "frame": 0,
                               "kind": "setEntityFrame",
                               "target": {
@@ -1909,8 +1693,7 @@
                               },
                               "then": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
@@ -1935,10 +1718,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -1952,10 +1731,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -1967,10 +1742,6 @@
                             "scene": "s049",
                             "entity": "e816"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "moveEntity",
@@ -1987,7 +1758,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 200
+                          "ms": 100
                         }
                       ]
                     }
@@ -2072,7 +1843,7 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 220
+                          "ms": 300
                         },
                         {
                           "kind": "moveEntity",
@@ -2100,20 +1871,12 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s049",
                             "entity": "e817"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "moveEntity",
@@ -2141,10 +1904,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -2165,20 +1924,12 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s049",
                             "entity": "e817"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "moveEntity",
@@ -2192,133 +1943,6 @@
                             "scene": "s049",
                             "entity": "e817"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 320
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 87,
-                            "height": 0,
-                            "row": 9
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 98,
-                            "height": 0,
-                            "row": 9
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "facing": "left",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 97,
-                            "height": 0,
-                            "row": 9
-                          },
-                          "target": {
-                            "scene": "s049",
-                            "entity": "e817"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -8275,33 +7899,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "down",
                           "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8312,17 +7928,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -8330,33 +7942,44 @@
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 4,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
+                              "dir": "down",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": 2,
-                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8378,8 +8001,7 @@
                           "ms": 100
                         },
                         {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8390,56 +8012,16 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": -2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8459,24 +8041,40 @@
                         {
                           "kind": "wait",
                           "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": -2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
                         },
                         {
                           "kind": "repeat",
                           "count": 9,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "loop",
@@ -8496,33 +8094,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8533,17 +8123,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": -2,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -8553,24 +8139,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -8579,16 +8157,12 @@
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -8597,22 +8171,18 @@
                           "count": 5,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8623,17 +8193,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -8643,24 +8209,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -8669,31 +8227,27 @@
                           "count": 6,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -8701,86 +8255,27 @@
                             "scene": "s049",
                             "entity": "e840"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 5,
                           "body": [
                             {
+                              "kind": "stepEntity",
                               "dir": "left",
-                              "kind": "stepEntity",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e840"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": 2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8802,26 +8297,7 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e840"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e840"
@@ -8829,7 +8305,80 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 2,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "up",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e840"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "right",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e840"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": 2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e840"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "down",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e840"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
                         }
                       ]
                     }
@@ -8893,33 +8442,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "down",
                           "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -8930,17 +8471,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -8948,33 +8485,44 @@
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 4,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
+                              "dir": "down",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": 2,
-                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -8996,8 +8544,7 @@
                           "ms": 100
                         },
                         {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9008,56 +8555,16 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": -2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9077,24 +8584,40 @@
                         {
                           "kind": "wait",
                           "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": -2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
                         },
                         {
                           "kind": "repeat",
                           "count": 9,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "loop",
@@ -9114,33 +8637,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9151,17 +8666,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": -2,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9171,24 +8682,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9197,16 +8700,12 @@
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9215,22 +8714,18 @@
                           "count": 5,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9241,17 +8736,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9261,24 +8752,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9287,31 +8770,27 @@
                           "count": 6,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9319,86 +8798,27 @@
                             "scene": "s049",
                             "entity": "e841"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 5,
                           "body": [
                             {
+                              "kind": "stepEntity",
                               "dir": "left",
-                              "kind": "stepEntity",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e841"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": 2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9420,26 +8840,7 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e841"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e841"
@@ -9447,7 +8848,80 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 2,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "up",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e841"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "right",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e841"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": 2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e841"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "down",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e841"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
                         }
                       ]
                     }
@@ -9511,33 +8985,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "down",
                           "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9548,17 +9014,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9566,33 +9028,44 @@
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 4,
                           "body": [
                             {
-                              "dir": "down",
                               "kind": "stepEntity",
+                              "dir": "down",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": 2,
-                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "stepEntity",
+                          "dir": "down",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9614,8 +9087,7 @@
                           "ms": 100
                         },
                         {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9626,56 +9098,16 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": -2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9695,24 +9127,40 @@
                         {
                           "kind": "wait",
                           "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": -2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
                         },
                         {
                           "kind": "repeat",
                           "count": 9,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
                           "kind": "loop",
@@ -9732,33 +9180,25 @@
                             {
                               "kind": "branch",
                               "cond": {
-                                "kind": "not",
-                                "cond": {
-                                  "kind": "chance",
-                                  "percent": 91
-                                }
+                                "kind": "chance",
+                                "percent": 91
                               },
                               "then": [
                                 {
-                                  "kind": "breakLoop"
+                                  "kind": "continueLoop"
                                 }
                               ],
                               "else": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 100
+                                  "kind": "breakLoop"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9769,17 +9209,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 0,
                           "dy": -2,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9789,24 +9225,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "right",
                               "kind": "stepEntity",
+                              "dir": "right",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9815,16 +9243,12 @@
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9833,22 +9257,18 @@
                           "count": 5,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "dir": "up",
                           "kind": "stepEntity",
+                          "dir": "up",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -9859,17 +9279,13 @@
                           "ms": 100
                         },
                         {
+                          "kind": "nudgeEntity",
                           "dx": 4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9879,24 +9295,16 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "repeat",
                           "count": 3,
                           "body": [
                             {
-                              "dir": "up",
                               "kind": "stepEntity",
+                              "dir": "up",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
@@ -9905,31 +9313,27 @@
                           "count": 6,
                           "body": [
                             {
-                              "dir": "left",
                               "kind": "stepEntity",
+                              "dir": "left",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
                           "dx": -4,
                           "dy": 0,
-                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "animEntity",
@@ -9937,86 +9341,27 @@
                             "scene": "s049",
                             "entity": "e842"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "repeat",
                           "count": 5,
                           "body": [
                             {
+                              "kind": "stepEntity",
                               "dir": "left",
-                              "kind": "stepEntity",
                               "target": {
                                 "scene": "s049",
                                 "entity": "e842"
                               }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
                             }
                           ]
                         },
                         {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
+                          "kind": "wait",
+                          "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 4,
-                          "body": [
-                            {
-                              "dir": "right",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 0,
-                          "dy": 2,
-                          "kind": "nudgeEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -10038,26 +9383,7 @@
                           "ms": 100
                         },
                         {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "down",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s049",
-                                "entity": "e842"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s049",
                             "entity": "e842"
@@ -10065,7 +9391,80 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 2,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "up",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e842"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "right",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e842"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "dx": 0,
+                          "dy": 2,
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s049",
+                            "entity": "e842"
+                          }
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 4,
+                          "body": [
+                            {
+                              "kind": "stepEntity",
+                              "dir": "down",
+                              "target": {
+                                "scene": "s049",
+                                "entity": "e842"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
                         }
                       ]
                     }
@@ -10197,7 +9596,7 @@
           }
         },
         "c8-9d186873b205": {
-          "label": "六神丹剧情方案",
+          "label": "灵儿康复后回村",
           "order": 1001,
           "flow": {
             "kind": "stages",
@@ -10210,7 +9609,8 @@
                     "kind": "playMusic",
                     "asset": "music.pal.055"
                   }
-                ]
+                ],
+                "label": "延续韩家商议后的乐曲"
               }
             ]
           }

@@ -1600,7 +1600,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2225,7 +2229,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2346,7 +2354,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",

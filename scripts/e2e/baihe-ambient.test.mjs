@@ -6,7 +6,7 @@ const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.m
 const facing = ['down', 'left', 'up', 'right']
 const signed = (n) => (n > 32767 ? n - 65536 : n)
 
-// Walk one full circuit. In these six programs random jumps only visit a
+// Walk one full circuit. In these four programs random jumps only visit a
 // preceding gesture, so both outcomes have the same continuation.
 function circuit(commands, start) {
   const result = []
@@ -44,15 +44,44 @@ function circuit(commands, start) {
   assert.fail(`unbounded circuit at ${start}`)
 }
 
-function projected(body, target) {
+function projected(body, target, immediateRetry = false) {
   return body.flatMap((c) => {
     if (c.target) assert.deepEqual(c.target, target)
     switch (c.kind) {
       case 'wait':
         return [['wait', c.ms]]
       case 'repeat':
-        return Array.from({ length: c.count }, () => projected(c.body, target)).flat()
+        return Array.from({ length: c.count }, () =>
+          projected(c.body, target, immediateRetry),
+        ).flat()
       case 'loop': {
+        if (immediateRetry) {
+          const retry = c.mode === 'forever'
+          const gesture = retry ? c.body.slice(0, -1) : c.body
+          const cond = retry ? c.body.at(-1).cond : c.cond
+          assert.equal(cond.kind, 'chance')
+          if (retry) {
+            assert.deepEqual(
+              gesture.map((op) => op.kind),
+              target.entity === 'e816'
+                ? ['setEntityFacing', 'setEntityFrame', 'wait']
+                : ['animEntity', 'wait'],
+            )
+            assert.deepEqual(c.body.at(-1), {
+              kind: 'branch',
+              cond,
+              then: [{ kind: 'continueLoop' }],
+              else: [{ kind: 'breakLoop' }],
+            })
+          } else {
+            assert.equal(c.mode, 'while')
+            assert.deepEqual(gesture, [
+              { kind: 'animEntity', target },
+              { kind: 'wait', ms: 100 },
+            ])
+          }
+          return [...(retry ? projected(gesture, target) : []), ['retry', cond.percent]]
+        }
         const branch = c.body.at(-1)
         assert.deepEqual(
           [c.mode, branch.kind, branch.cond.kind, branch.cond.cond.kind, branch.then],
@@ -80,13 +109,91 @@ function projected(body, target) {
   })
 }
 
-test('Baihe ambient actors retry the stationary gesture and take the source exit exactly once', () => {
+// A scheduled self-step lands on the next beat. A synchronous 0x6c
+// nudge and its wing change must both reach the same draw. PAL's random
+// retry redraws the previous gesture immediately, and reset costs one beat.
+const displacement = [
+  [-4, 2],
+  [-4, -2],
+  [4, -2],
+  [4, 2],
+]
+function flight(commands, start) {
+  const result = []
+  for (let ip = start; ip < commands.length; ip++) {
+    const { opcode, operands, resetTo } = commands[ip]
+    const tick = ip - start
+    if (resetTo === start) return [...result, [tick + 1, 'end']]
+    const [a, b, c] = operands
+    if (opcode === 6) {
+      assert.deepEqual([b, commands[b].opcode], [ip - 1, 135])
+      result.push([tick, 'retry', 101 - a])
+      continue
+    }
+    if (opcode === 108) {
+      assert.equal(a, 65535)
+      result.push([tick, 'nudge', signed(b), signed(c)])
+    } else if (opcode !== 135) {
+      assert(opcode >= 11 && opcode <= 14)
+      result.push(
+        [tick, 'face', facing[opcode - 11]],
+        [tick, 'nudge', ...displacement[opcode - 11]],
+      )
+    }
+    result.push([tick, 'animate'])
+  }
+  assert.fail('missing flight reset')
+}
+
+function flightClock(actions) {
+  let tick = 0
+  const result = []
+  for (const [kind, ...args] of actions) {
+    if (kind === 'wait') {
+      assert(args[0] === 100 || args[0] === 200)
+      tick += args[0] / 100
+    } else if (kind === 'step') {
+      tick++
+      result.push(
+        [tick, 'face', args[0]],
+        [tick, 'nudge', ...displacement[facing.indexOf(args[0])]],
+        [tick, 'animate'],
+      )
+    } else result.push([tick, kind, ...args])
+  }
+  return [...result, [tick, 'end']]
+}
+
+// A normal move owns its arrival beat. 0x0f sets both pose fields on
+// the following beat, but another move can be queued at arrival itself.
+function riders(commands, start) {
+  const result = []
+  for (let ip = start; ip < commands.length; ip++) {
+    const { opcode, operands, to } = commands[ip]
+    if (to === `L_${start}`) return result
+    const [x, y, h] = operands
+    if (opcode === 9) result.push(['wait', x * 100])
+    else if (opcode === 6) {
+      assert.equal(y, start)
+      result.push(['retry', 101 - x])
+    } else {
+      if (opcode === 15) result.push(['face', facing[x]], ['frame', y])
+      else {
+        assert.equal(opcode, 16)
+        result.push(['normal', x + y + h, y - x])
+      }
+      const next = commands[ip + 1]
+      if ([6, 15].includes(next.opcode ?? commands[start].opcode)) result.push(['wait', 100])
+    }
+  }
+  assert.fail('missing rider loop')
+}
+
+function verifyScenes(scenes, entries, project) {
   const { commands } = read('data/extracted/events/all.json').segments.find((s) => s.name === 'all')
-  const programs = new Map(
-    [35858, 35931, 36275, 36235, 36252, 10032].map((ip) => [`L_${ip}`, circuit(commands, ip)]),
-  )
+  const programs = new Map(entries.map((ip) => [`L_${ip}`, project(commands, ip)]))
   let checked = 0
-  for (const scene of ['s049', 's052', 's053', 's108', 's206']) {
+  for (const scene of scenes) {
     const { eventObjects } = read(`data/extracted/data/scene/${Number(scene.slice(1))}.json`)
     const { entities } = read(`projects/pal/content/scenes/${scene}.json`)
     for (const { id, autoLabel } of eventObjects) {
@@ -99,12 +206,25 @@ test('Baihe ambient actors retry the stationary gesture and take the source exit
       assert.equal(body.length, 1)
       const [outer] = body
       assert.deepEqual([outer.kind, outer.mode], ['loop', 'forever'])
+      const actions = projected(outer.body, { scene, entity }, project !== circuit)
       assert.deepEqual(
-        projected(outer.body, { scene, entity }),
+        project === flight ? flightClock(actions) : actions,
         expected,
         `${scene}/${entity} ${autoLabel}`,
       )
     }
   }
-  assert.equal(checked, 39)
+  return checked
+}
+test('Baihe ambient actors retry the stationary gesture and take the source exit exactly once', () => {
+  assert.equal(
+    verifyScenes(['s049', 's052', 's053', 's108', 's206'], [36275, 36235, 36252, 10032], circuit),
+    9,
+  )
+})
+test('both patrol loops preserve every movement, wing beat, retry and reset across all five scenes', () => {
+  assert.equal(verifyScenes(['s019', 's049', 's052', 's108', 's244'], [35858, 35931], flight), 40)
+})
+test('the two hobby-horse riders turn in one beat and start the next leg without an extra stop', () => {
+  assert.equal(verifyScenes(['s049'], [9882, 9890], riders), 2)
 })

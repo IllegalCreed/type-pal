@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { asset, cameraAt, foot } from './story-world-frames.mjs'
-import { exposure } from './suzhou-cave-stage.mjs'
+import { exposure, nightField } from './suzhou-cave-stage.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
 import { leader } from './suzhou-world-draws.mjs'
 
@@ -36,10 +36,10 @@ function brightness(rows, incoming, key) {
   }
 }
 
-function background({ effects: fx, cinematic }, game, key) {
+function background({ effects: fx, cinematic }, game, key, scene) {
   assert(!fx.battle && !cinematic && !fx.dither && !fx.shake && !fx.wave, key)
-  if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, true], key)
-  else assert.deepEqual(fx.tint, [117, 229, 255], key)
+  if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, nightField(scene)], key)
+  else assert.deepEqual(fx.tint, nightField(scene) ? [117, 229, 255] : [255, 255, 255], key)
 }
 
 // In Reforge the enemy's post-victory dialog occupies the captured
@@ -60,7 +60,7 @@ function narration(rows, events, closing, request, hidden) {
   let cursor = closing
   if (rows[closing].atMs < start.atMs) {
     const row = rows[closing]
-    background(row, false, key)
+    background(row, false, key, request.scene)
     assert(
       !row.painted && !row.world && !row.fading && !row.black && !row.effects.victoryReturn,
       key,
@@ -87,7 +87,7 @@ function narration(rows, events, closing, request, hidden) {
   )
   for (let i = cursor; i < limit; i++) {
     const row = rows[i]
-    background(row, false, key)
+    background(row, false, key, request.scene)
     assert(!row.painted && !row.world && !row.fading && !row.black, key)
     assert.deepEqual(
       [row.slots, row.marks, row.pixels],
@@ -119,7 +119,7 @@ function fieldReturn(rows, game, closing, request, hidden) {
     const kept = game && i < map ? rows[closing - 1] : null
     assert.deepEqual([r.slots, r.marks], [kept?.slots ?? [], kept?.marks ?? []], key)
     if (i >= map) exposure(r, game)
-    else background(r, game, key)
+    else background(r, game, key, scene)
     if (i < done) hidden.add(r)
     if (i < map) {
       assert(!r.painted && !r.world, key)

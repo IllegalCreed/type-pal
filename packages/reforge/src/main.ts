@@ -97,6 +97,7 @@ import { areEntityPositionsNear, interactionRank } from './entity-proximity.js'
 import {
   consumeScheduledMoveRest,
   facingToward,
+  hostileStride,
   interactionFacingToward,
   patrolTick,
   restAfterMoveAttempt,
@@ -5575,9 +5576,10 @@ async function bootWorld(
         continue
       const sprite = activeScene.entitySpriteDefs.get(id)
       if (
-        !sprite ||
-        sprite.layout.kind === 'loop' ||
-        (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2
+        !entity.hostile.chase.cadence &&
+        (!sprite ||
+          sprite.layout.kind === 'loop' ||
+          (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2)
       )
         continue
       markEntityGait(id, 'hostile', owner?.epoch ?? motion.nextCommandEpoch())
@@ -5636,7 +5638,12 @@ async function bootWorld(
       if (distance <= 1) continue
       const chase = h.chase
       // 感知香只影响引擎明雷追逐；剧情脚本主动 chasePlayer 属于作者演出，不受此全局态污染。
-      if (!chase || distance >= chase.range * awarenessMultiplier) {
+      const nextBeat = (motion.gaitPhase(e.id) ?? 0) + 1
+      if (
+        !chase ||
+        !hostileStride(chase, nextBeat) ||
+        distance >= chase.range * awarenessMultiplier
+      ) {
         hostileReady.delete(e.id)
         hostileMotionEpoch.delete(e.id)
         clearMotionStick({ kind: 'entity', id: e.id })

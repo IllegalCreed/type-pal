@@ -46,9 +46,10 @@ function patrolModel(report) {
     hash === 'd4e487c2b7995e39e67accd5c4b303a421759f283fa8516f3728c2d4865aab50'
   )
     return 'walk'
-  assert.equal(
-    hash,
-    '7f865e65186f0074ac1e06861eacedc73deb670fac28680f3cc68082b085cae5',
+  // 041 adds hostileStride. The patrol movement function is unchanged.
+  assert(
+    hash === '7f865e65186f0074ac1e06861eacedc73deb670fac28680f3cc68082b085cae5' ||
+      hash === '473d74436d72e14419da68973896d082985c4186cebd2b5cbc0a1cd3cd30e496',
     'unknown patrolTick source',
   )
   return 'patrol'

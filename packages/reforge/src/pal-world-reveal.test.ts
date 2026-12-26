@@ -8,7 +8,25 @@ import { palStageBody } from './pal-scene-fixture.js'
 // pairs the original addresses with the corresponding authored branch, so
 // a move into another arm cannot be mistaken for the same recovery.
 type RecoveryRow = (typeof rows)[number]
+const clinicRecoveryKey = 's053/e904/c8-a962aeca50ea/main'
 function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
+  // 040 added redraws before both fades. Keep the receipt addresses, but
+  // locate the two distinct blackouts in the actual foreground stage.
+  if (row.key === clinicRecoveryKey) {
+    const blackouts = body.flatMap((command, i) =>
+      command.kind === 'fade' && command.dir === 'out' ? [{ i, ms: command.ms }] : [],
+    )
+    expect(blackouts.map(({ ms }) => ms)).toEqual([1800, 600])
+    const wake = row.sourceFadeIp === 10461
+    expect([row.path, row.sourceFadeIp, row.sourceFirstPresentationIp, row.anchor]).toEqual(
+      wake
+        ? ['3', 10461, 10465, { kind: 'clearDialog' }]
+        : ['26', 10487, 10488, { kind: 'wait', ms: 40 }],
+    )
+    const fade = blackouts[wake ? 0 : 1]
+    if (!fade) throw new Error('missing clinic blackout')
+    return { parent: body, start: fade.i }
+  }
   if (!/^(?:\d+\/(?:then|else)\/)*\d+$/.test(row.path))
     throw new Error(`invalid recovery address ${row.path}`)
   const parts = row.path.split('/')
@@ -76,6 +94,49 @@ const brewing = {
   ],
 }
 
+function baiheRecovery(row: RecoveryRow) {
+  if (row.sourceFadeIp === 10439 || row.sourceFadeIp === 10291) {
+    expect(row.anchor).toEqual(redrawHold)
+    expect(row.outMs).toBe(600)
+    expect(row.sourceFirstPresentationIp).toBe(row.sourceFadeIp === 10439 ? 10442 : 10292)
+    return row.sourceFadeIp === 10439 ? releaseBeats() : brewing
+  }
+  if (row.key !== clinicRecoveryKey) return
+  // L10465 clears on reveal. L10488 (0x09 with a zero operand) now
+  // holds a full world beat before the second line, formerly 40 ms.
+  const wake = row.sourceFadeIp === 10461
+  const target = { scene: 's053', entity: 'e904' }
+  const covered = wake
+    ? [
+        { kind: 'playMusic', asset: 'music.pal.055' },
+        {
+          kind: 'selectSceneHooks',
+          scene: 's049',
+          selection: { onEnter: { kind: 'use', value: 'c8-9d186873b205' } },
+        },
+        { kind: 'setEntityFacing', facing: 'down', target },
+        { kind: 'setEntityFrame', frame: 1, target },
+      ]
+    : []
+  const cue = wake
+    ? {
+        slot: 'top',
+        portrait: { asset: 'portrait.pal.019', side: 'left' },
+        rows: [{ text: 'dlg.3674' }],
+      }
+    : {
+        portrait: { asset: 'portrait.pal.011', side: 'right' },
+        rows: [{ text: 'dlg.3682' }, { text: 'dlg.3683' }],
+      }
+  return {
+    covered,
+    visible: [
+      wake ? row.anchor : redrawHold,
+      { kind: 'dialog', cue: { ...cue, speaker: 'spk.赵灵儿' } },
+    ],
+  }
+}
+
 // Both 027 receipts used clearDialog. It now runs under black, and a redraw
 // separates each reveal from its own page. Keep the original PAL addresses.
 function overnightRecovery(row: RecoveryRow) {
@@ -131,8 +192,7 @@ function segment(row: RecoveryRow) {
   expect(parent[recovery], row.key).toEqual({ kind: 'fade', dir: 'in', ms: 600 })
   if (row.anchor === null) expect(parent).toHaveLength(recovery + 1)
   else if (cellar) expect(parent[recovery + 1]).toEqual(cellarCover)
-  const baihe =
-    row.sourceFadeIp === 10439 ? releaseBeats() : row.sourceFadeIp === 10291 ? brewing : undefined
+  const baihe = baiheRecovery(row)
   const tail = baihe?.visible.length ?? (redraw ? 2 : 1)
   const commands = parent.slice(start, recovery + 1 + tail)
   return { scene, commands, cellar, overnight, baihe }
@@ -202,10 +262,8 @@ test.each(
   )
   const revealed = run.effects.slice(after + 1)
   if (source.baihe) {
-    expect(row.anchor).toEqual(redrawHold)
-    expect(row.sourceFirstPresentationIp).toBe(row.sourceFadeIp === 10439 ? 10442 : 10292)
     expect(run.effects).toEqual([
-      { command: { kind: 'fade', dir: 'out', ms: 600 }, opacity: 0 },
+      { command: { kind: 'fade', dir: 'out', ms: row.outMs }, opacity: 0 },
       ...source.baihe.covered.map((command) => ({ command, opacity: 1 })),
       { command: { kind: 'fade', dir: 'in', ms: 600 }, opacity: 1 },
       ...source.baihe.visible.map((command) => ({ command, opacity: 0 })),

@@ -283,8 +283,83 @@ function bedsideReceiptBody(body: readonly AuthorCommand[]) {
   })
 }
 
+// 041 智泽首次通报和折返由前台执行。逐段核实新增的清页、转向和位移后，
+// 仅将这些改写投回原盘等待表，其余对白、队员动作和末次退场原样参与摘要。
+function jadeGateReceiptBody(body: readonly AuthorCommand[]) {
+  const target = { scene: 's056', entity: 'e938' }
+  const clear = { kind: 'clearDialog' }
+  const beat = { kind: 'wait', ms: 100 }
+  const stand = { kind: 'setEntityFrame', target, frame: 0 }
+  const face = (facing: 'up' | 'down') => ({ kind: 'setEntityFacing', target, facing })
+  const nudge = (dx: number) => ({ kind: 'nudgeEntity', target, dx, dy: -dx / 2 })
+  const advance = [nudge(6), { kind: 'animEntity', target }]
+  const walk = (label: string, count: number, steps = advance) => ({
+    kind: 'repeat',
+    label,
+    count,
+    intervalMs: 100,
+    body: steps,
+  })
+  const select = (value: string) => ({
+    kind: 'selectEntityBehavior',
+    target,
+    channel: 'auto',
+    selection: { kind: 'use', value },
+  })
+  const historical: unknown[] = []
+  let cursor = 0
+  function restore(at: number, current: object[], ...original: object[]) {
+    expect(body.slice(at, at + current.length), `智泽通报指令索引 ${at}`).toEqual(current)
+    historical.push(...body.slice(cursor, at), ...original)
+    cursor = at + current.length
+  }
+  for (const at of [6, 10, 15, 19]) restore(at, [beat])
+  // L11145、L11147 与 L11153 分别走八、四、一拍，途中队员依次回头。
+  restore(
+    21,
+    [
+      clear,
+      beat,
+      face('up'),
+      walk('智泽先行，逍遥与灵儿回头', 8),
+      { kind: 'setPartyFacing', facing: 'left' },
+    ],
+    select('legacy-001'),
+    { kind: 'wait', ms: 800 },
+  )
+  restore(27, [beat, walk('月如看着智泽走远', 4)], { kind: 'wait', ms: 400 })
+  restore(30, [clear])
+  restore(33, advance)
+  restore(37, [clear])
+  // L11163、L11165 共十拍。最后八像素落到门内，站定后余两拍。
+  restore(39, [beat, walk('灵儿察看寺门', 4)], { kind: 'wait', ms: 400 })
+  restore(42, [beat, walk('智泽走进山门', 3), beat, nudge(8), stand, { kind: 'wait', ms: 200 }], {
+    kind: 'wait',
+    ms: 600,
+  })
+  for (const at of [52, 56, 60]) restore(at, [clear])
+  // L11193 八拍回到原处，保留 L11195 的两拍和 L11219 的自动退场。
+  restore(
+    64,
+    [
+      clear,
+      beat,
+      face('down'),
+      walk('智泽快步折返谢客', 8, [nudge(-16), { kind: 'animEntity', target }]),
+      stand,
+    ],
+    select('legacy-002'),
+    { kind: 'wait', ms: 800 },
+  )
+  for (const at of [73, 76, 80, 83]) restore(at, [beat])
+  restore(85, [clear])
+  return [...historical, ...body.slice(cursor)]
+}
+
 function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonly unknown[] {
   switch (stage.key) {
+    case 's056/e938/trigger/default/initial':
+      return jadeGateReceiptBody(body)
     case 's053/e905/trigger/default/initial':
       return bedsideReceiptBody(body)
     case 's026/e507/trigger/default/initial':

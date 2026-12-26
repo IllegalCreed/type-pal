@@ -34,6 +34,7 @@ import {
   tournamentForeground,
   westRoomLights,
   yueruDeparture,
+  zhizeForeground,
 } from './__tests__/pal-auto-cases.js'
 import {
   autos,
@@ -67,7 +68,7 @@ test('all current scene scripts project to steps with one stage per automatic fl
       }
   }
 
-  expect(flows).toBe(4567)
+  expect(flows).toBe(4565)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -104,11 +105,11 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1216)
+  expect(current.size).toBe(1214)
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys, ...motionKeys]
   expect(new Set(owners).size).toBe(owners.length)
-  expect(owners).toHaveLength(1199)
+  expect(owners).toHaveLength(1197)
   const replacements = new Map([
     [rowerContinuationAuto, retiredRowerAuto],
     [dongmeiReturn, retiredDongmei],
@@ -161,6 +162,7 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
     ...tournamentForeground,
     ...brokenRoomForeground,
     ...forestFarewell,
+    ...zhizeForeground,
     releasedDeer,
     retiredDongmei,
   ]) {
@@ -458,6 +460,115 @@ function deerSample(key: string, points: number[][]) {
 
 // L36491: the retry returns directly to the half-step. The other branch
 // enters L36493, then consumes one tick per retry before L36495.
+// L9882–9897. observe accounts one beat for a whole normal move.
+// World coordinates and intervening feet are also checked on the route.
+function riderSample(first: boolean, seed: number) {
+  const target = { scene: 's049', entity: first ? 'e816' : 'e817' }
+  const trace: Awaited<ReturnType<typeof observe>>['trace'] = []
+  let at = 0
+  let count = 0
+  const emit = (command: RuntimeCommand) => {
+    if (count++ < boundedAutoEffects) trace.push({ at, command })
+  }
+  const face = (facing: 'left' | 'down') => {
+    emit({ kind: 'setEntityFacing', target, facing })
+    emit({ kind: 'setEntityFrame', target, frame: 0 })
+  }
+  const arrive = (col: number, row: number) => {
+    emit({ kind: 'moveEntity', target, speed: 'normal', to: { col, row, height: 0 } })
+    at += 100
+  }
+  let random = seed
+  while (count < boundedAutoEffects) {
+    if (first) {
+      face('left')
+      if (count >= boundedAutoEffects) break
+      at += 100
+      random ^= random << 13
+      random ^= random >>> 17
+      random ^= random << 5
+      const result = ((random >>> 0) / 2 ** 32) * 100 < 51
+      trace.push({ at, chance: 51, result })
+      if (result) continue
+      arrive(87, 11)
+      arrive(87, 12)
+      arrive(97, 12)
+      arrive(97, 11)
+      at += 100
+    } else {
+      at += 300
+      arrive(87, 9)
+      at += 100
+      face('down')
+      arrive(98, 9)
+      at += 100
+      face('down')
+      at += 100
+      face('left')
+      arrive(97, 9)
+    }
+  }
+  return trace
+}
+
+const zhizeExit = 's056/e938/auto/legacy-003'
+function exitSample() {
+  const target = { scene: 's056', entity: 'e938' }
+  return [
+    { at: 100, command: { kind: 'setEntityFacing', target, facing: 'left' } },
+    { at: 100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    {
+      at: 200,
+      command: {
+        kind: 'moveEntity',
+        target,
+        speed: 'normal',
+        to: { col: 103, row: 27, height: 0 },
+      },
+    },
+    { at: 400, command: { kind: 'setEntityState', target, state: 0 } },
+  ]
+}
+
+test('Zhize reports and returns in the foreground, then hands off only the final exit', async () => {
+  const target = { scene: 's056', entity: 'e938' }
+  const entity = entityAt(palScene('s056'), target)
+  const actor = validatedBaseEntity(entity)
+  const world = emptyWorldScriptState()
+  const active = () => resolveEntityBehavior(actor, world, target, 'auto')?.behaviorId
+  expect(active()).toBeUndefined()
+  const trigger = entity.behaviors?.trigger?.default
+  const { trace } = await observe(expectDefined(trigger).flow, {
+    seed: 1,
+    environment: false,
+    timing: 'interactive',
+    effects: 300,
+  })
+  const actions = trace.flatMap(({ command: c }) =>
+    c &&
+    'target' in c &&
+    typeof c.target === 'object' &&
+    'entity' in c.target &&
+    c.target.entity === target.entity &&
+    c.target.scene === target.scene
+      ? [c]
+      : [],
+  )
+  const out = Array.from({ length: 20 }, () => [6, -3])
+  const back = Array.from({ length: 8 }, () => [-16, 8])
+  expect(actions.flatMap((c) => (c.kind === 'nudgeEntity' ? [[c.dx, c.dy]] : []))).toEqual([
+    ...out,
+    [8, -4],
+    ...back,
+  ])
+  const switches = actions.filter((c) => c.kind === 'selectEntityBehavior' && c.channel === 'auto')
+  const selection = { kind: 'use', value: 'legacy-003' } as const
+  expect(switches).toEqual([{ kind: 'selectEntityBehavior', target, channel: 'auto', selection }])
+  expect(actions.at(-1)).toBe(switches[0])
+  selectEntityBehavior(world, actor, target, 'auto', selection)
+  expect(active()).toBe('legacy-003')
+})
+
 function chaseSample(seed: number) {
   let at = 0
   const expected: unknown[] = []
@@ -492,6 +603,12 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
+    if (key === zhizeExit || key === 's049/e816/auto/default' || key === 's049/e817/auto/default') {
+      const expected =
+        key === zhizeExit ? exitSample() : riderSample(key === 's049/e816/auto/default', input.seed)
+      expect(actual.trace, JSON.stringify(input)).toStrictEqual(expected)
+      continue
+    }
     const patrol = startledDeer.get(key)
     const corrected = patrol
       ? deerSample(key, patrol)

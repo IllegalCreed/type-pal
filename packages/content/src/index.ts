@@ -100,7 +100,13 @@ export interface HostileBehavior {
   /** 此怪专属战场(优先于场景默认;水怪上岸打水下场地这类)。 */
   battleFieldId?: number
   /** 追逐参数(缺省 = 原地不追)。range = 切比雪夫格内才追;speed 越大越快;floating 忽略地形与阻挡实体。 */
-  chase?: { range: number; speed: number; floating?: boolean }
+  chase?: {
+    range: number
+    speed: number
+    floating?: boolean
+    /** 按世界拍交替追逐与停步。超出感知范围仍计拍，省略则连续追逐。 */
+    cadence?: { moveTicks: number; restTicks: number }
+  }
   /** 战败后重生秒数(缺省 = 死了不复活)。 */
   respawnSeconds?: number
   /** 战败处理:'gameOver'(默认渐红读档)或自定义命令(剧情战输了也继续)。 */

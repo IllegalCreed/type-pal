@@ -74,6 +74,7 @@ export async function runSuzhouStory({
   quickVictory,
   beforeConfirm,
   exitActor,
+  waitForRemoval = false,
   terminalFrames,
   story,
 }) {
@@ -380,14 +381,26 @@ export async function runSuzhouStory({
             // Keep hands off the keyboard until his last visible step has cleared.
             report.markers.control = await standing(END)
             await page.waitForFunction(
-              ({ actor, after }) => {
+              ({ actor, after, removed, game, sceneId }) => {
+                if (removed) {
+                  const state = game
+                    ? window.__tpgs.npcs.find((n) => n.id === Number(actor.slice(1)))?.sState
+                    : window.__rfWorld.script.entityState?.[sceneId]?.[actor]
+                  if (state !== 0) return false
+                }
                 const { frames, worlds } = window.__palacePresentation.read()
                 const f = frames.at(-1)
                 return (
                   f?.painted && f.id >= after && worlds[f.world]?.cast.every((c) => c.id !== actor)
                 )
               },
-              { actor: exitActor, after: report.markers.control.frameId },
+              {
+                actor: exitActor,
+                after: report.markers.control.frameId,
+                removed: waitForRemoval,
+                game: engine === 'game',
+                sceneId: END.scene,
+              },
               { timeout: 4000 },
             )
             await control(END)

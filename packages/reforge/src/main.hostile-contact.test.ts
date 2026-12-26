@@ -67,6 +67,48 @@ test('a world hostile takes quarter-steps and only claims near contact at the ne
   fixture.assertInputUnchanged()
 })
 
+test('a pursuer stands for four world ticks, then resumes from its last foot point', async () => {
+  const host = await installBattleShell()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const first = sceneWithCommands('a', [])
+  first.entities = [
+    {
+      id: 'chaser',
+      sprite: 'walker',
+      pos: { col: 5, row: 2, height: 0 },
+      hostile: {
+        enemyTeamId: 'encounter',
+        chase: { range: 8, speed: 2, cadence: { moveTicks: 2, restTicks: 4 } },
+        onVictory: { kind: 'remain' },
+        onPlayerFlee: { kind: 'remain' },
+      },
+    },
+  ]
+  const fixture = await bootScenario(host, { first })
+  const beats = []
+  for (let i = 0; i < 8; i++) {
+    await host.frame(100)
+    await drain()
+    const painter = sprites.mock.contexts.at(-1)
+    if (!(painter instanceof WorldScenePresentation))
+      throw new Error('world painter was not called')
+    const enemy = state().entities.find((entity) => entity.id === 'chaser')
+    beats.push([enemy?.pos.col, painter.renderedEntityFrame('chaser')])
+  }
+  expect(beats).toEqual([
+    [4.75, 1],
+    [4.5, 2],
+    [4.5, 0],
+    [4.5, 0],
+    [4.5, 0],
+    [4.5, 0],
+    [4.25, 1],
+    [4, 2],
+  ])
+  fixture.assertInputUnchanged()
+})
+
 test.each([
   false,
   true,

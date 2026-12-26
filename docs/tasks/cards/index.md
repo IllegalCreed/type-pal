@@ -547,6 +547,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-038-1 — 韩家求医与分头找药](E2E-038-1-baihe-prescription.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-039-1 — 白河村采药与炼丹](E2E-039-1-baihe-ingredients.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-040-1 — 韩家服药与玉佛寺线索](E2E-040-1-baihe-recovery.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-041-1 — 白河村问路与玉佛寺山门](E2E-041-1-jade-gate.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |

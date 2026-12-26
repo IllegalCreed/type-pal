@@ -40,10 +40,10 @@
     },
     {
       "path": "scripts/e2e/baihe-ingredients-draws.mjs",
-      "lines": "347-354",
+      "lines": "386-393",
       "anchor": "export function ingredientsDraws",
       "role": "draws",
-      "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+      "sha256": "8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75"
     },
     {
       "path": "scripts/e2e/baihe-foraging-background.mjs",
@@ -169,6 +169,22 @@
       "action": "author-accepted",
       "evidence": "docs/tasks/cards/E2E-039-1-baihe-ingredients.md",
       "scope": "作者验收 039 原速带声分屏，范围止于六神丹入包、月如归队、院内恢复行动。验收后复算与留存复验通过。"
+    },
+    {
+      "action": "jade-gate-comparison-source-rebinding",
+      "base": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md",
+      "scope": "核转场首亮时巡行者步态变更与相邻实绘的亮度，保留原执行和验收范围。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+          "lines": "347-354",
+          "anchor": "export function ingredientsDraws",
+          "role": "draws",
+          "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+        }
+      ]
     }
   ],
   "_governance": {

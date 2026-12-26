@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   assertBaiheStagePublication,
   assertIngredientsStagePublication,
+  assertJadeGateStagePublication,
   assertPrescriptionStagePublication,
   assertRecoveryStagePublication,
   assertTestingInnDepartureStagePublication,
@@ -548,7 +549,7 @@ test('malformed native roots, catalog entries and appended events fail at their 
   )
 })
 
-test('037 through 040 each append their own evidence and preserve earlier publications', () => {
+test('037 through 041 each append their own evidence and preserve earlier publications', () => {
   const f = stagePublicationFixture()
   const before = bytes(f.published)
   const stage = {
@@ -616,6 +617,13 @@ test('037 through 040 each append their own evidence and preserve earlier public
     index: 'e2e/stages/040-baihe-recovery/README.md',
     evidence: 'e2e/evidence/e2e-040.json',
   }
+  const jadeGate = {
+    id: 'e2e-041',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/041-jade-gate/report.md',
+    index: 'e2e/stages/041-jade-gate/README.md',
+    evidence: 'e2e/evidence/e2e-041.json',
+  }
   const present = structuredClone(last)
   present.entries.push(recovery)
   present._governance.entryReadings.push({
@@ -626,6 +634,21 @@ test('037 through 040 each append their own evidence and preserve earlier public
   for (const key of ['canonical', 'index', 'evidence'])
     additions.set(`docs/testing/${recovery[key]}`, additions.get(`docs/testing/${stage[key]}`))
   recover()
+  const gate = structuredClone(present)
+  gate.entries.push(jadeGate)
+  gate._governance.entryReadings.push({
+    id: jadeGate.id,
+    conclusion: 'Checked the mountain path, encounters and the monk returning at the gate.',
+  })
+  const publishGate = () => assertJadeGateStagePublication(bytes(present), bytes(gate), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${jadeGate[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  publishGate()
+  gate.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(publishGate, /changed existing catalog facts/)
+  gate.entries[gate.entries.length - 2] = structuredClone(recovery)
+  jadeGate.evidence = recovery.evidence
+  assert.throws(publishGate, /admitted 041/)
   present.entries.at(-2).title = 'changed earlier stage'
   assert.throws(recover, /changed existing catalog facts/)
   present.entries[present.entries.length - 2] = structuredClone(ingredients)

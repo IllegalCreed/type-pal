@@ -117,6 +117,7 @@
     },
     {
       "id": "e938",
+      "label": "智泽（山门）",
       "pos": {
         "col": 103,
         "row": 35,
@@ -139,7 +140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎客、通报与谢客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -214,6 +215,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "up",
                       "kind": "setEntityFacing",
                       "target": {
@@ -231,6 +236,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -267,6 +276,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -284,6 +297,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -304,20 +321,47 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityFacing",
                       "target": {
                         "scene": "s056",
                         "entity": "e938"
                       },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "facing": "up"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 800
+                      "kind": "repeat",
+                      "label": "智泽先行，逍遥与灵儿回头",
+                      "count": 8,
+                      "intervalMs": 100,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          },
+                          "dx": 6,
+                          "dy": -3
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "left"
                     },
                     {
                       "facing": "left",
@@ -326,7 +370,31 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 100
+                    },
+                    {
+                      "kind": "repeat",
+                      "label": "月如看着智泽走远",
+                      "count": 4,
+                      "intervalMs": 100,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          },
+                          "dx": 6,
+                          "dy": -3
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          }
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -350,12 +418,31 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "down",
                       "kind": "setPartyFacing"
                     },
                     {
                       "kind": "wait",
                       "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e938"
+                      },
+                      "dx": 6,
+                      "dy": -3
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e938"
+                      }
                     },
                     {
                       "cue": {
@@ -401,13 +488,40 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "up",
                       "kind": "setPartyFacing",
                       "member": 1
                     },
                     {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 100
+                    },
+                    {
+                      "kind": "repeat",
+                      "label": "灵儿察看寺门",
+                      "count": 4,
+                      "intervalMs": 100,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          },
+                          "dx": 6,
+                          "dy": -3
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          }
+                        }
+                      ]
                     },
                     {
                       "facing": "right",
@@ -416,7 +530,56 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 600
+                      "ms": 100
+                    },
+                    {
+                      "kind": "repeat",
+                      "label": "智泽走进山门",
+                      "count": 3,
+                      "intervalMs": 100,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          },
+                          "dx": 6,
+                          "dy": -3
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e938"
+                      },
+                      "dx": 8,
+                      "dy": -4
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e938"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
                     },
                     {
                       "facing": "down",
@@ -465,6 +628,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "right",
                       "kind": "setPartyFacing",
                       "member": 1
@@ -496,6 +662,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "left",
                       "kind": "setPartyFacing",
                       "member": 2
@@ -524,6 +693,9 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "facing": "up",
@@ -557,20 +729,51 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityFacing",
                       "target": {
                         "scene": "s056",
                         "entity": "e938"
                       },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-002"
-                      }
+                      "facing": "down"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 800
+                      "kind": "repeat",
+                      "label": "智泽快步折返谢客",
+                      "count": 8,
+                      "intervalMs": 100,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          },
+                          "dx": -16,
+                          "dy": 8
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s056",
+                            "entity": "e938"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e938"
+                      },
+                      "frame": 0
                     },
                     {
                       "facing": "up",
@@ -602,6 +805,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -621,6 +828,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -649,6 +860,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -673,6 +888,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -688,6 +907,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s056",
@@ -699,99 +921,16 @@
                         "value": "legacy-003"
                       }
                     }
-                  ]
+                  ],
+                  "label": "通报方丈后返回，听月如催请再离开"
                 }
               ]
             }
           }
         },
         "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 103,
-                        "height": 0,
-                        "row": 27
-                      },
-                      "target": {
-                        "scene": "s056",
-                        "entity": "e938"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
-          "legacy-002": {
-            "label": "自动行为 2",
-            "order": 2,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "run",
-                      "to": {
-                        "col": 103,
-                        "height": 0,
-                        "row": 35
-                      },
-                      "target": {
-                        "scene": "s056",
-                        "entity": "e938"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
           "legacy-003": {
-            "label": "自动行为 3",
+            "label": "智泽转身入寺并退场",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -799,8 +938,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "转身入寺并退场",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "facing": "left",
                       "kind": "setEntityFacing",
@@ -808,10 +951,6 @@
                         "scene": "s056",
                         "entity": "e938"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -869,6 +1008,7 @@
     },
     {
       "id": "e939",
+      "label": "山道上念佛的和尚",
       "pos": {
         "col": 149,
         "row": 75,
@@ -892,7 +1032,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "和尚只管念佛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -901,6 +1041,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -911,12 +1073,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.和尚"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -940,25 +1107,31 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.和尚"
                         },
                         "rows": [
                           {
                             "text": "dlg.4335"
                           }
-                        ]
+                        ],
+                        "slot": "bottom",
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -982,25 +1155,31 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.和尚"
                         },
                         "rows": [
                           {
                             "text": "dlg.4339"
                           }
-                        ]
+                        ],
+                        "slot": "bottom",
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1020,13 +1199,46 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "逍遥沿路问寺庙去向"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1037,11 +1249,23 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.和尚"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s056",
+                        "entity": "e939"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再问仍只念佛"
                 }
               ]
             }
@@ -1049,7 +1273,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "和尚沿山道回寺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1057,7 +1281,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿弯道走进山门后离场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1358,6 +1582,7 @@
     },
     {
       "id": "e940",
+      "label": "寺内念佛声",
       "pos": {
         "col": 103,
         "row": 0,
@@ -1412,7 +1637,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "念佛声所在位置的待机循环",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1420,7 +1645,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "间歇切换两帧",
                   "body": [
                     {
                       "kind": "loop",
@@ -2687,7 +2912,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "玉佛寺外",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2700,7 +2925,8 @@
                     "asset": "music.pal.010",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "播放山门乐曲"
               }
             ]
           }

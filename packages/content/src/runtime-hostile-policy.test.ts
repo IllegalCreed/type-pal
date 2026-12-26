@@ -18,6 +18,7 @@ test('preserves explicit victory and flee policies, transitions and legal zero v
   const timed = hostilePolicy()
   const policies = [
     timed,
+    { ...timed, chase: { range: 8, speed: 4, cadence: { moveTicks: 2, restTicks: 4 } } },
     {
       ...timed,
       onVictory: { kind: 'remove' },
@@ -92,6 +93,23 @@ const invalidPolicies: { label: string; patch: Record<string, unknown>; message:
     label: 'zero chase speed',
     patch: { chase: { range: 0, speed: 0 } },
     message: 'hostile.chase.speed: 期望正有限数',
+  },
+  {
+    label: 'a fractional moving beat',
+    patch: { chase: { range: 8, speed: 4, cadence: { moveTicks: 1.5, restTicks: 4 } } },
+    message: 'hostile.chase.cadence.moveTicks: 期望正安全整数',
+  },
+  {
+    label: 'an empty resting phase',
+    patch: { chase: { range: 8, speed: 4, cadence: { moveTicks: 2, restTicks: 0 } } },
+    message: 'hostile.chase.cadence.restTicks: 期望正安全整数',
+  },
+  {
+    label: 'a cycle exceeding the safe integer range',
+    patch: {
+      chase: { range: 8, speed: 4, cadence: { moveTicks: Number.MAX_SAFE_INTEGER, restTicks: 1 } },
+    },
+    message: 'hostile.chase.cadence: 期望正安全整数',
   },
   {
     label: 'a non-boolean floating flag',

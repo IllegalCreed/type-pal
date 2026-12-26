@@ -17,9 +17,9 @@ const slots = ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory']
 
 // Carry forward each real save's native stats. The settlement screen
 // includes equipment. The battle recorder omits attack and defense.
-export function heroes({ gs, world }) {
-  return party.map((id, i) => {
-    const role = roles[i]
+export function heroes({ gs, world }, members = party, indices = roles) {
+  return members.map((id, i) => {
+    const role = indices[i]
     if (world) {
       const p = world.party[i]
       assert.deepEqual([p.id, p.template], [id, id])
@@ -41,7 +41,9 @@ export function heroes({ gs, world }) {
     const { wLevel: level, wExp: exp } = gs.Exp.rgPrimaryExp[role]
     assert.deepEqual([gs.partyMembers[i], p.rgwLevel[role]], [role, level])
     const equipment = Object.fromEntries(
-      slots.map((slot, j) => [slot, String(p.rgwEquipment[j][role])]),
+      slots
+        .map((slot, j) => [slot, String(p.rgwEquipment[j][role])])
+        .filter(([, item]) => item !== '0'),
     )
     const known = p.rgwMagic
       .map((row) => row[role])
@@ -81,18 +83,18 @@ export function wornStats({ level, hp, mp, maxHP, maxMP, stats, equipment, id },
   return shown
 }
 
-export function teach({ actors, expTable, magicTable, skills, locale }, id, i) {
+export function teach({ actors, expTable, magicTable, skills, locale }, id, i, indices = roles) {
   const actor = actors.find((x) => x.id === id)
   assert.deepEqual(actor.battler.leveling.expTable, expTable)
   const lessons = magicTable
-    .map((row) => row[roles[i]])
+    .map((row) => row[indices[i]])
     .filter((t) => t.magic > 0)
     .map(({ level, magic }) => ({ level, skillId: String(magic) }))
   assert.deepEqual(skills.levelUp[id], lessons)
   return { name: locale[actor.name], lessons }
 }
 
-function levelPage(game, name, id, i, before, after) {
+function levelPage(game, name, id, i, before, after, indices) {
   if (!game)
     return {
       kind: 'level-up',
@@ -104,7 +106,7 @@ function levelPage(game, name, id, i, before, after) {
   return {
     kind: 'level-up',
     data: {
-      roleId: roles[i],
+      roleId: indices[i],
       name,
       level: value('level'),
       hp: points('hp', 'maxHP'),
@@ -129,6 +131,7 @@ export function applyExp(
   roll,
   game,
   learned,
+  indices = roles,
 ) {
   hero.exp += amount
   const before = wornStats(hero, items)
@@ -145,7 +148,7 @@ export function applyExp(
   const pages = []
   const { id, known } = hero
   if (hero.level > before.level)
-    pages.push(levelPage(game, name, id, i, before, wornStats(hero, items)))
+    pages.push(levelPage(game, name, id, i, before, wornStats(hero, items), indices))
   for (const { level, skillId } of lessons) {
     if (level > hero.level || known.includes(skillId)) continue
     known.push(skillId)
@@ -155,7 +158,7 @@ export function applyExp(
       game
         ? {
             kind: 'learn-magic',
-            data: { name, magicName, roleId: roles[i], magicId: Number(skillId) },
+            data: { name, magicName, roleId: indices[i], magicId: Number(skillId) },
           }
         : { kind: 'learn-magic', name, magicName },
     )
@@ -226,10 +229,16 @@ function cash({ world, gs }) {
   return world ? world.money : gs.dwCash
 }
 
-export function caveGains(start, { r, recording, save, story, fresh }, source) {
+export function caveGains(
+  start,
+  { r, recording, save, story, fresh },
+  source,
+  spec = { roles: party, gameParty: roles, encounters: CAVE_FIGHTS },
+) {
   const game = r.engine === 'game'
-  const team = heroes(start)
-  const programs = party.map((id, i) => teach(source, id, i))
+  const { roles: members, gameParty: indices, encounters } = spec
+  const team = heroes(start, members, indices)
+  const programs = members.map((id, i) => teach(source, id, i, indices))
   const learned = [],
     inventory = stock(start),
     notes = []
@@ -252,7 +261,7 @@ export function caveGains(start, { r, recording, save, story, fresh }, source) {
   }
   assert(r.encounters.length)
   for (const { id, scene, team: teamId, roster, screens, cash: prior } of r.encounters) {
-    const [where, , , admitted, foes, reward, exp] = CAVE_FIGHTS.find((f) => `e${f[1]}` === id)
+    const [where, , , admitted, foes, reward, exp] = encounters.find((f) => `e${f[1]}` === id)
     const request = take('cave-victory-request')
     assert.deepEqual(
       [request.scene, request.id, scene, teamId, roster, prior, request.cash],
@@ -269,7 +278,7 @@ export function caveGains(start, { r, recording, save, story, fresh }, source) {
       ? { kind: 'exp-cash', expGained: exp, cashGained: reward, isBoss: false }
       : { kind: 'exp-cash', exp, cash: reward }
     const upgrades = team.flatMap((hero, i) =>
-      applyExp(hero, i, programs[i], exp, source, roll, game, learned),
+      applyExp(hero, i, programs[i], exp, source, roll, game, learned, indices),
     )
     assert.deepEqual(
       screens.map((s) => s.screen),
@@ -279,7 +288,16 @@ export function caveGains(start, { r, recording, save, story, fresh }, source) {
     // Reforge commits the win before running the defeated scripts.
     // Game records the final result only once those have returned.
     const collect = () => drops(scene, roster, source, roll, take, inventory, notes, game)
-    if (game) collect()
+    // Game observes battle-finished after defeated scripts and recovery.
+    // Reforge publishes the battle outcome before either has run.
+    const finish = () => {
+      collect()
+      for (const hero of team) {
+        hero.hp += Math.floor((hero.maxHP - hero.hp) / 2)
+        hero.mp += Math.floor((hero.maxMP - hero.mp) / 2)
+      }
+    }
+    if (game) finish()
     const won = take('battle-finished')
     assert.deepEqual(
       [won.result, won.cash, won.inventory],
@@ -298,15 +316,15 @@ export function caveGains(start, { r, recording, save, story, fresh }, source) {
         weapon: equipment.weapon,
       })),
     )
-    if (!game) collect()
+    if (!game) finish()
   }
   assert.equal(index, events.length)
   assert.deepEqual([story.final.money, cash(save)], [money, money])
   if (fresh) assert.equal(fresh.final.money, money)
-  assert.deepEqual(heroes(save), team)
+  assert.deepEqual(heroes(save, members, indices), team)
   assert.deepEqual(stock(save), stock({ world: { inventory } }))
   return {
-    party,
+    party: members,
     cash: money,
     experience: team.map(({ id, level, exp }) => [id, level, exp]),
     learned,

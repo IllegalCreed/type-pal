@@ -11,6 +11,7 @@ import type { ActiveScene } from './active-scene.js'
 import type { LoadedSprite } from './assets.js'
 import { expectDefined } from './defined.js'
 import type { MotionSource } from './entity-motion.js'
+import { hostileStride } from './entity-walk.js'
 import type { Camera, Renderer, SpriteDraw } from './render.js'
 import { renderSceneFrame } from './render-scene.js'
 import { advanceWave, WorldWaveRenderer } from './screen-wave.js'
@@ -93,8 +94,12 @@ function entityFrameIndex(
   const gait = input.entityGait(entity.id)
   if (gait !== undefined) {
     // 静态布局的敌对追逐沿整条帧带走，其余行走只使用方向组。
-    if (layout.kind === 'static' && input.entityGaitSource?.(entity.id) === 'hostile')
-      return animFrameIndex(layout, facing, gait, count)
+    if (input.entityGaitSource?.(entity.id) === 'hostile') {
+      const stride = hostileStride(entity.hostile?.chase, gait)
+      if (!stride) return idleFrameIndex(layout, facing, count)
+      if (layout.kind === 'static') return animFrameIndex(layout, facing, stride, count)
+      return walkFrameIndex(layout, facing, stride, count)
+    }
     return walkFrameIndex(layout, facing, gait, count)
   }
   const explicit = input.entityExplicitAnimation(entity.id)

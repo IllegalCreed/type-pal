@@ -116,6 +116,7 @@ const storyEntityLabels = new Map([
   ['s048/e794', '左侧的获救少女'],
   ['s048/e795', '老农夫'],
   ['s048/e796', '林中野鹿'],
+  ['s049/e801', '白河村西桥出口'],
   ['s049/e802', '韩家院门'],
   ['s052/e885', '韩家堂屋入口'],
   ['s052/e897', '阿宝（煎药童子）'],
@@ -133,6 +134,16 @@ const storyEntityLabels = new Map([
   ['s053/e903', '韩家堂屋出口'],
   ['s053/e904', '赵灵儿（卧病在床）'],
   ['s053/e905', '韩医仙'],
+  ['s053/e908', '韩梦慈（韩家屋内）'],
+  ['s053/e909', '江少云（韩家屋内）'],
+  ['s054/e926', '岔路西北口'],
+  ['s054/e927', '山道老虎'],
+  ['s054/e928', '蜂群与蛹'],
+  ['s054/e929', '岔路蜜蜂'],
+  ['s054/e930', '北路僵尸'],
+  ['s056/e938', '智泽（山门）'],
+  ['s056/e939', '山道上念佛的和尚'],
+  ['s056/e940', '寺内念佛声'],
 ])
 
 type Scene = (typeof scenes)[number]
@@ -175,11 +186,48 @@ test('hostile victory transitions inherit the project fade and preserve teams an
   )
 })
 
+// Event-object auto labels L41105 and L41114 independently identify the
+// periodic chasers. Verify every cadence before projecting the old metadata.
+const periodicChases = new Map<string, number>()
+function registerChases(moveTicks: number, groups: Record<string, number[]>) {
+  for (const [scene, ids] of Object.entries(groups))
+    for (const id of ids) periodicChases.set(`${scene}/e${id}`, moveTicks)
+}
+registerChases(4, {
+  s054: [927],
+  s060: [1148, 1150, 1152, 1159, 1160, 1161, 1165],
+  s061: [1183],
+  s063: [1207, 1209, 1211, 1216, 1217],
+  s065: [1307, 1312, 1315, 1319, 1321],
+  s139: [2348, 2354],
+  s147: [2412, 2418, 2420],
+  s154: [2498, 2505, 2510],
+  s156: [2568],
+  s165: [2712, 2717, 2722],
+  s166: [2742, 2747, 2752, 2753],
+  s167: [2776, 2780, 2783, 2786, 2788, 2792, 2795],
+  s168: [2808, 2813],
+  s201: [3363, 3365, 3366, 3369, 3370, 3372, 3374, 3376, 3377, 3379, 3380, 3381],
+  s212: [3587, 3588, 3589, 3590, 3591, 3593, 3596, 3597, 3599, 3600, 3601, 3602, 3604, 3605],
+})
+registerChases(2, {
+  s180: [2964, 2967],
+  s189: [3166, 3168, 3176, 3183],
+})
+
 function historicalEntity(
   scene: Scene,
   { behaviors: _behaviors, ...entity }: Scene['entities'][number],
 ): typeof entity {
   const address = `${scene.id}/${entity.id}`
+  const moveTicks = periodicChases.get(address)
+  if (moveTicks !== undefined) {
+    const hostile = entity.hostile
+    if (!hostile?.chase) throw new Error(`missing chase at ${address}`)
+    const { cadence, ...chase } = hostile.chase
+    expect(cadence, address).toEqual({ moveTicks, restTicks: 4 })
+    entity.hostile = { ...hostile, chase }
+  }
   const statue = scene.id === 's017' ? mazeAshuraStatues.get(entity.id) : undefined
   // A reviewed label may coexist with an animation migration (s041/e682).
   const label = statue?.label ?? storyEntityLabels.get(address)
@@ -417,7 +465,6 @@ function checkPalaceExit(scene: Scene) {
 }
 
 function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof projectScene>) {
-  // The early village entry scripts play track 49. On 012 the returning party retains track 8.
   expect(scene.music).toBeUndefined()
   const tracks = Object.fromEntries(
     Object.entries(scene.hooks?.onEnter?.variants ?? {}).map(([id, hook]) => [
@@ -427,6 +474,18 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
       ),
     ]),
   )
+  const { id, mapId, ...rest } = withoutScripts
+  if (id === 's049') {
+    // L11110: after the clinic discussion, keep track 55 instead of
+    // briefly starting the village's default track 12 on entry.
+    expect(scene.hooks?.onEnter?.initial).toBe('default')
+    expect(tracks).toEqual({
+      default: ['music.pal.012'],
+      'c8-9d186873b205': ['music.pal.055'],
+    })
+    return { id, mapId, music: 'music.pal.012', ...rest }
+  }
+  // The early village entry scripts play track 49. On 012 the returning party retains track 8.
   expect(tracks).toEqual({
     default: ['music.pal.049'],
     'legacy-001': ['music.pal.049'],
@@ -434,8 +493,6 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
     'legacy-003': [],
   })
   // Restore the sole historical field at its source position for the full-scene digest.
-  const { id, mapId, ...rest } = withoutScripts
-
   return { id, mapId, music: 'music.pal.049', ...rest }
 }
 // The historical ledger, Q2 data and reviewed non-script revisions are
@@ -457,7 +514,8 @@ test.each(
     })
     delete projected.battleMusicStage
   }
-  const record = scene.id === 's004' ? restoreVillageMusic(scene, projected) : projected
+  const record =
+    scene.id === 's004' || scene.id === 's049' ? restoreVillageMusic(scene, projected) : projected
   const expected =
     revisions.get(scene.id) ?? q2SceneMetadata.get(scene.id) ?? sourceHashes.get(scene.id)
   expect(await hash(record), scene.id).toBe(expected)

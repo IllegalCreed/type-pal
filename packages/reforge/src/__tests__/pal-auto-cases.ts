@@ -161,7 +161,11 @@ export const innDepartureRetiredAutos = [
   's003/e68/auto/legacy-001',
 ]
 export const releasedDeer = 's048/e796/auto/legacy-007'
+// L11221 and L11223 are the foreground announcement and return. Only
+// L11225 remains active after the player regains control.
+export const zhizeForeground = ['s056/e938/auto/legacy-001', 's056/e938/auto/legacy-002']
 const openingForegroundAutos = [
+  ...zhizeForeground,
   releasedDeer,
   ...retiredWeddingAutos,
   ...jinyuanForeground,
@@ -398,6 +402,9 @@ sourceSample(
   'e0196d3d0040b99752c3f61286813d180375d19e6badbc38a9920681298f68e0',
   'e92d51ba8da989d5e83830afeb9e886dda7e67c9bc94eebd53d1f35a06845d9c',
 )
+// Flying actors (L35858 and L35931) retry on the decision tick. A
+// successful step dispatches one beat before its visible landing.
+// Nudge and animation occupy the same beat. The final reset costs one.
 // L_35858
 sourceSample(
   {
@@ -405,14 +412,14 @@ sourceSample(
     s052: [898, 899],
     s108: [2012, 2013, 2015, 2017, 2019, 2020, 2022, 2024, 2026, 2027, 2030, 2032, 2033],
   },
-  '3271531569951f8bd94e4019528ff65e9f8b6ff6fc94534693fceb122fc323f9',
-  '6dce4fae49a1240eb4030c39fe20b78c967dc956b55d9322d041658c3dd4e612',
+  '130cdf5d8dfddb78d3b0db9ab1b21d50fb731a32e15646352fbff77b2b47a0fd',
+  '2756d8112706cd2ab2bec4ebf8109be16098e03dab70e15125c1fff761b34d91',
 )
 // L_35931
 sourceSample(
   { s052: [900, 901, 902], s108: [2014, 2016, 2018, 2021, 2023, 2025, 2028, 2029, 2031] },
-  'e969c8884e0e6c56e44223fe97860a3c9eeb839b86e92b4cd2a7f88dcd03633f',
-  '59a0c3a071740d70efa7e079eff9b1a237f894872a5e85a412245cbd2ba26cdd',
+  '25ebaa7b05e85587cae18474fabe45c9b75547748a4630b2f327d510e04c4430',
+  '5fbaf23b35cd78a33d3f23afdf4508efae7d279344a780ee945b88dce7dff6c0',
 )
 // L_10032
 sourceSample(

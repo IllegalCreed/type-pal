@@ -181,14 +181,53 @@ function dialogue({ r, rows, steps, issue }, { groups, commands, locale }) {
   }
 }
 
-// A native active sprite can advance during a reveal. Reconstruct each
-// background sample from its last unobstructed reference, checking sprite
-// geometry separately in caveStage and the per-actor motion audit.
-function reveal(ramp, game, index) {
-  if (game || ![3, 4, 10, 11].includes(index)) return assertStationaryReveal(ramp, game)
+// On arrival the resident patrol starts at full light. A step or wing
+// change there must not become the reference for any earlier dim sample.
+function patrolReveal(ramp, ids, next) {
+  const full = ramp.at(-1),
+    prior = ramp.at(-2)
+  const pose = (f) =>
+    ids.map((id) => {
+      const a = actor(f, id)
+      return a && [a.position, a.frame, a.rect]
+    })
+  const fixed = pose(prior),
+    end = pose(full),
+    boxes = []
+  for (const f of ramp.slice(0, -1))
+    if (!f.black) assert.deepEqual(pose(f), fixed, `early patrol at ${f.id}`)
+  for (const [i, a] of fixed.entries()) {
+    if (String(a) === String(end[i])) continue
+    if (a) boxes.push(a[2])
+    if (end[i]) boxes.push(end[i][2])
+  }
+  if (!boxes.length) return assertStationaryReveal(ramp, false)
+  // The next held submission independently checks the new pose, including
+  // every cell whose dim reference is about to come from the earlier pose.
+  assert.deepEqual(next.cast, full.cast, `patrol landing at ${full.id}`)
+  assertStationaryReveal([full, next], false)
+  const gain = 1 - prior.effects.paletteFade
+  assert(gain > 0.9)
+  const [cx, cy] = full.world.camera
+  const reference = Buffer.from(full.image.luma)
+  for (let i = 0; i < reference.length; i++) {
+    const x = cx + (i % 64) * 5 + 2,
+      y = cy + Math.floor(i / 64) * 5 + 2
+    if (boxes.some(([l, t, w, h]) => l <= x && x < l + w && t <= y && y < t + h))
+      reference[i] = Math.min(255, Math.round(prior.image.luma[i] / gain))
+  }
+  const still = { ...full, image: { ...full.image, luma: reference } }
+  assertStationaryReveal([...ramp.slice(0, -1), still], false)
+}
+
+// Fish and medicine keep moving throughout the ramp. Their actual
+// geometry and poses are checked in caveStage and the per-actor audit.
+function reveal(ramp, game, index, next) {
+  if (!game && index === 0) return patrolReveal(ramp, ['e840', 'e841', 'e842'], next)
+  if (!game && index === 10) return patrolReveal(ramp, ['e898', 'e899', 'e900', 'e901'], next)
+  if (game || ![3, 4, 11].includes(index)) return assertStationaryReveal(ramp, game)
   const full = ramp.at(-1)
-  const allowed =
-    index === 10 ? ['e898', 'e899', 'e900', 'e901'] : index === 11 ? ['e897'] : ['e819', 'e820']
+  const allowed = index === 11 ? ['e897'] : ['e819', 'e820']
   const [cx, cy] = full.world.camera
   const clean = ramp.map((f) => {
     const boxes = []
@@ -233,7 +272,7 @@ function transitions(rows, game) {
     )
     assert(switched >= firstBlack && switched <= end + 1)
     const ramp = rows.slice(switched, to + 2)
-    reveal(ramp, game, i)
+    reveal(ramp, game, i, rows[to + 2])
     for (let j = from - 1; j <= to + 1; j++) {
       const f = rows[j],
         out = j < firstBlack

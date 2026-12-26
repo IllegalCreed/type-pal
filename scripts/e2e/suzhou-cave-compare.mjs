@@ -28,12 +28,15 @@ export const caveInputs = {
   teams: 'projects/pal/content/enemy-teams.json',
   locale: 'projects/pal/content/locale.json',
 }
-export async function caveSource() {
+export async function caveSource(
+  visits = CAVE_SCENES,
+  dialogue = [{ scene: 's041', first: 9472, last: 9476 }],
+) {
   const events = await read('data/extracted/events/all.json')
   const { commands } = events.segments.find((s) => s.name === 'all')
-  const groups = sourceDialogueGroups(commands, [{ scene: 's041', first: 9472, last: 9476 }])
+  const groups = sourceDialogueGroups(commands, dialogue)
   const source = { scenes: {}, definitions: {}, terrain: {} }
-  for (const s of CAVE_SCENES) {
+  for (const s of visits) {
     const original = await read(`data/extracted/data/scene/${Number(s.slice(1))}.json`)
     source.scenes[s] = original
     source.definitions[s] = await read(`projects/pal/content/scenes/${s}.json`)

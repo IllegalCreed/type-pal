@@ -1,4 +1,19 @@
-import { type Facing, type GridPos, gridToPixel, type WalkSpeed } from '@type-pal/content'
+import {
+  type Facing,
+  type GridPos,
+  gridToPixel,
+  type HostileBehavior,
+  type WalkSpeed,
+} from '@type-pal/content'
+
+/** The hostile gait already counts committed beats, even when blocked or out of range.
+ * Keep that counter intact across a save. Zero selects the idle pose on a rest beat. */
+export function hostileStride(chase: HostileBehavior['chase'], beat: number): number {
+  if (!chase?.cadence || !beat) return beat
+  const { moveTicks, restTicks } = chase.cadence
+  const step = ((beat - 1) % (moveTicks + restTicks)) + 1
+  return step <= moveTicks ? step : 0
+}
 
 /** Direction to one logical diamond-grid step. */
 export const WALK_STEP: Readonly<Record<Facing, { dcol: number; drow: number }>> = {

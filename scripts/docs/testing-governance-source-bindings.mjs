@@ -51,14 +51,65 @@ const villageBindings = new Map([
   ],
 ])
 
+const gateBindings = new Map([
+  [
+    'e2e-038',
+    {
+      scope: '核白河村巡行和药炉实绘，复核两版追击步态来源，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '387-394',
+          'ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-039',
+    {
+      scope: '核转场首亮时巡行者步态变更与相邻实绘的亮度，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-ingredients-draws.mjs',
+          '386-393',
+          '8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75',
+        ],
+      ],
+    },
+  ],
+])
+
 export function loadBaiheSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    villageBindings,
+    'docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md',
+    'baihe-comparison-source-rebinding',
+  )
+}
+
+export function loadJadeGateSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    gateBindings,
+    'docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md',
+    'jade-gate-comparison-source-rebinding',
+  )
+}
+
+function loadVillageBindings(base, readBase, readCurrent, bindings, evidence, action) {
   const catalog = parseTerminalJson(readBase(testingCatalogPath))
   const before = testingBridgeSources(readBase)
   const sources = testingBridgeSources(readCurrent)
-  const evidence = 'docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md'
   assert(readCurrent(evidence)?.length, 'village comparison receipt missing')
   const entries = new Map()
-  for (const [id, { scope, callers }] of villageBindings) {
+  const reboundSources = new Set()
+  for (const [id, { scope, callers }] of bindings) {
     const entry = catalog.entries.find((row) => row.id === id)
     const previousSourceRefs = []
     const sourceRefs = entry.sourceRefs.map((ref) => {
@@ -68,6 +119,7 @@ export function loadBaiheSourceBindings(base, readBase, readCurrent) {
       const current = { ...ref, lines, sha256 }
       assertTestingBridgeReference(ref, before)
       assertTestingBridgeReference(current, sources)
+      reboundSources.add(ref.path)
       previousSourceRefs.push(ref)
       return current
     })
@@ -76,7 +128,7 @@ export function loadBaiheSourceBindings(base, readBase, readCurrent) {
       callers.map(([path]) => path),
     )
     const event = {
-      action: 'baihe-comparison-source-rebinding',
+      action,
       base,
       date: '2026-12-26',
       evidence,
@@ -101,10 +153,13 @@ export function loadBaiheSourceBindings(base, readBase, readCurrent) {
     entries.has(row.id) ? expectedRecord(row, row.id, 'catalog') : row,
   )
   return {
+    // Older publications need the precise caller this revision replaced.
+    // Every unrelated file still goes through the live reader.
+    readPrevious: (path) => (reboundSources.has(path) ? readBase(path) : readCurrent(path)),
     publicationBase: Buffer.from(JSON.stringify({ ...catalog, entries: rebound })),
     restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
     assertUnchanged() {
-      for (const { callers } of villageBindings.values())
+      for (const { callers } of bindings.values())
         for (const [path] of callers)
           assert(
             sources.read(path).equals(readCurrent(path)),
