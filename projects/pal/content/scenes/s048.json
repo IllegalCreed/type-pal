@@ -462,7 +462,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "逍遥靠近：鹿沿山路逃跑",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -471,6 +471,17 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -494,11 +505,23 @@
                       }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "第一次受惊，向林中跑去"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -522,11 +545,23 @@
                       }
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "沿林间小路转向北边"
                 },
                 {
                   "id": "legacy-003",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -550,11 +585,23 @@
                       }
                     }
                   ],
-                  "next": "legacy-004"
+                  "next": "legacy-004",
+                  "label": "跑到山道拐弯处"
                 },
                 {
                   "id": "legacy-004",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -578,7 +625,8 @@
                       }
                     }
                   ],
-                  "next": "legacy-005"
+                  "next": "legacy-005",
+                  "label": "开始绕行，经过放夹路段"
                 },
                 {
                   "id": "legacy-005",
@@ -640,7 +688,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "鹿被夹住：取茸救人",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -679,6 +727,16 @@
                       "ms": 600
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
                       "facing": "left",
                       "kind": "setEntityFacing",
                       "target": {
@@ -695,15 +753,23 @@
                       }
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
                       "target": {
                         "scene": "s048",
                         "entity": "e796"
                       },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-007"
+                      "dx": -8,
+                      "dy": -4
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
                       }
                     },
                     {
@@ -713,11 +779,100 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 480
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      },
+                      "dx": -11,
+                      "dy": -5
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      },
+                      "dx": -13,
+                      "dy": -7
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "repeat",
+                      "count": 8,
+                      "body": [
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s048",
+                            "entity": "e796"
+                          },
+                          "dx": -16,
+                          "dy": -8
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s048",
+                            "entity": "e796"
+                          }
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      },
+                      "dx": -16,
+                      "dy": -8
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
                     },
                     {
                       "kind": "setEntityState",
                       "state": 0,
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
+                    {
+                      "kind": "releaseEntity",
                       "target": {
                         "scene": "s048",
                         "entity": "e796"
@@ -733,7 +888,8 @@
                             "text": "dlg.3670"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -745,7 +901,8 @@
                         "entity": "e887"
                       }
                     }
-                  ]
+                  ],
+                  "label": "向鹿道歉，取茸后放生"
                 }
               ]
             }
@@ -753,7 +910,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "野鹿受惊：离开夹子旁的空地",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -761,7 +918,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿固定路线跑动，到站恢复警戒",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -775,10 +932,6 @@
                         "scene": "s048",
                         "entity": "e796"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -854,7 +1007,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "野鹿受惊：沿林间小路折向北边",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -862,8 +1015,21 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿固定路线跑动，到站恢复警戒",
                   "body": [
+                    {
+                      "kind": "moveEntity",
+                      "speed": "run",
+                      "to": {
+                        "col": 52,
+                        "row": 36,
+                        "height": 0
+                      },
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      }
+                    },
                     {
                       "kind": "moveEntity",
                       "speed": "run",
@@ -876,10 +1042,6 @@
                         "scene": "s048",
                         "entity": "e796"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -895,16 +1057,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
-                        "col": 61,
+                        "col": 59,
                         "height": 0,
-                        "row": 20
+                        "row": 21
                       },
                       "target": {
                         "scene": "s048",
@@ -914,6 +1072,15 @@
                     {
                       "kind": "wait",
                       "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s048",
+                        "entity": "e796"
+                      },
+                      "dx": 48,
+                      "dy": 8
                     },
                     {
                       "kind": "moveEntity",
@@ -927,10 +1094,6 @@
                         "scene": "s048",
                         "entity": "e796"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "setEntityTriggerActivation",
@@ -965,7 +1128,7 @@
             }
           },
           "legacy-003": {
-            "label": "自动行为 3",
+            "label": "野鹿受惊：跑到山道拐弯处",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -973,7 +1136,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿固定路线跑动，到站恢复警戒",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -989,10 +1152,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1006,10 +1165,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1021,10 +1176,6 @@
                         "scene": "s048",
                         "entity": "e796"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "setEntityTriggerActivation",
@@ -1059,7 +1210,7 @@
             }
           },
           "legacy-004": {
-            "label": "自动行为 4",
+            "label": "野鹿受惊：转弯进入循环山道",
             "order": 4,
             "flow": {
               "kind": "stages",
@@ -1067,7 +1218,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿固定路线跑动，到站恢复警戒",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1083,10 +1234,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1100,10 +1247,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1117,10 +1260,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1134,10 +1273,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1151,10 +1286,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -1166,10 +1297,6 @@
                         "scene": "s048",
                         "entity": "e796"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "setEntityTriggerActivation",
@@ -1492,111 +1619,6 @@
                 }
               ]
             }
-          },
-          "legacy-007": {
-            "label": "自动行为 7",
-            "order": 7,
-            "flow": {
-              "kind": "stages",
-              "initial": "routine",
-              "stages": [
-                {
-                  "id": "routine",
-                  "label": "自动动作编排",
-                  "body": [
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      },
-                      "dx": -8,
-                      "dy": -4
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      },
-                      "dx": -11,
-                      "dy": -5
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      },
-                      "dx": -13,
-                      "dy": -7
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s048",
-                        "entity": "e796"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e796"
-                          },
-                          "dx": -16,
-                          "dy": -8
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s048",
-                            "entity": "e796"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "continueLoop"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
           }
         }
       }
@@ -1626,7 +1648,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中拾取：收起捕兽夹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1651,6 +1673,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -1660,11 +1686,13 @@
                             "text": "dlg.3665"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "收夹并放入行囊"
                 }
               ]
             }

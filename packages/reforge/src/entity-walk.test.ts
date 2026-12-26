@@ -4,6 +4,7 @@ import {
   consumeScheduledMoveRest,
   facingToward,
   interactionFacingToward,
+  patrolTick,
   restAfterMoveAttempt,
   SPEED_GRID,
   stepEntityPos,
@@ -133,4 +134,16 @@ describe('production entity walk tick', () => {
     })
     expect(restAfterMoveAttempt('normal')).toBe(false)
   })
+})
+
+test('a normal patrol absorbs its short last stride only on one diamond axis', () => {
+  const to = pos(72, -3)
+  expect(patrolTick(pos(72, -3.625), to, 'normal')).toEqual({ pos: to, facing: 'down', done: true })
+  expect(patrolTick(pos(72.75, -3), to, 'normal')).toEqual({
+    pos: pos(72.375, -3),
+    facing: 'left',
+    done: false,
+  })
+  expect(patrolTick(pos(73, -4), to, 'normal')).toEqual(walkTick(pos(73, -4), to, 'normal'))
+  expect(walkTick(pos(72, -3.625), to, 'normal').done).toBe(false)
 })

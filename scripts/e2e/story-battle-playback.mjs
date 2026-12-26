@@ -35,7 +35,6 @@ async function samplePresentedPage(afterNextPaint) {
     let done = false
     const timeout = setTimeout(() => {
       done = true
-      if (afterNextPaint) display.onRefresh(null)
       reject(
         new Error(
           `dialogue page never stabilized after frame ${ready.id}, last ${display.read().frames.at(-1)?.id}`,
@@ -46,8 +45,12 @@ async function samplePresentedPage(afterNextPaint) {
       if (done) return
       const frame = display.read().frames.at(-1)
       const remaining = Math.max(ready.atMs + 5, frame.atMs + 3) - performance.now()
-      if (afterNextPaint && (frame.id === ready.id || remaining > 0)) {
-        display.onRefresh(sample)
+      // Require a second submission first. A busy renderer can start every
+      // refresh less than 3 ms after the preceding commit. Once the second
+      // submission exists, sample between refreshes and recheck both clocks
+      // against the latest actual frame, including any intervening paint.
+      if (afterNextPaint && frame.id === ready.id) {
+        setTimeout(sample, 4)
         return
       }
       if (remaining > 0) {

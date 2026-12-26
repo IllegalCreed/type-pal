@@ -112,7 +112,64 @@ function leaderEvidence(trace, presentation) {
       .filter(({ kind, id }) => kind === 'actor' && id === 'party')
       .map((row) => [row.order, row]),
   )
-  return { engine: presentation.engine, moves, paints, battleEntries, triggerClaims }
+  return { engine: presentation.engine, moves, paints, battleEntries, triggerClaims, trace }
+}
+
+// Reforge may keep painting the committed stride until a touch turn completes,
+// even though control and walking already read false. Only an observed,
+// completed turn by this trigger before the first paint can settle that foot.
+function settledTouch(trace, claim, move, draw) {
+  if (
+    claim.scope !== 'flow' ||
+    !Number.isSafeInteger(claim.runId) ||
+    !claim.author.entity ||
+    claim.author.scene !== move.scene ||
+    move.state.walking !== true
+  )
+    return false
+  const during = (row) =>
+    claim.order < row.order && row.order < draw.order && tickKey(row) === tickKey(move)
+  const events = trace.events.filter(
+    (e) => (e.kind === 'control' || (e.kind === 'actor' && e.id === 'party')) && during(e),
+  )
+  const [stop, control, ...repaints] = events
+  if (
+    events.length < 2 ||
+    stop.kind !== 'actor' ||
+    !['commit:refreshRuntimeProjection', 'before:render'].includes(stop.source) ||
+    stop.before?.walking !== true ||
+    stop.state?.walking !== false ||
+    ![stop.before, stop.state].every(
+      (state) => equal(state.position, move.state.position) && state.facing === move.state.facing,
+    ) ||
+    control.kind !== 'control' ||
+    control.before !== true ||
+    control.state !== false ||
+    repaints.some(
+      (e) =>
+        e.kind !== 'actor' ||
+        !['commit:refreshRuntimeProjection', 'before:render'].includes(e.source) ||
+        !equal(e.before, stop.state) ||
+        !equal(e.state, stop.state),
+    )
+  )
+    return false
+  const run = trace.causes.filter((c) => c.runId === claim.runId && during(c))
+  const first = run.find((c) => c.phase === 'command')
+  const command = first?.occurrence?.command?.command
+  return (
+    command?.kind === 'faceEntityToParty' &&
+    command.target?.scene === move.scene &&
+    command.target.entity === claim.author.entity &&
+    Number.isSafeInteger(first.occurrence.id) &&
+    run.some(
+      (c) =>
+        c.phase === 'leaf-completed' &&
+        c.order > first.order &&
+        c.order > control.order &&
+        c.occurrence?.id === first.occurrence.id,
+    )
+  )
 }
 
 function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
@@ -156,21 +213,35 @@ function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
     return { pose: null }
   }
   const { draw, frame, pose } = composited
-  // A directional talk can render standing immediately after its actual trigger takes over.
-  // The frame still proves the landing position and facing. It belongs to the script's pose.
+  const stand = facingOrder.indexOf(move.state?.facing) * 3
+  const dialogue = inputPlan.completion.mode === 'dialogue'
   const standingClaim =
-    lastStep &&
-    inputPlan.completion.mode === 'dialogue' &&
-    pose.facing === move.state?.facing &&
-    pose.frame >= 0 &&
-    pose.frame === facingOrder.indexOf(pose.facing) * 3
+    lastStep && stand >= 0
       ? triggerClaims.find(
           (claim) =>
             tickKey(claim) === tickKey(move) &&
             move.order < claim.order &&
-            claim.order < draw.order,
+            claim.order < draw.order &&
+            (dialogue
+              ? pose.facing === move.state.facing && pose.frame === stand
+              : inputPlan.completion.mode === 'ready' &&
+                settledTouch(evidence.trace, claim, move, draw)),
         )
       : undefined
+  if (standingClaim && (pose.facing !== move.state.facing || pose.frame !== stand)) {
+    return {
+      finding: {
+        issue: 'walk-pose-outside-native-cycle',
+        step: index + 1,
+        tick: move.tick,
+        facing: pose.facing,
+        frame: pose.frame,
+        expectedFrames: [stand],
+        phase,
+        paint: frame.id,
+      },
+    }
+  }
   return {
     pose: {
       position,

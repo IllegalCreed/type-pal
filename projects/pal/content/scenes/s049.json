@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "去山林：离开白河村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,13 +55,15 @@
                         "evidenceId": "pal-load-scene-9780"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从白河村进入林间山道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "白河村西口（山林）"
     },
     {
       "id": "e801",
@@ -192,7 +194,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进屋找村民：借还钓竿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -213,13 +215,15 @@
                         "evidenceId": "pal-load-scene-9720"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从村中走进渔家"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "渔家入口"
     },
     {
       "id": "e804",
@@ -2488,7 +2492,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "河中游鱼：在钓点附近游动",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2496,7 +2500,7 @@
               "stages": [
                 {
                   "id": "patrol",
-                  "label": "沿路径巡游与随机驻足",
+                  "label": "沿河往返，间或摆尾",
                   "body": [
                     {
                       "kind": "loop",
@@ -2914,7 +2918,8 @@
             }
           }
         }
-      }
+      },
+      "label": "河中游动的鲤鱼"
     },
     {
       "id": "e820",
@@ -6805,7 +6810,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "察看河面：发现鲤鱼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6824,17 +6829,19 @@
                             "text": "dlg.3522"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "提示河里有鲤鱼游动"
                 }
               ]
             }
           },
           "c8-399fa4daabe1": {
-            "label": "钓竿剧情方案 2",
+            "label": "使用钓竿：在桥上钓鱼",
             "order": 1020,
             "flow": {
               "kind": "stages",
@@ -7175,7 +7182,8 @@
                             "text": "dlg.3523"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
@@ -7229,13 +7237,15 @@
                       "dir": "in",
                       "ms": 600
                     }
-                  ]
+                  ],
+                  "label": "移到桥上抛竿，收鱼后回到岸边"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "河岸钓点"
     },
     {
       "id": "e831",
@@ -7258,7 +7268,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "靠近村外：追随经过的队伍",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -7266,7 +7276,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "按半格步幅靠近，间歇停步",
                   "body": [
                     {
                       "kind": "loop",
@@ -7275,11 +7285,42 @@
                         {
                           "kind": "chasePlayer",
                           "range": 24,
-                          "speed": 4
+                          "speed": 4,
+                          "worldStep": true
                         },
                         {
-                          "kind": "wait",
-                          "ms": 140
+                          "kind": "branch",
+                          "cond": {
+                            "kind": "not",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 91
+                            }
+                          },
+                          "then": [
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            },
+                            {
+                              "kind": "loop",
+                              "mode": "while",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 81
+                              },
+                              "body": [
+                                {
+                                  "kind": "wait",
+                                  "ms": 100
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 200
+                            }
+                          ]
                         }
                       ]
                     }
@@ -7289,7 +7330,8 @@
             }
           }
         }
-      }
+      },
+      "label": "村外追逐者"
     },
     {
       "id": "e832",

@@ -98,6 +98,7 @@ import {
   consumeScheduledMoveRest,
   facingToward,
   interactionFacingToward,
+  patrolTick,
   restAfterMoveAttempt,
   SPEED_GRID,
   stepEntityPos,
@@ -4036,7 +4037,13 @@ async function bootWorld(
         const carry = wholeBeats ? auto?.poseBeat?.elapsedMs : undefined
         if (auto) delete auto.poseBeat
         const elapsedMs =
-          command.ms === STEP_MS && stepBeat?.now === frames.now ? stepBeat.elapsedMs : 0
+          command.ms !== STEP_MS
+            ? 0
+            : context.pollWorldPosition
+              ? motion.elapsedWorldBeatMs
+              : stepBeat?.now === frames.now
+                ? stepBeat.elapsedMs
+                : 0
         await waitAutomaticDelay(command.ms, 'command', signal, elapsedMs, elapsedMs ? 0 : carry)
         const overrun = automaticWaits.get(signal)?.timer.overrunMs
         if (auto && wholeBeats && overrun && overrun < STEP_MS)
@@ -4887,7 +4894,8 @@ async function bootWorld(
             slowRestEntityIds.add(id)
             continue
           }
-          const result = walkTick(entity.pos, slot.to, slot.speed)
+          const advance = slot.source === 'auto' ? patrolTick : walkTick
+          const result = advance(entity.pos, slot.to, slot.speed)
           desired = result.pos
           desiredFacing = slot.preserveFacing ? (entity.facing ?? 'down') : result.facing
           arrived = result.done

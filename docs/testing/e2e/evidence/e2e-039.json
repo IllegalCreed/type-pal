@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 2,
+  "id": "e2e-039",
+  "kind": "runtime-execution",
+  "status": "verified",
+  "candidateSha": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+  "versions": {
+    "content": 23,
+    "minimumSave": 12,
+    "gameSave": 1
+  },
+  "sourceRefs": [
+    {
+      "path": "scripts/e2e/baihe-ingredients.mjs",
+      "lines": "74-81",
+      "anchor": "export async function runBaiheIngredients",
+      "role": "caller",
+      "sha256": "11fbf3602ebcc447ec311e23f83a81954734f93e4f255bba7b8e43e77d19f206"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-route.mjs",
+      "lines": "58-65",
+      "anchor": "export const INGREDIENTS_ROUTE",
+      "role": "route-contract",
+      "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-route.mjs",
+      "lines": "14-21",
+      "anchor": "export async function readIngredientsStart",
+      "role": "handoff",
+      "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-compare.mjs",
+      "lines": "57-64",
+      "anchor": "export async function inspectIngredients",
+      "role": "comparison",
+      "sha256": "71f297a0a47689b8e0523316b61d839c02d8c0b8b88e7f0764c04d0854308315"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+      "lines": "347-354",
+      "anchor": "export function ingredientsDraws",
+      "role": "draws",
+      "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+    },
+    {
+      "path": "scripts/e2e/baihe-foraging-background.mjs",
+      "lines": "135-142",
+      "anchor": "export function auditForagingBackground",
+      "role": "actor",
+      "sha256": "c2e9f8eae18daf3b30b5f8f844d3feab9b091eab8ae28edb856001552a83967f"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-cast.mjs",
+      "lines": "158-165",
+      "anchor": "export function foragingCast",
+      "role": "actor",
+      "sha256": "9c029c39652755b1369c1e1706b9a2cb090317dc5bb25a2ad1784152b39aad42"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-state.mjs",
+      "lines": "164-171",
+      "anchor": "export function ingredientsState",
+      "role": "comparison",
+      "sha256": "afd5ce6298b16eccca87e5dbb0a7531491eb676ee135a0b65b99bda67e0ca7a7"
+    },
+    {
+      "path": "scripts/e2e/stationary-reveal.mjs",
+      "lines": "6-13",
+      "anchor": "export function assertStationaryReveal",
+      "role": "reveal",
+      "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+    },
+    {
+      "path": "scripts/e2e/baihe-ingredients-split.mjs",
+      "lines": "6-13",
+      "anchor": "await publishStoryBattleSplit",
+      "role": "split",
+      "sha256": "bf227da36fd704ffe0407a798b945e4757026d36d02492bad613b15280100dce"
+    }
+  ],
+  "publicCallers": [
+    "scripts/e2e/baihe-ingredients.mjs",
+    "scripts/e2e/recompare-recording.mjs 039",
+    "scripts/e2e/baihe-ingredients-split.mjs"
+  ],
+  "legalInputs": [
+    "同端 038 正式终档。Reforge 取同一连续链的 035，逐段重建 036–038。",
+    "21 段步行，实按借竿、钓鱼、还竿、拾夹、放夹、取茸、交药，手动确认 12 页。读回另走一步。"
+  ],
+  "businessOracle": {
+    "type": "native-story-replay-and-presentation",
+    "assertions": [
+      "核 980 步、十二次转场、五次定时旁白和十二页手动对白的实绘。",
+      "按原盘核鹿的 126 个位置、物品栏选择、夹响、取茸、放生、月如转身及阿宝收药。",
+      "六神丹一颗、月如归队、院内还权。保留张家进度和 4118 文。"
+    ]
+  },
+  "dedupe": {
+    "result": "本段唯一正式报告。复用 038 终档、物品栏实绘及移动与对白判据。",
+    "against": ["e2e-contract", "e2e-038"]
+  },
+  "execution": {
+    "cwd": ".",
+    "commands": [
+      "scripts/e2e/baihe-ingredients.mjs",
+      "scripts/e2e/recompare-recording.mjs 039",
+      "scripts/e2e/baihe-ingredients-split.mjs"
+    ],
+    "producerRevision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+    "sourceSnapshot": "原生报告内各自的 dependencies 和 hashes，基点加本次工作树。",
+    "resultSource": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md"
+  },
+  "runtimeExecution": {
+    "performed": true,
+    "date": "2026-12-26",
+    "engines": ["game", "reforge"],
+    "producerRevision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+    "technicalResult": "passed",
+    "continuous": false,
+    "userReviewCurrent": "accepted"
+  },
+  "artifacts": [
+    {
+      "path": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+      "sha256": "dc418badc4222fdeccb302614e799e3045ab7f2d3f4d77862ec5135789ffd696",
+      "role": "实跑回执与本地原件索引"
+    }
+  ],
+  "claims": [
+    {
+      "id": "e2e-039-route-and-restore",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md#结果"]
+    },
+    {
+      "id": "e2e-039-actors-and-preview",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md#断言与业务-oracle"]
+    }
+  ],
+  "failures": [
+    "前驱预检拦截已访问场景和受影响引用。",
+    "野鹿拐弯多走小数步，夹住后曾残留步行帧。",
+    "主动追问时月如未转身，阿宝连续缺药后卡在提示。"
+  ],
+  "cleanup": {
+    "scope": "已核验本地留存清单。双端原始输入离线复算一致，清理明细与保留例外见任务卡。",
+    "retained": [
+      "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+      "docs/tasks/cards/E2E-039-1-baihe-ingredients.md"
+    ],
+    "localEvidenceBase": "build/e2e/baihe-039-20261226",
+    "retentionPlan": "bec69eb96f7f703d14a2bdbb57724f6e2ac88e4758a97ed7829e27bb2bc8f5d6"
+  },
+  "history": [
+    {
+      "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+      "date": "2026-12-26",
+      "action": "dual-run-working-tree",
+      "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+      "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+    },
+    {
+      "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+      "date": "2026-12-26",
+      "action": "author-accepted",
+      "evidence": "docs/tasks/cards/E2E-039-1-baihe-ingredients.md",
+      "scope": "作者验收 039 原速带声分屏，范围止于六神丹入包、月如归队、院内恢复行动。验收后复算与留存复验通过。"
+    }
+  ],
+  "_governance": {
+    "templateId": "test-machine-evidence-v1",
+    "templateVersion": "1.5.0",
+    "variant": "execution",
+    "lastReviewed": "2026-12-26",
+    "owner": "Codex",
+    "provenance": ["039 实跑回执与双端原生报告", "原生回执的 Git blob 来自本次工作树。"],
+    "sourceSha256": "dc418badc4222fdeccb302614e799e3045ab7f2d3f4d77862ec5135789ffd696",
+    "sourceGitObject": "c94e27accb25a3f2f15f88534aff2abab7239ddc",
+    "scope": "韩家分头找药至拿到六神丹和月如归队。",
+    "beforeAfter": "鹿的转弯和捕获、月如反应、阿宝收药与重试已修，正式与录制两轮均通过。",
+    "stopLine": "院内双人还权，灵儿尚未服药。",
+    "nextStep": "下一段按同端正式终档从韩家院内接续。"
+  },
+  "steps": [
+    {
+      "name": "复核 038 交接和最近可用存档",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md#来源与输入"]
+    },
+    {
+      "name": "核钓鱼捕鹿、交药、人物转身及预览",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md#断言与业务-oracle"]
+    },
+    {
+      "name": "独立录制、终档还权和带声分屏",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md#结果"]
+    }
+  ],
+  "hashes": {
+    "nativeReceipt": "dc418badc4222fdeccb302614e799e3045ab7f2d3f4d77862ec5135789ffd696",
+    "formalComparison": "2e075f3a28ee5079b4bc40edeb5a26d109cca8492efe373a802280bfa29bfb23",
+    "recordingComparison": "2fa4353d9585b3cbf93e1c2524c873a17e852a3d832940cb3dfa2c8113ebd311",
+    "splitReport": "bb7f64522595a2ff5d6ff239fc0cb5323ed98bf36bdeac763b5f7c8f6e8bf4a4",
+    "split": "7ad295da649fda8e01f9200e47e4ddedea04881cde67581bccaf85fa2ac3f986",
+    "independentReview": "05caa807d3dfaa77f5fa121c27eabadff4bd22233829e7dc4d249e2ba2770c93"
+  }
+}

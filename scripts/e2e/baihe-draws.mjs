@@ -109,16 +109,22 @@ export function baiheDraws(ctx, source) {
     assert(reloaded.every((r, i) => r.id === i) && reloaded[freshStep.frameId])
     const replay = stage(config, fresh, reloaded, new Set())
     const probe = clockFor(fresh, game)
+    const views = replay.rooms[0]
     shared.readback = {
-      motion: roomParty(config, probe, replay.rooms[0], arrival),
+      motion: roomParty(config, probe, views, arrival),
       cameras: cameras(replay.rooms),
     }
     assert.equal(probe.gait.length, 1)
-    for (const marker of [freshStart, freshStep]) {
-      const row = reloaded[marker.frameId]
-      witness(row, marker, 'Baihe readback')
-      assert.deepEqual(stance(row), marker === freshStart ? [6, 6] : [probe.gait[0], probe.gait[0]])
-    }
+    // freshStep is sampled after key release, sometimes on the next idle
+    // tick. Bind the stride to its first paint. roomParty checks every
+    // subsequent pose, including the one at the marker, on its own tick.
+    const step = probe.actions(views[0].pass).find((a) => a.move)
+    const landing = views.find((v) => v.pass.order >= step.order)
+    assert(freshStart.frameId < landing.row.id && landing.row.id <= freshStep.frameId)
+    assert.deepEqual(stance(landing.row), [probe.gait[0], probe.gait[0]])
+    assert.deepEqual(stance(reloaded[freshStart.frameId]), [6, 6])
+    for (const marker of [freshStart, freshStep])
+      witness(reloaded[marker.frameId], marker, 'Baihe readback')
   }
   const point = (id, row) => ({ id, frame: row.id })
   const witnesses = [

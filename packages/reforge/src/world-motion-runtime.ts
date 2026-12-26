@@ -300,6 +300,11 @@ export class WorldMotionRuntime {
     return this.ticksInFrame
   }
 
+  /** A proximity poll waits for the next commit without resetting any actor's clock. */
+  get elapsedWorldBeatMs(): number {
+    return this.moveAccumulator < this.stepMs ? this.moveAccumulator : 0
+  }
+
   /** Credit only the part of this beat already elapsed when a self-step landed.
    * A blocked, superseded or deferred step cannot shorten a later wait. */
   autoStepCarry(id: string, commandEpoch: number): number {

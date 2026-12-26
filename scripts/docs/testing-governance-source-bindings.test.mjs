@@ -4,11 +4,15 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
-import { loadGovernanceSourceBindings } from './testing-governance-source-bindings.mjs'
+import {
+  loadBaiheSourceBindings,
+  loadGovernanceSourceBindings,
+} from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
 import {
   assertBaiheStagePublication,
+  assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
 } from './testing-source-bridge.mjs'
 
@@ -17,6 +21,8 @@ const base = (path) => readFixed(admission.baseRevision, path)
 const root = new URL('../../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root))
 const sceneTest = 'packages/reforge/src/active-scene.test.ts'
+const villageRevision = documentLocationAdmission.testingCatalogIngredientsBaseRevision
+const villageBase = (path) => readFixed(villageRevision, path)
 
 test('replays the catalog and each affected report and evidence pair and preserves the previous reader only for unchanged sources', () => {
   const replay = loadGovernanceSourceBindings(admission, base, read)
@@ -35,16 +41,13 @@ test('replays the catalog and each affected report and evidence pair and preserv
     documentLocationAdmission.testingCatalogPrescriptionBaseRevision,
     testingCatalogPath,
   )
-  assertPrescriptionStagePublication(
-    village,
-    current,
-    new Map(locations.additions.map((row) => [row.path, row])),
-  )
-  assertBaiheStagePublication(
-    publishedCatalog,
-    village,
-    new Map(locations.additions.map((row) => [row.path, row])),
-  )
+  const prescription = villageBase(testingCatalogPath)
+  const additions = new Map(locations.additions.map((row) => [row.path, row]))
+  const bindings = loadBaiheSourceBindings(villageRevision, villageBase, read)
+  assertIngredientsStagePublication(bindings.publicationBase, current, additions)
+  assert.deepEqual(bindings.restore(testingCatalogPath, bindings.publicationBase), prescription)
+  assertPrescriptionStagePublication(village, prescription, additions)
+  assertBaiheStagePublication(publishedCatalog, village, additions)
   const catalog = JSON.parse(current)
   const previous = JSON.parse(base(testingCatalogPath))
   assert.deepEqual(replay.restore(testingCatalogPath, publishedCatalog), base(testingCatalogPath))
@@ -244,4 +247,36 @@ test('the reward binding retains the original run and the last published half-re
   current.history.pop()
   Object.assign(ref, oldRef)
   assert.deepEqual(current, prior)
+})
+
+test('village comparisons preserve the accepted executions and reject stale or altered bindings', () => {
+  const source = 'scripts/e2e/baihe-background.mjs'
+  let current = read(source)
+  const open = () =>
+    loadBaiheSourceBindings(villageRevision, villageBase, (p) => (p === source ? current : read(p)))
+  const replay = open()
+  const before = JSON.parse(villageBase(testingCatalogPath))
+  for (const id of ['e2e-037', 'e2e-038']) {
+    const entry = before.entries.find((row) => row.id === id)
+    const report = `docs/testing/${entry.canonical}`
+    const path = `docs/testing/${entry.evidence}`
+    for (const p of [report, path]) assert.deepEqual(replay.restore(p, read(p)), villageBase(p))
+    const doc = JSON.parse(read(path))
+    const event = doc.history.at(-1)
+    const prior = entry.sourceRefs.filter(({ role }) => ['draws', 'actor'].includes(role))
+    assert.deepEqual(event.previousSourceRefs, prior)
+    assert.equal(event.base, villageRevision)
+    const restore = () => replay.restore(path, Buffer.from(JSON.stringify(doc)))
+    event.previousSourceRefs.pop()
+    assert.throws(restore, /evidence changed outside/)
+    event.previousSourceRefs.push(prior[1])
+    doc.runtimeExecution.performed = false
+    assert.throws(restore, /evidence changed outside/)
+    const text = read(report).toString().replace(prior[1].anchor, 'export function wrongActor')
+    assert.throws(() => replay.restore(report, Buffer.from(text)), /metadata changed outside/)
+  }
+  replay.assertUnchanged()
+  current = villageBase(source)
+  assert.throws(open, /hash mismatch.*baihe-background/)
+  assert.throws(() => replay.assertUnchanged(), /source changed during read/)
 })

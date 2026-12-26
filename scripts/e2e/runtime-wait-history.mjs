@@ -42,7 +42,86 @@ export function firstReforgeTimerEpoch(first, causes) {
   return first.now - cadence[0].dt
 }
 
-// Only an actual self-step from this frame can account for a partial first beat.
+// A position poll samples the world clock without moving its owner. Only
+// the direct, single-wait body of an automatic entitiesNear loop qualifies.
+function observePoll(polls, event) {
+  const { occurrence, runId } = event
+  const node = occurrence?.command
+  if (node?.kind === 'loop') {
+    const condition = node.cond?.kind === 'not' ? node.cond.cond : node.cond
+    if (
+      occurrence.timing === 'auto' &&
+      ['while', 'until'].includes(node.mode) &&
+      condition?.kind === 'entitiesNear' &&
+      node.body?.length === 1 &&
+      node.body[0].kind === 'leaf' &&
+      node.body[0].command?.kind === 'wait'
+    ) {
+      polls.set(runId, { loop: event })
+      return
+    }
+  }
+  if (!polls.has(runId)) return
+  if (node?.command?.kind === 'wait') polls.get(runId).leaf = event
+  else polls.delete(runId)
+}
+
+function remainingPollBeat(event, cadence, { loop, leaf }, timer) {
+  const { occurrence, entity, scene, sceneVisit } = event
+  assert(
+    leaf &&
+      timer &&
+      cadence &&
+      !event.origin &&
+      event.kind === 'command' &&
+      occurrence.timing === 'auto' &&
+      occurrence.self?.entity === entity &&
+      occurrence.self.scene === scene &&
+      event.durationMs === cadence.stepMs &&
+      occurrence.command.command?.ms === cadence.stepMs &&
+      loop.order < leaf.order &&
+      cadence.order < leaf.order &&
+      leaf.order < timer.order &&
+      timer.order < event.order &&
+      [loop, leaf, timer].every(
+        (e) =>
+          e.runId === event.runId &&
+          e.activityId === event.activityId &&
+          e.runnerId === event.runnerId &&
+          e.scene === scene &&
+          e.sceneVisit === sceneVisit,
+      ) &&
+      cadence.scene === scene &&
+      cadence.sceneVisit === sceneVisit &&
+      [cadence, leaf, timer].every((e) => e.clock?.frameId === event.clock?.frameId) &&
+      leaf.tick === event.tick &&
+      timer.tick === event.tick &&
+      event.tick === cadence.after.tick,
+    'position poll lacks its same-frame command and world clock',
+  )
+  assert.deepEqual(occurrence.self, loop.occurrence.self, 'position poll owner changed')
+  assert.deepEqual(
+    occurrence.path,
+    [...loop.occurrence.path, 'body', 0],
+    'wrong position poll path',
+  )
+  assert.deepEqual(occurrence.command, loop.occurrence.command.body[0], 'wrong position poll wait')
+  assert.deepEqual(leaf.occurrence, occurrence, 'position poll command changed')
+  assert.deepEqual(timer.occurrence, occurrence, 'position poll timer changed')
+  // A frozen movement frame retains the accumulator even when the script
+  // clock runs. A poll may sample that remainder without a new world tick.
+  const { step, accumulator } = expectedWorldCadence(cadence)
+  assert.deepEqual(
+    cadence.after,
+    { tick: cadence.before.tick + Number(step), accumulator },
+    'position poll cadence differs',
+  )
+  assert(accumulator > 0 && accumulator < cadence.stepMs, 'invalid position poll carry')
+  assert.equal(event.stepElapsedMs, accumulator, 'position poll carry differs')
+  return cadence.stepMs - accumulator
+}
+
+// Outside a poll only an actual self-step in this frame earns a partial first beat.
 // Derive the elapsed part from the two cadence samples, independently of the timer.
 function remainingStepBeat(event, cadence, step, timer) {
   const command = event.occurrence?.command?.command
@@ -134,6 +213,7 @@ export function runtimeWaitHistory(causes) {
   const preFrameTimers = []
   const steps = new Map()
   const poses = new Map()
+  const polls = new Map()
   let cadence
   const key = (snapshotId, entity) => `${snapshotId}/${entity}`
 
@@ -143,6 +223,7 @@ export function runtimeWaitHistory(causes) {
       steps.clear()
     }
     if (event.phase === 'motion-slot-committed') steps.set(event.runId, event)
+    if (event.phase === 'command') observePoll(polls, event)
     if (event.phase === 'command' && poses.has(event.runId)) {
       const leaf = event.occurrence?.command?.command
       if (
@@ -233,8 +314,12 @@ export function runtimeWaitHistory(causes) {
   }
   function consume(event) {
     let expected = event.durationMs
+    const poll = polls.get(event.runId)
     if (Object.hasOwn(event, 'stepElapsedMs'))
-      expected = remainingStepBeat(event, cadence, steps.get(event.runId), waits.get(event.waitId))
+      expected = poll
+        ? remainingPollBeat(event, cadence, poll, waits.get(event.waitId))
+        : remainingStepBeat(event, cadence, steps.get(event.runId), waits.get(event.waitId))
+    if (poll) delete poll.leaf
     if (Object.hasOwn(event, 'poseElapsedMs'))
       expected = remainingPoseBeat(event, cadence, poses.get(event.runId), waits.get(event.waitId))
     poses.delete(event.runId)

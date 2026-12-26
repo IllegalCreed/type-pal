@@ -221,12 +221,23 @@ function fieldGait({ story, r, steps }, rooms) {
   const clock = clocks(story, game, caveBeats(story, game, []))
   const contact = steps.walks[2].at(-1)
   const gait = []
+  let landing
   for (const views of rooms.slice(0, 4)) {
     const actions = clock.actions(views[0].pass)
     let j = 0,
-      foot = 0
+      foot = 0,
+      landingTick
     for (const { row, pass } of views) {
       const key = `party stride at ${row.id}`
+      // Han turns on the next field tick. The contact tick still paints
+      // the incoming step, even across multiple submissions of that tick.
+      if (landingTick !== undefined && pass.tick !== landingTick) {
+        assert.equal(pass.tick, landingTick + 1, key)
+        assert.equal(actor(row, 'e905').frame, 0, key)
+        clock.phase = settle(clock.phase)
+        foot = 0
+        landingTick = undefined
+      }
       while (actions[j]?.order <= pass.order) {
         const { move } = actions[j++]
         if (!move) {
@@ -236,19 +247,25 @@ function fieldGait({ story, r, steps }, rooms) {
         }
         assert.equal(pass.tick, move.tick, key)
         clock.phase = (clock.phase + 1) % 4
-        // Only the touch trigger with a directional sprite settles both
-        // members. The three invisible portals preserve the incoming stride.
-        if (move.order === contact.order) clock.phase = settle(clock.phase)
         foot = cycle[clock.phase]
+        if (move.order === contact.order) {
+          landingTick = move.tick
+          landing = foot
+        }
         gait.push(foot)
+      }
+      if (landingTick !== undefined) {
+        assert.equal(actor(row, 'e905').frame, 6, key)
+        assert(empty(row), key)
       }
       if (row.slots.length) foot = 0
       assert.deepEqual([leader(row).frame % 3, actor(row, escort).frame % 3], [foot, foot], key)
     }
+    assert.equal(landingTick, undefined)
     assert(!actions.slice(j).some((a) => a.move))
   }
   assert.equal(gait.length, 281)
-  return gait
+  return { gait, landing }
 }
 function formation(f, visit) {
   const lead = leader(f),
@@ -262,12 +279,81 @@ function formation(f, visit) {
   ]
 }
 
-function bedside(parts, witnesses) {
-  const atBed = parts[2].filter((f) => f.world.camera[0] === 1232 && f.world.camera[1] === 504)
+// The doctor's resident loop can resume before the first step away.
+// Keep the scripted turns separate and bind the return to the actual
+// automatic command, whether or not the camera has moved by then.
+function bedsideViews({ r, story, steps }, views) {
+  const game = r.engine === 'game'
+  const trigger = steps.runs[2]
+  const actions = story.causes.filter(
+    (c) =>
+      c.sceneVisit === trigger.sceneVisit &&
+      c.order > trigger.order &&
+      (game
+        ? c.phase === 'command' && c.actor === 905
+        : c.phase === 'leaf-completed' && c.occurrence?.self?.entity === 'e905'),
+  )
+  const release = actions.find(
+    (c) =>
+      c.runId === trigger.runId &&
+      (game ? c.ip === 10146 : c.occurrence.command.command?.kind === 'releaseEntity'),
+  )
+  assert(release, 'missing Han release')
+  const turn = actions.find(
+    (c) =>
+      c.order > release.order &&
+      (game
+        ? c.channel === 'auto' && c.ip === 35630
+        : c.occurrence.timing === 'auto' &&
+          c.occurrence.command.command?.kind === 'setEntityFacing'),
+  )
+  assert(turn, 'missing Han automatic turn')
+  if (game) {
+    const { opcode, operands } = turn.occurrence.command
+    assert.deepEqual([release.occurrence.command.op, opcode, operands], ['end', 0x0f, [2, 0, 0]])
+  } else {
+    const target = { scene: 's053', entity: 'e905' }
+    assert.deepEqual(release.occurrence.command.command.target, target)
+    assert.deepEqual(turn.occurrence.command.command, {
+      kind: 'setEntityFacing',
+      facing: 'up',
+      target,
+    })
+    for (const done of [release, turn]) {
+      const start = story.causes.find(
+        (c) =>
+          c.phase === 'command' && c.runId === done.runId && c.occurrence.id === done.occurrence.id,
+      )
+      const after = done === release ? trigger : release
+      assert(start && after.order < start.order && start.order < done.order, 'Han command order')
+      assert.deepEqual(start.occurrence, done.occurrence)
+    }
+  }
+  const scripted = []
+  let returned = false
+  for (const { row, pass } of views) {
+    const [x, y] = row.world.camera
+    const atBed = x === 1232 && y === 504
+    if (pass.order < release.order) {
+      if (atBed) scripted.push(row)
+      continue
+    }
+    assert(empty(row), `stale dialogue after Han release at ${row.id}`)
+    if (atBed) assert.deepEqual([leader(row).frame, actor(row, escort).frame], [3, 3])
+    const han = actor(row, 'e905')
+    if (!han) continue
+    returned = pass.order > turn.order
+    assert.equal(han.frame, returned ? 6 : 9, `Han automatic turn at ${row.id}`)
+  }
+  assert(returned, 'missing visible Han return')
+  return scripted
+}
+
+function bedside(parts, witnesses, landing, atBed) {
   const pose = (f) => [actor(f, 'e905').frame, leader(f).frame, actor(f, escort).frame]
   const turns = changeRows(atBed, pose)
   assert.deepEqual(turns.map(pose), [
-    [6, 3, 3],
+    [6, 3 + landing, 3 + landing],
     [0, 3, 3],
     [0, 6, 6],
     [0, 6, 3],
@@ -324,13 +410,13 @@ export function prescriptionDraws(ctx, source) {
   const { pages, witnesses, dialogues } = dialogue(ctx, source)
   const fades = transitions(rows, r.engine === 'game')
   const { parts, rooms, visible, overlays } = stage(ctx, source, rows, story, visits)
-  const gait = fieldGait(ctx, rooms)
+  const { gait, landing } = fieldGait(ctx, rooms)
   const poses = parts.map((part, i) => compact(part, (f) => formation(f, i)))
   assert.deepEqual(
     poses.map((p) => p.length),
     [155, 56, 70, 7, 1, 1],
   )
-  const cast = bedside(parts, witnesses)
+  const cast = bedside(parts, witnesses, landing, bedsideViews(ctx, rooms[2]))
   const background = auditBaiheBackground(ctx, source)
   const { start, end } = r.markers
   witnesses.push(

@@ -21,6 +21,7 @@ import {
   motionKeys,
   ordinaryRows,
   patrolKeys,
+  releasedDeer,
   retiredDongmei,
   retiredPalaceGuideAuto,
   retiredPondSlideAuto,
@@ -66,7 +67,7 @@ test('all current scene scripts project to steps with one stage per automatic fl
       }
   }
 
-  expect(flows).toBe(4568)
+  expect(flows).toBe(4567)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -103,11 +104,11 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1217)
+  expect(current.size).toBe(1216)
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys, ...motionKeys]
   expect(new Set(owners).size).toBe(owners.length)
-  expect(owners).toHaveLength(1200)
+  expect(owners).toHaveLength(1199)
   const replacements = new Map([
     [rowerContinuationAuto, retiredRowerAuto],
     [dongmeiReturn, retiredDongmei],
@@ -160,6 +161,7 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
     ...tournamentForeground,
     ...brokenRoomForeground,
     ...forestFarewell,
+    releasedDeer,
     retiredDongmei,
   ]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
@@ -368,6 +370,116 @@ async function baiheTrace(key: string, trace: Awaited<ReturnType<typeof observe>
   )
 }
 
+// L10377–L10399. The bounded host accounts one world beat per target.
+// In-game geometry and each intervening foot are checked on the real route.
+// L10382 follows the left diagonal to (52,36) before the short vertical landing.
+const startledDeer = new Map([
+  [
+    's048/e796/auto/legacy-001',
+    [
+      [72, 38],
+      [72, 36],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-002',
+    [
+      [52, 36],
+      [51, 35],
+      [51, 21],
+      [59, 21],
+      [61, 2],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-003',
+    [
+      [59, 2],
+      [59, -4],
+      [72, -4],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-004',
+    [
+      [72, -3],
+      [66, -3],
+      [66, -6],
+      [62, -6],
+      [62, -9],
+      [59, -9],
+    ],
+  ],
+])
+function deerSample(key: string, points: number[][]) {
+  const target = { scene: 's048', entity: 'e796' }
+  const expected: unknown[] = points.map(([col, row], i) => ({
+    at: i * 100,
+    command: {
+      kind: 'moveEntity',
+      target,
+      to: { col, row, height: 0 },
+      speed: (key.endsWith('001') ? i === 1 : i === 0 && !key.endsWith('002')) ? 'normal' : 'run',
+    },
+  }))
+  let at = points.length * 100
+  const turn = key.endsWith('001')
+  if (key.endsWith('002')) {
+    // L10384 lands at [61,20] a beat after [59,21], before continuing north.
+    at += 100
+    expected.splice(
+      4,
+      1,
+      { at: 500, command: { kind: 'nudgeEntity', target, dx: 48, dy: 8 } },
+      {
+        at: 500,
+        command: { kind: 'moveEntity', target, speed: 'run', to: { col: 61, row: 2, height: 0 } },
+      },
+    )
+  }
+  if (turn) {
+    at += 100
+    expected.push(
+      { at, command: { kind: 'setEntityFacing', target, facing: 'right' } },
+      { at: at + 100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    )
+    at += 200
+  }
+  expected.push({
+    at,
+    command: {
+      kind: 'setEntityTriggerActivation',
+      target,
+      selection: { kind: 'use', value: { on: 'touch', range: turn ? 3 : 4 } },
+    },
+  })
+  return expected
+}
+
+// L36491: the retry returns directly to the half-step. The other branch
+// enters L36493, then consumes one tick per retry before L36495.
+function chaseSample(seed: number) {
+  let at = 0
+  const expected: unknown[] = []
+  const chance = (percent: number) => {
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    const result = ((seed >>> 0) / 2 ** 32) * 100 < percent
+    expected.push({ at, chance: percent, result })
+    return result
+  }
+  for (let i = 0; i < boundedAutoEffects; i++) {
+    expected.push({ at, command: { kind: 'chasePlayer', range: 24, speed: 4, worldStep: true } })
+    at += 100
+    if (i + 1 === boundedAutoEffects || chance(91)) continue
+    at += 200
+    while (chance(81)) at += 100
+    at += 200
+  }
+  return expected
+}
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -380,9 +492,23 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
+    const patrol = startledDeer.get(key)
+    const corrected = patrol
+      ? deerSample(key, patrol)
+      : key === 's049/e831/auto/default'
+        ? chaseSample(input.seed)
+        : undefined
+    // These registrations have a source-derived command vector for every
+    // scenario, including addresses, branch results and dispatch times.
+    if (corrected) {
+      expect(actual.trace, JSON.stringify(input)).toStrictEqual(corrected)
+      continue
+    }
     const source = baiheSamples.get(key)
     let observedHash = actual.hash
-    const guard = caveGuards.get(key)
+    // L35624 animates, then L35625 spends a beat resetting the loop.
+    const guard =
+      key === 's052/e897/auto/default' ? { scene: 's052', entity: 'e897' } : caveGuards.get(key)
     if (source) observedHash = await baiheTrace(key, actual.trace)
     else if (guard) {
       // Check all live dispatches before reconstructing the historical

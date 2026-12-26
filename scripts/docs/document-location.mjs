@@ -89,7 +89,10 @@ import {
   testingEditorMapPointerBase,
   testingEditorMapWorkspaceBase,
 } from './testing-editor-map-source-bindings.mjs'
-import { loadGovernanceSourceBindings } from './testing-governance-source-bindings.mjs'
+import {
+  loadBaiheSourceBindings,
+  loadGovernanceSourceBindings,
+} from './testing-governance-source-bindings.mjs'
 import {
   isTestingBattleQualitySource,
   isTestingMenuIsolationSource,
@@ -112,6 +115,7 @@ import {
 } from './testing-reforge-source-bindings.mjs'
 import {
   assertBaiheStagePublication,
+  assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
   assertTestingChestSourceBridge,
   assertTestingInnDepartureStagePublication,
@@ -121,6 +125,7 @@ import {
   assertTestingStagePublication,
   baiheStageEvidencePath,
   fixedTestingDocumentSourceReader,
+  ingredientsStageEvidencePath,
   isPublishedTestingStagePath,
   isTestingChestSourceBridgePath,
   isTestingInnDepartureStagePath,
@@ -500,6 +505,14 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     assert(baiheBase && /^[a-f0-9]{40}$/u.test(prescriptionRevision))
   const prescriptionBase =
     prescriptionRevision && loadGitDocumentTree(root, prescriptionRevision, [testingCatalogPath])
+  const ingredientsRevision = admission.testingCatalogIngredientsBaseRevision
+  if (ingredientsRevision !== undefined)
+    assert(prescriptionBase && /^[a-f0-9]{40}$/u.test(ingredientsRevision))
+  const ingredientsBase =
+    ingredientsRevision && loadGitDocumentTree(root, ingredientsRevision, [testingCatalogPath])
+  const villageBindings =
+    ingredientsBase &&
+    loadBaiheSourceBindings(ingredientsRevision, ingredientsBase.read, readCurrentSource)
   const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
   if (innDepartureRevision !== undefined)
     assert(
@@ -698,6 +711,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (ingredientsBase && path === testingCatalogPath) {
+        assertIngredientsStagePublication(villageBindings.publicationBase, current, additions)
+        current = ingredientsBase.read(path)
+      }
       if (prescriptionBase && path === testingCatalogPath) {
         const previous = prescriptionBase.read(path)
         assertPrescriptionStagePublication(previous, current, additions)
@@ -895,6 +912,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (row.path !== ingredientsStageEvidencePath || ingredientsBase !== undefined) &&
       (row.path !== prescriptionStageEvidencePath || prescriptionBase !== undefined) &&
       (row.path !== baiheStageEvidencePath || baiheBase !== undefined) &&
       (!isTestingInnDepartureStagePath(row.path) || innDeparture !== undefined) &&
@@ -1073,6 +1091,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
+      villageBindings?.restore(path, current)
       if (isTestingInnDepartureStagePath(path))
         assert(
           innDeparture?.read(path)?.equals(current),
@@ -1420,6 +1439,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       retirementList.assertUnchanged()
       versionRebinding?.assertUnchanged()
       rebindings?.assertUnchanged()
+      villageBindings?.assertUnchanged()
       assertInventory()
     },
   }

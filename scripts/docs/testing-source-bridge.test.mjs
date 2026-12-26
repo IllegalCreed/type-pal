@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
   assertBaiheStagePublication,
+  assertIngredientsStagePublication,
   assertPrescriptionStagePublication,
   assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
@@ -546,7 +547,7 @@ test('malformed native roots, catalog entries and appended events fail at their 
   )
 })
 
-test('037 pairs its own evidence without revising the existing catalog or reopening 023', () => {
+test('037 through 039 each append their own evidence and preserve earlier publications', () => {
   const f = stagePublicationFixture()
   const before = bytes(f.published)
   const stage = {
@@ -590,6 +591,28 @@ test('037 pairs its own evidence without revising the existing catalog or reopen
   for (const key of ['canonical', 'index', 'evidence'])
     additions.set(`docs/testing/${prescription[key]}`, additions.get(`docs/testing/${stage[key]}`))
   publish()
+  const ingredients = {
+    id: 'e2e-039',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/039-baihe-ingredients/report.md',
+    index: 'e2e/stages/039-baihe-ingredients/README.md',
+    evidence: 'e2e/evidence/e2e-039.json',
+  }
+  const last = structuredClone(next)
+  last.entries.push(ingredients)
+  last._governance.entryReadings.push({
+    id: ingredients.id,
+    conclusion: 'Checked the three ingredients, the returned rod and the completed medicine.',
+  })
+  const brew = () => assertIngredientsStagePublication(bytes(next), bytes(last), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${ingredients[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  brew()
+  last.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(brew, /changed existing catalog facts/)
+  last.entries[last.entries.length - 2] = structuredClone(prescription)
+  ingredients.evidence = prescription.evidence
+  assert.throws(brew, /admitted 039/)
   next.entries.at(-2).title = 'silently replaced'
   assert.throws(publish, /changed existing catalog facts/)
   next.entries[next.entries.length - 2] = structuredClone(stage)

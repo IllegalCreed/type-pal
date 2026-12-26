@@ -67,6 +67,41 @@ function sameGuardedTarget(prior: unknown, current: RuntimeSceneDef['entities'][
   return targetDefinition({ ...prior, pages }) === targetDefinition(current)
 }
 
+// Only the *current* trigger on an unreachable target may have gained a
+// timed scroll. Reconstruct its untimed presentation, leaving the old
+// evidence, placements, pages, automatic flows and every other command intact.
+// A clear immediately before that scroll may also have gained a redraw tick.
+function addedLocalScrollTiming(prior: unknown, current: RuntimeSceneDef['entities'][number]) {
+  if (!current.behaviors?.trigger) return false
+  const copy = structuredClone(current)
+  let changed = false
+  for (const variant of Object.values(copy.behaviors?.trigger ?? {})) {
+    for (const stage of variant.flow.stages) {
+      const body = stage.body
+      for (let i = body.length - 1; i >= 0; i--) {
+        const command = body[i]
+        if (
+          command?.kind !== 'dialog' ||
+          command.cue.slot !== 'narration' ||
+          command.cue.autoAdvance !== 1400
+        )
+          continue
+        delete command.cue.autoAdvance
+        changed = true
+        const pause = body[i - 1]
+        if (
+          pause?.kind === 'wait' &&
+          pause.ms === 100 &&
+          Object.keys(pause).length === 2 &&
+          body[i - 2]?.kind === 'clearDialog'
+        )
+          body.splice(i - 1, 1)
+      }
+    }
+  }
+  return changed && targetDefinition(copy) === targetDefinition(prior)
+}
+
 // Both facingEntity and planItemEntityPlacement reject a different current
 // scene before looking up the target. Never exempt a saved address.
 function guardedItemTargets(
@@ -83,9 +118,10 @@ function guardedItemTargets(
     const current = scene.entities[index]
     if (!current) return false
     const original: unknown = prior.entities[index]
-    return guarded
+    const same = guarded
       ? sameGuardedTarget(original, current)
       : JSON.stringify(current) === JSON.stringify(original)
+    return same || addedLocalScrollTiming(original, current)
   }
   const local = new WeakSet<object>()
   for (const item of Object.values(items)) {

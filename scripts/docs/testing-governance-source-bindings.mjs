@@ -10,6 +10,110 @@ import {
 } from './testing-published-source-bindings.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
 
+// Rebind the four shared comparison callers before checking the separate 039 append.
+// Execution, claims, statuses and all earlier history come from the accepted 038 tree.
+const villageBindings = new Map([
+  [
+    'e2e-037',
+    {
+      scope: '复核入村读回第一步的实绘和农夫动作节拍，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-draws.mjs',
+          '71-78',
+          '0f9b2a5a70f8111257c619a8cf9eae3ee681db39092d92039d0c9cfde40f5aa8',
+        ],
+        [
+          'scripts/e2e/baihe-farmer.mjs',
+          '86-93',
+          '6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-038',
+    {
+      scope: '复核煎药节拍、巡走与追逐，区分读档恢复和移动，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-prescription-draws.mjs',
+          '408-415',
+          'b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504',
+        ],
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '386-393',
+          'd37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4',
+        ],
+      ],
+    },
+  ],
+])
+
+export function loadBaiheSourceBindings(base, readBase, readCurrent) {
+  const catalog = parseTerminalJson(readBase(testingCatalogPath))
+  const before = testingBridgeSources(readBase)
+  const sources = testingBridgeSources(readCurrent)
+  const evidence = 'docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md'
+  assert(readCurrent(evidence)?.length, 'village comparison receipt missing')
+  const entries = new Map()
+  for (const [id, { scope, callers }] of villageBindings) {
+    const entry = catalog.entries.find((row) => row.id === id)
+    const previousSourceRefs = []
+    const sourceRefs = entry.sourceRefs.map((ref) => {
+      const update = callers.find(([path]) => path === ref.path)
+      if (!update) return ref
+      const [, lines, sha256] = update
+      const current = { ...ref, lines, sha256 }
+      assertTestingBridgeReference(ref, before)
+      assertTestingBridgeReference(current, sources)
+      previousSourceRefs.push(ref)
+      return current
+    })
+    assert.deepEqual(
+      previousSourceRefs.map((ref) => ref.path),
+      callers.map(([path]) => path),
+    )
+    const event = {
+      action: 'baihe-comparison-source-rebinding',
+      base,
+      date: '2026-12-26',
+      evidence,
+      scope,
+      previousSourceRefs,
+    }
+    entries.set(id, { entry, sourceRefs, event })
+  }
+  function expectedRecord(previous, id, kind) {
+    const { entry, sourceRefs, event } = entries.get(id)
+    assert.equal(previous.id, id)
+    assert.deepEqual(previous.sourceRefs, entry.sourceRefs)
+    const history = [...entry.revision.history, event]
+    if (kind === 'evidence') {
+      assert.deepEqual(previous.history, entry.revision.history)
+      return { ...previous, sourceRefs, history }
+    }
+    assert.deepEqual(previous.revision, entry.revision)
+    return { ...previous, sourceRefs, revision: { ...previous.revision, history } }
+  }
+  const rebound = catalog.entries.map((row) =>
+    entries.has(row.id) ? expectedRecord(row, row.id, 'catalog') : row,
+  )
+  return {
+    publicationBase: Buffer.from(JSON.stringify({ ...catalog, entries: rebound })),
+    restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
+    assertUnchanged() {
+      for (const { callers } of villageBindings.values())
+        for (const [path] of callers)
+          assert(
+            sources.read(path).equals(readCurrent(path)),
+            `village source changed during read: ${path}`,
+          )
+    },
+  }
+}
+
 const receipt = 'docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md'
 const farewellTest = 'packages/reforge/src/pal-story-corrections.test.ts'
 const farewellEvent = {

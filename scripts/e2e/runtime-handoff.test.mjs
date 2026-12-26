@@ -128,6 +128,107 @@ test('a partial automatic wait must spend exactly its own committed step carry o
   )
 })
 
+test('only the single wait in the live proximity loop can spend the current world remainder', () => {
+  const actor = { scene: 's048', entity: 'e797' }
+  const near = {
+    kind: 'entitiesNear',
+    from: actor,
+    to: { scene: 's048', entity: 'e796' },
+    range: 0.5,
+  }
+  const wait = { kind: 'leaf', command: { kind: 'wait', ms: 100 } }
+  const frame = {
+    engine: 'reforge',
+    scene: actor.scene,
+    sceneVisit: 10,
+    tick: 647,
+    clock: { frameId: 4115, now: 71015 },
+  }
+  const runner = { ...frame, runId: 366, runnerId: 367, activityId: 363 }
+  const loop = {
+    ...runner,
+    order: 1,
+    phase: 'command',
+    occurrence: {
+      id: 21,
+      timing: 'auto',
+      self: actor,
+      path: ['initial', 0],
+      command: { kind: 'loop', mode: 'while', cond: { kind: 'not', cond: near }, body: [wait] },
+    },
+  }
+  const sample = {
+    ...runner,
+    occurrence: {
+      id: 22,
+      timing: 'auto',
+      self: actor,
+      path: ['initial', 0, 'body', 0],
+      command: wait,
+    },
+  }
+  const cadence = {
+    ...frame,
+    order: 2,
+    phase: 'cadence',
+    stepMs: 100,
+    frozen: false,
+    dt: 30,
+    before: { tick: 646, accumulator: 87 },
+    after: { tick: 647, accumulator: 17 },
+  }
+  const command = { ...sample, order: 3, phase: 'command' }
+  const timer = {
+    ...sample,
+    order: 4,
+    phase: 'wait-start',
+    waitId: 3,
+    ms: 83,
+    now: 71015,
+    deadline: 71098,
+  }
+  const end = {
+    ...sample,
+    order: 5,
+    phase: 'runtime-wait-consumed',
+    waitId: 3,
+    kind: 'command',
+    entity: actor.entity,
+    durationMs: 100,
+    stepElapsedMs: 17,
+    remainingMs: 83,
+    origin: null,
+    resumed: null,
+  }
+  const check = (events) => verifyRuntimeHandoffs({ causes: events }).consumed
+  const run = [loop, cadence, command, timer, end]
+  assert.deepEqual(check(run), [end])
+  // The movement clock can pause during interaction while a script still
+  // polls its last position. This preserves 17 ms without advancing a step.
+  const paused = { ...cadence, frozen: true, before: cadence.after }
+  assert.deepEqual(check([loop, paused, command, timer, end]), [end])
+  const change = (i, fields) => check(run.map((e, j) => (i === j ? { ...e, ...fields } : e)))
+  const wrongLoop = (fields) =>
+    change(0, {
+      occurrence: { ...loop.occurrence, command: { ...loop.occurrence.command, ...fields } },
+    })
+  assert.throws(() => wrongLoop({ body: [wait, wait] }), /lacks same-frame commit/)
+  assert.throws(
+    () => wrongLoop({ cond: { kind: 'chance', percent: 50 } }),
+    /lacks same-frame commit/,
+  )
+  assert.throws(() => change(0, { runId: 365 }), /lacks same-frame commit/)
+  assert.throws(() => change(1, { dt: 31 }), /poll cadence differs/)
+  assert.throws(() => change(2, { sceneVisit: 11 }), /poll lacks/)
+  assert.throws(() => change(3, { clock: { ...frame.clock, frameId: 4116 } }), /poll lacks/)
+  assert.throws(() => change(4, { stepElapsedMs: 16 }), /poll carry differs/)
+  assert.throws(
+    () => change(4, { occurrence: { ...sample.occurrence, path: ['initial', 1] } }),
+    /poll path/,
+  )
+  assert.throws(() => check([...run, { ...end, order: 6 }]), /poll lacks/)
+})
+
 test('an automatic pose can spend only the preceding timer overrun on the same frame', () => {
   const owner = {
     engine: 'reforge',

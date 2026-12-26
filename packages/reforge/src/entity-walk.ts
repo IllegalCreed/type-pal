@@ -93,3 +93,18 @@ export function walkTick(
     done: false,
   }
 }
+
+/** A patrol on a single diamond axis finishes on the last whole stride.
+ * PAL's two-axis shortcut can teleport on skew lines, so those and player
+ * choreography retain their constant projected speed. */
+export function patrolTick(
+  pos: GridPos,
+  to: GridPos,
+  speed: WalkSpeed,
+): ReturnType<typeof walkTick> {
+  const dc = Math.abs(to.col - pos.col)
+  const dr = Math.abs(to.row - pos.row)
+  if (speed === 'normal' && (dc === 0 || dr === 0) && dc + dr < 2 * SPEED_GRID.normal)
+    return { pos: { ...to }, facing: facingToward(pos, to), done: true }
+  return walkTick(pos, to, speed)
+}

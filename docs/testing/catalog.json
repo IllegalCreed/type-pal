@@ -12753,14 +12753,14 @@
           "lines": "71-78",
           "anchor": "export function baiheDraws",
           "role": "draws",
-          "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+          "sha256": "0f9b2a5a70f8111257c619a8cf9eae3ee681db39092d92039d0c9cfde40f5aa8"
         },
         {
           "path": "scripts/e2e/baihe-farmer.mjs",
-          "lines": "64-71",
+          "lines": "86-93",
           "anchor": "export function inspectForest",
           "role": "actor",
-          "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+          "sha256": "6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26"
         },
         {
           "path": "scripts/e2e/stationary-reveal.mjs",
@@ -12816,6 +12816,29 @@
             "action": "author-accepted",
             "evidence": "docs/tasks/cards/E2E-037-1-baihe-arrival.md",
             "scope": "作者验收 2026-12-24 的原速带声分屏，范围止于白河村入口。验收后复算与留存复验通过。"
+          },
+          {
+            "action": "baihe-comparison-source-rebinding",
+            "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "复核入村读回第一步的实绘和农夫动作节拍，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-draws.mjs",
+                "lines": "71-78",
+                "anchor": "export function baiheDraws",
+                "role": "draws",
+                "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+              },
+              {
+                "path": "scripts/e2e/baihe-farmer.mjs",
+                "lines": "64-71",
+                "anchor": "export function inspectForest",
+                "role": "actor",
+                "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+              }
+            ]
           }
         ]
       }
@@ -12868,17 +12891,17 @@
         },
         {
           "path": "scripts/e2e/baihe-prescription-draws.mjs",
-          "lines": "322-329",
+          "lines": "408-415",
           "anchor": "export function prescriptionDraws",
           "role": "draws",
-          "sha256": "54304912a8a155ee5fe201a49dbd3c3de1e7215f1a8c2993a6242b5a3cde85f1"
+          "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
         },
         {
           "path": "scripts/e2e/baihe-background.mjs",
-          "lines": "208-215",
+          "lines": "386-393",
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
-          "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+          "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
         },
         {
           "path": "scripts/e2e/stationary-reveal.mjs",
@@ -12934,6 +12957,161 @@
             "action": "author-accepted",
             "evidence": "docs/tasks/cards/E2E-038-1-baihe-prescription.md",
             "scope": "作者验收 038 原速带声分屏，范围止于私谈后逍遥在院内单人还权。验收后复算与留存复验通过。"
+          },
+          {
+            "action": "baihe-comparison-source-rebinding",
+            "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "复核煎药节拍、巡走与追逐，区分读档恢复和移动，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-prescription-draws.mjs",
+                "lines": "322-329",
+                "anchor": "export function prescriptionDraws",
+                "role": "draws",
+                "sha256": "54304912a8a155ee5fe201a49dbd3c3de1e7215f1a8c2993a6242b5a3cde85f1"
+              },
+              {
+                "path": "scripts/e2e/baihe-background.mjs",
+                "lines": "208-215",
+                "anchor": "export function auditBaiheBackground",
+                "role": "actor",
+                "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-039",
+      "kind": "e2e-stage",
+      "title": "白河村采药与炼丹",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-ingredients",
+      "canonical": "e2e/stages/039-baihe-ingredients/report.md",
+      "index": "e2e/stages/039-baihe-ingredients/README.md",
+      "evidence": "e2e/evidence/e2e-039.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-038"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-ingredients.mjs",
+          "lines": "74-81",
+          "anchor": "export async function runBaiheIngredients",
+          "role": "caller",
+          "sha256": "11fbf3602ebcc447ec311e23f83a81954734f93e4f255bba7b8e43e77d19f206"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-route.mjs",
+          "lines": "58-65",
+          "anchor": "export const INGREDIENTS_ROUTE",
+          "role": "route-contract",
+          "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-route.mjs",
+          "lines": "14-21",
+          "anchor": "export async function readIngredientsStart",
+          "role": "handoff",
+          "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-compare.mjs",
+          "lines": "57-64",
+          "anchor": "export async function inspectIngredients",
+          "role": "comparison",
+          "sha256": "71f297a0a47689b8e0523316b61d839c02d8c0b8b88e7f0764c04d0854308315"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+          "lines": "347-354",
+          "anchor": "export function ingredientsDraws",
+          "role": "draws",
+          "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+        },
+        {
+          "path": "scripts/e2e/baihe-foraging-background.mjs",
+          "lines": "135-142",
+          "anchor": "export function auditForagingBackground",
+          "role": "actor",
+          "sha256": "c2e9f8eae18daf3b30b5f8f844d3feab9b091eab8ae28edb856001552a83967f"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-cast.mjs",
+          "lines": "158-165",
+          "anchor": "export function foragingCast",
+          "role": "actor",
+          "sha256": "9c029c39652755b1369c1e1706b9a2cb090317dc5bb25a2ad1784152b39aad42"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-state.mjs",
+          "lines": "164-171",
+          "anchor": "export function ingredientsState",
+          "role": "comparison",
+          "sha256": "afd5ce6298b16eccca87e5dbb0a7531491eb676ee135a0b65b99bda67e0ca7a7"
+        },
+        {
+          "path": "scripts/e2e/stationary-reveal.mjs",
+          "lines": "6-13",
+          "anchor": "export function assertStationaryReveal",
+          "role": "reveal",
+          "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-split.mjs",
+          "lines": "6-13",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "bf227da36fd704ffe0407a798b945e4757026d36d02492bad613b15280100dce"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/baihe-ingredients.mjs",
+        "scripts/e2e/recompare-recording.mjs 039",
+        "scripts/e2e/baihe-ingredients-split.mjs"
+      ],
+      "legalInputs": [
+        "同端 038 正式终档。Reforge 取同一连续链的 035，逐段重建 036–038。",
+        "21 段步行，实按借竿、钓鱼、还竿、拾夹、放夹、取茸、交药，手动确认 12 页。读回另走一步。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "核 980 步、十二次转场、五次定时旁白和十二页手动对白的实绘。",
+          "按原盘核鹿的 126 个位置、物品栏选择、夹响、取茸、放生、月如转身及阿宝收药。",
+          "六神丹一颗、月如归队、院内还权。保留张家进度和 4118 文。"
+        ]
+      },
+      "dedupe": {
+        "result": "本段唯一正式报告。复用 038 终档、物品栏实绘及移动与对白判据。",
+        "against": ["e2e-contract", "e2e-038"]
+      },
+      "revision": {
+        "currentSha": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "action": "author-accepted",
+            "evidence": "docs/tasks/cards/E2E-039-1-baihe-ingredients.md",
+            "scope": "作者验收 039 原速带声分屏，范围止于六神丹入包、月如归队、院内恢复行动。验收后复算与留存复验通过。"
           }
         ]
       }
@@ -13083,6 +13261,10 @@
       {
         "id": "e2e-038",
         "conclusion": "双端核过 281 步、韩家内外 25 页对白、五次转场、三个编辑器起点与单人终档。作者已验收本段分屏，清理后复算一致。"
+      },
+      {
+        "id": "e2e-039",
+        "conclusion": "双端核过 980 步、四次惊鹿、取茸放生、交药、编辑器预览和双人终档。作者已验收本段分屏，清理后复算一致。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

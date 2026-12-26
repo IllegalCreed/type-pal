@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 45 个标签组、109 个成员关系、28 个唯一 ID；标签成员数不是测试数。
+当前 45 个标签组、113 个成员关系、29 个唯一 ID；标签成员数不是测试数。
 
 ## 当前状态
 
@@ -58,6 +58,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
 - e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 - e2e-038 — [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md)（verified）
+- e2e-039 — [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md)（verified）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）
 
 ### chest
@@ -181,6 +182,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
 - e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 - e2e-038 — [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md)（verified）
+- e2e-039 — [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md)（verified）
 
 ### opening
 
@@ -253,6 +255,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
 - e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 - e2e-038 — [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md)（verified）
+- e2e-039 — [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md)（verified）
 
 ### visual
 
@@ -264,6 +267,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-023 — [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md)（verified）
 - e2e-037 — [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md)（verified）
 - e2e-038 — [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md)（verified）
+- e2e-039 — [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md)（verified）
 
 ### world
 

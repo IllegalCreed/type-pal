@@ -43,14 +43,14 @@
       "lines": "71-78",
       "anchor": "export function baiheDraws",
       "role": "draws",
-      "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+      "sha256": "0f9b2a5a70f8111257c619a8cf9eae3ee681db39092d92039d0c9cfde40f5aa8"
     },
     {
       "path": "scripts/e2e/baihe-farmer.mjs",
-      "lines": "64-71",
+      "lines": "86-93",
       "anchor": "export function inspectForest",
       "role": "actor",
-      "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+      "sha256": "6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -155,6 +155,29 @@
       "action": "author-accepted",
       "evidence": "docs/tasks/cards/E2E-037-1-baihe-arrival.md",
       "scope": "作者验收 2026-12-24 的原速带声分屏，范围止于白河村入口。验收后复算与留存复验通过。"
+    },
+    {
+      "action": "baihe-comparison-source-rebinding",
+      "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+      "scope": "复核入村读回第一步的实绘和农夫动作节拍，保留原执行和验收范围。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-draws.mjs",
+          "lines": "71-78",
+          "anchor": "export function baiheDraws",
+          "role": "draws",
+          "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+        },
+        {
+          "path": "scripts/e2e/baihe-farmer.mjs",
+          "lines": "64-71",
+          "anchor": "export function inspectForest",
+          "role": "actor",
+          "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+        }
+      ]
     }
   ],
   "_governance": {

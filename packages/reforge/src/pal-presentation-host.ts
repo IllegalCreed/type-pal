@@ -13,6 +13,7 @@ export function palPresentationHost(
   options: {
     battleResult?: BattleResult
     eligible?: boolean
+    hasItem?: (itemId: string, atLeast: number) => boolean
     near?: boolean
     restoredWorld?: WorldState
     beforeEffect?: (
@@ -60,7 +61,7 @@ export function palPresentationHost(
       }
     },
     query: {
-      hasItem: () => options.eligible ?? true,
+      hasItem: options.hasItem ?? (() => options.eligible ?? true),
       ownsItem: () => options.eligible ?? true,
       itemEquipped: () => options.eligible ?? true,
       money: () => world.money,

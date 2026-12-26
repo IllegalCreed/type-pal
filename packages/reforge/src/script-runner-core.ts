@@ -43,6 +43,7 @@ export interface ScriptRuntimeContext {
   self?: EntityAddress
   timing?: ScriptTiming
   timelineCameraStep?: true
+  pollWorldPosition?: true
   autoMotionCheckpoint?: AutomaticMotionCheckpoint
   autoCommandCheckpoint?: AutomaticCommandCheckpoint
 }
@@ -329,6 +330,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
   private async runCommands(
     commands: readonly ExecutableCommandLike<RuntimeLeafCommand>[],
     path: readonly (number | string)[],
+    pollWorldPosition = false,
   ): Promise<void> {
     if (this.frames.length >= 256) throw new Error('ScriptRunnerCore: 执行帧深度超过256')
     const frame = this.resumeFrames.shift() ?? { index: 0 }
@@ -358,7 +360,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           metadataOnly ? { kind: 'settlement' } : undefined,
           () => {
             this.onStep?.({ path: commandPath, command })
-            return this.runCommand(command, commandPath)
+            return this.runCommand(command, commandPath, pollWorldPosition)
           },
           {
             ready: () => {
@@ -424,6 +426,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
   private async runCommand(
     command: ExecutableCommandLike<RuntimeLeafCommand>,
     path: readonly (number | string)[],
+    pollWorldPosition = false,
   ): Promise<void> {
     const frame = this.frames.at(-1)
     if (!frame) throw new Error('ScriptRunnerCore: 缺少执行帧')
@@ -442,6 +445,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           {
             self: this.self,
             timing: this.runningTiming,
+            ...(pollWorldPosition && leaf?.kind === 'wait' ? { pollWorldPosition: true } : {}),
             ...(command.timelineCameraStep ? { timelineCameraStep: true } : {}),
             ...checkpoints,
           },
@@ -632,6 +636,15 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           ? { kind: 'repeat', iteration: 1 }
           : { kind: 'loop', phase: command.mode === 'while' ? 'test' : 'body' }
     const control = frame.control
+    // A single wait in a proximity poll samples discrete world positions.
+    // Other loops, including animation holds, keep their own timer origin.
+    const pollWorldPosition =
+      this.runningTiming === 'auto' &&
+      command.kind === 'loop' &&
+      command.mode !== 'forever' &&
+      command.body.length === 1 &&
+      (command.cond.kind === 'entitiesNear' ||
+        (command.cond.kind === 'not' && command.cond.cond.kind === 'entitiesNear'))
     const interval = command.kind === 'repeat' ? command.intervalMs : undefined
     const gameplayNow = this.host.gameplayNow?.bind(this.host)
     if (interval !== undefined && (!gameplayNow || this.checkpointController))
@@ -675,7 +688,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           }
         }
         try {
-          await this.runCommands(command.body, [...path, 'body'])
+          await this.runCommands(command.body, [...path, 'body'], pollWorldPosition)
         } catch (error) {
           if (error instanceof LoopBroken) return
           if (!(error instanceof LoopContinued) || (error.loop && error.loop !== command.id))

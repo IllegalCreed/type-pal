@@ -172,7 +172,7 @@
     "path": "2",
     "anchor": {
       "kind": "wait",
-      "ms": 480
+      "ms": 100
     }
   },
   {
@@ -199,10 +199,10 @@
     "sourceFadeIp": 10291,
     "sourceFirstPresentationIp": 10292,
     "outMs": 600,
-    "path": "2/else/0/else/0/else/1",
+    "path": "4/else/0/else/0/else/1",
     "anchor": {
       "kind": "wait",
-      "ms": 40
+      "ms": 100
     }
   },
   {
@@ -210,10 +210,10 @@
     "sourceFadeIp": 10291,
     "sourceFirstPresentationIp": 10292,
     "outMs": 600,
-    "path": "2/else/0/else/0/else/1",
+    "path": "4/else/0/else/0/else/1",
     "anchor": {
       "kind": "wait",
-      "ms": 40
+      "ms": 100
     }
   },
   {

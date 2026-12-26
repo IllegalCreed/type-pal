@@ -1,46 +1,7 @@
 import assert from 'node:assert/strict'
+import { checkFieldItem } from './field-item-witness.mjs'
 import { fieldBoundary, interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
 import { GATE_ROUTE, GATE_STEP } from './suzhou-gate-route.mjs'
-
-function checkKeyMenu({ keyMenu, profile }, game, menu) {
-  const { inputs, selected, marker, after } = keyMenu
-  const order = game
-    ? '108 67 68 69 70 71 99 61 179 101 105 238 253 166 131 115 289'
-    : '108 99 61 105 131 289'
-  const items = order.split(' ')
-  const cursor = items.length - 1
-  assert.equal(inputs.length, menu.length - 1)
-  assert.equal(inputs[0].before.active, false)
-  for (const [i, op] of inputs.entries()) {
-    assert.deepEqual(
-      [op.item, op.panel, op.key, op.after.active],
-      ['289', 'use', menu[i].key, true],
-    )
-    if (i) assert.deepEqual(op.before, inputs[i - 1].after)
-    assert(op.dispatchedAtMs <= menu[i].atMs && menu[i].atMs < menu[i + 1].atMs)
-    if (op.after.panel === 'use') assert.deepEqual(op.after.items, items)
-  }
-  assert.deepEqual(
-    inputs.filter((o) => o.after.panel === 'use').map((o) => o.after.cursor),
-    game ? [0, 3, 6, 9, 12, 15, 16] : [0, 3, 4, 5],
-  )
-  assert.deepEqual(selected, inputs.at(-1).after)
-  assert.deepEqual(
-    [selected.cursor, selected.phase, selected.items[cursor], after.active],
-    [cursor, 'list', '289', false],
-  )
-  const { atMs, ...draw } = marker
-  assert.deepEqual(draw, {
-    source: game ? 'Game:drawInventoryMenu' : 'Reforge:drawItemGridList',
-    panel: 'use',
-    phase: 'list',
-    cursor,
-    item: '289',
-    marker: game ? [140, 94] : [240, 40],
-  })
-  assert(atMs >= menu.at(-2).atMs && atMs <= menu.at(-1).atMs)
-  if (profile === 'capture') assert(menu.at(-1).atMs - atMs >= 400)
-}
 export function verifyGateWalk(r, story, fresh) {
   const game = r.engine === 'game'
   const { walks, delivered } = verifySuzhouWalk(
@@ -71,7 +32,15 @@ export function verifyGateWalk(r, story, fresh) {
   const last = 8 + itemKeys.length
   assert.equal(keys[last].reason, 'inspect open stone gate')
   const menu = keys.slice(8, last).map((k) => delivered.get(k))
-  checkKeyMenu(r, game, menu)
+  checkFieldItem(
+    r.keyMenu,
+    r.profile,
+    game,
+    menu,
+    '289',
+    game ? [0, 3, 6, 9, 12, 15, 16] : [0, 3, 4, 5],
+    140,
+  )
   const starts = interactiveRuns(story, game)
   assert.deepEqual(
     starts.map((e) =>

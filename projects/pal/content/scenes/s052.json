@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开韩家：回白河村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-9708"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从韩家院子走回村中"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "韩家院门（回村）"
     },
     {
       "id": "e885",
@@ -139,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "院后采药：摘银杏果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -158,7 +160,8 @@
                             "text": "dlg.3611"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -169,13 +172,15 @@
                   ],
                   "next": {
                     "kind": "complete"
-                  }
+                  },
+                  "label": "摘下银杏果并收入行囊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "银杏树"
     },
     {
       "id": "e887",
@@ -202,7 +207,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "备齐林家药材：在院中等候逍遥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -248,11 +253,26 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "告知三味药已找齐"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -268,16 +288,39 @@
                           {
                             "text": "dlg.3866"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "说明药材取自家中"
                 },
                 {
                   "id": "legacy-003",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -287,11 +330,20 @@
                           {
                             "text": "dlg.3867"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e887"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再问逍遥采药进展"
                 }
               ]
             }
@@ -299,7 +351,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "院内等候：月如站定",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -307,7 +359,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝院门等逍遥回来",
                   "body": [
                     {
                       "kind": "loop",
@@ -345,7 +397,8 @@
             }
           }
         }
-      }
+      },
+      "label": "林月如（带药回院）"
     },
     {
       "id": "e888",
@@ -1625,8 +1678,15 @@
                 },
                 {
                   "id": "phase-002",
-                  "label": "交互后续 1",
+                  "label": "集齐药材，请阿宝煎成六神丹并与月如会合",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e897"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -1647,6 +1707,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "branch",
@@ -1678,10 +1742,16 @@
                           }
                         },
                         {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s052",
+                            "entity": "e897"
+                          }
+                        },
+                        {
                           "kind": "finishStep",
                           "next": {
-                            "kind": "stage",
-                            "stage": "phase-003"
+                            "kind": "stay"
                           }
                         }
                       ],
@@ -1716,10 +1786,16 @@
                               }
                             },
                             {
+                              "kind": "releaseEntity",
+                              "target": {
+                                "scene": "s052",
+                                "entity": "e897"
+                              }
+                            },
+                            {
                               "kind": "finishStep",
                               "next": {
-                                "kind": "stage",
-                                "stage": "phase-003"
+                                "kind": "stay"
                               }
                             }
                           ],
@@ -1754,10 +1830,16 @@
                                   }
                                 },
                                 {
+                                  "kind": "releaseEntity",
+                                  "target": {
+                                    "scene": "s052",
+                                    "entity": "e897"
+                                  }
+                                },
+                                {
                                   "kind": "finishStep",
                                   "next": {
-                                    "kind": "stage",
-                                    "stage": "phase-003"
+                                    "kind": "stay"
                                   }
                                 }
                               ],
@@ -1774,8 +1856,7 @@
                                       }
                                     ],
                                     "identity": {
-                                      "kind": "unbound",
-                                      "speaker": "spk.煎药童子"
+                                      "kind": "narration"
                                     },
                                     "slot": "top"
                                   }
@@ -1786,13 +1867,16 @@
                                   "ms": 600
                                 },
                                 {
+                                  "kind": "clearDialog"
+                                },
+                                {
                                   "kind": "fade",
                                   "dir": "in",
                                   "ms": 600
                                 },
                                 {
                                   "kind": "wait",
-                                  "ms": 40
+                                  "ms": 100
                                 },
                                 {
                                   "kind": "loseItem",
@@ -1822,8 +1906,7 @@
                                       }
                                     ],
                                     "identity": {
-                                      "kind": "unbound",
-                                      "speaker": "spk.煎药童子"
+                                      "kind": "narration"
                                     },
                                     "slot": "top"
                                   }
@@ -1929,6 +2012,13 @@
                                     "li-xiaoyao",
                                     "lin-yueru"
                                   ]
+                                },
+                                {
+                                  "kind": "releaseEntity",
+                                  "target": {
+                                    "scene": "s052",
+                                    "entity": "e897"
+                                  }
                                 },
                                 {
                                   "kind": "finishStep",
@@ -1988,8 +2078,15 @@
                 },
                 {
                   "id": "phase-003",
-                  "label": "交互后续 3",
+                  "label": "再次核药，齐全后煎六神丹",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s052",
+                        "entity": "e897"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -2010,6 +2107,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "branch",
@@ -2041,10 +2142,16 @@
                           }
                         },
                         {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s052",
+                            "entity": "e897"
+                          }
+                        },
+                        {
                           "kind": "finishStep",
                           "next": {
-                            "kind": "stage",
-                            "stage": "continuation-004"
+                            "kind": "stay"
                           }
                         }
                       ],
@@ -2079,10 +2186,16 @@
                               }
                             },
                             {
+                              "kind": "releaseEntity",
+                              "target": {
+                                "scene": "s052",
+                                "entity": "e897"
+                              }
+                            },
+                            {
                               "kind": "finishStep",
                               "next": {
-                                "kind": "stage",
-                                "stage": "continuation-006"
+                                "kind": "stay"
                               }
                             }
                           ],
@@ -2117,10 +2230,16 @@
                                   }
                                 },
                                 {
+                                  "kind": "releaseEntity",
+                                  "target": {
+                                    "scene": "s052",
+                                    "entity": "e897"
+                                  }
+                                },
+                                {
                                   "kind": "finishStep",
                                   "next": {
-                                    "kind": "stage",
-                                    "stage": "continuation-006"
+                                    "kind": "stay"
                                   }
                                 }
                               ],
@@ -2137,8 +2256,7 @@
                                       }
                                     ],
                                     "identity": {
-                                      "kind": "unbound",
-                                      "speaker": "spk.煎药童子"
+                                      "kind": "narration"
                                     },
                                     "slot": "top"
                                   }
@@ -2149,13 +2267,16 @@
                                   "ms": 600
                                 },
                                 {
+                                  "kind": "clearDialog"
+                                },
+                                {
                                   "kind": "fade",
                                   "dir": "in",
                                   "ms": 600
                                 },
                                 {
                                   "kind": "wait",
-                                  "ms": 40
+                                  "ms": 100
                                 },
                                 {
                                   "kind": "loseItem",
@@ -2185,8 +2306,7 @@
                                       }
                                     ],
                                     "identity": {
-                                      "kind": "unbound",
-                                      "speaker": "spk.煎药童子"
+                                      "kind": "narration"
                                     },
                                     "slot": "top"
                                   }
@@ -2294,6 +2414,13 @@
                                   ]
                                 },
                                 {
+                                  "kind": "releaseEntity",
+                                  "target": {
+                                    "scene": "s052",
+                                    "entity": "e897"
+                                  }
+                                },
+                                {
                                   "kind": "finishStep",
                                   "next": {
                                     "kind": "stage",
@@ -2333,7 +2460,8 @@
                     {
                       "kind": "finishStep",
                       "next": {
-                        "kind": "stay"
+                        "kind": "stage",
+                        "stage": "phase-002"
                       }
                     }
                   ]
@@ -2363,7 +2491,8 @@
                     {
                       "kind": "finishStep",
                       "next": {
-                        "kind": "stay"
+                        "kind": "stage",
+                        "stage": "phase-002"
                       }
                     }
                   ]
@@ -2443,7 +2572,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "韩家药房：阿宝在院中煎药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2451,7 +2580,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在药炉前反复搅药",
                   "body": [
                     {
                       "kind": "loop",
@@ -2466,7 +2595,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }

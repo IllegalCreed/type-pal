@@ -160,7 +160,9 @@ export const innDepartureRetiredAutos = [
   's003/e56/auto/legacy-004',
   's003/e68/auto/legacy-001',
 ]
+export const releasedDeer = 's048/e796/auto/legacy-007'
 const openingForegroundAutos = [
+  releasedDeer,
   ...retiredWeddingAutos,
   ...jinyuanForeground,
   ...tournamentForeground,

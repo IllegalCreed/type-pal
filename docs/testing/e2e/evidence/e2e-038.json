@@ -40,17 +40,17 @@
     },
     {
       "path": "scripts/e2e/baihe-prescription-draws.mjs",
-      "lines": "322-329",
+      "lines": "408-415",
       "anchor": "export function prescriptionDraws",
       "role": "draws",
-      "sha256": "54304912a8a155ee5fe201a49dbd3c3de1e7215f1a8c2993a6242b5a3cde85f1"
+      "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
-      "lines": "208-215",
+      "lines": "386-393",
       "anchor": "export function auditBaiheBackground",
       "role": "actor",
-      "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+      "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -155,6 +155,29 @@
       "action": "author-accepted",
       "evidence": "docs/tasks/cards/E2E-038-1-baihe-prescription.md",
       "scope": "作者验收 038 原速带声分屏，范围止于私谈后逍遥在院内单人还权。验收后复算与留存复验通过。"
+    },
+    {
+      "action": "baihe-comparison-source-rebinding",
+      "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+      "date": "2026-12-26",
+      "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+      "scope": "复核煎药节拍、巡走与追逐，区分读档恢复和移动，保留原执行和验收范围。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-prescription-draws.mjs",
+          "lines": "322-329",
+          "anchor": "export function prescriptionDraws",
+          "role": "draws",
+          "sha256": "54304912a8a155ee5fe201a49dbd3c3de1e7215f1a8c2993a6242b5a3cde85f1"
+        },
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "208-215",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+        }
+      ]
     }
   ],
   "_governance": {

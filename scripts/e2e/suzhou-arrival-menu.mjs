@@ -67,7 +67,7 @@ export function readTravelMenu(page, engine) {
 
 export async function readTravelKit(page, engine) {
   const kit = await page.evaluate(engine === 'game' ? gameTravelKit : reforgeTravelKit)
-  const roles = ['li-xiaoyao', 'zhao-linger']
+  const roles = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
   return {
     ...kit,
     party: engine === 'game' ? kit.party.map((id) => roles[id] ?? String(id)) : kit.party,

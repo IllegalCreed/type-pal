@@ -287,7 +287,7 @@ function itemScene(extraInteraction: boolean, reward = 1) {
 
 // Model the stone key's facing guard and the trap's placement in an unvisited
 // room. The original digest and continuation both come from a real save.
-async function itemCheckpoint(onMiss: AuthorCommand[]) {
+async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true)) {
   const target = { scene: 'b', entity: 'door' }
   const items: AuthorItemData[] = [
     {
@@ -337,7 +337,7 @@ async function itemCheckpoint(onMiss: AuthorCommand[]) {
   ]
   host = await installShellHost()
   const options = { first, items, money: 50 }
-  const { project } = await shellProject({ ...options, second: itemScene(true) })
+  const { project } = await shellProject({ ...options, second })
   await (await import('./main.js')).bootGame(project, {
     kind: 'project',
     projectId: 'shell-project',
@@ -378,4 +378,38 @@ test('a guarded key allows removing only a secondary interaction, never a reward
 test('facing a different target without returning still permits remote execution and blocks reuse', async () => {
   const verify = await itemCheckpoint([{ kind: 'giveMoney', delta: 1 }])
   await expect(verify(itemScene(false))).rejects.toThrow('checkpoint dependency changed: b')
+})
+
+test('an unused scene may add timed scroll presentation but must retain both guarded item effects', async () => {
+  function notices(timed: boolean, text = 'Taken', duration = 1400, amount = 1) {
+    const scene = itemScene(true)
+    const body: AuthorCommand[] = [
+      { kind: 'giveMoney', delta: amount },
+      { kind: 'clearDialog' },
+      ...(timed ? [{ kind: 'wait' as const, ms: 100 }] : []),
+      {
+        kind: 'dialog',
+        cue: {
+          identity: { kind: 'narration' },
+          slot: 'narration',
+          rows: [{ text }],
+          ...(timed ? { autoAdvance: duration } : {}),
+        },
+      },
+    ]
+    scene.entities = [interactiveWalker('door', 1, body), interactiveWalker('trap', 1, body)]
+    return scene
+  }
+  const verify = await itemCheckpoint([{ kind: 'returnScript' }], notices(false))
+  await expect(verify(notices(true))).resolves.toHaveProperty('preflight')
+  for (const change of [
+    notices(true, 'Other'),
+    notices(true, 'Taken', 300),
+    notices(true, 'Taken', 1400, 2),
+  ]) {
+    await expect(verify(change)).rejects.toThrow('checkpoint dependency changed: b')
+  }
+  const moved = notices(true)
+  expectDefined(moved.entities[1]).pos.col++
+  await expect(verify(moved)).rejects.toThrow('checkpoint dependency changed: b')
 })

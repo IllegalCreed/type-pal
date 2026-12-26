@@ -49294,6 +49294,4014 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e039-s052-ginkgo",
+      "name": "韩家院内 · 摘银杏果",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 68,
+              "row": 37,
+              "height": 0
+            },
+            "facing": "down"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 86.875,
+                "row": 55.375,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 93,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 91.375,
+                "row": 61.375,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 92.625,
+                "row": 69.375,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 64,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s051-borrow",
+      "name": "渔翁家 · 向村民借钓竿",
+      "scenes": [
+        {
+          "sceneId": "s051",
+          "player": {
+            "pos": {
+              "col": 46,
+              "row": -3,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e876",
+              "pos": {
+                "col": 46,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e877",
+              "pos": {
+                "col": 47,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e878",
+              "pos": {
+                "col": 65,
+                "row": -24,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 3
+            },
+            {
+              "entityId": "e879",
+              "pos": {
+                "col": 67,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e880",
+              "pos": {
+                "col": 71,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e881",
+              "pos": {
+                "col": 73,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e882",
+              "pos": {
+                "col": 74,
+                "row": 33,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e883",
+              "pos": {
+                "col": 108,
+                "row": 85,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s049-patrol",
+      "name": "白河村 · 再出渔家，鲤鱼在河边游动",
+      "scenes": [
+        {
+          "sceneId": "s049",
+          "player": {
+            "pos": {
+              "col": 103,
+              "row": 45,
+              "height": 0
+            },
+            "facing": "right"
+          },
+          "entities": [
+            {
+              "entityId": "e809",
+              "pos": {
+                "col": 114,
+                "row": 57.375,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e810",
+              "pos": {
+                "col": 117,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e811",
+              "pos": {
+                "col": 115,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e812",
+              "pos": {
+                "col": 115,
+                "row": 48,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e813",
+              "pos": {
+                "col": 66,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e816",
+              "pos": {
+                "col": 93.625,
+                "row": 11,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e817",
+              "pos": {
+                "col": 98,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e818",
+              "pos": {
+                "col": 96,
+                "row": 7,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e819",
+              "pos": {
+                "col": 96,
+                "row": 83.75,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e820",
+              "pos": {
+                "col": 100.5,
+                "row": 85,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 3
+            },
+            {
+              "entityId": "e821",
+              "pos": {
+                "col": 132,
+                "row": 66.25,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e822",
+              "pos": {
+                "col": 134,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 3
+            },
+            {
+              "entityId": "e823",
+              "pos": {
+                "col": 135,
+                "row": 65.5,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e824",
+              "pos": {
+                "col": 132,
+                "row": 65,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e825",
+              "pos": {
+                "col": 132,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e826",
+              "pos": {
+                "col": 132,
+                "row": 60.5,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e827",
+              "pos": {
+                "col": 134,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e828",
+              "pos": {
+                "col": 130.5,
+                "row": 58,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e831",
+              "pos": {
+                "col": 122.5,
+                "row": 70.5,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 1
+            },
+            {
+              "entityId": "e832",
+              "pos": {
+                "col": 82,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e833",
+              "pos": {
+                "col": 80,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e834",
+              "pos": {
+                "col": 81,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e835",
+              "pos": {
+                "col": 83,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e836",
+              "pos": {
+                "col": 84,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e837",
+              "pos": {
+                "col": 85,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e838",
+              "pos": {
+                "col": 87,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e839",
+              "pos": {
+                "col": 79,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e840",
+              "pos": {
+                "col": 93.375,
+                "row": 1.125,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e841",
+              "pos": {
+                "col": 100.875,
+                "row": 4.625,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e842",
+              "pos": {
+                "col": 95,
+                "row": -3.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s049-watch",
+      "name": "白河村 · 在岸边观察鲤鱼",
+      "scenes": [
+        {
+          "sceneId": "s049",
+          "player": {
+            "pos": {
+              "col": 96,
+              "row": 79,
+              "height": 0
+            },
+            "facing": "down"
+          },
+          "entities": [
+            {
+              "entityId": "e809",
+              "pos": {
+                "col": 114,
+                "row": 68.625,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 2
+            },
+            {
+              "entityId": "e810",
+              "pos": {
+                "col": 117,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e811",
+              "pos": {
+                "col": 115,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e812",
+              "pos": {
+                "col": 115,
+                "row": 48,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e813",
+              "pos": {
+                "col": 66,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e816",
+              "pos": {
+                "col": 94.5,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e817",
+              "pos": {
+                "col": 87.75,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 2
+            },
+            {
+              "entityId": "e818",
+              "pos": {
+                "col": 96,
+                "row": 7,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e819",
+              "pos": {
+                "col": 98,
+                "row": 84,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e820",
+              "pos": {
+                "col": 99,
+                "row": 86,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e821",
+              "pos": {
+                "col": 131,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e822",
+              "pos": {
+                "col": 134,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e823",
+              "pos": {
+                "col": 135.5,
+                "row": 65.5,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e824",
+              "pos": {
+                "col": 133,
+                "row": 64,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e825",
+              "pos": {
+                "col": 132,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e826",
+              "pos": {
+                "col": 132.5,
+                "row": 60.5,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e827",
+              "pos": {
+                "col": 134,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e828",
+              "pos": {
+                "col": 131,
+                "row": 58,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e831",
+              "pos": {
+                "col": 122.5,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 1,
+              "frame": 2
+            },
+            {
+              "entityId": "e832",
+              "pos": {
+                "col": 82,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e833",
+              "pos": {
+                "col": 80,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e834",
+              "pos": {
+                "col": 81,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e835",
+              "pos": {
+                "col": 83,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e836",
+              "pos": {
+                "col": 84,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e837",
+              "pos": {
+                "col": 85,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e838",
+              "pos": {
+                "col": 87,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e839",
+              "pos": {
+                "col": 79,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e840",
+              "pos": {
+                "col": 91.25,
+                "row": -0.75,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e841",
+              "pos": {
+                "col": 97.625,
+                "row": 3.375,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e842",
+              "pos": {
+                "col": 97.25,
+                "row": -2.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s049-fish",
+      "name": "白河村 · 站定后用钓竿",
+      "scenes": [
+        {
+          "sceneId": "s049",
+          "player": {
+            "pos": {
+              "col": 96,
+              "row": 79,
+              "height": 0
+            },
+            "facing": "down"
+          },
+          "entities": [
+            {
+              "entityId": "e809",
+              "pos": {
+                "col": 114,
+                "row": 67.5,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e810",
+              "pos": {
+                "col": 117,
+                "row": 66,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e811",
+              "pos": {
+                "col": 115,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e812",
+              "pos": {
+                "col": 115,
+                "row": 48,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e813",
+              "pos": {
+                "col": 66,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e816",
+              "pos": {
+                "col": 96.25,
+                "row": 11,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 2
+            },
+            {
+              "entityId": "e817",
+              "pos": {
+                "col": 93.375,
+                "row": 9,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e818",
+              "pos": {
+                "col": 96,
+                "row": 7,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e819",
+              "pos": {
+                "col": 98,
+                "row": 85,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 2
+            },
+            {
+              "entityId": "e820",
+              "pos": {
+                "col": 101,
+                "row": 85.5,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e821",
+              "pos": {
+                "col": 131,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e822",
+              "pos": {
+                "col": 134,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 3
+            },
+            {
+              "entityId": "e823",
+              "pos": {
+                "col": 135.5,
+                "row": 65.5,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e824",
+              "pos": {
+                "col": 133,
+                "row": 64,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e825",
+              "pos": {
+                "col": 131.75,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e826",
+              "pos": {
+                "col": 132,
+                "row": 60.5,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e827",
+              "pos": {
+                "col": 134,
+                "row": 63,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e828",
+              "pos": {
+                "col": 130.25,
+                "row": 58,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false
+            },
+            {
+              "entityId": "e831",
+              "pos": {
+                "col": 122.5,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 1,
+              "frame": 2
+            },
+            {
+              "entityId": "e832",
+              "pos": {
+                "col": 82,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e833",
+              "pos": {
+                "col": 80,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e834",
+              "pos": {
+                "col": 81,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e835",
+              "pos": {
+                "col": 83,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e836",
+              "pos": {
+                "col": 84,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e837",
+              "pos": {
+                "col": 85,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e838",
+              "pos": {
+                "col": 87,
+                "row": 26,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e839",
+              "pos": {
+                "col": 79,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e840",
+              "pos": {
+                "col": 89.875,
+                "row": -0.625,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e841",
+              "pos": {
+                "col": 97.125,
+                "row": 2.875,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e842",
+              "pos": {
+                "col": 97.25,
+                "row": -2.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        },
+        {
+          "sceneId": "s051",
+          "entities": [
+            {
+              "entityId": "e876",
+              "pos": {
+                "col": 46,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e877",
+              "pos": {
+                "col": 47,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s051-return",
+      "name": "渔翁家 · 钓得活鲤后还竿",
+      "scenes": [
+        {
+          "sceneId": "s051",
+          "player": {
+            "pos": {
+              "col": 46,
+              "row": -3,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e876",
+              "pos": {
+                "col": 46,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e877",
+              "pos": {
+                "col": 47,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e878",
+              "pos": {
+                "col": 65,
+                "row": -24,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 3
+            },
+            {
+              "entityId": "e879",
+              "pos": {
+                "col": 67,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e880",
+              "pos": {
+                "col": 71,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e881",
+              "pos": {
+                "col": 73,
+                "row": 47,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e882",
+              "pos": {
+                "col": 74,
+                "row": 33,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e883",
+              "pos": {
+                "col": 108,
+                "row": 85,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-trap-initial",
+      "name": "村外林地 · 入林时夹子尚在原位",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 151,
+              "row": 40,
+              "height": 0
+            },
+            "facing": "down"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 86,
+                "row": 38,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-startle-1",
+      "name": "村外林地 · 第1段惊鹿前",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 89,
+              "row": 39,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 3
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 86,
+                "row": 38,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-run-1",
+      "name": "村外林地 · 野鹿第1段奔跑",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 89,
+              "row": 39,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 86,
+                "row": 38,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-lift",
+      "name": "村外林地 · 收起捕兽夹",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 89,
+              "row": 39,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 3
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 72,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-startle-2",
+      "name": "村外林地 · 第2段惊鹿前",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 75,
+              "row": 38,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 72,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-startle-3",
+      "name": "村外林地 · 第3段惊鹿前",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 61,
+              "row": 6,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 61,
+                "row": 2,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-run-3",
+      "name": "村外林地 · 野鹿第3段奔跑",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 61,
+              "row": 6,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 61,
+                "row": 2,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 88,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-armed",
+      "name": "村外林地 · 放夹后等待鹿接近",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 66,
+              "row": -3,
+              "height": 0
+            },
+            "facing": "right"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 72,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 67,
+                "row": -3,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-startle-4",
+      "name": "村外林地 · 第4段惊鹿前",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 68,
+              "row": -2,
+              "height": 0
+            },
+            "facing": "right"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 72,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 67,
+                "row": -3,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-run-4",
+      "name": "村外林地 · 野鹿第4段奔跑",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 68,
+              "row": -2,
+              "height": 0
+            },
+            "facing": "right"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 72,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 67,
+                "row": -3,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s048-antler",
+      "name": "村外林地 · 鹿被夹住，取茸放生",
+      "scenes": [
+        {
+          "sceneId": "s048",
+          "player": {
+            "pos": {
+              "col": 67,
+              "row": -2,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e790",
+              "pos": {
+                "col": 119,
+                "row": 98.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e791",
+              "pos": {
+                "col": 120,
+                "row": 100.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e792",
+              "pos": {
+                "col": 118,
+                "row": 99.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e793",
+              "pos": {
+                "col": 119,
+                "row": 102.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e794",
+              "pos": {
+                "col": 117,
+                "row": 101.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e795",
+              "pos": {
+                "col": 111,
+                "row": 67,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e796",
+              "pos": {
+                "col": 66,
+                "row": -3,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 16
+            },
+            {
+              "entityId": "e797",
+              "pos": {
+                "col": 67,
+                "row": -3,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            },
+            {
+              "entityId": "e798",
+              "pos": {
+                "col": 144,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false
+            }
+          ]
+        },
+        {
+          "sceneId": "s052",
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 0,
+              "hidden": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s052-await",
+      "name": "韩家院内 · 月如带药等候逍遥",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 92,
+              "row": 66,
+              "height": 0
+            },
+            "facing": "up"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 89.25,
+                "row": 57.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 95.25,
+                "row": 64.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 89,
+                "row": 60,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 90,
+                "row": 68,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 66.375,
+                "row": 37.375,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s052-meet",
+      "name": "韩家院内 · 月如携药归来",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 86,
+              "row": 30,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 89.75,
+                "row": 55.75,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 95.25,
+                "row": 64.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 89,
+                "row": 60,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 90,
+                "row": 68,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 64.25,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s052-family",
+      "name": "韩家院内 · 追问三味药材来历",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 84,
+              "row": 27,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 88.75,
+                "row": 55.25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 95.25,
+                "row": 64.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 89,
+                "row": 60,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 90,
+                "row": 68.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 64,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s052-ask",
+      "name": "韩家院内 · 月如询问其余三味药材",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 84,
+              "row": 27,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 87.125,
+                "row": 55.375,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 95.25,
+                "row": 64.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 89,
+                "row": 60.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 89.75,
+                "row": 69.75,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 64,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e039-s052-brew",
+      "name": "韩家院内 · 备齐药材交给阿宝",
+      "scenes": [
+        {
+          "sceneId": "s052",
+          "player": {
+            "pos": {
+              "col": 83,
+              "row": 29,
+              "height": 0
+            },
+            "facing": "left"
+          },
+          "entities": [
+            {
+              "entityId": "e887",
+              "pos": {
+                "col": 83,
+                "row": 27,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e888",
+              "pos": {
+                "col": 88,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e889",
+              "pos": {
+                "col": 88,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e890",
+              "pos": {
+                "col": 86,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e891",
+              "pos": {
+                "col": 90,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e892",
+              "pos": {
+                "col": 91,
+                "row": 24,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e893",
+              "pos": {
+                "col": 90,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e894",
+              "pos": {
+                "col": 86,
+                "row": 20,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e895",
+              "pos": {
+                "col": 85,
+                "row": 21,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e896",
+              "pos": {
+                "col": 88,
+                "row": 19,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e897",
+              "pos": {
+                "col": 82,
+                "row": 29,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 1
+            },
+            {
+              "entityId": "e898",
+              "pos": {
+                "col": 86.875,
+                "row": 55.375,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e899",
+              "pos": {
+                "col": 95.25,
+                "row": 64.5,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e900",
+              "pos": {
+                "col": 88.75,
+                "row": 61.5,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9,
+              "frame": 1
+            },
+            {
+              "entityId": "e901",
+              "pos": {
+                "col": 89,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "left",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            },
+            {
+              "entityId": "e902",
+              "pos": {
+                "col": 64,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 1,
+              "hidden": false,
+              "zBias": 9
+            }
+          ]
+        },
+        {
+          "sceneId": "s053",
+          "entities": [
+            {
+              "entityId": "e904",
+              "pos": {
+                "col": 82,
+                "row": -9,
+                "height": 0
+              },
+              "facing": "down",
+              "entityState": 1,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e905",
+              "pos": {
+                "col": 80,
+                "row": -7,
+                "height": 0
+              },
+              "facing": "up",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 0
+            },
+            {
+              "entityId": "e908",
+              "pos": {
+                "col": 69.75,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "right",
+              "entityState": 2,
+              "hidden": false,
+              "frame": 2
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -53569,6 +57577,236 @@
         "stageId": "initial"
       },
       "stateId": "e2e038-s053-private"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e886",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s052-ginkgo"
+    },
+    {
+      "entry": {
+        "sceneId": "s051",
+        "entityId": "e876",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s051-borrow"
+    },
+    {
+      "entry": {
+        "sceneId": "s049",
+        "entityId": "e819",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "patrol"
+      },
+      "stateId": "e2e039-s049-patrol"
+    },
+    {
+      "entry": {
+        "sceneId": "s049",
+        "entityId": "e831",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s049-patrol"
+    },
+    {
+      "entry": {
+        "sceneId": "s049",
+        "entityId": "e830",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s049-watch"
+    },
+    {
+      "entry": {
+        "sceneId": "s049",
+        "entityId": "e830",
+        "channel": "trigger",
+        "schemeId": "c8-399fa4daabe1",
+        "stageId": "main"
+      },
+      "stateId": "e2e039-s049-fish"
+    },
+    {
+      "entry": {
+        "sceneId": "s051",
+        "entityId": "e876",
+        "channel": "trigger",
+        "schemeId": "c8-c79ffa02dfec",
+        "stageId": "stage-1"
+      },
+      "stateId": "e2e039-s051-return"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-startle-1"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-run-1"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e797",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-lift"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "legacy-002"
+      },
+      "stateId": "e2e039-s048-startle-2"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "auto",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-startle-2"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "legacy-003"
+      },
+      "stateId": "e2e039-s048-startle-3"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "auto",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-run-3"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "legacy-004"
+      },
+      "stateId": "e2e039-s048-startle-4"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "auto",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-run-4"
+    },
+    {
+      "entry": {
+        "sceneId": "s048",
+        "entityId": "e796",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s048-antler"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e887",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s052-await"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e897",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s052-await"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e887",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e039-s052-meet"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e887",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "legacy-002"
+      },
+      "stateId": "e2e039-s052-family"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e887",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "legacy-003"
+      },
+      "stateId": "e2e039-s052-ask"
+    },
+    {
+      "entry": {
+        "sceneId": "s052",
+        "entityId": "e897",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "phase-002"
+      },
+      "stateId": "e2e039-s052-brew"
     }
   ],
   "schemeDefaults": [

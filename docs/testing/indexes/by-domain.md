@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 6 个工程域、28 个唯一 ID：cross-phase 2；e2e 16；editor 2；ops 1；phase1-runtime 2；runtime 5。每份登记记录在该维度只列一次。
+当前 6 个工程域、29 个唯一 ID：cross-phase 2；e2e 17；editor 2；ops 1；phase1-runtime 2；runtime 5。每份登记记录在该维度只列一次。
 
 ## 当前状态
 
@@ -50,6 +50,7 @@ domain 字段决定组别；人和 Agent 从组内 canonical 继续查 evidence�
 | e2e-023 | [客栈夜话与赴苗疆托付](../e2e/stages/023-inn-departure/report.md) | verified | Codex |
 | e2e-037 | [隐龙窟外到白河村](../e2e/stages/037-baihe-arrival/report.md) | verified | Codex |
 | e2e-038 | [韩家求医与分头找药](../e2e/stages/038-baihe-prescription/report.md) | verified | Codex |
+| e2e-039 | [白河村采药与炼丹](../e2e/stages/039-baihe-ingredients/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |

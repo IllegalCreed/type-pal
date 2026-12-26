@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-本页导航覆盖已正式登记的 001–010、023、037 和 038，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
+本页导航覆盖已正式登记的 001–010、023、037、038 和 039，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
 
 ## 当前状态
 
@@ -38,6 +38,7 @@ Template: governance-index-v1 / 1.0.0
 | e2e-023 · 客栈夜话与赴苗疆托付 | [阶段页](stages/023-inn-departure/README.md) | [正式报告](stages/023-inn-departure/report.md) |
 | e2e-037 · 隐龙窟外到白河村 | [阶段页](stages/037-baihe-arrival/README.md) | [正式报告](stages/037-baihe-arrival/report.md) |
 | e2e-038 · 韩家求医与分头找药 | [阶段页](stages/038-baihe-prescription/README.md) | [正式报告](stages/038-baihe-prescription/report.md) |
+| e2e-039 · 白河村采药与炼丹 | [阶段页](stages/039-baihe-ingredients/README.md) | [正式报告](stages/039-baihe-ingredients/report.md) |
 
 ### 共用合同与工作入口
 

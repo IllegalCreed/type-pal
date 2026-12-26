@@ -3,7 +3,7 @@
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
   q2EvidenceRevision: '165c8764b55c629ba9e185ce13de76cf6c3bbed3',
-  manifestSha256: '6869d985ffc993323b227871b8088e26b809cff4c6c71c1337b2fa8a6ddb048d',
+  manifestSha256: 'bfb9450c2c1dded1eb6ab5f102bca5a66e182b958b34875e103d21153a8076c6',
   testingGovernanceBindings: Object.freeze({
     baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
     date: '2026-12-13',
@@ -107,6 +107,7 @@ export const documentLocationAdmission = Object.freeze({
   }),
   testingCatalogBattlePublicationBaseRevision: '43fea71735236272cfb7f6a1c61c3ac2e691a349',
   testingE2EStorySourceRevision: '38c1547c961460a1516760be1f551baba7489ea3',
+  testingCatalogIngredientsBaseRevision: 'c9eccfa9892afa4b0f835756cc76dca66a1e442c',
   testingCatalogPrescriptionBaseRevision: '9b29f6780ed4c01c467531e63c968fe589751694',
   testingCatalogBaiheBaseRevision: '7558b3415ecbf9844642890b0f29fccc2fb8fdec',
   testingCatalogInnDeparturePublicationRevision: 'bc10aec88af3f6893e18f717515aa4e5108f4815',

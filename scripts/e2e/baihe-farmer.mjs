@@ -61,23 +61,32 @@ function poseWait(causes) {
   }
 }
 
-export function inspectForest(config, views) {
+export function baiheFarmerClock(config, activeBatches = false) {
   const { game, story, commands, definitions, scenes } = config
   const durations = farmerCadence(commands, definitions.s048)
   const objects = scenes.s048.eventObjects
-  const farmer = objects.find((e) => e.id === 795),
-    deer = objects.find((e) => e.id === 796)
+  const farmer = objects.find((e) => e.id === 795)
   const clock = game ? fieldClock : runtimeClock
-  const { initial, updates } = clock(config, story, farmer)
+  const { initial, updates, batches } = clock(config, story, farmer)
+  // Dialogue and menus pause autonomous actors. Count only active batches.
+  const beats = game && activeBatches && new Map(batches.map((b, i) => [b.tick, i]))
+  const beat = (tick) => (beats ? beats.get(tick) : tick)
   const checkWait = !game && poseWait(story.causes)
   assert(updates.length > 4, 'farmer never completed a cycle')
   for (let i = 1; i < updates.length; i++) {
     const a = updates[i - 1],
       b = updates[i]
     assert.equal(b.frame, (a.frame + 1) % 4)
-    if (game) assert.equal((b.tick - a.tick) * 100, durations[a.frame])
+    if (game) assert.equal((beat(b.tick) - beat(a.tick)) * 100, durations[a.frame])
     else checkWait(a, b, durations[a.frame])
   }
+  return { farmer, durations, initial, updates }
+}
+
+export function inspectForest(config, views) {
+  const { game, scenes } = config
+  const { farmer, durations, initial, updates } = baiheFarmerClock(config)
+  const deer = scenes.s048.eventObjects.find((e) => e.id === 796)
   let j = 0,
     frame = initial
   const seen = new Set()

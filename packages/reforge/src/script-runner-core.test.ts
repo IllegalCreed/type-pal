@@ -4,6 +4,52 @@ import { compileProbeFlow, cursorProbe, scriptRunnerHost } from './__tests__/scr
 import { ScriptRunnerCore } from './script-runner-core.js'
 
 describe('ScriptRunnerCore flow semantics', () => {
+  test('only a lone automatic proximity wait polls the world position', async () => {
+    const self = { scene: 's048', entity: 'e797' }
+    const near = {
+      kind: 'entitiesNear',
+      from: self,
+      to: { scene: self.scene, entity: 'e796' },
+      range: 0.5,
+    } as const
+    const wait = { kind: 'wait', ms: 100 } as const
+    for (const timing of ['auto', 'interactive'] as const) {
+      const host = scriptRunnerHost()
+      const flags: boolean[] = []
+      host.evalCondition = () => true
+      host.execute = (command, context) => {
+        if (command.kind === 'wait') flags.push(context.pollWorldPosition === true)
+      }
+      const body = compileProbeFlow(
+        {
+          kind: 'stages',
+          initial: 'one',
+          stages: [
+            {
+              id: 'one',
+              body: [
+                { kind: 'loop', mode: 'until', cond: near, body: [wait] },
+                { kind: 'loop', mode: 'until', cond: near, body: [wait, wait] },
+                {
+                  kind: 'loop',
+                  mode: 'until',
+                  cond: { kind: 'chance', percent: 50 },
+                  body: [wait],
+                },
+                wait,
+              ],
+              next: { kind: 'complete' },
+            },
+          ],
+        },
+        timing,
+      )
+      const runner = new ScriptRunnerCore(host, new AbortController().signal)
+      await runner.runFlow(body, { self, cursorController: cursorProbe() })
+      expect(flags).toEqual([timing === 'auto', false, false, false, false])
+    }
+  })
+
   test('a completed stage executes once, commits only after settlement, and becomes inert', async () => {
     const host = scriptRunnerHost()
     const cursors = cursorProbe()
