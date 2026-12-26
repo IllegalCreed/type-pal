@@ -61,6 +61,43 @@ function originalOpening(binding: (typeof repairReceipt.bindings)[number], body:
     expect(greeting.cue.slot).toBe('top')
     delete greeting.cue.slot
   }
+  if (binding.scene === 's049' && binding.entity === 'e813' && binding.behavior === 'legacy-001') {
+    expect(binding.sourceEntry).toBe(11061)
+    const greeting = historicalBody[0]
+    const reply = historicalBody[3]
+    if (greeting?.kind !== 'dialog' || reply?.kind !== 'dialog')
+      throw new Error('missing bridge dialogue')
+    expect(greeting.cue.slot).toBe('top')
+    delete greeting.cue.slot
+    // 4025 沿用右侧缩进，不再把李逍遥的头像挂到守桥壮丁名下。
+    expect(reply.cue.slot).toBe('bottom')
+    expect(reply.cue.portraitLayout).toBe(true)
+    expect(reply.cue.identity).toStrictEqual({ kind: 'unbound', speaker: 'spk.守桥壮丁' })
+    delete reply.cue.slot
+    delete reply.cue.portraitLayout
+    reply.cue.identity = {
+      kind: 'unbound',
+      portrait: { asset: 'portrait.pal.001', side: 'right' },
+      speaker: 'spk.守桥壮丁',
+    }
+  }
+  const road = binding.scene === 's049' && binding.entity === 'e811'
+  const house = binding.scene === 's051' && binding.entity === 'e883'
+  if ((road || house) && binding.behavior === 'legacy-001') {
+    expect(binding.sourceEntry).toBe(road ? 11079 : 11087)
+    if (road) {
+      expect(historicalBody.shift()).toEqual({ kind: 'takeEntity', target })
+      expect(historicalBody.splice(-2)).toEqual([
+        { kind: 'clearDialog' },
+        { kind: 'releaseEntity', target },
+      ])
+    }
+    expect(historicalBody.splice(0, 3)).toEqual([facing, idle, { kind: 'wait', ms: 100 }])
+    const greeting = historicalBody[0]
+    if (greeting?.kind !== 'dialog') throw new Error('missing resident greeting')
+    expect(greeting.cue.slot).toBe('top')
+    delete greeting.cue.slot
+  }
   return historicalBody
 }
 
