@@ -3,11 +3,14 @@ import type { AssetCatalogV1, AuthorCommand } from '@type-pal/content'
 import { encodeSpriteChunk } from '@type-pal/shared'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
+import { key } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
 import { advance, installShellHost, state } from './__tests__/runtime-shell/scenarios.js'
+import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
 import { compressGzip } from './assets.js'
 import { sha256Bytes } from './hash.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
+import { IndexedDbSaveStore } from './save/store.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {
@@ -15,10 +18,15 @@ afterEach(async () => {
   host = undefined
 })
 
-async function bootPartyPose(commands: AuthorCommand[]) {
+async function bootPartyPose(
+  commands: AuthorCommand[],
+  visitor?: ReturnType<typeof interactiveWalker>,
+) {
   const shell = await installShellHost()
   host = shell
-  const fixture = await shellProject({ first: sceneWithCommands('a', commands) })
+  const first = sceneWithCommands('a', commands)
+  if (visitor) first.entities = [visitor]
+  const fixture = await shellProject({ first })
   fixture.files['content/sprites.json'] = [
     {
       id: 'walker',
@@ -63,7 +71,7 @@ async function bootPartyPose(commands: AuthorCommand[]) {
         foot: [draw.worldX, draw.worldY],
       }))
   }
-  return { paintAfter }
+  return { paintAfter, shell }
 }
 
 test('a named follower changes only its drawn pose, then a real step ends that pose', async () => {
@@ -113,4 +121,74 @@ test('re-seating the same roster does not revive a follower pose or lend it to a
   expect(state().world.party[0]?.id).toBe(followerId)
   expect((await paintAfter(53)).map(({ index }) => index)).toEqual([40, 40])
   expect(state().world.party[1]?.id).toBe(followerId)
+})
+
+test.each([
+  false,
+  true,
+])('a turn at a corner survives F5/F9 without saving a cutscene gesture (%s)', async (scripted) => {
+  const body: AuthorCommand[] = []
+  if (scripted) body.push({ kind: 'setPartyFacing', member: 1, facing: 'up', gesture: 1 })
+  body.push({ kind: 'giveMoney', delta: 1 })
+  const vendor = interactiveWalker('vendor', 1, body)
+  vendor.pos = { col: 4, row: 2, height: 0 }
+  const { paintAfter, shell } = await bootPartyPose([{ kind: 'giveMoney', delta: 1 }], vendor)
+  await paintAfter(51)
+  await advance(shell, () => !state().script.running)
+  await key(shell, 'ArrowRight')
+  await shell.frame(120)
+  expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+  const before = (await paintAfter(51))[1]
+  expect(before?.index).toBe(40)
+  await key(shell, 'Enter')
+  const turned = (await paintAfter(52))[1]
+  expect(turned).toEqual({ index: scripted ? 45 : 46, foot: before?.foot })
+  await key(shell, 'F5')
+  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
+  await vi.waitFor(async () => expect((await store.getPayload('quick'))?.world.money).toBe(52))
+  await key(shell, 'ArrowLeft')
+  await shell.frame(120)
+  expect(state().player.pos.col).toBe(2)
+  await key(shell, 'F9')
+  await advance(shell, () => state().player.pos.col === 3)
+  expect((await paintAfter(52))[1]).toEqual({ index: 46, foot: before?.foot })
+  await key(shell, 'ArrowLeft')
+  await shell.frame(120)
+  expect((await paintAfter(52))[1]?.index).toBe(40)
+})
+
+test('a source stair keeps the leader step through a quick restore, until actual movement', async () => {
+  const { paintAfter, shell } = await bootPartyPose([
+    { kind: 'setPartyFacing', facing: 'left', gesture: 1 },
+    { kind: 'nudgeParty', dx: -16, dy: -8 },
+    { kind: 'wait', ms: 100 },
+    {
+      kind: 'loadScene',
+      scene: 'b',
+      transition: {
+        kind: 'source',
+        outMs: 260,
+        inMs: 260,
+        color: 'black',
+        evidenceId: 'pal-load-scene-11865',
+      },
+    },
+    { kind: 'giveMoney', delta: 1 },
+  ])
+  const before = await paintAfter(51)
+  expect(before.map(({ index }) => index)).toEqual([43, 42])
+  await advance(shell, () => !state().script.running)
+  await key(shell, 'F5')
+  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
+  await vi.waitFor(async () => expect((await store.getPayload('quick'))?.world.money).toBe(51))
+  await key(shell, 'ArrowRight')
+  await shell.frame(120)
+  expect(state().player.pos.col).toBe(5)
+  await key(shell, 'F9')
+  await advance(shell, () => state().player.pos.col === 4)
+  expect(await paintAfter(51)).toEqual(before)
+  await key(shell, 'ArrowLeft')
+  await shell.frame(120)
+  expect(state().player.pos.col).toBe(3)
+  expect((await paintAfter(51))[0]?.index).toBe(42)
 })

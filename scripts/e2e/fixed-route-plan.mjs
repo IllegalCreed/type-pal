@@ -1,6 +1,61 @@
 import assert from 'node:assert/strict'
 import { committedRouteReceipt, replayCommittedRoute } from './committed-route.mjs'
 
+// A render callback can straddle the world tick which releases control.
+// If the sixth 100ms interval is still short of 600ms, only a continuous
+// run of native fade brackets with no auto batch can own the extra tick.
+function gameAfterBattle(causes, release, commit) {
+  const rows = (causes ?? []).filter(
+    (e) =>
+      e.order > release.order &&
+      e.order < commit.order &&
+      e.tick > release.tick &&
+      e.tick <= release.tick + 8 &&
+      ['auto-explore-start', 'auto-explore-end', 'auto-batch-start'].includes(e.phase),
+  )
+  if (
+    !rows.some(
+      (e) => e.tick === release.tick + 7 && e.phase === 'auto-explore-start' && e.paletteFade,
+    )
+  )
+    return 7
+  const first = rows[0]?.clock.now
+  let order = release.order
+  let now = -Infinity
+  let index = 0
+  for (let offset = 1; offset <= 8; offset++) {
+    const fading = offset <= 7
+    const phases = fading
+      ? ['auto-explore-start', 'auto-explore-end']
+      : ['auto-explore-start', 'auto-batch-start', 'auto-explore-end']
+    const start = rows[index]?.clock.now
+    assert(
+      Number.isFinite(start) &&
+        start > now &&
+        (fading ? start - first < 600 : start - first >= 600),
+      'battle fade duration',
+    )
+    now = start
+    for (const phase of phases) {
+      const e = rows[index++]
+      assert(
+        e?.phase === phase &&
+          e.engine === 'game' &&
+          e.order > order &&
+          e.tick === release.tick + offset &&
+          e.sceneVisit === commit.sceneVisit &&
+          e.scene === commit.scene &&
+          e.clock.now === start &&
+          (phase === 'auto-batch-start' || e.paletteFade === fading),
+        'battle fade clock',
+      )
+      order = e.order
+    }
+  }
+  assert.equal(index, rows.length, 'extra battle fade events')
+  return 8
+}
+
 /** Require one native move per world beat on a route authored without pauses. */
 export function assertConsecutiveRouteSteps(trace, steps, battles = []) {
   const commits = new Map(
@@ -45,9 +100,11 @@ export function assertConsecutiveRouteSteps(trace, steps, battles = []) {
       assert(edges[0].tick >= previous.tick && edges[0].tick <= previous.tick + 1)
       assert(edges[0].atMs < next.menu && next.menu < edges[1].atMs)
       assert(next.screens.at(-1).atMs < commit.atMs)
-      // Game still owns the six palette beats after its event cursor
-      // releases. Reforge releases after the fade. No idle beat may follow.
-      const afterRelease = commit.source === 'commit:tickSceneInput' ? 7 : 1
+      // Reforge releases after the fade. No idle beat may follow.
+      const afterRelease =
+        commit.source === 'commit:tickSceneInput'
+          ? gameAfterBattle(trace.causes, edges[1], commit)
+          : 1
       assert.equal(commit.tick, edges[1].tick + afterRelease, 'first movement after battle')
       pending.shift()
     } else if (previous) {
@@ -196,6 +253,7 @@ export async function executeFixedRoute({
   finished,
   health,
   beforeFirstInput,
+  beforeEnd,
   battles,
   consecutiveSteps = false,
   releaseOnCommit = true,
@@ -205,6 +263,7 @@ export async function executeFixedRoute({
   let inputCount = 0
   await replayCommittedRoute({
     beforeFirstInput,
+    beforeEnd: beforeEnd && (() => beforeEnd(startOrder)),
     page,
     route: plan,
     health,

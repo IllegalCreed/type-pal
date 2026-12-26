@@ -62,8 +62,8 @@ function source(key: keyof typeof traces) {
 
 const approvedStageLabels: Record<string, Record<string, string>> = {
   's023/e437/default': { initial: '确认购买并支付二十文' },
-  's050/e845/default': { initial: '确认购买并支付一百文' },
-  's050/e846/default': { initial: '确认购买并支付一百文' },
+  's050/e845/default': { initial: '询问是否购买，核对一百文米钱' },
+  's050/e846/default': { initial: '询问是否购买，核对一百文米钱' },
   's084/e1583/legacy-001': { initial: '确认交费后两名衙役放行' },
   's084/e1584/legacy-001': { initial: '确认交费后两名衙役放行' },
   's111/e2085/default': { initial: '确认购买并支付三十文' },
@@ -109,6 +109,37 @@ function checkCandiedFruit(flow: Interaction) {
   delete question.cue.slot
   delete question.cue.autoAdvance
   delete shortfall.cue.slot
+}
+
+function checkRiceSeller(flow: Interaction, entity: string) {
+  const body = expectDefined(flow.stages[0]).body
+  const target = { scene: 's050', entity }
+  const release = { kind: 'releaseEntity', target }
+  const clear = { kind: 'clearDialog' }
+  expect(body.splice(0, 3)).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ])
+  expect(body.pop()).toEqual(release)
+  const [prompt, choice, funds] = body
+  if (prompt?.kind !== 'dialog' || choice?.kind !== 'confirm' || funds?.kind !== 'branch')
+    throw new Error('missing rice purchase prompt or price check')
+  expect(prompt.cue).toMatchObject({ slot: 'top', autoAdvance: 0 })
+  delete prompt.cue.slot
+  delete prompt.cue.autoAdvance
+  expect(choice.onYes.splice(0)).toEqual([clear])
+  expect(choice.onNo[0]).toEqual(clear)
+  // Both refusals clear the same reply and give the attendant back to the village.
+  // On insufficient funds the yes path has already cleared the question.
+  for (const response of [choice.onNo, funds.then]) {
+    const reply = response.at(-4)
+    if (reply?.kind !== 'dialog') throw new Error('missing rice seller response')
+    expect(reply.cue.slot).toBe('top')
+    delete reply.cue.slot
+    expect(response.splice(-3, 2)).toEqual([clear, release])
+  }
+  funds.then.unshift({ kind: 'clearDialog' })
 }
 
 function checkHuangfu(flow: Interaction) {
@@ -243,6 +274,8 @@ test.each(
     expect(flow.stages.find((stage) => stage.id === id)?.label).toBe(label)
   }
   if (key === 's023/e437/default') checkCandiedFruit(flow)
+  if (key === 's050/e845/default') checkRiceSeller(flow, 'e845')
+  if (key === 's050/e846/default') checkRiceSeller(flow, 'e846')
   if (key === 's009/e188/default') checkHuangfu(flow)
   if (key === 's148/e2433/default') checkBattleIntro(flow)
   await expectHistory(key, flow)

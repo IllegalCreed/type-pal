@@ -70,7 +70,7 @@ function bedside(room, pages) {
   return { sitting, walking }
 }
 
-function auditWindow(frames, story, game, source, commands, wake, passAt) {
+function auditWindow(frames, story, game, source, commands, wake, passAt, hashes) {
   const scene = frames[0].world.scene
   const { payload } = suzhouEntry(story, game)
   const saved = game ? payload.gs.allEventObjects : payload.world.script.entityState[scene]
@@ -108,7 +108,7 @@ function auditWindow(frames, story, game, source, commands, wake, passAt) {
       `unexpected actor at ${row.id}`,
     )
     inspectPresence(row, pass, source, game, active)
-    inspectLayers(row, source, game)
+    inspectLayers(row, source, game, hashes)
     inspectPoses(row, source, commands, animated, moving)
     for (const a of row.cast) seen.add(a.id)
   }
@@ -125,12 +125,21 @@ function auditWindow(frames, story, game, source, commands, wake, passAt) {
 
 // The restored Reforge follower starts one tile back; Game saves the running
 // trail. Neither may move Liu before the actual greeting trigger has fired.
-function restore(frames, fresh, game, source, commands) {
+function restore(frames, fresh, game, source, commands, hashes) {
   assert(
     frames.length &&
       frames.every((r) => r.lit && r.world.scene === 's032' && r.world.ambience === 'day'),
   )
-  const { ringside } = auditWindow(frames, fresh, game, source, commands, null, renderPasses(fresh))
+  const { ringside } = auditWindow(
+    frames,
+    fresh,
+    game,
+    source,
+    commands,
+    null,
+    renderPasses(fresh),
+    hashes,
+  )
   const stamp = (a) => [...a.position, a.facing, a.frame]
   const changes = compact(frames, (r) => {
     const hero = leader(r),
@@ -184,6 +193,7 @@ export function auditArenaDraws(
   story,
   scenes,
   fresh,
+  hashes,
   continuous = false,
 ) {
   const game = engine === 'game'
@@ -206,6 +216,7 @@ export function auditArenaDraws(
       commands,
       wake,
       passAt,
+      hashes,
     )
     if (frames === arena) duel = inspectArenaDuel(leg.ringside, story, commands, game, false)
     actors.push(leg.actors)
@@ -216,7 +227,7 @@ export function auditArenaDraws(
   const crowd = inspectArenaStreet(hall, street, story, commands, game)
   const restored = continuous
     ? undefined
-    : restore(reloaded, fresh, game, original.get('s032'), commands)
+    : restore(reloaded, fresh, game, original.get('s032'), commands, hashes)
   witnesses.push(
     witness('sitting', wake.sitting),
     witness('joined', wake.walking),

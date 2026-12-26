@@ -82,3 +82,28 @@ test('a held street actor cannot advance even if the two frame snapshots agree',
   causes.find((c) => c.phase === 'action-gate').inputs.held = true
   assert.throws(() => verifyStreetReceipts({ causes }), /eligibility/)
 })
+
+test('action IDs survive four rooms without loops and still bind both ends of the next advance', async () => {
+  const { chapterActionIds } = await import('./suzhou-street-receipts.mjs')
+  const { bindSuzhouEntry } = await import('./suzhou-stage-entry.mjs')
+  const seed = chest()
+  let ids = chapterActionIds({ causes: seed })
+  const empty = { causes: [seed[0], seed[1]] }
+  for (let visit = 0; visit < 4; visit++) ids = chapterActionIds(empty, ids)
+  assert.deepEqual(ids, { frame: 2, advance: 1 })
+  const next = chest().slice(4)
+  for (const c of next) {
+    if (c.actionFrameId) c.actionFrameId = 3
+    if (c.advanceId) c.advanceId = 2
+  }
+  const trace = { causes: next, restoreCommits: [], gameRestores: [] }
+  bindSuzhouEntry(trace, {}, 0, empty)
+  assert.deepEqual(chapterActionIds(trace, ids), { frame: 3, advance: 2 })
+  assert.equal(verifyStreetReceipts(trace).get('e517').length, 1)
+  for (const change of [
+    { frame: 0, advance: 1 },
+    { frame: 2, advance: 0 },
+  ])
+    assert.throws(() => chapterActionIds(trace, change), /identity/)
+  assert.throws(() => chapterActionIds({ causes: next.slice(0, -1) }, ids), /incomplete action/)
+})

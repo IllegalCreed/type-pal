@@ -41,14 +41,14 @@ test('003 actual synchronous nudge commit observes post-body gait even on thrown
   assert.equal(matches.length, 1)
   for (const failCamera of [false, true]) {
     const cameraError = failCamera ? new Error('camera failed') : undefined
-    const { points, caught } = new Function(
+    const { points, caught, displaced } = new Function(
       'cameraError',
       `
       'use strict';
       const points=[], player={pos:{col:0,row:0}}, trail=[], facing='right';
       const canonicalScript={vars:{'sys:partyLayer':8}};
       let walking=false, stepFrame=1;
-      let authoredPartyFacing={owner:{running:true},facing:'left'};
+      const runner={running:true}; let displacedParty=null,authoredPartyFacing={owner:runner,facing:'left'};
       const takeByScript=()=>{}, pixelDeltaToGridDelta=(dx,dy)=>({dcol:dx,drow:dy}),
         pushTrail=()=>{}, displacementFacing=()=>facing, worldPresentation={clearPartyPoses:()=>{}},
         updateCamera=()=>{if(cameraError)throw cameraError},
@@ -58,10 +58,11 @@ test('003 actual synchronous nudge commit observes post-body gait even on thrown
         });
       const nudge=${matches[0]};
       let caught; try {nudge(10,10,0)} catch(error) {caught=error}
-      return {points,caught};
+      return {points,caught,displaced:displacedParty?.owner===runner && displacedParty.facing===facing};
     `,
     )(cameraError)
     assert.equal(caught, cameraError)
+    assert.equal(displaced, true)
     assert.deepEqual(
       points.map((p) => p.source),
       ['before:nudgeParty', 'commit:nudgeParty'],

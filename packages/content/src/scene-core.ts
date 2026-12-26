@@ -4,7 +4,7 @@ import type {
   BaseEntityPage,
   BaseSceneHooks,
 } from './author-script-core.js'
-import type { EntityBase, EntityRef, SceneDef } from './index.js'
+import type { EntityBase, EntityRef, HostileBehavior, SceneDef } from './index.js'
 
 /** JSON 仍以 number 表示；所有入口由 current scene validator 校验正安全整数。 */
 export type PositiveSafeInt = number
@@ -32,7 +32,7 @@ export type HostilePlayerFleePolicy =
 export interface BaseHostileBehavior {
   enemyTeamId: string
   battleFieldId?: number
-  chase?: { range: number; speed: number; floating?: boolean }
+  chase?: HostileBehavior['chase']
   onLose?: 'gameOver' | BaseAuthorCommand[]
   onVictory: HostileVictoryPolicy
   /** 胜利后回场演出，省略时使用工程设定。 */

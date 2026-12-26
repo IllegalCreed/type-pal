@@ -252,8 +252,324 @@ function checkEnvoy(body: readonly AuthorCommand[], stage: WaitStage) {
   ])
 }
 
+// L10081–10145. Acknowledge the patient first, redraw before each turn,
+// and continue the three prescription pages without clearing in between.
+// Rebuild the historical order only after checking every changed beat.
+function bedsideReceiptBody(body: readonly AuthorCommand[]) {
+  const target = { scene: 's053', entity: 'e905' }
+  const beat = { kind: 'wait', ms: 100 }
+  const clear = { kind: 'clearDialog' }
+  expect(body.slice(0, 3)).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    beat,
+  ])
+  expect(body.slice(46)).toEqual([clear, { kind: 'releaseEntity', target }])
+  const redraws = new Set([7, 10, 14, 18, 21, 24, 27, 30, 33, 43])
+  const turns = new Set([12, 16])
+  return body.flatMap((command, i): unknown[] => {
+    if (i < 3 || i >= 46) return []
+    if (redraws.has(i)) {
+      expect(command).toEqual(beat)
+      return []
+    }
+    if (turns.has(i) || i === 37) {
+      expect(command).toEqual(clear)
+      return []
+    }
+    if (turns.has(i - 1)) return [command, clear]
+    if (i === 35 || i === 36 || i === 44) return [clear, command]
+    return [command]
+  })
+}
+
+// 041 智泽首次通报和折返由前台执行。逐段核实新增的清页、转向和位移后，
+// 仅将这些改写投回原盘等待表，其余对白、队员动作和末次退场原样参与摘要。
+function jadeGateReceiptBody(body: readonly AuthorCommand[]) {
+  const target = { scene: 's056', entity: 'e938' }
+  const clear = { kind: 'clearDialog' }
+  const beat = { kind: 'wait', ms: 100 }
+  const stand = { kind: 'setEntityFrame', target, frame: 0 }
+  const face = (facing: 'up' | 'down') => ({ kind: 'setEntityFacing', target, facing })
+  const nudge = (dx: number) => ({ kind: 'nudgeEntity', target, dx, dy: -dx / 2 })
+  const advance = [nudge(6), { kind: 'animEntity', target }]
+  const walk = (label: string, count: number, steps = advance) => ({
+    kind: 'repeat',
+    label,
+    count,
+    intervalMs: 100,
+    body: steps,
+  })
+  const select = (value: string) => ({
+    kind: 'selectEntityBehavior',
+    target,
+    channel: 'auto',
+    selection: { kind: 'use', value },
+  })
+  const historical: unknown[] = []
+  let cursor = 0
+  function restore(at: number, current: object[], ...original: object[]) {
+    expect(body.slice(at, at + current.length), `智泽通报指令索引 ${at}`).toEqual(current)
+    historical.push(...body.slice(cursor, at), ...original)
+    cursor = at + current.length
+  }
+  for (const at of [6, 10, 15, 19]) restore(at, [beat])
+  // L11145、L11147 与 L11153 分别走八、四、一拍，途中队员依次回头。
+  restore(
+    21,
+    [
+      clear,
+      beat,
+      face('up'),
+      walk('智泽先行，逍遥与灵儿回头', 8),
+      { kind: 'setPartyFacing', facing: 'left' },
+    ],
+    select('legacy-001'),
+    { kind: 'wait', ms: 800 },
+  )
+  restore(27, [beat, walk('月如看着智泽走远', 4)], { kind: 'wait', ms: 400 })
+  restore(30, [clear])
+  restore(33, advance)
+  restore(37, [clear])
+  // L11163、L11165 共十拍。最后八像素落到门内，站定后余两拍。
+  restore(39, [beat, walk('灵儿察看寺门', 4)], { kind: 'wait', ms: 400 })
+  restore(42, [beat, walk('智泽走进山门', 3), beat, nudge(8), stand, { kind: 'wait', ms: 200 }], {
+    kind: 'wait',
+    ms: 600,
+  })
+  for (const at of [52, 56, 60]) restore(at, [clear])
+  // L11193 八拍回到原处，保留 L11195 的两拍和 L11219 的自动退场。
+  restore(
+    64,
+    [
+      clear,
+      beat,
+      face('down'),
+      walk('智泽快步折返谢客', 8, [nudge(-16), { kind: 'animEntity', target }]),
+      stand,
+    ],
+    select('legacy-002'),
+    { kind: 'wait', ms: 800 },
+  )
+  for (const at of [73, 76, 80, 83]) restore(at, [beat])
+  restore(85, [clear])
+  return [...historical, ...body.slice(cursor)]
+}
+
+// L11251–11355：原盘两名僧人的逐拍移动改由剧情时间线驱动。
+// 先核每次转身、末步收脚和队伍并行动作，再还原旧等待及阻塞移动。
+function courtyardReceiptBody(body: readonly AuthorCommand[]) {
+  expect(body).toHaveLength(65)
+  const wait = (beats: number) => ({ kind: 'wait', ms: beats * 100 })
+  const clear = { kind: 'clearDialog' }
+  const turn = (facing: string) => ({ kind: 'setEntityFacing', facing })
+  const face = (facing: string) => ({ facing, kind: 'setPartyFacing' })
+  const nudge = (dx: number, dy: number) => ({ kind: 'nudgeEntity', dx, dy })
+  const walk = { kind: 'animEntity' }
+  const stand = { kind: 'setEntityFrame', frame: 0 }
+  const cue = (beat: number, commands: object[], count = 1) => ({
+    atMs: beat * 100,
+    body: commands,
+    ...(count === 1 ? {} : { repeat: { count, intervalMs: 100 } }),
+  })
+  const run = (
+    at: number,
+    facing: string,
+    dx: number,
+    dy: number,
+    count: number,
+    finalX = dx,
+    finalY = dy,
+  ) => [
+    cue(at, [turn(facing), nudge(dx, dy), walk]),
+    ...(count > 2 ? [cue(at + 1, [nudge(dx, dy), walk], count - 2)] : []),
+    cue(at + count - 1, [nudge(finalX, finalY), stand]),
+  ]
+  const ze = (cues: object[]) => ({
+    id: 'zhize',
+    label: '智泽',
+    cues,
+    target: { entity: 'e942', scene: 's056' },
+  })
+  const zhang = (cues: object[]) => ({
+    id: 'zhizhang',
+    label: '智杖',
+    cues,
+    target: { entity: 'e943', scene: 's056' },
+  })
+  const party = (cues: object[]) => ({ id: 'party', label: '逍遥一行', cues })
+  const timeline = (label: string, ...tracks: object[]) => ({
+    kind: 'sceneTimeline',
+    label,
+    tracks,
+  })
+  expect(body[3]).toEqual(
+    timeline(
+      '智杖追赶智泽',
+      ze([...run(1, 'right', 16, 8, 10), cue(11, [turn('up')]), cue(12, [turn('left')])]),
+      zhang([cue(1, [nudge(16, 8), walk], 12)]),
+    ),
+  )
+  const shout = structuredClone(body[4])
+  if (shout?.kind !== 'dialog') throw new Error('missing monk shout')
+  expect(shout.cue.autoAdvance).toBe(600)
+  expect(shout.cue.slot).toBe('top')
+  delete shout.cue.slot
+  shout.cue.autoAdvance = 342
+  expect(body[5]).toEqual(clear)
+  const up = { kind: 'nudgeParty', dx: 8, dy: -4, facing: 'up' }
+  const left = { ...up, dx: -8, facing: 'left' }
+  expect(body[7]).toEqual(
+    timeline(
+      '逍遥上前劝阻',
+      ze([
+        ...run(4, 'up', 16, -8, 3),
+        ...run(7, 'left', -16, -8, 3),
+        ...run(10, 'down', -16, 8, 8),
+        cue(18, [turn('right')]),
+        cue(19, [turn('up')]),
+      ]),
+      zhang([
+        cue(1, [nudge(16, 8), walk], 3),
+        cue(4, [nudge(16, 8), stand]),
+        cue(6, [turn('up')]),
+        ...run(10, 'up', 16, -8, 3),
+        ...run(13, 'left', -16, -8, 3),
+        ...run(16, 'down', -16, 8, 2),
+      ]),
+      party([
+        cue(0, [up], 9),
+        cue(9, [up, face('up')]),
+        cue(17, [left]),
+        cue(18, [left, face('up')]),
+      ]),
+    ),
+  )
+  expect(body[10]).toEqual(wait(3))
+  const redraws = new Set([13, 16, 19, 22, 25, 28, 31, 36, 39, 42, 45, 48, 51, 54, 57])
+  for (const i of redraws) {
+    expect(body[i - 1]).toEqual(clear)
+    expect(body[i]).toEqual(wait(1))
+  }
+  expect(body[59]).toEqual(clear)
+  expect(body[60]).toEqual(
+    timeline(
+      '智泽走近逍遥，转身引路',
+      ze([
+        ...run(1, 'left', -6, -3, 5, -8, -4),
+        ...run(6, 'up', 6, -3, 10, 10, -5),
+        cue(16, [turn('right')]),
+        cue(19, [turn('up'), nudge(6, -3), walk]),
+        cue(20, [nudge(6, -3), walk]),
+      ]),
+    ),
+  )
+  expect(body[62]).toEqual(clear)
+  expect(body[63]).toEqual(
+    timeline(
+      '逍遥回头望向大殿',
+      ze([
+        cue(1, [nudge(6, -3), walk], 2),
+        cue(3, [nudge(8, -4), stand]),
+        cue(4, [turn('left'), nudge(-16, -8), walk]),
+        cue(5, [nudge(-16, -8), walk], 6),
+      ]),
+      party([cue(0, [face('left')]), cue(6, [face('up')]), cue(10, [face('left')])]),
+    ),
+  )
+  const move = (col: number) => ({
+    kind: 'moveParty',
+    speed: 'fast',
+    to: { col, height: 0, row: 7 },
+  })
+  return [
+    ...body.slice(0, 3),
+    wait(12),
+    shout,
+    body[6],
+    move(98),
+    wait(8),
+    move(97),
+    face('up'),
+    body[8],
+    body[9],
+    wait(4),
+    ...body.slice(11, 59).filter((_, i) => !redraws.has(i + 11)),
+    body[64],
+    wait(20),
+    body[61],
+    face('left'),
+    wait(6),
+    face('up'),
+    wait(4),
+    face('left'),
+  ]
+}
+
+function arrival(scene: string) {
+  const flow = scenes.get(scene)?.hooks?.onEnter?.variants.default?.flow
+  if (flow?.kind !== 'stages') throw new Error(`missing arrival for ${scene}`)
+  const stage = flow.stages[0]
+  if (stage?.id !== 'initial' || !stage.entry) throw new Error(`missing preparation for ${scene}`)
+  return stage.entry
+}
+
+// L12182–12189 移到首帧前，最后七条仍须逐字节匹配旧正文。L12212–12215 补清屏。
+function bloodPoolReceiptBody(body: readonly AuthorCommand[]) {
+  const entry = arrival('s059')
+  const prepare = entry.prepare
+  if (!prepare) throw new Error('missing blood pool preparation')
+  const bridges = [
+    985, 987, 988, 989, 990, 993, 996, 998, 999, 1000, 1001, 1002, 1005, 1008, 1011, 1014, 1015,
+    1019, 1020, 1024, 1025, 1029, 1032, 1035, 1037, 1038, 1039, 1042, 1044, 1045,
+  ]
+  expect(entry).toEqual({ prepare, reveal: { kind: 'fade', outMs: 600, inMs: 600 } })
+  expect(prepare.slice(0, -7)).toEqual([
+    { kind: 'shakeScreen', frames: 0, level: 4 },
+    ...bridges.map((id) => ({
+      kind: 'setEntityFrame',
+      target: { scene: 's059', entity: `e${id}` },
+      frame: 4,
+    })),
+  ])
+  expect(body[25]).toEqual({ kind: 'clearDialog' })
+  return [...prepare.slice(-7), ...body.slice(0, 25), ...body.slice(26)]
+}
+
+// L12173 的末三拍延续世界节拍，L12175 的第 0 号动画保持末帧到 L12179 换场。
+function collapseReceiptBody(body: readonly AuthorCommand[]) {
+  expect(arrival('s066')).toEqual({
+    prepare: [
+      { kind: 'teleportParty', pos: { col: 33, height: 0, row: 3 } },
+      { actor: 'li-xiaoyao', kind: 'setActorSprite', sprite: 'sprite-232' },
+      { kind: 'setParty', members: ['li-xiaoyao'] },
+      { facing: 'down', kind: 'setPartyFacing' },
+      { frames: 90, kind: 'shakeScreen', level: 4 },
+      { asset: 'music.pal.026', kind: 'playMusic' },
+    ],
+    reveal: { kind: 'cut' },
+  })
+  const wait = body[1]
+  const film = body[3]
+  if (wait?.kind !== 'wait' || film?.kind !== 'playFrameAnimation')
+    throw new Error('missing collapse transition')
+  expect(wait.alignWorldCadence).toBe(true)
+  expect(film.holdLastFrame).toBe(true)
+  const { alignWorldCadence: _cadence, ...originalWait } = wait
+  const { holdLastFrame: _hold, ...originalFilm } = film
+  return body.map((op, i) => (i === 1 ? originalWait : i === 3 ? originalFilm : op))
+}
+
 function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonly unknown[] {
   switch (stage.key) {
+    case 's056/e941/trigger/default/initial':
+      return courtyardReceiptBody(body)
+    case 's059/onEnter/default/initial':
+      return bloodPoolReceiptBody(body)
+    case 's056/e938/trigger/default/initial':
+      return jadeGateReceiptBody(body)
+    case 's053/e905/trigger/default/initial':
+      return bedsideReceiptBody(body)
     case 's026/e507/trigger/default/initial':
       return wakeReceiptBody(body)
     case 's021/e396/trigger/default/initial':
@@ -299,7 +615,9 @@ test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', 
   const current = authorBody(stage.key)
   const rewritten = receipt.rewritten.find((r) => r.key === stage.key)
   if (rewritten) {
-    expect(await hash(current)).toBe(rewritten.body)
+    const original =
+      stage.key === 's066/onEnter/default/initial' ? collapseReceiptBody(current) : current
+    expect(await hash(original)).toBe(rewritten.body)
     const waits = current.flatMap((command, index) =>
       command.kind === 'wait' ? [[index, command.ms]] : [],
     )

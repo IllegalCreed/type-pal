@@ -54,7 +54,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -64,7 +64,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -74,7 +74,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -84,7 +84,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-c4400e88",
@@ -150,7 +150,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -160,7 +160,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -170,7 +170,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -180,7 +180,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-6197abaa",
@@ -246,7 +246,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -256,7 +256,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -266,7 +266,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -276,7 +276,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-c49341de",
@@ -342,7 +342,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -352,7 +352,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -362,7 +362,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -372,7 +372,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-bb1f522d",
@@ -438,7 +438,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -448,7 +448,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -458,7 +458,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -468,7 +468,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-c5d2971c",
@@ -534,7 +534,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -544,7 +544,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -554,7 +554,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -564,7 +564,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-ae2586d4",
@@ -609,7 +609,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿石阶返回上层",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -630,7 +630,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -640,7 +640,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -650,7 +650,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -660,7 +660,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-53d696fa",
@@ -674,13 +674,15 @@
                         "evidenceId": "pal-load-scene-11962"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾级而上，返回将军冢上层"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层七号石阶"
     },
     {
       "id": "e1244",
@@ -726,7 +728,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -736,7 +738,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -746,7 +748,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -756,7 +758,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-b242715a",
@@ -801,7 +803,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿石阶返回上层",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -822,7 +824,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -832,7 +834,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -842,7 +844,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -852,7 +854,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-a9ac98a1",
@@ -866,13 +868,15 @@
                         "evidenceId": "pal-load-scene-11972"
                       }
                     }
-                  ]
+                  ],
+                  "label": "拾级而上，返回将军冢上层"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层九号石阶"
     },
     {
       "id": "e1246",
@@ -918,7 +922,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -928,7 +932,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -938,7 +942,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -948,7 +952,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-2af593c5",
@@ -1014,7 +1018,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -1024,7 +1028,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 10,
@@ -1034,7 +1038,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 6,
@@ -1044,7 +1048,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "entryId": "pal-entry-54908090",
@@ -1079,7 +1083,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层一号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1087,8 +1091,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1104,10 +1112,6 @@
                         "scene": "s065",
                         "entity": "e1248"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1130,10 +1134,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1154,10 +1154,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1176,10 +1172,6 @@
                         "scene": "s065",
                         "entity": "e1248"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1208,7 +1200,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层一号石门"
     },
     {
       "id": "e1250",
@@ -1223,7 +1216,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层二号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1231,8 +1224,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1248,10 +1245,6 @@
                         "scene": "s065",
                         "entity": "e1250"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1274,10 +1267,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1298,10 +1287,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1320,10 +1305,6 @@
                         "scene": "s065",
                         "entity": "e1250"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1352,7 +1333,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层二号石门"
     },
     {
       "id": "e1252",
@@ -1367,7 +1349,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层三号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1375,8 +1357,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1392,10 +1378,6 @@
                         "scene": "s065",
                         "entity": "e1252"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1418,10 +1400,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1442,10 +1420,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1464,10 +1438,6 @@
                         "scene": "s065",
                         "entity": "e1252"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1496,7 +1466,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层三号石门"
     },
     {
       "id": "e1254",
@@ -1511,7 +1482,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层四号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1519,8 +1490,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1536,10 +1511,6 @@
                         "scene": "s065",
                         "entity": "e1254"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1562,10 +1533,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1586,10 +1553,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1608,10 +1571,6 @@
                         "scene": "s065",
                         "entity": "e1254"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1640,7 +1599,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层四号石门"
     },
     {
       "id": "e1256",
@@ -1655,7 +1615,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层五号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1663,8 +1623,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1680,10 +1644,6 @@
                         "scene": "s065",
                         "entity": "e1256"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1706,10 +1666,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1730,10 +1686,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1752,10 +1704,6 @@
                         "scene": "s065",
                         "entity": "e1256"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1784,7 +1732,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层五号石门"
     },
     {
       "id": "e1258",
@@ -1799,7 +1748,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层六号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1807,8 +1756,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1824,10 +1777,6 @@
                         "scene": "s065",
                         "entity": "e1258"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1850,10 +1799,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1874,10 +1819,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1896,10 +1837,6 @@
                         "scene": "s065",
                         "entity": "e1258"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -1928,7 +1865,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层六号石门"
     },
     {
       "id": "e1260",
@@ -1943,7 +1881,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层七号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1951,8 +1889,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -1968,10 +1910,6 @@
                         "scene": "s065",
                         "entity": "e1260"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1994,10 +1932,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2018,10 +1952,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2040,10 +1970,6 @@
                         "scene": "s065",
                         "entity": "e1260"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2072,7 +1998,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层七号石门"
     },
     {
       "id": "e1262",
@@ -2098,6 +2025,10 @@
                   "label": "完成本段自动动作",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
                     },
@@ -2112,10 +2043,6 @@
                         "scene": "s065",
                         "entity": "e1262"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2138,10 +2065,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2162,10 +2085,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2184,10 +2103,6 @@
                         "scene": "s065",
                         "entity": "e1262"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2231,7 +2146,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层九号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2239,8 +2154,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2256,10 +2175,6 @@
                         "scene": "s065",
                         "entity": "e1264"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2282,10 +2197,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2306,10 +2217,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2328,10 +2235,6 @@
                         "scene": "s065",
                         "entity": "e1264"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2360,7 +2263,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层九号石门"
     },
     {
       "id": "e1266",
@@ -2375,7 +2279,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2383,8 +2287,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2400,10 +2308,6 @@
                         "scene": "s065",
                         "entity": "e1266"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2426,10 +2330,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2450,10 +2350,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2472,10 +2368,6 @@
                         "scene": "s065",
                         "entity": "e1266"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2504,7 +2396,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十号石门"
     },
     {
       "id": "e1268",
@@ -2519,7 +2412,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十一号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2527,8 +2420,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2544,10 +2441,6 @@
                         "scene": "s065",
                         "entity": "e1268"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2570,10 +2463,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2594,10 +2483,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2616,10 +2501,6 @@
                         "scene": "s065",
                         "entity": "e1268"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2648,7 +2529,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十一号石门"
     },
     {
       "id": "e1270",
@@ -2663,7 +2545,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十二号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2671,8 +2553,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2688,10 +2574,6 @@
                         "scene": "s065",
                         "entity": "e1270"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2714,10 +2596,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2738,10 +2616,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2760,10 +2634,6 @@
                         "scene": "s065",
                         "entity": "e1270"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2792,7 +2662,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十二号石门"
     },
     {
       "id": "e1272",
@@ -2807,7 +2678,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十三号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2815,8 +2686,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2832,10 +2707,6 @@
                         "scene": "s065",
                         "entity": "e1272"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -2858,10 +2729,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2882,10 +2749,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -2904,10 +2767,6 @@
                         "scene": "s065",
                         "entity": "e1272"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -2936,7 +2795,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十三号石门"
     },
     {
       "id": "e1274",
@@ -2951,7 +2811,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十四号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2959,8 +2819,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -2976,10 +2840,6 @@
                         "scene": "s065",
                         "entity": "e1274"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -3002,10 +2862,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3026,10 +2882,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3048,10 +2900,6 @@
                         "scene": "s065",
                         "entity": "e1274"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -3080,7 +2928,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十四号石门"
     },
     {
       "id": "e1276",
@@ -3106,6 +2955,10 @@
                   "label": "完成本段自动动作",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
                     },
@@ -3120,10 +2973,6 @@
                         "scene": "s065",
                         "entity": "e1276"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -3146,10 +2995,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3170,10 +3015,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3192,10 +3033,6 @@
                         "scene": "s065",
                         "entity": "e1276"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -3239,7 +3076,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十六号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3247,8 +3084,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -3264,10 +3105,6 @@
                         "scene": "s065",
                         "entity": "e1278"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -3290,10 +3127,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3314,10 +3147,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3336,10 +3165,6 @@
                         "scene": "s065",
                         "entity": "e1278"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -3368,7 +3193,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十六号石门"
     },
     {
       "id": "e1280",
@@ -3383,7 +3209,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "下层十七号石门开启",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3391,8 +3217,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "响起机关声，石门逐格打开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
@@ -3408,10 +3238,6 @@
                         "scene": "s065",
                         "entity": "e1280"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -3434,10 +3260,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3458,10 +3280,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3480,10 +3298,6 @@
                         "scene": "s065",
                         "entity": "e1280"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -3512,7 +3326,8 @@
             }
           }
         }
-      }
+      },
+      "label": "下层十七号石门"
     },
     {
       "id": "e1282",
@@ -3538,6 +3353,10 @@
                   "label": "完成本段自动动作",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.113",
                       "kind": "playSound"
                     },
@@ -3552,10 +3371,6 @@
                         "scene": "s065",
                         "entity": "e1282"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -3578,10 +3393,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3602,10 +3413,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 3,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3624,10 +3431,6 @@
                         "scene": "s065",
                         "entity": "e1282"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 4,
@@ -3682,7 +3485,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层一号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3745,13 +3548,15 @@
                         "entity": "e1249"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层一号石门踏板"
     },
     {
       "id": "e1285",
@@ -3777,7 +3582,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层二号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3840,13 +3645,15 @@
                         "entity": "e1251"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层二号石门踏板"
     },
     {
       "id": "e1286",
@@ -3872,7 +3679,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层三号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3935,13 +3742,15 @@
                         "entity": "e1253"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层三号石门踏板"
     },
     {
       "id": "e1287",
@@ -3967,7 +3776,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层四号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4030,13 +3839,15 @@
                         "entity": "e1255"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层四号石门踏板"
     },
     {
       "id": "e1288",
@@ -4062,7 +3873,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层五号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4125,13 +3936,15 @@
                         "entity": "e1257"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层五号石门踏板"
     },
     {
       "id": "e1289",
@@ -4157,7 +3970,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层六号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4220,13 +4033,15 @@
                         "entity": "e1259"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层六号石门踏板"
     },
     {
       "id": "e1290",
@@ -4252,7 +4067,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层七号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4315,13 +4130,15 @@
                         "entity": "e1261"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层七号石门踏板"
     },
     {
       "id": "e1291",
@@ -4442,7 +4259,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层九号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4505,13 +4322,15 @@
                         "entity": "e1265"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层九号石门踏板"
     },
     {
       "id": "e1293",
@@ -4537,7 +4356,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4600,13 +4419,15 @@
                         "entity": "e1267"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十号石门踏板"
     },
     {
       "id": "e1294",
@@ -4632,7 +4453,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十一号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4695,13 +4516,15 @@
                         "entity": "e1269"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十一号石门踏板"
     },
     {
       "id": "e1295",
@@ -4727,7 +4550,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十二号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4790,13 +4613,15 @@
                         "entity": "e1271"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十二号石门踏板"
     },
     {
       "id": "e1296",
@@ -4822,7 +4647,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十三号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4885,13 +4710,15 @@
                         "entity": "e1273"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十三号石门踏板"
     },
     {
       "id": "e1297",
@@ -4917,7 +4744,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十四号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4980,13 +4807,15 @@
                         "entity": "e1275"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十四号石门踏板"
     },
     {
       "id": "e1298",
@@ -5107,7 +4936,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十六号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5170,13 +4999,15 @@
                         "entity": "e1279"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十六号石门踏板"
     },
     {
       "id": "e1300",
@@ -5202,7 +5033,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "踩下踏板打开下层十七号石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5265,13 +5096,15 @@
                         "entity": "e1281"
                       }
                     }
-                  ]
+                  ],
+                  "label": "压下踏板，启动石门并让出通道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "下层十七号石门踏板"
     },
     {
       "id": "e1301",
@@ -5391,7 +5224,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "惊醒棺中的僵尸王",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5602,27 +5435,18 @@
                       "enemyTeamId": "team-26"
                     },
                     {
-                      "kind": "fade",
-                      "dir": "out",
-                      "ms": 0,
-                      "color": "black"
-                    },
-                    {
-                      "actor": "li-xiaoyao",
-                      "kind": "setActorSprite",
-                      "sprite": "sprite-232"
-                    },
-                    {
                       "kind": "loadScene",
                       "scene": "s066"
                     }
-                  ]
+                  ],
+                  "label": "僵尸王起身迎战，战后转至棺椁旁"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "将军冢的僵尸王"
     },
     {
       "id": "e1303",
@@ -5686,7 +5510,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5736,7 +5565,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5761,7 +5594,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5786,7 +5624,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5861,7 +5704,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5886,7 +5733,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5936,7 +5788,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -5961,7 +5817,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -6011,7 +5872,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -6036,7 +5902,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -6061,7 +5931,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -6086,7 +5961,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -7535,7 +7414,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层一号石门门槛阻挡"
     },
     {
       "id": "e1251",
@@ -7545,7 +7425,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层二号石门门槛阻挡"
     },
     {
       "id": "e1253",
@@ -7555,7 +7436,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层三号石门门槛阻挡"
     },
     {
       "id": "e1255",
@@ -7565,7 +7447,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层四号石门门槛阻挡"
     },
     {
       "id": "e1257",
@@ -7575,7 +7458,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层五号石门门槛阻挡"
     },
     {
       "id": "e1259",
@@ -7585,7 +7469,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层六号石门门槛阻挡"
     },
     {
       "id": "e1261",
@@ -7595,7 +7480,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层七号石门门槛阻挡"
     },
     {
       "id": "e1263",
@@ -7615,7 +7501,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层九号石门门槛阻挡"
     },
     {
       "id": "e1267",
@@ -7625,7 +7512,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十号石门门槛阻挡"
     },
     {
       "id": "e1269",
@@ -7635,7 +7523,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十一号石门门槛阻挡"
     },
     {
       "id": "e1271",
@@ -7645,7 +7534,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十二号石门门槛阻挡"
     },
     {
       "id": "e1273",
@@ -7655,7 +7545,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十三号石门门槛阻挡"
     },
     {
       "id": "e1275",
@@ -7665,7 +7556,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十四号石门门槛阻挡"
     },
     {
       "id": "e1277",
@@ -7685,7 +7577,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十六号石门门槛阻挡"
     },
     {
       "id": "e1281",
@@ -7695,7 +7588,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "下层十七号石门门槛阻挡"
     },
     {
       "id": "e1283",

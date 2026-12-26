@@ -89,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往乱葬岗",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -110,13 +110,15 @@
                         "evidenceId": "pal-load-scene-11856"
                       }
                     }
-                  ]
+                  ],
+                  "label": "进入乱葬岗南侧"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "乱葬岗入口"
     },
     {
       "id": "e1206",
@@ -157,7 +159,8 @@
             }
           }
         }
-      }
+      },
+      "label": "镇外环境声"
     },
     {
       "id": "e1207",
@@ -171,7 +174,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -182,7 +189,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-60"
-      }
+      },
+      "label": "东路僵尸群"
     },
     {
       "id": "e1208",
@@ -196,7 +204,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -207,7 +220,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-61"
-      }
+      },
+      "label": "东路开膛鬼与僵尸"
     },
     {
       "id": "e1209",
@@ -221,7 +235,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -246,7 +264,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -257,7 +280,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-59"
-      }
+      },
+      "label": "南路灯笼与僵尸"
     },
     {
       "id": "e1211",
@@ -271,7 +295,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -282,7 +310,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-60"
-      }
+      },
+      "label": "岔道僵尸群"
     },
     {
       "id": "e1212",
@@ -296,7 +325,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -307,7 +341,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-68"
-      }
+      },
+      "label": "半截僵尸"
     },
     {
       "id": "e1213",
@@ -321,7 +356,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -332,7 +372,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-67"
-      }
+      },
+      "label": "郊外开膛鬼"
     },
     {
       "id": "e1214",
@@ -346,7 +387,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -357,7 +403,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-65"
-      }
+      },
+      "label": "菜刀婆婆与开膛鬼"
     },
     {
       "id": "e1215",
@@ -371,7 +418,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -396,7 +448,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -407,7 +463,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-60"
-      }
+      },
+      "label": "西路僵尸群"
     },
     {
       "id": "e1217",
@@ -421,7 +478,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -432,7 +493,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-60"
-      }
+      },
+      "label": "北坡僵尸群"
     }
   ],
   "battleFieldId": 30,
@@ -460,7 +522,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "黑水镇郊外",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -468,7 +530,8 @@
             "stages": [
               {
                 "id": "initial",
-                "body": []
+                "body": [],
+                "label": "沿用镇内乐曲进入郊外"
               }
             ]
           }

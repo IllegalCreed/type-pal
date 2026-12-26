@@ -208,7 +208,7 @@ test('preflight rejects orphaned position writes from a collector that discarded
 
 // At the pier one actor had a second observation of its gait and one did not.
 // Keep the real ordering from the sparse case: the cache owns its only final pose.
-test('a committed step can end at scene retirement only with its exact durable continuation', () => {
+function retiringPatrol() {
   const raw = patrol()
   const [commit] = raw.causes
   const [move] = raw.events
@@ -303,6 +303,12 @@ test('a committed step can end at scene retirement only with its exact durable c
       },
     ],
   }
+  return { sample, raw, move, commit, base, saved, cursor, pos, epoch }
+}
+
+test('a committed step can end at scene retirement only with its exact durable continuation', () => {
+  const { sample, raw, move, commit, base, saved, cursor, pos, epoch } = retiringPatrol()
+  const { scene, entity, sceneVisit, tick, activityId } = commit
   assert.deepEqual(auditAutomaticSteps(sample).summary, {
     commits: 1,
     completed: 0,
@@ -310,6 +316,106 @@ test('a committed step can end at scene retirement only with its exact durable c
     cachedAtExit: 1,
     observations: {},
   })
+  // 038 returns to the courtyard with the last movement already in the
+  // scene cache. The new activation must settle the same leaf exactly once.
+  const visit = { scene, sceneVisit: sceneVisit + 2, tick: tick + 70 }
+  const nextSession = 's004:73'
+  const activation = {
+    entity,
+    sceneSession: nextSession,
+    epoch: epoch + 1,
+    activityId: activityId + 1,
+    aborted: false,
+  }
+  const second = {
+    ...visit,
+    runId: commit.runId + 2,
+    runnerId: commit.runnerId + 2,
+    activityId: activation.activityId,
+    occurrence: { ...commit.occurrence, id: 83085 },
+    lifecycle: { sceneSession: nextSession, activations: [activation] },
+  }
+  const completion = {
+    ...second,
+    phase: 'leaf-completed',
+    order: 34018,
+    source: 'script-runner-core',
+  }
+  const install = { ...visit, snapshotId: 31 }
+  const pose = saved.entities[entity]
+  const ready = {
+    ...visit,
+    kind: 'actor',
+    source: 'commit:scene-ready',
+    id: entity,
+    order: 34002,
+    state: {
+      position: [pos.col, pos.row, pos.height],
+      facing: 'left',
+      frameDebug: { gait: 40 },
+      behavior: { auto: saved.automatic[entity] },
+    },
+  }
+  const returned = {
+    ...sample,
+    events: [...sample.events, ready],
+    causes: [
+      ...sample.causes,
+      {
+        ...install,
+        phase: 'runtime-projection-start',
+        order: 34000,
+        cursors: sample.causes[2].cursors,
+      },
+      {
+        ...install,
+        phase: 'runtime-projection-pose',
+        order: 34001,
+        entity,
+        ...pose,
+        actualMotion: pose.motion,
+      },
+      { ...install, phase: 'runtime-projection-end', order: 34003 },
+      {
+        ...visit,
+        entity,
+        phase: 'auto-started',
+        order: 34010,
+        lifecycle: second.lifecycle,
+        sceneSession: nextSession,
+        epoch: activation.epoch,
+        activationId: activation.activityId,
+      },
+      { ...second, phase: 'command', order: 34016 },
+      completion,
+    ],
+  }
+  assert.deepEqual(auditAutomaticSteps(returned).summary, {
+    commits: 1,
+    completed: 1,
+    verified: 1,
+    cachedAtExit: 1,
+    resumed: 1,
+    observations: {},
+  })
+  const repeated = { ...ready, order: 34017, source: 'commit:meta.entity.pos' }
+  assert.throws(
+    () => auditAutomaticSteps({ ...returned, events: [...returned.events, repeated] }),
+    /replayed position write/,
+  )
+  const duplicate = { ...second, occurrence: { ...second.occurrence, id: 83086 } }
+  assert.throws(
+    () =>
+      auditAutomaticSteps({
+        ...returned,
+        causes: [
+          ...returned.causes,
+          { ...duplicate, phase: 'command', order: 34019 },
+          { ...duplicate, phase: 'leaf-completed', order: 34020, source: 'script-runner-core' },
+        ],
+      }),
+    /incomplete s004/,
+  )
   for (const [index, reason] of [
     /expected one motion-slot-registered/,
     /unverified automatic position write/,
@@ -357,4 +463,89 @@ test('a committed step can end at scene retirement only with its exact durable c
   cursor.resume.frames[1].control.phase = 'done'
   sample.causes[3].saved = structuredClone(saved)
   assert.throws(() => auditAutomaticSteps(sample), /step continuation changed before caching/)
+})
+
+// Fishing can disable a fish after displacement, before the slot settles.
+// It cannot move again, complete its leaf or silently lose its passive wait.
+test('a disabled actor must stay hidden and retire its continuation with the scene', () => {
+  const { sample, raw, move, commit, base, saved } = retiringPatrol()
+  const [registration, , capture, store, abort, , exit, end] = sample.causes
+  const { entity, scene, clock, lifecycle } = commit
+  clock.now = 100
+  Object.assign(move.state, { state: 1, visible: true })
+  const released = raw.events.at(-1)
+  Object.assign(released.state, {
+    state: 0,
+    visible: false,
+    behavior: { auto: saved.automatic[entity] },
+  })
+  const hidden = {
+    ...released,
+    order: 33541,
+    state: { ...released.state, frameDebug: { ...released.state.frameDebug, autoSlot: 'step' } },
+  }
+  released.before = hidden.state
+  const absent = {
+    ...base,
+    id: entity,
+    kind: 'actor-render',
+    order: 33558,
+    source: 'render:world',
+    state: { ...released.state, drawStatus: 'not-drawn' },
+  }
+  const invocation = {
+    ...base,
+    activityId: 17,
+    runnerId: 18,
+    runId: 16,
+    source: 'script-runner-core',
+    occurrence: {
+      id: 82,
+      timing: 'interactive',
+      command: { command: { kind: 'setEntityState', target: { scene, entity }, state: 0 } },
+    },
+  }
+  const { slot, slotId, ...start } = commit
+  const wait = { ...start, waitId: 2, ms: 120, now: 100, deadline: 220 }
+  const lastClock = { frameId: clock.frameId + 1, now: 150 }
+  sample.events.splice(1, 0, hidden, released, absent)
+  sample.causes = [
+    { ...start, order: 33528, phase: 'command' },
+    registration,
+    commit,
+    { ...invocation, order: 33540, phase: 'command' },
+    { ...invocation, order: 33542, phase: 'leaf-completed' },
+    { ...raw.causes[1], lifecycle },
+    { ...wait, order: 33554, phase: 'wait-start' },
+    { ...capture, order: 33561, clock: lastClock, live: [] },
+    { ...store, order: 33562, clock: lastClock },
+    { ...abort, order: 33563, clock: lastClock },
+    {
+      ...wait,
+      order: 33564,
+      clock: lastClock,
+      now: 150,
+      lifecycle: abort.lifecycle,
+      phase: 'wait-end',
+      reason: 'abort',
+    },
+    { ...exit, clock: lastClock },
+    { ...end, clock: lastClock },
+  ]
+  const result = auditAutomaticSteps(sample)
+  assert.equal(result.steps.size, 0)
+  assert.deepEqual(result.summary, {
+    commits: 1,
+    verified: 1,
+    completed: 0,
+    disabledAtExit: 1,
+    observations: {},
+  })
+  for (const order of [33540, 33542, 33554, 33563, 33564, end.order]) {
+    assert.throws(() =>
+      auditAutomaticSteps({ ...sample, causes: sample.causes.filter((e) => e.order !== order) }),
+    )
+  }
+  absent.state.visible = true
+  assert.throws(() => auditAutomaticSteps(sample), /true !== false/)
 })

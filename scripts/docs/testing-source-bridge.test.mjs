@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
+  assertBaiheReturnStagePublication,
+  assertBaiheStagePublication,
+  assertIngredientsStagePublication,
+  assertJadeGateStagePublication,
+  assertPrescriptionStagePublication,
+  assertRecoveryStagePublication,
   assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
@@ -542,4 +548,156 @@ test('malformed native roots, catalog entries and appended events fail at their 
     () => assertTestingSourceBridge(catalogPath, bytes(f.before), bytes(badEvent), f.read),
     /bridge history event required/,
   )
+})
+
+test('037 through 041 each append their own evidence and preserve earlier publications', () => {
+  const f = stagePublicationFixture()
+  const before = bytes(f.published)
+  const stage = {
+    id: 'e2e-037',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/037-baihe-arrival/report.md',
+    index: 'e2e/stages/037-baihe-arrival/README.md',
+    evidence: 'e2e/evidence/e2e-037.json',
+  }
+  const appended = structuredClone(f.published)
+  appended.entries.push(stage)
+  appended._governance.entryReadings.push({
+    id: stage.id,
+    conclusion: 'Verified arrival at the village.',
+  })
+  const additions = new Map([
+    [`docs/testing/${stage.canonical}`, { templateId: 'test-run-report-v1' }],
+    [`docs/testing/${stage.index}`, { templateId: 'test-e2e-stage-v1' }],
+    [`docs/testing/${stage.evidence}`, { templateId: 'test-machine-evidence-v1' }],
+  ])
+  const check = () => assertBaiheStagePublication(before, bytes(appended), additions)
+  check()
+  assert.throws(
+    () => assertTestingInnDepartureStagePublication(before, bytes(appended), additions),
+    /admitted 023/,
+  )
+  const next = structuredClone(appended)
+  const prescription = {
+    id: 'e2e-038',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/038-baihe-prescription/report.md',
+    index: 'e2e/stages/038-baihe-prescription/README.md',
+    evidence: 'e2e/evidence/e2e-038.json',
+  }
+  next.entries.push(prescription)
+  next._governance.entryReadings.push({
+    id: prescription.id,
+    conclusion: 'Checked the bedside conversation and return to the courtyard.',
+  })
+  const publish = () => assertPrescriptionStagePublication(bytes(appended), bytes(next), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${prescription[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  publish()
+  const ingredients = {
+    id: 'e2e-039',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/039-baihe-ingredients/report.md',
+    index: 'e2e/stages/039-baihe-ingredients/README.md',
+    evidence: 'e2e/evidence/e2e-039.json',
+  }
+  const last = structuredClone(next)
+  last.entries.push(ingredients)
+  last._governance.entryReadings.push({
+    id: ingredients.id,
+    conclusion: 'Checked the three ingredients, the returned rod and the completed medicine.',
+  })
+  const brew = () => assertIngredientsStagePublication(bytes(next), bytes(last), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${ingredients[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  brew()
+  const recovery = {
+    id: 'e2e-040',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/040-baihe-recovery/report.md',
+    index: 'e2e/stages/040-baihe-recovery/README.md',
+    evidence: 'e2e/evidence/e2e-040.json',
+  }
+  const jadeGate = {
+    id: 'e2e-041',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/041-jade-gate/report.md',
+    index: 'e2e/stages/041-jade-gate/README.md',
+    evidence: 'e2e/evidence/e2e-041.json',
+  }
+  const present = structuredClone(last)
+  present.entries.push(recovery)
+  present._governance.entryReadings.push({
+    id: recovery.id,
+    conclusion: 'Checked the medicine, recovery and handoff to the party of three.',
+  })
+  const recover = () => assertRecoveryStagePublication(bytes(last), bytes(present), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${recovery[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  recover()
+  const gate = structuredClone(present)
+  gate.entries.push(jadeGate)
+  gate._governance.entryReadings.push({
+    id: jadeGate.id,
+    conclusion: 'Checked the mountain path, encounters and the monk returning at the gate.',
+  })
+  const publishGate = () => assertJadeGateStagePublication(bytes(present), bytes(gate), additions)
+  for (const key of ['canonical', 'index', 'evidence'])
+    additions.set(`docs/testing/${jadeGate[key]}`, additions.get(`docs/testing/${stage[key]}`))
+  publishGate()
+  gate.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(publishGate, /changed existing catalog facts/)
+  gate.entries[gate.entries.length - 2] = structuredClone(recovery)
+  jadeGate.evidence = recovery.evidence
+  assert.throws(publishGate, /admitted 041/)
+  present.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(recover, /changed existing catalog facts/)
+  present.entries[present.entries.length - 2] = structuredClone(ingredients)
+  recovery.evidence = ingredients.evidence
+  assert.throws(recover, /admitted 040/)
+  last.entries.at(-2).title = 'changed earlier stage'
+  assert.throws(brew, /changed existing catalog facts/)
+  last.entries[last.entries.length - 2] = structuredClone(prescription)
+  ingredients.evidence = prescription.evidence
+  assert.throws(brew, /admitted 039/)
+  next.entries.at(-2).title = 'silently replaced'
+  assert.throws(publish, /changed existing catalog facts/)
+  next.entries[next.entries.length - 2] = structuredClone(stage)
+  prescription.evidence = stage.evidence
+  assert.throws(publish, /admitted 038/)
+  stage.evidence = 'e2e/evidence/e2e-023.json'
+  assert.throws(check, /admitted 037/)
+  stage.evidence = 'e2e/evidence/e2e-037.json'
+  appended.entries[0].title = 'unrelated'
+  assert.throws(check, /changed existing catalog facts/)
+})
+
+test('042-052 is one publication and cannot borrow the previous evidence or rewrite a prior reading', () => {
+  const { published } = stagePublicationFixture()
+  const next = structuredClone(published)
+  const entry = {
+    id: 'e2e-042-052',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/042-052-baihe-return/report.md',
+    index: 'e2e/stages/042-052-baihe-return/README.md',
+    evidence: 'e2e/evidence/e2e-042-052.json',
+  }
+  next.entries.push(entry)
+  next._governance.entryReadings.push({
+    id: entry.id,
+    conclusion: 'Verified the final approach and return to the village.',
+  })
+  const additions = new Map([
+    [`docs/testing/${entry.canonical}`, { templateId: 'test-run-report-v1' }],
+    [`docs/testing/${entry.index}`, { templateId: 'test-e2e-stage-v1' }],
+    [`docs/testing/${entry.evidence}`, { templateId: 'test-machine-evidence-v1' }],
+  ])
+  const publish = () => assertBaiheReturnStagePublication(bytes(published), bytes(next), additions)
+  publish()
+  const evidence = entry.evidence
+  entry.evidence = 'e2e/evidence/e2e-041.json'
+  assert.throws(publish, /admitted 042-052/)
+  entry.evidence = evidence
+  next._governance.entryReadings[0].conclusion = 'Changed old verdict'
+  assert.throws(publish, /changed existing catalog facts/)
 })

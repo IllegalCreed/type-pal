@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import indexJson from '../../../projects/pal/content/scenes/index.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
 import { hash } from './__tests__/pal-auto-trace.js'
+import bubbleFrames from './__tests__/pal-blood-pool-frames.json' with { type: 'json' }
 import author from './__tests__/pal-scene-revisions.json' with { type: 'json' }
 import { palAuthorScenes as scenes } from './pal-scene-fixture.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
@@ -108,13 +109,195 @@ const storyEntityLabels = new Map([
   ['s047/e771', '两次逃开的少女'],
   ['s047/e772', '受惊尖叫的少女'],
   ['s047/e773', '询问来客的少女'],
+  ['s048/e789', '通往白河村的山道出口'],
   ['s048/e790', '右后方的获救少女'],
   ['s048/e791', '右前方的获救少女'],
   ['s048/e792', '后排中间的获救少女'],
   ['s048/e793', '左前方的获救少女'],
   ['s048/e794', '左侧的获救少女'],
   ['s048/e795', '老农夫'],
+  ['s048/e796', '林中野鹿'],
+  ['s049/e801', '白河村西桥出口'],
+  ['s049/e802', '韩家院门'],
+  ['s050/e843', '米铺出口'],
+  ['s050/e847', '保镖'],
+  ['s050/e848', '骆记总管'],
+  ['s050/e849', '排队村民（说附近只有骆家卖糯米）'],
+  ['s050/e850', '排队村民（提醒小兄弟提防僵尸）'],
+  ['s050/e851', '排队村民（盼村里有人对付尸妖）'],
+  ['s050/e852', '排队村民（盼玉佛寺和尚相助）'],
+  ['s050/e853', '排队村民（后悔没改行种糯米）'],
+  ['s050/e854', '排队村民（谴责商人趁乱抬价）'],
+  ['s050/e855', '排队村民（痛骂没良心的商人）'],
+  ['s050/e856', '排队村民（提醒提防以黏米冒充糯米）'],
+  ['s050/e857', '排队村民（警告不要插队）'],
+  ['s050/e858', '排队村民（请人替自己排队）'],
+  ['s050/e859', '排队村民（劝前后村民别吵）'],
+  ['s052/e885', '韩家堂屋入口'],
+  ['s052/e897', '阿宝（煎药童子）'],
+  ['s049/e800', '白河村西口（山林）'],
+  ['s049/e803', '渔家入口'],
+  ['s049/e819', '河中游动的鲤鱼'],
+  ['s049/e830', '河岸钓点'],
+  ['s049/e831', '村外追逐者'],
+  ['s051/e870', '渔家出口'],
+  ['s051/e876', '出借钓竿的村民'],
+  ['s051/e877', '村民的钓竿'],
+  ['s052/e884', '韩家院门（回村）'],
+  ['s052/e886', '银杏树'],
+  ['s052/e887', '林月如（带药回院）'],
+  ['s053/e903', '韩家堂屋出口'],
+  ['s053/e904', '赵灵儿（卧病在床）'],
+  ['s053/e905', '韩医仙'],
+  ['s053/e908', '韩梦慈（韩家屋内）'],
+  ['s053/e909', '江少云（韩家屋内）'],
+  ['s054/e926', '岔路西北口'],
+  ['s054/e927', '山道老虎'],
+  ['s054/e928', '蜂群与蛹'],
+  ['s054/e929', '岔路蜜蜂'],
+  ['s054/e930', '北路僵尸'],
+  ['s056/e938', '智泽（山门）'],
+  ['s056/e939', '山道上念佛的和尚'],
+  ['s056/e940', '寺内念佛声'],
+  ['s056/e941', '寺前争执'],
+  ['s056/e942', '智泽（带路）'],
+  ['s056/e943', '智杖（嚷着吃肉）'],
+  ['s057/e944', '玉佛寺旧址回岔路'],
+  ['s058/e945', '正殿出口'],
+  ['s058/e946', '正殿灯火 1'],
+  ['s058/e947', '正殿灯火 2'],
+  ['s058/e948', '正殿灯火 3'],
+  ['s058/e949', '正殿灯火 4'],
+  ['s058/e950', '正殿灯火 5'],
+  ['s058/e951', '正殿灯火 6'],
+  ['s058/e952', '正殿灯火 7'],
+  ['s058/e953', '正殿灯火 8'],
+  ['s058/e954', '正殿念佛的和尚 1'],
+  ['s058/e955', '正殿念佛的和尚 2'],
+  ['s058/e956', '正殿念佛的和尚 3'],
+  ['s058/e957', '正殿念佛的和尚 4'],
+  ['s058/e958', '智修大师（方丈）'],
+  ['s058/e959', '智泽（引见方丈）'],
+  ['s058/e960', '智杖（赶来阻拦）'],
+  ['s058/e961', '小和尚（现形前）'],
+  ['s058/e962', '小石头（向灵儿行礼）'],
+  ['s058/e963', '玉佛珠（现形）'],
+  ['s058/e964', '正殿念佛的和尚 5'],
+  ['s058/e965', '正殿念佛的和尚 6'],
+  ['s058/e966', '李逍遥（正殿）'],
+  ['s058/e967', '林月如（正殿）'],
+  ['s058/e968', '获救村民（前排）'],
+  ['s058/e969', '江少云（上前答话）'],
+  ['s058/e970', '获救村民（后排一）'],
+  ['s058/e971', '获救村民（后排二）'],
+  ['s054/e924', '岔路东北口'],
+  ['s058/e972', '智修大师（堵住去路）'],
+  ['s060/e1117', '将军冢入口石阶'],
+  ['s061/e1175', '黑水镇西口'],
+  ['s061/e1179', '黑水镇环境声'],
+  ['s061/e1180', '东路僵尸'],
+  ['s061/e1181', '巷口灯笼与僵尸'],
+  ['s061/e1182', '北巷开膛鬼与僵尸'],
+  ['s061/e1183', '北巷僵尸群'],
+  ['s061/e1185', '镇中灯笼与僵尸'],
+  ['s061/e1187', '西口僵尸'],
+  ['s061/e1188', '西街僵尸'],
+  ['s061/e1189', '引路蜂宝箱'],
+  ['s063/e1205', '乱葬岗入口'],
+  ['s063/e1206', '镇外环境声'],
+  ['s063/e1207', '东路僵尸群'],
+  ['s063/e1208', '东路开膛鬼与僵尸'],
+  ['s063/e1210', '南路灯笼与僵尸'],
+  ['s063/e1211', '岔道僵尸群'],
+  ['s063/e1212', '半截僵尸'],
+  ['s063/e1213', '郊外开膛鬼'],
+  ['s063/e1214', '菜刀婆婆与开膛鬼'],
+  ['s063/e1216', '西路僵尸群'],
+  ['s063/e1217', '北坡僵尸群'],
+  ['s064/e1219', '将军冢入口（玉佛珠结界）'],
+  ['s064/e1220', '将军冢阴气'],
+  ['s064/e1221', '乱葬岗环境声'],
+  ['s064/e1222', '冢前飞头'],
+  ['s064/e1223', '乱葬岗北侧飞头'],
+  ['s064/e1224', '乱葬岗南侧飞头'],
+  ['s064/e1232', '六百文宝箱'],
+  ['s049/e810', '怕生的小孩'],
+  ['s051/e878', '居民'],
+  ['s051/e882', '居民'],
+  ['s055/e934', '山口南侧苗人'],
+  ['s055/e935', '山口北侧苗人'],
+  ['s059/e983', '跌入血池的赵灵儿'],
+  ['s059/e984', '跌入血池的林月如'],
+  ['s059/e1047', '藏着傀儡虫的骷髅头'],
+  ['s059/e1048', '赤鬼王现身处的血池'],
+  ['s059/e1049', '从血池升起的赤鬼王'],
+  ['s059/e1052', '血池守路的青鬼群'],
+  ['s059/e1054', '血池守路的红鬼与青鬼'],
+  ['s059/e1056', '血池守路的血口虫群'],
+  ['s059/e1057', '血池追击的连体妖'],
+  ['s059/e1062', '血池守路的连体妖群甲'],
+  ['s059/e1063', '血池守路的红鬼甲'],
+  ['s059/e1066', '血池守路的伏地罗汉群甲'],
+  ['s059/e1067', '血池守路的连体妖群乙'],
+  ['s059/e1068', '血池守路的红鬼乙'],
+  ['s059/e1071', '血池守路的伏地罗汉群乙'],
+  ['s060/e1118', '上层一号石阶'],
+  ['s060/e1119', '上层二号石阶'],
+  ['s060/e1125', '上层八号石阶'],
+  ['s061/e1174', '黑水镇通往村外的出口'],
+  ['s065/e1243', '下层七号石阶'],
+  ['s065/e1245', '下层九号石阶'],
+  ['s065/e1302', '将军冢的僵尸王'],
+  ['s066/e1336', '棺椁旁的赵灵儿'],
+  ['s066/e1337', '棺椁旁的李逍遥'],
+  ['s066/e1338', '棺椁旁的林月如'],
 ])
+
+function sectionNumber(value: number) {
+  const digits = '一二三四五六七八九'
+  const tens = Math.floor(value / 10)
+  return (
+    (tens > 1 ? digits.charAt(tens - 1) : '') + (tens ? '十' : '') + digits.charAt((value % 10) - 1)
+  )
+}
+
+// 原盘事件号决定对应关系。下层八、十五号石门不在本次命名范围内。
+for (const [prefix, floor, first, plate, ordinals] of [
+  ['s060/e', '上层', 1129, 1141, [1, 2, 3, 4]],
+  ['s065/e', '下层', 1248, 1284, [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17]],
+] as const) {
+  for (const n of ordinals) {
+    const door = first + 2 * (n - 1)
+    const label = `${floor}${sectionNumber(n)}号石门`
+    storyEntityLabels.set(prefix + door, label)
+    storyEntityLabels.set(prefix + (door + 1), `${label}门槛阻挡`)
+    storyEntityLabels.set(prefix + (plate + n - 1), `${label}踏板`)
+  }
+}
+
+// 浮桥、阻挡区和踏板在原盘中交错排列，不能用实体数组下标推测桥号。
+for (const [label, platforms, blockers, plate] of [
+  ['血池主路一号浮桥', [993], [994], 995],
+  ['血池主路二号浮桥', [1024, 1025], [1026, 1027], 1028],
+  ['血池主路三号浮桥', [1014, 1015], [1016, 1017], 1018],
+  ['血池主路四号浮桥', [1019, 1020], [1021, 1022], 1023],
+  ['血池主路五号浮桥', [1029], [1030], 1031],
+  ['骷髅岔路一号浮桥', [1035, 1037, 1038, 1039], [1036, 1040], 1041],
+  ['骷髅岔路二号浮桥', [1042, 1044, 1045], [1043], 1046],
+] as const) {
+  for (const [index, id] of platforms.entries()) {
+    const suffix = platforms.length === 1 ? '' : `第${sectionNumber(index + 1)}段`
+    storyEntityLabels.set(`s059/e${id}`, label + suffix)
+  }
+  for (const [index, id] of blockers.entries()) {
+    const suffix = blockers.length === 1 ? '' : sectionNumber(index + 1)
+    storyEntityLabels.set(`s059/e${id}`, `${label}阻挡区${suffix}`)
+  }
+  storyEntityLabels.set(`s059/e${plate}`, `${label}踏板`)
+}
+for (let i = 1; i <= 38; i++) {
+  storyEntityLabels.set(`s059/e${1078 + i}`, `血池第${sectionNumber(i)}处气泡`)
+}
 
 type Scene = (typeof scenes)[number]
 const revisions = new Map(Object.entries(author.nonScript))
@@ -156,6 +339,49 @@ test('hostile victory transitions inherit the project fade and preserve teams an
   )
 })
 
+// Event-object auto labels L41105, L41114 and L41124 independently identify the
+// periodic chasers. Verify every cadence before projecting the old metadata.
+const periodicChases = new Map<string, number>()
+function registerChases(moveTicks: number, groups: Record<string, number[]>) {
+  for (const [scene, ids] of Object.entries(groups))
+    for (const id of ids) periodicChases.set(`${scene}/e${id}`, moveTicks)
+}
+registerChases(4, {
+  s054: [927],
+  s060: [1148, 1150, 1152, 1159, 1160, 1161, 1165],
+  s061: [1183],
+  s063: [1207, 1209, 1211, 1216, 1217],
+  s065: [1307, 1312, 1315, 1319, 1321],
+  s139: [2348, 2354],
+  s147: [2412, 2418, 2420],
+  s154: [2498, 2505, 2510],
+  s156: [2568],
+  s165: [2712, 2717, 2722],
+  s166: [2742, 2747, 2752, 2753],
+  s167: [2776, 2780, 2783, 2786, 2788, 2792, 2795],
+  s168: [2808, 2813],
+  s201: [3363, 3365, 3366, 3369, 3370, 3372, 3374, 3376, 3377, 3379, 3380, 3381],
+  s212: [3587, 3588, 3589, 3590, 3591, 3593, 3596, 3597, 3599, 3600, 3601, 3602, 3604, 3605],
+})
+registerChases(2, {
+  s180: [2964, 2967],
+  s189: [3166, 3168, 3176, 3183],
+})
+
+registerChases(1, {
+  s059: [1051, 1057, 1058],
+  s060: [1147, 1149, 1153, 1154, 1156, 1157, 1162, 1164],
+  s061: [1180, 1181, 1182, 1184, 1185, 1186, 1187, 1188],
+  s063: [1208, 1210, 1212, 1213, 1214, 1215],
+  s065: [1305, 1308, 1309, 1313, 1316, 1318, 1320],
+  s076: [1428, 1429, 1430, 1434, 1435],
+  s101: [1853, 1855],
+  s102: [1891, 1898, 1901],
+  s104: [1934, 1938, 1945, 1951],
+  s113: [2118, 2121],
+  s148: [2439],
+})
+
 function historicalEntity(
   scene: Scene,
   { behaviors: _behaviors, ...entity }: Scene['entities'][number],
@@ -166,7 +392,31 @@ function historicalEntity(
   const label = statue?.label ?? storyEntityLabels.get(address)
   if (label) {
     expect(entity.label, address).toBe(label)
-    delete entity.label
+    // The cemetery barrier was already named before the handoff audit.
+    if (address === 's064/e1219') entity.label = '玉佛珠门禁'
+    else delete entity.label
+  }
+  if (scene.id === 's059' && entity.id.startsWith('e')) {
+    // Original currentFrameNum values in e1079..1116 order. Reconstruct
+    // the old uniform offset only after checking each individual phase.
+    const start = bubbleFrames[Number(entity.id.slice(1)) - 1079]
+    if (start !== undefined) {
+      const page = entity.pages?.[0]
+      if (!page?.animation || entity.pages?.length !== 1)
+        throw new Error(`missing bubble ${address}`)
+      expect(page.animation.startAtMs, address).toBe(start ? start * 100 : undefined)
+      return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
+    }
+  }
+  const moveTicks = periodicChases.get(address)
+  if (moveTicks !== undefined) {
+    const hostile = entity.hostile
+    if (!hostile?.chase) throw new Error(`missing chase at ${address}`)
+    const { cadence, ...chase } = hostile.chase
+    expect(cadence, address).toEqual(
+      moveTicks === 1 ? { moveTicks, restTicks: 1, holdOnRest: true } : { moveTicks, restTicks: 4 },
+    )
+    entity.hostile = { ...hostile, chase }
   }
   if (address === 's047/e757') {
     const [locked, open] = entity.pages ?? []
@@ -208,7 +458,15 @@ function historicalEntity(
       initialPage: 'default',
     }
   }
-  if (address === 's034/e581') {
+  // L11248 and L11399 now own these once-only entrances. The courtyard
+  // guide can still select the departure walk, never an initial auto step.
+  if (
+    ['s056/e942', 's058/e960', 's058/e968', 's058/e969', 's058/e970', 's058/e971'].includes(address)
+  ) {
+    expect(entity.pages, address).toEqual([{ id: 'default', label: '默认模式' }])
+    return { ...entity, pages: [{ id: 'default', label: '默认模式', auto: 'default' }] }
+  }
+  if (address === 's034/e581' || address === 's056/e943') {
     // L_8735 now owns Dongmei's entrance. Only the return runs after control resumes.
     const page = entity.pages?.[0]
     if (!page || entity.pages?.length !== 1) throw new Error('missing Dongmei page')
@@ -398,7 +656,6 @@ function checkPalaceExit(scene: Scene) {
 }
 
 function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof projectScene>) {
-  // The early village entry scripts play track 49. On 012 the returning party retains track 8.
   expect(scene.music).toBeUndefined()
   const tracks = Object.fromEntries(
     Object.entries(scene.hooks?.onEnter?.variants ?? {}).map(([id, hook]) => [
@@ -408,6 +665,18 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
       ),
     ]),
   )
+  const { id, mapId, ...rest } = withoutScripts
+  if (id === 's049') {
+    // L11110: after the clinic discussion, keep track 55 instead of
+    // briefly starting the village's default track 12 on entry.
+    expect(scene.hooks?.onEnter?.initial).toBe('default')
+    expect(tracks).toEqual({
+      default: ['music.pal.012'],
+      'c8-9d186873b205': ['music.pal.055'],
+    })
+    return { id, mapId, music: 'music.pal.012', ...rest }
+  }
+  // The early village entry scripts play track 49. On 012 the returning party retains track 8.
   expect(tracks).toEqual({
     default: ['music.pal.049'],
     'legacy-001': ['music.pal.049'],
@@ -415,8 +684,6 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
     'legacy-003': [],
   })
   // Restore the sole historical field at its source position for the full-scene digest.
-  const { id, mapId, ...rest } = withoutScripts
-
   return { id, mapId, music: 'music.pal.049', ...rest }
 }
 // The historical ledger, Q2 data and reviewed non-script revisions are
@@ -428,6 +695,43 @@ test.each(
   const projected = projectScene(scene)
   if (scene.id === 's286')
     projected.entities = projected.entities.filter((e) => e.id !== 'palace-isolated-exit')
+  if (scene.id === 's064') {
+    // The party enters the cemetery carrying the current Blackwater battle track.
+    expect(projected.battleMusic).toBe('music.pal.040')
+    delete projected.battleMusic
+    // L_11989 replaces the barrier with L_11864 on the same landing.
+    // Prove the new contact is a single dormant zone before projecting the historical scene.
+    expect(projected.entities.filter((e) => e.id === 'tomb-stairs')).toEqual([
+      {
+        id: 'tomb-stairs',
+        label: '将军冢入口石阶',
+        pos: { col: 34, row: -1, height: 0 },
+        zone: true,
+        hidden: true,
+        pages: [
+          {
+            id: 'default',
+            label: '默认模式',
+            trigger: 'default',
+            triggerActivation: { on: 'touch', range: 1 },
+          },
+        ],
+        initialPage: 'default',
+      },
+    ])
+    projected.entities = projected.entities.filter((e) => e.id !== 'tomb-stairs')
+  }
+  if (scene.id === 's059') {
+    // L12160 selects 45. The boss selects 44 for itself, then L12412
+    // changes ordinary encounters to 39 once its trigger has committed.
+    expect(projected.battleMusicStage).toEqual({
+      entity: 'e1048',
+      behavior: 'default',
+      stage: 'initial',
+      otherwise: 'music.pal.045',
+    })
+    delete projected.battleMusicStage
+  }
   if (scene.id === 's041') {
     // The original switches to 040 only after L_9493. Keep checking the
     // original track and every other field against the unmodified snapshot.
@@ -438,7 +742,8 @@ test.each(
     })
     delete projected.battleMusicStage
   }
-  const record = scene.id === 's004' ? restoreVillageMusic(scene, projected) : projected
+  const record =
+    scene.id === 's004' || scene.id === 's049' ? restoreVillageMusic(scene, projected) : projected
   const expected =
     revisions.get(scene.id) ?? q2SceneMetadata.get(scene.id) ?? sourceHashes.get(scene.id)
   expect(await hash(record), scene.id).toBe(expected)

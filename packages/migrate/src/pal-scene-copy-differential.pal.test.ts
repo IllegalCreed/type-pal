@@ -86,11 +86,11 @@ describe('PAL full-tree scene copy differential', () => {
     const withSelf = selfCounts.filter(({ count }) => count > 0)
     expect(withSelf).toHaveLength(245)
     expect([...selfCounts].sort((left, right) => right.count - left.count).slice(0, 5)).toEqual([
-      { id: 's108', count: 3128 },
       { id: 's019', count: 1339 },
+      { id: 's108', count: 1234 },
       { id: 's176', count: 883 },
-      { id: 's052', count: 760 },
       { id: 's168', count: 710 },
+      { id: 's186', count: 549 },
     ])
   })
 })

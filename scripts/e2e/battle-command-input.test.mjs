@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { battleFoundationScenario } from './battle-foundation-scenarios.mjs'
-import { nextGameBattleKey } from './battle-game-input.mjs'
+import { gameStoryMenuDriver, nextGameBattleKey } from './battle-game-input.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 
 const reforgeMenu = (selection, overrides = {}) => ({
@@ -226,4 +226,35 @@ test('equipment cleanup waits when the last command is in and turn preparation s
     targetId: 'lantern-first',
   }
   assert.equal(nextReforgeBattleKey(waiting, cleanup), null)
+})
+
+test('a late Game tick cannot turn one confirmation into selecting the first healing spell', () => {
+  const pick = gameStoryMenuDriver()
+  const spell = {
+    actorId: 'hero',
+    kind: 'cast',
+    targetSide: 'enemy',
+    targetId: 'lamp-c',
+    skillId: '327',
+  }
+  const main = gameMenu({ turn: 1, selectedAction: 1 })
+  const grid = (cursor) => ({
+    ...main,
+    menuState: 'magicSelect',
+    skillMenu: {
+      cursor,
+      items: [
+        { skillId: '310', disabled: false },
+        { skillId: '327', disabled: false },
+      ],
+    },
+  })
+  assert.equal(pick(main, spell), 'Space')
+  assert.equal(pick(structuredClone(main), spell), null)
+  assert.equal(pick(grid(0), spell), 'ArrowRight')
+  assert.equal(pick(grid(0), spell), null)
+  assert.equal(pick(grid(1), spell), 'Space')
+  assert.equal(pick(grid(1), spell), null)
+  assert.equal(pick({ ...main, uiState: 'selectTargetEnemy', uiCursor: 2 }, spell), 'Space')
+  assert.equal(pick({ ...main, turn: 2 }, spell), 'Space')
 })

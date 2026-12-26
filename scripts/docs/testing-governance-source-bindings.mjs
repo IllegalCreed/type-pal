@@ -10,6 +10,293 @@ import {
 } from './testing-published-source-bindings.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
 
+// Rebind the four shared comparison callers before checking the separate 039 append.
+// Execution, claims, statuses and all earlier history come from the accepted 038 tree.
+const villageBindings = new Map([
+  [
+    'e2e-037',
+    {
+      scope: '复核入村读回第一步的实绘和农夫动作节拍，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-draws.mjs',
+          '71-78',
+          '0f9b2a5a70f8111257c619a8cf9eae3ee681db39092d92039d0c9cfde40f5aa8',
+        ],
+        [
+          'scripts/e2e/baihe-farmer.mjs',
+          '86-93',
+          '6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-038',
+    {
+      scope: '复核煎药节拍、巡走与追逐，区分读档恢复和移动，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-prescription-draws.mjs',
+          '408-415',
+          'b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504',
+        ],
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '386-393',
+          'd37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4',
+        ],
+      ],
+    },
+  ],
+])
+
+const gateBindings = new Map([
+  [
+    'e2e-038',
+    {
+      scope: '核白河村巡行和药炉实绘，复核两版追击步态来源，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '387-394',
+          'ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-039',
+    {
+      scope: '核转场首亮时巡行者步态变更与相邻实绘的亮度，保留原执行和验收范围。',
+      callers: [
+        [
+          'scripts/e2e/baihe-ingredients-draws.mjs',
+          '386-393',
+          '8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75',
+        ],
+      ],
+    },
+  ],
+])
+
+// The chapter replay continues the previous music without reopening a save.
+// Rebind only the changed callers of the five previously accepted stages.
+const returnBindings = new Map([
+  [
+    'e2e-037',
+    {
+      scope:
+        '复核农夫动作计时。打开背包暂停时核剩余时长，恢复后核新截止时间和首个到期帧。原执行与验收范围不变。',
+      callers: [
+        [
+          'scripts/e2e/baihe-farmer.mjs',
+          '109-116',
+          'f7193a0f8e32d13675c7a8c468b26aeb08864cbdcf97f435c1107d42aebceb16',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-038',
+    {
+      scope:
+        '核白河村巡行来源和韩家配乐。连续入场延续村中曲目，独立读档仍核启动顺序。保留原验收边界。',
+      callers: [
+        [
+          'scripts/e2e/baihe-prescription-compare.mjs',
+          '177-184',
+          'cfbd34504dd7ca37862c6db42c76f31a9929c3fd1b7e344dcc84c2c12ff968cb',
+        ],
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '388-395',
+          'e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-039',
+    {
+      scope:
+        '核采药配乐与取物音效。捕兽夹按 Game 逻辑拍和 Reforge 同次调用等待 100 毫秒后提交的隐藏指令复核。原执行与验收范围不变。',
+      callers: [
+        [
+          'scripts/e2e/baihe-ingredients-compare.mjs',
+          '57-64',
+          'ef3c57d53ba8ba8a2c40c355673adcf25f31004779ce2e9a19aca1687ffd2dce',
+        ],
+        [
+          'scripts/e2e/baihe-ingredients-draws.mjs',
+          '489-496',
+          '247faa918769c1322a44c4d18aa83d42e190f0c8cda438dd93fa359694923829',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-040',
+    {
+      date: '2026-12-27',
+      evidence: 'docs/tasks/evidence/E2E-CH3-1-revisit-20261227.md',
+      scope:
+        '核服药前后的曲目和菜单光标、换场时的画面与调色节拍、归队资源加载时的对白清页，以及按菜单键后的站姿。另从单段与连续实录复算，保留原执行和验收结论。',
+      callers: [
+        [
+          'scripts/e2e/baihe-recovery-compare.mjs',
+          '23-30',
+          '8a4e03bdf4f8cef3f86f41447da6c440fcf76debed5cb5682db85988f33fdcb4',
+        ],
+        [
+          'scripts/e2e/baihe-recovery-draws.mjs',
+          '351-358',
+          '6653ea6ae94ff2d6e523754cacae83e56f276943cd91453c4a1bfaa31825f5fc',
+        ],
+        [
+          'scripts/e2e/baihe-recovery-dialogue.mjs',
+          '132-139',
+          '2973f229fa5224058e202b47cdceb3485d765b4b8ce52ef364b88c1a5370a047',
+        ],
+        [
+          'scripts/e2e/baihe-recovery-state.mjs',
+          '6-13',
+          '1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526',
+        ],
+        [
+          'scripts/e2e/baihe-recovery-state.mjs',
+          '78-85',
+          '1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-041',
+    {
+      scope: '核山门队形、独立读回试走和路僧初问、复问各自恢复的巡逻位置。原执行与验收范围不变。',
+      callers: [
+        [
+          'scripts/e2e/jade-gate-party.mjs',
+          '37-44',
+          '782a10900735b490490e57f87672235b207e795d69b747eaffb53150d6621ad5',
+        ],
+        [
+          'scripts/e2e/jade-gate-ambient.mjs',
+          '272-279',
+          '621dd957aa494489480567e73586f34aa130b640445eff565a02ec0700274ed2',
+        ],
+      ],
+    },
+  ],
+])
+
+export function loadBaiheReturnSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    returnBindings,
+    'docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md',
+    'baihe-chapter-source-rebinding',
+  )
+}
+
+export function loadBaiheSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    villageBindings,
+    'docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md',
+    'baihe-comparison-source-rebinding',
+  )
+}
+
+export function loadJadeGateSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    gateBindings,
+    'docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md',
+    'jade-gate-comparison-source-rebinding',
+  )
+}
+
+function loadVillageBindings(base, readBase, readCurrent, bindings, evidence, action) {
+  const catalog = parseTerminalJson(readBase(testingCatalogPath))
+  const before = testingBridgeSources(readBase)
+  const sources = testingBridgeSources(readCurrent)
+  assert(readCurrent(evidence)?.length, 'village comparison receipt missing')
+  const entries = new Map()
+  const reboundSources = new Set()
+  for (const [
+    id,
+    { scope, callers, date = '2026-12-26', evidence: receipt = evidence },
+  ] of bindings) {
+    if (receipt !== evidence)
+      assert(readCurrent(receipt)?.length, 'missing stage comparison receipt')
+    const entry = catalog.entries.find((row) => row.id === id)
+    // A file can supply several anchors. Bind each selected reference in catalog order.
+    const paths = callers.map(([path]) => path)
+    const previousSourceRefs = entry.sourceRefs.filter((ref) => paths.includes(ref.path))
+    assert.deepEqual(
+      previousSourceRefs.map((ref) => ref.path),
+      paths,
+    )
+    const sourceRefs = entry.sourceRefs.map((ref) => {
+      const index = previousSourceRefs.indexOf(ref)
+      if (index === -1) return ref
+      const [, lines, sha256] = callers[index]
+      const current = { ...ref, lines, sha256 }
+      assertTestingBridgeReference(ref, before)
+      assertTestingBridgeReference(current, sources)
+      reboundSources.add(ref.path)
+      return current
+    })
+    const event = {
+      action,
+      base,
+      date,
+      evidence: receipt,
+      scope,
+      previousSourceRefs,
+    }
+    entries.set(id, { entry, sourceRefs, event })
+  }
+  function expectedRecord(previous, id, kind) {
+    const { entry, sourceRefs, event } = entries.get(id)
+    assert.equal(previous.id, id)
+    assert.deepEqual(previous.sourceRefs, entry.sourceRefs)
+    const history = [...entry.revision.history, event]
+    if (kind === 'evidence') {
+      assert.deepEqual(previous.history, entry.revision.history)
+      return { ...previous, sourceRefs, history }
+    }
+    assert.deepEqual(previous.revision, entry.revision)
+    return { ...previous, sourceRefs, revision: { ...previous.revision, history } }
+  }
+  const rebound = catalog.entries.map((row) =>
+    entries.has(row.id) ? expectedRecord(row, row.id, 'catalog') : row,
+  )
+  return {
+    // Older publications need the precise caller this revision replaced.
+    // Every unrelated file still goes through the live reader.
+    readPrevious: (path) => (reboundSources.has(path) ? readBase(path) : readCurrent(path)),
+    publicationBase: Buffer.from(JSON.stringify({ ...catalog, entries: rebound })),
+    restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
+    assertUnchanged() {
+      for (const { callers } of bindings.values())
+        for (const [path] of callers)
+          assert(
+            sources.read(path).equals(readCurrent(path)),
+            `village source changed during read: ${path}`,
+          )
+    },
+  }
+}
+
 const receipt = 'docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md'
 const farewellTest = 'packages/reforge/src/pal-story-corrections.test.ts'
 const farewellEvent = {

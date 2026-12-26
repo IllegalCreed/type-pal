@@ -130,7 +130,7 @@ const animated = new Set([
 // All actors have a native candidate, including the crowd outside the
 // viewport. Distinguish true absence from clipping and validate the PAL
 // culling edge, draw anchor, depth and asset for every painted sample.
-export function stage(rows, passAt, source, commands, game) {
+export function stage(rows, passAt, source, commands, game, hashes) {
   const passes = new Map()
   for (const row of rows) {
     const pass = passAt(row)
@@ -178,7 +178,7 @@ export function stage(rows, passAt, source, commands, game) {
       for (const [first, id, layer] of changes) {
         if (row === first) current.set(id, { ...source.get(id), sLayer: layer })
       }
-      inspectLayers(row, current, game, tournamentCamera)
+      inspectLayers(row, current, game, hashes, tournamentCamera)
     }
   }
   return { passes, native, layers }

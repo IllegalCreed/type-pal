@@ -4,7 +4,27 @@ import { actorRenderPasses } from './native-actor-passes.mjs'
 export const directions = ['down', 'left', 'up', 'right']
 export const escort = 'party-member-1'
 export const leader = (row) => row.cast.find((a) => a.id === 'party')
-export const member = (id) => id === 'party' || id === escort
+const partySlots = ['party', escort, 'party-member-2']
+export const member = (id) => partySlots.includes(id)
+// The old Reforge sprite queue subtracted 0.01 tile per companion.
+// Choose by the verified producer, never by whichever order was painted.
+const biasedProducers = new Set([
+  'e50de7c5f86dd8849e04a78ec884a0fa9436b66390837155977bbd5e98fdde16',
+  '72596f5ff86604b1566ec6348a901d3cbc2bc075e85869caa001c6f6bb653b2a',
+  'a890442ff4848a157d38b752067d4c9319811abd6665dfdaf1909ad6fc953871',
+  'f8195baea371623b6451ae426560cf3b03b71c1971b01ddc5abce58aee4da2b6',
+  '78a32a1121167610565c3b1fd9f32cf9a5bfcd54c63b7b0982ac655c084ae989',
+  '1457062263f86a52541866800177fcb572c26357627bb36dbb2dada583af6acf',
+])
+const stableProducer = 'db3596e7f97d9a6dab7b10355878d2ef7ea7d7520aa602e57c70b846926845e7'
+export function memberDepth(id, game, hashes, layer = 0) {
+  const sort = 10 + 8 * layer
+  if (game) return sort
+  const producer = hashes['packages/reforge/src/world-scene-presentation.ts']
+  if (producer === stableProducer) return sort
+  assert(biasedProducers.has(producer), 'unknown Reforge party depth producer')
+  return sort - 0.08 * partySlots.indexOf(id)
+}
 export const pixel = (p, game) =>
   game ? p : [16 * (p[0] - p[1]), 8 * (p[0] + p[1]) - 16 * (p[2] ?? 0)]
 // Keep the first row even when its selected pose is absent. The interval
@@ -137,11 +157,11 @@ export function inspectPresence(row, pass, source, game, activeOf) {
 // party first, Reforge enqueues the event objects first.
 function precedes(first, second, source, game) {
   if (member(first) !== member(second)) return member(first) === game
-  if (member(first)) return first === 'party' && second === escort
+  if (member(first)) return partySlots.indexOf(first) < partySlots.indexOf(second)
   return source.get(first).id < source.get(second).id
 }
 
-export function inspectLayers(row, source, game, cameraOk) {
+export function inspectLayers(row, source, game, hashes, cameraOk, layer = 0) {
   const [cx, cy] = row.world.camera
   if (cameraOk) assert(cameraOk(row), `scripted camera at frame ${row.id}`)
   else {
@@ -165,8 +185,7 @@ export function inspectLayers(row, source, game, cameraOk) {
       `wrong sprite anchor of ${key}`,
     )
     const depth =
-      position[1] +
-      (crew ? 10 - (id === escort && !game ? 0.08 : 0) : 9 + 8 * source.get(id).sLayer)
+      position[1] + (crew ? memberDepth(id, game, hashes, layer) : 9 + 8 * source.get(id).sLayer)
     assert(previous <= depth && order < pose.drawOrder, `bad actor depth at ${key}`)
     if (previous === depth)
       assert(precedes(prior, id, source, game), `unstable actor order at ${key}`)
@@ -186,7 +205,7 @@ export function inspectLayers(row, source, game, cameraOk) {
       const [l, t, w, h] = actor.rect
       const [left, top] = [l - cx, t - cy]
       assert.deepEqual(owner.rect, [left, top, w, h])
-      assert.equal(owner.depth, actor.position[1] + (owner.actor === escort ? 9.92 : 10))
+      assert.equal(owner.depth, actor.position[1] + memberDepth(owner.actor, false, hashes, layer))
       assert(
         owner.depth <= tile.depth &&
           left < tx + tw &&

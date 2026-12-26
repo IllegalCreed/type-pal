@@ -10,6 +10,7 @@ import {
   baseSceneView,
   captureRuntimeSceneBehaviorDependencies,
   refreshSceneViewBindings,
+  runtimeSceneEntry,
   runtimeSceneView,
 } from './runtime-project-view.js'
 
@@ -212,6 +213,28 @@ test('the selected hook stage determines whether the view has an arrival reveal'
   const revisited = baseSceneView(definition, world)
   expect(revisited.onEnter).toEqual([{ body: [] }])
   expect(revisited.onTeleport).toEqual([{ body: [] }])
+})
+
+test('only the selected music-only stage without a reveal can cue a transfer', () => {
+  const input = sceneDefinition()
+  const flow = expectDefined(input.hooks?.onEnter?.variants.arrival).flow
+  const first = expectDefined(flow.stages[0])
+  const revisit = expectDefined(flow.stages[1])
+  first.body = [{ kind: 'playMusic', asset: 'music.pal.030' }]
+  revisit.body = [{ kind: 'playMusic', asset: 'music.pal.055' }]
+  const world = emptyWorldScriptState()
+  const entry = () => runtimeSceneEntry(expectDefined(validateRuntimeScenes([input])[0]), world)
+  expect(entry()).toEqual({ onEnterEntry: first.entry })
+  world.behaviors.scenes = {
+    village: { onEnter: { cursor: { hook: 'arrival', at: { kind: 'stage', stage: 'revisit' } } } },
+  }
+  expect(entry()).toEqual({ onEnterEntry: undefined, onEnterMusic: 'music.pal.055' })
+  revisit.body.push({ kind: 'wait', ms: 100 })
+  expect(entry()).toEqual({ onEnterEntry: undefined })
+  world.behaviors.scenes = {
+    village: { onEnter: { cursor: { hook: 'arrival', at: { kind: 'completed' } } } },
+  }
+  expect(entry()).toEqual({ onEnterEntry: undefined })
 })
 
 test('preflight dependencies are sorted, ignore other scenes and identify the active page', () => {

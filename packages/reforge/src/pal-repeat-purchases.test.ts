@@ -77,7 +77,25 @@ function assertNoPurchase(entry: PaymentCase, run: PaymentRun, money: number) {
     ])
     expect(run.order.slice(2, 4)).toEqual(['dialog', 'confirm'])
   }
-  const response = vendor ? run.effects.slice(2) : run.effects
+  const rice = entry.sceneId === 's050'
+  if (rice) {
+    const target = { scene: entry.sceneId, entity: entry.entityId }
+    expect(run.effects.slice(0, 3)).toEqual([
+      { kind: 'takeEntity', target },
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+    ])
+    expect(run.order.slice(3)).toEqual([
+      'dialog',
+      'confirm',
+      'clearDialog',
+      'dialog',
+      'clearDialog',
+      'releaseEntity',
+    ])
+    expect(run.effects.at(-1)).toEqual({ kind: 'releaseEntity', target })
+  }
+  const response = rice ? run.effects.slice(3, -1) : vendor ? run.effects.slice(2) : run.effects
   expect(
     response.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
   ).toBe(true)

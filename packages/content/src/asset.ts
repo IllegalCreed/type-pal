@@ -559,6 +559,14 @@ export function collectAssetReferences(source: AssetReferenceSource): LocatedAss
         site: `scenes[${index}].battleMusic`,
         origin: { kind: 'scene', id: scene.id, section: 'battleMusic' },
       })
+    if (typeof scene.battleMusicStage?.otherwise === 'string')
+      references.push({
+        asset: scene.battleMusicStage.otherwise,
+        expectedKind: 'music',
+        where: `scenes[${index}].battleMusicStage.otherwise`,
+        site: `scenes[${index}].battleMusicStage.otherwise`,
+        origin: { kind: 'scene', id: scene.id, section: 'battleMusic' },
+      })
     appendCommandAssetReferences(
       references,
       'onEnter' in scene ? scene.onEnter : undefined,

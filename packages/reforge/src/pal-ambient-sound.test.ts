@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { duetCallers } from './__tests__/pal-auto-cases.js'
+import { duetCallers, sourceAmbientTrace, threeStageCallers } from './__tests__/pal-auto-cases.js'
 import { autos, hash, library, observe, walkCommands } from './__tests__/pal-auto-trace.js'
 import { expectDefined } from './defined.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
@@ -12,18 +12,22 @@ test('shared sound routines are self-free and use only sound and local control',
     const definition = library[row.id]
     if (!definition) throw new Error(row.id)
     expect(definition.self).toBe('none')
-    expect(await hash(definition.body)).toBe(
-      row.id === 'environment-sound-duet'
-        ? '44ff42930b359cbef9fbb82fa841ef8409881beab3db317b0a172e31616f3365'
-        : row.bodyHash,
-    )
     const kinds = new Set<string>()
     walkCommands(definition.body, (command) => kinds.add(command.kind))
-    expect([...kinds].sort()).toEqual(
-      row.id === 'environment-sound-duet'
-        ? ['branch', 'continueLoop', 'loop', 'playSound', 'wait']
-        : row.kinds,
-    )
+    if (row.id === 'environment-sound-three-stage') {
+      // The migrated loop retried after 40 ms. L38659 retries on the next world beat.
+      expect(row.sourceCallers.map(({ key }) => key)).toEqual(threeStageCallers)
+      expect([...kinds].sort()).toEqual(['branch', 'breakLoop', 'loop', 'playSound', 'wait'])
+      expectThreeStageSource(definition.body)
+    } else {
+      const duet = row.id === 'environment-sound-duet'
+      expect(await hash(definition.body)).toBe(
+        duet ? '44ff42930b359cbef9fbb82fa841ef8409881beab3db317b0a172e31616f3365' : row.bodyHash,
+      )
+      expect([...kinds].sort()).toEqual(
+        duet ? ['branch', 'continueLoop', 'loop', 'playSound', 'wait'] : row.kinds,
+      )
+    }
     expect(
       [...kinds].every((kind) =>
         ['playSound', 'wait', 'branch', 'loop', 'repeat', 'continueLoop', 'breakLoop'].includes(
@@ -45,66 +49,32 @@ test('shared sound routines are self-free and use only sound and local control',
   }
 })
 
-// SSS 38641–38656, PAL_RunAutoScript and the original 10 fps world clock.
-// An authored branch can run immediately; the source only advances free of
-// charge on a nonzero jump, so compare both draw and sound clocks.
-function sourceDuetTrace(seed: number): Record<string, unknown>[] {
-  const opcodes = [
-    [9, 8],
-    [71, 66],
-    [6, 60, 38648],
-    [9, 6],
-    [6, 20],
-    [71, 66],
-    [9, 8],
-    [6, 8],
-    [6, 33, 38641],
-    [9, 20],
-    [71, 73],
-    [9, 20],
-    [6, 70, 38641],
-    [71, 73],
-    [6, 2],
-    [2, 38641],
-  ] as const
-  const trace: Record<string, unknown>[] = []
-  let ip = 38641
-  let at = 0
-  let effects = 0
-  let random = seed
-  while (at < 180_000 && effects < 180) {
-    const row = opcodes[ip - 38641]
-    if (!row) throw new Error(`unexpected source entry ${ip}`)
-    const [opcode, operand] = row
-    if (opcode === 6) {
-      random ^= random << 13
-      random ^= random >>> 17
-      random ^= random << 5
-      const roll = 1 + Math.floor(((random >>> 0) / 2 ** 32) * 100)
-      const result = roll < operand
-      trace.push({ at, chance: operand - 1, result })
-      if (result) ip++
-      else if (row[2]) {
-        ip = row[2]
-        continue
-      }
-    } else if (opcode === 9) {
-      at += operand * 100
-      ip++
-      continue
-    } else if (opcode === 71) {
-      trace.push({
-        at,
-        command: { kind: 'playSound', asset: `sound.pal.${String(operand).padStart(3, '0')}` },
-      })
-      effects++
-      ip++
-    } else {
-      ip = operand
+// L38658–38672. A failed zero-target test retries after one tick; the
+// other two tests jump immediately. Check even the branches a seed skips.
+function expectThreeStageSource(body: Parameters<typeof walkCommands>[0]) {
+  const retries: number[] = []
+  const jumps: number[] = []
+  const sounds: string[] = []
+  walkCommands(body, (op) => {
+    if (op.kind === 'wait') {
+      expect(op.ms).toBeGreaterThan(0)
+      expect(op.ms % 100).toBe(0)
     }
-    at += 100
-  }
-  return trace
+    if (op.kind === 'playSound') sounds.push(op.asset)
+    if (op.kind === 'branch') {
+      if (op.cond.kind !== 'chance') throw new Error('expected an ambient jump')
+      jumps.push(op.cond.percent + 1)
+    }
+    if (op.kind === 'loop' && op.mode === 'while') {
+      if (op.cond.kind !== 'not' || op.cond.cond.kind !== 'chance')
+        throw new Error('expected an ambient retry')
+      retries.push(op.cond.cond.percent + 1)
+      expect(op.body).toEqual([{ kind: 'wait', ms: 100 }])
+    }
+  })
+  expect(retries).toEqual([6, 10, 10, 4, 2])
+  expect(jumps).toEqual([50, 30])
+  expect(sounds).toEqual(['sound.pal.060', 'sound.pal.061', 'sound.pal.062'])
 }
 
 // The duet follows the original instruction clock. Its migrated hashes
@@ -123,17 +93,46 @@ test.each([
     effects: 180,
     milliseconds: 180000,
   })
-  expect(actual.trace).toEqual(sourceDuetTrace(seed))
+  expect(actual.trace).toEqual(sourceAmbientTrace('duet', seed, 180_000, 180))
 })
 test.each(
   ambientOracle.cases.filter((entry) => !duetCallers.includes(entry.key)),
 )('preserves long sound sequences and RNG: $key seed=$seed', async (entry) => {
   const flow = expectDefined(autos.get(entry.key))
   const actual = await observe(flow, { ...entry, effects: 180, milliseconds: 180000 })
-  expect(actual.effects).toBe(entry.effects)
-  expect(actual.hash).toBe(entry.expected)
+  if (threeStageCallers.includes(entry.key)) {
+    // Keep all 32 historical seeds and their full horizon. Use SSS for
+    // each random draw, cue and timestamp after the timing correction.
+    const expected = sourceAmbientTrace('three-stage', entry.seed, 180_000, 180)
+    expect(actual.trace).toEqual(expected)
+    expect(actual.effects).toBe(expected.filter(({ command }) => command).length)
+  } else {
+    expect(actual.effects).toBe(entry.effects)
+    expect(actual.hash).toBe(entry.expected)
+  }
 })
 test.each([
+  {
+    caller: threeStageCallers[1],
+    label: '50 skips 61 and draws for 62 on the same beat',
+    rolls: [5, 50, 9],
+    cues: [
+      [2100, 60],
+      [3800, 62],
+    ],
+  },
+  {
+    caller: threeStageCallers[2],
+    label: '30 loops the tail, 29 exits and reset takes a separate beat',
+    rolls: [6, 5, 49, 10, 9, 10, 9, 4, 3, 30, 50, 9, 3, 29, 2, 1, 5],
+    cues: [
+      [2200, 60],
+      [4100, 61],
+      [5600, 62],
+      [8000, 62],
+      [12700, 60],
+    ],
+  },
   {
     caller: duetCallers[0],
     label: '60 and 33 jump without an extra frame',
@@ -220,7 +219,7 @@ test.each([
     seed: 1,
     environment: false,
     effects: cues.length,
-    milliseconds: 10_000,
+    milliseconds: caller === threeStageCallers[2] ? 13_000 : 10_000,
     rolls,
   })
   expect(actual.trace.filter(({ command }) => command)).toEqual(

@@ -1,4 +1,27 @@
-import { type Facing, type GridPos, gridToPixel, type WalkSpeed } from '@type-pal/content'
+import {
+  type Facing,
+  type GridPos,
+  gridToPixel,
+  type HostileBehavior,
+  type WalkSpeed,
+} from '@type-pal/content'
+
+/** The hostile gait already counts committed beats, even when blocked or out of range.
+ * Keep that counter intact across a save. Zero suppresses pursuit on a rest beat. */
+export function hostileStride(chase: HostileBehavior['chase'], beat: number): number {
+  if (!chase?.cadence || !beat) return beat
+  const { moveTicks, restTicks } = chase.cadence
+  const step = ((beat - 1) % (moveTicks + restTicks)) + 1
+  return step <= moveTicks ? step : 0
+}
+
+/** Held pauses consume world beats without advancing or resetting the sprite cycle. */
+export function hostilePoseStride(chase: HostileBehavior['chase'], beat: number): number {
+  const cadence = chase?.cadence
+  if (!cadence?.holdOnRest) return hostileStride(chase, beat)
+  const period = cadence.moveTicks + cadence.restTicks
+  return Math.floor(beat / period) * cadence.moveTicks + Math.min(beat % period, cadence.moveTicks)
+}
 
 /** Direction to one logical diamond-grid step. */
 export const WALK_STEP: Readonly<Record<Facing, { dcol: number; drow: number }>> = {
@@ -92,4 +115,19 @@ export function walkTick(
     facing,
     done: false,
   }
+}
+
+/** A patrol on a single diamond axis finishes on the last whole stride.
+ * PAL's two-axis shortcut can teleport on skew lines, so those and player
+ * choreography retain their constant projected speed. */
+export function patrolTick(
+  pos: GridPos,
+  to: GridPos,
+  speed: WalkSpeed,
+): ReturnType<typeof walkTick> {
+  const dc = Math.abs(to.col - pos.col)
+  const dr = Math.abs(to.row - pos.row)
+  if (speed === 'normal' && (dc === 0 || dr === 0) && dc + dr < 2 * SPEED_GRID.normal)
+    return { pos: { ...to }, facing: facingToward(pos, to), done: true }
+  return walkTick(pos, to, speed)
 }

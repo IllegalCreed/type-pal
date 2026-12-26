@@ -267,13 +267,10 @@ ${apply}
         '      globalThis.__interlude?.rfDialogue(activeScene.scene.id, globalThis.__tpObserve?.readRuntime()?.dialogueSlots)',
       )
       const composite = '    screenShake.apply(ctx, WORLD_SCALE)'
-      code = replaceAt(
+      code = appendAt(
         code,
-        '    shakeScreen: (timeFrames, level) => screenShake.start(timeFrames, level),',
-        `    shakeScreen: (timeFrames, level) => {
-      screenShake.start(timeFrames, level)
-      globalThis.__collapse?.reforgeShake(activeScene.scene.id, frames.now, timeFrames, level)
-    },`,
+        "      screenShake.start(timeFrames, level, sceneEntrySession.active?.phase === 'preparing')",
+        '      globalThis.__collapse?.reforgeShake(activeScene.scene.id, frames.now, timeFrames, level)',
       )
       code = replaceAt(
         code,

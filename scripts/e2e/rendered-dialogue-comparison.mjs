@@ -137,7 +137,12 @@ export function compareRenderedDialogue(draws, groups, locale = {}) {
   const record = (key, finding) => {
     if (!findings.has(key)) findings.set(key, finding)
   }
+  // Game has no text IDs. A repeated line must disappear or change before
+  // its next occurrence can consume another source page. A held upper box
+  // can survive hundreds of draws while the lower one is being typed.
+  let prior = new Set()
   for (const { scene, atMs, slots } of draws) {
+    const current = new Set()
     for (const slot of slots) {
       const missing = ['slot', 'lines', 'speaker', 'portrait', 'portraitLayout'].filter(
         (field) => !Object.hasOwn(slot, field),
@@ -192,9 +197,15 @@ export function compareRenderedDialogue(draws, groups, locale = {}) {
         })
         continue
       }
-      const group = compatible.find(({ text }) => text === visible)
-      if (group && !seen.has(group)) seen.set(group, { atMs, ...actual })
+      const full = compatible.filter(({ text }) => text === visible)
+      const group =
+        full.find((entry) => prior.has(entry) || current.has(entry)) ??
+        full.find((entry) => !seen.has(entry))
+      if (!group) continue
+      current.add(group)
+      if (!seen.has(group)) seen.set(group, { atMs, ...actual })
     }
+    prior = current
   }
   for (const group of expected) {
     if (!seen.has(group))

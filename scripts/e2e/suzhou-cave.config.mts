@@ -11,7 +11,7 @@ import { gamblingDeathFade } from './suzhou-jinyuan.config.mts'
 
 // Engine encounters do not start a trigger script. Record the actual owner
 // at the same point as the island verifier, before the battle is prepared.
-const hostileContact: Plugin = {
+export const hostileContact: Plugin = {
   name: 'cave-encounter-owner',
   enforce: 'pre',
   apply: 'serve',

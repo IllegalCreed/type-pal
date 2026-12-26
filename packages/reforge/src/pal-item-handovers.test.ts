@@ -101,17 +101,35 @@ test('四样齐全时一次收走全套，回到目标场景', async () => {
   expect(effects.find((c) => c.kind === 'loadScene')?.scene).toBe('s115')
 })
 
-test('灵儿装上玉佛珠后消散门障', async () => {
+test('灵儿装上玉佛珠后先消散阴气，原位换成可反复入冢的石阶', async () => {
   const world = palPartyWorld(['li-xiaoyao', 'zhao-linger'])
   expectDefined(world.party.find((m) => m.id === 'zhao-linger')).equipment.accessory = '274'
   const gate = palInteraction('s064', world)
   const opened = await gate.activate('e1219')
-  expect(opened.filter((c) => c.kind === 'setEntityState')).toEqual([
+  expect(opened).toEqual([
     { kind: 'setEntityState', state: 0, target: { scene: 's064', entity: 'e1220' } },
-  ])
-  expect(opened.filter((c) => c.kind === 'ditherScreen')).toEqual([
     { kind: 'ditherScreen', ms: 720 },
+    { kind: 'setEntityState', state: 0, target: { scene: 's064', entity: 'e1219' } },
+    { kind: 'setEntityState', state: 1, target: { scene: 's064', entity: 'tomb-stairs' } },
   ])
+  expect(gate.world.script?.entityState.s064).toMatchObject({
+    e1219: 0,
+    e1220: 0,
+    'tomb-stairs': 1,
+  })
+  const stairs = await gate.activate('tomb-stairs')
+  expect(stairs.filter((c) => c.kind !== 'wait')).toEqual([
+    { kind: 'setPartyFacing', facing: 'down', gesture: 1 },
+    { kind: 'nudgeParty', dx: -10, dy: 10 },
+    { kind: 'nudgeParty', dx: -6, dy: 6 },
+    { kind: 'nudgeParty', dx: -10, dy: 10 },
+    { kind: 'nudgeParty', dx: -6, dy: 6 },
+    expect.objectContaining({ kind: 'loadScene', scene: 's060', entryId: 'pal-entry-8e6c4f36' }),
+  ])
+  // The old doorway stays open after removing the bead on a return trip.
+  delete expectDefined(gate.world.party.find((m) => m.id === 'zhao-linger')).equipment.accessory
+  const returned = palInteraction('s064', await restoredWorld(gate.world, 's064'))
+  expect(await returned.activate('tomb-stairs')).toEqual(stairs)
 })
 
 test.each(['背包', '装备'])('木剑从%s交出，交换后不留旧剑', async (source) => {

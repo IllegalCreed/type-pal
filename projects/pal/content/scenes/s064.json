@@ -85,7 +85,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "佩戴玉佛珠通过阴气",
+            "label": "查验玉佛珠，消散冢前阴气",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -116,7 +116,7 @@
                             },
                             {
                               "kind": "wait",
-                              "ms": 40
+                              "ms": 100
                             }
                           ]
                         },
@@ -156,13 +156,66 @@
                     {
                       "kind": "ditherScreen",
                       "ms": 720
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s064",
+                        "entity": "e1219"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s064",
+                        "entity": "tomb-stairs"
+                      }
                     }
                   ],
-                  "next": "legacy-002",
-                  "label": "检查装备并开放通行"
-                },
+                  "label": "未佩戴时被阴气逼退，佩戴后解除屏障"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "label": "将军冢入口（玉佛珠结界）"
+    },
+    {
+      "id": "tomb-stairs",
+      "label": "将军冢入口石阶",
+      "pos": {
+        "col": 34,
+        "row": -1,
+        "height": 0
+      },
+      "zone": true,
+      "hidden": true,
+      "pages": [
+        {
+          "id": "default",
+          "label": "默认模式",
+          "trigger": "default",
+          "triggerActivation": {
+            "on": "touch",
+            "range": 1
+          }
+        }
+      ],
+      "initialPage": "default",
+      "behaviors": {
+        "trigger": {
+          "default": {
+            "label": "沿石阶进入将军冢",
+            "order": 0,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
                 {
-                  "id": "legacy-002",
+                  "id": "initial",
                   "body": [
                     {
                       "facing": "down",
@@ -180,7 +233,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -189,7 +242,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -205,14 +258,14 @@
                         "evidenceId": "pal-load-scene-11865"
                       }
                     }
-                  ]
+                  ],
+                  "label": "阴气散尽后沿石阶进入将军冢"
                 }
               ]
             }
           }
         }
-      },
-      "label": "玉佛珠门禁"
+      }
     },
     {
       "id": "e1220",
@@ -234,7 +287,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "将军冢入口阴气",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -242,7 +295,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放阴气动画",
                   "body": [
                     {
                       "kind": "loop",
@@ -257,7 +310,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -267,7 +320,8 @@
             }
           }
         }
-      }
+      },
+      "label": "将军冢阴气"
     },
     {
       "id": "e1221",
@@ -308,7 +362,8 @@
             }
           }
         }
-      }
+      },
+      "label": "乱葬岗环境声"
     },
     {
       "id": "e1222",
@@ -334,7 +389,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-73"
-      }
+      },
+      "label": "冢前飞头"
     },
     {
       "id": "e1223",
@@ -360,7 +416,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-72"
-      }
+      },
+      "label": "乱葬岗北侧飞头"
     },
     {
       "id": "e1224",
@@ -386,7 +443,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-72"
-      }
+      },
+      "label": "乱葬岗南侧飞头"
     },
     {
       "id": "e1225",
@@ -893,7 +951,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "领取六百文钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -944,7 +1002,8 @@
                       "kind": "giveMoney"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初次开箱取得六百文钱"
                 },
                 {
                   "id": "legacy-002",
@@ -963,13 +1022,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "提示宝箱已空"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "六百文宝箱"
     },
     {
       "id": "e1233",
@@ -1385,6 +1446,7 @@
     }
   ],
   "battleFieldId": 43,
+  "battleMusic": "music.pal.040",
   "entries": {
     "pal-entry-bef262ec": {
       "label": "原版落点 (34, -4, 0)",
@@ -1408,7 +1470,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "乱葬岗",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1421,7 +1483,8 @@
                     "asset": "music.pal.060",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "播放乱葬岗乐曲"
               }
             ]
           }

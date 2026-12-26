@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（E2E 导航维护）
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-26
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-本页导航覆盖已正式登记的 001–010 和 023，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
+本页导航覆盖已正式登记的 001–010、023、037–052，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
 
 ## 当前状态
 
@@ -36,6 +36,12 @@ Template: governance-index-v1 / 1.0.0
 | e2e-009 · 桃花林采药与池塘初遇 | [阶段页](stages/009-fairy-island-pool/README.md) | [正式报告](stages/009-fairy-island-pool/report.md) |
 | e2e-010 · 水月宫取苗刀与紫金丹 | [阶段页](stages/010-water-moon-palace/README.md) | [正式报告](stages/010-water-moon-palace/report.md) |
 | e2e-023 · 客栈夜话与赴苗疆托付 | [阶段页](stages/023-inn-departure/README.md) | [正式报告](stages/023-inn-departure/report.md) |
+| e2e-037 · 隐龙窟外到白河村 | [阶段页](stages/037-baihe-arrival/README.md) | [正式报告](stages/037-baihe-arrival/report.md) |
+| e2e-038 · 韩家求医与分头找药 | [阶段页](stages/038-baihe-prescription/README.md) | [正式报告](stages/038-baihe-prescription/report.md) |
+| e2e-039 · 白河村采药与炼丹 | [阶段页](stages/039-baihe-ingredients/README.md) | [正式报告](stages/039-baihe-ingredients/report.md) |
+| e2e-040 · 韩家服药与玉佛寺线索 | [阶段页](stages/040-baihe-recovery/README.md) | [正式报告](stages/040-baihe-recovery/report.md) |
+| e2e-041 · 白河村问路与玉佛寺山门 | [阶段页](stages/041-jade-gate/README.md) | [正式报告](stages/041-jade-gate/report.md) |
+| e2e-042-052 · 玉佛寺至赤鬼王战后回村 | [阶段页](stages/042-052-baihe-return/README.md) | [正式报告](stages/042-052-baihe-return/report.md) |
 
 ### 共用合同与工作入口
 

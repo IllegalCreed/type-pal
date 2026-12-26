@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { nextGameBattleKey } from './battle-game-input.mjs'
+import { gameStoryMenuDriver } from './battle-game-input.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 
 export const STORY_PAGE_WAITING = new Set(['waiting-input', 'waiting-page-key', 'waiting-end-key'])
@@ -32,10 +32,13 @@ async function samplePresentedPage(afterNextPaint) {
   const ready = display.read().frames.at(-1)
   if (!ready) throw new Error('missing dialogue presentation')
   return new Promise((resolve, reject) => {
-    let done = false
+    let pending
+    const cancel = () => {
+      clearTimeout(pending)
+      if (afterNextPaint) display.onRefresh(undefined)
+    }
     const timeout = setTimeout(() => {
-      done = true
-      if (afterNextPaint) display.onRefresh(null)
+      cancel()
       reject(
         new Error(
           `dialogue page never stabilized after frame ${ready.id}, last ${display.read().frames.at(-1)?.id}`,
@@ -43,15 +46,18 @@ async function samplePresentedPage(afterNextPaint) {
       )
     }, 1000)
     const sample = () => {
-      if (done) return
+      cancel()
       const frame = display.read().frames.at(-1)
       const remaining = Math.max(ready.atMs + 5, frame.atMs + 3) - performance.now()
-      if (afterNextPaint && (frame.id === ready.id || remaining > 0)) {
-        display.onRefresh(sample)
-        return
-      }
-      if (remaining > 0) {
-        setTimeout(sample, Math.ceil(remaining))
+      // Timer callbacks can keep landing immediately after each submission.
+      // Race the next pre-render sample with the timer, rechecking *both*
+      // clocks and the native frame id on either path. Cancel the losing arm.
+      if ((afterNextPaint && frame.id === ready.id) || remaining > 0) {
+        if (afterNextPaint) display.onRefresh(sample)
+        pending = setTimeout(
+          sample,
+          frame.id === ready.id && afterNextPaint ? 4 : Math.ceil(remaining),
+        )
         return
       }
       clearTimeout(timeout)
@@ -165,7 +171,7 @@ function readNativeEncounter(game) {
 export async function playStoryBattle({ page, engine, health, press, capture, report }, plan) {
   const game = engine === 'game'
   const confirm = game ? 'Space' : 'Enter'
-  const nextKey = game ? nextGameBattleKey : nextReforgeBattleKey
+  const nextKey = game ? gameStoryMenuDriver() : nextReforgeBattleKey
   const read = () => page.evaluate(readNativeEncounter, game)
   const deadline = Date.now() + 160_000
   let lastPage,

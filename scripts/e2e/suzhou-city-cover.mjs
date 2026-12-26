@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { canCover } from './patrol-cover.mjs'
-import { member, pixel } from './suzhou-world-draws.mjs'
+import { member, memberDepth, pixel } from './suzhou-world-draws.mjs'
 
 // A route may revisit the same terrain for collision and drawing. Keep decoded
 // cells only for that report, and verify the next report against its own files.
@@ -87,6 +87,22 @@ export function streetFormation(hashes, scene, story) {
   return { placement, offsets }
 }
 
+// Reconstruct a stationary view with newly arrived actors removed. Keep
+// shared foreground tiles, and never attribute a retained reveal to an NPC.
+export function coverBeforeArrival(row, scene, hashes, arrived, layer) {
+  const { foreground } = terrainFor(scene.mapNum, hashes)
+  const cells = new Map(foreground.map((t) => [t.key, t]))
+  const actors = Object.fromEntries(scene.eventObjects.map((o) => [o.id, o]))
+  const [cx, cy] = row.world.camera
+  return row.world.cover.filter(({ tile, rect: [x, y, w, h], depth, revealedParty }) => {
+    if (revealedParty) return true
+    const cell = cells.get([tile, x + cx, y + cy, w, h, depth].join(','))
+    assert(cell, 'unknown tile during entry')
+    const sources = row.cast.filter((pose) => canCover(pose, cell, actors, layer))
+    return !sources.length || sources.some((pose) => !arrived.has(pose.id))
+  })
+}
+
 // Compare the physical layer set, not repeated emissions of the same PAL blit.
 // Both engines can collect a cover outside the screen when a walker enters.
 export function cityCover(scene, hashes, game) {
@@ -94,7 +110,7 @@ export function cityCover(scene, hashes, game) {
   const source = Object.fromEntries(scene.eventObjects.map((o) => [o.id, o]))
   const byPose = new Map()
   const retained = new Map()
-  return (row, pass) => {
+  return (row, pass, precedingPose, layer = 0) => {
     const {
       camera: [cx, cy],
       cover,
@@ -110,11 +126,11 @@ export function cityCover(scene, hashes, game) {
       actors.push({ id, rect: state.geometry.worldRect, position: pixel(state.position, game) })
     }
     for (const actor of actors) {
-      const key = [actor.id, ...actor.position, ...actor.rect.slice(2)].join(',')
+      const key = [actor.id, layer, ...actor.position, ...actor.rect.slice(2)].join(',')
       if (!byPose.has(key))
         byPose.set(
           key,
-          foreground.filter((t) => canCover(actor, t, source)).map((t) => t.key),
+          foreground.filter((t) => canCover(actor, t, source, layer)).map((t) => t.key),
         )
       const covers = byPose.get(key)
       for (const t of covers) expected.add(t)
@@ -128,6 +144,9 @@ export function cityCover(scene, hashes, game) {
       const start = pass.causalFrame.realNow,
         end = pass.atMs
       assert(start <= end)
+      // A readback can arm the reveal before the capture tap starts.
+      // The caller must prove that the prior native pass drew this same party pose.
+      if (precedingPose) assert(!retained.size && precedingPose.atMs <= end)
       for (const [k, expiry] of retained) if (expiry.end <= start) retained.delete(k)
       const seen = new Map(
         cover.map(({ tile, rect: [x, y, w, h], depth, owners }) => [
@@ -143,15 +162,22 @@ export function cityCover(scene, hashes, game) {
         const active = actors.filter((p) => {
           const [l, t, r, b] = p.rect
           return (
-            p.position[1] + (p.id === 'party' ? 10 : 9.92) <= depth &&
+            p.position[1] + memberDepth(p.id, false, hashes, layer) <= depth &&
             l < x + w &&
             t < y + h &&
             x < l + r &&
             y < t + b
           )
         })
-        const prior = retained.get(key)
         const direct = active.filter((p) => crew.get(p.id).has(key))
+        // The pose is unchanged. A candidate collected by one sprite and
+        // intersected only by another could not have armed the latch.
+        if (precedingPose && direct.length && precedingPose.atMs + 120 > start)
+          retained.set(key, {
+            start: precedingPose.causalFrame.realNow + 120,
+            end: precedingPose.atMs + 120,
+          })
+        const prior = retained.get(key)
         const extra = (seen.get(key)?.length ?? 0) > direct.length
         if (prior && active.length > direct.length && !extra) {
           assert(prior.start <= end, `premature end of D27 reveal at ${row.id}`)

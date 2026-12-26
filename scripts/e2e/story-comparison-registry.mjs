@@ -163,6 +163,164 @@ export const storyComparators = new Map([
       return compareSuzhouGate(game, reforge)
     },
   ],
+  [
+    '037',
+    async (game, reforge) => {
+      const { compareBaiheArrival } = await import('./baihe-arrival-compare.mjs')
+      return compareBaiheArrival(game, reforge)
+    },
+  ],
+  [
+    '038',
+    async (game, reforge) => {
+      const { compareBaihePrescription } = await import('./baihe-prescription-compare.mjs')
+      return compareBaihePrescription(game, reforge)
+    },
+  ],
+  [
+    '039',
+    async (game, reforge) => {
+      const { compareBaiheIngredients } = await import('./baihe-ingredients-compare.mjs')
+      return compareBaiheIngredients(game, reforge)
+    },
+  ],
+  [
+    '040',
+    async (game, reforge) => {
+      const { compareBaiheRecovery } = await import('./baihe-recovery-compare.mjs')
+      return compareBaiheRecovery(game, reforge)
+    },
+  ],
+  [
+    '041',
+    async (game, reforge) => {
+      const { compareJadeGate } = await import('./jade-gate-compare.mjs')
+      return compareJadeGate(game, reforge)
+    },
+  ],
+  [
+    '042',
+    async (game, reforge) => {
+      const { compareCourtyard } = await import('./jade-courtyard-compare.mjs')
+      return compareCourtyard(game, reforge)
+    },
+  ],
+  [
+    '038-child',
+    async (game, reforge) => {
+      const { compareChild } = await import('./baihe-child-compare.mjs')
+      return compareChild(game, reforge)
+    },
+  ],
+  [
+    '042-monk',
+    async (game, reforge) => {
+      const { compareJadeRepeat } = await import('./jade-repeat-compare.mjs')
+      return compareJadeRepeat(game, reforge)
+    },
+  ],
+  [
+    '043',
+    async (game, reforge) => {
+      const { compareAbbot } = await import('./jade-abbot-compare.mjs')
+      return compareAbbot(game, reforge)
+    },
+  ],
+  [
+    '044',
+    async (game, reforge) => {
+      const { comparePassage } = await import('./baihe-passage-compare.mjs')
+      return comparePassage(game, reforge)
+    },
+  ],
+  ...[
+    ['038-arms', 'arms'],
+    ['038-rice', 'rice'],
+    ['040-herbs', 'herbs'],
+  ].map(([fragment, service]) => [
+    fragment,
+    async (game, reforge) => {
+      const { compareServices } = await import('./baihe-services-compare.mjs')
+      return compareServices(service, game, reforge)
+    },
+  ]),
+  ...['052-market', '052-residents'].map((fragment) => [
+    fragment,
+    async (game, reforge) => {
+      const { compareRevisit } = await import('./baihe-revisit-compare.mjs')
+      return compareRevisit(fragment, game, reforge)
+    },
+  ]),
+  [
+    '044-guards',
+    async (game, reforge) => {
+      const { compareGuards } = await import('./baihe-guards-compare.mjs')
+      return compareGuards(game, reforge)
+    },
+  ],
+  [
+    '045',
+    async (game, reforge) => {
+      const { compareBead } = await import('./baihe-bead-compare.mjs')
+      return compareBead(game, reforge)
+    },
+  ],
+  [
+    '046',
+    async (game, reforge) => {
+      const { compareTomb } = await import('./baihe-tomb-compare.mjs')
+      return compareTomb(game, reforge)
+    },
+  ],
+  [
+    '047',
+    async (game, reforge) => {
+      const { compareCrypt } = await import('./baihe-tomb-compare.mjs')
+      return compareCrypt(game, reforge)
+    },
+  ],
+  [
+    '048',
+    async (game, reforge) => {
+      const { compareGeneral } = await import('./baihe-general-compare.mjs')
+      return compareGeneral(game, reforge)
+    },
+  ],
+  [
+    '049',
+    async (game, reforge) => {
+      const { compareBridges } = await import('./baihe-pool-compare.mjs')
+      return compareBridges(game, reforge)
+    },
+  ],
+  [
+    '050',
+    async (game, reforge) => {
+      const { comparePool } = await import('./baihe-pool-compare.mjs')
+      return comparePool(game, reforge)
+    },
+  ],
+  [
+    '050-skull',
+    async (game, reforge) => {
+      const { compareSkull } = await import('./baihe-pool-compare.mjs')
+      return compareSkull(game, reforge)
+    },
+  ],
+  [
+    '051',
+    async (game, reforge) => {
+      const { compareRedKing } = await import('./baihe-red-king-compare.mjs')
+      return compareRedKing(game, reforge)
+    },
+  ],
+  [
+    '052',
+    async (game, reforge) => {
+      const { compareReturn } = await import('./baihe-return-compare.mjs')
+      return compareReturn(game, reforge)
+    },
+  ],
   ...[
     '005-shoes',
     '005-shoes-revisit',

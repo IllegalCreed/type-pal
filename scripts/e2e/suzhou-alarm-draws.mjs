@@ -201,7 +201,7 @@ function stage(ctx, parts, sources, talks, fades) {
         if (id === 'e581') return pass.order > winter.order
         return undefined
       })
-      inspectLayers(row, cast, game)
+      inspectLayers(row, cast, game, report.hashes)
       overlays += cover(row, pass)
       for (const [id, a] of cast) {
         if (staged.has(id) || ambient.has(id) || lamps.has(id) || !pass.actors.get(id)?.visible)
@@ -246,7 +246,7 @@ function readback(config, rows, sources) {
       view = { pass, row }
     passes.set(row, pass)
     inspectPresence(row, pass, source, game, (id) => !hidden.has(id))
-    inspectLayers(row, source, game)
+    inspectLayers(row, source, game, report.hashes)
     cover(row, pass)
     // As in the east chamber, a captured tail may include the next
     // controllable update. Only that update can return Li to standing.

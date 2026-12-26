@@ -1488,7 +1488,12 @@
       "hostile": {
         "chase": {
           "range": 9,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 1,
+            "restTicks": 1,
+            "holdOnRest": true
+          }
         },
         "onVictory": {
           "kind": "hide",

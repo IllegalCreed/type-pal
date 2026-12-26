@@ -9,6 +9,13 @@ import { hashRepositoryFiles, recordingDependencies } from './evidence-dependenc
 // Bind retained input chains to the actual dual-engine verification receipts.
 // A historical verdict does not approve a new recording.
 const releases = [
+  // 036 is itself a verified rebuild from the published second chapter.
+  [
+    'jade-gate-041-20261226',
+    'ebf308b30d2bc22225efc7a481a982db575a9e38f554c5073d0ef35c738ca333',
+    'final-verify.json',
+    '035',
+  ],
   ['suzhou-029-20261221', '5f4624f50971af85e5ea025cb37986ba74aa197cf5fa40416e0d9b38a8b6c9ac'],
   ['suzhou-030-20261222', '6b46f46c6eeefb5fc5f51fc3fd5cc2ac22cac5eb54e19fbe095c405f7648afbf'],
   ['suzhou-031-20261222', '0547a97770a1d26f9b97119fae5fa70eb4f67b06d4b4a2a08d6ac9a3e74badbd'],
@@ -24,6 +31,26 @@ const releases = [
 // keys independently before an older, byte-bound prefix can be considered.
 // E2E-CHECKPOINT-REUSE-1 records the files and the verification scope.
 const reviewedProducers = new Set([
+  // E2E-CH3-1, released 036 input (s047/s048). Its native restore and
+  // stone-gate recording are inspected again before the 037 handoff.
+  // This exact delta includes the transfer curtain, camera shake and
+  // late battle observers. The changed shared command is detached below.
+  '1e208cb710dc0d31824cd51da42062f4aced4b4882bf009ae54204ea51d2ad44',
+  // Same 036 receipt after hoisting the source list for chapter admission
+  // and sampling a pending dialogue before the next world submission.
+  // Neither change writes to the checkpoint or to the two visited scenes.
+  '95ea54e2fb4129927f7356588a6be1cebf3b505e492f35840da6bd4439cc387a',
+  // The same tap after removing its dependence on the map wrapper's receiver.
+  '2566ae8c64e78d801bc0936ced420a74a492592e238d61949ad00af84bd06a08',
+  // Same retained 036–040 chains after the lossless action graph and the
+  // multi-scene battle byte budget. Exact delta, including both observers.
+  '974746eab43a1da4106cb538f455f07e8aade8dd8eaf6676553de22a81714d10',
+  'e6acb7f602bc8cd6d840619ea4d1364c811721f02793f8bf8bab3a9200c10ca8',
+  // E2E-CH3-1: 036–041 actor depth, party trail, hostile stride, two
+  // draw hooks and the origin verifier. Shared calls are proven below.
+  // The extra source on the battle route is the scene-to-field check.
+  '9a1f34cb35cba3d8370ee1e28b83a786357523b98f69af5b40d6175305f70377',
+  '560e204934254c228b269339adbd9b3647015b7c30c14bd8f94d3c0d1da46378',
   // Chapter two, through 028. The three automatic touch owners at
   // s021/s023/s028 only animate in place. No fractional approach or
   // moving contact. The new same-page collector is not a save producer.
@@ -84,8 +111,8 @@ export function verifyProducerChange(recorded, current) {
 
 export async function releasedInputs() {
   const pins = new Map()
-  for (const [folder, hash] of releases) {
-    const file = resolve(repoRoot, 'build/e2e', folder, 'verify.json')
+  for (const [folder, hash, name = 'verify.json', boundary = '024'] of releases) {
+    const file = resolve(repoRoot, 'build/e2e', folder, name)
     const bytes = await readFile(file).catch((e) => {
       if (e.code !== 'ENOENT') throw e
     })
@@ -100,7 +127,7 @@ export async function releasedInputs() {
     let expected = recording.originals[0].sha256,
       path = recording.report,
       fragment = verdict.fragment
-    while (fragment > '024') {
+    while (fragment > boundary) {
       const data = await readFile(path).catch((e) => {
         if (e.code !== 'ENOENT') throw e
       })
@@ -156,6 +183,17 @@ export async function checkReleasedInput(file, pins) {
       const delta = /^ {2}"dlg\.(?:3189|3193|3203|3205)": "李逍遥∶　",\n/gmu
       assert.equal(text.match(delta)?.length, 4)
       assert.equal(sha256(text.replace(delta, '')), r.hashes[name])
+      continue
+    }
+    if (name === 'projects/pal/content/shared-scripts.json' && current[name] !== r.hashes[name]) {
+      // Match the complete historical program to the actual retained save.
+      // The producer check separately binds both raw source hashes.
+      const { checkpointSource, openCheckpointProject } = await import('./reforge-checkpoint.mjs')
+      const scope = scopes.getStore()
+      if (scope) scope.project ??= openCheckpointProject()
+      const project = await (scope?.project ?? openCheckpointProject())
+      const proof = await checkpointSource(JSON.parse(await readFile(saved.path)), project)
+      assert.deepEqual(proof?.receipt.shared, ['environment-sound-three-stage'])
       continue
     }
     assert.equal(current[name], r.hashes[name], `checkpoint input changed: ${name}`)
@@ -223,10 +261,103 @@ const rebuiltInputs = new Set([
   '7311cc81953eb9e4eb728e7e0acf7d21fa166c2f1b3cb9d4c3090269a1b994bc',
 ])
 
+// These sealed pre-transition tapes have no overflow. The reader still
+// requires every draw, native cause, script receipt, save and fresh restore.
+// Limit the codec transition to exactly these tapes and two source edits.
+const beforeActionGraph = new Set([
+  '62b69f462ce3a70a1e425659e02ce30f1c3ac5b64281e91ba892c6aee143a1ea',
+  '62034ebf69a6707e3a786d76ab2e491d9d797888affcee17c42bcefc750cf330',
+  'f2272f7716867a584f580213584c63184bc8cf0ad703b9197d6751f0cac44d47',
+  '3060b4cfbd63972edc9c3d7e90af4dbb6312932da681ac431801e58ca6673d1c',
+  '1e63fef7c30157fdfbebf01262726860c72191e251e4e664694b6c797770eec0',
+  'ef9e5ae04fbab742bd7f48ce0a89272fe91c8dd78159e1a7cadf4976f75f7dc0',
+  '05132925eb9bff2f904de6f51a9f172bc538bcfc8eb00a23a9f9e17c84de9782',
+  'dd468535776d561c8be9f6f2fba9764ef6848dc61fbf85d54529d611962c1930',
+])
+
+// Game executes the original event table. These exact tomb reports end
+// before the boss. The sole changed inspection input replaces a Reforge
+// post-boss curtain with a cut. No Reforge checkpoint is admitted here.
+const beforeCoffinCut = new Set([
+  '65e7160f19548a17a7807433b204a59c1062822215d2d0db8a93e69522f68ba8',
+  'a8bd96762825b84019476995b445fa6553bf1c2ba1f16b14e6c414f3c9943d85',
+  '4f680e277635ad53ed5d2832eb57639ca45ba05b8f783c039d2ec72d22750a37',
+])
+
+// Game uses the event table. Only the two previously unvisited Reforge
+// skull notices in s059 added their native 1400 ms close timer. Require
+// the original Game receipts and exact old and new inspection inputs.
+const beforeSkullNotices = new Set([
+  '6676abf5620c85e63e0ecb8afb25075b41f12004406cb59aea490998d754ddf5',
+  '3cba20fc400a6a0876b76f3a2b037a70875324c9244d05bd633f863478ee06d2',
+  '7986a57c6f848de0ffb0536b93fe231e709e327485cb468a84039f6d4d2a7b62',
+])
+
 export function verifyRecordingHashes(file, current) {
   const recorded = file.value.hashes
+  if (file.value.engine === 'game' && beforeSkullNotices.has(file.sha256)) {
+    const scene = 'projects/pal/content/scenes/s059.json'
+    assert.equal(
+      recorded[scene],
+      'e7511976db4478ea9f6b04b5c642963fcc08cefe60a8439c00a0e9748204f782',
+    )
+    assert.deepEqual(current, {
+      ...recorded,
+      [scene]: '072953d09818d97b5937fbbd2b7d76ee853b0c050af08c5fa5c401e6a918a761',
+    })
+    return
+  }
+  if (file.value.engine === 'game' && beforeCoffinCut.has(file.sha256)) {
+    const scene = 'projects/pal/content/scenes/s065.json'
+    assert.equal(
+      recorded[scene],
+      '8d96c42fe45d3074b2fb9fd436ee285f1408e8dd2f7fd235784379d0d7c5d3fa',
+    )
+    assert.deepEqual(current, {
+      ...recorded,
+      [scene]: 'f5216a3b25ae9fbbd8a585114f12d6c005ac58694a58f7efed9682a4ffb552f0',
+    })
+    return
+  }
+  if (
+    beforeActionGraph.has(file.sha256) &&
+    recorded['scripts/e2e/battle-scripted-defeat-observer.mjs'] ===
+      '0871aeb7b0f0ae64a144e129e988cb3dd544612848d23416baa9bfd4c5a21e3d'
+  ) {
+    assert.equal(
+      recorded['scripts/e2e/snapshot-graph.mjs'],
+      'b7a750c363264b9d67e7a4e1ad119380351d3d1eb50078be2995f8a26607fad3',
+    )
+    assert.deepEqual(current, {
+      ...recorded,
+      'scripts/e2e/battle-scripted-defeat-observer.mjs':
+        'fb7623f727f1959904274236e2d39b0a0a8d782558fee32180e0406f2a2bf5c1',
+      'scripts/e2e/snapshot-graph.mjs':
+        'f3c0d3173f634db077ac35726863146911e78bf6e7732917a4abd7fb0aa33577',
+    })
+    return
+  }
   const scope = scopes.getStore()
   const input = isCheckpointInput(scope, file.sha256)
+  // The two inputs to the accepted 039 preceded the new item timing proof.
+  // Their scenes and automatic continuations are checked again below. Neither
+  // route uses the added polling callback or reaches the guarded item.
+  if (
+    input &&
+    [
+      '682c7961cbf9d8fe1b6258e8a36a9afa3905a1c9ec1529bb795894493b800ac4',
+      'fbc483536ff4bbeb57755f483e2d661d65e465b5c8238382730f54cbb31c5f6a',
+    ].includes(file.sha256)
+  ) {
+    assert.deepEqual(current, {
+      ...recorded,
+      'scripts/e2e/suzhou-story.mjs':
+        '10f16e43137fb39d4886b0212ae48a353a7313e7771db5a1a393a661bac1818f',
+      'packages/reforge/src/checkpoint-content.ts':
+        'e46a02f168ad8d5be65bd39ae725c5b694b20e4ee8ba209ac39e17486ed3b1f3',
+    })
+    return
+  }
   // Rebuilt 035 ran on Reforge without sceneTimeline. Only Game 0x93
   // and the parallel fade probes changed. Reread every original cause.
   if (input && file.sha256 === '00f2c13df59255f15ce539cf63bb5c588140c9c285ce369aa0e61f699349eb63') {
@@ -296,9 +427,29 @@ async function verifiedAncestorProject(live, terminal, checkpointSource) {
   if (!compatible) return live
   const old = new Map(compatible.originals.map((scene) => [scene.id, scene]))
   const scenes = live.scenes.map((scene) => old.get(scene.id) ?? scene)
-  const digest = await live.projectProgramDigest(live.project, scenes)
+  const project = Array.isArray(compatible.evidence)
+    ? live.project
+    : { ...live.project, sharedScripts: compatible.evidence.sharedScripts }
+  const digest = await live.projectProgramDigest(project, scenes)
   assert.equal(digest, compatible.receipt.origin)
-  return { ...live, scenes, digest }
+  return { ...live, project, scenes, digest }
+}
+
+// A running chapter restores the preceding terminal once, then never
+// loads a second slot. Verify that commit and its world/runtime mirrors.
+export async function verifyChapterDock(commit, parent) {
+  const { checkpointSource, openCheckpointProject } = await import('./reforge-checkpoint.mjs')
+  const scope = scopes.getStore()
+  assert(scope && parent)
+  scope.parents.add(parent)
+  scope.project ??= openCheckpointProject()
+  const live = await scope.project
+  const proof = await checkpointSource(commit.inputPayload, live)
+  assert.deepEqual(
+    resumed(commit.payload, live.digest),
+    resumed(commit.inputPayload, proof?.receipt.origin ?? live.digest),
+  )
+  return proof?.receipt
 }
 
 export async function verifyCheckpointCommits(first, last, reportHash) {

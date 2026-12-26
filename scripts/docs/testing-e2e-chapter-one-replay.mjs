@@ -480,11 +480,47 @@ export function restoreTestingE2EChapterOneCommonIssues(current, previous, admit
   return previous
 }
 
+// Replay only the approved 042–052 insertion and the two editorial changes.
+// The recovered document must still match the entire 041 Git blob.
+function restoreBaiheContract(body, prior) {
+  const heading = '片段 [042–052](stages/042-052-baihe-return/report.md)'
+  const start = body.indexOf(heading)
+  const end = body.indexOf('#### 路人推挤和交接', start)
+  assert(
+    start >= 0 && start === body.lastIndexOf(heading) && end > start,
+    'Baihe contract boundaries',
+  )
+  assert.equal(
+    createHash('sha256').update(body.slice(start, end)).digest('hex'),
+    'a7f132db90d3eeb460e6b02e979c18f3f3cd893efa562c421b084ff02bd7add0',
+    'Baihe replay instructions changed',
+  )
+  const recovered = replacePublishedBlocks(
+    body.slice(0, start) + body.slice(end),
+    [
+      ['Last reviewed: 2026-12-26', 'Last reviewed: 2026-12-03'],
+      [
+        '[滚动流程攻略](../../lore/timeline.md)',
+        '[滚动流程攻略](../../lore/timeline.md#盛渔村开场滚动攻略)',
+      ],
+    ],
+    'Baihe editorial changes',
+  )
+  assert(prior.equals(Buffer.from(recovered)), 'contract differs from the 041 predecessor')
+  return recovered
+}
+
 /** Verify the new workflow section before checking the unchanged 024 publication. */
-export function restoreTestingE2EChapterOneContinuousContract(current, previous, admittedSha256) {
+export function restoreTestingE2EChapterOneContinuousContract(
+  current,
+  previous,
+  admittedSha256,
+  baiheBase,
+) {
   const digest = createHash('sha256').update(current).digest('hex')
   assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
-  const body = decodeTerminalUtf8(current)
+  const text = decodeTerminalUtf8(current)
+  const body = baiheBase ? restoreBaiheContract(text, baiheBase) : text
   const heading = '\n### 连续剧情验收\n'
   const start = body.indexOf(heading)
   const end = body.indexOf('\n### 1. 产品定位与前置关系\n', start + heading.length)

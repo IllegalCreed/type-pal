@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开渔家：回到村中",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-9744"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走出渔家回白河村"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "渔家出口"
     },
     {
       "id": "e871",
@@ -373,7 +375,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "求药借竿：村民答应出借钓具",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -396,11 +398,16 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -430,6 +437,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -456,6 +467,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "giveItem",
                       "itemId": "284"
                     },
@@ -475,7 +490,8 @@
                       }
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "说明药引用途，借到钓竿"
                 },
                 {
                   "id": "after-checkpoint",
@@ -495,13 +511,14 @@
                         "slot": "top"
                       }
                     }
-                  ]
+                  ],
+                  "label": "再问时提醒用完归还"
                 }
               ]
             }
           },
           "c8-c79ffa02dfec": {
-            "label": "钓竿剧情方案",
+            "label": "钓获鲤鱼：归还钓竿",
             "order": 1019,
             "flow": {
               "kind": "stages",
@@ -529,7 +546,8 @@
                       "itemId": "284"
                     }
                   ],
-                  "next": "stage-2"
+                  "next": "stage-2",
+                  "label": "向村民道谢并还竿"
                 },
                 {
                   "id": "stage-2",
@@ -557,7 +575,8 @@
             }
           }
         }
-      }
+      },
+      "label": "出借钓竿的村民"
     },
     {
       "id": "e877",
@@ -612,7 +631,8 @@
             }
           }
         }
-      }
+      },
+      "label": "村民的钓竿"
     },
     {
       "id": "e878",
@@ -696,7 +716,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：居民提议雕像致谢",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -707,6 +727,7 @@
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4050"
@@ -722,13 +743,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "提议为恩人雕像"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "居民"
     },
     {
       "id": "e879",
@@ -998,7 +1021,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "尸患平息：居民向三人道谢",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1008,7 +1031,27 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e882"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e882"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4047"
@@ -1024,13 +1067,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "转身感谢三人除妖"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "居民"
     },
     {
       "id": "e883",
@@ -1103,7 +1148,27 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4039"
@@ -1133,6 +1198,25 @@
                   "id": "boast-of-restraint",
                   "label": "夸口自己只是不想出手",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s051",
+                        "entity": "e883"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "dialog",
                       "cue": {

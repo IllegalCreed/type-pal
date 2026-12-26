@@ -97,7 +97,9 @@ import { areEntityPositionsNear, interactionRank } from './entity-proximity.js'
 import {
   consumeScheduledMoveRest,
   facingToward,
+  hostileStride,
   interactionFacingToward,
+  patrolTick,
   restAfterMoveAttempt,
   SPEED_GRID,
   stepEntityPos,
@@ -392,6 +394,18 @@ async function bootWorld(
   const player: { pos: GridPos } = { pos: { ...project.entryScene.entry.pos } }
   let facing: Facing = project.entryScene.entry.facing
   let authoredPartyFacing: { owner: ActiveScriptRunner; facing: Facing } | null = null
+  // Small displacements animate the walk cycle, but unlike a new player
+  // step they do not replace the leader pose the same script set at departure.
+  let displacedParty: { owner: ActiveScriptRunner; facing: Facing; gesture: number | null } | null =
+    null
+  function clearArrivalPose(): void {
+    displacedParty = null
+    delete canonicalScript.vars['sys:arrivalGesture']
+  }
+  function presentArrivalPose(gesture: number): void {
+    canonicalScript.vars['sys:arrivalGesture'] = gesture
+    worldPresentation.setPartyGesture(gesture)
+  }
   let walking = false
   let playerInputStride = false
   let stepFrame = 0 // 0..3 走帧相位(步进节拍 = advanceMoves 的全局世界拍)
@@ -967,6 +981,7 @@ async function bootWorld(
     player.pos = plan.spawn.pos
     facing = plan.spawn.facing
     authoredPartyFacing = null
+    clearArrivalPose()
     worldPresentation.clearPartyPoses()
     delete canonicalScript.vars['sys:partyLayer']
     walking = false
@@ -1547,7 +1562,13 @@ async function bootWorld(
       ...motionRuntime.pendingLifecycleRestartTargetIds(),
     ])
     for (const entityId of resumeCandidates) {
-      if (naturallyReappeared.has(entityId)) worldPresentation.clearEntityFrame(entityId)
+      if (naturallyReappeared.has(entityId)) {
+        // The contact pose is stored both as a fixed draw and as an explicit
+        // frame. Leaving the latter behind blocks stationary chase strides
+        // after a defeated hostile returns outside the viewport.
+        worldPresentation.clearEntityFrame(entityId)
+        motion.clearExplicitAnimation(entityId)
+      }
       maybeResumeLifecycleHiddenMotion(entityId)
     }
   }
@@ -1773,6 +1794,7 @@ async function bootWorld(
           )
           break
         case 'cut':
+          if (screenShake.beginCut()) motion.resetCadence()
           sceneEntrySession.complete(entry.token)
           break
       }
@@ -1837,7 +1859,10 @@ async function bootWorld(
   }
   function automaticWaitPaused(id: string): boolean {
     return (
-      sourceExitFadeOwner !== undefined || battleOwnsScene() || authority.get(id)?.kind === 'script'
+      menus.active ||
+      sourceExitFadeOwner !== undefined ||
+      battleOwnsScene() ||
+      authority.get(id)?.kind === 'script'
     )
   }
   function syncAutomaticWait(id: string): void {
@@ -2498,7 +2523,10 @@ async function bootWorld(
     isRunnerActive: () => runner !== null || victoryFrame !== undefined || loadReveal !== undefined,
   })
 
-  const teleportArrivals = new WeakMap<AbortSignal, TeleportOutPresentation>()
+  const teleportArrivals = new WeakMap<
+    AbortSignal,
+    TeleportOutPresentation & { source?: ImageData }
+  >()
   const gatherPartyFormation = (): void => {
     // 0xA1 seeds every trail slot at the leader. The stationary followers are one pixel above it.
     walking = false
@@ -2649,7 +2677,9 @@ async function bootWorld(
       const sourceFrame =
         preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
           ? ctx.getImageData(0, 0, canvas.width, canvas.height)
-          : undefined
+          : signal && transition?.kind === 'source'
+            ? teleportArrivals.get(signal)?.source
+            : undefined
       if (sourceFrame) fadingSourceFrame = sourceFrame
       const fromSceneId = activeScene.scene.id
       // A source cut has no curtain. Even a zero-duration fade completes on
@@ -2660,6 +2690,7 @@ async function bootWorld(
       // while destination resource IO yields to the still-visible source scene.
       if (transition?.kind === 'source' && (transition.outMs > 0 || cut))
         setSourceExitFadeOwner(visualOwner)
+      let startMusic: (() => void) | undefined
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
           scriptWorkIO(
@@ -2701,6 +2732,25 @@ async function bootWorld(
           } else if (!cut) {
             markSceneLoad(fromSceneId, sceneId, 'fade-out')
             await hostFade('out', transition?.outMs ?? 260, 'black', signal, visualOwner)
+            // Resolve a music-only onEnter before first light. Playback
+            // commits with the validated scene. The actual hook still runs
+            // once and requesting the same looping track is idempotent.
+            const cue = prepared.onEnterMusic
+            if (
+              signal &&
+              transition?.kind === 'source' &&
+              transition.outMs > 0 &&
+              cue &&
+              prepared.def.music === undefined &&
+              cue !== world.audio?.currentMusic
+            ) {
+              const play = await awaitRunner(bgm.prepare(cue, signal), signal, '场景配乐准备已取消')
+              startMusic = () => {
+                world.audio ??= {}
+                world.audio.currentMusic = cue
+                play()
+              }
+            }
           }
         },
         commit: (prepared) => {
@@ -2710,6 +2760,14 @@ async function bootWorld(
               ? captureSceneRuntime(currentWorldSnapshot())
               : savedSceneRuntime(sceneId)
           const restoreActions = prepareSceneActions(prepared.def, prepared.entityDefs, saved)
+          const displaced =
+            transition?.kind === 'source' &&
+            displacedParty?.owner === runner &&
+            displacedParty.facing === prepared.spawn.facing &&
+            facing === prepared.spawn.facing &&
+            walking
+              ? displacedParty
+              : null
           stopAutoRunners()
           commitSceneSwitch(
             prepared,
@@ -2717,10 +2775,12 @@ async function bootWorld(
             true,
             restoreActions,
             followState,
-            sourceLanding?.stride ?? battleStride,
+            sourceLanding?.stride ?? battleStride ?? (displaced ? stepFrame : undefined),
           )
+          if (displaced?.gesture) presentArrivalPose(displaced.gesture)
           const arrival = signal && teleportArrivals.get(signal)
           if (arrival) applyTeleportArrival(arrival)
+          startMusic?.()
         },
         shouldCleanup: () => sceneSwitchIntent.isCurrent(sceneToken),
         cleanup: () => {
@@ -2789,6 +2849,7 @@ async function bootWorld(
       if (walking) deriveFollowers()
       facing = fc
       walking = false
+      clearArrivalPose()
       worldPresentation.setPartyGesture(gesture ?? null)
     },
     setActorSprite: async (actorId, spriteId, signal) => {
@@ -3060,7 +3121,9 @@ async function bootWorld(
       world.ambience = next
       ambienceFx = { from: ambienceShown, start: frames.now, durMs: fadeMs }
     },
-    shakeScreen: (timeFrames, level) => screenShake.start(timeFrames, level),
+    shakeScreen: (timeFrames, level) => {
+      screenShake.start(timeFrames, level, sceneEntrySession.active?.phase === 'preparing')
+    },
     // 0x1B-1D 全队资源变化:仅活人,clamp；0x1D 缺省 HP/MP 同改。
     increaseHpMp: (amount, pools) => {
       for (const c of world.party) {
@@ -3178,8 +3241,12 @@ async function bootWorld(
         commit: (candidate) => {
           if (world.party[0]?.id !== candidate.party[0]?.id) {
             authoredPartyFacing = null
+            clearArrivalPose()
             worldPresentation.clearPartyPoses()
-            if (!retainLandingTrail && contactStride(signal) === undefined)
+            // Rejoining a solo walker reuses the actual path, including
+            // fractional strides. OP_SET_PARTY does not teleport the group.
+            const regrouping = world.party.length === 1 && candidate.party.length > 1
+            if (!regrouping && !retainLandingTrail && contactStride(signal) === undefined)
               trail = seedFormationTrail(player.pos, facing)
           } else {
             worldPresentation.clearFollowerPoses()
@@ -3298,7 +3365,18 @@ async function bootWorld(
       player.pos = { ...player.pos, col: player.pos.col + d.dcol, row: player.pos.row + d.drow }
       pushTrail(trail, player.pos, facing, departure)
       if (dx !== 0 || dy !== 0) {
+        if (runner && displacedParty?.owner !== runner) {
+          displacedParty = {
+            owner: runner,
+            facing,
+            gesture:
+              authoredPartyFacing?.owner === runner && authoredPartyFacing.facing === facing
+                ? worldPresentation.partyGesture
+                : null,
+          }
+        }
         authoredPartyFacing = null
+        delete canonicalScript.vars['sys:arrivalGesture']
         walking = true
         worldPresentation.clearPartyPoses()
         stepFrame = (stepFrame + 1) % 4
@@ -3365,7 +3443,18 @@ async function bootWorld(
             ? { gatherParty: presentation.gatherParty, arrivalSound: presentation.arrivalSound }
             : undefined
         const previous = arrival && teleportArrivals.get(runSignal)
-        if (arrival) teleportArrivals.set(runSignal, arrival)
+        if (arrival) {
+          // An item closes its menu before the scene hook sets the landing
+          // pose or clears the wave. Hold that last unobstructed world for
+          // the outgoing fade, never the menu or the destination pose.
+          let source: ImageData | undefined
+          if (canPaintUncoveredWorld() && !dialogBox.visible) {
+            await frames.waitForWorldPaint(runSignal, true)
+            assertRunnerActive(runSignal, '传送出口所属 runner 已取消')
+            source = ctx.getImageData(0, 0, canvas.width, canvas.height)
+          }
+          teleportArrivals.set(runSignal, Object.assign(arrival, { source }))
+        }
         try {
           const completed = await runtime.runSceneHook(canonical, 'onTeleport', {
             signal: runSignal,
@@ -4036,7 +4125,13 @@ async function bootWorld(
         const carry = wholeBeats ? auto?.poseBeat?.elapsedMs : undefined
         if (auto) delete auto.poseBeat
         const elapsedMs =
-          command.ms === STEP_MS && stepBeat?.now === frames.now ? stepBeat.elapsedMs : 0
+          command.ms !== STEP_MS
+            ? 0
+            : context.pollWorldPosition
+              ? motion.elapsedWorldBeatMs
+              : stepBeat?.now === frames.now
+                ? stepBeat.elapsedMs
+                : 0
         await waitAutomaticDelay(command.ms, 'command', signal, elapsedMs, elapsedMs ? 0 : carry)
         const overrun = automaticWaits.get(signal)?.timer.overrunMs
         if (auto && wholeBeats && overrun && overrun < STEP_MS)
@@ -4721,6 +4816,7 @@ async function bootWorld(
       if (moved) {
         stepFrame = (stepFrame + 1) % 4
         authoredPartyFacing = null
+        clearArrivalPose()
         worldPresentation.clearPartyPoses()
         pushTrail(trail, player.pos, result.facing, departingFacing)
         // The final step still lays out every follower before the idle frame is drawn.
@@ -4887,7 +4983,8 @@ async function bootWorld(
             slowRestEntityIds.add(id)
             continue
           }
-          const result = walkTick(entity.pos, slot.to, slot.speed)
+          const advance = slot.source === 'auto' ? patrolTick : walkTick
+          const result = advance(entity.pos, slot.to, slot.speed)
           desired = result.pos
           desiredFacing = slot.preserveFacing ? (entity.facing ?? 'down') : result.facing
           arrived = result.done
@@ -5202,6 +5299,7 @@ async function bootWorld(
               playerInputStride = playerMoved
               if (playerMoved) {
                 authoredPartyFacing = null
+                clearArrivalPose()
                 worldPresentation.setPartyGesture(null)
                 stepFrame = (stepFrame + 1) % 4
               }
@@ -5567,9 +5665,10 @@ async function bootWorld(
         continue
       const sprite = activeScene.entitySpriteDefs.get(id)
       if (
-        !sprite ||
-        sprite.layout.kind === 'loop' ||
-        (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2
+        !entity.hostile.chase.cadence &&
+        (!sprite ||
+          sprite.layout.kind === 'loop' ||
+          (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2)
       )
         continue
       markEntityGait(id, 'hostile', owner?.epoch ?? motion.nextCommandEpoch())
@@ -5628,7 +5727,12 @@ async function bootWorld(
       if (distance <= 1) continue
       const chase = h.chase
       // 感知香只影响引擎明雷追逐；剧情脚本主动 chasePlayer 属于作者演出，不受此全局态污染。
-      if (!chase || distance >= chase.range * awarenessMultiplier) {
+      const nextBeat = (motion.gaitPhase(e.id) ?? 0) + 1
+      if (
+        !chase ||
+        !hostileStride(chase, nextBeat) ||
+        distance >= chase.range * awarenessMultiplier
+      ) {
         hostileReady.delete(e.id)
         hostileMotionEpoch.delete(e.id)
         clearMotionStick({ kind: 'entity', id: e.id })
@@ -6008,8 +6112,19 @@ async function bootWorld(
         frame < layout.framesPerDir * 4
       ) {
         // Face the manual interaction as a party. Foreground commands may override the pose.
-        for (const follower of world.party.slice(1))
+        for (const [index, follower] of world.party.slice(1).entries()) {
           worldPresentation.setFollowerPose(follower.id, facing, 0)
+          // A manual turn survives a save until the next step. Never copy a
+          // mounted position or an authored presentation gesture into formation.
+          const member = index + 1
+          const followerPose = followerPos[member]
+          if (!followerPose || followerPose.facing === facing || followerAuth.has(member)) continue
+          followerFrozen[member] = {
+            dcol: followerPose.pos.col - player.pos.col,
+            drow: followerPose.pos.row - player.pos.row,
+            dir: facing,
+          }
+        }
       }
     }
     if (scriptRuntime) {
@@ -6170,6 +6285,7 @@ async function bootWorld(
     itemUseSession.cancel()
     runner = null
     authoredPartyFacing = null
+    clearArrivalPose()
     runnerTriggerOwnerId = null
     inlineTriggerOwners.clear()
     scriptAbort = null
@@ -6767,7 +6883,10 @@ async function bootWorld(
     enter?.(world, sceneRuntimeStates)
     screenShake.start(0, 4)
     const restoredPartyLayer = canonicalScript.vars['sys:partyLayer']
+    const arrival = canonicalScript.vars['sys:arrivalGesture']
     commitSceneSwitch(plan, world, false, restoreActions, structuredClone(payload.formation))
+    if (typeof arrival === 'number' && Number.isInteger(arrival) && arrival > 0)
+      presentArrivalPose(arrival)
     if (restoredPartyLayer !== undefined)
       canonicalScript.vars['sys:partyLayer'] = restoredPartyLayer
     syncRuntimeScriptScratch(activeScene.scene.id)
@@ -7205,11 +7324,12 @@ async function bootWorld(
         ditherZeroFrameMatchesBackup = equals(shown, dither.backup.data)
         ditherZeroFrameDiffersFromTarget = !equals(shown, dither.target.data)
       }
-    } else if (!cinematicLayerDrawn && motion.worldTicksThisFrame > 0) {
-      screenShake.advance()
+    } else if (!cinematicLayerDrawn) {
+      screenShake.advanceWorld(motion.worldTicksThisFrame > 0)
     }
     // Shift the blended output as a whole. Step zero already contains the previous display.
-    if (!dither || dither.lastStep > 0) {
+    const frozenOutput = cinematicLayerDrawn && frameAnimationPresentation.showingCapturedOutput
+    if (!frozenOutput && (!dither || dither.lastStep > 0)) {
       screenShake.apply(ctx, WORLD_SCALE)
     }
     if (dither?.lastStep === DITHER_TOTAL_STEPS) {
@@ -7557,7 +7677,14 @@ async function bootWorld(
       scriptedPartyLandingNeedsPaint = false
     },
   }
+  let worldMenuPaused = false
   async function tick(t: number): Promise<void> {
+    // Item use and save loading can also close the menu asynchronously.
+    // Synchronize before the clock charges the next elapsed interval.
+    if (worldMenuPaused !== menus.active) {
+      worldMenuPaused = menus.active
+      syncAutomaticWaits()
+    }
     await frames.tick(t, framePorts)
     requestAnimationFrame(tick)
   }
@@ -7868,6 +7995,7 @@ async function bootWorld(
             project.actorsById,
           )
           authoredPartyFacing = null
+          clearArrivalPose()
           worldPresentation.clearPartyPoses()
           world.party = built.party
           for (const [actorId, skillIds] of Object.entries(built.learnedSkills))

@@ -134,7 +134,7 @@ export function auditTournamentDraws(ctx, source) {
   const original = sceneActors(source.scenes)
   const pass = renderPasses(story)
   const [arena, visit, room] = parts.map((frames) =>
-    stage(frames, pass, original.get(frames[0].world.scene), source.commands, game),
+    stage(frames, pass, original.get(frames[0].world.scene), source.commands, game, r.hashes),
   )
   const before = ring.filter((row) => row.id < entry)
   const after = ring.slice(before.length)
@@ -175,7 +175,14 @@ export function auditTournamentDraws(ctx, source) {
   if (!continuous) {
     const [restored] = windows(reloaded, [['s038', 'day']])
     assert.equal(restored.length, reloaded.length, 'incomplete chamber restore')
-    const reload = stage(restored, renderPasses(fresh), original.get('s038'), source.commands, game)
+    const reload = stage(
+      restored,
+      renderPasses(fresh),
+      original.get('s038'),
+      source.commands,
+      game,
+      r.hashes,
+    )
     readback(restored, fresh, game)
     solo(restored)
     reload.layers()

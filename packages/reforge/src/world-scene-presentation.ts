@@ -11,6 +11,7 @@ import type { ActiveScene } from './active-scene.js'
 import type { LoadedSprite } from './assets.js'
 import { expectDefined } from './defined.js'
 import type { MotionSource } from './entity-motion.js'
+import { hostilePoseStride } from './entity-walk.js'
 import type { Camera, Renderer, SpriteDraw } from './render.js'
 import { renderSceneFrame } from './render-scene.js'
 import { advanceWave, WorldWaveRenderer } from './screen-wave.js'
@@ -93,8 +94,12 @@ function entityFrameIndex(
   const gait = input.entityGait(entity.id)
   if (gait !== undefined) {
     // 静态布局的敌对追逐沿整条帧带走，其余行走只使用方向组。
-    if (layout.kind === 'static' && input.entityGaitSource?.(entity.id) === 'hostile')
-      return animFrameIndex(layout, facing, gait, count)
+    if (input.entityGaitSource?.(entity.id) === 'hostile') {
+      const stride = hostilePoseStride(entity.hostile?.chase, gait)
+      if (!stride) return idleFrameIndex(layout, facing, count)
+      if (layout.kind === 'static') return animFrameIndex(layout, facing, stride, count)
+      return walkFrameIndex(layout, facing, stride, count)
+    }
     return walkFrameIndex(layout, facing, gait, count)
   }
   const explicit = input.entityExplicitAnimation(entity.id)
@@ -243,7 +248,7 @@ export class WorldScenePresentation {
     const leaderFrame = leaderFrames.frames[leaderFrameIndex]
     if (leaderFrame) {
       const pixel = gridToPixel(input.player.pos)
-      sprites.push(partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, 0, true))
+      sprites.push(partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, true))
     }
   }
 
@@ -265,14 +270,7 @@ export class WorldScenePresentation {
       const frame = visual.frames.frames[frameIndex]
       if (!frame) continue
       sprites.push(
-        partySprite(
-          frame,
-          follower.pos,
-          gridToPixel(follower.pos),
-          input.player.layer,
-          partyIndex,
-          true,
-        ),
+        partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true),
       )
     }
   }
@@ -295,14 +293,7 @@ export class WorldScenePresentation {
       const frame = loaded.frames[frameIndex]
       if (!frame) continue
       sprites.push(
-        partySprite(
-          frame,
-          follower.pos,
-          gridToPixel(follower.pos),
-          input.player.layer,
-          partyIndex,
-          false,
-        ),
+        partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, false),
       )
     }
   }
@@ -383,7 +374,6 @@ function partySprite(
   position: GridPos,
   pixel: Readonly<{ x: number; y: number }>,
   layer: number,
-  partyIndex: number,
   partyMember: boolean,
 ): SpriteDraw {
   return {
@@ -395,8 +385,8 @@ function partySprite(
     sortOffset: 10,
     coverILayer: layer * 8 + 6,
     coverSortOffset: layer * 8 + 10,
-    // Leader wins equal-Y ties over every follower; this tiny bias never changes ordinary depth.
-    baseYBias: layer - 0.01 * partyIndex,
+    // Keep append order for equal depths: leader, companions, then extra followers.
+    baseYBias: layer,
     // Party membership is explicit; extra follower depth slots do not make them party members.
     occlusionTrigger: partyMember,
   }

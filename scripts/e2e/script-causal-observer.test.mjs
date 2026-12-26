@@ -166,3 +166,42 @@ test('victory scripts run independently on the inherited signal only within star
   host.__openingCauseRun({}, effect, run)
   assert.deepEqual(errors, ['Error: unsupported invocation on an effect-only child signal'])
 })
+
+test('item teleport observes its live scene hook and closes it before the independent arrival hook', () => {
+  const { host, errors, read } = sceneObserver()
+  const signal = new AbortController().signal
+  const item = {},
+    depart = {},
+    arrive = {}
+  const hook = { kind: 'scene-hook', scene: 's003', slot: 'onTeleport', hook: 'default' }
+  const input = { timing: 'interactive', scope: 'script', stage: '__script', self: null }
+  const flow = { ...input, scope: 'flow', stage: 'initial' }
+  const end = { aborted: false, resolved: true }
+  host.__openingCauseBinding(item, { kind: 'item-private', item: '267', script: 'use' })
+  host.__openingCauseRun(item, signal, input)
+  host.__openingCauseStep(item, {
+    self: null,
+    scope: input.scope,
+    timing: input.timing,
+    path: ['__script', 0],
+    command: { kind: 'teleportOut', gatherParty: true, onFail: [] },
+  })
+  host.__openingCauseBinding(depart, hook)
+  host.__openingCauseBinding(arrive, { ...hook, slot: 'onEnter' })
+  host.__openingCauseRun(arrive, signal, flow)
+  assert.equal(errors.length, 1)
+  assert.match(String(errors.pop()), /no matching observed invocation bridge/)
+  host.__openingCauseRun(depart, signal, flow)
+  host.__openingCauseEnded(depart, end)
+  host.__openingCauseEnded(item, end)
+  host.__openingCauseRun(arrive, signal, flow)
+  host.__openingCauseEnded(arrive, end)
+  assert.deepEqual(errors, [])
+  const causes = structuredClone(read())
+  const [root, child, entry] = causes.filter((q) => q.phase === 'run-started')
+  assert.equal(child.parentRunId, root.runId)
+  assert.equal(entry.parentRunId, null)
+  assert.equal(checkScriptInvocations({ causes }).status, 'proved')
+  child.author.scene = 's004'
+  assert.equal(checkScriptInvocations({ causes }).witness.rule, 'child-call-lineage')
+})

@@ -203,3 +203,82 @@ test('a recorded village leg needs matching moves on adjacent beats of the same 
     /native movement clock/,
   )
 })
+
+test('a battle fade can retain Game input for a seventh beat only before the 600 ms deadline', () => {
+  const scene = 's065',
+    sceneVisit = 4,
+    source = 'commit:tickSceneInput'
+  const { steps } = fixedRoutePlan('game', {
+    id: 'battle',
+    scene,
+    start: [139, 66],
+    holds: [['ArrowRight', 2]],
+    completion: { scene, position: [141, 66], mode: 'ready' },
+  })
+  const route = steps.map((step, i) => ({ ...step, order: i ? 50 : 1 }))
+  const events = route.map(({ order, from, to }, i) => ({
+    ...partyCommit(order, source, from, to),
+    scene,
+    sceneVisit,
+    tick: i ? 49031 : 49021,
+    atMs: i ? 68236 : 62000,
+  }))
+  const control = (order, tick, state, atMs) => ({
+    kind: 'control',
+    scene,
+    sceneVisit,
+    order,
+    tick,
+    state,
+    atMs,
+  })
+  events.splice(1, 0, control(2, 49022, false, 62100), control(3, 49023, true, 67536.6))
+  const causes = []
+  for (let i = 0; i < 8; i++) {
+    const clock = {
+      now: [67535.7, 67635.7, 67735.7, 67835.7, 67935.7, 68035.6, 68135.6, 68235.6][i],
+    }
+    const add = (phase) =>
+      causes.push({
+        phase,
+        engine: 'game',
+        scene,
+        sceneVisit,
+        order: 4 + causes.length,
+        tick: 49024 + i,
+        paletteFade: i < 7,
+        clock,
+      })
+    add('auto-explore-start')
+    if (i === 7) add('auto-batch-start')
+    add('auto-explore-end')
+  }
+  const check = (rows, delta = 0) =>
+    assertConsecutiveRouteSteps(
+      { events: [...events.slice(0, -1), { ...events.at(-1), tick: 49031 + delta }], causes: rows },
+      route,
+      [{ scene, menu: 63000, screens: [{ atMs: 67000 }] }],
+    )
+  check(causes)
+  for (const corrupt of [
+    (rows) => rows.splice(4, 1),
+    (rows) => {
+      rows[8].sceneVisit++
+    },
+    (rows) => {
+      rows[5].paletteFade = false
+    },
+    (rows) => {
+      rows[12].clock.now = 68136
+    },
+    (rows) => {
+      rows[9].phase = 'auto-batch-start'
+    },
+  ]) {
+    const copy = structuredClone(causes)
+    corrupt(copy)
+    assert.throws(() => check(copy), /battle fade/)
+  }
+  assert.throws(() => check([]), /first movement/)
+  assert.throws(() => check(causes, 1), /first movement/)
+})

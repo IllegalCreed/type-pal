@@ -106,7 +106,7 @@ export async function publishWorldDialogueSplit(
   output,
   receiptPath,
   checkScene,
-  { frameRate = 60 } = {},
+  { frameRate = 60, alignOpening = false } = {},
 ) {
   assert.equal(comparison.status, 'passed')
   assert.equal(dirname(output), dirname(receiptPath))
@@ -122,12 +122,27 @@ export async function publishWorldDialogueSplit(
   try {
     const clip = join(temporary, 'split.mp4')
     const preroll = Math.min(0.34, ...comparison.recordings.map(({ anchor }) => anchor))
-    const sides = comparison.recordings.map((entry) => ({ ...entry, trim: entry.anchor - preroll }))
+    // A walk may need a user gesture to enable sound. Keep every source
+    // frame and delay the earlier panel and its audio by the same offset.
+    const firstStep = alignOpening
+      ? Math.max(...comparison.recordings.map((s) => s.openingMotion.seconds))
+      : 0
+    const sides = comparison.recordings.map((entry) => ({
+      ...entry,
+      trim: alignOpening
+        ? Math.round((entry.openingMotion.seconds - firstStep) * frameRate) / frameRate
+        : entry.anchor - preroll,
+    }))
     const duration = Math.max(...sides.map(({ lastSeconds, trim }) => lastSeconds - trim))
-    const filters = sides.flatMap(({ trim, lastSeconds }, i) => [
-      `[${i}:v]trim=start=${trim},setpts=PTS-${trim}/TB,fps=${frameRate}:start_time=0,scale=640:400:flags=neighbor,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
-      `[${i}:a]atrim=start=${trim},asetpts=PTS-${trim}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,apad[a${i}]`,
-    ])
+    const filters = sides.flatMap(({ trim, lastSeconds }, i) => {
+      const cut = Math.max(0, trim)
+      const video = trim < 0 ? `tpad=start_mode=clone:start=${Math.round(-trim * frameRate)},` : ''
+      const audio = trim < 0 ? `adelay=${-trim * 1000}:all=1,` : ''
+      return [
+        `[${i}:v]trim=start=${cut},setpts=PTS-${cut}/TB,fps=${frameRate}:start_time=0,${video}scale=640:400:flags=neighbor,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
+        `[${i}:a]atrim=start=${cut},asetpts=PTS-${cut}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,${audio}apad[a${i}]`,
+      ]
+    })
     filters.push('[v0][v1]hstack=inputs=2[v]', '[a0][a1]join=inputs=2:channel_layout=stereo[a]')
     await ffmpegOutput([
       '-n',

@@ -21,6 +21,7 @@ for (const evidence of native.runs)
     const controller = new AbortController()
     let time = 0
     const effects: { at: number; command: RuntimeLeafCommand }[] = []
+    const waits: { at: number; poll: boolean }[] = []
     function advanceTime(ms: number) {
       time += ms
       if (!evidence.initialNear && time === evidence.nearAt) {
@@ -34,9 +35,12 @@ for (const evidence of native.runs)
       currentSceneSessionId: () => `trap-${evidence.initialNear}`,
       scene: palScene,
       gameplayNow: () => time,
-      executeEffect(command) {
+      executeEffect(command, context) {
         effects.push({ at: time, command })
-        if (command.kind === 'wait') advanceTime(command.ms)
+        if (command.kind === 'wait') {
+          waits.push({ at: time, poll: context.pollWorldPosition === true })
+          advanceTime(command.ms)
+        }
       },
       query: {
         hasItem: () => true,
@@ -67,6 +71,16 @@ for (const evidence of native.runs)
     const nativeCapture = evidence.trace.find((row) => row.deerTrigger === 'L_10433')
     const nativeHide = evidence.trace.find((row) => row.trapState === 0)
     if (!nativeCapture) throw new Error('missing capture tick')
+    // Only the pre-contact queries share the world clock. Both the capture
+    // and the trap's disappearance retain a full beat of their own.
+    expect(waits).toEqual(
+      evidence.trace
+        .filter((row) => row.trapState !== 0)
+        .map(({ at }) => ({
+          at,
+          poll: at < evidence.nearAt,
+        })),
+    )
     expect(nativeCapture).toMatchObject({
       at: evidence.nearAt + 100,
       deerFrame: 16,
@@ -89,6 +103,22 @@ for (const evidence of native.runs)
     )
     expect(world.script.entityState.s048?.e797).toBe(0)
     expect(nativeHide?.at).toBe(evidence.nearAt + 200)
+    for (const row of evidence.trace) {
+      let deerFrame = 0,
+        trapState = 1
+      for (const { at, command } of effects) {
+        if (at > row.at) break
+        if (
+          command.kind === 'setEntityFrame' &&
+          command.target !== 'self' &&
+          command.target.entity === 'e796'
+        )
+          deerFrame = command.frame
+        if (command.kind === 'setEntityState' && command.target.entity === 'e797')
+          trapState = command.state
+      }
+      expect([deerFrame, trapState]).toEqual([row.deerFrame, row.trapState])
+    }
     expect(
       effects
         .filter((effect) => effect.command.kind !== 'wait')

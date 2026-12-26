@@ -52,10 +52,11 @@ async function monoAudio(path, start, duration, channels) {
 }
 
 async function bindOriginalAudio(source, clip, trim, panel) {
-  const duration = source.lastSeconds - trim - 0.5
+  const nativeStart = Math.max(0, trim) + 0.25
+  const duration = source.lastSeconds - nativeStart - 0.25
   const [native, encoded] = await Promise.all([
-    monoAudio(source.recording, trim + 0.25, duration, '0.5*c0+0.5*c1'),
-    monoAudio(clip, 0.25, duration, `c${panel}`),
+    monoAudio(source.recording, nativeStart, duration, '0.5*c0+0.5*c1'),
+    monoAudio(clip, nativeStart - trim, duration, `c${panel}`),
   ])
   const maximumShift = 24
   assert(
@@ -112,6 +113,7 @@ export async function publishStoryBattleSplit(
     scenes,
     firstEvent,
     lastEvent,
+    openingMotion,
     battlePages,
     worldPages,
     messageWitnesses,
@@ -191,6 +193,20 @@ export async function publishStoryBattleSplit(
     const windows = journeyWindows(report.storyBounds, 'original-speed-part')
     const witnesses = side.witnesses.map((point) => paintWitness(native, point))
     assert.equal(witnesses.at(-1).id, lastEvent)
+    if (openingMotion) {
+      const [first, step] = side.witnesses
+      assert.equal(first.id, firstEvent)
+      assert.equal(step.id, openingMotion)
+      const still = native.frames.slice(first.frame, step.frame)
+      assert(
+        still.length && still.every((f) => f.pixels === opening.pixels),
+        'motion precedes split anchor',
+      )
+      assert.notEqual(native.frames[step.frame].pixels, opening.pixels)
+      const secondsToMotion = seconds(witnesses[1].atMs)
+      assert(secondsToMotion >= anchor && secondsToMotion - anchor < 1, 'expected an opening step')
+      side.openingMotion = { id: openingMotion, seconds: secondsToMotion }
+    }
     assert.equal(side.battle.pages.length, battlePages)
     assert.equal(side.pages.length, worldPages)
     // Settlement screens and item notices can be the only text on a
@@ -247,6 +263,6 @@ export async function publishStoryBattleSplit(
       ...(checkMessagePixels ? await checkMessagePixels(clip, source.spans, { trim, panel }) : []),
       await bindOriginalAudio(source, clip, trim, panel),
     ],
-    { frameRate: 120 },
+    { frameRate: 120, alignOpening: Boolean(openingMotion) },
   )
 }

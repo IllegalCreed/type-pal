@@ -125,7 +125,7 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
     expect(sprites.map((sprite) => sprite.coverSortOffset)).toEqual([9, 9, 26, 26, 26])
     expect(sprites.every((sprite) => sprite.alpha === undefined)).toBe(true)
     const party = sprites.slice(2)
-    expect(party.map((sprite) => sprite.baseYBias)).toEqual([2, 1.99, 1.98])
+    expect(party.map((sprite) => sprite.baseYBias)).toEqual([2, 2, 2])
     expect(party.map((sprite) => sprite.coverILayer)).toEqual([22, 22, 22])
     expect(party.map((sprite) => sprite.anchorX)).toEqual([4, 4, 4])
     expect(party.map((sprite) => sprite.anchorY)).toEqual([10, 10, 10])
@@ -273,18 +273,26 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
       leaderFrames.frames[2],
       extraFrames.frames[0],
     ])
-    expect(withoutFriend.map((sprite) => sprite.baseYBias)).toEqual([2, 1.97])
+    expect(withoutFriend.map((sprite) => sprite.baseYBias)).toEqual([2, 2])
 
     const withFriend = presenter.sprites({
       ...common,
-      followers: [undefined, { pos: pos(1), facing: 'up' }],
+      followers: [undefined, { pos: pos(2), facing: 'up' }],
     })
     expect(withFriend.map((sprite) => sprite.frame)).toEqual([
       leaderFrames.frames[2],
       followerFrames.frames[8],
       extraFrames.frames[0],
     ])
-    expect(withFriend.map((sprite) => sprite.baseYBias)).toEqual([2, 1.99, 1.97])
+    // After a scripted reunion two party members can stand on the same pixel.
+    const pair = withFriend.slice(0, 2)
+    const depth = (s: (typeof pair)[number]) => s.worldY + (s.baseYBias ?? 0) + (s.sortOffset ?? 0)
+    expect(pair.map((s) => s.worldX)).toEqual([32, 32])
+    expect(pair.sort((a, b) => depth(a) - depth(b)).map((s) => s.frame)).toEqual([
+      leaderFrames.frames[2],
+      followerFrames.frames[8],
+    ])
+    expect(withFriend.map((sprite) => sprite.baseYBias)).toEqual([2, 2, 2])
   })
 
   test('the rendered frame receipt clears when an actor is hidden and resumes with its new pose', () => {

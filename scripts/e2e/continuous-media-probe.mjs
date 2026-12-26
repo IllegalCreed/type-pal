@@ -19,6 +19,21 @@ export function chapterPictureWindow(seconds, lastSeconds, terminal) {
   return { start: end - 0.12, end }
 }
 
+// Native video packets timestamp the beginning of a sample. The last
+// checkpoint read can fall between draws. Require a full recorded interval
+// after the actual park and an audio packet covering that later observation.
+export function parkedPictureWindow(terminal, timing) {
+  const { seconds, observedSeconds } = terminal
+  const { lastSeconds, lastAudioSeconds, audioThrough } = timing
+  assert(seconds <= observedSeconds && observedSeconds <= audioThrough, 'unrecorded canvas read')
+  assert(
+    lastAudioSeconds <= Math.min(observedSeconds, lastSeconds) && lastSeconds <= audioThrough,
+    'native tail and canvas read must share the final audio packet',
+  )
+  assert(seconds + 0.12 <= lastSeconds, 'short native park')
+  return chapterPictureWindow(seconds, lastSeconds, true)
+}
+
 /** Verify actual packet timing without buffering the chapter's entire packet dump. */
 export async function probeContinuousRecording(path, expectedDuration, pauseAt) {
   const seams = (pauseAt === undefined ? [] : [pauseAt].flat()).map((at, index, all) => {
@@ -54,7 +69,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
       '-v',
       'error',
       '-show_entries',
-      'packet=stream_index,pts_time:packet_side_data=',
+      'packet=stream_index,pts_time,duration_time:packet_side_data=',
       '-of',
       'csv=p=0',
       path,
@@ -63,13 +78,13 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   )
   const closed = once(child, 'close')
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
-  let lastSeconds, lastAudioSeconds
+  let lastSeconds, lastAudioSeconds, audioThrough
   let frames = 0,
     longestGap = 0,
     gapsOver150Ms = 0
   const consume = async () => {
     for await (const line of lines) {
-      const [stream, raw] = line.split(',', 2)
+      const [stream, raw, duration] = line.split(',', 3)
       const at = Number(raw)
       assert(raw && Number.isFinite(at), 'recording packet is missing its clock')
       for (const { at: seam, edges } of seams) {
@@ -82,6 +97,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
         if (pauseAt !== undefined && lastAudioSeconds !== undefined)
           assert(at > lastAudioSeconds, 'non-monotonic original audio clock')
         lastAudioSeconds = at
+        audioThrough = at + Number(duration)
         continue
       }
       assert.equal(stream, '0', 'unexpected recording stream')
@@ -106,6 +122,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   assert(Math.abs(lastSeconds - expectedDuration) < 1.5, 'continuous recording was truncated')
   assert(Math.abs(lastAudioSeconds - lastSeconds) < 1.5, 'original audio ended before the chapter')
   const result = { lastSeconds, lastAudioSeconds, frames, longestGap, gapsOver150Ms }
+  if (Number.isFinite(audioThrough)) result.audioThrough = audioThrough
   if (pauseAt === undefined) return result
   const packets = seams.map(({ at, edges }) => {
     assert(

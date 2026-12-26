@@ -28,7 +28,9 @@ function memory(r) {
   assert.deepEqual([sceneId, pose(pos), payload.position.facing], [scene, position, facing])
   assert.deepEqual([sceneId, [pos.col, pos.row]], [r.endWorld.scene, r.endWorld.position])
   assert.deepEqual(r.world.position, { sceneId, ...pos, facing })
-  return payload
+  if (!r.diagnosticHandoff.sceneRuntimeRef) return payload
+  assert(r.world.sceneRuntime && !payload.sceneRuntime)
+  return { ...payload, sceneRuntime: r.world.sceneRuntime }
 }
 const pose = ({ col, row, height }) => [col, row, height]
 
@@ -57,7 +59,7 @@ function continuity(r, prior) {
   assert(park.requestedAt >= park.lastFrame.raf)
   assert.equal(last.sceneAutosaves >= first.sceneAutosaves, true)
   if (!prior) {
-    assert.equal(r.fragment, '025')
+    assert(['025', '037'].includes(r.fragment))
     assert.equal(frameResume, undefined)
     return
   }
@@ -75,8 +77,25 @@ function continuity(r, prior) {
   assert(!r.actions.some((a) => a.phase === 'restore'))
 }
 
+// The producer seals both ends, including the terminal fragment where
+// the recorder has no successor to pause for.
+export function verifyChapterMedia(media, { startEvent, start, endEvent, end }) {
+  for (const [name, event, point] of [
+    ['semanticStart', startEvent, start],
+    ['semanticEnd', endEvent, end],
+  ]) {
+    const mark = media?.[name]
+    assert(mark, `missing chapter ${name}`)
+    assert.deepEqual(
+      [mark.event, mark.scene, mark.grid],
+      [event, point.scene, point.position],
+      name,
+    )
+  }
+}
+
 export async function continuousSuzhouContext(input, engine, options) {
-  const { fragment, readStart, verifyStart, start, end, maps, startEvent, endEvent } = options
+  const { fragment, readStart, verifyStart, end, maps } = options
   const { directory, receipt, prior, revision, hashes, dependencies } = input
   assert.equal(receipt.path, `continuous-${fragment}-live.json`)
   const bound = async (ref, reader = readEvidenceArtifact) => {
@@ -114,17 +133,7 @@ export async function continuousSuzhouContext(input, engine, options) {
   }
   assert.deepEqual(r.endWorld, { ...end, controlReturned: true })
   assert.deepEqual(r.storyBounds, { startAtMs: r.markers.start.atMs, endAtMs: r.markers.end.atMs })
-  if (r.profile === 'capture') {
-    assert.deepEqual(
-      [r.media.semanticStart.event, r.media.semanticStart.scene, r.media.semanticStart.grid],
-      [startEvent, start.scene, start.position],
-    )
-    if (r.media.semanticEnd)
-      assert.deepEqual(
-        [r.media.semanticEnd.event, r.media.semanticEnd.scene, r.media.semanticEnd.grid],
-        [endEvent, end.scene, end.position],
-      )
-  }
+  if (r.profile === 'capture') verifyChapterMedia(r.media, options)
   assertInputLedger(r.actions, { requireReceipts: true })
   continuity(r, prior)
   const artifacts = await Promise.all([

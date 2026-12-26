@@ -86,7 +86,7 @@ export function stage(config, parts, sources) {
         if (changing.has(id) || runners.has(id)) return pass.actors.get(id)?.visible
         return true
       })
-      inspectLayers(row, cast, game, serpentCamera)
+      inspectLayers(row, cast, game, report.hashes, serpentCamera)
       overlays += cover(row, pass)
       for (const id of cast.keys()) {
         if (!fixed[id]) continue

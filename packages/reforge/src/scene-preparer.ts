@@ -40,6 +40,7 @@ export interface PreparedScene<TRenderer> {
   useActorOverrides: boolean
   onEnterBinding: RuntimeScriptBinding | undefined
   onEnterEntry: BaseSceneEntryPresentation | undefined
+  onEnterMusic?: AssetId
 }
 export interface SceneSpriteOverride {
   def: SpriteDef
@@ -152,7 +153,7 @@ export class ScenePreparer<TRenderer> {
       dependencies,
       useActorOverrides,
       onEnterBinding,
-      onEnterEntry: runtimeSceneEntry(canonicalDef, currentScript),
+      ...runtimeSceneEntry(canonicalDef, currentScript),
     }
   }
 

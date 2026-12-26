@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-26
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -162,6 +162,8 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 代码、文档和覆盖率按影响范围提供门禁，不要求全部存量先清零。实体初态与脚本用途整理随实际剧情一起推进。
 
 010 已完成同路双轨、终档存读与作者分屏验收。苗刀箱续查的开启帧仍在预览台账待核。[010 正式报告](../testing/e2e/stages/010-water-moon-palace/report.md)
+
+第三章[白河村、玉佛寺与将军冢](../testing/e2e/stages/042-052-baihe-return/report.md)已完成 037–052 分段和整章连续验收。赤鬼王战后三人回到白河村，在 `s049 [69,9]` 朝右恢复自由行动。后续接各端 052 终档，尚未回韩家。
 
 ### 当前执行任务
 

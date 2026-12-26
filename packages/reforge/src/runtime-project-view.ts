@@ -1,4 +1,5 @@
 import type {
+  AssetId,
   AuthorItemCoreMap,
   AuthorItemDataMap,
   BaseSceneDef,
@@ -188,9 +189,17 @@ export function runtimeSceneView(scene: RuntimeSceneDef, world: WorldScriptState
 export function runtimeSceneEntry(
   scene: RuntimeSceneDef,
   world: WorldScriptState,
-): BaseSceneEntryPresentation | undefined {
+): { onEnterEntry: BaseSceneEntryPresentation | undefined; onEnterMusic?: AssetId } {
   const selected = resolveSceneHook(scene as unknown as BaseSceneDef, world, 'onEnter')
-  return selected && structuredClone(entryAtCursor(selected.hook.flow, selected.cursor))
+  if (!selected || selected.cursor.kind !== 'stage') return { onEnterEntry: undefined }
+  const { stage } = selected.cursor
+  const current = selected.hook.flow.stages.find((s) => s.id === stage)
+  // A music-only stage describes the arriving scene. Do not move a cue
+  // across a wait, a condition, an explicit entry or any other command.
+  const cue = current?.body[0]
+  if (!current?.entry && current?.body.length === 1 && cue?.kind === 'playMusic')
+    return { onEnterEntry: undefined, onEnterMusic: cue.asset }
+  return { onEnterEntry: structuredClone(current?.entry) }
 }
 
 /** Resolved inputs consumed by the target scene view, not the entire mutable behavior store. */

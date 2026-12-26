@@ -139,7 +139,7 @@ function nativeCast({ story, game, report }, sources, scenes, views) {
       assert.equal(party?.asset, 2, `missing Li at ${row.id}`)
       assert.equal(companion?.asset, solo ? undefined : 3, `unexpected party at ${row.id}`)
       inspectPresence(row, pass, source, game, alive)
-      inspectLayers(row, source, game)
+      inspectLayers(row, source, game, report.hashes)
       for (const pose of row.cast) {
         const { id, position, asset, frame, facing } = pose
         const key = `${id} city pose at ${row.id}`

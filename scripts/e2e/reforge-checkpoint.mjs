@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -37,6 +37,7 @@ export async function openCheckpointProject() {
   const scenes = await loadAllScenes(project)
   const digest = await projectProgramDigest(project, scenes)
   await rememberScenes(archive, digest, scenes)
+  await rememberLibrary(archive, project.sharedScripts)
   const references = buildEntityLifecycleReferenceIndex(scenes)
   async function normalize(payload) {
     const resolver = await preflightCurrentSave({ manifest: project.manifest, payload })
@@ -69,6 +70,27 @@ export async function rememberScenes(directory, digest, scenes) {
   }
 }
 
+// Scene sets share one immutable copy of each distinct library. Older
+// checkpoints can use it only if the whole reconstructed program matches.
+export async function rememberLibrary(directory, scripts) {
+  return rememberScenes(resolve(directory, 'libraries'), sha256(JSON.stringify(scripts)), scripts)
+}
+async function archivedLibrary(directory, current, old, origin) {
+  const root = resolve(directory, 'libraries')
+  const names = await readdir(root).catch((error) => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+  for (const name of names) {
+    if (!/^[0-9a-f]{64}\.json\.gz$/u.test(name)) continue
+    const raw = gunzipSync(await readFile(resolve(root, name)))
+    assert.equal(sha256(raw), name.slice(0, 64), 'checkpoint library damaged')
+    const scripts = JSON.parse(raw)
+    if ((await current.projectProgramDigest(current.project, old, scripts)) === origin)
+      return scripts
+  }
+  throw new Error('checkpoint archive or shared dependencies changed')
+}
 function continuations(payload) {
   const saved = []
   for (const [scene, entries] of Object.entries(payload.world.script?.behaviors?.entities ?? {}))
@@ -101,13 +123,13 @@ export async function checkpointSource(input, current, directory = archive) {
     scenes.map((s) => s.id),
     'scene catalogue changed',
   )
-  assert.equal(
-    await current.projectProgramDigest(project, old),
-    origin,
-    'checkpoint archive or shared dependencies changed',
-  )
   const originals = old.filter((s, i) => JSON.stringify(s) !== JSON.stringify(scenes[i]))
-  const { preflight } = await verifyCheckpointSource(project, scenes, payload, originals)
+  const sharedScripts =
+    (await current.projectProgramDigest(project, old)) === origin
+      ? undefined
+      : await archivedLibrary(directory, current, old, origin)
+  const evidence = sharedScripts ? { scenes: originals, sharedScripts } : originals
+  const { preflight } = await verifyCheckpointSource(project, scenes, payload, evidence)
   const signal = new AbortController().signal
   for (const [id, saved] of Object.entries(payload.sceneRuntime)) {
     await preflight.validateAutomaticContinuations(payload.world, signal, saved.chaseClaims, id)
@@ -115,11 +137,17 @@ export async function checkpointSource(input, current, directory = archive) {
   }
   return {
     originals,
+    evidence,
     receipt: {
       origin,
       current: digest,
       scenes: originals.map((s) => s.id),
-      proofSha256: sha256(JSON.stringify(originals)),
+      ...(sharedScripts && {
+        shared: Object.keys(sharedScripts).filter(
+          (id) => JSON.stringify(project.sharedScripts[id]) !== JSON.stringify(sharedScripts[id]),
+        ),
+      }),
+      proofSha256: sha256(JSON.stringify(evidence)),
       continuations: all.filter((c) => c.source === 'world').length,
     },
   }

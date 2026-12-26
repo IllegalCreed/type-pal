@@ -12701,6 +12701,1095 @@
           }
         ]
       }
+    },
+    {
+      "id": "e2e-037",
+      "kind": "e2e-stage",
+      "title": "隐龙窟外到白河村",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-arrival",
+      "canonical": "e2e/stages/037-baihe-arrival/report.md",
+      "index": "e2e/stages/037-baihe-arrival/README.md",
+      "evidence": "e2e/evidence/e2e-037.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-24",
+      "dependsOn": ["e2e-contract"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-arrival.mjs",
+          "lines": "13-20",
+          "anchor": "export async function runBaiheArrival",
+          "role": "caller",
+          "sha256": "846c7ec0ee2d3491d183019e8e750a611012c913d8ba4819f019f0358c0c4fd5"
+        },
+        {
+          "path": "scripts/e2e/baihe-arrival-route.mjs",
+          "lines": "60-67",
+          "anchor": "export const BAIHE_ROUTE",
+          "role": "route-contract",
+          "sha256": "d67d194e72b2a748141a6fbf1f8301febfcb36d7e726caca741dae42312f33a3"
+        },
+        {
+          "path": "scripts/e2e/chapter-two-checkpoint.mjs",
+          "lines": "16-23",
+          "anchor": "export async function readChapterTwoCheckpoint",
+          "role": "handoff",
+          "sha256": "2d93f0967f15c4272d0cec0798a9815ee2917b65cef1893f8eca8a9ea7cec381"
+        },
+        {
+          "path": "scripts/e2e/baihe-arrival-compare.mjs",
+          "lines": "149-156",
+          "anchor": "export async function inspectBaihe",
+          "role": "comparison",
+          "sha256": "0f73ecb6cc94f91bffd39e8cab9e16243c2c37b66b4992f2ae26f39cf87461ac"
+        },
+        {
+          "path": "scripts/e2e/baihe-draws.mjs",
+          "lines": "71-78",
+          "anchor": "export function baiheDraws",
+          "role": "draws",
+          "sha256": "0f9b2a5a70f8111257c619a8cf9eae3ee681db39092d92039d0c9cfde40f5aa8"
+        },
+        {
+          "path": "scripts/e2e/baihe-farmer.mjs",
+          "lines": "109-116",
+          "anchor": "export function inspectForest",
+          "role": "actor",
+          "sha256": "f7193a0f8e32d13675c7a8c468b26aeb08864cbdcf97f435c1107d42aebceb16"
+        },
+        {
+          "path": "scripts/e2e/stationary-reveal.mjs",
+          "lines": "6-13",
+          "anchor": "export function assertStationaryReveal",
+          "role": "reveal",
+          "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+        },
+        {
+          "path": "scripts/e2e/baihe-arrival-split.mjs",
+          "lines": "6-13",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "35f031aae78cd996dba5aef8c976530759e69f6e2ea447162ebd73ae1bfb0e64"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/baihe-arrival.mjs",
+        "scripts/e2e/recompare-recording.mjs 037",
+        "scripts/e2e/baihe-arrival-split.mjs"
+      ],
+      "legalInputs": [
+        "同端第二章连续终档与正式读回回执，Reforge 允许从同一轮 035 重新验证 036。",
+        "按路线消费 25 次方向按住，终档独立读回后向上一步。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "231 次移动，唯一触碰 e789，还权在 s049 [120,84] 朝上。",
+          "核同一步的实绘、老农和鹿、无对白、首亮镜头和乐曲 12。",
+          "保留张家支线、4118 文和队形，另读可走。"
+        ]
+      },
+      "dedupe": {
+        "result": "本段唯一正式报告。复用第二章原生交接和通用双端比较，不重复验证此前战斗。",
+        "against": ["e2e-contract", "E2E-CH2-1"]
+      },
+      "revision": {
+        "currentSha": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+            "date": "2026-12-24",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-037-1-baihe-arrival-20261224.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "7558b3415ecbf9844642890b0f29fccc2fb8fdec",
+            "date": "2026-12-26",
+            "action": "author-accepted",
+            "evidence": "docs/tasks/cards/E2E-037-1-baihe-arrival.md",
+            "scope": "作者验收 2026-12-24 的原速带声分屏，范围止于白河村入口。验收后复算与留存复验通过。"
+          },
+          {
+            "action": "baihe-comparison-source-rebinding",
+            "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "复核入村读回第一步的实绘和农夫动作节拍，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-draws.mjs",
+                "lines": "71-78",
+                "anchor": "export function baiheDraws",
+                "role": "draws",
+                "sha256": "0bca8939ac9c39438223fdf5f89bac1d083554368fd12867544d17ef413f39fe"
+              },
+              {
+                "path": "scripts/e2e/baihe-farmer.mjs",
+                "lines": "64-71",
+                "anchor": "export function inspectForest",
+                "role": "actor",
+                "sha256": "b94cf2b9c9ecaf1b9a687f00ca4667407818183cf136b39d9a29040691c8ea65"
+              }
+            ]
+          },
+          {
+            "action": "baihe-chapter-source-rebinding",
+            "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+            "scope": "复核农夫动作计时。打开背包暂停时核剩余时长，恢复后核新截止时间和首个到期帧。原执行与验收范围不变。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-farmer.mjs",
+                "lines": "86-93",
+                "anchor": "export function inspectForest",
+                "role": "actor",
+                "sha256": "6a2d22a5df93895a80cdee34893ad3cf88850f320683a2b75a3c7315636cdf26"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-038",
+      "kind": "e2e-stage",
+      "title": "韩家求医与分头找药",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-prescription",
+      "canonical": "e2e/stages/038-baihe-prescription/report.md",
+      "index": "e2e/stages/038-baihe-prescription/README.md",
+      "evidence": "e2e/evidence/e2e-038.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-037"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-prescription.mjs",
+          "lines": "39-46",
+          "anchor": "export async function runBaihePrescription",
+          "role": "caller",
+          "sha256": "399845d0bd7e489babb5f9be9afae49b2e8ca4c57e1853cf49ddc3e90af84982"
+        },
+        {
+          "path": "scripts/e2e/baihe-prescription-route.mjs",
+          "lines": "50-57",
+          "anchor": "export const PRESCRIPTION_ROUTE",
+          "role": "route-contract",
+          "sha256": "f6bfb638704988fea6e29f6fd7fd4e5caf98915620b02043cd68ef5035c31fb1"
+        },
+        {
+          "path": "scripts/e2e/baihe-prescription-route.mjs",
+          "lines": "14-21",
+          "anchor": "export async function readPrescriptionStart",
+          "role": "handoff",
+          "sha256": "f6bfb638704988fea6e29f6fd7fd4e5caf98915620b02043cd68ef5035c31fb1"
+        },
+        {
+          "path": "scripts/e2e/baihe-prescription-compare.mjs",
+          "lines": "177-184",
+          "anchor": "export async function inspectPrescription",
+          "role": "comparison",
+          "sha256": "cfbd34504dd7ca37862c6db42c76f31a9929c3fd1b7e344dcc84c2c12ff968cb"
+        },
+        {
+          "path": "scripts/e2e/baihe-prescription-draws.mjs",
+          "lines": "408-415",
+          "anchor": "export function prescriptionDraws",
+          "role": "draws",
+          "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
+        },
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "388-395",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
+        },
+        {
+          "path": "scripts/e2e/stationary-reveal.mjs",
+          "lines": "6-13",
+          "anchor": "export function assertStationaryReveal",
+          "role": "reveal",
+          "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+        },
+        {
+          "path": "scripts/e2e/baihe-prescription-split.mjs",
+          "lines": "6-13",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "335a3eb0abab85d0dfc2752204966da72445e16c787bc5799695cf579f495018"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/baihe-prescription.mjs",
+        "scripts/e2e/recompare-recording.mjs 038",
+        "scripts/e2e/baihe-prescription-split.mjs"
+      ],
+      "legalInputs": [
+        "同端 037 正式终档。Reforge 如需重建，核同轮连续链的 035、036 与重建的 037。",
+        "19 次方向按住，床边触碰，院内主动问阿宝，正文翻页 25 次。另读后向右一步。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "按原盘核六个前台入口、281 步及五处转场的首亮和遮挡。",
+          "核床边朝向与停顿、药名着色、阿宝煎药、私谈和队伍恢复。",
+          "月如离队后，逍遥在 s052 [84,28] 朝右还权。保留张家进度和 4118 文，药材未取。"
+        ]
+      },
+      "dedupe": {
+        "result": "本段唯一正式报告。复用村口终档、对话实绘和转场比较，只对变化的交接重新取证。",
+        "against": ["e2e-contract", "e2e-037"]
+      },
+      "revision": {
+        "currentSha": "9b29f6780ed4c01c467531e63c968fe589751694",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "9b29f6780ed4c01c467531e63c968fe589751694",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-038-1-baihe-prescription-20261226.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "9b29f6780ed4c01c467531e63c968fe589751694",
+            "date": "2026-12-26",
+            "action": "author-accepted",
+            "evidence": "docs/tasks/cards/E2E-038-1-baihe-prescription.md",
+            "scope": "作者验收 038 原速带声分屏，范围止于私谈后逍遥在院内单人还权。验收后复算与留存复验通过。"
+          },
+          {
+            "action": "baihe-comparison-source-rebinding",
+            "base": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "复核煎药节拍、巡走与追逐，区分读档恢复和移动，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-prescription-draws.mjs",
+                "lines": "322-329",
+                "anchor": "export function prescriptionDraws",
+                "role": "draws",
+                "sha256": "54304912a8a155ee5fe201a49dbd3c3de1e7215f1a8c2993a6242b5a3cde85f1"
+              },
+              {
+                "path": "scripts/e2e/baihe-background.mjs",
+                "lines": "208-215",
+                "anchor": "export function auditBaiheBackground",
+                "role": "actor",
+                "sha256": "860d8f15c0fc2b2079d2b77d7e7b29b4c92a0f2bf29d235866c799cf6e914ed3"
+              }
+            ]
+          },
+          {
+            "action": "jade-gate-comparison-source-rebinding",
+            "base": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md",
+            "scope": "核白河村巡行和药炉实绘，复核两版追击步态来源，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-background.mjs",
+                "lines": "386-393",
+                "anchor": "export function auditBaiheBackground",
+                "role": "actor",
+                "sha256": "d37fd63169aa292f759338ebd113c7b59c8bf5904688323e78e752710d421cc4"
+              }
+            ]
+          },
+          {
+            "action": "baihe-chapter-source-rebinding",
+            "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+            "scope": "核白河村巡行来源和韩家配乐。连续入场延续村中曲目，独立读档仍核启动顺序。保留原验收边界。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-prescription-compare.mjs",
+                "lines": "177-184",
+                "anchor": "export async function inspectPrescription",
+                "role": "comparison",
+                "sha256": "d228305f49084a927d7e9bdac96c9dad542df03acd26836d35dbedf808d7a192"
+              },
+              {
+                "path": "scripts/e2e/baihe-background.mjs",
+                "lines": "387-394",
+                "anchor": "export function auditBaiheBackground",
+                "role": "actor",
+                "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-039",
+      "kind": "e2e-stage",
+      "title": "白河村采药与炼丹",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-ingredients",
+      "canonical": "e2e/stages/039-baihe-ingredients/report.md",
+      "index": "e2e/stages/039-baihe-ingredients/README.md",
+      "evidence": "e2e/evidence/e2e-039.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-038"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-ingredients.mjs",
+          "lines": "74-81",
+          "anchor": "export async function runBaiheIngredients",
+          "role": "caller",
+          "sha256": "11fbf3602ebcc447ec311e23f83a81954734f93e4f255bba7b8e43e77d19f206"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-route.mjs",
+          "lines": "58-65",
+          "anchor": "export const INGREDIENTS_ROUTE",
+          "role": "route-contract",
+          "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-route.mjs",
+          "lines": "14-21",
+          "anchor": "export async function readIngredientsStart",
+          "role": "handoff",
+          "sha256": "e3eecce504445c8bc3aaed57dc7f60906ec46d29173d122859b26c3ac3cc15fa"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-compare.mjs",
+          "lines": "57-64",
+          "anchor": "export async function inspectIngredients",
+          "role": "comparison",
+          "sha256": "ef3c57d53ba8ba8a2c40c355673adcf25f31004779ce2e9a19aca1687ffd2dce"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+          "lines": "489-496",
+          "anchor": "export function ingredientsDraws",
+          "role": "draws",
+          "sha256": "247faa918769c1322a44c4d18aa83d42e190f0c8cda438dd93fa359694923829"
+        },
+        {
+          "path": "scripts/e2e/baihe-foraging-background.mjs",
+          "lines": "135-142",
+          "anchor": "export function auditForagingBackground",
+          "role": "actor",
+          "sha256": "c2e9f8eae18daf3b30b5f8f844d3feab9b091eab8ae28edb856001552a83967f"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-cast.mjs",
+          "lines": "158-165",
+          "anchor": "export function foragingCast",
+          "role": "actor",
+          "sha256": "9c029c39652755b1369c1e1706b9a2cb090317dc5bb25a2ad1784152b39aad42"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-state.mjs",
+          "lines": "164-171",
+          "anchor": "export function ingredientsState",
+          "role": "comparison",
+          "sha256": "afd5ce6298b16eccca87e5dbb0a7531491eb676ee135a0b65b99bda67e0ca7a7"
+        },
+        {
+          "path": "scripts/e2e/stationary-reveal.mjs",
+          "lines": "6-13",
+          "anchor": "export function assertStationaryReveal",
+          "role": "reveal",
+          "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+        },
+        {
+          "path": "scripts/e2e/baihe-ingredients-split.mjs",
+          "lines": "6-13",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "bf227da36fd704ffe0407a798b945e4757026d36d02492bad613b15280100dce"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/baihe-ingredients.mjs",
+        "scripts/e2e/recompare-recording.mjs 039",
+        "scripts/e2e/baihe-ingredients-split.mjs"
+      ],
+      "legalInputs": [
+        "同端 038 正式终档。Reforge 取同一连续链的 035，逐段重建 036–038。",
+        "21 段步行，实按借竿、钓鱼、还竿、拾夹、放夹、取茸、交药，手动确认 12 页。读回另走一步。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "核 980 步、十二次转场、五次定时旁白和十二页手动对白的实绘。",
+          "按原盘核鹿的 126 个位置、物品栏选择、夹响、取茸、放生、月如转身及阿宝收药。",
+          "六神丹一颗、月如归队、院内还权。保留张家进度和 4118 文。"
+        ]
+      },
+      "dedupe": {
+        "result": "本段唯一正式报告。复用 038 终档、物品栏实绘及移动与对白判据。",
+        "against": ["e2e-contract", "e2e-038"]
+      },
+      "revision": {
+        "currentSha": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-039-1-baihe-ingredients-20261226.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "c9eccfa9892afa4b0f835756cc76dca66a1e442c",
+            "date": "2026-12-26",
+            "action": "author-accepted",
+            "evidence": "docs/tasks/cards/E2E-039-1-baihe-ingredients.md",
+            "scope": "作者验收 039 原速带声分屏，范围止于六神丹入包、月如归队、院内恢复行动。验收后复算与留存复验通过。"
+          },
+          {
+            "action": "jade-gate-comparison-source-rebinding",
+            "base": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md",
+            "scope": "核转场首亮时巡行者步态变更与相邻实绘的亮度，保留原执行和验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+                "lines": "347-354",
+                "anchor": "export function ingredientsDraws",
+                "role": "draws",
+                "sha256": "9c46814639881aa55eb5cc98f122111c02e02ab9bbdfe7c208f563e36608aa83"
+              }
+            ]
+          },
+          {
+            "action": "baihe-chapter-source-rebinding",
+            "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+            "scope": "核采药配乐与取物音效。捕兽夹按 Game 逻辑拍和 Reforge 同次调用等待 100 毫秒后提交的隐藏指令复核。原执行与验收范围不变。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-ingredients-compare.mjs",
+                "lines": "57-64",
+                "anchor": "export async function inspectIngredients",
+                "role": "comparison",
+                "sha256": "71f297a0a47689b8e0523316b61d839c02d8c0b8b88e7f0764c04d0854308315"
+              },
+              {
+                "path": "scripts/e2e/baihe-ingredients-draws.mjs",
+                "lines": "386-393",
+                "anchor": "export function ingredientsDraws",
+                "role": "draws",
+                "sha256": "8dbfca9eb51f5287c8aba47719850aee6b8a02278e8d1abf5db720d2df6caf75"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-040",
+      "kind": "e2e-stage",
+      "title": "韩家服药与玉佛寺线索",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-recovery",
+      "canonical": "e2e/stages/040-baihe-recovery/report.md",
+      "index": "e2e/stages/040-baihe-recovery/README.md",
+      "evidence": "e2e/evidence/e2e-040.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-039"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-recovery.mjs",
+          "lines": "64-71",
+          "anchor": "export async function runBaiheRecovery",
+          "role": "caller",
+          "sha256": "b558018d49d07a88ea20ae3d74c43728fb3188fa5d86bb8a6bbb6b9512323475"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-route.mjs",
+          "lines": "62-69",
+          "anchor": "export const RECOVERY_ROUTE",
+          "role": "route-contract",
+          "sha256": "903827bba5fb8f03aade7a499504c5b9b0dde87a498356605a26a8e8bfc84b32"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-route.mjs",
+          "lines": "14-21",
+          "anchor": "export async function readRecoveryStart",
+          "role": "handoff",
+          "sha256": "903827bba5fb8f03aade7a499504c5b9b0dde87a498356605a26a8e8bfc84b32"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-compare.mjs",
+          "lines": "23-30",
+          "anchor": "export async function inspectRecovery",
+          "role": "comparison",
+          "sha256": "8a4e03bdf4f8cef3f86f41447da6c440fcf76debed5cb5682db85988f33fdcb4"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-draws.mjs",
+          "lines": "351-358",
+          "anchor": "export function recoveryDraws",
+          "role": "draws",
+          "sha256": "6653ea6ae94ff2d6e523754cacae83e56f276943cd91453c4a1bfaa31825f5fc"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-dialogue.mjs",
+          "lines": "132-139",
+          "anchor": "export function recoveryDialogue",
+          "role": "comparison",
+          "sha256": "2973f229fa5224058e202b47cdceb3485d765b4b8ce52ef364b88c1a5370a047"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-state.mjs",
+          "lines": "6-13",
+          "anchor": "export function verifyWalk",
+          "role": "route-contract",
+          "sha256": "1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-state.mjs",
+          "lines": "78-85",
+          "anchor": "export function recoveryState",
+          "role": "comparison",
+          "sha256": "1d18dfef6eec5f95a56c3e1fcff0e4032fe0a55a15c9f80b74b0476981206526"
+        },
+        {
+          "path": "scripts/e2e/stationary-reveal.mjs",
+          "lines": "6-13",
+          "anchor": "export function assertStationaryReveal",
+          "role": "reveal",
+          "sha256": "861e8e57c2c44daedff4529ea7e84436b55e758311c4dd3ac7dfef1cfff6230e"
+        },
+        {
+          "path": "scripts/e2e/baihe-recovery-split.mjs",
+          "lines": "6-13",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "f3f923e40156270462269e674d06b5738f1aaea898b698596623d42e51921e39"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/baihe-recovery.mjs",
+        "scripts/e2e/recompare-recording.mjs 040",
+        "scripts/e2e/baihe-recovery-split.mjs"
+      ],
+      "legalInputs": [
+        "同端 039 正式终档，持有一颗六神丹，月如已归队。Reforge 从同一连续链的 037 重建并复核 038 和 039。",
+        "分两段共六次方向长按，面对灵儿从道具栏选六神丹。卷轴自动消失，手动确认 28 页。另读试走。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "逐帧核 44 步、三次转场、定时卷轴、双框留屏和清页。",
+          "依原盘核床上姿态、三人归队、各次短转身和遮挡。",
+          "仅扣一颗六神丹，守桥状态改变。屋内三人恢复行动，保留张家进度和 4118 文。"
+        ]
+      },
+      "dedupe": {
+        "result": "本段唯一正式报告。复用同端前驱、背包实绘、移动与对白判据。",
+        "against": ["e2e-contract", "e2e-039"]
+      },
+      "revision": {
+        "currentSha": "d7f318ba9767dca9fa5e78d88f0bf99d3013957f",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "d7f318ba9767dca9fa5e78d88f0bf99d3013957f",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-040-1-baihe-recovery-20261226.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "d7f318ba9767dca9fa5e78d88f0bf99d3013957f",
+            "date": "2026-12-26",
+            "action": "author-accepted",
+            "evidence": "docs/tasks/cards/E2E-040-1-baihe-recovery.md",
+            "scope": "作者验收 040 原速带声分屏，止于灵儿服药归队、韩家谈话结束、三人屋内恢复行动。验收后两组复算和留存复验通过。"
+          },
+          {
+            "action": "baihe-chapter-source-rebinding",
+            "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-revisit-20261227.md",
+            "scope": "核服药前后的曲目和菜单光标、换场时的画面与调色节拍、归队资源加载时的对白清页，以及按菜单键后的站姿。另从单段与连续实录复算，保留原执行和验收结论。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-recovery-compare.mjs",
+                "lines": "23-30",
+                "anchor": "export async function inspectRecovery",
+                "role": "comparison",
+                "sha256": "7b6e4a23b9549cda595ec29f3fb422bd3f2e1e4b1501e0265c0bdfde72e54d35"
+              },
+              {
+                "path": "scripts/e2e/baihe-recovery-draws.mjs",
+                "lines": "306-313",
+                "anchor": "export function recoveryDraws",
+                "role": "draws",
+                "sha256": "2ed893ee9f04e308c8775504dec30e2139970d4545263473790515e576d36cd3"
+              },
+              {
+                "path": "scripts/e2e/baihe-recovery-dialogue.mjs",
+                "lines": "88-95",
+                "anchor": "export function recoveryDialogue",
+                "role": "comparison",
+                "sha256": "ff70f02cd681ff24b57ebafd876c0c5f1b27360a8dbc40f18495ac0117a9d298"
+              },
+              {
+                "path": "scripts/e2e/baihe-recovery-state.mjs",
+                "lines": "6-13",
+                "anchor": "export function verifyWalk",
+                "role": "route-contract",
+                "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+              },
+              {
+                "path": "scripts/e2e/baihe-recovery-state.mjs",
+                "lines": "81-88",
+                "anchor": "export function recoveryState",
+                "role": "comparison",
+                "sha256": "d36dee9a765d57eeed41114cb1a38706eb6079809a0b9d29a6a85e2d80615211"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-041",
+      "kind": "e2e-stage",
+      "title": "白河村问路与玉佛寺山门",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "jade-gate",
+      "canonical": "e2e/stages/041-jade-gate/report.md",
+      "index": "e2e/stages/041-jade-gate/README.md",
+      "evidence": "e2e/evidence/e2e-041.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-040"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/jade-gate.mjs",
+          "lines": "44-51",
+          "anchor": "export async function runJadeGate",
+          "role": "caller",
+          "sha256": "3bd8c8952169c3c609425f75dac22b80283da34e66eac58de55ca5c7d24a5658"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-route.mjs",
+          "lines": "59-66",
+          "anchor": "export const JADE_ROUTE",
+          "role": "route-contract",
+          "sha256": "2c6adba0460736c094ec6f5a2e49e609928d4782db9ce44bb82441092a30980c"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-route.mjs",
+          "lines": "14-21",
+          "anchor": "export async function readGateStart",
+          "role": "handoff",
+          "sha256": "2c6adba0460736c094ec6f5a2e49e609928d4782db9ce44bb82441092a30980c"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-walk.mjs",
+          "lines": "17-24",
+          "anchor": "export function gateWalk",
+          "role": "route-contract",
+          "sha256": "d5a154176d619727d16b2be01e9ed2d8e9cbf0eb95893a6db841cf9fedbba532"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-compare.mjs",
+          "lines": "111-118",
+          "anchor": "export async function inspectGate",
+          "role": "comparison",
+          "sha256": "7785fc553740b7994a6cfd992320978b2c484aa3095d046de34987f4ee90ee23"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-stage.mjs",
+          "lines": "271-278",
+          "anchor": "export function gateStage",
+          "role": "draws",
+          "sha256": "2c32e32c76239c6019e7bc4bfacabab8cdf819b8107a8bd5f40c5efcca1a4dd6"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-party.mjs",
+          "lines": "37-44",
+          "anchor": "export function gateParty",
+          "role": "draws",
+          "sha256": "782a10900735b490490e57f87672235b207e795d69b747eaffb53150d6621ad5"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-background.mjs",
+          "lines": "202-209",
+          "anchor": "export function checkGateBackground",
+          "role": "draws",
+          "sha256": "0ee9bd5277a7c37bcf8852c68b9e0f7bbd620f1ebc389c2878ba5cd8b2563cb4"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-ambient.mjs",
+          "lines": "272-279",
+          "anchor": "export function checkRoadMonk",
+          "role": "comparison",
+          "sha256": "621dd957aa494489480567e73586f34aa130b640445eff565a02ec0700274ed2"
+        },
+        {
+          "path": "scripts/e2e/jade-gate-split.mjs",
+          "lines": "7-14",
+          "anchor": "await publishStoryBattleSplit",
+          "role": "split",
+          "sha256": "e0e957c0528593ce4b155521219b9953e0a0e20dc3eb6866334309a40b1fb446"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/jade-gate.mjs",
+        "scripts/e2e/recompare-recording.mjs 041",
+        "scripts/e2e/jade-gate-split.mjs"
+      ],
+      "legalInputs": [
+        "同端 040 正式终档，灵儿已归队。原件已依赖旧村中行为的 Reforge 从 035 重建到 040。",
+        "七段方向长按，守桥壮丁和路僧处各问路一次，两次普通遭遇速胜，26 页手动确认。另读试走。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "核七段共 457 步、四次转场和两场战斗返回。复算三人位置、可见精灵动作、逐字对白、清页和遮挡。",
+          "核岔路追击、路僧停走与重复答话。智泽往返及再次离场共 50 步，三人 11 组姿态与台词相符。",
+          "核钱款 4124 文、经验和张家进度。智泽隐藏，队伍在山门外可控，另读向前一步不触发新剧情。"
+        ]
+      },
+      "dedupe": {
+        "result": "复用既有行走、战斗、转场、对白和原速分屏判据。山门段只登记一份正式报告。",
+        "against": ["e2e-contract", "e2e-040"]
+      },
+      "revision": {
+        "currentSha": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-041-1-jade-gate-20261226.md",
+            "scope": "执行基点附工作树源码摘要，技术复核通过，观感待作者验收。"
+          },
+          {
+            "revision": "0e6e19b9245aede1da7410170e0f7fe75ad7ccb2",
+            "date": "2026-12-26",
+            "action": "verified",
+            "evidence": "docs/tasks/cards/E2E-041-1-jade-gate.md",
+            "scope": "依作者授权由 Codex 验收山门段。智泽第二次离场后三人可行动。清理后两轮复算与留存复验通过。"
+          },
+          {
+            "action": "baihe-chapter-source-rebinding",
+            "base": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-26",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+            "scope": "核山门队形、独立读回试走和路僧初问、复问各自恢复的巡逻位置。原执行与验收范围不变。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/jade-gate-party.mjs",
+                "lines": "37-44",
+                "anchor": "export function gateParty",
+                "role": "draws",
+                "sha256": "ee5e6865e3803ff116245a9ae2dc55a78072d87542ed7feca048bba566251b6c"
+              },
+              {
+                "path": "scripts/e2e/jade-gate-ambient.mjs",
+                "lines": "269-276",
+                "anchor": "export function checkRoadMonk",
+                "role": "comparison",
+                "sha256": "898ef8170bb7956289a838d39d4d63a21b63e4a3a4b7f97599ba033f0f313c3c"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-042-052",
+      "kind": "e2e-stage",
+      "title": "玉佛寺、将军冢与赤鬼王战后回村",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "baihe-return",
+      "canonical": "e2e/stages/042-052-baihe-return/report.md",
+      "index": "e2e/stages/042-052-baihe-return/README.md",
+      "evidence": "e2e/evidence/e2e-042-052.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-26",
+      "dependsOn": ["e2e-contract", "e2e-041"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/jade-courtyard.mjs",
+          "lines": "30-37",
+          "anchor": "export async function runCourtyard(",
+          "role": "caller",
+          "sha256": "e2d5e70a4f2602d67fa468cecb8092eb1469a54294f41b4cb04841c18b811673"
+        },
+        {
+          "path": "scripts/e2e/jade-courtyard-compare.mjs",
+          "lines": "222-224",
+          "anchor": "export async function compareCourtyard(",
+          "role": "comparison",
+          "sha256": "b6f08b0d94ccc7ab35c4582a8bf959f2aa16b4e4dd94c4b52fae991739557811"
+        },
+        {
+          "path": "scripts/e2e/jade-abbot.mjs",
+          "lines": "50-57",
+          "anchor": "export async function runAbbot(",
+          "role": "caller",
+          "sha256": "377e27084146f47e0330754290c52b601de0ad3ce12d354ef49496710e26e3e7"
+        },
+        {
+          "path": "scripts/e2e/jade-abbot-compare.mjs",
+          "lines": "91-93",
+          "anchor": "export async function compareAbbot(",
+          "role": "comparison",
+          "sha256": "384067c031ea8f3c5c047c448ab2e6c9fea7d93f52bafaf3117148c9a1a1d1d9"
+        },
+        {
+          "path": "scripts/e2e/baihe-passage.mjs",
+          "lines": "47-54",
+          "anchor": "export async function runPassage(",
+          "role": "caller",
+          "sha256": "8e41874f1780dc7150c7abc26903f3865e33c7d9871a09fd16c103da21ad2d6f"
+        },
+        {
+          "path": "scripts/e2e/baihe-passage-compare.mjs",
+          "lines": "229-231",
+          "anchor": "export async function comparePassage(",
+          "role": "comparison",
+          "sha256": "f3ce1ca272eb498d7810ffd098e2a557a20891c1126785bd11b194e47bac23ac"
+        },
+        {
+          "path": "scripts/e2e/baihe-bead.mjs",
+          "lines": "52-59",
+          "anchor": "export async function runBead(",
+          "role": "caller",
+          "sha256": "f2e7f2990ee8d664ae91e4edcfd6d24ffefb4a619ef54203381ef99eefba0740"
+        },
+        {
+          "path": "scripts/e2e/baihe-bead-compare.mjs",
+          "lines": "210-212",
+          "anchor": "export async function compareBead(",
+          "role": "comparison",
+          "sha256": "7d1001da1181e9b25ee2089505a71fa28d55be9b235f51cd5fd2cd843a5057cd"
+        },
+        {
+          "path": "scripts/e2e/baihe-tomb.mjs",
+          "lines": "67-74",
+          "anchor": "export async function runTomb(",
+          "role": "caller",
+          "sha256": "2e7c5cf5330da1964ee10eae8a5dda2a52448fb3d966ffe23ff9f8591524e4ee"
+        },
+        {
+          "path": "scripts/e2e/baihe-tomb-compare.mjs",
+          "lines": "237-244",
+          "anchor": "export async function compareTomb(",
+          "role": "comparison",
+          "sha256": "b74d544e9fb9bf6a161c29c613fc42bc6ceb3330723cde66333643e891689cf4"
+        },
+        {
+          "path": "scripts/e2e/baihe-crypt.mjs",
+          "lines": "12-19",
+          "anchor": "export async function runCrypt(",
+          "role": "caller",
+          "sha256": "1e99019975f4d61c5e281a2d10654d2be2d01c5386eaf8a8257dd22c624c4a94"
+        },
+        {
+          "path": "scripts/e2e/baihe-tomb-compare.mjs",
+          "lines": "247-249",
+          "anchor": "export async function compareCrypt(",
+          "role": "comparison",
+          "sha256": "b74d544e9fb9bf6a161c29c613fc42bc6ceb3330723cde66333643e891689cf4"
+        },
+        {
+          "path": "scripts/e2e/baihe-general.mjs",
+          "lines": "49-56",
+          "anchor": "export async function runGeneral(",
+          "role": "caller",
+          "sha256": "619e26c43efc7f649049db05b6f075dcdd42add8db487a820192868b70e03f90"
+        },
+        {
+          "path": "scripts/e2e/baihe-general-compare.mjs",
+          "lines": "219-221",
+          "anchor": "export async function compareGeneral(",
+          "role": "comparison",
+          "sha256": "2a89b5714191910940b9d77ac2f81d8c8afb197ef62b8086c5cb7912b6cbeec8"
+        },
+        {
+          "path": "scripts/e2e/baihe-bridges.mjs",
+          "lines": "33-40",
+          "anchor": "export async function runBridges(",
+          "role": "caller",
+          "sha256": "5f7ea469f1c008e154555033ee42242409a144b257be080351e5424620ba070d"
+        },
+        {
+          "path": "scripts/e2e/baihe-pool-compare.mjs",
+          "lines": "255-260",
+          "anchor": "export const compareBridges =",
+          "role": "comparison",
+          "sha256": "21f4374736d757d6ee674118db8cb4da9fde8ad0fd88293c2120cb97b3c12269"
+        },
+        {
+          "path": "scripts/e2e/baihe-pool.mjs",
+          "lines": "34-41",
+          "anchor": "export async function runPool(",
+          "role": "caller",
+          "sha256": "66f24223348754fba4f36eb7d9cbc97e14eb3399640531fa97b09bc3f7b3e384"
+        },
+        {
+          "path": "scripts/e2e/baihe-pool-compare.mjs",
+          "lines": "257-260",
+          "anchor": "export const comparePool =",
+          "role": "comparison",
+          "sha256": "21f4374736d757d6ee674118db8cb4da9fde8ad0fd88293c2120cb97b3c12269"
+        },
+        {
+          "path": "scripts/e2e/baihe-red-king.mjs",
+          "lines": "63-70",
+          "anchor": "export async function runRedKing(",
+          "role": "caller",
+          "sha256": "883dfbad4e50a2b1682097e45e86b55f51c22d2dbbf4b4fe17bead2fb11d9668"
+        },
+        {
+          "path": "scripts/e2e/baihe-red-king-compare.mjs",
+          "lines": "144-146",
+          "anchor": "export async function compareRedKing(",
+          "role": "comparison",
+          "sha256": "754d2dd69d8b869561dd9170d89375beda9ad6136af16e6d1ef743e1157122d3"
+        },
+        {
+          "path": "scripts/e2e/baihe-return.mjs",
+          "lines": "96-103",
+          "anchor": "export async function runReturn(",
+          "role": "caller",
+          "sha256": "bfe8fca879d6826d8ff3df7aae023eb2167c37513fa4297f9cdec057f274eb0a"
+        },
+        {
+          "path": "scripts/e2e/baihe-return-compare.mjs",
+          "lines": "132-133",
+          "anchor": "export const compareReturn =",
+          "role": "comparison",
+          "sha256": "0b6b72ce1c400dc3b8bef84c3730d6e0370d5396f35762af6eb82b253cb76da2"
+        },
+        {
+          "path": "scripts/e2e/jade-courtyard-monk.mjs",
+          "lines": "189-196",
+          "anchor": "export function courtyardMonk",
+          "role": "draws",
+          "sha256": "5a51f5a7faa97e83ded845771b143bd09bae40f856979a74732e06c291b6bf6f"
+        },
+        {
+          "path": "scripts/e2e/baihe-skull.mjs",
+          "lines": "6-13",
+          "anchor": "export async function runSkull",
+          "role": "caller",
+          "sha256": "6acc8aaaeef613eb84724ec59c998db4f1cb7f3d64588d2c21f6f40e2a6e167b"
+        },
+        {
+          "path": "scripts/e2e/baihe-pool-compare.mjs",
+          "lines": "259-260",
+          "anchor": "export const compareSkull",
+          "role": "comparison",
+          "sha256": "21f4374736d757d6ee674118db8cb4da9fde8ad0fd88293c2120cb97b3c12269"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "30-37",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/jade-courtyard.mjs",
+        "scripts/e2e/jade-abbot.mjs",
+        "scripts/e2e/baihe-passage.mjs",
+        "scripts/e2e/baihe-bead.mjs",
+        "scripts/e2e/baihe-tomb.mjs",
+        "scripts/e2e/baihe-crypt.mjs",
+        "scripts/e2e/baihe-general.mjs",
+        "scripts/e2e/baihe-bridges.mjs",
+        "scripts/e2e/baihe-pool.mjs",
+        "scripts/e2e/baihe-red-king.mjs",
+        "scripts/e2e/baihe-return.mjs",
+        "scripts/e2e/baihe-skull.mjs",
+        "scripts/e2e/recompare-recording.mjs",
+        "scripts/e2e/continuous-story-replay-both.mjs --baihe",
+        "scripts/e2e/suzhou-chapter-readback.mjs",
+        "scripts/e2e/continuous-story-split.mjs"
+      ],
+      "legalInputs": [
+        "独立执行从同端正式 041 山门外终档起步。每段使用上段验证终档。检查骷髅头另读 050，不写回主线。",
+        "连续执行只在开头读同端 036 终档，复用 037 至 052 的操控与比较逻辑。另读终档试走不计入主线。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "从双端交接推算每一步、触发对象、自动行为与参与者实绘。逐页核发言、槽位、字形、清页、镜头、遮挡、特效和声音。",
+          "验证方丈战、未装备时的阻挡、玉佛珠装备、将军冢机关、僵尸王战与血池桥面。普通战首个可操作菜单速胜。",
+          "按原值和实际成长结果核赤鬼王结算、土灵珠、飞岩术及三次传送。回村可控，向右另读试走一步。"
+        ]
+      },
+      "dedupe": {
+        "result": "复用单段的执行器、比较器和分屏。整章只追加交接、同页连续性与终点证据。",
+        "against": ["e2e-contract", "e2e-041"]
+      },
+      "revision": {
+        "currentSha": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "6c2b43cb427d660b1e4e4ce94211d431192dda85",
+            "date": "2026-12-26",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
+            "scope": "原生验证和独立录制各有双端报告。作者授权 Codex 逐段核验。"
+          }
+        ]
+      }
     }
   ],
   "_governance": {
@@ -12839,6 +13928,30 @@
       {
         "id": "e2e-023",
         "conclusion": "复用已独立核对的 023 双端正式运行、终档读回、六个实际预览起点及作者通过的分屏。脚本余项见正式报告。"
+      },
+      {
+        "id": "e2e-037",
+        "conclusion": "两端从第二章同端终档接续，核对 231 步、切场首亮、还权和预览。作者已验收本段分屏，清理后复算一致。"
+      },
+      {
+        "id": "e2e-038",
+        "conclusion": "双端核过 281 步、韩家内外 25 页对白、五次转场、三个编辑器起点与单人终档。作者已验收本段分屏，清理后复算一致。"
+      },
+      {
+        "id": "e2e-039",
+        "conclusion": "双端核过 980 步、四次惊鹿、取茸放生、交药、编辑器预览和双人终档。作者已验收本段分屏，清理后复算一致。"
+      },
+      {
+        "id": "e2e-040",
+        "conclusion": "核过床前用药、三次渐变、28 页确认、韩家父女与三人转身、守桥状态和存档还权。作者已验收分屏，清理后复算一致。"
+      },
+      {
+        "id": "e2e-041",
+        "conclusion": "双端核过 457 步、26 页、两场遭遇和智泽往返。保留路僧出屏步差与首轮超时反例。依授权由 Codex 验收，清理后复算一致。"
+      },
+      {
+        "id": "e2e-042-052",
+        "conclusion": "核寺前引见和方丈战、跨层机关、玉佛珠门槛、将军坍塌、血池桥面、赤鬼王战与回村落点。骷髅头另开分支。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { scriptedDefeatObserver } from './battle-scripted-defeat-observer.mjs'
@@ -98,4 +99,55 @@ test('each palace battle reports its own menu only after the first draw', () => 
     )
     observer.reforgeFinish(session, 'victory', world)
   }
+})
+
+test('long scene visits retain crowded tomb paints but still stop at the extended byte limit', () => {
+  const scene = 's065'
+  const owner = 'e1307'
+  const data = new URL(`../../projects/pal/content/scenes/${scene}.json`, import.meta.url)
+  const entities = JSON.parse(readFileSync(data, 'utf8')).entities
+  const position = { col: 139, row: 66, height: 0 }
+  const context = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    __routeObserve: () => {},
+    __rfScene: { id: scene, entities },
+    __rfWorld: {
+      party: ['li-xiaoyao', 'zhao-linger', 'lin-yueru'].map(member),
+      money: 0,
+      inventory: [],
+      script: {},
+    },
+    __tpObserve: {
+      readRuntime: () => ({ sceneId: scene, position, fadeBlack: 0, dialogueSlots: [] }),
+      readBoot: () => ({ checkpointLoad: 'loaded' }),
+    },
+  })
+  vm.runInContext(
+    scriptedDefeatObserver({
+      engine: 'reforge',
+      scene,
+      owner,
+      seed: 4,
+      longDialogue: true,
+      visitScenes: ['s060', scene],
+      watched: entities.map(({ id }) => id),
+    }),
+    context,
+  )
+  const observer = context.__defeat
+  observer.reforgeContact(scene, owner, position)
+  // Each step changes the draw. Duplicate suppression cannot meet the budget by dropping a pose.
+  for (let i = 0; i < 1000; i++) {
+    position.row = 66 + (i % 2)
+    observer.reforgeDraw(false)
+  }
+  const events = observer.trace().events
+  assert.equal(events.filter(({ kind }) => kind === 'paint').length, 1000)
+  assert.ok(Buffer.byteLength(JSON.stringify(events)) > 4 * 1024 * 1024)
+  assert.equal(observer.read().overflow, false)
+  observer.event('oversized', { text: 'x'.repeat(12 * 1024 * 1024) })
+  assert.equal(observer.read().overflow, true)
+  assert.equal(observer.trace().events.at(-1).kind, 'paint')
 })

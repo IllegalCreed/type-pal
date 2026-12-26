@@ -2,6 +2,7 @@ import { emptyWorldScriptState, type RuntimeCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import {
   adaptedKeys,
+  baiheSamples,
   brokenRoomForeground,
   changedQ2Autos,
   dingXiulanPatrol,
@@ -20,6 +21,7 @@ import {
   motionKeys,
   ordinaryRows,
   patrolKeys,
+  releasedDeer,
   retiredDongmei,
   retiredPalaceGuideAuto,
   retiredPondSlideAuto,
@@ -27,12 +29,26 @@ import {
   retiredRowerAuto,
   retiredYangzhouThiefAuto,
   rowerContinuationAuto,
+  sourceAmbientTrace,
   suzhouArrivalAutos,
   suzhouDepartures,
+  threeStageCallers,
   tournamentForeground,
   westRoomLights,
   yueruDeparture,
+  zhizeForeground,
 } from './__tests__/pal-auto-cases.js'
+import {
+  decks,
+  exitWrites,
+  king,
+  returnTrace,
+  stillMonsters,
+  templeExit,
+  templeForeground,
+  templeTracks,
+  tombDoors,
+} from './__tests__/pal-auto-return.js'
 import {
   autos,
   boundedAutoEffects,
@@ -65,7 +81,15 @@ test('all current scene scripts project to steps with one stage per automatic fl
       }
   }
 
-  expect(flows).toBe(4568)
+  // The twelve one-off temple registrations moved into two triggers.
+  // The unlocked cemetery staircase now has its own touch trigger.
+  expect(templeForeground).toHaveLength(12)
+  expect(
+    palStageBody('s064', 'tomb-stairs', 'default', 'initial').some(
+      (c) => c.kind === 'loadScene' && c.scene === 's060',
+    ),
+  ).toBe(true)
+  expect(flows).toBe(4565 - templeForeground.length + 1)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -102,11 +126,17 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1217)
+  expect(current.size).toBe(1214 - templeForeground.length)
   expect(new Set(autos.keys())).toEqual(current)
-  const owners = [...ordinaryRows.map((r) => r.key), ...adaptedKeys, ...patrolKeys, ...motionKeys]
+  const owners = [
+    ...ordinaryRows.map((r) => r.key),
+    ...adaptedKeys,
+    ...patrolKeys,
+    ...motionKeys,
+    ...templeForeground,
+  ]
   expect(new Set(owners).size).toBe(owners.length)
-  expect(owners).toHaveLength(1200)
+  expect(owners).toHaveLength(1197)
   const replacements = new Map([
     [rowerContinuationAuto, retiredRowerAuto],
     [dongmeiReturn, retiredDongmei],
@@ -159,6 +189,8 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
     ...tournamentForeground,
     ...brokenRoomForeground,
     ...forestFarewell,
+    ...zhizeForeground,
+    releasedDeer,
     retiredDongmei,
   ]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
@@ -193,8 +225,14 @@ test.each(
     ])
     body = historicalDeparture(body, timing.sourceWaits)
   }
+  const write = exitWrites.get(row.key)
+  if (write) {
+    expect(row.sourceOccurrences).toBe(1)
+    expect(row.path).toEqual([write.previous])
+  }
+  const location = write ? [write.current] : row.path
   walkCommands(body, (command, siblings, index, path) => {
-    if (JSON.stringify(path) !== JSON.stringify(row.path)) return
+    if (JSON.stringify(path) !== JSON.stringify(location)) return
     found = true
     const [scene, entity] = row.key.split('/')
     expect(command).toEqual({ target: { scene, entity }, kind: 'setEntityState', state: 0 })
@@ -340,6 +378,309 @@ test.each(actorEntries)('chapter two caller and initial binding at $scene/$entit
   }
 })
 
+// Keep the content21 samples immutable, including all four results at
+// every corrected address. Never bless a new recording as the old oracle.
+test('Baihe corrections retain the historical records at the same addresses', async () => {
+  const source = oracle.cases.filter((row) => baiheSamples.has(row.key))
+  expect(source).toHaveLength(40)
+  expect(ordinaryRows.filter((row) => baiheSamples.has(row.key)).map((row) => row.key)).toEqual(
+    source.map((row) => row.key),
+  )
+  expect(await hash(source)).toBe(
+    '951fcf4cf9de7a078403964b7b35cea67d97aefaa6a91effee211b5543ee4527',
+  )
+})
+
+async function baiheTrace(key: string, trace: Awaited<ReturnType<typeof observe>>['trace']) {
+  const [scene, entity] = key.split('/')
+  return hash(
+    trace.map((event) => {
+      const cmd = event.command
+      if (!cmd) return event
+      if (!('target' in cmd)) throw new Error(`Missing automatic action target for ${key}`)
+      const { target, ...command } = cmd
+      expect(target, key).toEqual({ scene, entity })
+      return { ...event, command }
+    }),
+  )
+}
+
+// L10377–L10399. The bounded host accounts one world beat per target.
+// In-game geometry and each intervening foot are checked on the real route.
+// L10382 follows the left diagonal to (52,36) before the short vertical landing.
+const startledDeer = new Map([
+  [
+    's048/e796/auto/legacy-001',
+    [
+      [72, 38],
+      [72, 36],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-002',
+    [
+      [52, 36],
+      [51, 35],
+      [51, 21],
+      [59, 21],
+      [61, 2],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-003',
+    [
+      [59, 2],
+      [59, -4],
+      [72, -4],
+    ],
+  ],
+  [
+    's048/e796/auto/legacy-004',
+    [
+      [72, -3],
+      [66, -3],
+      [66, -6],
+      [62, -6],
+      [62, -9],
+      [59, -9],
+    ],
+  ],
+])
+function deerSample(key: string, points: number[][]) {
+  const target = { scene: 's048', entity: 'e796' }
+  const expected: unknown[] = points.map(([col, row], i) => ({
+    at: i * 100,
+    command: {
+      kind: 'moveEntity',
+      target,
+      to: { col, row, height: 0 },
+      speed: (key.endsWith('001') ? i === 1 : i === 0 && !key.endsWith('002')) ? 'normal' : 'run',
+    },
+  }))
+  let at = points.length * 100
+  const turn = key.endsWith('001')
+  if (key.endsWith('002')) {
+    // L10384 lands at [61,20] a beat after [59,21], before continuing north.
+    at += 100
+    expected.splice(
+      4,
+      1,
+      { at: 500, command: { kind: 'nudgeEntity', target, dx: 48, dy: 8 } },
+      {
+        at: 500,
+        command: { kind: 'moveEntity', target, speed: 'run', to: { col: 61, row: 2, height: 0 } },
+      },
+    )
+  }
+  if (turn) {
+    at += 100
+    expected.push(
+      { at, command: { kind: 'setEntityFacing', target, facing: 'right' } },
+      { at: at + 100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    )
+    at += 200
+  }
+  expected.push({
+    at,
+    command: {
+      kind: 'setEntityTriggerActivation',
+      target,
+      selection: { kind: 'use', value: { on: 'touch', range: turn ? 3 : 4 } },
+    },
+  })
+  return expected
+}
+
+// L36491: the retry returns directly to the half-step. The other branch
+// enters L36493, then consumes one tick per retry before L36495.
+// L9882–9897. observe accounts one beat for a whole normal move.
+// World coordinates and intervening feet are also checked on the route.
+function riderSample(first: boolean, seed: number) {
+  const target = { scene: 's049', entity: first ? 'e816' : 'e817' }
+  const trace: Awaited<ReturnType<typeof observe>>['trace'] = []
+  let at = 0
+  let count = 0
+  const emit = (command: RuntimeCommand) => {
+    if (count++ < boundedAutoEffects) trace.push({ at, command })
+  }
+  const face = (facing: 'left' | 'down') => {
+    emit({ kind: 'setEntityFacing', target, facing })
+    emit({ kind: 'setEntityFrame', target, frame: 0 })
+  }
+  const arrive = (col: number, row: number) => {
+    emit({ kind: 'moveEntity', target, speed: 'normal', to: { col, row, height: 0 } })
+    at += 100
+  }
+  let random = seed
+  while (count < boundedAutoEffects) {
+    if (first) {
+      face('left')
+      if (count >= boundedAutoEffects) break
+      at += 100
+      random ^= random << 13
+      random ^= random >>> 17
+      random ^= random << 5
+      const result = ((random >>> 0) / 2 ** 32) * 100 < 51
+      trace.push({ at, chance: 51, result })
+      if (result) continue
+      arrive(87, 11)
+      arrive(87, 12)
+      arrive(97, 12)
+      arrive(97, 11)
+      at += 100
+    } else {
+      at += 300
+      arrive(87, 9)
+      at += 100
+      face('down')
+      arrive(98, 9)
+      at += 100
+      face('down')
+      at += 100
+      face('left')
+      arrive(97, 9)
+    }
+  }
+  return trace
+}
+
+const zhizeExit = 's056/e938/auto/legacy-003'
+function exitSample() {
+  const target = { scene: 's056', entity: 'e938' }
+  return [
+    { at: 100, command: { kind: 'setEntityFacing', target, facing: 'left' } },
+    { at: 100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    {
+      at: 200,
+      command: {
+        kind: 'moveEntity',
+        target,
+        speed: 'normal',
+        to: { col: 103, row: 27, height: 0 },
+      },
+    },
+    { at: 400, command: { kind: 'setEntityState', target, state: 0 } },
+  ]
+}
+
+test('Zhize reports and returns in the foreground, then hands off only the final exit', async () => {
+  const target = { scene: 's056', entity: 'e938' }
+  const entity = entityAt(palScene('s056'), target)
+  const actor = validatedBaseEntity(entity)
+  const world = emptyWorldScriptState()
+  const active = () => resolveEntityBehavior(actor, world, target, 'auto')?.behaviorId
+  expect(active()).toBeUndefined()
+  const trigger = entity.behaviors?.trigger?.default
+  const { trace } = await observe(expectDefined(trigger).flow, {
+    seed: 1,
+    environment: false,
+    timing: 'interactive',
+    effects: 300,
+  })
+  const actions = trace.flatMap(({ command: c }) =>
+    c &&
+    'target' in c &&
+    typeof c.target === 'object' &&
+    'entity' in c.target &&
+    c.target.entity === target.entity &&
+    c.target.scene === target.scene
+      ? [c]
+      : [],
+  )
+  const out = Array.from({ length: 20 }, () => [6, -3])
+  const back = Array.from({ length: 8 }, () => [-16, 8])
+  expect(actions.flatMap((c) => (c.kind === 'nudgeEntity' ? [[c.dx, c.dy]] : []))).toEqual([
+    ...out,
+    [8, -4],
+    ...back,
+  ])
+  const switches = actions.filter((c) => c.kind === 'selectEntityBehavior' && c.channel === 'auto')
+  const selection = { kind: 'use', value: 'legacy-003' } as const
+  expect(switches).toEqual([{ kind: 'selectEntityBehavior', target, channel: 'auto', selection }])
+  expect(actions.at(-1)).toBe(switches[0])
+  selectEntityBehavior(world, actor, target, 'auto', selection)
+  expect(active()).toBe('legacy-003')
+})
+
+function chaseSample(seed: number) {
+  let at = 0
+  const expected: unknown[] = []
+  const chance = (percent: number) => {
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    const result = ((seed >>> 0) / 2 ** 32) * 100 < percent
+    expected.push({ at, chance: percent, result })
+    return result
+  }
+  for (let i = 0; i < boundedAutoEffects; i++) {
+    expected.push({ at, command: { kind: 'chasePlayer', range: 24, speed: 4, worldStep: true } })
+    at += 100
+    if (i + 1 === boundedAutoEffects || chance(91)) continue
+    at += 200
+    while (chance(81)) at += 100
+    at += 200
+  }
+  return expected
+}
+
+// Hash only immutable content-21 inputs, never replacement observations.
+// All four stored outcomes of every changed address must still exist.
+test('the temple and return corrections retain every historical input', async () => {
+  const changed = new Set([
+    ...templeForeground,
+    ...exitWrites.keys(),
+    ...decks,
+    ...tombDoors,
+    ...stillMonsters,
+    king,
+    ...threeStageCallers,
+  ])
+  const source = oracle.cases.filter((row) => changed.has(row.key))
+  expect(changed.size).toBe(82)
+  expect(source).toHaveLength(changed.size)
+  expect(await hash(source)).toBe(
+    'fb852620e18d8371ff51bcf7db2892b5fbbf801348b39ebea296943e5edcbcee',
+  )
+})
+
+// Exercise the actual caller. A deleted registration alone cannot prove
+// that the actor will ever perform its part of the scene.
+test.each(templeForeground)('foreground owner and every scheduled beat replacing %s', (key) => {
+  expect(autos.has(key)).toBe(false)
+  const [scene, entity] = key.split('/')
+  if (!scene || !entity) throw new Error(key)
+  const body = palStageBody(scene, scene === 's056' ? 'e941' : 'e958', 'default', 'initial')
+  const lanes = body.flatMap((c) =>
+    c.kind === 'sceneTimeline'
+      ? c.tracks
+          .filter((t) => t.target?.scene === scene && t.target.entity === entity)
+          .map((track) =>
+            track.cues.flatMap((cue) =>
+              Array.from({ length: cue.repeat?.count ?? 1 }, (_, index) => ({
+                atMs: cue.atMs + index * (cue.repeat?.intervalMs ?? 0),
+                body: cue.body,
+              })),
+            ),
+          )
+      : [],
+  )
+  const current = expectDefined(templeTracks.get(key))
+  // Only the rescued villagers had separate approach and exit registrations.
+  const prefix = `${scene}/${entity}/auto/`
+  const paired = templeTracks.has(`${prefix}default`) && templeTracks.has(`${prefix}legacy-001`)
+  const actual = !paired ? lanes : key.endsWith('/default') ? lanes.slice(0, -1) : lanes.slice(-1)
+  expect(actual, key).toStrictEqual(current)
+  if (entity === 'e942') {
+    expect(body.at(-1)).toEqual({
+      kind: 'selectEntityBehavior',
+      channel: 'auto',
+      target: { scene, entity },
+      selection: { kind: 'use', value: templeExit.split('/')[3] },
+    })
+  }
+})
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -352,9 +693,52 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
-    let historicalHash = actual.hash
-    const guard = caveGuards.get(key)
-    if (guard) {
+    const finite = returnTrace(key)
+    if (finite) {
+      expect({ trace: actual.trace, now: actual.now }, key).toStrictEqual(finite)
+      expect(actual.cursor?.kind, key).toBe('completed')
+      continue
+    }
+    if (threeStageCallers.includes(key)) {
+      expect(actual.trace, key).toStrictEqual(sourceAmbientTrace('three-stage', input.seed))
+      continue
+    }
+    if (key === king) {
+      expect(actual.trace, key).toStrictEqual(
+        Array.from({ length: boundedAutoEffects }, (_, i) => ({
+          at: i * 100,
+          command: { kind: 'animEntity', target: { scene: 's059', entity: 'e1048' } },
+        })),
+      )
+      continue
+    }
+    if (key === zhizeExit || key === 's049/e816/auto/default' || key === 's049/e817/auto/default') {
+      const expected =
+        key === zhizeExit ? exitSample() : riderSample(key === 's049/e816/auto/default', input.seed)
+      expect(actual.trace, JSON.stringify(input)).toStrictEqual(expected)
+      continue
+    }
+    const patrol = startledDeer.get(key)
+    const corrected = patrol
+      ? deerSample(key, patrol)
+      : key === 's049/e831/auto/default'
+        ? chaseSample(input.seed)
+        : undefined
+    // These registrations have a source-derived command vector for every
+    // scenario, including addresses, branch results and dispatch times.
+    if (corrected) {
+      expect(actual.trace, JSON.stringify(input)).toStrictEqual(corrected)
+      continue
+    }
+    const source = baiheSamples.get(key)
+    let observedHash = actual.hash
+    // L35624 animates, then L35625 spends a beat resetting the loop.
+    const guard =
+      key === 's052/e897/auto/default' || stillMonsters.has(key)
+        ? { scene: key.split('/')[0], entity: key.split('/')[1] }
+        : caveGuards.get(key)
+    if (source) observedHash = await baiheTrace(key, actual.trace)
+    else if (guard) {
       // Check all live dispatches before reconstructing the historical
       // 140 ms migration sample. Preserve the actual command and target.
       expect(actual.trace).toEqual(
@@ -363,7 +747,7 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
           command: { kind: 'animEntity', target: guard },
         })),
       )
-      historicalHash = await hash(
+      observedHash = await hash(
         actual.trace.map(({ at, command }) => ({ at: (at / 200) * 140, command })),
       )
     }
@@ -372,7 +756,8 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
     for (const [j, scenario] of oracle.scenarios.entries()) {
       if (sampled && scenario.seed !== input.seed) continue
       if (queried && scenario.environment !== input.environment) continue
-      expect(historicalHash, JSON.stringify(scenario)).toBe(hashes[j])
+      const expected = source ? expectDefined(source.get(scenario.seed)) : hashes[j]
+      expect(observedHash, JSON.stringify(scenario)).toBe(expected)
       covered.add(j)
     }
   }

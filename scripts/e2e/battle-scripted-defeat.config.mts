@@ -180,24 +180,17 @@ ${move}
     case 'world-scene-presentation.ts': {
       const leader = replaceOnce(
         source,
-        '      sprites.push(partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, 0, true))',
-        `      const draw = partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, 0, true)
+        '      sprites.push(partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, true))',
+        `      const draw = partySprite(leaderFrame, input.player.pos, pixel, input.player.layer, true)
       globalThis.__defeat?.tagReforgePartyDraw(draw, leader?.template, 0, leaderDefinition.id, leaderFrameIndex)
       sprites.push(draw)`,
       )
       return replaceOnce(
         leader,
         `      sprites.push(
-        partySprite(
-          frame,
-          follower.pos,
-          gridToPixel(follower.pos),
-          input.player.layer,
-          partyIndex,
-          true,
-        ),
+        partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true),
       )`,
-        `      const draw = partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true)
+        `      const draw = partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, true)
       globalThis.__defeat?.tagReforgePartyDraw(draw, member?.template, partyIndex, visual.def.id, frameIndex)
       sprites.push(draw)`,
       )

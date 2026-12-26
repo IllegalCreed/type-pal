@@ -47,6 +47,8 @@ import {
 export interface PlaybackView {
   entity: Map<string, EntityOverlay>
   player: PreviewLeader
+  /** 脚本临时设置的队伍绘制层，不改变格坐标和高度。 */
+  partyLayer?: number
   /** A fading scene entry or a covered teleport uses the game camera. */
   followPartyCamera?: true
   dialog: { cue: DialogueCue; resolve: () => void } | null
@@ -418,6 +420,7 @@ export class Playback {
       this.view.player.facing = landing.facing
       this.view.player.gesture = null
       delete this.view.player.walkStep
+      delete this.view.partyLayer
       this.motion.setPartyStep(0)
       const sourceCurtain =
         !entry && transition?.kind === 'source' && (transition.outMs > 0 || transition.inMs > 0)
@@ -988,8 +991,12 @@ export class Playback {
       overlay.pos = { col: base.col + d.dcol, row: base.row + d.drow, height: base.height }
     },
     moveParty: (to, speed) => this.motion.move({ kind: 'party' }, to, speed),
-    nudgeParty: (dx, dy, _layer, facing) =>
-      this.motion.nudgeParty(this.view.player, dx, dy, facing),
+    nudgeParty: (dx, dy, layer, facing) => {
+      // A stationary nudge can change depth alone. Zero restores the ordinary preview.
+      if (layer === 0) delete this.view.partyLayer
+      else this.view.partyLayer = layer
+      this.motion.nudgeParty(this.view.player, dx, dy, facing)
+    },
     cameraPan: async (dx, dy, frames, _signal, startImmediately) => {
       this.view.followPartyCamera = undefined
       this.log(`🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}`)

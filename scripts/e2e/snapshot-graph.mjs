@@ -12,6 +12,9 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
     const node = Array.isArray(value)
       ? ['a', value.map(intern)]
       : ['o', Object.entries(value).map(([key, item]) => [key, intern(item)])]
+    return store(node)
+  }
+  const store = (node) => {
     const key = JSON.stringify(node)
     if (keys.has(key)) return { ref: keys.get(key) }
     const size = encoder.encode(key).byteLength
@@ -23,14 +26,56 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
     bytes += size
     return { ref }
   }
+  // The recorder detaches each committed pose once. Any number of native
+  // callbacks can then share the same snapshot between two commits.
+  const poses = Object.freeze({})
+  const pending = new Map(),
+    table = new Map()
+  let root = null
+  function resetPoses() {
+    pending.clear()
+    table.clear()
+    root = null
+  }
+  function commitPose(id, state, commitOrder) {
+    pending.set(id, JSON.stringify({ state, commitOrder }))
+  }
+  function packPoses() {
+    if (!pending.size && root) return root
+    const delta = []
+    for (const [id, json] of pending) {
+      if (!table.has(id)) root = null
+      const ref = intern(JSON.parse(json))
+      table.set(id, ref)
+      delta.push([id, ref])
+    }
+    pending.clear()
+    // A new key or visit always starts a full table. A delta can only
+    // replace values of existing keys, preserving their exact order.
+    root =
+      root && delta.length < table.size ? store(['p', [root, ...delta]]) : store(['o', [...table]])
+    return root
+  }
+  // In long scenes each animated prop reports the same track before its
+  // advance and again in the frame snapshot. Intern the complete JSON, not
+  // just the visible pose. Keep non-action and legacy rows readable as-is.
+  const common = ['world', 'poses', 'lifecycle']
+  const actions = [...common, 'installed', 'state', 'clock', 'inputs']
+  const fields = (event) =>
+    event.engine === 'reforge' && event.phase?.startsWith('action-') ? actions : common
   const pack = (event) => {
     if (Object.hasOwn(event, 'snapshotRefs')) throw new Error('reserved snapshotRefs field')
     const packed = { ...event },
       snapshotRefs = {}
-    for (const field of ['world', 'poses', 'lifecycle']) {
+    for (const field of fields(event)) {
       if (!Object.hasOwn(event, field)) continue
       // Match the ordinary persisted JSON contract, including absent undefined
       // object properties and null array slots; never infer a missing field.
+      if (field === 'poses' && event[field] === poses) {
+        snapshotRefs.poses = packPoses()
+        delete packed.poses
+        continue
+      }
       const json = JSON.stringify(event[field])
       if (json !== undefined) {
         const last = lastFields.get(field),
@@ -94,6 +139,36 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
             ),
           ),
         )
+      } else if (node[0] === 'p') {
+        const [base, ...changes] = node[1]
+        const original = value(base)
+        if (!original || typeof original !== 'object' || Array.isArray(original) || !changes.length)
+          throw new Error('invalid pose table')
+        const changed = { ...original },
+          seen = new Set()
+        for (const pair of changes) {
+          if (
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            typeof pair[0] !== 'string' ||
+            seen.has(pair[0]) ||
+            !Object.hasOwn(original, pair[0])
+          )
+            throw new Error('invalid pose replacement')
+          const item = value(pair[1])
+          if (
+            !item ||
+            typeof item !== 'object' ||
+            Array.isArray(item) ||
+            !Number.isSafeInteger(item.commitOrder) ||
+            item.commitOrder < 0 ||
+            !Object.hasOwn(item, 'state')
+          )
+            throw new Error('invalid pose commit')
+          seen.add(pair[0])
+          changed[pair[0]] = item
+        }
+        values.push(Object.freeze(changed))
       } else throw new Error('unknown snapshot node kind')
     }
     return Object.freeze(
@@ -102,7 +177,7 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
         if (!snapshotRefs || typeof snapshotRefs !== 'object' || Array.isArray(snapshotRefs))
           throw new Error('missing snapshot references')
         for (const [field, ref] of Object.entries(snapshotRefs)) {
-          if (!['world', 'poses', 'lifecycle'].includes(field) || Object.hasOwn(plain, field))
+          if (!fields(event).includes(field) || Object.hasOwn(plain, field))
             throw new Error('conflicting snapshot field')
           plain[field] = value(ref)
         }
@@ -245,6 +320,9 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
   return {
     pack,
     unpack,
+    poses,
+    resetPoses,
+    commitPose,
     expandActor,
     expandEvents,
     progressDelta,

@@ -340,7 +340,7 @@ export function inspectMarketDraws({ report, rendered, story, fresh, commands, s
       assert(leader(row) && cast(row, escort), `missing companion at ${row.id}`)
       const pass = passAt(row)
       inspectPresence(row, pass, source, game, () => undefined)
-      inspectLayers(row, source, game)
+      inspectLayers(row, source, game, report.hashes)
       inspectPoses(row, source, commands, acting, moving)
       return { pass, row }
     })

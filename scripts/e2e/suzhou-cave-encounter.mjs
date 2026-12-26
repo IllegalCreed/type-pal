@@ -3,7 +3,7 @@ import { CAVE_FIGHTS } from './suzhou-cave-admission.mjs'
 
 // A route may enter several battles. Bind both the request and its consumer
 // to the same native battle instance, exact caller, first menu and roster.
-function install(game, encounters) {
+function install(game, { encounters, field: fields, gameParty, roles }) {
   const observer = globalThis.__defeat
   const once = observer.eventOnce,
     event = observer.event
@@ -53,6 +53,8 @@ function install(game, encounters) {
     const resume = gs?.postBattleResume
     const scene = game ? gs.wNumScene - 1 : Number(owner?.scene.slice(1))
     const id = game ? resume?.currentEventObjectId : Number(owner?.id.slice(1))
+    const expectedField = typeof fields === 'number' ? fields : fields[scene]
+    if (!Number.isSafeInteger(expectedField)) throw new Error(`unplanned encounter scene ${scene}`)
     const match = encounters.find(([where, who]) => where === scene && who === id)
     if (!match)
       throw new Error(
@@ -65,11 +67,11 @@ function install(game, encounters) {
     )
     const ready = game
       ? gs.mode === 'battle' &&
-        gs.wNumBattleField === 27 &&
+        gs.wNumBattleField === expectedField &&
         !s.isBoss &&
         resume.wonIp === ip + 1 &&
         resume.triggerOwnerId === id &&
-        gs.partyMembers.join(',') === '0,2' &&
+        gs.partyMembers.join(',') === gameParty.join(',') &&
         s.selectionStartedForTurn === 0 &&
         s.selectingPlayerIdx === 0 &&
         !gs.dialogBox &&
@@ -81,12 +83,12 @@ function install(game, encounters) {
         !team?.boss &&
         team?.team === `team-${teamId}` &&
         (!owner.enemyTeamId || owner.enemyTeamId === team.team) &&
-        s.players.map((a) => a.roleId).join(',') === 'li-xiaoyao,lin-yueru' &&
+        s.players.map((a) => a.roleId).join(',') === roles.join(',') &&
         globalThis.__rfBattle.selectionStartedForTurn === 1 &&
         !globalThis.__rfBattle.opts.encounterChoreo?.length &&
         !s.lastAction &&
         !s.enemyFled
-    if (field !== 27 || JSON.stringify(actual) !== JSON.stringify(roster))
+    if (field !== expectedField || JSON.stringify(actual) !== JSON.stringify(roster))
       throw new Error(`cave team or field ${JSON.stringify({ field, actual, match })}`)
     if (!ready) return
     return {
@@ -157,10 +159,18 @@ function install(game, encounters) {
     },
   })
 }
-export function caveVictoryObserver(engine) {
-  return `(${install})(${engine === 'game'},${JSON.stringify(CAVE_FIGHTS)})`
+export function caveVictoryObserver(
+  engine,
+  contract = {
+    encounters: CAVE_FIGHTS,
+    field: 27,
+    gameParty: [0, 2],
+    roles: ['li-xiaoyao', 'lin-yueru'],
+  },
+) {
+  return `(${install})(${engine === 'game'},${JSON.stringify(contract)})`
 }
-export async function unlockCaveAudio(page, engine) {
+export async function unlockCaveAudio(page, engine, track = 78) {
   // Loading a checkpoint directly bypasses the title-screen gesture. Use
   // the page's real audio unlock before walking, without consuming a key.
   if (engine === 'reforge') {
@@ -173,13 +183,13 @@ export async function unlockCaveAudio(page, engine) {
     })
     await page.mouse.click(1, 1)
     await page.waitForFunction(
-      () =>
+      (id) =>
         window.__defeat
           .trace()
           .events.some(
-            (e) => e.kind === 'music-start' && e.track === 78 && e.context === 'running',
+            (e) => e.kind === 'music-start' && e.track === id && e.context === 'running',
           ),
-      undefined,
+      track,
       { timeout: 3000 },
     )
   }
@@ -187,6 +197,9 @@ export async function unlockCaveAudio(page, engine) {
 
 export async function crossCave({ walk, page, report, press, capture, health }, route) {
   if (report.mode !== 'continuous') await unlockCaveAudio(page, report.engine)
+  return crossEncounters({ walk, page, report, press, capture, health }, route)
+}
+export async function crossEncounters({ walk, page, report, press, capture, health }, route) {
   const seen = new Set()
   report.encounters = []
   for (const leg of route) {

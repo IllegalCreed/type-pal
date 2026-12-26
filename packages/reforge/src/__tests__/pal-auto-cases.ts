@@ -1,10 +1,103 @@
 import type { RuntimeCommand } from '@type-pal/content'
 import { expect } from 'vitest'
 import oracle from '../pal-unified-steps-auto-oracle.json' with { type: 'json' }
+import { templeForeground } from './pal-auto-return.js'
 import motionTransitions from './pal-auto-transitions.json' with { type: 'json' }
 export const retiredPalaceGuideAuto = 's019/e270/auto/legacy-001'
 export const retiredYangzhouThiefAuto = 's093/e1759/auto/legacy-001'
 export const duetCallers = ['s006/e168/auto/default', 's007/e173/auto/default']
+export const threeStageCallers = [
+  's061/e1179/auto/default',
+  's063/e1206/auto/default',
+  's064/e1221/auto/default',
+]
+// SSS 38641–38656 and 38658–38672, PAL_RunAutoScript and the original 10 fps world clock.
+// An authored branch can run immediately; the source only advances free of
+// charge on a nonzero jump, so compare both draw and sound clocks.
+export function sourceAmbientTrace(
+  source: 'duet' | 'three-stage',
+  seed: number,
+  milliseconds = 30_000,
+  effectLimit = 90,
+): Record<string, unknown>[] {
+  const start = source === 'duet' ? 38641 : 38658
+  const opcodes =
+    source === 'duet'
+      ? ([
+          [9, 8],
+          [71, 66],
+          [6, 60, 38648],
+          [9, 6],
+          [6, 20],
+          [71, 66],
+          [9, 8],
+          [6, 8],
+          [6, 33, 38641],
+          [9, 20],
+          [71, 73],
+          [9, 20],
+          [6, 70, 38641],
+          [71, 73],
+          [6, 2],
+          [2, 38641],
+        ] as const)
+      : ([
+          [9, 20],
+          [6, 6],
+          [71, 60],
+          [9, 15],
+          [6, 50, 38666],
+          [6, 10],
+          [71, 61],
+          [9, 12],
+          [6, 10],
+          [71, 62],
+          [9, 20],
+          [6, 4],
+          [6, 30, 38662],
+          [6, 2],
+          [2, 38658],
+        ] as const)
+  const trace: Record<string, unknown>[] = []
+  let ip = start
+  let at = 0
+  let effects = 0
+  let random = seed
+  while (at < milliseconds && effects < effectLimit) {
+    const row = opcodes[ip - start]
+    if (!row) throw new Error(`unexpected source entry ${ip}`)
+    const [opcode, operand] = row
+    if (opcode === 6) {
+      random ^= random << 13
+      random ^= random >>> 17
+      random ^= random << 5
+      const roll = 1 + Math.floor(((random >>> 0) / 2 ** 32) * 100)
+      const result = roll < operand
+      trace.push({ at, chance: operand - 1, result })
+      if (result) ip++
+      else if (row[2]) {
+        ip = row[2]
+        continue
+      }
+    } else if (opcode === 9) {
+      at += operand * 100
+      ip++
+      continue
+    } else if (opcode === 71) {
+      trace.push({
+        at,
+        command: { kind: 'playSound', asset: `sound.pal.${String(operand).padStart(3, '0')}` },
+      })
+      effects++
+      ip++
+    } else {
+      ip = operand
+    }
+    at += 100
+  }
+  return trace
+}
+
 export const retiredQ2Autos = new Set(oracle.q2.retired)
 export const changedQ2Autos = new Map(oracle.q2.changed.map((row) => [row.key, row]))
 export const miaoDepartures = [
@@ -160,7 +253,14 @@ export const innDepartureRetiredAutos = [
   's003/e56/auto/legacy-004',
   's003/e68/auto/legacy-001',
 ]
+export const releasedDeer = 's048/e796/auto/legacy-007'
+// L11221 and L11223 are the foreground announcement and return. Only
+// L11225 remains active after the player regains control.
+export const zhizeForeground = ['s056/e938/auto/legacy-001', 's056/e938/auto/legacy-002']
 const openingForegroundAutos = [
+  ...zhizeForeground,
+  ...templeForeground,
+  releasedDeer,
   ...retiredWeddingAutos,
   ...jinyuanForeground,
   ...tournamentForeground,
@@ -353,3 +453,71 @@ export function scenariosFor(key: string) {
 }
 
 export type AutoCase = ReturnType<typeof scenariosFor>[number]
+
+// Independent samples from the PAL automatic programs, keyed by start IP.
+// One command costs 100 ms, plus a 100 ms movement slot for the bounded host.
+// Advance/reset costs 40 ms. 0x09 adds 100 + 40 * operand to the prior wait.
+// 0x06 retries only the preceding gesture. Both outcomes consume one beat.
+// L36205 instead holds the four poses for 300/300/400/300 ms (037).
+// Identical programs share a trace only after checking every target address.
+// See scripts/e2e/baihe-ambient.test.mjs for the full circuit including tails
+// beyond the 90-effect sample. These digests cover all dispatch times,
+// commands, chance thresholds and branch outcomes for seeds 1 and 17.
+export const baiheSamples = new Map<string, ReadonlyMap<number, string>>()
+function sourceSample(actors: Record<string, number[]>, one: string, seventeen: string) {
+  const samples = new Map([
+    [1, one],
+    [17, seventeen],
+  ])
+  for (const [scene, ids] of Object.entries(actors))
+    for (const id of ids) baiheSamples.set(`${scene}/e${id}/auto/default`, samples)
+}
+// L_36205
+sourceSample(
+  { s048: [795] },
+  'c4271a5fb5aa6d823f7fb1120cdaa3cd0e8cb60904d17ed2c6762c82f7bffa21',
+  'c4271a5fb5aa6d823f7fb1120cdaa3cd0e8cb60904d17ed2c6762c82f7bffa21',
+)
+// L_36235
+sourceSample(
+  { s049: [822] },
+  'b6e9e242e8c01a45b5b5de271028287aa0c4efad661bcc57cd035ddf2f9ab135',
+  '60fa7a68069da3a5012cfd7f7d1ad1de16e1ab070bddf75518197f4f7e08342e',
+)
+// L_36252
+sourceSample(
+  { s049: [823, 826], s206: [3489, 3491] },
+  '7f3ef22d08f632d18ef9590b0fbd22ff877dd3a0a0ad0d2a51e4a34861c0ab38',
+  '4a6fbbc39f4560190e7d2710787fb5348b8edc3885bb22b6c757f81c4b20a66e',
+)
+// L_36275
+sourceSample(
+  { s049: [821, 824], s206: [3492] },
+  'e0196d3d0040b99752c3f61286813d180375d19e6badbc38a9920681298f68e0',
+  'e92d51ba8da989d5e83830afeb9e886dda7e67c9bc94eebd53d1f35a06845d9c',
+)
+// Flying actors (L35858 and L35931) retry on the decision tick. A
+// successful step dispatches one beat before its visible landing.
+// Nudge and animation occupy the same beat. The final reset costs one.
+// L_35858
+sourceSample(
+  {
+    s049: [840, 841, 842],
+    s052: [898, 899],
+    s108: [2012, 2013, 2015, 2017, 2019, 2020, 2022, 2024, 2026, 2027, 2030, 2032, 2033],
+  },
+  '130cdf5d8dfddb78d3b0db9ab1b21d50fb731a32e15646352fbff77b2b47a0fd',
+  '2756d8112706cd2ab2bec4ebf8109be16098e03dab70e15125c1fff761b34d91',
+)
+// L_35931
+sourceSample(
+  { s052: [900, 901, 902], s108: [2014, 2016, 2018, 2021, 2023, 2025, 2028, 2029, 2031] },
+  '25ebaa7b05e85587cae18474fabe45c9b75547748a4630b2f327d510e04c4430',
+  '5fbaf23b35cd78a33d3f23afdf4508efae7d279344a780ee945b88dce7dff6c0',
+)
+// L_10032
+sourceSample(
+  { s053: [908] },
+  '6da4240a8d9473569704307296501aeb27b612fa5089b422195ad6497ed420ed',
+  '3292fe9c343c6c78aeb1a17b1c3a06ddb8f97434f490e3e477dbc294b9457c8c',
+)

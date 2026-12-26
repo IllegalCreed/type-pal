@@ -4,9 +4,14 @@ import vm from 'node:vm'
 import { installLocalCapture } from './capture-browser.mjs'
 import { assertIntroCapture } from './capture-local.mjs'
 
+import { chapterFrameParkingScript } from './continuous-frame-parking.mjs'
+import { continuousRecordingScript } from './continuous-story-recording.mjs'
+import { dockPlan } from './suzhou-chapter.mjs'
+
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
 // The independent native Chrome sample supplies that evidence.
 function harness({
+  script = `(${installLocalCapture.toString()})()`,
   codec = true,
   obscured = false,
   taintAtEnd = false,
@@ -215,7 +220,7 @@ function harness({
     },
   }
   env.window = env
-  vm.runInNewContext(`(${installLocalCapture.toString()})()`, env)
+  vm.runInNewContext(script, env)
   const videoListeners = new Map()
   const video = {
     tagName: 'VIDEO',
@@ -551,4 +556,54 @@ test('005 recorder parking owns playheads and excludes only the native recorder 
   assert.equal(result.activeDurationMs, 232)
   assert.equal(result.boundaryPauses.length, 1)
   h.assertReleased(result)
+})
+
+test('the installed native gate parks the entire plan, the recorder pauses only between fragments', async () => {
+  for (const chapter of [2, 3]) {
+    const full = dockPlan(chapter)()
+    for (const plan of [full, dockPlan(chapter)(full[1]), dockPlan(chapter)(full[0])]) {
+      const h = harness({ deterministic: true, script: continuousRecordingScript(chapter, plan) })
+      h.api.arm({ videoPath: null })
+      let at = 100
+      h.nextPaint(at)
+      for (const fragment of [...plan, '999']) {
+        const host = {
+          addEventListener() {},
+          structuredClone,
+          performance: { now: () => at },
+          __continuousStoryFragment: fragment,
+        }
+        vm.runInNewContext(chapterFrameParkingScript(chapter, plan), host)
+        const gate = host.__chapterFrameParking
+        const frame = gate.enter('reforge', at)
+        gate.finish(frame, () => ({ scene: 's059' }))
+        const park = () => gate.park({ fragment, scene: 's059', renderId: 1 })
+        if (!plan.includes(fragment)) {
+          assert.throws(park, /missing chapter boundary paint/)
+          await assert.rejects(h.api.parkChapterBoundary(`${fragment}/1`), /parking boundary/)
+          continue
+        }
+        const { id } = park()
+        await assert.rejects(h.api.parkChapterBoundary(`${id}x`), /parking boundary/)
+        if (fragment === plan.at(-1)) {
+          await assert.rejects(h.api.parkChapterBoundary(id), /parking boundary/)
+          continue
+        }
+        const pending = h.api.parkChapterBoundary(id)
+        at += 16
+        h.nextPaint(at)
+        at += 16
+        h.nextPaint(at)
+        assert.equal((await pending).id, id)
+        await h.api.releaseChapterBoundary(id)
+      }
+      h.nextPaint(at + 100)
+      const result = await h.api.finish()
+      assert.deepEqual(
+        Array.from(result.boundaryPauses, (q) => q.id),
+        plan.slice(0, -1).map((id) => `${id}/1`),
+      )
+      h.assertReleased(result)
+    }
+  }
 })

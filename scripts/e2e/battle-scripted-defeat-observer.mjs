@@ -25,6 +25,7 @@ function install(
     finale,
     battleContacts = [],
     encounterCount = 1,
+    longDialogue = false,
   },
   makeRng,
   createRecorder,
@@ -64,6 +65,9 @@ function install(
     finaleHandoff,
     nextCue = 0
   const { append, resources } = createRecorder({
+    // Multi-scene stories record each changed world paint alongside battle events.
+    // At 99 actors per paint a single tomb walk can exceed the short 4 MiB budget.
+    budgets: longDialogue && visitScenes?.length ? { events: 16 * 1024 * 1024 } : {},
     context: () => ({ atMs: performance.now() }),
     errors,
     onOverflow: () => {

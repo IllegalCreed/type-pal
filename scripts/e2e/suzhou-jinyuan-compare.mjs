@@ -77,6 +77,7 @@ export function inspectJinyuanEvidence(ctx, source) {
     story,
     source.scenes,
     ctx.fresh,
+    r.hashes,
     r.mode === 'continuous' ? ctx.priorSide.gate : undefined,
   )
   const state = assertFarewellSave(engine, save)

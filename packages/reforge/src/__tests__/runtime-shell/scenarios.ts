@@ -79,6 +79,7 @@ export function opponent(overrides: Partial<AuthorEnemyDef> = {}): AuthorEnemyDe
   }
 }
 export interface ScenarioOptions {
+  mapSize?: number
   first?: AuthorSceneDef
   second?: AuthorSceneDef
   actors?: ActorDef[]
@@ -96,6 +97,7 @@ export interface ScenarioOptions {
 /** Extend the old legal in-memory file source, then reload through the formal author guards. */
 export async function scenarioProject(options: ScenarioOptions = {}) {
   const fixture = await shellProject({
+    mapSize: options.mapSize,
     first: options.first,
     second: options.second,
     party: options.party ?? ['hero'],

@@ -136,7 +136,9 @@ describe('ED-3 PAL project reference index', () => {
     // Three speakers now face Li and Dongmei's staged run adds ten targets.
     // The garden chase loses eight Yueru targets and adds seven maid landings.
     // Staging e616 through e619 removes 24 targets. Facing Li on the hill adds one.
-    expect(diagnostics.entityAddressReferences).toHaveLength(21_562)
+    // Across the Baihe chapter, 2,598 self-addresses retire and 40 external addresses
+    // are added. Of the self-addresses, 1,894 come from the 22 patrols in s108.
+    expect(diagnostics.entityAddressReferences).toHaveLength(19_061)
     const delivery = diagnostics.entityAddressReferences.filter(
       ({ sceneId, entityId, locator, path }) =>
         sceneId === 's025' &&
@@ -348,18 +350,21 @@ describe('ED-3 PAL project reference index', () => {
     // External references change by -16 on stage, +11 in the hall (including
     // two to Dongmei during the alarm) and +3 in the east room.
     // The room hook drops two e616 targets and gains one e617 and two each for e618 and e619.
-    expect(actualEntityBlockers).toHaveLength(4_744)
+    // Of the 40 additional blockers, s053 and s064 add one each, s056 adds eight
+    // and the blood pool in s059 adds thirty.
+    expect(actualEntityBlockers).toHaveLength(4_795)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
     const { edges, index } = referenceContext()
 
+    // The stairs at s060/e1117 now name an entry in s064 instead of loading s065.
     expect(
       edges.filter(
         (edge) =>
           edge.relation.kind === 'command-target' && edge.relation.use === 'load-scene-entry',
       ),
-    ).toHaveLength(796)
+    ).toHaveLength(797)
     const shopEdges = edges.filter((edge) => edge.target.kind === 'shop')
     expect(shopEdges).toHaveLength(31)
     // SCRIPT-GOV-1 restores the doctor's post-gift shop branch. Pin its exact owner,
@@ -1022,7 +1027,9 @@ describe('ED-3 PAL project reference index', () => {
     // Each of e536 and e540 loses three misplaced Li portraits and one dead-end reply.
     // Lin's room assignment (dlg.2999) reserves portrait space without drawing portrait 064.
     // The hillside and cave approach each have one call site per bird sound (079 and 067).
-    expect(assetEdges).toHaveLength(5_964)
+    // The shared sound loop drops four sites and e939 loses two portrait references.
+    // Three music changes across s049, s059 and s064 add one reference overall.
+    expect(assetEdges).toHaveLength(5_959)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1191,7 +1198,8 @@ describe('ED-3 PAL project reference index', () => {
     // After the farewell walk, e425 returns to his existing patrol.
     // Four former auto selections give way to e624's two-step departure after control returns.
     // The broken room hook replaces four auto selections and three page bindings.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_343)
+    // Changes in s048, s056, s058 and s064 remove eight selections and six page bindings.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_323)
     expect(
       index
         .referencesTo({
@@ -1435,10 +1443,11 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    // Three new blockers offset seven retired behavior rows and four bird sound rows.
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_487)
-    // The four removed hook selections also lose their parent entity buckets.
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_471)
+    // The 40 additional blockers offset 14 retired behavior rows and five asset rows.
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_513)
+    // Five removed s058 selections also lose their parent entity buckets.
+    // The s060 stair entry adds a parent scene bucket.
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_493)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

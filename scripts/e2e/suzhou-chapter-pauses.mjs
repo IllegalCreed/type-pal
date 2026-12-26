@@ -42,7 +42,44 @@ export async function bindSuzhouPauses(directory, story, media) {
     }
     before = r
   }
-  assert.equal(before.framePark.media, null)
   assert.equal(seconds.length, boundaryPauses.length)
-  return { seconds, paused }
+  const terminal = terminalPark(before, media, paused)
+  assert(terminal.seconds > seconds.at(-1))
+  return { seconds, paused, terminal }
+}
+
+// The final world is parked once, without pausing the recorder. Writing the
+// trace can take many frames before the host reads that same canvas back.
+export function terminalPark(report, media, paused) {
+  const { native: park, media: capture } = report.framePark
+  const mark = media.marks.at(-1)
+  const { startedAt, finishedAt, renderedFrames } = media.stats
+  const { fragment, endWorld, markers, storyBounds } = report
+  assert.equal(capture, null)
+  assert.equal(endWorld.controlReturned, true)
+  assert.deepEqual(park.boundary, {
+    fragment,
+    scene: endWorld.scene,
+    renderId: markers.end.frameId,
+  })
+  assert.deepEqual([mark.fragment, mark.document], [fragment, park.document])
+  assert.equal(markers.end.atMs, storyBounds.endAtMs)
+  assert.equal(park.id, `${fragment}/${park.lastFrame.frameId}`)
+  assert.equal(park.lastFrame.engine, report.engine)
+  assert(
+    startedAt + paused <= markers.end.atMs &&
+      markers.end.atMs <= park.requestedAt &&
+      park.lastFrame.raf <= park.requestedAt &&
+      park.requestedAt <= mark.atMs &&
+      mark.atMs <= finishedAt &&
+      mark.frames <= renderedFrames,
+    'unbound terminal picture',
+  )
+  assert.equal(mark.activeElapsedMs, mark.atMs - startedAt - paused)
+  return {
+    fragment,
+    renderId: park.boundary.renderId,
+    seconds: (park.requestedAt - startedAt - paused) / 1000,
+    observedSeconds: mark.activeElapsedMs / 1000,
+  }
 }

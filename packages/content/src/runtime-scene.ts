@@ -97,11 +97,20 @@ function checkPlayerFleePolicy(
 
 function checkChase(value: unknown, path: string): void {
   const chase = record(value, path)
-  exactKeys(chase, ['range', 'speed', 'floating'], path)
+  exactKeys(chase, ['range', 'speed', 'floating', 'cadence'], path)
   if (!Number.isFinite(chase.range) || Number(chase.range) < 0)
     throw new Error(`${path}.range: 期望非负有限数`)
   if (!Number.isFinite(chase.speed) || Number(chase.speed) <= 0)
     throw new Error(`${path}.speed: 期望正有限数`)
+  if (chase.cadence !== undefined) {
+    const cadence = record(chase.cadence, `${path}.cadence`)
+    exactKeys(cadence, ['moveTicks', 'restTicks', 'holdOnRest'], `${path}.cadence`)
+    if (cadence.holdOnRest !== undefined && typeof cadence.holdOnRest !== 'boolean')
+      throw new Error(`${path}.cadence.holdOnRest: 期望 boolean`)
+    checkPositiveSafeInt(cadence.moveTicks, `${path}.cadence.moveTicks`)
+    checkPositiveSafeInt(cadence.restTicks, `${path}.cadence.restTicks`)
+    checkPositiveSafeInt(cadence.moveTicks + cadence.restTicks, `${path}.cadence`)
+  }
   if (chase.floating !== undefined && typeof chase.floating !== 'boolean')
     throw new Error(`${path}.floating: 期望 boolean`)
 }

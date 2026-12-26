@@ -33,7 +33,7 @@ export async function restoreTempleSave({ page, baseURL, engine, bytes, press, s
     url.searchParams.set('e2e-load', '/__temple-checkpoint.json')
     if (proof) {
       await page.route('**/__checkpoint-source.json', (route) =>
-        route.fulfill({ json: proof.originals }),
+        route.fulfill({ json: proof.evidence }),
       )
       url.searchParams.set('e2e-origin', '/__checkpoint-source.json')
       console.log('[reforge] checkpoint source', JSON.stringify(proof.receipt))

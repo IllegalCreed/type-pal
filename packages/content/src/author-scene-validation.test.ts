@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createReferenceProject } from './__tests__/reference-project.js'
 import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
+import { collectAssetReferences } from './asset.js'
 import type { AuthorSceneDef } from './author-scene.js'
 import type { EntityDef } from './index.js'
 import { validateAuthorScenes } from './validate-author.js'
@@ -32,6 +33,22 @@ test('场景战斗曲的生效阶段必须能在本场景对应的触发行为�
   const valid = { ...base, battleMusic: 'battle-music' }
   expectAcceptsUnchanged(validateAuthorScenes, [valid])
   const path = 'scenes[0].battleMusicStage'
+  const staged = { ...valid, battleMusicStage: { ...gate, otherwise: 'before' } }
+  expectAcceptsUnchanged(validateAuthorScenes, [staged])
+  expect(collectAssetReferences({ scenes: [staged] })).toContainEqual({
+    asset: 'before',
+    expectedKind: 'music',
+    where: `${path}.otherwise`,
+    site: `${path}.otherwise`,
+    origin: { kind: 'scene', id: scene.id, section: 'battleMusic' },
+  })
+  for (const otherwise of ['', null, ' ', 3]) {
+    expectRejectUnchanged(
+      validateAuthorScenes,
+      [{ ...valid, battleMusicStage: { ...gate, otherwise } }],
+      `${path}.otherwise: 需要有效的音乐资源 ID`,
+    )
+  }
   expectRejectUnchanged(
     validateAuthorScenes,
     [base],

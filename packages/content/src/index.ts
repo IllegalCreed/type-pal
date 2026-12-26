@@ -100,7 +100,18 @@ export interface HostileBehavior {
   /** 此怪专属战场(优先于场景默认;水怪上岸打水下场地这类)。 */
   battleFieldId?: number
   /** 追逐参数(缺省 = 原地不追)。range = 切比雪夫格内才追;speed 越大越快;floating 忽略地形与阻挡实体。 */
-  chase?: { range: number; speed: number; floating?: boolean }
+  chase?: {
+    range: number
+    speed: number
+    floating?: boolean
+    /** 按世界拍交替追逐与停步。超出感知范围仍计拍，省略则连续追逐。 */
+    cadence?: {
+      moveTicks: number
+      restTicks: number
+      /** 停拍保持上一帧，下一动拍从原步相续走。省略时停拍归站姿，下一周期重新起步。 */
+      holdOnRest?: boolean
+    }
+  }
   /** 战败后重生秒数(缺省 = 死了不复活)。 */
   respawnSeconds?: number
   /** 战败处理:'gameOver'(默认渐红读档)或自定义命令(剧情战输了也继续)。 */
@@ -135,8 +146,8 @@ export interface SceneDef {
   battleFieldId?: number
   /** 本场景战斗的默认 BGM。缺省 = 项目角色；AssetId = 指定；null = 静音。 */
   battleMusic?: AssetId | null
-  /** 仅当本场景指定触发行为已到达该阶段才采用场景战斗曲。此前沿用项目默认曲。 */
-  battleMusicStage?: { entity: string; behavior: string; stage: string }
+  /** 已提交的触发游标匹配时使用场景战斗曲，未匹配时用 otherwise，省略则用项目默认曲。 */
+  battleMusicStage?: { entity: string; behavior: string; stage: string; otherwise?: AssetId }
   /** 额外命名落点；默认落点只存于 entry，脚本以稳定 record key 引用。 */
   entries?: Record<string, SceneEntryPoint>
   // 调色板字段已退役(W7a-3):清洁重写只留盘 0,无「调色板」概念(见 no-palette-concept 方针)。

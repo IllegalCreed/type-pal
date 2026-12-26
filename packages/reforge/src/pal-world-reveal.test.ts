@@ -8,7 +8,25 @@ import { palStageBody } from './pal-scene-fixture.js'
 // pairs the original addresses with the corresponding authored branch, so
 // a move into another arm cannot be mistaken for the same recovery.
 type RecoveryRow = (typeof rows)[number]
+const clinicRecoveryKey = 's053/e904/c8-a962aeca50ea/main'
 function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
+  // 040 added redraws before both fades. Keep the receipt addresses, but
+  // locate the two distinct blackouts in the actual foreground stage.
+  if (row.key === clinicRecoveryKey) {
+    const blackouts = body.flatMap((command, i) =>
+      command.kind === 'fade' && command.dir === 'out' ? [{ i, ms: command.ms }] : [],
+    )
+    expect(blackouts.map(({ ms }) => ms)).toEqual([1800, 600])
+    const wake = row.sourceFadeIp === 10461
+    expect([row.path, row.sourceFadeIp, row.sourceFirstPresentationIp, row.anchor]).toEqual(
+      wake
+        ? ['3', 10461, 10465, { kind: 'clearDialog' }]
+        : ['26', 10487, 10488, { kind: 'wait', ms: 40 }],
+    )
+    const fade = blackouts[wake ? 0 : 1]
+    if (!fade) throw new Error('missing clinic blackout')
+    return { parent: body, start: fade.i }
+  }
   if (!/^(?:\d+\/(?:then|else)\/)*\d+$/.test(row.path))
     throw new Error(`invalid recovery address ${row.path}`)
   const parts = row.path.split('/')
@@ -27,6 +45,97 @@ function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
 const boardingRecoveryKey = 's005/e125/legacy-001/initial'
 const revivalRecoveryKey = 's021/e396/default/initial'
 const redrawHold = { kind: 'wait', ms: 100 }
+const deer = { scene: 's048', entity: 'e796' }
+const apprentice = { scene: 's052', entity: 'e897' }
+const herbs = ['281', '283', '282']
+
+// L10442 gives the escaping deer twelve world beats. The first L10448
+// displacement is already visible on the first light frame.
+function releaseBeats() {
+  const step = (dx: number, dy: number) => [
+    { kind: 'nudgeEntity', target: deer, dx, dy },
+    { kind: 'animEntity', target: deer },
+  ]
+  return {
+    covered: [
+      { kind: 'clearDialog' },
+      { kind: 'takeEntity', target: deer },
+      { kind: 'setEntityFacing', target: deer, facing: 'left' },
+      { kind: 'setEntityFrame', target: deer, frame: 0 },
+      redrawHold,
+      ...step(-8, -4),
+    ],
+    visible: [
+      redrawHold,
+      ...step(-11, -5),
+      redrawHold,
+      ...step(-13, -7),
+      ...Array.from({ length: 9 }, () => [redrawHold, ...step(-16, -8)]).flat(),
+      { kind: 'setEntityState', target: deer, state: 0 },
+      { kind: 'releaseEntity', target: deer },
+      {
+        kind: 'dialog',
+        cue: { rows: [{ text: 'dlg.3670' }], autoAdvance: 1400, slot: 'narration' },
+      },
+      { kind: 'setEntityState', target: { scene: 's052', entity: 'e887' }, state: 2 },
+    ],
+  }
+}
+
+// L10292 is one redraw even with a zero operand. L10293–10298 then
+// exchange the ingredients in order and show the hot medicine reminder.
+const brewing = {
+  covered: [{ kind: 'clearDialog' }],
+  visible: [
+    redrawHold,
+    ...herbs.map((itemId) => ({ kind: 'loseItem', itemId })),
+    { kind: 'giveItem', itemId: '286' },
+    { kind: 'dialog', cue: { rows: [{ text: 'dlg.3643' }, { text: 'dlg.3644' }], slot: 'top' } },
+  ],
+}
+
+function baiheRecovery(row: RecoveryRow) {
+  if (row.sourceFadeIp === 10439 || row.sourceFadeIp === 10291) {
+    expect(row.anchor).toEqual(redrawHold)
+    expect(row.outMs).toBe(600)
+    expect(row.sourceFirstPresentationIp).toBe(row.sourceFadeIp === 10439 ? 10442 : 10292)
+    return row.sourceFadeIp === 10439 ? releaseBeats() : brewing
+  }
+  if (row.key !== clinicRecoveryKey) return
+  // L10465 clears on reveal. L10488 (0x09 with a zero operand) now
+  // holds a full world beat before the second line, formerly 40 ms.
+  const wake = row.sourceFadeIp === 10461
+  const target = { scene: 's053', entity: 'e904' }
+  const covered = wake
+    ? [
+        { kind: 'playMusic', asset: 'music.pal.055' },
+        {
+          kind: 'selectSceneHooks',
+          scene: 's049',
+          selection: { onEnter: { kind: 'use', value: 'c8-9d186873b205' } },
+        },
+        { kind: 'setEntityFacing', facing: 'down', target },
+        { kind: 'setEntityFrame', frame: 1, target },
+      ]
+    : []
+  const cue = wake
+    ? {
+        slot: 'top',
+        portrait: { asset: 'portrait.pal.019', side: 'left' },
+        rows: [{ text: 'dlg.3674' }],
+      }
+    : {
+        portrait: { asset: 'portrait.pal.011', side: 'right' },
+        rows: [{ text: 'dlg.3682' }, { text: 'dlg.3683' }],
+      }
+  return {
+    covered,
+    visible: [
+      wake ? row.anchor : redrawHold,
+      { kind: 'dialog', cue: { ...cue, speaker: 'spk.赵灵儿' } },
+    ],
+  }
+}
 
 // Both 027 receipts used clearDialog. It now runs under black, and a redraw
 // separates each reveal from its own page. Keep the original PAL addresses.
@@ -83,8 +192,10 @@ function segment(row: RecoveryRow) {
   expect(parent[recovery], row.key).toEqual({ kind: 'fade', dir: 'in', ms: 600 })
   if (row.anchor === null) expect(parent).toHaveLength(recovery + 1)
   else if (cellar) expect(parent[recovery + 1]).toEqual(cellarCover)
-  const commands = parent.slice(start, recovery + (redraw ? 3 : 2))
-  return { scene, commands, cellar, overnight }
+  const baihe = baiheRecovery(row)
+  const tail = baihe?.visible.length ?? (redraw ? 2 : 1)
+  const commands = parent.slice(start, recovery + 1 + tail)
+  return { scene, commands, cellar, overnight, baihe }
 }
 
 test('35 个恢复位置各有独立的场景步骤与条件臂地址', () => {
@@ -150,7 +261,14 @@ test.each(
     (effect) => effect.command.kind === 'fade' && effect.command.dir === 'in',
   )
   const revealed = run.effects.slice(after + 1)
-  if (row.key === revivalRecoveryKey) {
+  if (source.baihe) {
+    expect(run.effects).toEqual([
+      { command: { kind: 'fade', dir: 'out', ms: row.outMs }, opacity: 0 },
+      ...source.baihe.covered.map((command) => ({ command, opacity: 1 })),
+      { command: { kind: 'fade', dir: 'in', ms: 600 }, opacity: 1 },
+      ...source.baihe.visible.map((command) => ({ command, opacity: 0 })),
+    ])
+  } else if (row.key === revivalRecoveryKey) {
     // L_6105–6110: set pose 16 and clear the fainting line under black. Reveal
     // the scene for one redraw beat before the two-line waking narration.
     expect(row.anchor).toEqual({ kind: 'clearDialog' })
@@ -222,15 +340,64 @@ test.each(
   expect(run.effects).toEqual([])
 })
 
-test('药材失败与跟随对象仍在场分支不执行成功fade/recovery，恢复仍留在各自条件臂', async () => {
-  const medicine = palPresentationHost('s052', { eligible: false })
-  await medicine.install('e897', 'legacy-001')
-  await medicine.activate('e897')
-  for (let i = 0; i < 2; i++) {
-    medicine.effects.length = 0
-    await medicine.activate('e897')
-    expect(medicine.effects.some((effect) => effect.command.kind === 'fade')).toBe(false)
+test('药材不足时每次重新核对，补齐后才煎药还权', async () => {
+  const first = palPresentationHost('s052')
+  await first.install('e897', 'legacy-001')
+  await first.activate('e897')
+  // The prescription ends in another room. Return to the courtyard with
+  // the same saved script cursor and a fresh presentation driver.
+  const checked: string[] = []
+  const run = palPresentationHost('s052', {
+    restoredWorld: first.world,
+    hasItem(itemId, count) {
+      checked.push(itemId)
+      return first.world.inventory.some((item) => item.itemId === itemId && item.count >= count)
+    },
+  })
+  const say = (id: number) => ({
+    kind: 'dialog',
+    cue: {
+      speaker: 'spk.煎药童子',
+      slot: 'top',
+      rows: [{ text: `dlg.${id}` }, { text: `dlg.${id + 1}` }],
+    },
+  })
+  const release = { kind: 'releaseEntity', target: apprentice }
+  // Both L10326 and L10331 restart at L10281, including repeated failures.
+  for (const available of [0, 0, 1, 2, 3]) {
+    run.world.inventory = herbs.slice(0, available).map((itemId) => ({ itemId, count: 1 }))
+    checked.length = 0
+    run.effects.length = 0
+    expect(await run.activate('e897')).toBe(true)
+    expect(checked).toEqual(herbs.slice(0, available + 1))
+    if (available < herbs.length) {
+      expect(run.effects).toEqual(
+        [
+          { kind: 'takeEntity', target: apprentice },
+          say(3639),
+          { kind: 'clearDialog' },
+          redrawHold,
+          say(available === 0 ? 3655 : 3658),
+          release,
+        ].map((command) => ({ command, opacity: 0 })),
+      )
+    }
   }
+  const commands = run.effects.map((e) => e.command)
+  expect(commands.slice(5, 8)).toEqual([
+    { kind: 'fade', dir: 'out', ms: 600 },
+    ...brewing.covered,
+    { kind: 'fade', dir: 'in', ms: 600 },
+  ])
+  expect(commands.slice(8, 8 + brewing.visible.length)).toEqual(brewing.visible)
+  expect(commands.slice(-2)).toEqual([
+    { kind: 'setParty', members: ['li-xiaoyao', 'lin-yueru'] },
+    release,
+  ])
+  expect(run.fade.value).toBe(0)
+})
+
+test('跟随对象仍在场分支不执行成功fade/recovery，恢复仍留在各自条件臂', async () => {
   const followerPresent = palPresentationHost('s102')
   await followerPresent.runtime.runCommands(
     [{ kind: 'setEntityState', target: { scene: 's102', entity: 'e1882' }, state: 1 }],

@@ -78,12 +78,12 @@ export function originalFrames(config, story, id, actor, size, scene = 's044') {
 
 // Each restored track includes the fractional time in the current pose.
 // Only live, unpaused advances count. A frozen entry still owes frame zero.
-export function pageFrames(config, story, advances, id, actor, size, scene = 's044') {
+export function pageFrames(config, story, advances, id, actor, size, scene = 's044', origin = 0) {
   const entity = config.cave.entities.find((e) => e.id === id)
   const binding = entity.pages.find((p) => p.id === entity.initialPage).animation
   assert.deepEqual(
     [binding.sprite, binding.loop, binding.startAtMs ?? 0],
-    [`sprite-${actor.spriteNum}`, true, 0],
+    [`sprite-${actor.spriteNum}`, true, 100 * origin],
     `cave strip origin ${id}`,
   )
   const saved = suzhouEntry(story, false).payload.sceneRuntime[scene]?.actions?.find(
@@ -91,7 +91,7 @@ export function pageFrames(config, story, advances, id, actor, size, scene = 's0
   )?.base
   if (story === config.fresh) assert(saved, `missing restored animation ${id}`)
   const updates = advances.get(id) ?? []
-  let frame = saved?.stepIndex ?? 0,
+  let frame = saved?.stepIndex ?? origin,
     elapsed = saved?.elapsedInStepMs ?? 0,
     i = 0
   assert(frame >= 0 && frame < size && elapsed >= 0 && elapsed < 100)

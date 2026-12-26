@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import { ambientPlayback } from './ambient-playback.mts'
+import { fieldMotion } from './baihe-field-motion.mjs'
 import base from './boss-entrances/vite.config.mts'
 import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
 import { chapterFrameParkingPlugin } from './continuous-frame-parking.mjs'
@@ -8,6 +10,8 @@ import { liveMapIdentity } from './continuous-map-identity.mts'
 import { battleDraws } from './inn-ambush.config.mts'
 import { innBattleObservers, innVictory } from './inn-rescue.config.mts'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
+import { teachingFilmPlugin } from './jiu-jianxian-film.mjs'
+import { teachingFilmBinding } from './jiu-jianxian-teaching-reforge.config.mts'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
 import cave from './suzhou-cave.config.mts'
 import { castOverlay } from './suzhou-encounter.config.mts'
@@ -24,7 +28,8 @@ function unique(plugins: Plugin[], name: string) {
   return selected[0]
 }
 const scenes = [
-  21, 22, 23, 25, 26, 28, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+  21, 22, 23, 25, 26, 28, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+  51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
 ].map((id) => `s0${id}`)
 // Install one transform per native call site. The actual fragment owns its
 // collector and battle permissions, even on a later visit to the same map.
@@ -44,9 +49,12 @@ const config = withPalacePresentation(
       castOverlay,
       unique(serpent.plugins, 'story-serpent-flight'),
       travelMenuObservation,
+      ambientPlayback,
+      ...(process.env.CONTINUOUS_CHAPTER === '3' ? [teachingFilmPlugin()] : []),
     ],
   },
   { auditAmbience: true, auditParty: true },
 )
+if (process.env.CONTINUOUS_CHAPTER === '3') config.plugins.push(fieldMotion, teachingFilmBinding)
 config.plugins.push(liveMapIdentity)
 export default config

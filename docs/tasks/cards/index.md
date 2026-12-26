@@ -543,9 +543,15 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-034-1 — 隐龙窟蛇妖男与战后还权](E2E-034-1-suzhou-guardian.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-035-1 — 隐龙窟府邸与石钥匙](E2E-035-1-suzhou-fox.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-036-1 — 隐龙窟救人与出洞告别](E2E-036-1-suzhou-gate.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-037-1 — 隐龙窟外到白河村](E2E-037-1-baihe-arrival.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-038-1 — 韩家求医与分头找药](E2E-038-1-baihe-prescription.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-039-1 — 白河村采药与炼丹](E2E-039-1-baihe-ingredients.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-040-1 — 韩家服药与玉佛寺线索](E2E-040-1-baihe-recovery.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-041-1 — 白河村问路与玉佛寺山门](E2E-041-1-jade-gate.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH3-1 — 白河村、玉佛寺与将军冢](E2E-CH3-1-baihe.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |

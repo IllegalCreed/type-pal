@@ -3,8 +3,8 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
-
 import { readPresentedPage, storyPageKey } from './story-battle-playback.mjs'
+import { liveStoryObservation } from './story-journey.mjs'
 
 // A byte-array stand-in for drawImage misses the browser's default source-over blending.
 const { Canvas } = createRequire(new URL('../../packages/game/package.json', import.meta.url))(
@@ -161,4 +161,43 @@ test('a page is sampled before replacement only after both time floors and a sec
   now = 30
   tap.beforeRefresh()
   await assert.rejects(changed, /changed before confirmation/u)
+})
+
+test('a continuous handoff samples the prior submission once even if the reader arms inside a refresh', () => {
+  const events = new EventTarget()
+  const host = {
+    OffscreenCanvas: Canvas,
+    btoa,
+    performance,
+    AbortController,
+    structuredClone,
+    TextEncoder,
+    addEventListener: events.addEventListener.bind(events),
+  }
+  const observe = (id, scene) =>
+    runInNewContext(
+      liveStoryObservation(id, [palacePresentationObserver('reforge', [scene])], {
+        diagnosticStart: id === '037',
+      }),
+      host,
+    )
+  observe('037', 's049')
+  const map = {}
+  host.__liveStoryMapIds.set(map, 's053')
+  observe('038', 's053')
+  const tap = host.__palacePresentation
+  const canvas = new Canvas(320, 200)
+  const draw = () => tap.world('s053', map, { x: 12, y: 24 }, {})
+  tap.arm()
+  draw()
+  tap.commit(canvas, {})
+  const seen = []
+  tap.beforeRefresh()
+  tap.onRefresh(() => seen.push(tap.read().frames.at(-1).id))
+  draw()
+  tap.commit(canvas, {})
+  tap.beforeRefresh()
+  assert.deepEqual(seen, [0])
+  assert.equal(tap.read().errors.length, 0)
+  assert.equal(tap.read().frames.length, 2)
 })

@@ -311,20 +311,47 @@ test('a completed chase-trigger interaction is saved during its pacing wait and 
   assertInputUnchanged()
 })
 
-test('a chase terminal held by the manual-save menu remains pending in the real slot and fires once after restoring that slot', async () => {
-  const first = contactWithReward([
-    { kind: 'wait', ms: 200 },
-    { kind: 'chasePlayer' },
-    { kind: 'giveMoney', delta: 7 },
-  ])
+test.each([
+  { mode: 'before the first chase', between: false },
+  { mode: 'between two chases', between: true },
+])('manual save freezes the contact $mode and replays it exactly once after restoring', async ({
+  mode,
+  between,
+}) => {
+  const { first, owner } = between
+    ? contactScene({ mode, shared: false, between })
+    : {
+        first: contactWithReward([
+          { kind: 'wait', ms: 200 },
+          { kind: 'chasePlayer' },
+          { kind: 'giveMoney', delta: 7 },
+        ]),
+        owner: target,
+      }
   const { host, assertInputUnchanged } = await bootSaveScenario({ first })
   await drain()
-
+  if (between) {
+    await vi.waitFor(() => expect(pendingChase()).toEqual(['npc']), { interval: 1 })
+    await host.frame(100)
+    expect(npc().pos).toEqual({ col: 2.25, row: 2, height: 0 })
+    await advance(
+      host,
+      () =>
+        state().world.script?.behaviors.entities?.a?.npc?.auto?.cursor?.resume?.frames[0]?.index ===
+        1,
+    )
+  }
+  const claims = between ? [{ owner, target, behavior: 'chase' }] : []
+  const frames = [{ index: between ? 1 : 0 }]
+  expect(state().world.script?.behaviors.entities?.a?.npc?.auto?.cursor?.resume?.frames).toEqual(
+    frames,
+  )
   const { store, saved } = await saveFirstManualSlot(host)
   expect(saved.world.money).toBe(50)
-  expect(saved.world.script?.behaviors.entities?.a?.npc?.auto?.cursor?.resume?.frames).toEqual([
-    { index: 1 },
-  ])
+  expect(saved.world.script?.behaviors.entities?.a?.npc?.auto?.cursor?.resume?.frames).toEqual(
+    frames,
+  )
+  expect(saved.sceneRuntime.a?.chaseClaims).toEqual(claims)
   for (let layer = 0; layer < 4 && state().renderDebug.menuActive; layer++)
     await key(host, 'Escape', 1)
   await advance(

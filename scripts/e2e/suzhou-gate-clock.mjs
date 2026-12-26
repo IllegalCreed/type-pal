@@ -3,6 +3,7 @@ import { runtimeWaitHistory } from './runtime-wait-history.mjs'
 import { cycle } from './suzhou-party-clock.mjs'
 import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { checkPose } from './suzhou-street-poses.mjs'
+import { continuingWait } from './suzhou-tournament-wait.mjs'
 
 const scene = 's048'
 function cursor(state) {
@@ -56,9 +57,10 @@ export function fieldClock({ commands }, trace, actor, stop = Infinity) {
   return { initial: saved.scriptedFrame, updates, batches }
 }
 
-function runtimeClock({ definitions }, trace, actor) {
+export function runtimeClock({ definitions }, trace, actor) {
   const id = `e${actor.id}`
-  const saved = suzhouEntry(trace, false).payload.sceneRuntime[scene]?.entities[id]
+  const { previousTrace, payload } = suzhouEntry(trace, false)
+  const saved = payload.sceneRuntime[scene]?.entities[id]
   const entity = definitions[scene].entities.find((e) => e.id === id)
   const [loop] = entity.behaviors.auto.default.flow.stages[0].body
   const { body } = loop
@@ -69,6 +71,14 @@ function runtimeClock({ definitions }, trace, actor) {
     'farmer strip',
   )
   const history = runtimeWaitHistory(trace.causes)
+  // This trace can start in the clinic yard. Its first clocks belong
+  // to the previous visit, before the walk to the farmer and the deer.
+  if (previousTrace) {
+    const entry = payload.position.sceneId
+    for (const [owner, state] of Object.entries(payload.sceneRuntime[entry].automatic)) {
+      if (state.wait) continuingWait(trace, entry, owner, history)
+    }
+  }
   const updates = []
   let index
   for (const e of trace.causes) {

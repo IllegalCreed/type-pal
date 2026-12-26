@@ -710,6 +710,7 @@ export async function replayCommittedRoute({
   health = () => {},
   onInput = () => {},
   beforeFirstInput,
+  beforeEnd,
   fromBlockedWorld,
   arrivalActor,
   observeNativeKeyups = false,
@@ -780,6 +781,7 @@ export async function replayCommittedRoute({
         const completed = released ?? (await finalizeRoute(page, next?.steps))
         if (index === 0) readyStart = completed.readyStart
       }
+      if (beforeEnd) await beforeEnd()
       await page.evaluate((target) => window.__routeArm({ kind: 'end', target }), route.completion)
       await waitForRoute(page)
       const completed = await finalizeRoute(page)

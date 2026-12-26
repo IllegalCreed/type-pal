@@ -90,6 +90,7 @@ const dialogueSuccessors = [
     behaviorId: 'legacy-001',
     firstRows: [4033, 4034],
     repeatRows: [4036, 4037],
+    resident: 'walking',
     next: 'village-at-peace',
   },
   {
@@ -99,6 +100,7 @@ const dialogueSuccessors = [
     behaviorId: 'legacy-001',
     firstRows: [4039, 4040, 4041, 4042],
     repeatRows: [4044, 4045],
+    resident: 'standing',
     next: 'boast-of-restraint',
   },
   {
@@ -152,14 +154,31 @@ const dialogueSuccessors = [
   },
 ]
 
+// 村道居民要暂停巡走，清页后交还控制。屋中居民只需转身站稳。
+function residentReply(entry: (typeof dialogueSuccessors)[number], rows: number[]) {
+  const target = { scene: entry.sceneId, entity: entry.entityId }
+  const walking = entry.resident === 'walking'
+  return [
+    ...(walking ? [{ kind: 'takeEntity', target }] : []),
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+    { kind: 'wait', ms: 100 },
+    {
+      kind: 'dialog',
+      cue: { speaker: 'spk.居民', slot: 'top', rows: rows.map((id) => ({ text: `dlg.${id}` })) },
+    },
+    ...(walking ? [{ kind: 'clearDialog' }, { kind: 'releaseEntity', target }] : []),
+  ]
+}
+
 test.each(
   dialogueSuccessors,
 )('$sceneId/$entityId/$behaviorId advances to the complete follow-up and keeps it after restore', async (entry) => {
   let run = palInteraction(entry.sceneId)
   await run.install(entry.sourceScene, entry.entityId, entry.behaviorId)
-  expect(dialogueRows(await run.activate(entry.entityId))).toEqual(
-    entry.firstRows.map((id) => `dlg.${id}`),
-  )
+  const first = await run.activate(entry.entityId)
+  if (entry.resident) expect(first).toEqual(residentReply(entry, entry.firstRows))
+  else expect(dialogueRows(first)).toEqual(entry.firstRows.map((id) => `dlg.${id}`))
   expect(run.cursor(entry.entityId)).toEqual({ kind: 'stage', stage: entry.next })
   run = palInteraction(entry.sceneId, await restoredWorld(run.world, entry.sceneId))
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -184,6 +203,8 @@ test.each(
           },
         },
       ])
+    } else if (entry.resident) {
+      expect(commands).toEqual(residentReply(entry, entry.repeatRows))
     } else {
       expect(
         commands.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),

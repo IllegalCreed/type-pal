@@ -132,14 +132,14 @@ export function inspectJinyuanApproach(frames, story, game) {
   return inspectTravel(frames, 0, story, game, phase)
 }
 
-function inspectJinyuanReload(frames, source, commands, game, fresh) {
+function inspectJinyuanReload(frames, source, commands, game, fresh, hashes) {
   for (const row of frames) {
     assert(row.lit && !row.slots.length && !row.marks.length)
     assert.deepEqual(
       [row.world.scene, row.world.ambience, row.cast.map((a) => a.id)],
       ['s026', 'day', ['e503', 'party']],
     )
-    inspectLayers(row, source, game)
+    inspectLayers(row, source, game, hashes)
     inspectPoses(row, source, commands, acting, moving)
   }
   assert.deepEqual(
@@ -203,6 +203,7 @@ export function inspectJinyuanCast(
   story,
   scenes,
   fresh,
+  hashes,
   gate,
 ) {
   const game = engine === 'game'
@@ -242,7 +243,7 @@ export function inspectJinyuanCast(
       inspectPresence(row, passAt(row), source, game, (id) =>
         expectedInRoom(id, stage, row.id < farewell.gone),
       )
-      inspectLayers(row, source, game)
+      inspectLayers(row, source, game, hashes)
       inspectPoses(row, source, commands, acting, moving, stage === banquet || stage === overnight)
       for (const a of row.cast) seen.add(a.id)
     }
@@ -257,7 +258,7 @@ export function inspectJinyuanCast(
   }
   const restoredGait = gate
     ? undefined
-    : inspectJinyuanReload(reloaded, original.get('s026'), commands, game, fresh)
+    : inspectJinyuanReload(reloaded, original.get('s026'), commands, game, fresh, hashes)
   const street = inspectJinyuanStreet(parts, commands, story, game, gate)
   return {
     shared: { actors, motion, scenery, gestures: farewell.gestures },

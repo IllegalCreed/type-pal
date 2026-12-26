@@ -88,3 +88,63 @@ for (const [problem, delta] of [
     )
   })
 }
+
+test('action frames share track snapshots while preserving each native clock and phase', () => {
+  const graph = createSnapshotGraph()
+  const clock = { frameId: 7, now: 10 }
+  const state = { stepIndex: 1, elapsedInStepMs: 0, binding: { loop: true } }
+  const event = {
+    engine: 'reforge',
+    phase: 'action-frame-start',
+    clock,
+    installed: [{ entity: 'e946', base: { state } }],
+  }
+  const advance = { engine: 'reforge', phase: 'action-advance-start', clock, state, inputs: [] }
+  const before = structuredClone([event, advance])
+  const packed = before.map(graph.pack)
+  advance.phase = 'action-advance-end'
+  state.elapsedInStepMs = 16.7
+  packed.push(graph.pack(advance))
+  const result = graph.unpack(packed, graph.nodes)
+  assert.deepEqual(result, [...before, advance])
+  assert.equal(result[0].installed[0].base.state, result[1].state)
+  assert.notEqual(result[1].state, result[2].state)
+  assert.deepEqual(graph.unpack([{ ...advance, snapshotRefs: {} }], []), [advance])
+  assert.throws(() => graph.unpack([{ ...packed[0], clock }], graph.nodes), /conflicting/)
+  assert.throws(() => graph.unpack([{ ...packed[0], engine: 'game' }], graph.nodes), /conflicting/)
+})
+
+test('dense actor commits preserve visit boundaries and the last detached state under a delta', () => {
+  const g = createSnapshotGraph()
+  const page = () => g.pack({ poses: g.poses })
+  const position = [1360, 1528]
+  g.commitPose('party', { position }, 2)
+  g.commitPose('e1148', { frame: 3 }, 3)
+  const first = page()
+  position[0] += 16
+  g.commitPose('e1148', { frame: 0 }, 9)
+  const second = page()
+  assert.deepEqual(page(), second)
+  g.resetPoses()
+  g.commitPose('party', { position }, 10)
+  const after = page()
+  const [old, current, next] = g.unpack([first, second, after], g.nodes)
+  const leader = { state: { position: [1360, 1528] }, commitOrder: 2 }
+  assert.deepEqual(old.poses, { party: leader, e1148: { state: { frame: 3 }, commitOrder: 3 } })
+  assert.deepEqual(current.poses, { party: leader, e1148: { state: { frame: 0 }, commitOrder: 9 } })
+  assert.deepEqual(next.poses, { party: { state: { position }, commitOrder: 10 } })
+  assert.equal(old.poses.party, current.poses.party)
+  const index = second.snapshotRefs.poses.ref
+  const [tag, [base, change]] = g.nodes[index]
+  assert.equal(tag, 'p')
+  for (const [patch, error] of [
+    [[{ ref: index }, change], /forward/],
+    [[base, change, change], /replacement/],
+    [[base, ['e1147', change[1]]], /replacement/],
+    [[base, ['e1148', base]], /commit/],
+  ]) {
+    const corrupt = g.nodes.slice()
+    corrupt[index] = ['p', patch]
+    assert.throws(() => g.unpack([second], corrupt), error)
+  }
+})

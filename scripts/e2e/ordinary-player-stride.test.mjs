@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   inspectOrdinaryPlayerStride,
   inspectRouteLeaderPaints,
+  inspectStoryWalkCycle,
   walkCycleFinding,
 } from './ordinary-player-stride.mjs'
 
@@ -321,5 +322,193 @@ test('a dialogue trigger can claim only the standing frame for the direction jus
   assert.deepEqual(
     wrong.findings.map(({ issue, paint }) => [issue, paint]),
     [['walk-pose-outside-native-cycle', 487]],
+  )
+})
+
+// Reduced from 039 Reforge. The final three adjacent steps fix the
+// expected foot, so dropping a claim must change the actual verdict.
+// Samples list commit order, world draw order, first composite, grid,
+// direction and submitted frame. The capture approached on the other foot.
+const follow = {
+  phase: 'follow-deer',
+  tick: 795,
+  runId: 377,
+  occurrence: 20447,
+  command: 146420,
+  stopOrder: 146421,
+  completed: 146423,
+  samples: [
+    [146366, 146367, 4974, 77, 38, 'left', 4],
+    [146392, 146393, 4980, 76, 38, 'left', 3],
+    [146418, 146426, 4986, 75, 38, 'left', 3],
+  ],
+}
+const capturedFollow = {
+  phase: 'follow-deer',
+  tick: 962,
+  runId: 377,
+  occurrence: 20803,
+  command: 152482,
+  stopOrder: 152480,
+  completed: 152485,
+  samples: [
+    [152425, 152426, 5869, 77, 38, 'left', 5],
+    [152451, 152452, 5875, 76, 38, 'left', 3],
+    [152478, 152496, 5881, 75, 38, 'left', 3],
+  ],
+}
+const drive = {
+  phase: 'drive-deer',
+  tick: 914,
+  runId: 389,
+  occurrence: 20548,
+  command: 150592,
+  stopOrder: 150590,
+  completed: 150644,
+  completionTick: 915,
+  samples: [
+    [150517, 150523, 5692, 66, -2, 'down', 1],
+    [150554, 150560, 5698, 67, -2, 'right', 9],
+    [150588, 150597, 5704, 68, -2, 'right', 11],
+  ],
+}
+function deerLanding(sample) {
+  const { phase, tick, runId, samples } = sample
+  const scene = 's048'
+  const source = 'commit:player.input'
+  const target = { scene, entity: 'e796' }
+  const clock = { scene, sceneVisit: 10, tick }
+  const run = { ...clock, runId }
+  const contact = {
+    ...run,
+    order: samples.at(-1)[0] + 1,
+    phase: 'run-started',
+    timing: 'interactive',
+    scope: 'flow',
+    author: { channel: 'trigger', ...target },
+  }
+  const turn = {
+    ...run,
+    order: sample.command,
+    phase: 'command',
+    occurrence: {
+      id: sample.occurrence,
+      command: { kind: 'leaf', command: { kind: 'faceEntityToParty', target } },
+    },
+  }
+  const done = {
+    ...turn,
+    tick: sample.completionTick ?? tick,
+    order: sample.completed,
+    phase: 'leaf-completed',
+  }
+  const steps = [],
+    moves = [],
+    worldRenders = [],
+    worlds = [],
+    frames = []
+  for (const [i, [order, drawOrder, id, x, y, facing, frame]] of samples.entries()) {
+    const beat = { ...clock, tick: clock.tick - 2 + i, atMs: 100 * i }
+    const to = [x, y, 0]
+    const state = { position: to, facing, walking: phase !== 'drive-deer' || i > 0 }
+    steps.push({ scene, source, order, to })
+    moves.push({ ...beat, order, kind: 'actor', id: 'party', source, state })
+    worldRenders.push({ ...beat, order: drawOrder, renderId: i + 1 })
+    const position = [16 * (x - y), 8 * (x + y)]
+    worlds.push({ scene, cast: [{ id: 'party', position, facing, frame }] })
+    frames.push({ id, atMs: beat.atMs + 1, world: i, painted: true, effects: {} })
+  }
+  const last = moves[2]
+  const stop = {
+    ...last,
+    order: sample.stopOrder,
+    source: 'commit:refreshRuntimeProjection',
+    before: last.state,
+    state: { ...last.state, walking: false },
+  }
+  const lost = { ...clock, order: stop.order + 1, kind: 'control', before: true, state: false }
+  const completion = { scene, mode: 'ready', position: steps.at(-1).to }
+  const leg = { context: 'story', phase, replay: { steps }, inputPlan: { completion } }
+  const landingFrame = worlds.at(-1).cast[0].frame
+  const check = ({
+    events = [stop, lost],
+    claim = contact,
+    end = done,
+    frame = landingFrame,
+  } = {}) => {
+    worlds[2].cast[0].frame = frame
+    return inspectStoryWalkCycle(
+      { route: { legs: [leg] } },
+      { events: [...moves, ...events], causes: [claim, turn, end], worldRenders },
+      { engine: 'reforge', worlds, frames, ink: [[]], dialogues: [[]] },
+    )
+  }
+  return { check, contact, stop, lost, done }
+}
+
+test('a silent turn completed before the first paint can settle only its own step', () => {
+  const { check, stop, lost, contact, done } = deerLanding(follow)
+  const accepted = check()
+  assert.deepEqual(accepted.findings, [])
+  assert.equal(accepted.route[0][2].triggerClaim, 146419)
+  for (const frame of [4, 5]) {
+    assert.deepEqual(
+      check({ frame }).findings.map((f) => [f.issue, f.paint, f.expectedFrames]),
+      [['walk-pose-outside-native-cycle', 4986, [3]]],
+    )
+  }
+  const wrongFoot = [['walk-pose-outside-native-cycle', 4986, [5]]]
+  const faults = {
+    noControlLoss: { events: [stop] },
+    noStop: { events: [lost] },
+    wrongPosition: { events: [{ ...stop, state: { ...stop.state, position: [76, 38, 0] } }, lost] },
+    wrongEntity: { claim: { ...contact, author: { ...contact.author, entity: 'e797' } } },
+    nestedScript: { claim: { ...contact, scope: 'script' } },
+    wrongRun: { end: { ...done, runId: 389 } },
+    wrongCommand: { end: { ...done, occurrence: { ...done.occurrence, id: 20548 } } },
+    nextTick: { end: { ...done, tick: 796 } },
+    afterPaint: { end: { ...done, order: 146428 } },
+  }
+  for (const [name, overrides] of Object.entries(faults)) {
+    const { findings } = check(overrides)
+    assert.deepEqual(
+      findings.map((f) => [f.issue, f.paint, f.expectedFrames]),
+      wrongFoot,
+      name,
+    )
+  }
+})
+
+test('repeated stationary observations may straddle the turn but cannot hide a resumed step', () => {
+  const { check, stop, lost } = deerLanding(capturedFollow)
+  const first = { ...stop, order: 152484, before: stop.state }
+  const second = { ...first, order: 152489 }
+  const replay = (a, b) => check({ events: [stop, lost, a, b] })
+  const accepted = replay(first, second)
+  assert.deepEqual(accepted.findings, [])
+  assert.equal(accepted.route[0][2].triggerClaim, 152479)
+  const walking = stop.before
+  for (const [a, b] of [
+    [
+      { ...first, state: walking },
+      { ...second, before: walking },
+    ],
+    [first, { ...second, state: walking }],
+    [first, { ...second, state: { ...stop.state, facing: 'up' } }],
+    [first, { ...second, state: { ...stop.state, position: [76, 38, 0] } }],
+  ]) {
+    assert.deepEqual(
+      replay(a, b).findings.map((f) => [f.issue, f.paint, f.expectedFrames]),
+      [['walk-pose-outside-native-cycle', 5881, [4]]],
+    )
+  }
+})
+
+test('the player keeps the rightward stride while the deer is still turning at first paint', () => {
+  const { check } = deerLanding(drive)
+  assert.deepEqual(check().findings, [])
+  assert.deepEqual(
+    check({ frame: 9 }).findings.map((f) => [f.issue, f.paint, f.expectedFrames]),
+    [['walk-pose-outside-native-cycle', 5704, [11]]],
   )
 })

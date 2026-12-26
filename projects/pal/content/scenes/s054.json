@@ -89,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往黑水镇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -110,13 +110,15 @@
                         "evidenceId": "pal-load-scene-9716"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从岔路进入黑水镇"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "岔路东北口"
     },
     {
       "id": "e925",
@@ -172,6 +174,7 @@
     },
     {
       "id": "e926",
+      "label": "岔路西北口",
       "pos": {
         "col": 43,
         "row": 21,
@@ -193,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往玉佛寺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -214,7 +217,8 @@
                         "evidenceId": "pal-load-scene-9696"
                       }
                     }
-                  ]
+                  ],
+                  "label": "进入玉佛寺山道"
                 }
               ]
             }
@@ -251,6 +255,7 @@
     },
     {
       "id": "e927",
+      "label": "山道老虎",
       "pos": {
         "col": 48,
         "row": 21,
@@ -261,7 +266,11 @@
       "hostile": {
         "chase": {
           "range": 8,
-          "speed": 4
+          "speed": 4,
+          "cadence": {
+            "moveTicks": 4,
+            "restTicks": 4
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -276,6 +285,7 @@
     },
     {
       "id": "e928",
+      "label": "蜂群与蛹",
       "pos": {
         "col": 73,
         "row": 57,
@@ -302,6 +312,7 @@
     },
     {
       "id": "e929",
+      "label": "岔路蜜蜂",
       "pos": {
         "col": 110,
         "row": 72,
@@ -328,6 +339,7 @@
     },
     {
       "id": "e930",
+      "label": "北路僵尸",
       "pos": {
         "col": 61,
         "row": -11,
@@ -392,7 +404,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "村外岔路",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -405,7 +417,8 @@
                     "asset": "music.pal.078",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "播放野外行路乐曲"
               }
             ]
           }

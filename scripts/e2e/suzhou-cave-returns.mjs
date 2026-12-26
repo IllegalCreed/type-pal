@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { asset, cameraAt, foot } from './story-world-frames.mjs'
-import { exposure } from './suzhou-cave-stage.mjs'
+import { exposure, nightField } from './suzhou-cave-stage.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
 import { leader } from './suzhou-world-draws.mjs'
 
@@ -20,12 +20,35 @@ function changingPose(world, prior, index) {
       y < top + h,
   )
 }
+// A 320-wide row is circularly shifted before sprites. A fixed screen
+// sample may therefore see a different map column on the next tick. Use
+// the offset of the source column, not the tick id, as its comparison key.
+function waveOffset(row, y) {
+  const wave = row.effects.fieldMotion?.wave
+  assert(wave && wave[0] === 2, 'missing blood pool draw phase')
+  const phase = (wave[1] + y) % 32
+  const n = (phase % 16) + 1
+  const shift = Math.trunc((n * (64 - 4 * n) * wave[0]) / 256)
+  return phase < 16 ? shift : -shift
+}
 function brightness(rows, incoming, key) {
+  const pool = incoming && rows[0].world?.scene === 's059'
+  const previous = pool ? Array.from({ length: 40 }, () => new Map()) : null
+  if (pool) assert(rows[0].black, key)
+
   assert(new Set(rows.map((row) => row.pixels)).size >= 3, key)
   for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1],
-      b = rows[i]
+    const b = rows[i]
+    let a = rows[i - 1]
     for (let n = 0; n < b.image.luma.length; n++) {
+      if (previous && n % 64 === 0) {
+        const line = n / 64
+        const source = waveOffset(b, 5 * line + 2)
+        const seen = previous[line]
+        // The entire row was black before its source column was first lit.
+        a = seen.get(source) ?? rows[0]
+        seen.set(source, b)
+      }
       const delta = b.image.luma[n] - a.image.luma[n]
       if (incoming ? delta >= 0 : delta <= 0) continue
       assert(
@@ -36,10 +59,19 @@ function brightness(rows, incoming, key) {
   }
 }
 
-function background({ effects: fx, cinematic }, game, key) {
-  assert(!fx.battle && !cinematic && !fx.dither && !fx.shake && !fx.wave, key)
-  if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, true], key)
-  else assert.deepEqual(fx.tint, [117, 229, 255], key)
+function background({ effects: fx, cinematic }, game, key, scene) {
+  assert(!fx.battle && !cinematic && !fx.dither && !fx.shake, key)
+  // The held battle output is copied, never recomposed. Game has already
+  // restored the field register. Reforge reports the draw, not that register.
+  if (scene === 's059') {
+    assert.deepEqual(
+      [fx.wave, fx.fieldMotion?.shift, fx.fieldMotion?.wave],
+      [game ? 2 : 0, 0, null],
+      key,
+    )
+  } else assert(!fx.wave, key)
+  if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, nightField(scene)], key)
+  else assert.deepEqual(fx.tint, nightField(scene) ? [117, 229, 255] : [255, 255, 255], key)
 }
 
 // In Reforge the enemy's post-victory dialog occupies the captured
@@ -60,7 +92,7 @@ function narration(rows, events, closing, request, hidden) {
   let cursor = closing
   if (rows[closing].atMs < start.atMs) {
     const row = rows[closing]
-    background(row, false, key)
+    background(row, false, key, request.scene)
     assert(
       !row.painted && !row.world && !row.fading && !row.black && !row.effects.victoryReturn,
       key,
@@ -87,7 +119,7 @@ function narration(rows, events, closing, request, hidden) {
   )
   for (let i = cursor; i < limit; i++) {
     const row = rows[i]
-    background(row, false, key)
+    background(row, false, key, request.scene)
     assert(!row.painted && !row.world && !row.fading && !row.black, key)
     assert.deepEqual(
       [row.slots, row.marks, row.pixels],
@@ -119,7 +151,7 @@ function fieldReturn(rows, game, closing, request, hidden) {
     const kept = game && i < map ? rows[closing - 1] : null
     assert.deepEqual([r.slots, r.marks], [kept?.slots ?? [], kept?.marks ?? []], key)
     if (i >= map) exposure(r, game)
-    else background(r, game, key)
+    else background(r, game, key, scene)
     if (i < done) hidden.add(r)
     if (i < map) {
       assert(!r.painted && !r.world, key)

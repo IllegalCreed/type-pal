@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { returnObservation } from './baihe-return.mjs'
+import { RETURN_END, RETURN_STEP } from './baihe-return-route.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
@@ -15,18 +17,30 @@ import { restoreTempleSave, verifyTempleRestore } from './mountain-temple-checkp
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { directStoryCommand } from './story-journey.mjs'
+import { stock } from './suzhou-battle-contract.mjs'
 import { gateObservation } from './suzhou-gate.mjs'
 import { GATE_END, GATE_STEP } from './suzhou-gate-route.mjs'
 import { gateState } from './suzhou-gate-state.mjs'
 
 // Reopen the actual parked endpoint in a disposable context, outside the
 // recording. The last step is a readback probe and never a chapter input.
-export async function restoreSuzhouEndpoint({ engine, save, original, story, source }) {
+export async function restoreSuzhouEndpoint({
+  engine,
+  save,
+  original,
+  story,
+  source,
+  chapter = 2,
+}) {
   assert(['game', 'reforge'].includes(engine))
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
+  const third = chapter === 3
+  const { name, terminal, end, step } = third
+    ? { name: 'baihe', terminal: '052', end: RETURN_END, step: RETURN_STEP }
+    : { name: 'suzhou', terminal: '036', end: GATE_END, step: GATE_STEP }
   await runBrowserJourney({
-    name: `${engine}-suzhou-readback`,
+    name: `${engine}-${name}-readback`,
     packageName: `@type-pal/${engine}`,
     arguments: ['--headless'],
     environment: {
@@ -34,23 +48,34 @@ export async function restoreSuzhouEndpoint({ engine, save, original, story, sou
       Q2_BOSS_FOREGROUND: '0',
       ...(game ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' }),
     },
-    traceConfig: 'scripts/e2e/suzhou-gate.config.mts',
-    initScripts: [installCommittedRoutePlayback, gateObservation(engine)],
-    sources: [
-      'data/extracted/data/scene/48.json',
-      'projects/pal/content/scenes/s048.json',
-      'projects/pal/content/maps/map-045.json',
+    traceConfig: third
+      ? 'scripts/e2e/baihe-return.config.mts'
+      : 'scripts/e2e/suzhou-gate.config.mts',
+    initScripts: [
+      installCommittedRoutePlayback,
+      third ? returnObservation(engine) : gateObservation(engine),
     ],
+    sources: third
+      ? [
+          'data/extracted/data/scene/49.json',
+          'projects/pal/content/scenes/s049.json',
+          'projects/pal/content/maps/map-046.json',
+        ]
+      : [
+          'data/extracted/data/scene/48.json',
+          'projects/pal/content/scenes/s048.json',
+          'projects/pal/content/maps/map-045.json',
+        ],
     async journey({ newPage, baseURL, out, report, health, until }) {
       Object.assign(report, { engine, source, route: { inputs: [], legs: [] } })
-      report.save = await writeEvidenceArtifact(out, '036.end.save.json', save)
-      const page = await newPage('fresh-036')
+      report.save = await writeEvidenceArtifact(out, `${terminal}.end.save.json`, save)
+      const page = await newPage(`fresh-${terminal}`)
       const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
       const { archive } = storyEvidenceReader({ page: () => page, report, out })
       const press = (key, reason) =>
         pressRecordedKey({
           keyboard: page.keyboard,
-          action: { key, phase: 'restore', scene: GATE_END.scene, reason },
+          action: { key, phase: 'restore', scene: end.scene, reason },
           record: (edge) => report.actions.push(edge),
         })
       const ready = (s) =>
@@ -60,17 +85,17 @@ export async function restoreSuzhouEndpoint({ engine, save, original, story, sou
         isDeepStrictEqual(continuousGrid(s.position, engine), point.position)
       const restored = JSON.parse(bytes)
       await restoreTempleSave({ page, baseURL, engine, bytes, snapshot, press, until })
-      const first = await until(snapshot, (s) => ready(s) && at(s, GATE_END), 'restore Suzhou gate')
-      assert.equal(first.facing, GATE_END.facing)
+      const first = await until(snapshot, (s) => ready(s) && at(s, end), `restore ${terminal}`)
+      assert.equal(first.facing, end.facing)
       await waitForOpeningFrame(page, until)
       report.restore = verifyTempleRestore(engine, await archive(), restored)
       await executeFixedRoute({
         page,
         engine,
-        plan: fixedRoutePlan(engine, GATE_STEP),
-        scene: GATE_END.scene,
-        id: GATE_STEP.id,
-        phase: GATE_STEP.id,
+        plan: fixedRoutePlan(engine, step),
+        scene: end.scene,
+        id: step.id,
+        phase: step.id,
         context: 'terminal-restore',
         report,
         snapshot,
@@ -79,24 +104,35 @@ export async function restoreSuzhouEndpoint({ engine, save, original, story, sou
         releaseOnCommit: true,
         consecutiveSteps: true,
         evidence: (order) => page.evaluate((n) => window.__readErrandRouteInterval(n, true), order),
-        finished: (s) => ready(s) && at(s, GATE_STEP.completion),
+        finished: (s) => ready(s) && at(s, step.completion),
       })
       const fresh = await archive()
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
-      assert.equal((await snapshot()).facing, 'down')
-      report.trace = await writeLongEvidenceArtifact(out, '036-readback.json', fresh)
-      report.gate = gateState({ r: { engine }, save: restored, original, story, fresh })
-      report.step = GATE_STEP.completion
-      await page.screenshot({ path: resolve(out, '036-step.png') })
+      assert.equal((await snapshot()).facing, third ? 'right' : 'down')
+      report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
+      if (third) {
+        const inventory = stock(restored)
+        assert.deepEqual(inventory, stock(JSON.parse(original)))
+        assert.equal(inventory.find((q) => q.itemId === '267')?.count, 1)
+        assert(ready(await snapshot()))
+        assert.deepEqual(
+          [first.facing, story.final.control, story.final.routeReady],
+          [end.facing, true, true],
+        )
+        report.village = { ...end, controlReturned: true, earthOrb: 1 }
+      } else report.gate = gateState({ r: { engine }, save: restored, original, story, fresh })
+      report.step = step.completion
+      await page.screenshot({ path: resolve(out, `${terminal}-step.png`) })
     },
   })
 }
 
 async function readback(path, engine) {
   const { batch, runs, controller } = await openContinuousStoryEvidence(path)
+  const third = batch.chapter === 3
   assert.deepEqual(
     [batch.chapter, batch.terminal, batch.wholeChapter, batch.status],
-    [2, '036', true, 'passed'],
+    third ? [3, '052', true, 'passed'] : [2, '036', true, 'passed'],
   )
   const stage = async (fragment) => {
     const { directory, receipt } = continuousStageInputs(runs, batch, fragment)[
@@ -114,9 +150,9 @@ async function readback(path, engine) {
       save: engine === 'game' ? r.world : r.diagnosticHandoff.payload,
     }
   }
-  const before = await stage('035'),
-    end = await stage('036')
-  assert.deepEqual(end.r.endWorld, { ...GATE_END, controlReturned: true })
+  const before = await stage(third ? '051' : '035'),
+    end = await stage(batch.terminal)
+  assert.deepEqual(end.r.endWorld, { ...(third ? RETURN_END : GATE_END), controlReturned: true })
   const { value: story, binding } = await readLongEvidenceArtifact(
     end.directory,
     end.r.contextTraces[0],
@@ -124,6 +160,7 @@ async function readback(path, engine) {
   assert.equal(binding.status, 'verified')
   const original = JSON.stringify(before.save)
   await restoreSuzhouEndpoint({
+    chapter: batch.chapter,
     engine,
     save: end.save,
     story,
