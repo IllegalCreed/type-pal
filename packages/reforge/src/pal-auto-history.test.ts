@@ -59,6 +59,7 @@ import {
   walkCommands,
 } from './__tests__/pal-auto-trace.js'
 import motionTransitions from './__tests__/pal-auto-transitions.json' with { type: 'json' }
+import { resting, yangzhouTrace, yangzhouWrites } from './__tests__/pal-auto-yangzhou.js'
 import monsters from './__tests__/pal-monster-bindings.json' with { type: 'json' }
 import { expectDefined } from './defined.js'
 import { palAuthorScenes, palScene, palScenes, palStageBody } from './pal-scene-fixture.js'
@@ -92,7 +93,11 @@ test('all current scene scripts project to steps with one stage per automatic fl
       (c) => c.kind === 'loadScene' && c.scene === 's060',
     ),
   ).toBe(true)
-  expect(flows).toBe(4565 - templeForeground.length - guiyinForeground.length + 1)
+  // The Yangzhou desk touch and the resting pose each have a separate entry.
+  expect(
+    palScene('s081').entities.find((e) => e.id === 'e1518-desk')?.behaviors?.trigger?.default,
+  ).toBeDefined()
+  expect(flows).toBe(4565 - templeForeground.length - guiyinForeground.length + 1 + 2)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -117,6 +122,7 @@ test('the historical address set accounts for every current registration', () =>
       (key) => !retiredQ2Autos.has(key) && !governedAutoKeys.has(key) && key !== yueruDeparture,
     ),
     ...retained,
+    resting,
     dingXiulanPatrol,
     's016/e218/auto/default',
     's048/e797/auto/default',
@@ -129,7 +135,7 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1214 - templeForeground.length - guiyinForeground.length)
+  expect(current.size).toBe(1215 - templeForeground.length - guiyinForeground.length)
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [
     ...ordinaryRows.map((r) => r.key),
@@ -229,7 +235,7 @@ test.each(
     ])
     body = historicalDeparture(body, timing.sourceWaits)
   }
-  const write = exitWrites.get(row.key)
+  const write = exitWrites.get(row.key) ?? yangzhouWrites.get(row.key)
   if (write) {
     expect(row.sourceOccurrences).toBe(1)
     expect(row.path).toEqual([write.previous])
@@ -630,6 +636,15 @@ function chaseSample(seed: number) {
 
 // Hash only immutable content-21 inputs, never replacement observations.
 // All four stored outcomes of every changed address must still exist.
+const mountainSentinels = new Set([
+  's101/e1851/auto/default',
+  's101/e1857/auto/default',
+  's102/e1892/auto/default',
+  's102/e1896/auto/default',
+  's104/e1932/auto/default',
+  's104/e1941/auto/default',
+  's104/e1948/auto/default',
+])
 test('the temple and return corrections retain every historical input', async () => {
   const changed = new Set([
     ...templeForeground,
@@ -721,15 +736,24 @@ test.each(templeForeground)('foreground owner and every scheduled beat replacing
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
-test.each(ordinaryRows)('bounded automatic effects, random decisions and time for $key', async ({
-  key,
-  hashes,
-}) => {
+test.each([
+  ...ordinaryRows,
+  { key: resting, hashes: [] },
+])('bounded automatic effects, random decisions and time for $key', async ({ key, hashes }) => {
   const flow = expectDefined(autos.get(key))
   const covered = new Set<number>()
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
+    const local = yangzhouTrace(key, input.seed)
+    if (local) {
+      expect(actual.trace, JSON.stringify(input)).toStrictEqual(local.trace)
+      if ('now' in local) {
+        expect(actual.now, key).toBe(local.now)
+        expect(actual.cursor?.kind, key).toBe('completed')
+      } else expect(actual.effects === boundedAutoEffects || actual.now >= 30000, key).toBe(true)
+      continue
+    }
     const finite = returnTrace(key)
     if (finite) {
       expect({ trace: actual.trace, now: actual.now }, key).toStrictEqual(finite)
@@ -786,7 +810,7 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
     let observedHash = actual.hash
     // L35624 animates, then L35625 spends a beat resetting the loop.
     const guard =
-      key === 's052/e897/auto/default' || stillMonsters.has(key)
+      key === 's052/e897/auto/default' || stillMonsters.has(key) || mountainSentinels.has(key)
         ? { scene: key.split('/')[0], entity: key.split('/')[1] }
         : caveGuards.get(key)
     if (source) observedHash = await baiheTrace(key, actual.trace)

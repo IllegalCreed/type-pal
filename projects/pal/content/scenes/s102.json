@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1879",
+      "label": "蛤蟆山下山口",
       "pos": {
         "col": 99,
         "row": 69,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "返回扬州方向",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "离开山路，回到扬州北郊",
                   "body": [
                     {
                       "entryId": "pal-entry-5386d03e",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1880",
+      "label": "蛤蟆山上山口",
       "pos": {
         "col": 79,
         "row": 48,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "深入蛤蟆山",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿山路往栈道方向前进",
                   "body": [
                     {
                       "entryId": "pal-entry-ef63f89a",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1881",
+      "label": "蛤蟆山入口的环境声",
       "pos": {
         "col": 0,
         "row": 0,
@@ -133,7 +138,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "山路上的声响",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -141,7 +146,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "间歇播放周围声响",
                   "body": [
                     {
                       "kind": "loop",
@@ -150,174 +155,92 @@
                         {
                           "kind": "loop",
                           "mode": "forever",
-                          "id": "action-loop-1",
-                          "label": "重试当前动作片段",
                           "body": [
                             {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 93
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.080",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 840
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 61
-                              },
-                              "then": [
-                                {
-                                  "kind": "loop",
-                                  "mode": "forever",
-                                  "body": [
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "chance",
-                                        "percent": 93
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 40
-                                        },
-                                        {
-                                          "kind": "continueLoop",
-                                          "loop": "action-loop-1"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    },
-                                    {
-                                      "asset": "sound.pal.080",
-                                      "kind": "playSound"
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 840
-                                    },
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "not",
-                                        "cond": {
-                                          "kind": "chance",
-                                          "percent": 61
-                                        }
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "breakLoop"
-                                        }
-                                      ],
-                                      "else": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 100
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
+                              "kind": "loop",
+                              "mode": "forever",
+                              "body": [
                                 {
                                   "kind": "branch",
                                   "cond": {
                                     "kind": "chance",
-                                    "percent": 96
+                                    "percent": 7
                                   },
                                   "then": [
                                     {
-                                      "kind": "wait",
-                                      "ms": 40
-                                    },
-                                    {
-                                      "kind": "continueLoop"
+                                      "kind": "breakLoop"
                                     }
                                   ]
                                 },
                                 {
                                   "kind": "wait",
                                   "ms": 100
-                                },
-                                {
-                                  "asset": "sound.pal.074",
-                                  "kind": "playSound"
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 520
                                 }
                               ]
                             },
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "playSound",
+                              "asset": "sound.pal.080"
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 1700
                             },
                             {
                               "kind": "branch",
                               "cond": {
                                 "kind": "chance",
-                                "percent": 96
+                                "percent": 39
                               },
                               "then": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
+                                  "kind": "breakLoop"
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.074",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 520
-                            },
-                            {
-                              "kind": "breakLoop"
                             }
                           ]
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 4
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "playSound",
+                          "asset": "sound.pal.074"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 1000
                         }
                       ]
                     }
@@ -331,6 +254,7 @@
     },
     {
       "id": "e1882",
+      "label": "请人护送的秀才",
       "pos": {
         "col": 119,
         "row": 49,
@@ -354,7 +278,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "秀才出钱请人护送",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -362,8 +286,23 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "初次交互",
+                  "label": "商量护送的报酬，决定是否答应",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -375,7 +314,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.秀才"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -401,7 +341,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.秀才"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -476,7 +417,8 @@
                           "kind": "unbound",
                           "speaker": "spk.秀才"
                         },
-                        "slot": "top"
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -507,6 +449,9 @@
                           }
                         },
                         {
+                          "kind": "clearDialog"
+                        },
+                        {
                           "kind": "dialog",
                           "cue": {
                             "identity": {
@@ -517,7 +462,8 @@
                                 "text": "dlg.7833"
                               }
                             ],
-                            "slot": "narration"
+                            "slot": "narration",
+                            "autoAdvance": 1400
                           }
                         },
                         {
@@ -583,8 +529,23 @@
                 },
                 {
                   "id": "recovered-001",
-                  "label": "交互后续 1",
+                  "label": "婉拒后再听秀才恳求",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -611,8 +572,23 @@
                 },
                 {
                   "id": "recovered-002",
-                  "label": "交互后续 2",
+                  "label": "秀才加价，跟随二人上山",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1882"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -756,7 +732,8 @@
                             "text": "dlg.7856"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
@@ -793,6 +770,7 @@
     },
     {
       "id": "e1883",
+      "label": "剑圣现身处",
       "pos": {
         "col": 131,
         "row": 18,
@@ -814,7 +792,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "剑圣示警",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -822,6 +800,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "剑圣提醒山中有妖，同行秀才会被吓跑",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -841,7 +820,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 480
+                      "ms": 1200
                     },
                     {
                       "cue": {
@@ -863,7 +842,8 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "clearDialog",
+                      "settleParty": true
                     },
                     {
                       "cue": {
@@ -955,6 +935,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s102",
@@ -968,7 +951,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 800
                     },
                     {
                       "facing": "right",
@@ -976,7 +959,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "right",
@@ -985,7 +968,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "cue": {
@@ -1468,6 +1451,7 @@
     },
     {
       "id": "e1884",
+      "label": "剑圣（蛤蟆山）",
       "pos": {
         "col": 125,
         "row": 10,
@@ -1486,7 +1470,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "剑圣现身",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1494,7 +1478,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "从空中降到山道上",
                   "body": [
                     {
                       "kind": "repeat",
@@ -1540,7 +1524,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "剑圣告辞",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1548,7 +1532,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "御剑离开山道",
                   "body": [
                     {
                       "kind": "setEntityFacing",
@@ -1667,6 +1651,7 @@
     },
     {
       "id": "e1885",
+      "label": "困在山中的旅人",
       "pos": {
         "col": 119,
         "row": 23,
@@ -1694,7 +1679,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打听上山路况",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1702,6 +1687,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨听说妖怪吃人后车夫脚役都跑了",
                   "body": [
                     {
                       "cue": {
@@ -1719,7 +1705,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.旅人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1745,7 +1732,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.旅人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1759,6 +1747,7 @@
     },
     {
       "id": "e1886",
+      "label": "山中猎人",
       "pos": {
         "col": 117,
         "row": 29,
@@ -1781,7 +1770,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打听山中异状",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1789,7 +1778,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "讲述野兽失踪和蛤蟆遍山的怪事",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1886"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1886"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1809,7 +1814,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.猎人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1818,7 +1824,23 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时说起五毒珠的传说",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1886"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s102",
+                        "entity": "e1886"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1838,7 +1860,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.猎人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1852,6 +1875,7 @@
     },
     {
       "id": "e1887",
+      "label": "蛤蟆山入口的止血草",
       "pos": {
         "col": 166,
         "row": 52,
@@ -1873,7 +1897,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集山中物品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1881,6 +1905,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1925,6 +1950,7 @@
     },
     {
       "id": "e1888",
+      "label": "蛤蟆山入口宝箱（冰蚕蛊）",
       "pos": {
         "col": 94,
         "row": -16,
@@ -1947,7 +1973,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1955,6 +1981,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得冰蚕蛊",
                   "body": [
                     {
                       "facing": "down",
@@ -2002,6 +2029,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -2027,6 +2055,7 @@
     },
     {
       "id": "e1889",
+      "label": "蛤蟆山入口的止血草",
       "pos": {
         "col": 74,
         "row": 10,
@@ -2048,7 +2077,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集山中物品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2056,6 +2085,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -2151,6 +2181,7 @@
     },
     {
       "id": "e1892",
+      "label": "蛤蟆山入口的小毒蝎",
       "pos": {
         "col": 165,
         "row": 52,
@@ -2278,7 +2309,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "等待遭遇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2286,7 +2317,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地活动，等待行人靠近",
                   "body": [
                     {
                       "kind": "loop",
@@ -2301,7 +2332,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -2350,7 +2381,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2375,7 +2410,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2390,6 +2429,7 @@
     },
     {
       "id": "e1896",
+      "label": "蛤蟆山入口的赤蜈蚣",
       "pos": {
         "col": 83,
         "row": -14,
@@ -2517,7 +2557,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "等待遭遇",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2525,7 +2565,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地活动，等待行人靠近",
                   "body": [
                     {
                       "kind": "loop",
@@ -2540,7 +2580,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -2564,7 +2604,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2619,7 +2663,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2644,7 +2692,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2699,7 +2751,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2724,7 +2780,11 @@
       "hostile": {
         "chase": {
           "range": 10,
-          "speed": 8
+          "speed": 8,
+          "cadence": {
+            "moveTicks": 3,
+            "restTicks": 6
+          }
         },
         "onVictory": {
           "kind": "hide",
@@ -2739,6 +2799,7 @@
     }
   ],
   "battleFieldId": 9,
+  "battleMusic": "music.pal.041",
   "entries": {
     "pal-entry-2129003a": {
       "label": "原版落点 (87, 48, 0)",
@@ -2762,7 +2823,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "来到蛤蟆山入口",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2770,6 +2831,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响蛤蟆山入口的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.035",

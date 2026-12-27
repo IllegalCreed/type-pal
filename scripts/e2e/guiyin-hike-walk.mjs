@@ -113,7 +113,9 @@ const visits = {
 
 export async function hikeSource(spec) {
   const { walks, fragment } = spec
-  const plan = visits[fragment]
+  const plan = spec.fights?.mountain ? spec.crossing : visits[fragment]
+  if (spec.fights?.mountain)
+    assert(Array.isArray(plan.contacts), 'declare contacts independently after discovery')
   const scenes = [
     spec.start.scene,
     ...walks.slice(0, plan.gates.length).map((leg) => leg.completion.scene),
@@ -143,7 +145,7 @@ export async function readHikeRecording(path, engine, source, findings) {
         entries: plan.entries.map((ip) => (typeof ip === 'number' ? [ip, true] : ip)),
         boundary: fieldBoundary(freshStep, freshFacing),
         lengths: plan.lengths,
-        triggerOwners: [],
+        triggerOwners: plan.fights.triggerOwners ?? [],
       }),
   })
 }

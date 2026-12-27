@@ -238,7 +238,24 @@ test.each(cases)('$scene/$entity/$stage 位置与朝向随切场请求一起提�
   expect(
     late.filter((command) => command.kind === 'teleportParty' || command.kind === 'setPartyFacing'),
   ).toEqual([])
-  if (row.entity === 'e1609') expect(load.facing).toBe('right')
+  if (row.entity === 'e1609') {
+    // L13411 seeds the trail before L13412 turns only the leader.
+    // Putting the facing on loadScene would rotate the whole formation.
+    expect(load.facing).toBeUndefined()
+    const scene = palScene(load.scene)
+    expect(load.entryId && scene.entries?.[load.entryId]?.pos).toEqual({
+      col: 35,
+      row: 3,
+      height: 0,
+    })
+    const hook = scene.hooks?.onEnter
+    expect(hook?.initial).toBe('default')
+    const flow = hook?.variants.default?.flow
+    expect(flow?.stages.find((s) => s.id === flow.initial)?.entry).toEqual({
+      prepare: [{ kind: 'setPartyFacing', facing: 'right' }],
+      reveal: { kind: 'fade', outMs: 600, inMs: 600 },
+    })
+  }
   if (row.entity === 'e3133') expect(load.pos).toEqual({ col: 158, row: 54, height: 0 })
 })
 

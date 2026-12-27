@@ -11,53 +11,86 @@ export const threeStageCallers = [
   's063/e1206/auto/default',
   's064/e1221/auto/default',
 ]
-// SSS 38641–38656 and 38658–38672, PAL_RunAutoScript and the original 10 fps world clock.
+// SSS 38622–38639, 38641–38656 38658–38672 and 38733–38740, PAL_RunAutoScript and the original 10 fps world clock.
 // An authored branch can run immediately; the source only advances free of
 // charge on a nonzero jump, so compare both draw and sound clocks.
 export function sourceAmbientTrace(
-  source: 'duet' | 'three-stage',
+  source: 'duet' | 'three-stage' | 'night' | 'mountain',
   seed: number,
   milliseconds = 30_000,
   effectLimit = 90,
 ): Record<string, unknown>[] {
-  const start = source === 'duet' ? 38641 : 38658
+  const start =
+    source === 'mountain' ? 38733 : source === 'duet' ? 38641 : source === 'night' ? 38622 : 38658
   const opcodes =
-    source === 'duet'
+    source === 'mountain'
       ? ([
-          [9, 8],
-          [71, 66],
-          [6, 60, 38648],
-          [9, 6],
-          [6, 20],
-          [71, 66],
-          [9, 8],
           [6, 8],
-          [6, 33, 38641],
-          [9, 20],
-          [71, 73],
-          [9, 20],
-          [6, 70, 38641],
-          [71, 73],
-          [6, 2],
-          [2, 38641],
+          [71, 80],
+          [9, 16],
+          [6, 40, 38733],
+          [6, 5],
+          [71, 74],
+          [9, 8],
+          [2, 38733],
         ] as const)
-      : ([
-          [9, 20],
-          [6, 6],
-          [71, 60],
-          [9, 15],
-          [6, 50, 38666],
-          [6, 10],
-          [71, 61],
-          [9, 12],
-          [6, 10],
-          [71, 62],
-          [9, 20],
-          [6, 4],
-          [6, 30, 38662],
-          [6, 2],
-          [2, 38658],
-        ] as const)
+      : source === 'duet'
+        ? ([
+            [9, 8],
+            [71, 66],
+            [6, 60, 38648],
+            [9, 6],
+            [6, 20],
+            [71, 66],
+            [9, 8],
+            [6, 8],
+            [6, 33, 38641],
+            [9, 20],
+            [71, 73],
+            [9, 20],
+            [6, 70, 38641],
+            [71, 73],
+            [6, 2],
+            [2, 38641],
+          ] as const)
+        : source === 'night'
+          ? ([
+              [9, 20],
+              [71, 52],
+              [9, 10],
+              [6, 8],
+              [6, 50, 38634],
+              [71, 53],
+              [9, 15],
+              [6, 50, 38637],
+              [6, 4],
+              [71, 53],
+              [9, 10],
+              [6, 8],
+              [71, 52],
+              [9, 30],
+              [6, 6],
+              [71, 53],
+              [6, 3],
+              [2, 38622],
+            ] as const)
+          : ([
+              [9, 20],
+              [6, 6],
+              [71, 60],
+              [9, 15],
+              [6, 50, 38666],
+              [6, 10],
+              [71, 61],
+              [9, 12],
+              [6, 10],
+              [71, 62],
+              [9, 20],
+              [6, 4],
+              [6, 30, 38662],
+              [6, 2],
+              [2, 38658],
+            ] as const)
   const trace: Record<string, unknown>[] = []
   let ip = start
   let at = 0
@@ -72,9 +105,13 @@ export function sourceAmbientTrace(
       random ^= random >>> 17
       random ^= random << 5
       const roll = 1 + Math.floor(((random >>> 0) / 2 ** 32) * 100)
-      const result = roll < operand
-      trace.push({ at, chance: operand - 1, result })
-      if (result) ip++
+      // Only L38629 branches out of the inner loop on the jump.
+      // Reforge draws for the exit edge (51 of 100 outcomes) there.
+      const exit = ip === 38629
+      const chance = exit ? 101 - operand : operand - 1
+      const result = roll <= chance
+      trace.push({ at, chance, result })
+      if (result !== exit) ip++
       else if (row[2]) {
         ip = row[2]
         continue

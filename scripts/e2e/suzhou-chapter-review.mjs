@@ -67,6 +67,7 @@ export async function reviewSuzhouChapter({ output, paths, initial, aborted, cha
             graph.files.includes(p) &&
             !inputs.some((i) => p in i.hashes) &&
             (p.startsWith('scripts/e2e/suzhou-') ||
+              (chapter === 5 && /^scripts\/e2e\/(?:yangzhou|mountain)-/u.test(p)) ||
               (chapter === 4 && p.startsWith('scripts/e2e/guiyin-')) ||
               (chapter === 3 && /^scripts\/e2e\/(?:baihe|jade)-/u.test(p))),
         ),

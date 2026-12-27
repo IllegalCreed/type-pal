@@ -64,7 +64,7 @@ import {
   projectProgramDigest,
   verifyCheckpointSource,
 } from './checkpoint-content.js'
-import { isBlockedAt, sameGrid } from './collision.js'
+import { isBlockedAt } from './collision.js'
 import { CutsceneController, type CutsceneExecutor } from './cutscene-controller.js'
 import { DeferredTouchTrigger, watchTouchReplacement } from './deferred-trigger.js'
 import { expectDefined } from './defined.js'
@@ -99,6 +99,7 @@ import {
   facingToward,
   hostileStride,
   interactionFacingToward,
+  partyWalkTick,
   patrolTick,
   restAfterMoveAttempt,
   SPEED_GRID,
@@ -110,6 +111,7 @@ import { drawScriptFade, type FadeOwner, SupersedingFadeDriver } from './fade-dr
 import {
   computeFollowerPos,
   type FollowerFrozen,
+  guestTrailEntry,
   pushTrail,
   seedFormationTrail,
   type TrailEntry,
@@ -229,7 +231,7 @@ import {
   scriptWorkWait,
 } from './script-work-queue.js'
 import { parseShopTrialParameters, runShopTrial } from './shop-trial.js'
-import { settleWalkAnimation } from './sprite-anim.js'
+import { idleFrameIndex, settleWalkAnimation, walkFrameIndex } from './sprite-anim.js'
 import {
   resolveInitialSceneId,
   resolveStartupEntry,
@@ -2547,7 +2549,13 @@ async function bootWorld(
   const host: ScriptHost = {
     dialog: async (cue, signal) =>
       presentation.run([{ kind: 'dialog', cue }], signal ?? new AbortController().signal),
-    clearDialog: () => {
+    clearDialog: (settleParty) => {
+      if (settleParty) {
+        if (walking) deriveFollowers()
+        const idle = settleWalkAnimation({ walking, stepFrame })
+        walking = idle.walking
+        stepFrame = idle.stepFrame
+      }
       void presentation.run([{ kind: 'clearDialog' }], new AbortController().signal)
     },
     fade: (dir, ms, color, signal) =>
@@ -2769,10 +2777,13 @@ async function bootWorld(
               ? displacedParty
               : null
           stopAutoRunners()
+          // An immediate entry cue owns the score from the switch. Let its
+          // normal cancellable preparation run once. Never hoist a later cue.
+          const first = prepared.onEnterEntry?.prepare[0]?.kind
           commitSceneSwitch(
             prepared,
             world,
-            true,
+            first !== 'playMusic' && first !== 'stopMusic',
             restoreActions,
             followState,
             sourceLanding?.stride ?? battleStride ?? (displaced ? stepFrame : undefined),
@@ -2839,9 +2850,7 @@ async function bootWorld(
     revealScreen: hostRevealScreen,
     setPartyFacing: (fc, gesture, member) => {
       if (member) {
-        // The command selects a slot; the pose belongs to the actor in it.
-        const follower = world.party[member]
-        if (follower) worldPresentation.setFollowerPose(follower.id, fc, gesture ?? 0)
+        turnFollower(member, fc, gesture)
         return
       }
       // A nudge and the following stop can commit before the next draw. Freeze
@@ -3108,6 +3117,9 @@ async function bootWorld(
       const entry = sceneEntrySession.active
       if (
         ownedBlackMatte() ||
+        // A completed script fade also covers the whole world. The following
+        // reveal must start in the new light, with no visible palette tween.
+        (!fadeDriver.active && fadeCurtain === 'black' && fadeDriver.value === 1) ||
         (entry?.phase === 'preparing' && entry.targetSceneId === activeScene.scene.id)
       )
         syncAmbience()
@@ -3246,7 +3258,18 @@ async function bootWorld(
             // Rejoining a solo walker reuses the actual path, including
             // fractional strides. OP_SET_PARTY does not teleport the group.
             const regrouping = world.party.length === 1 && candidate.party.length > 1
-            if (!regrouping && !retainLandingTrail && contactStride(signal) === undefined)
+            // Swapping the same actors changes the occupants of the
+            // slots, not the path. In particular a stationary turn does
+            // not move the new follower to the other side of the leader.
+            const reordering =
+              world.party.length === candidate.party.length &&
+              world.party.every((old) => candidate.party.some((next) => next.id === old.id))
+            if (
+              !regrouping &&
+              !reordering &&
+              !retainLandingTrail &&
+              contactStride(signal) === undefined
+            )
               trail = seedFormationTrail(player.pos, facing)
           } else {
             worldPresentation.clearFollowerPoses()
@@ -4580,6 +4603,33 @@ async function bootWorld(
     }
   }
 
+  function turnFollower(member: number, direction: Facing, gesture = 0): void {
+    const follower = world.party[member]
+    if (!follower) return
+    // A scripted displacement and turn can share one draw. Keep the leader's
+    // step and the last painted formation relative to the new anchor.
+    if (walking) {
+      const leader = world.party[0]
+      if (leader) {
+        const { layout } = partySpriteDef(leader)
+        const step = walkFrameIndex(layout, facing, stepFrame) - idleFrameIndex(layout, facing)
+        worldPresentation.setPartyGesture(step)
+      }
+      walking = false
+    }
+    worldPresentation.setFollowerPose(follower.id, direction, gesture)
+    // The last standing turn lasts until the next step, including across a save.
+    // Gestures and mounted offsets only belong to the active performance.
+    const pose = followerPos[member]
+    if (!pose || gesture !== 0 || followerAuth.has(member)) return
+    const offset = followerFrozen[member]
+    followerFrozen[member] = {
+      dcol: offset?.dcol ?? pose.pos.col - player.pos.col,
+      drow: offset?.drow ?? pose.pos.row - player.pos.row,
+      dir: direction,
+    }
+  }
+
   function deriveFollowers(): void {
     for (let member = 1; member < world.party.length; member++) {
       const mount = followerAuth.get(member)
@@ -4809,7 +4859,7 @@ async function bootWorld(
       const mv = partyMove
       const from = { ...player.pos }
       const departingFacing = facing
-      const result = walkTick(from, mv.to, mv.speed)
+      const result = partyWalkTick(from, mv.to, mv.speed)
       player.pos = result.pos
       facing = result.facing
       const moved = from.col !== result.pos.col || from.row !== result.pos.row
@@ -5111,7 +5161,7 @@ async function bootWorld(
       actors,
       intents,
       partyCanYield: canPartyYield && !pendingTouchTrigger.pending,
-      terrainBlocked: (pos) => isBlockedAt(activeScene.map, pos),
+      terrainBlocked: (pos, departing) => isBlockedAt(activeScene.map, pos, departing),
       liveActors: liveMotionMembers,
     })
     motion.recordTrace(debugLayers.collision, activeScene.scene.id, intents, plan.outcomes)
@@ -6112,19 +6162,7 @@ async function bootWorld(
         frame < layout.framesPerDir * 4
       ) {
         // Face the manual interaction as a party. Foreground commands may override the pose.
-        for (const [index, follower] of world.party.slice(1).entries()) {
-          worldPresentation.setFollowerPose(follower.id, facing, 0)
-          // A manual turn survives a save until the next step. Never copy a
-          // mounted position or an authored presentation gesture into formation.
-          const member = index + 1
-          const followerPose = followerPos[member]
-          if (!followerPose || followerPose.facing === facing || followerAuth.has(member)) continue
-          followerFrozen[member] = {
-            dcol: followerPose.pos.col - player.pos.col,
-            drow: followerPose.pos.row - player.pos.row,
-            dir: facing,
-          }
-        }
+        for (let member = 1; member < world.party.length; member++) turnFollower(member, facing)
       }
     }
     if (scriptRuntime) {
@@ -7117,13 +7155,9 @@ async function bootWorld(
         },
         followers: followerPos,
         extraFollowerSpriteIds: runtimeScript.followers ?? [],
-        extraFollowerPosition: (partyIndex) => {
-          const derived = computeFollowerPos(
-            { party: player.pos, trail, walking, frozenOffset: followerFrozen },
-            partyIndex,
-            (col, row) => !isBlocked({ col, row, height: 0 }),
-          )
-          return { pos: derived?.pos ?? player.pos, facing: derived?.dir ?? facing }
+        extraFollowerPosition: (slot) => {
+          const entry = guestTrailEntry(trail, slot)
+          return entry && { pos: entry.pos, facing: entry.dir }
         },
         spriteById: (id) => project.spritesById[id],
         now: () => performance.now(),
@@ -7431,11 +7465,12 @@ async function bootWorld(
     ctx.restore()
   }
 
-  // Sample live positions and lifecycle gates, including riders and moving NPCs.
+  // Scripted substeps place the follower off the grid. A collidable actor
+  // occupies the interior of the half-tile diamond, excluding its boundary.
   const isBlocked = (pos: GridPos): boolean =>
     isBlockedAt(activeScene.map, pos) ||
     activeScene.scene.entities.some(
-      (e) => entityLifecycleGates(e).collidable && sameGrid(pos, e.pos),
+      (e) => entityLifecycleGates(e).collidable && areEntityPositionsNear(pos, e.pos, 0.5),
     )
   const keyboard = new Keyboard()
 
@@ -7745,12 +7780,7 @@ async function bootWorld(
         }
       }),
       extraFollowers: (runtimeScript.followers ?? []).map((spriteId, runtimeSlot) => {
-        const trailIndex = world.party.length + runtimeSlot
-        const derived = computeFollowerPos(
-          { party: player.pos, trail, walking, frozenOffset: followerFrozen },
-          trailIndex,
-          (col, row) => !isBlocked({ col, row, height: 0 }),
-        )
+        const derived = guestTrailEntry(trail, runtimeSlot)
         const definition = project.spritesById[spriteId]
         return {
           runtimeSlot,
@@ -7759,6 +7789,7 @@ async function bootWorld(
           facing: derived?.dir ?? facing,
           authority: { kind: 'follow' as const },
           renderable:
+            derived !== undefined &&
             definition !== undefined &&
             spriteCache.get(project.assetResolver, definition.asset) !== undefined,
         }
@@ -7811,7 +7842,12 @@ async function bootWorld(
   // e2e checkpoint / D15 motion trace：collision 模式才采样，避免普通 DEV 游戏积累诊断数据。
   if (import.meta.env.DEV) {
     ;(window as unknown as { __tpE2e: unknown }).__tpE2e = {
-      dumpSave: () => enqueueSaveSnapshot(captureCurrentSavePayload),
+      dumpSave: (onSnapshot?: () => void) =>
+        enqueueSaveSnapshot(() => {
+          const payload = captureCurrentSavePayload()
+          onSnapshot?.()
+          return payload
+        }),
       dumpMotionTrace: () => motion.dumpTrace(),
       dumpMotionState: captureMotionState,
       clearMotionTrace: () => {

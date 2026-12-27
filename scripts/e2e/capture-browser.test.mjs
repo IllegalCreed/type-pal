@@ -104,7 +104,21 @@ function harness({
       contexts.push(this)
     }
     createMediaStreamDestination() {
-      return Object.assign(new Node(this), { stream: new Stream() })
+      this.mixed = Object.assign(new Node(this), { stream: new Stream() })
+      return this.mixed
+    }
+    createConstantSource() {
+      const clock = Object.assign(new Node(this), {
+        offset: { value: 1 },
+        start: () => {
+          clock.running = true
+        },
+        stop: () => {
+          clock.running = false
+        },
+      })
+      this.clock = clock
+      return clock
     }
     createMediaStreamSource() {
       return new Node(this)
@@ -247,6 +261,7 @@ function harness({
   }
   return {
     api: env.__localCapture,
+    mixer: contexts[0],
     Context,
     Node,
     original,
@@ -289,6 +304,25 @@ function harness({
     },
   }
 }
+
+test('a silent opening clocks only the recording track and cannot stand in for game audio', async () => {
+  const h = harness()
+  h.api.arm({ videoPath: null })
+  const { clock, mixed } = h.mixer
+  assert.equal(clock.running, true)
+  assert.equal(clock.offset.value, 0)
+  assert.deepEqual(
+    clock.edges.map((e) => e.destination),
+    [mixed],
+  )
+  assert.equal(h.api.state().audioContexts, 0)
+  const app = new h.Context()
+  new h.Node(app).connect(app.destination)
+  assert.equal(h.api.state().audioContexts, 1)
+  h.assertReleased(await h.api.finish(true))
+  assert.equal(clock.running, false)
+  assert.deepEqual(clock.edges, [])
+})
 
 test('tap preserves native return, does not reroute speakers, deduplicates repeated connect', async () => {
   const h = harness(),

@@ -123,6 +123,21 @@ test('the authored arrival score is ready behind the curtain before the destinat
     [],
     [{ kind: 'playMusic', asset: 'battle-music' }],
   )
+  // The selected entry owns the first cue, even when the map itself
+  // requests silence. Observe both the transient stop and the final track.
+  second.music = null
+  const audio = await import('./audio/bgm.js')
+  const create = audio.createBgmPlayer
+  const stops = vi.fn()
+  vi.spyOn(audio, 'createBgmPlayer').mockImplementation((...args) => {
+    const player = create(...args)
+    const stop = player.stop
+    player.stop = (...params) => {
+      stops()
+      stop(...params)
+    }
+    return player
+  })
   const fixture = await bootScenario(host, { first, second, withBattleMusic: true })
   expect(state().world.audio?.currentMusic).toBeUndefined()
   await advance(host, () => state().world.audio?.currentMusic === 'battle-music')
@@ -131,6 +146,7 @@ test('the authored arrival score is ready behind the curtain before the destinat
 
   await advance(host, () => state().renderDebug.fadeBlack === 0)
   expect(state().world.audio?.currentMusic).toBe('battle-music')
+  expect(stops).not.toHaveBeenCalled()
   fixture.assertInputUnchanged()
 })
 

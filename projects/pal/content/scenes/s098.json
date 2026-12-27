@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1788",
+      "label": "屋顶左侧通道",
       "pos": {
         "col": 42,
         "row": 17,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往有守卫的屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从左侧走到有守卫的屋顶",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -63,6 +65,7 @@
     },
     {
       "id": "e1789",
+      "label": "屋顶右侧通道",
       "pos": {
         "col": 74,
         "row": -17,
@@ -84,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往有守卫的屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -92,6 +95,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从右侧走到有守卫的屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-6b358a34",
@@ -115,6 +119,7 @@
     },
     {
       "id": "e1790",
+      "label": "屋顶西段通道",
       "pos": {
         "col": 56,
         "row": 17,
@@ -136,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往客栈屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -144,6 +149,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从西段走到客栈屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-1bf97a35",
@@ -167,6 +173,7 @@
     },
     {
       "id": "e1791",
+      "label": "屋顶中段通道",
       "pos": {
         "col": 74,
         "row": -4,
@@ -188,7 +195,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往客栈屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -196,6 +203,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从中段走到客栈屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-a1ab7eda",
@@ -219,6 +227,7 @@
     },
     {
       "id": "e1792",
+      "label": "屋顶东段通道",
       "pos": {
         "col": 82,
         "row": 58,
@@ -240,7 +249,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往客栈屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -248,6 +257,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从东段走到客栈屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-e49249c4",
@@ -271,6 +281,7 @@
     },
     {
       "id": "e1793",
+      "label": "屋顶尽头通道",
       "pos": {
         "col": 82,
         "row": 45,
@@ -292,7 +303,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿屋顶转往北城屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -300,6 +311,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从尽头走到北城屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-30d0653e",

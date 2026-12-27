@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2111",
+      "label": "山道下方出口",
       "pos": {
         "col": 136,
         "row": 102,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "返回扬州北郊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从下方出口走回北郊",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -63,6 +65,7 @@
     },
     {
       "id": "e2112",
+      "label": "山道上方出口",
       "pos": {
         "col": 169,
         "row": 70,
@@ -84,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "返回扬州北郊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -92,6 +95,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从上方出口走回北郊",
                   "body": [
                     {
                       "entryId": "pal-entry-6dee930a",
@@ -115,6 +119,7 @@
     },
     {
       "id": "e2113",
+      "label": "山道上活动的身影（一）",
       "pos": {
         "col": 124,
         "row": 61,
@@ -133,7 +138,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "山道上来回走动",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -141,7 +146,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "时走时停，来回移动",
                   "body": [
                     {
                       "kind": "loop",
@@ -479,6 +484,7 @@
     },
     {
       "id": "e2114",
+      "label": "山道上活动的身影（二）",
       "pos": {
         "col": 111,
         "row": 60,
@@ -497,7 +503,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "山道上来回走动",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -505,7 +511,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "时走时停，来回移动",
                   "body": [
                     {
                       "kind": "loop",
@@ -843,6 +849,7 @@
     },
     {
       "id": "e2115",
+      "label": "山道上活动的身影（三）",
       "pos": {
         "col": 130,
         "row": 63,
@@ -861,7 +868,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "山道上来回走动",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -869,7 +876,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "时走时停，来回移动",
                   "body": [
                     {
                       "kind": "loop",

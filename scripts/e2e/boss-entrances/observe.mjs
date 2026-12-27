@@ -526,17 +526,21 @@ function installBossFrameObserver(engine) {
       })
   }
   const nativeTerminal = globalThis.__battleGameTerminal
-  let victory = false
+  // finalizeBattleCleanup creates a fresh event cursor for the winning
+  // continuation. A different field interaction may also draw a scroll,
+  // even if no second battle has started in between.
+  let rewardCursor
   globalThis.__battleGameTerminal = (gs, outcome) => {
     nativeTerminal(gs, outcome)
-    victory = outcome === 'won'
+    rewardCursor = outcome === 'won' ? gs.eventCursor : undefined
   }
   globalThis.__bossNarration = (state) => {
     const text = state.currentLineText ?? state.shownLines[0]
-    if (text && (victory || globalThis.__tpgs.battleState?.phase === 'won')) {
-      const kind = victory ? 'reward-note-drawn' : 'defeated-note-drawn'
-      observation.eventOnce(kind, { text })
-    }
+    const gs = globalThis.__tpgs
+    if (!text) return
+    if (gs.battleState?.phase === 'won') observation.eventOnce('defeated-note-drawn', { text })
+    else if (!gs.battleState && rewardCursor && gs.eventCursor === rewardCursor)
+      observation.eventOnce('reward-note-drawn', { text })
   }
   globalThis.__bossReforgeNarration = (text, victoryHeld) => {
     if (text && victoryHeld && drop) observation.eventOnce('defeated-note-drawn', { text })

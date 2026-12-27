@@ -69,11 +69,12 @@ export function trailParty(ctx, source, stage) {
     const pair = source.plan.fights.gameParty.length === 2
     // The tunnel handoff is after a straight walk. Restore the walking
     // trail (three steps back), not the one-cell fan at a teleport.
-    const tunnel = at.scene === 's078' && (again || i === 0)
+    const tunnel = (at.scene === 's078' && (again || i === 0)) || (spec.afterSword && i === 0)
+    const trailDir = spec.afterSword && i === 0 ? 2 : dir
     const trail = tunnel
-      ? straight(origin, dir)
+      ? straight(origin, trailDir)
           .reverse()
-          .map((pos) => ({ pos, dir }))
+          .map((pos) => ({ pos, dir: trailDir }))
       : hallway || park
         ? paths[i - 1].slice(-3)
         : i === 0 && corner
@@ -83,7 +84,7 @@ export function trailParty(ctx, source, stage) {
           : undefined
     const room = again ? stage.restored[0] : stage.rooms[i]
     const initial = tunnel
-      ? straight(origin, dir, [0, 3])
+      ? straight(origin, trailDir, [0, 3])
       : park
         ? [origin, [1680, 776]]
         : hallway
@@ -155,6 +156,11 @@ function lighting(config, field, source) {
 function trailPresence(spec, sources, fights) {
   const active = (id, row) => {
     if (['s053', 's052', 's049'].includes(row.world.scene)) return clinicPresence(id, true)
+    if (spec.fights?.mountain) {
+      if (spec.fights.alreadyDefeated.includes(Number(id.slice(1)))) return false
+      if (spec.afterSword && id === 'e1882') return false
+      if (spec.afterSword && id === 'e1884') return true
+    }
     if (id === 'e934' || id === 'e935') return spec.fragment === '054'
     if (row.world.scene === 's077' && Number(id.slice(1)) >= 1487 && Number(id.slice(1)) <= 1492)
       return false
@@ -168,13 +174,13 @@ function trailPresence(spec, sources, fights) {
 // The key was lifted at the cut. Before the first composite the native
 // loop may already have received an idle beat. Follow the actual release
 // and every native draw, including repaints that preceded the composite.
-function tunnelRelease(story, game, head, record) {
+function tunnelRelease(story, game, head, record, scene = 's078', firstKey = 'ArrowRight') {
   const { previousTrace, startTick, stepFrame } = suzhouEntry(story, game)
   const party = previousTrace?.final.actors.party
   if (!party?.walking) return
   assert.equal(previousTrace.final.tick, startTick)
   const input = story.inputs[0]
-  assert.deepEqual([input.type, input.key, input.repeat], ['keydown', 'ArrowRight', false])
+  assert.deepEqual([input.type, input.key, input.repeat], ['keydown', firstKey, false])
   const changes = story.events.filter(
     (e) => e.kind === 'actor' && e.id === 'party' && e.order < input.order,
   )
@@ -201,7 +207,7 @@ function tunnelRelease(story, game, head, record) {
     const pose = poses.get(pass.renderId)
     assert.deepEqual(
       [pass.scene, pose.position, pose.facing, pose.drawStatus, pose.frameSource, pose.frame],
-      ['s078', party.position, party.facing, 'drawn', 'drawn', frame(pass.order)],
+      [scene, party.position, party.facing, 'drawn', 'drawn', frame(pass.order)],
     )
   }
   for (const { row, pass } of head) {
@@ -235,6 +241,8 @@ export function trailBoundaryFrames(head, report, story, source, _pool, tail) {
   const fights = []
   const { active, alive } = trailPresence(spec, sources, fights)
   const { rooms } = caveStage(config, story, [head, tail], sources, active)
+  if (spec.afterSword && spec.start.facing === 'up')
+    tunnelRelease(story, game, rooms[0], record, 's102', 'ArrowUp')
   if (spec.start.scene === 's078') tunnelRelease(story, game, rooms[0], record)
   trailCast({ r: report, story }, source, { config, sources, rooms, fights, alive })
   return frames

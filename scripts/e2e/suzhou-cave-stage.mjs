@@ -6,6 +6,7 @@ import { destination } from './suzhou-city-paths.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
 import {
   blackoutWindows,
+  directions,
   inspectLayers,
   inspectPresence,
   leader,
@@ -42,6 +43,12 @@ export const nightField = (scene) =>
     's078',
     's080',
     's083',
+    's092',
+    's101',
+    's102',
+    's104',
+    's105',
+    's106',
   ].includes(scene)
 
 // Reforge retires an explicit dissolve immediately after putting step 72
@@ -101,7 +108,12 @@ export function exposure(row, game) {
 
 // A late onEnter can leave the day/night change until after the reveal.
 // Inspect the submitted tint from first light, including the repeated yard.
-export function caveTransfers({ commands, game }, rows, visits, ports) {
+export function caveTransfers(
+  { commands, game, firstFullInk, firstFullStep, faceAfterLanding, entryLanding, heldPages },
+  rows,
+  visits,
+  ports,
+) {
   const op = script(commands)
   const cuts = blackoutWindows(rows)
   assert.equal(cuts.length, visits.length - 1, 'cave route blackouts')
@@ -109,7 +121,18 @@ export function caveTransfers({ commands, game }, rows, visits, ports) {
   const masked = new Set()
   const fades = cuts.map(({ from, firstBlack, end, to }, i) => {
     const [ip, point] = ports[i]
-    const incoming = cameraAt(destination(op(ip, 0x46)))
+    // Some transfers deliberately leave 0x46 to the destination entry.
+    // The caller proves which onEnter variant was selected.
+    const entry = entryLanding?.get(ip)
+    const incoming = cameraAt(destination(op(entry ?? ip, 0x46)))
+    // A Game onEnter can perform a blocking nudge on the very first
+    // update after the fade. All earlier revealed pixels still owe 0x46.
+    const step = game && firstFullStep?.get(ip)
+    let fullCamera = incoming
+    if (step) {
+      const [dx, dy] = op(step, 0x6e).map((word) => (word << 16) >> 16)
+      fullCamera = [incoming[0] + dx, incoming[1] + dy]
+    }
     const departing = cameraAt(point)
     const before = rows[from - 1],
       after = rows[end + 1],
@@ -117,12 +140,20 @@ export function caveTransfers({ commands, game }, rows, visits, ports) {
     const key = `cave transfer L_${ip}`
     assert(before.lit && after.lit && full.lit && from < firstBlack && end < to, key)
     assert.equal(commands[ip - 1].sceneId, Number(visits[i + 1].slice(1)) + 1, key)
-    op(ip + 1, 0x50)
+    const facing = faceAfterLanding?.get(ip)
+    if (entry !== undefined) op(ip, 0x50)
+    else if (facing !== undefined) {
+      assert.deepEqual(op(ip + 1, 0x15), [facing, 0, 0])
+      op(ip + 2, 0x50)
+      assert.equal(leader(after).facing, directions[facing], key)
+    } else op(ip + 1, 0x50)
     const outMs = rows[firstBlack].atMs - rows[from].atMs
     const ramp = after.effects.paletteFade - rows[to].effects.paletteFade
     const inMs = game ? rows[to].atMs - rows[end].atMs : (rows[to].atMs - after.atMs) / ramp
     if (!game) assert(after.effects.paletteFade >= 0.8 && ramp > 0.75, key)
     assert(Math.abs(outMs - 600) < 100 && Math.abs(inMs - 600) < 110, `${key} duration`)
+    const hold = heldPages?.has(ip)
+    if (hold) assert(before.dialogueWait && hasInk(before), key)
     let origin = from
     for (let j = from - 1; j <= to + 1; j++) {
       const row = rows[j],
@@ -130,9 +161,21 @@ export function caveTransfers({ commands, game }, rows, visits, ports) {
       if (j >= from && j <= to) masked.add(row)
       if (row.black) continue
       assert(row.lit || (row.effects.held && leaving), key)
+      if (hold && leaving && row !== before) {
+        assert(row.effects.held, key)
+        assert.equal(row.dialogueWait, before.dialogueWait, key)
+      }
       assert.deepEqual(
         [row.world.scene, row.world.camera, row.slots, row.marks],
-        [visits[i + Number(!leaving)], leaving ? departing : incoming, [], []],
+        [
+          visits[i + Number(!leaving)],
+          leaving ? departing : row === full ? fullCamera : incoming,
+          ...(hold && leaving
+            ? [before.slots, before.marks]
+            : row === full && firstFullInk
+              ? firstFullInk(ip)
+              : [[], []]),
+        ],
         `${key} at ${row.id}`,
       )
       if (row.effects.held) assert.deepEqual(row.cast, before.cast, `${key} held actors`)
@@ -189,6 +232,7 @@ export function caveStage(config, trace, parts, sources, active) {
           if (
             !prior.black ||
             prior.world?.scene !== scene ||
+            (config.beforeReveal?.(prior, row) ?? false) ||
             prior.effects.held ||
             prior.effects.battle
           )
@@ -201,7 +245,7 @@ export function caveStage(config, trace, parts, sources, active) {
           assert.deepEqual(formation(hidden), formation(row))
           const pass = next(hidden)
           const layer = config.partyLayer?.(hidden) ?? 0
-          inspectLayers(hidden, cast, game, report.hashes, config.cameraOk, layer)
+          inspectLayers(hidden, cast, game, report.hashes, config.cameraOk, layer, pass)
           overlays += cover(hidden, pass, undefined, layer)
         }
       }
@@ -215,7 +259,7 @@ export function caveStage(config, trace, parts, sources, active) {
       }
       inspectPresence(row, pass, cast, game, (id) => active(id, row, pass))
       const layer = config.partyLayer?.(row) ?? 0
-      inspectLayers(row, cast, game, report.hashes, config.cameraOk, layer)
+      inspectLayers(row, cast, game, report.hashes, config.cameraOk, layer, pass)
       overlays += cover(
         row,
         pass,

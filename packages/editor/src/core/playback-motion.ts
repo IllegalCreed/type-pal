@@ -75,7 +75,9 @@ export class PlaybackMotion {
 
   move(target: MoveJob['target'], to: GridPos, speed: WalkSpeed): Promise<void> {
     return new Promise((resolve) => {
-      this.moves.add({ target, to, stepMs: STEP_MS[speed], elapsed: 0, resolve })
+      // NPC fast movement starts on the first beat and rests between half-tile steps.
+      const stepMs = target.kind === 'entity' && speed === 'fast' ? 200 : STEP_MS[speed]
+      this.moves.add({ target, to, stepMs, elapsed: stepMs - STEP_MS[speed], resolve })
     })
   }
 

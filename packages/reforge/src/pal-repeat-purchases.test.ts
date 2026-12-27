@@ -77,8 +77,8 @@ function assertNoPurchase(entry: PaymentCase, run: PaymentRun, money: number) {
     ])
     expect(run.order.slice(2, 4)).toEqual(['dialog', 'confirm'])
   }
-  const rice = entry.sceneId === 's050'
-  if (rice) {
+  const attended = entry.sceneId === 's050' || entry.kind === 'gate'
+  if (attended) {
     const target = { scene: entry.sceneId, entity: entry.entityId }
     expect(run.effects.slice(0, 3)).toEqual([
       { kind: 'takeEntity', target },
@@ -95,7 +95,7 @@ function assertNoPurchase(entry: PaymentCase, run: PaymentRun, money: number) {
     ])
     expect(run.effects.at(-1)).toEqual({ kind: 'releaseEntity', target })
   }
-  const response = rice ? run.effects.slice(3, -1) : vendor ? run.effects.slice(2) : run.effects
+  const response = attended ? run.effects.slice(3, -1) : vendor ? run.effects.slice(2) : run.effects
   expect(
     response.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
   ).toBe(true)
@@ -187,8 +187,20 @@ test.each(
     )
   } else {
     expect(restored.world.money).toBe(remaining)
-    expect(repeat.every((command) => command.kind === 'dialog')).toBe(true)
-    expect(dialogueRows(repeat)).toEqual(entry.kind === 'gate' ? ['dlg.4937'] : ['dlg.6327'])
+    if (entry.kind === 'gate') {
+      const target = { scene: entry.sceneId, entity: entry.entityId }
+      expect(repeat).toEqual([
+        { kind: 'faceEntityToParty', target },
+        { kind: 'setEntityFrame', target, frame: 0 },
+        {
+          kind: 'dialog',
+          cue: { rows: [{ text: 'dlg.4937' }], speaker: 'spk.衙役', slot: 'top' },
+        },
+      ])
+    } else {
+      expect(repeat.every((command) => command.kind === 'dialog')).toBe(true)
+      expect(dialogueRows(repeat)).toEqual(['dlg.6327'])
+    }
   }
 })
 

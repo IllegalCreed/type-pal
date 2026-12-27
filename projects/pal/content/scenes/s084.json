@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1573",
+      "label": "北城通往街市的西口",
       "pos": {
         "col": 28,
         "row": 17,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "回到扬州街市",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从西边路口进入街市",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -63,6 +65,7 @@
     },
     {
       "id": "e1574",
+      "label": "北城通往街市的东口",
       "pos": {
         "col": 92,
         "row": 78,
@@ -84,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "回到扬州街市",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -92,6 +95,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从东边路口进入街市",
                   "body": [
                     {
                       "entryId": "pal-entry-18ca08d3",
@@ -115,6 +119,7 @@
     },
     {
       "id": "e1575",
+      "label": "北城民居入口",
       "pos": {
         "col": 34,
         "row": 11,
@@ -136,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走进北城民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -144,6 +149,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从街道进屋",
                   "body": [
                     {
                       "entryId": "pal-entry-19835677",
@@ -188,7 +194,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "门前阻拦",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +203,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1591"
+                      }
+                    },
                     {
                       "facing": "right",
                       "kind": "setEntityFacing",
@@ -226,9 +239,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "teleportParty",
@@ -246,14 +263,23 @@
                         "height": 0,
                         "row": 42
                       }
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1591"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "衙役喝止闯门，送逍遥退回街上"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "县衙前门警戒线"
     },
     {
       "id": "e1577",
@@ -278,7 +304,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进入牢房前厅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -299,7 +325,8 @@
                         "evidenceId": "pal-load-scene-13021"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从北城街道走进前厅"
                 }
               ]
             }
@@ -333,10 +360,12 @@
             }
           }
         }
-      }
+      },
+      "label": "牢房入口"
     },
     {
       "id": "e1578",
+      "label": "姬宅大门",
       "pos": {
         "col": 63,
         "row": -9,
@@ -358,7 +387,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "拜访姬宅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -366,6 +395,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进屏风前的厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-c5e1d52a",
@@ -385,7 +415,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "打开屏风后的密道",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -393,6 +423,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "重返已露出秘门的厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-16a6ffd8",
@@ -416,6 +447,7 @@
     },
     {
       "id": "e1579",
+      "label": "北城通往屋顶的斜坡",
       "pos": {
         "col": 93,
         "row": -5,
@@ -437,7 +469,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街道登上屋顶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -445,6 +477,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿斜坡登上北城屋顶",
                   "body": [
                     {
                       "facing": "left",
@@ -461,7 +494,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -470,13 +503,21 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s086"
+                      "scene": "s086",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-12944"
+                      }
                     }
                   ]
                 }
@@ -488,6 +529,7 @@
     },
     {
       "id": "e1580",
+      "label": "北城住户的家门",
       "pos": {
         "col": 46,
         "row": 8,
@@ -509,7 +551,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "拜访北城居民",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -517,6 +559,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入居民家中",
                   "body": [
                     {
                       "entryId": "pal-entry-5559ea23",
@@ -540,6 +583,7 @@
     },
     {
       "id": "e1581",
+      "label": "父女家的门口",
       "pos": {
         "col": 53,
         "row": 4,
@@ -561,7 +605,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "拜访北城居民",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -569,6 +613,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入父女所在的民居",
                   "body": [
                     {
                       "entryId": "pal-entry-182d6599",
@@ -592,6 +637,7 @@
     },
     {
       "id": "e1582",
+      "label": "扬州北门出口",
       "pos": {
         "col": 81,
         "row": -33,
@@ -613,7 +659,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出城前往蛤蟆山",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -621,6 +667,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "离开扬州城，进入山路",
                   "body": [
                     {
                       "entryId": "pal-entry-0364edb7",
@@ -668,7 +715,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "巡捕看守牢门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -677,6 +724,32 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -687,11 +760,23 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "提醒牢房重地不得擅入"
                 }
               ]
             }
@@ -707,6 +792,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -717,7 +824,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -735,9 +844,19 @@
                               }
                             ],
                             "identity": {
-                              "kind": "unbound",
-                              "speaker": "spk.衙役"
-                            }
+                              "kind": "narration"
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s084",
+                            "entity": "e1583"
                           }
                         },
                         {
@@ -771,9 +890,19 @@
                               }
                             ],
                             "identity": {
-                              "kind": "unbound",
-                              "speaker": "spk.衙役"
-                            }
+                              "kind": "narration"
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s084",
+                            "entity": "e1583"
                           }
                         },
                         {
@@ -802,7 +931,18 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top"
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
                       }
                     },
                     {
@@ -860,7 +1000,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "探监放行后应答",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -869,6 +1009,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1583"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -879,11 +1034,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "询问来客是否还有事"
                 }
               ]
             }
@@ -891,7 +1048,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -899,7 +1056,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -937,7 +1094,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "收取探监费后让路",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -945,7 +1102,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "向门外上侧退开",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1055,7 +1212,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "官差看守牢门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1074,11 +1231,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.官差"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "拒绝无关人等入内"
                 }
               ]
             }
@@ -1094,6 +1253,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -1104,7 +1285,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -1122,9 +1305,19 @@
                               }
                             ],
                             "identity": {
-                              "kind": "unbound",
-                              "speaker": "spk.衙役"
-                            }
+                              "kind": "narration"
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s084",
+                            "entity": "e1584"
                           }
                         },
                         {
@@ -1158,9 +1351,19 @@
                               }
                             ],
                             "identity": {
-                              "kind": "unbound",
-                              "speaker": "spk.衙役"
-                            }
+                              "kind": "narration"
+                            },
+                            "slot": "top"
+                          }
+                        },
+                        {
+                          "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "releaseEntity",
+                          "target": {
+                            "scene": "s084",
+                            "entity": "e1584"
                           }
                         },
                         {
@@ -1189,7 +1392,18 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top"
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
                       }
                     },
                     {
@@ -1247,7 +1461,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "探监放行后应答",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -1256,6 +1470,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1584"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1266,11 +1495,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "询问来客是否还有事"
                 }
               ]
             }
@@ -1278,7 +1509,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "收取探监费后让路",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1286,7 +1517,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "向门外下侧退开",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1372,6 +1603,7 @@
     },
     {
       "id": "e1585",
+      "label": "牢门外巡逻的官差",
       "pos": {
         "col": 114,
         "row": 10,
@@ -1396,7 +1628,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "盘问探监来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1404,6 +1636,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否携带违禁物品",
                   "body": [
                     {
                       "cue": {
@@ -1429,7 +1662,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "牢门外巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1437,7 +1670,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在牢门前来回巡视",
                   "body": [
                     {
                       "kind": "loop",
@@ -1589,6 +1822,7 @@
     },
     {
       "id": "e1586",
+      "label": "牢门外的官差（左）",
       "pos": {
         "col": 113,
         "row": 12,
@@ -1613,7 +1847,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "盘问探监来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1621,6 +1855,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否携带违禁物品",
                   "body": [
                     {
                       "cue": {
@@ -1646,7 +1881,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1654,7 +1889,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1696,6 +1931,7 @@
     },
     {
       "id": "e1587",
+      "label": "牢门外的官差（右）",
       "pos": {
         "col": 118,
         "row": 12,
@@ -1720,7 +1956,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "盘问探监来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1728,6 +1964,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否携带违禁物品",
                   "body": [
                     {
                       "cue": {
@@ -1753,7 +1990,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1761,7 +1998,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1803,6 +2040,7 @@
     },
     {
       "id": "e1588",
+      "label": "北城巡捕",
       "pos": {
         "col": 112,
         "row": 52,
@@ -1827,7 +2065,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "驱离路人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1835,6 +2073,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒逍遥不要到处乱跑",
                   "body": [
                     {
                       "cue": {
@@ -1861,7 +2100,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "北城街道巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1869,7 +2108,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街往返，转身巡视",
                   "body": [
                     {
                       "kind": "loop",
@@ -2091,6 +2330,7 @@
     },
     {
       "id": "e1589",
+      "label": "街边官差（左）",
       "pos": {
         "col": 107,
         "row": 51,
@@ -2114,7 +2354,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抱怨当差辛苦",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2122,6 +2362,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "诉说公务忙碌还挨百姓骂",
                   "body": [
                     {
                       "cue": {
@@ -2151,7 +2392,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2159,7 +2400,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2201,6 +2442,7 @@
     },
     {
       "id": "e1590",
+      "label": "街边官差（右）",
       "pos": {
         "col": 118,
         "row": 51,
@@ -2224,7 +2466,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "感叹当差不划算",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2232,6 +2474,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨当差反倒赔钱",
                   "body": [
                     {
                       "cue": {
@@ -2261,7 +2504,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2269,7 +2512,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2311,6 +2554,7 @@
     },
     {
       "id": "e1591",
+      "label": "县衙门前衙役（左）",
       "pos": {
         "col": 72,
         "row": 41,
@@ -2334,7 +2578,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "县衙前指路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2342,6 +2586,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知申冤、探监和拜见太守的规矩",
                   "body": [
                     {
                       "cue": {
@@ -2371,7 +2616,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2379,7 +2624,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2421,6 +2666,7 @@
     },
     {
       "id": "e1592",
+      "label": "县衙门前衙役（右）",
       "pos": {
         "col": 77,
         "row": 41,
@@ -2444,7 +2690,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "县衙前指路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2452,6 +2698,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知申冤、探监和拜见太守的规矩",
                   "body": [
                     {
                       "cue": {
@@ -2481,7 +2728,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2489,7 +2736,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2554,7 +2801,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "看守查封的井",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2572,11 +2819,13 @@
                           {
                             "text": "dlg.5114"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "告知此井已被查封"
                 }
               ]
             }
@@ -2584,7 +2833,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "原地等候",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2592,7 +2841,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2607,10 +2856,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -2620,7 +2865,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -2630,10 +2875,12 @@
             }
           }
         }
-      }
+      },
+      "label": "井旁官差"
     },
     {
       "id": "e1594",
+      "label": "围捕逍遥与月如的官差（左上）",
       "pos": {
         "col": 33,
         "row": -2,
@@ -2644,6 +2891,7 @@
     },
     {
       "id": "e1595",
+      "label": "围捕逍遥与月如的官差（右上）",
       "pos": {
         "col": 35,
         "row": -2,
@@ -2654,6 +2902,7 @@
     },
     {
       "id": "e1596",
+      "label": "围捕逍遥与月如的官差（右）",
       "pos": {
         "col": 38,
         "row": 0,
@@ -2665,6 +2914,7 @@
     },
     {
       "id": "e1597",
+      "label": "围捕逍遥与月如的官差（下）",
       "pos": {
         "col": 36,
         "row": 3,
@@ -2676,6 +2926,7 @@
     },
     {
       "id": "e1598",
+      "label": "井口官差",
       "pos": {
         "col": 34,
         "row": 3,
@@ -2699,7 +2950,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "看守查封的井",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2707,6 +2958,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知此井已被查封",
                   "body": [
                     {
                       "cue": {
@@ -2729,7 +2981,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "原地等候",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2737,7 +2989,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -2752,10 +3004,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -2765,7 +3013,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -2802,7 +3050,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "转告太守封城令",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2827,17 +3075,19 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "阻止逍遥与月如离城"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "平反后准许出城",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2845,6 +3095,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "传达太守之命，巡捕让出通道",
                   "body": [
                     {
                       "cue": {
@@ -2856,7 +3107,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2871,6 +3123,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -2926,7 +3182,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "北门放行后再问",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -2934,6 +3190,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "称赞逍遥抓到女飞贼首领",
                   "body": [
                     {
                       "cue": {
@@ -2948,7 +3205,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2965,7 +3223,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2977,7 +3236,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2985,7 +3244,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3023,7 +3282,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "原地等候",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3031,7 +3290,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3046,10 +3305,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -3059,7 +3314,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -3069,10 +3324,12 @@
             }
           }
         }
-      }
+      },
+      "label": "北门守城巡捕"
     },
     {
       "id": "e1600",
+      "label": "北门官差（左）",
       "pos": {
         "col": 80,
         "row": 0,
@@ -3097,7 +3354,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "封城期间驱离行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3105,6 +3362,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "催促行人赶快离开",
                   "body": [
                     {
                       "cue": {
@@ -3129,7 +3387,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "平反后准许出城",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3137,6 +3395,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "传达太守之命，巡捕让出通道",
                   "body": [
                     {
                       "cue": {
@@ -3148,7 +3407,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -3163,6 +3423,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -3218,7 +3482,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "北门放行后再问",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -3226,6 +3490,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "称赞逍遥抓到女飞贼首领",
                   "body": [
                     {
                       "cue": {
@@ -3240,7 +3505,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -3257,7 +3523,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -3269,7 +3536,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3277,7 +3544,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3319,6 +3586,7 @@
     },
     {
       "id": "e1601",
+      "label": "北门官差（右）",
       "pos": {
         "col": 82,
         "row": 0,
@@ -3343,7 +3611,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "封城期间驱离行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3351,6 +3619,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知此处不准久留",
                   "body": [
                     {
                       "cue": {
@@ -3372,7 +3641,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "平反后准许出城",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3380,6 +3649,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "传达太守之命，巡捕让出通道",
                   "body": [
                     {
                       "cue": {
@@ -3391,7 +3661,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -3406,6 +3677,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -3461,7 +3736,7 @@
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "北门放行后再问",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -3469,6 +3744,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "称赞逍遥抓到女飞贼首领",
                   "body": [
                     {
                       "cue": {
@@ -3483,7 +3759,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -3500,7 +3777,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.巡捕"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -3512,7 +3790,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3520,7 +3798,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3562,6 +3840,7 @@
     },
     {
       "id": "e1602",
+      "label": "议论太守的路人",
       "pos": {
         "col": 85,
         "row": 58,
@@ -3585,7 +3864,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈新太守的罚令",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3593,6 +3872,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "怀疑罚银进了太守的腰包",
                   "body": [
                     {
                       "cue": {
@@ -3627,6 +3907,7 @@
     },
     {
       "id": "e1603",
+      "label": "看告示的路人",
       "pos": {
         "col": 86,
         "row": 58,
@@ -3651,7 +3932,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "议论新禁令",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3659,6 +3940,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "质疑县令只管百姓不管贼",
                   "body": [
                     {
                       "cue": {
@@ -3688,7 +3970,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3696,7 +3978,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3738,6 +4020,7 @@
     },
     {
       "id": "e1604",
+      "label": "看告示的乞丐",
       "pos": {
         "col": 88,
         "row": 58,
@@ -3762,7 +4045,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抱怨罚银过重",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3770,6 +4053,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感叹官府罚钱太离谱",
                   "body": [
                     {
                       "cue": {
@@ -3796,7 +4080,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3804,7 +4088,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -3846,6 +4130,7 @@
     },
     {
       "id": "e1605",
+      "label": "忧心城中治安的居民",
       "pos": {
         "col": 91,
         "row": 60,
@@ -3870,7 +4155,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "议论城中变故",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3878,6 +4163,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "担心新太守带来更多麻烦",
                   "body": [
                     {
                       "cue": {
@@ -3909,7 +4195,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "路人离开街道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3917,7 +4203,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿街走远后退场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -4184,6 +4470,7 @@
     },
     {
       "id": "e1606",
+      "label": "街边小孩",
       "pos": {
         "col": 91,
         "row": 58,
@@ -4207,7 +4494,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "向孩子打听消息",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4215,6 +4502,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "转述母亲不让自己和陌生人说话",
                   "body": [
                     {
                       "cue": {
@@ -4238,7 +4526,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "路人离开街道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4246,7 +4534,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿街走远后退场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -4537,7 +4825,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打听姬宅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4546,6 +4834,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1607"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1607"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1607"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -4580,8 +4890,19 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1607"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "说起见过的密室和金银珠宝"
                 }
               ]
             }
@@ -4589,7 +4910,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4597,7 +4918,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -4635,7 +4956,8 @@
             }
           }
         }
-      }
+      },
+      "label": "六婆"
     },
     {
       "id": "e1608",
@@ -4663,7 +4985,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打听寡妇来历",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4672,6 +4994,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1608"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1608"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1608"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -4740,8 +5084,19 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1608"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "谈起姬宅夜里访客和婢女的穿戴"
                 }
               ]
             }
@@ -4749,7 +5104,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4757,7 +5112,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -4795,10 +5150,12 @@
             }
           }
         }
-      }
+      },
+      "label": "三姑"
     },
     {
       "id": "e1609",
+      "label": "北城井口",
       "pos": {
         "col": 34,
         "row": 1,
@@ -4821,7 +5178,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "探查井下密室",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4829,6 +5186,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从井口下到密室",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -4848,8 +5206,7 @@
                         "inMs": 600,
                         "color": "black",
                         "evidenceId": "pal-load-scene-13410"
-                      },
-                      "facing": "right"
+                      }
                     }
                   ]
                 }
@@ -4870,6 +5227,7 @@
     },
     {
       "id": "e1611",
+      "label": "宵禁告示",
       "pos": {
         "col": 86,
         "row": 56,
@@ -4891,7 +5249,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宵禁告示",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4899,6 +5257,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "宣读宵禁及各项罚令",
                   "body": [
                     {
                       "cue": {
@@ -4951,6 +5310,7 @@
     },
     {
       "id": "e1612",
+      "label": "悬赏告示",
       "pos": {
         "col": 70,
         "row": 55,
@@ -4972,7 +5332,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看悬赏告示",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4980,6 +5340,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "悬赏五百两缉捕游天霸",
                   "body": [
                     {
                       "cue": {
@@ -5014,6 +5375,7 @@
     },
     {
       "id": "e1613",
+      "label": "查封告示",
       "pos": {
         "col": 139,
         "row": 47,
@@ -5035,7 +5397,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看查封告示",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5043,6 +5405,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "宣读公孙氏一家的查封判决",
                   "body": [
                     {
                       "cue": {
@@ -5077,6 +5440,7 @@
     },
     {
       "id": "e1614",
+      "label": "林月如（姬宅外）",
       "pos": {
         "col": 64,
         "row": -8,
@@ -5089,7 +5453,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "离开姬宅后躲避逍遥",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -5097,7 +5461,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "攀上屋顶后离开街道",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -5113,10 +5477,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -5130,10 +5490,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -5147,10 +5503,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -5162,10 +5514,6 @@
                         "scene": "s084",
                         "entity": "e1614"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -5193,20 +5541,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s084",
                         "entity": "e1614"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "finishStep",
@@ -5251,7 +5591,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查封后阻拦来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5260,6 +5600,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1615"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1615"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1615"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -5273,11 +5635,23 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.官差"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s084",
+                        "entity": "e1615"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "说明这户宅院已被查封"
                 }
               ]
             }
@@ -5285,7 +5659,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5293,7 +5667,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -5331,10 +5705,12 @@
             }
           }
         }
-      }
+      },
+      "label": "查封姬宅的官差"
     },
     {
       "id": "e1616",
+      "label": "查封姬宅的官差（右）",
       "pos": {
         "col": 65,
         "row": 5,
@@ -5359,7 +5735,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查封后阻拦来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5367,6 +5743,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明这户宅院已被查封",
                   "body": [
                     {
                       "cue": {
@@ -5393,7 +5770,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5401,7 +5778,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -5443,6 +5820,7 @@
     },
     {
       "id": "e1617",
+      "label": "查封姬宅的官差（中）",
       "pos": {
         "col": 64,
         "row": 5,
@@ -5467,7 +5845,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查封后阻拦来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5475,6 +5853,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明这户宅院已被查封",
                   "body": [
                     {
                       "cue": {
@@ -5501,7 +5880,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5509,7 +5888,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -5620,7 +5999,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "从姬宅追到街上",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -5628,13 +6007,14 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "逍遥喊住月如，月如赌气攀上屋顶",
                 "body": [
                   {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5675,6 +6055,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -5693,6 +6077,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "selectEntityBehavior",
                     "target": {
                       "scene": "s084",
@@ -5706,7 +6093,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 320
+                    "ms": 800
                   },
                   {
                     "facing": "up",
@@ -5714,7 +6101,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "left",
@@ -5723,13 +6110,26 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
                 }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "携紫金葫芦出井",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -5737,25 +6137,11 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "官差包围井口，将二人押往县衙",
                 "body": [
                   {
-                    "kind": "stopMusic"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 35,
-                      "height": 0,
-                      "row": 1
-                    }
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -5763,7 +6149,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 200
+                    "ms": 500
                   },
                   {
                     "facing": "right",
@@ -5771,6 +6157,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5785,7 +6175,8 @@
                       "identity": {
                         "kind": "unbound",
                         "speaker": "spk.官差"
-                      }
+                      },
+                      "slot": "top"
                     },
                     "kind": "dialog"
                   },
@@ -5802,7 +6193,8 @@
                       "identity": {
                         "kind": "unbound",
                         "speaker": "spk.官差"
-                      }
+                      },
+                      "slot": "top"
                     },
                     "kind": "dialog"
                   },
@@ -5889,11 +6281,36 @@
                       "inMs": 600,
                       "color": "black",
                       "evidenceId": "pal-load-scene-14574"
-                    }
+                    },
+                    "pos": "current"
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "stopMusic"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 35,
+                        "height": 0,
+                        "row": 1
+                      }
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
                 }
               }
             ]

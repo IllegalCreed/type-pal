@@ -37,6 +37,7 @@ import { runSuzhouSerpent } from './suzhou-serpent.mjs'
 import { describeStorySources } from './suzhou-story.mjs'
 import { runSuzhouTournament } from './suzhou-tournament.mjs'
 import { runSuzhouXiaohui } from './suzhou-xiaohui.mjs'
+import { capitalGoal, yangzhouDrivers, yangzhouEntry, yangzhouPlan } from './yangzhou-chapter.mjs'
 
 const handlers = new Map([
   ['025', runSuzhouEncounter],
@@ -81,18 +82,22 @@ export function baihePlan(last = BAIHE_TERMINAL) {
   )
   return plan
 }
-export function requestedChapter({ suzhou, baihe, guiyin, from }) {
-  assert([suzhou, baihe, guiyin].filter(Boolean).length <= 1, 'choose one chapter')
+export function requestedChapter({ suzhou, baihe, guiyin, yangzhou, from }) {
+  assert([suzhou, baihe, guiyin, yangzhou].filter(Boolean).length <= 1, 'choose one chapter')
+  if (yangzhou) return 5
   if (guiyin) return 4
   return baihe ? 3 : suzhou || from ? 2 : 1
 }
 
 export function wholeChapter(chapter, terminal) {
-  const goal = [undefined, '024', '036', BAIHE_TERMINAL, guiyinGoal.fragment][chapter]
+  const goal = [undefined, '024', '036', BAIHE_TERMINAL, guiyinGoal.fragment, capitalGoal.fragment][
+    chapter
+  ]
   return typeof goal === 'string' && goal === terminal
 }
 
 export function dockPlan(chapter) {
+  if (chapter === 5) return yangzhouPlan
   if (chapter === 4) return guiyinPlan
   assert(chapter === 2 || chapter === 3)
   return chapter === 3 ? baihePlan : suzhouPlan
@@ -187,11 +192,13 @@ async function resume(page, previous, recording, until) {
 
 function chapterDrivers(plan) {
   const [route, drivers, readStart] =
-    plan[0] === guiyinEntry.fragment
-      ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
-      : plan[0] === '037'
-        ? [baihePlan, baihe, readBaiheStart]
-        : [suzhouPlan, handlers, readSuzhouStart]
+    plan[0] === yangzhouEntry.fragment
+      ? [yangzhouPlan, yangzhouDrivers, yangzhouEntry.readStart]
+      : plan[0] === guiyinEntry.fragment
+        ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
+        : plan[0] === '037'
+          ? [baihePlan, baihe, readBaiheStart]
+          : [suzhouPlan, handlers, readSuzhouStart]
   assert.deepEqual(plan, route(plan.at(-1)))
   return { drivers, readStart }
 }

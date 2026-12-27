@@ -1,6 +1,7 @@
 import type { AuthorCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import receipt from './__tests__/pal-world-waits.json' with { type: 'json' }
+import { yangzhouReceiptBody } from './__tests__/pal-yangzhou-waits.js'
 import { sha256Bytes } from './hash.js'
 import { palAuthorScenes } from './pal-scene-fixture.js'
 
@@ -608,6 +609,25 @@ function guiyinReceiptBody(body: readonly AuthorCommand[]) {
 
 function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonly unknown[] {
   switch (stage.key) {
+    case 's101/e1846/trigger/default/initial': {
+      // The two routes depart with the page already erased. Restore only
+      // the old addresses for the historical 40 → 100 ms checks below.
+      const restored = body.slice()
+      for (const [at, route] of [
+        [28, 'legacy-002'],
+        [11, 'legacy-001'],
+      ] as const) {
+        expect(restored[at - 1]?.kind).toBe('dialog')
+        expect(restored.splice(at, 1)).toEqual([{ kind: 'clearDialog' }])
+        expect(restored[at]).toEqual({
+          kind: 'selectEntityBehavior',
+          channel: 'auto',
+          target: { scene: 's101', entity: 'e1847' },
+          selection: { kind: 'use', value: route },
+        })
+      }
+      return restored
+    }
     case 's056/e941/trigger/default/initial':
       return courtyardReceiptBody(body)
     case 's059/onEnter/default/initial':
@@ -630,7 +650,7 @@ function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonl
     case 's019/e270/trigger/default/initial':
       return guideReceiptBody(body)
     default:
-      return body
+      return yangzhouReceiptBody(stage.key, body)
   }
 }
 

@@ -2,12 +2,29 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
-import { inspectStoryDialogue } from './story-dialogue-paint.mjs'
+import { expectedRetained, inspectStoryDialogue } from './story-dialogue-paint.mjs'
 
 const { segments } = JSON.parse(
   readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
 )
 const { commands } = segments.find(({ name }) => name === 'all')
+
+test('076 clears the upper portrait on the party walk before the hiding reply', () => {
+  const groups = sourceDialogueGroups(commands, [{ scene: 's086', first: 14261, last: 14268 }])
+  assert.deepEqual(
+    groups.map((g) => [g.slot, g.rows.at(-1).id]),
+    [
+      ['top', 'dlg.4814'],
+      ['bottom', 'dlg.4816'],
+    ],
+  )
+  assert.equal(commands[14265].opcode, 0x7b)
+  assert.deepEqual(expectedRetained(groups, commands), [[], []])
+  // A facing update without the walk has no reason to remove the opposite slot.
+  const posed = commands.slice()
+  posed[14265] = commands[14264]
+  assert.deepEqual(expectedRetained(groups, posed), [[], [groups[0]]])
+})
 
 test('022 rejects a retained dialogue that is still in state but loses the actual drawn slot for one frame', () => {
   const groups = sourceDialogueGroups(commands, [{ scene: 's003', first: 2829, last: 2836 }])

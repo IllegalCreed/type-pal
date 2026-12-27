@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1723",
+      "label": "客栈大堂出口",
       "pos": {
         "col": 82,
         "row": 34,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开扬州客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从正门回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-a20c49ea",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1724",
+      "label": "客栈楼上追贼出口",
       "pos": {
         "col": 53,
         "row": 5,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夜里追赶黑衣贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从楼上走廊追到客栈外",
                   "body": [
                     {
                       "entryId": "pal-entry-cafdc7ce",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1725",
+      "label": "大堂通往侧间的门",
       "pos": {
         "col": 61,
         "row": 26,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从大堂去侧间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入客栈侧间",
                   "body": [
                     {
                       "entryId": "pal-entry-50429cee",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e1726",
+      "label": "大堂通往厨房的门",
       "pos": {
         "col": 94,
         "row": 15,
@@ -189,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从大堂去厨房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入客栈厨房",
                   "body": [
                     {
                       "entryId": "pal-entry-a3ec4465",
@@ -220,6 +228,7 @@
     },
     {
       "id": "e1727",
+      "label": "楼上最右边的厢房入口",
       "pos": {
         "col": 83,
         "row": 5,
@@ -241,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进逍遥和月如的厢房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -249,6 +258,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从走廊进入厢房",
                   "body": [
                     {
                       "entryId": "pal-entry-b5082e64",
@@ -272,6 +282,7 @@
     },
     {
       "id": "e1728",
+      "label": "古董商客房入口",
       "pos": {
         "col": 72,
         "row": 5,
@@ -293,7 +304,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "探访古董商",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -301,6 +312,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从走廊进入古董商的客房",
                   "body": [
                     {
                       "entryId": "pal-entry-aaa57628",
@@ -324,6 +336,7 @@
     },
     {
       "id": "e1729",
+      "label": "柳媚娘客房入口",
       "pos": {
         "col": 61,
         "row": 5,
@@ -345,7 +358,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "探访柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -353,6 +366,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从走廊进入柳媚娘的客房",
                   "body": [
                     {
                       "entryId": "pal-entry-8ce53b82",
@@ -376,6 +390,7 @@
     },
     {
       "id": "e1730",
+      "label": "客栈楼梯下端",
       "pos": {
         "col": 61,
         "row": 30,
@@ -397,7 +412,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从客栈大堂上楼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -405,6 +420,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿楼梯走上二楼走廊",
                   "body": [
                     {
                       "kind": "repeat",
@@ -421,7 +437,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -430,7 +446,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -439,7 +455,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -448,7 +464,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -463,7 +479,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -472,7 +488,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     }
@@ -486,6 +502,7 @@
     },
     {
       "id": "e1731",
+      "label": "客栈楼梯上端",
       "pos": {
         "col": 54,
         "row": 28,
@@ -507,7 +524,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从楼上走廊下楼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -515,6 +532,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿楼梯走回大堂",
                   "body": [
                     {
                       "kind": "repeat",
@@ -531,7 +549,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -540,7 +558,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -549,7 +567,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -558,7 +576,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -573,7 +591,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -582,7 +600,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     }
@@ -596,6 +614,7 @@
     },
     {
       "id": "e1732",
+      "label": "拦住柳媚娘的无赖（左）",
       "pos": {
         "col": 53,
         "row": 14,
@@ -615,7 +634,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "无赖围住柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -623,7 +642,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝右挡在走廊上",
                   "body": [
                     {
                       "kind": "loop",
@@ -665,6 +684,7 @@
     },
     {
       "id": "e1733",
+      "label": "拦住柳媚娘的无赖（右）",
       "pos": {
         "col": 58,
         "row": 15,
@@ -684,7 +704,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "无赖围住柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -692,7 +712,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝左挡在走廊上",
                   "body": [
                     {
                       "kind": "loop",
@@ -734,6 +754,7 @@
     },
     {
       "id": "e1734",
+      "label": "拦住柳媚娘的无赖（中）",
       "pos": {
         "col": 55,
         "row": 15,
@@ -753,7 +774,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "无赖围住柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -761,7 +782,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上挡在走廊上",
                   "body": [
                     {
                       "kind": "loop",
@@ -803,6 +824,7 @@
     },
     {
       "id": "e1735",
+      "label": "中了醍醐香的无赖（左）",
       "pos": {
         "col": 53,
         "row": 14,
@@ -821,7 +843,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "柳媚娘脱身后",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -829,63 +851,39 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "踉跄倒地，响起倒地声",
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 260
+                      "ms": 500
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s093",
-                        "entity": "e1735"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 1,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s093",
                         "entity": "e1735"
-                      }
+                      },
+                      "frame": 1
                     },
                     {
                       "kind": "wait",
-                      "ms": 280
+                      "ms": 300
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s093",
-                        "entity": "e1735"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s093",
                         "entity": "e1735"
-                      }
+                      },
+                      "frame": 2
                     },
                     {
                       "kind": "wait",
                       "ms": 100
                     },
                     {
-                      "asset": "sound.pal.093",
-                      "kind": "playSound"
+                      "kind": "playSound",
+                      "asset": "sound.pal.093"
                     },
                     {
                       "kind": "wait",
@@ -910,6 +908,7 @@
     },
     {
       "id": "e1736",
+      "label": "中了醍醐香的无赖（右）",
       "pos": {
         "col": 58,
         "row": 15,
@@ -928,7 +927,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "柳媚娘脱身后",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -936,63 +935,39 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "踉跄倒地，响起倒地声",
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 380
+                      "ms": 800
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s093",
-                        "entity": "e1736"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 1,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s093",
                         "entity": "e1736"
-                      }
+                      },
+                      "frame": 1
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 400
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s093",
-                        "entity": "e1736"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 2,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s093",
                         "entity": "e1736"
-                      }
+                      },
+                      "frame": 2
                     },
                     {
                       "kind": "wait",
                       "ms": 100
                     },
                     {
-                      "asset": "sound.pal.093",
-                      "kind": "playSound"
+                      "kind": "playSound",
+                      "asset": "sound.pal.093"
                     },
                     {
                       "kind": "wait",
@@ -1017,6 +992,7 @@
     },
     {
       "id": "e1737",
+      "label": "中了醍醐香的无赖（中）",
       "pos": {
         "col": 55,
         "row": 15,
@@ -1035,7 +1011,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "柳媚娘脱身后",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1043,75 +1019,54 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "踉跄倒地，响起倒地声",
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 180
+                      "ms": 300
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
+                      "kind": "setEntityFrame",
                       "target": {
                         "scene": "s093",
                         "entity": "e1737"
-                      }
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1737"
+                      },
+                      "frame": 2
                     },
                     {
                       "kind": "wait",
                       "ms": 100
                     },
                     {
-                      "frame": 1,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s093",
-                        "entity": "e1737"
-                      }
+                      "kind": "playSound",
+                      "asset": "sound.pal.093"
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 100
                     },
                     {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s093",
-                            "entity": "e1737"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s093",
-                            "entity": "e1737"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "asset": "sound.pal.093",
-                          "kind": "playSound"
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
                     }
-                  ]
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
                 }
               ]
             }
@@ -1121,6 +1076,7 @@
     },
     {
       "id": "e1738",
+      "label": "被无赖围住的柳媚娘",
       "pos": {
         "col": 55,
         "row": 14,
@@ -1142,7 +1098,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客栈走廊上遇见无赖",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1150,6 +1106,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "柳媚娘脱身，三个无赖中香倒地",
                   "body": [
                     {
                       "facing": "up",
@@ -1171,7 +1128,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.无赖"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1188,7 +1146,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.无赖"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1208,9 +1167,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.无赖"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setEntityState",
@@ -1288,11 +1251,26 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.无赖"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1739"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "default"
+                      }
                     },
                     {
                       "kind": "wait",
@@ -1371,6 +1349,13 @@
                       "ms": 1500
                     },
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1739"
+                      }
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1387,6 +1372,16 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1739"
+                      }
                     }
                   ]
                 }
@@ -1398,6 +1393,7 @@
     },
     {
       "id": "e1739",
+      "label": "柳媚娘（走廊）",
       "pos": {
         "col": 54,
         "row": 12,
@@ -1412,7 +1408,6 @@
           "id": "default",
           "label": "默认模式",
           "trigger": "default",
-          "auto": "default",
           "triggerActivation": {
             "on": "interact",
             "range": 2
@@ -1423,7 +1418,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走廊上询问柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1431,6 +1426,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "解释无赖中了醍醐香",
                   "body": [
                     {
                       "cue": {
@@ -1445,7 +1441,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.柳媚娘"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1454,6 +1451,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再次打扰时请两人离开",
                   "body": [
                     {
                       "cue": {
@@ -1464,7 +1462,8 @@
                           {
                             "text": "dlg.4535"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1476,7 +1475,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "摆脱无赖后回房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1484,11 +1483,11 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到房门前，推门进屋",
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 300
+                      "ms": 600
                     },
                     {
                       "kind": "moveEntity",
@@ -1533,10 +1532,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1557,20 +1552,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s093",
                         "entity": "e1753"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1593,20 +1580,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s093",
                         "entity": "e1754"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 1,
@@ -1700,7 +1679,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "扬州客栈投宿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1708,6 +1687,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "安排最后一间厢房，说明夜间禁行",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1730,7 +1710,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.掌柜"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1861,6 +1842,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时指明最右边的厢房",
                   "body": [
                     {
                       "cue": {
@@ -1875,7 +1857,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.掌柜"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1904,7 +1887,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.掌柜"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1920,8 +1904,7 @@
                       "kind": "dialog",
                       "cue": {
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.掌柜"
+                          "kind": "narration"
                         },
                         "slot": "top",
                         "rows": [
@@ -1950,6 +1933,7 @@
     },
     {
       "id": "e1741",
+      "label": "掌柜（夜间走廊）",
       "pos": {
         "col": 58,
         "row": 15,
@@ -1973,7 +1957,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夜间失窃后催促追贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1981,6 +1965,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "催客人快去抓飞贼",
                   "body": [
                     {
                       "cue": {
@@ -1995,7 +1980,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.掌柜"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2009,6 +1995,7 @@
     },
     {
       "id": "e1742",
+      "label": "担心城内治安的客人",
       "pos": {
         "col": 70,
         "row": 17,
@@ -2030,7 +2017,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈封城后的日子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2038,6 +2025,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感叹扬州城里难以安居",
                   "body": [
                     {
                       "cue": {
@@ -2066,6 +2054,7 @@
     },
     {
       "id": "e1743",
+      "label": "威震镖局总镖头萧剑虹",
       "pos": {
         "col": 71,
         "row": 20,
@@ -2087,7 +2076,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "威震镖局来扬州护送客人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2095,6 +2084,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "自报家门，扬言对付来犯者",
                   "body": [
                     {
                       "cue": {
@@ -2129,6 +2119,7 @@
     },
     {
       "id": "e1744",
+      "label": "请镖局护卫全家的客人",
       "pos": {
         "col": 69,
         "row": 18,
@@ -2150,7 +2141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈雇镖师的缘由",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2158,6 +2149,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说起请威震镖局保护家人",
                   "body": [
                     {
                       "cue": {
@@ -2189,6 +2181,7 @@
     },
     {
       "id": "e1745",
+      "label": "奉师命进京的旅客",
       "pos": {
         "col": 86,
         "row": 16,
@@ -2212,7 +2205,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进京途中受阻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2220,6 +2213,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨途经扬州却无法出城",
                   "body": [
                     {
                       "cue": {
@@ -2249,7 +2243,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在客栈等候出城",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2257,7 +2251,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝下站定，不时变换姿势",
                   "body": [
                     {
                       "kind": "loop",
@@ -2643,6 +2637,7 @@
     },
     {
       "id": "e1747",
+      "label": "谈买官的旅客",
       "pos": {
         "col": 86,
         "row": 27,
@@ -2664,7 +2659,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈起京城买官的传闻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2672,6 +2667,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "议论买官的价钱",
                   "body": [
                     {
                       "cue": {
@@ -2710,6 +2706,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再谈时打算出城后买个县令",
                   "body": [
                     {
                       "cue": {
@@ -2738,6 +2735,7 @@
     },
     {
       "id": "e1748",
+      "label": "议论女飞贼的旅客",
       "pos": {
         "col": 87,
         "row": 26,
@@ -2759,7 +2757,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈女飞贼屡屡作案",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2767,6 +2765,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "质疑新太守能否对付飞贼",
                   "body": [
                     {
                       "cue": {
@@ -3817,6 +3816,7 @@
     },
     {
       "id": "e1757",
+      "label": "客栈过道上的小动物",
       "pos": {
         "col": 63,
         "row": 16,
@@ -3832,14 +3832,15 @@
           "triggerActivation": {
             "on": "touch",
             "range": 1
-          }
+          },
+          "auto": "resting"
         }
       ],
       "initialPage": "default",
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "靠近过道的小动物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3847,6 +3848,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "惊动小动物，停止再次触发",
                   "body": [
                     {
                       "kind": "selectEntityBehavior",
@@ -3882,7 +3884,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "小动物受惊后逃开",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3890,7 +3892,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "跑过走廊后离开",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -3981,12 +3983,46 @@
                 }
               ]
             }
+          },
+          "resting": {
+            "label": "小动物未受惊时",
+            "order": 2,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "label": "在过道上蜷伏，等待行人靠近",
+                  "body": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1757"
+                      },
+                      "frame": 16
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
+                    }
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
+                }
+              ]
+            }
           }
         }
       }
     },
     {
       "id": "e1758",
+      "label": "夜闯客栈的黑衣贼",
       "pos": {
         "col": 55,
         "row": 9,
@@ -3997,6 +4033,7 @@
     },
     {
       "id": "e1759",
+      "label": "林月如（夜间追贼）",
       "pos": {
         "col": 57,
         "row": 9,
@@ -4020,7 +4057,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夜里拦截黑衣贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4028,7 +4065,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "合力迎战，约定一起追出客栈",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s093",
+                        "entity": "e1759"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -4057,6 +4102,9 @@
                         "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "boss": true,
@@ -4117,7 +4165,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 60
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityLayer",

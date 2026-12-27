@@ -4,6 +4,10 @@ import { bindBattleSounds } from './suzhou-battle-contract.mjs'
 
 // Indexed enemy sprites used by this route. Width, height and idle count.
 const poses = {
+  516: [77, 61, 2],
+  517: [83, 56, 2],
+  518: [134, 113, 5],
+  538: [156, 119, 5],
   406: [74, 41, 2],
   410: [36, 35, 2],
   537: [123, 56, 5],
@@ -13,9 +17,11 @@ const poses = {
   475: [129, 126, 1],
   476: [115, 101, 2],
   477: [102, 95, 1],
+  479: [93, 80, 4],
   481: [65, 73, 1],
   485: [136, 113, 2],
   495: [48, 63, 1],
+  526: [51, 52, 1],
   527: [135, 86, 1],
   407: [50, 67, 2],
   408: [84, 100, 2],
@@ -49,7 +55,17 @@ const cave = {
     [6, 256, 152, 61, 61],
   ],
 }
-function verifyFighters(draws, game, fight, defs, layouts, menu, applied, summary, { allies }) {
+export function verifyFighters(
+  draws,
+  game,
+  fight,
+  defs,
+  layouts,
+  menu,
+  applied,
+  summary,
+  { allies },
+) {
   const spots = layouts[fight.roster.length - 1]
   const frames = [],
     fade = []

@@ -9,6 +9,12 @@ import { palStageBody } from './pal-scene-fixture.js'
 // a move into another arm cannot be mistaken for the same recovery.
 type RecoveryRow = (typeof rows)[number]
 const clinicRecoveryKey = 's053/e904/c8-a962aeca50ea/main'
+const revisedPaths = new Map([
+  ['s081/hook/legacy-001/initial/54', { ip: 14869, path: '76' }],
+  ['s081/hook/legacy-001/initial/89', { ip: 14935, path: '121' }],
+  ['s097/e1785/default/initial/61', { ip: 13679, path: '65' }],
+  ['s102/e1883/default/initial/40/then/14', { ip: 16503, path: '41/then/14' }],
+])
 function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
   // 040 added redraws before both fades. Keep the receipt addresses, but
   // locate the two distinct blackouts in the actual foreground stage.
@@ -29,7 +35,11 @@ function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
   }
   if (!/^(?:\d+\/(?:then|else)\/)*\d+$/.test(row.path))
     throw new Error(`invalid recovery address ${row.path}`)
-  const parts = row.path.split('/')
+  // Chapter five adds intermediate redraws and moves the handover
+  // behind the blackout. Keep the original source and branch as the key.
+  const path = revisedPaths.get(`${row.key}/${row.path}`)
+  if (path) expect(row.sourceFadeIp).toBe(path.ip)
+  const parts = (path?.path ?? row.path).split('/')
   const index = Number(parts.pop())
   let current = body
   while (parts.length) {
@@ -300,6 +310,10 @@ test.each(
     expect(revealed.map((effect) => effect.command)).toEqual(
       Array.from({ length: cellarCover.count }).flatMap(() => cellarCover.body),
     )
+  } else if (row.sourceFadeIp === 14935) {
+    // L14942 waits twelve world beats.
+    expect(row.anchor).toEqual({ kind: 'wait', ms: 480 })
+    expect(revealed).toEqual([{ command: { kind: 'wait', ms: 1200 }, opacity: 0 }])
   } else if (row.anchor !== null) expect(run.effects[after + 1]?.command).toEqual(row.anchor)
   for (const effect of revealed) expect(effect.opacity).toBe(0)
   expect(run.fade.value).toBe(0)

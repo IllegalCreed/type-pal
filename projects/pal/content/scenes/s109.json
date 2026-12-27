@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e2035",
+      "label": "去往京城的山道",
       "pos": {
         "col": 73,
         "row": 53,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开野店外战场",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿山路到达京城外",
                   "body": [
                     {
                       "entryId": "pal-entry-e9bfbc75",
@@ -65,6 +67,7 @@
     },
     {
       "id": "e2036",
+      "label": "通往洞穴的回程口",
       "pos": {
         "col": 85,
         "row": -23,
@@ -86,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从战场折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -94,6 +97,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "返回蛤蟆洞深处",
                   "body": [
                     {
                       "entryId": "pal-entry-e3e0a63d",
@@ -117,6 +121,7 @@
     },
     {
       "id": "e2037",
+      "label": "山中野店门口（战后）",
       "pos": {
         "col": 92,
         "row": 38,
@@ -138,7 +143,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "战后回到店内",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -146,6 +151,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从战场进入山中野店",
                   "body": [
                     {
                       "entryId": "pal-entry-0e63451f",
@@ -179,6 +185,7 @@
     },
     {
       "id": "e2039",
+      "label": "昏迷的盖罗娇",
       "pos": {
         "col": 99,
         "row": 46,
@@ -201,7 +208,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看野店外的伤者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -209,6 +216,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "救醒盖罗娇，打听灵儿的下落",
                   "body": [
                     {
                       "cue": {
@@ -685,6 +693,7 @@
     },
     {
       "id": "e2040",
+      "label": "苏醒后的盖罗娇",
       "pos": {
         "col": 99,
         "row": 46,
@@ -696,6 +705,7 @@
     },
     {
       "id": "e2041",
+      "label": "野店外的死者（1）",
       "pos": {
         "col": 94,
         "row": 46,
@@ -718,7 +728,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -726,6 +736,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -751,6 +762,7 @@
     },
     {
       "id": "e2042",
+      "label": "野店外的死者（2）",
       "pos": {
         "col": 101,
         "row": 44,
@@ -773,7 +785,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -781,6 +793,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -806,6 +819,7 @@
     },
     {
       "id": "e2043",
+      "label": "野店外的死者（3）",
       "pos": {
         "col": 97,
         "row": 53,
@@ -828,7 +842,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -836,6 +850,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -861,6 +876,7 @@
     },
     {
       "id": "e2044",
+      "label": "野店外的死者（4）",
       "pos": {
         "col": 93,
         "row": 52,
@@ -883,7 +899,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -891,6 +907,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -916,6 +933,7 @@
     },
     {
       "id": "e2045",
+      "label": "野店外的死者（5）",
       "pos": {
         "col": 88,
         "row": 37,
@@ -939,7 +957,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -947,6 +965,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -972,6 +991,7 @@
     },
     {
       "id": "e2046",
+      "label": "野店外的死者（6）",
       "pos": {
         "col": 88,
         "row": 32,
@@ -995,7 +1015,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1003,6 +1023,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1028,6 +1049,7 @@
     },
     {
       "id": "e2047",
+      "label": "野店外的死者（7）",
       "pos": {
         "col": 90,
         "row": 45,
@@ -1050,7 +1072,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1058,6 +1080,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1083,6 +1106,7 @@
     },
     {
       "id": "e2048",
+      "label": "野店外的死者（8）",
       "pos": {
         "col": 103,
         "row": 49,
@@ -1105,7 +1129,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1113,6 +1137,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1138,6 +1163,7 @@
     },
     {
       "id": "e2049",
+      "label": "野店外的死者（9）",
       "pos": {
         "col": 95,
         "row": 42,
@@ -1160,7 +1186,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1168,6 +1194,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1193,6 +1220,7 @@
     },
     {
       "id": "e2050",
+      "label": "野店外的死者（10）",
       "pos": {
         "col": 94,
         "row": 37,
@@ -1215,7 +1243,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1223,6 +1251,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1248,6 +1277,7 @@
     },
     {
       "id": "e2051",
+      "label": "野店外的死者（11）",
       "pos": {
         "col": 101,
         "row": 38,
@@ -1270,7 +1300,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1278,6 +1308,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1303,6 +1334,7 @@
     },
     {
       "id": "e2052",
+      "label": "野店外的死者（12）",
       "pos": {
         "col": 100,
         "row": 35,
@@ -1325,7 +1357,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1333,6 +1365,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1358,6 +1391,7 @@
     },
     {
       "id": "e2053",
+      "label": "野店外的死者（13）",
       "pos": {
         "col": 97,
         "row": 34,
@@ -1380,7 +1414,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看倒地的人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1388,6 +1422,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现此人已经身亡",
                   "body": [
                     {
                       "cue": {
@@ -1453,7 +1488,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "来到野店外战场",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1461,6 +1496,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响野店外战场的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.036",

@@ -41,6 +41,16 @@ const timeline = (tracks: readonly unknown[]) => [{ kind: 'sceneTimeline', label
 const checkForeground = (value: unknown) =>
   checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'hook' })
 
+test('a foreground clear only settles the party on an explicit opt-in', () => {
+  const clear = { kind: 'clearDialog' }
+  expectAcceptsUnchanged(checkForeground, [clear, { ...clear, settleParty: true }])
+  expectRejectUnchanged(
+    checkForeground,
+    [{ ...clear, settleParty: 'true' }],
+    'commands[0].settleParty: 期望 true',
+  )
+})
+
 test('world-aligned waits require a positive foreground step and leave plain waits valid', () => {
   const command = { kind: 'wait', ms: 100, alignWorldCadence: true }
   const checkAuto = (value: unknown) =>

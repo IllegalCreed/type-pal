@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 45 个标签组、129 个成员关系、33 个唯一 ID；标签成员数不是测试数。
+当前 45 个标签组、137 个成员关系、35 个唯一 ID；标签成员数不是测试数。
 
 ## 当前状态
 
@@ -63,6 +63,8 @@ Template: governance-index-v1 / 1.0.0
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
 - e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
+- e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
+- e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）
 
 ### chest
@@ -191,6 +193,8 @@ Template: governance-index-v1 / 1.0.0
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
 - e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
+- e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
+- e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 
 ### opening
 
@@ -268,6 +272,8 @@ Template: governance-index-v1 / 1.0.0
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
 - e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
+- e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
+- e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 
 ### visual
 
@@ -284,6 +290,8 @@ Template: governance-index-v1 / 1.0.0
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
 - e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
+- e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
+- e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 
 ### world
 

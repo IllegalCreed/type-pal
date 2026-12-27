@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1794",
+      "label": "居民家门",
       "pos": {
         "col": 49,
         "row": 12,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开居民家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到北城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-ab691c45",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1795",
+      "label": "父女家门",
       "pos": {
         "col": 63,
         "row": -11,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开父女家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到北城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-d3b72678",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1796",
+      "label": "不欢迎访客的居民",
       "pos": {
         "col": 37,
         "row": 1,
@@ -139,7 +144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "遇到不速之客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -147,6 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "质问为何闯入家中",
                   "body": [
                     {
                       "cue": {
@@ -167,6 +173,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "催促来客马上出去",
                   "body": [
                     {
                       "cue": {
@@ -192,6 +199,7 @@
     },
     {
       "id": "e1797",
+      "label": "谈婚事的父女（右）",
       "pos": {
         "col": 74,
         "row": -17,
@@ -214,7 +222,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "听父女谈婚事",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -222,6 +230,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "父亲催素兰出嫁，女儿不愿离家",
                   "body": [
                     {
                       "cue": {
@@ -267,6 +276,7 @@
     },
     {
       "id": "e1798",
+      "label": "谈婚事的父女（左）",
       "pos": {
         "col": 73,
         "row": -16,
@@ -289,7 +299,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "听父女谈婚事",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -297,6 +307,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "父亲催素兰出嫁，女儿不愿离家",
                   "body": [
                     {
                       "cue": {
@@ -342,6 +353,7 @@
     },
     {
       "id": "e1799",
+      "label": "警惕陌生人的小孩",
       "pos": {
         "col": 63,
         "row": -22,
@@ -364,7 +376,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "盘问来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -372,6 +384,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "怀疑逍遥是江洋大盗",
                   "body": [
                     {
                       "cue": {
@@ -392,6 +405,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "改口说看上去不像",
                   "body": [
                     {
                       "cue": {

@@ -141,7 +141,7 @@ test('slow actor strides account for freezes, rest beats and script authority', 
 
 test('the live party branch clears the authored pose on displacement and acknowledges arrival', async (t) => {
   const { server, motion, player, start, causes, errors } = await motionSession(t)
-  const { walkTick } = await server.ssrLoadModule('/src/entity-walk.ts')
+  const { partyWalkTick } = await server.ssrLoadModule('/src/entity-walk.ts')
   player.pos.col = 0.5
   let now = 0
   const file = 'packages/reforge/src/main.ts',
@@ -176,7 +176,7 @@ test('the live party branch clears the authored pose on displacement and acknowl
     __openingPoint: (source) => pointSources.push(source),
     motion,
     player,
-    walkTick,
+    partyWalkTick,
     settleWalkAnimation: (await server.ssrLoadModule('/src/sprite-anim.ts')).settleWalkAnimation,
     trail: [],
     pushTrail() {},

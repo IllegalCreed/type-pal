@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { frogOrigin, frogPhase } from './mountain-fights.mjs'
 import { foot } from './story-world-frames.mjs'
 import { caveGround, pursuitFoot } from './suzhou-cave-ground.mjs'
 import { caveBeats } from './suzhou-cave-party.mjs'
@@ -11,6 +12,7 @@ import { directions, leader, pixel } from './suzhou-world-draws.mjs'
 // A reset-only beat holds the prior foot and pose. A script that explicitly
 // writes frame zero starts a new gait after its idle interval.
 export function patrolPhase(commands, ip, age) {
+  if (ip === 42409) return frogPhase(commands, age)
   const slot = ip === 41124 ? age % 2 : ip === 41105 ? age % 8 : 0
   const op = commands[ip + slot]
   if (op.opcode === 76) return { slot, kind: 'move' }
@@ -32,11 +34,13 @@ function hunter(config, scene, actor, id, wall) {
   assert.equal(raw.opcode, 76)
   const chase = definitions[scene].entities.find((a) => a.id === id).hostile.chase
   const cadence =
-    ip === 41124
-      ? { moveTicks: 1, restTicks: 1, holdOnRest: true }
-      : ip === 41105
-        ? { moveTicks: 4, restTicks: 4 }
-        : undefined
+    ip === 42409
+      ? { moveTicks: 3, restTicks: 6 }
+      : ip === 41124
+        ? { moveTicks: 1, restTicks: 1, holdOnRest: true }
+        : ip === 41105
+          ? { moveTicks: 4, restTicks: 4 }
+          : undefined
   assert.deepEqual(
     [chase.range, chase.speed, Boolean(chase.floating), chase.cadence],
     [range, speed || 4, Boolean(floating), cadence],
@@ -52,9 +56,27 @@ function hunter(config, scene, actor, id, wall) {
   let dir = state?.facing ? directions.indexOf(state.facing) : actor.direction
   let pos = game ? [state.x, state.y] : point ? foot([point.col, point.row]) : [actor.x, actor.y]
   const beat = state?.motion?.gait?.phase ?? 0
-  const resumed = config.scriptTicks && (ip === 41105 || ip === 41124)
-  const origin = resumed ? (game ? (state?.autoCursor?.ip ?? ip) - ip : beat) : 0
-  const steps = !resumed ? beat : ip === 41124 ? Math.ceil(beat / 2) : beat % 8 <= 4 ? beat % 8 : 0
+  const resumed = config.scriptTicks && (ip === 41105 || ip === 41124 || ip === 42409)
+  const origin =
+    resumed && game && ip === 42409
+      ? frogOrigin(state?.autoCursor)
+      : resumed
+        ? game
+          ? (state?.autoCursor?.ip ?? ip) - ip
+          : beat
+        : 0
+  const steps =
+    resumed && ip === 42409
+      ? beat % 9 <= 3
+        ? beat % 9
+        : 0
+      : !resumed
+        ? beat
+        : ip === 41124
+          ? Math.ceil(beat / 2)
+          : beat % 8 <= 4
+            ? beat % 8
+            : 0
   let phase = game ? state.scriptedFrame : steps % size
   let index = 0
   const path = []
@@ -191,7 +213,7 @@ export function checkPassageChase(config, rooms, sources, alive) {
             })))
     for (const [id, actor] of actors) {
       if (!alive(id, room[0].row) && !config.births?.has(id)) continue
-      if (!actor.autoLabel) {
+      if (!actor.autoLabel || config.stationary?.has(id)) {
         if (!config.scriptedObjects) still.push([id, actor])
         continue
       }

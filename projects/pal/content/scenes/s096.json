@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1767",
+      "label": "兵器铺出口",
       "pos": {
         "col": 65,
         "row": 20,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开兵器铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从兵器铺回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-de452e6e",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1768",
+      "label": "药铺出口",
       "pos": {
         "col": 91,
         "row": -3,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开药铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从药铺回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-9c42f72a",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1769",
+      "label": "磨刀铺出口",
       "pos": {
         "col": 84,
         "row": 53,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开磨刀铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从磨刀铺回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-77fa1849",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e1770",
+      "label": "北城民居出口",
       "pos": {
         "col": 101,
         "row": 27,
@@ -189,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开北城民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到北城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-eaba5941",
@@ -220,6 +228,7 @@
     },
     {
       "id": "e1771",
+      "label": "磨刀老头",
       "pos": {
         "col": 84,
         "row": 45,
@@ -247,7 +256,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈铸造兵器的诀窍",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -255,6 +264,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "讲解用料、火候与铸刀师的功力",
                   "body": [
                     {
                       "cue": {
@@ -281,6 +291,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时继续磨刀",
                   "body": [
                     {
                       "cue": {
@@ -306,6 +317,7 @@
     },
     {
       "id": "e1772",
+      "label": "兵器铺老板",
       "pos": {
         "col": 56,
         "row": 15,
@@ -327,7 +339,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在扬州选购兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -335,6 +347,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "招呼客人挑选兵器和防具",
                   "body": [
                     {
                       "cue": {
@@ -346,7 +359,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -368,6 +382,7 @@
     },
     {
       "id": "e1773",
+      "label": "查访暗器来历的官差",
       "pos": {
         "col": 61,
         "row": 17,
@@ -391,7 +406,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在兵器铺追查飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -399,6 +414,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否见过使用暗器的人",
                   "body": [
                     {
                       "cue": {
@@ -439,6 +455,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时讲起查访兵器铺的用意",
                   "body": [
                     {
                       "cue": {
@@ -473,6 +490,7 @@
     },
     {
       "id": "e1774",
+      "label": "药铺老板",
       "pos": {
         "col": 77,
         "row": -3,
@@ -496,7 +514,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在扬州配药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -504,6 +522,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否配药，列出药材供挑选",
                   "body": [
                     {
                       "cue": {
@@ -518,7 +537,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.药铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -540,6 +560,7 @@
     },
     {
       "id": "e1775",
+      "label": "买刀防身的居民",
       "pos": {
         "col": 55,
         "row": 24,
@@ -563,7 +584,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在兵器铺买刀",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -571,6 +592,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说要买把刀防身",
                   "body": [
                     {
                       "cue": {
@@ -599,6 +621,7 @@
     },
     {
       "id": "e1776",
+      "label": "不满新太守的居民",
       "pos": {
         "col": 55,
         "row": 22,
@@ -621,7 +644,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在兵器铺议论缉盗",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -629,6 +652,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "埋怨太守迟迟抓不到贼",
                   "body": [
                     {
                       "cue": {
@@ -657,6 +681,7 @@
     },
     {
       "id": "e1777",
+      "label": "抱怨生意难做的居民",
       "pos": {
         "col": 79,
         "row": 0,
@@ -679,7 +704,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在药铺诉说生计艰难",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -687,6 +712,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨做买卖常遭抢劫和偷窃",
                   "body": [
                     {
                       "cue": {
@@ -718,6 +744,7 @@
     },
     {
       "id": "e1778",
+      "label": "民居里的大蒜",
       "pos": {
         "col": 97,
         "row": 18,
@@ -739,7 +766,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在北城民居搜寻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -747,6 +774,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "找到大蒜，取走后不再出现",
                   "body": [
                     {
                       "asset": "sound.pal.078",

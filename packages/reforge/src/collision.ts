@@ -25,9 +25,13 @@ export function sameLatticeCell(ax: number, ay: number, bx: number, by: number):
   return a.col === b.col && a.row === b.row
 }
 
-export function isBlockedAt(map: ProjectMap, pos: GridPos): boolean {
+/** 剧情可把队伍放在阻挡格。离开时允许经过脚下同一个子格，界外仍阻挡。 */
+export function isBlockedAt(map: ProjectMap, pos: GridPos, departing?: GridPos): boolean {
   const { x, y } = gridToPixel(pos)
-  return buildIsBlocked(map)(x, y)
+  if (!buildIsBlocked(map)(x, y)) return false
+  if (!departing || !isLatticeInside(map, pixelToLattice(x, y))) return true
+  const origin = gridToPixel(departing)
+  return !sameLatticeCell(x, y, origin.x, origin.y)
 }
 
 /** 两个 GridPos 是否在同一站立格。height 不参与逻辑碰撞。 */

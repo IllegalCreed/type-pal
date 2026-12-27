@@ -445,18 +445,34 @@ export function installErrandObserver(
     }
     // The live input ledger only needs the current interval. The unfiltered
     // archive retains every actor event for independent replay and comparison.
-    // Return just the native explore brackets for interrupted Game walks.
+    // Live and offline checks need identical explore brackets and the
+    // actual draw pair that straddles a battle fade deadline.
     // These primitive fields are outside the interned snapshot graph.
     const causes = []
     if (withControl && commits.some((event) => event.kind === 'control' && event.state)) {
       const records = causal?.read() ?? []
       for (let index = records.length - 1; index >= 0; index--) {
-        const { order, engine, phase, sceneVisit, scene, tick, paletteFade, clock } = records[index]
+        const {
+          order,
+          engine,
+          phase,
+          sceneVisit,
+          scene,
+          tick,
+          paletteFade,
+          clock,
+          source,
+          renderId,
+          atMs,
+        } = records[index]
         if (order <= afterOrder) break
         if (
           order <= throughOrder &&
           engine === 'game' &&
-          ['auto-explore-start', 'auto-explore-end', 'auto-batch-start'].includes(phase)
+          (['auto-explore-start', 'auto-explore-end', 'auto-batch-start', 'clock'].includes(
+            phase,
+          ) ||
+            (phase === 'dialogue-presentation' && source === 'draw'))
         )
           causes.push({
             order,
@@ -466,6 +482,9 @@ export function installErrandObserver(
             scene,
             tick,
             paletteFade,
+            atMs,
+            source,
+            renderId,
             clock: { now: clock.now },
           })
       }
@@ -486,6 +505,7 @@ export function installErrandObserver(
       overflowDetails,
       byteSizes: recorder.byteSizes(),
       snapshots: snapshots.stats(),
+      order: order - 1,
       saveCaptures: saveCaptures.length,
       saveCompletions: saveCompletions.length,
     })

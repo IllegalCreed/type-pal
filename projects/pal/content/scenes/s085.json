@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1618",
+      "label": "客栈窗边入口",
       "pos": {
         "col": 51,
         "row": -4,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从屋顶返回客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从窗边回到楼上走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-a47fa48f",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1619",
+      "label": "靠近屋檐的通道",
       "pos": {
         "col": 21,
         "row": -5,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿客栈屋顶追赶女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从靠近屋檐转到相邻屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-1cfcdc3b",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1620",
+      "label": "屋顶中段的通道",
       "pos": {
         "col": 55,
         "row": -29,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿客栈屋顶追赶女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从屋顶中段转到相邻屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-9447add0",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e1621",
+      "label": "屋顶尽头的通道",
       "pos": {
         "col": 76,
         "row": -39,
@@ -189,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿客栈屋顶追赶女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从屋顶尽头转到相邻屋顶",
                   "body": [
                     {
                       "entryId": "pal-entry-2f2e5adb",
@@ -242,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "追贼时惊动小动物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -250,7 +258,27 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "第一次靠近时受惊逃开",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s085",
+                        "entity": "e1622"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s085",
+                        "entity": "e1622"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "selectEntityBehavior",
                       "target": {
@@ -282,7 +310,27 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再次靠近时往另一边逃开",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s085",
+                        "entity": "e1622"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s085",
+                        "entity": "e1622"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "selectEntityBehavior",
                       "target": {
@@ -317,7 +365,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "小动物首次受惊",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -325,7 +373,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿屋顶向左逃开，停下后可再次惊动",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -339,10 +387,6 @@
                         "scene": "s085",
                         "entity": "e1622"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -376,10 +420,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "finishStep",
                       "next": {
                         "kind": "complete"
@@ -394,7 +434,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "小动物再次受惊",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -402,7 +442,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "向右跑远，转向后停住",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -416,10 +456,6 @@
                         "scene": "s085",
                         "entity": "e1622"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -436,7 +472,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 280
+                      "ms": 300
                     },
                     {
                       "facing": "down",
@@ -447,20 +483,12 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 16,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s085",
                         "entity": "e1622"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "finishStep",
@@ -477,10 +505,12 @@
             }
           }
         }
-      }
+      },
+      "label": "客栈外的小动物"
     },
     {
       "id": "e1623",
+      "label": "客栈屋顶的环境声响",
       "pos": {
         "col": 0,
         "row": 0,
@@ -498,7 +528,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "屋顶环境声",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -506,76 +536,82 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "间歇播放屋顶环境声",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
+                          "kind": "wait",
+                          "ms": 2000
+                        },
+                        {
+                          "kind": "playSound",
+                          "asset": "sound.pal.052"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 1100
+                        },
+                        {
                           "kind": "loop",
                           "mode": "forever",
                           "body": [
                             {
-                              "kind": "wait",
-                              "ms": 900
-                            },
-                            {
-                              "asset": "sound.pal.052",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 600
-                            },
-                            {
                               "kind": "branch",
                               "cond": {
                                 "kind": "chance",
-                                "percent": 93
+                                "percent": 7
                               },
                               "then": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
+                                  "kind": "breakLoop"
                                 }
                               ]
                             },
                             {
                               "kind": "wait",
                               "ms": 100
-                            },
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
                             {
                               "kind": "branch",
                               "cond": {
                                 "kind": "chance",
-                                "percent": 51
+                                "percent": 49
                               },
                               "then": [
                                 {
-                                  "asset": "sound.pal.052",
-                                  "kind": "playSound"
+                                  "kind": "wait",
+                                  "ms": 100
+                                },
+                                {
+                                  "kind": "playSound",
+                                  "asset": "sound.pal.053"
                                 },
                                 {
                                   "kind": "wait",
-                                  "ms": 1400
+                                  "ms": 1600
                                 },
                                 {
                                   "kind": "branch",
                                   "cond": {
                                     "kind": "chance",
-                                    "percent": 95
+                                    "percent": 51
                                   },
                                   "then": [
                                     {
-                                      "kind": "wait",
-                                      "ms": 40
-                                    },
-                                    {
-                                      "kind": "continueLoop"
+                                      "kind": "breakLoop"
                                     }
                                   ]
                                 },
@@ -584,75 +620,58 @@
                                   "ms": 100
                                 },
                                 {
-                                  "asset": "sound.pal.053",
-                                  "kind": "playSound"
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "chance",
-                                    "percent": 98
-                                  },
-                                  "then": [
+                                  "kind": "loop",
+                                  "mode": "forever",
+                                  "body": [
                                     {
-                                      "kind": "wait",
-                                      "ms": 40
+                                      "kind": "branch",
+                                      "cond": {
+                                        "kind": "chance",
+                                        "percent": 3
+                                      },
+                                      "then": [
+                                        {
+                                          "kind": "breakLoop"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "kind": "continueLoop"
+                                      "kind": "wait",
+                                      "ms": 100
                                     }
                                   ]
                                 },
                                 {
                                   "kind": "wait",
                                   "ms": 100
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.053",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 800
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 51
-                              },
-                              "then": [
+                                },
                                 {
-                                  "asset": "sound.pal.053",
-                                  "kind": "playSound"
+                                  "kind": "playSound",
+                                  "asset": "sound.pal.053"
                                 },
                                 {
                                   "kind": "wait",
-                                  "ms": 100
+                                  "ms": 1100
                                 },
                                 {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "chance",
-                                    "percent": 98
-                                  },
-                                  "then": [
+                                  "kind": "loop",
+                                  "mode": "forever",
+                                  "body": [
                                     {
-                                      "kind": "wait",
-                                      "ms": 40
+                                      "kind": "branch",
+                                      "cond": {
+                                        "kind": "chance",
+                                        "percent": 7
+                                      },
+                                      "then": [
+                                        {
+                                          "kind": "breakLoop"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "kind": "continueLoop"
+                                      "kind": "wait",
+                                      "ms": 100
                                     }
                                   ]
                                 },
@@ -663,106 +682,32 @@
                               ]
                             },
                             {
-                              "kind": "wait",
-                              "ms": 100
+                              "kind": "playSound",
+                              "asset": "sound.pal.052"
                             },
                             {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 97
-                              },
-                              "then": [
+                              "kind": "wait",
+                              "ms": 3100
+                            },
+                            {
+                              "kind": "loop",
+                              "mode": "forever",
+                              "body": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
+                                  "kind": "branch",
+                                  "cond": {
+                                    "kind": "chance",
+                                    "percent": 5
+                                  },
+                                  "then": [
+                                    {
+                                      "kind": "breakLoop"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.053",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 600
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 93
-                              },
-                              "then": [
-                                {
                                   "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.052",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 1400
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 95
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.053",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 98
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
+                                  "ms": 100
                                 }
                               ]
                             },
@@ -776,8 +721,38 @@
                           ]
                         },
                         {
+                          "kind": "playSound",
+                          "asset": "sound.pal.053"
+                        },
+                        {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 2
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 200
                         }
                       ]
                     }
@@ -830,7 +805,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "夜间来到客栈屋顶",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -838,6 +813,30 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "初次上屋顶时摆好小动物的姿态",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s085",
+                        "entity": "e1622"
+                      },
+                      "frame": 16
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
+                },
+                "next": "entered"
+              },
+              {
+                "id": "entered",
+                "label": "再来时保留小动物的位置",
                 "body": []
               }
             ]

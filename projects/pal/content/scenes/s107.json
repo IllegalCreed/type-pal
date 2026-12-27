@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e1990",
+      "label": "通往山中野店的回程口",
       "pos": {
         "col": 167,
         "row": 55,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从京城外折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "返回山中野店外",
                   "body": [
                     {
                       "entryId": "pal-entry-d8b3001f",
@@ -61,7 +63,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "交战后从京城外折返",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -69,6 +71,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到野店外的战场",
                   "body": [
                     {
                       "entryId": "pal-entry-9389be2e",
@@ -92,6 +95,7 @@
     },
     {
       "id": "e1991",
+      "label": "通往京城的入口",
       "pos": {
         "col": 82,
         "row": 20,
@@ -113,7 +117,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从城外入京",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -121,6 +125,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿路进入京城",
                   "body": [
                     {
                       "entryId": "pal-entry-50317fb4",
@@ -144,6 +149,7 @@
     },
     {
       "id": "e1992",
+      "label": "京城外台阶下端",
       "pos": {
         "col": 84,
         "row": 36,
@@ -165,7 +171,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿台阶上行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -173,6 +179,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走上京城外的台阶",
                   "body": [
                     {
                       "facing": "up",
@@ -189,7 +196,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -200,7 +207,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 16,
@@ -209,7 +216,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     }
                   ]
                 }
@@ -221,6 +228,7 @@
     },
     {
       "id": "e1993",
+      "label": "京城外台阶上端",
       "pos": {
         "col": 82,
         "row": 33,
@@ -242,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿台阶下行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -250,6 +258,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走下京城外的台阶",
                   "body": [
                     {
                       "facing": "down",
@@ -266,7 +275,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -277,7 +286,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": -16,
@@ -286,7 +295,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     }
                   ]
                 }
@@ -298,6 +307,7 @@
     },
     {
       "id": "e1994",
+      "label": "京城外的牛",
       "pos": {
         "col": 127,
         "row": 50,
@@ -321,7 +331,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "上前查看牛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -329,6 +339,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听到一声牛叫",
                   "body": [
                     {
                       "asset": "sound.pal.177",
@@ -380,7 +391,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "来到京城外",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -388,6 +399,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响京城外的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.012",

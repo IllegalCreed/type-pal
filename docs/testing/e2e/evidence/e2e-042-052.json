@@ -187,10 +187,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "33-40",
+      "lines": "47-54",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+      "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
     }
   ],
   "publicCallers": [
@@ -307,6 +307,22 @@
           "anchor": "const finalControl =",
           "role": "split",
           "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+        }
+      ]
+    },
+    {
+      "action": "yangzhou-chapters-source-rebinding",
+      "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+      "scope": "复核回村交接和终点仍按第三章裁定。新增两章分屏不改旧录像与结论。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "33-40",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
         }
       ]
     }

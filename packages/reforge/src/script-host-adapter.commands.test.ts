@@ -13,13 +13,19 @@ test('dialogue and authored waiting pass their original content and cancellation
   const cue = { identity: { kind: 'narration' as const }, rows: [{ text: 'The gate opens.' }] }
   await runAdapterCommands(
     host,
-    [{ kind: 'dialog', cue }, { kind: 'clearDialog' }, { kind: 'wait', ms: 250 }],
+    [
+      { kind: 'dialog', cue },
+      { kind: 'clearDialog' },
+      { kind: 'wait', ms: 250 },
+      { kind: 'clearDialog', settleParty: true },
+    ],
     { signal },
   )
   expect(calls).toStrictEqual([
     { method: 'dialog', args: [cue, signal] },
-    { method: 'clearDialog', args: [] },
+    { method: 'clearDialog', args: [undefined] },
     { method: 'wait', args: [250, signal] },
+    { method: 'clearDialog', args: [true] },
   ])
 })
 

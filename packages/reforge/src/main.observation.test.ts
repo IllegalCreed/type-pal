@@ -260,6 +260,47 @@ test('a proven unused scene edit resumes the native wait once, then reloads with
   expect(observation().world.money).toBe(60)
 })
 
+test('an unvisited room may call its own shared script, but a second caller keeps the dependency', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1400 },
+      { kind: 'giveMoney', delta: 7 },
+    ]),
+  ]
+  const local: AuthorCommand = { kind: 'callScript', script: 'room-turn' }
+  const room = (ms: number) => {
+    const scene = shellScene('b')
+    scene.entities = [interactiveWalker('maid', 1, [local, { kind: 'wait', ms }])]
+    return scene
+  }
+  const sharedScripts: AuthorScriptLibrary = {
+    'room-turn': {
+      name: 'Face the table',
+      self: 'none',
+      body: [{ kind: 'setEntityFacing', target: { scene: 'b', entity: 'maid' }, facing: 'down' }],
+    },
+  }
+  host = await installShellHost()
+  const initial = await scenarioProject({ first, second: room(100), sharedScripts })
+  await (await import('./main.js')).bootGame(initial.project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const prior = expectDefined((await loadAllScenes(initial.project)).find((s) => s.id === 'b'))
+  async function verify(roomA: typeof first) {
+    const { project } = await scenarioProject({ first: roomA, second: room(200), sharedScripts })
+    return verifyCheckpointSource(project, await loadAllScenes(project), saved, [prior])
+  }
+  await expect(verify(first)).resolves.toHaveProperty('enter')
+  const remote = structuredClone(first)
+  remote.entities.push(interactiveWalker('waiter', 2, [local]))
+  await expect(verify(remote)).rejects.toThrow('checkpoint dependency changed: room-turn')
+})
+
 test('a checkpoint can resume past an unused library edit but a pending shared call keeps its dependency', async () => {
   const first = shellScene('a')
   first.entities = [
@@ -339,8 +380,15 @@ test('a visited scene keeps its automatic wait across flow captions alone', asyn
     ]
     return first
   }
+  const sharedScripts: AuthorScriptLibrary = {
+    direct: {
+      name: 'Turn',
+      self: 'none',
+      body: [{ kind: 'setEntityFacing', target: { scene: 'a', entity: 'target' }, facing: 'up' }],
+    },
+  }
   host = await installShellHost()
-  const original = await shellProject({ first: scene(), money: 50 })
+  const original = await scenarioProject({ first: scene(), sharedScripts })
   await (await import('./main.js')).bootGame(original.project, {
     kind: 'project',
     projectId: 'shell-project',
@@ -355,7 +403,7 @@ test('a visited scene keeps its automatic wait across flow captions alone', asyn
     expectDefined(auto.flow.stages[0]).label = 'Pay in two steps'
     entry.label = 'Arrival'
     expectDefined(entry.flow.stages[0]).label = 'Look left'
-    const next = await shellProject({ first, money: 50 })
+    const next = await scenarioProject({ first, sharedScripts })
     return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, [prior])
   }
   await expect(verify(scene())).resolves.toHaveProperty('preflight')
@@ -436,6 +484,7 @@ async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true),
   ]
   const first = shellScene('a')
   first.entities = [
+    interactiveWalker('receiver', 1, [{ kind: 'giveMoney', delta: 1 }]),
     automatic('target', [
       { kind: 'giveMoney', delta: 3 },
       { kind: 'wait', ms: 1800 },
@@ -602,4 +651,192 @@ test.each([
   await expect(verify(guardedTiming(true, { initial }))).rejects.toThrow(
     'checkpoint dependency changed: b',
   )
+})
+
+function courierScene(revised: boolean, amount = 1, tick = 200, pause = 200) {
+  const scene = itemScene(false)
+  const door = expectDefined(scene.entities[0])
+  const triggers = expectDefined(door.behaviors?.trigger)
+  const greeting = structuredClone(expectDefined(triggers.go))
+  greeting.order = 1
+  greeting.flow = {
+    kind: 'stages',
+    initial: 's0',
+    stages: [
+      {
+        id: 's0',
+        next: 'reply',
+        body: [
+          ...(revised
+            ? [{ kind: 'faceEntityToParty' as const, target: { scene: 'b', entity: 'door' } }]
+            : []),
+          {
+            kind: 'dialog',
+            cue: {
+              identity: { kind: 'unbound', speaker: 'name.hero' },
+              rows: [{ text: 'line.one' }],
+              ...(revised ? { slot: 'top' } : {}),
+            },
+          },
+        ],
+      },
+      {
+        id: 'reply',
+        next: 's0',
+        body: [
+          ...(revised
+            ? [{ kind: 'faceEntityToParty' as const, target: { scene: 'b', entity: 'door' } }]
+            : []),
+          {
+            kind: 'dialog',
+            cue: {
+              identity: revised ? { kind: 'narration' } : { kind: 'unbound', speaker: 'name.hero' },
+              slot: 'top',
+              rows: [{ text: 'line.two' }],
+            },
+          },
+        ],
+      },
+    ],
+  }
+  const target = { scene: 'b', entity: 'door' }
+  const move: AuthorCommand = {
+    kind: 'moveEntity',
+    to: { col: 3, row: 3, height: 0 },
+    target,
+    speed: 'normal',
+  }
+  const exit: AuthorCommand[] = [
+    { ...move, to: { col: 6, row: 3, height: 0 } },
+    { kind: 'wait', ms: 100 },
+    { kind: 'setEntityState', target, state: 0 },
+  ]
+  const tail: AuthorCommand[] = revised
+    ? [...exit, { kind: 'finishStep', next: { kind: 'complete' } }]
+    : [{ kind: 'loop', mode: 'forever', body: [...exit, { kind: 'wait', ms: 140 }] }]
+  expectDefined(door.behaviors).auto = {
+    depart: {
+      label: 'depart',
+      order: 1,
+      flow: {
+        kind: 'stages',
+        initial: 'go',
+        stages: [
+          {
+            id: 'go',
+            body: [
+              move,
+              { kind: 'wait', ms: 100 },
+              { kind: 'setEntityState', target: { scene: 'b', entity: 'trap' }, state: 0 },
+              { kind: 'wait', ms: revised ? pause : 180 },
+              ...tail,
+            ],
+          },
+        ],
+      },
+    },
+  }
+  triggers.inspect = greeting
+  expectDefined(door.pages?.[0]).trigger = 'inspect'
+  expectDefined(triggers.go).flow = {
+    kind: 'stages',
+    initial: 's0',
+    stages: [
+      {
+        id: 's0',
+        body: [
+          {
+            kind: 'dialog',
+            cue: {
+              identity: { kind: 'unbound', speaker: 'name.hero' },
+              rows: [{ text: 'line.two' }],
+            },
+          },
+          ...(revised ? [{ kind: 'clearDialog' as const }] : []),
+          { kind: 'setEntityFacing', target: { scene: 'b', entity: 'door' }, facing: 'up' },
+          { kind: 'wait', ms: revised ? tick : 80 },
+          {
+            kind: 'selectEntityBehavior',
+            channel: 'auto',
+            target,
+            selection: { kind: 'use', value: 'depart' },
+          },
+          {
+            kind: 'wait',
+            ms: revised ? 1300 : 520,
+            ...(revised ? { alignWorldCadence: true } : {}),
+          },
+          { kind: 'giveMoney', delta: amount },
+        ],
+      },
+    ],
+  }
+  return scene
+}
+
+function fallbackDelivery(cost = 'key', exit = true): AuthorCommand[] {
+  const target = { scene: 'a', entity: 'receiver' }
+  return [
+    {
+      kind: 'branch',
+      cond: { kind: 'not', cond: { kind: 'facingEntity', target, range: 1 } },
+      then: [{ kind: 'returnScript' }],
+    },
+    {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'trigger',
+      selection: { kind: 'use', value: 'go' },
+    },
+    { kind: 'loseItem', itemId: cost },
+    { kind: 'runEntityTrigger', target },
+    ...(exit ? [{ kind: 'returnScript' as const }] : []),
+  ]
+}
+
+test('two exclusive recipients can retime an unvisited delivery but cannot move it or alter a reward', async () => {
+  const verify = await itemCheckpoint(fallbackDelivery(), courierScene(false))
+  await expect(verify(courierScene(true))).resolves.toHaveProperty('preflight')
+  const moved = courierScene(true)
+  expectDefined(moved.entities[0]).pos.row++
+  const switched = courierScene(true)
+  expectDefined(expectDefined(switched.entities[0]).pages?.[0]).trigger = 'go'
+  const substituted = courierScene(true)
+  const turns = expectDefined(substituted.entities[0]).behaviors?.trigger?.inspect?.flow
+  if (turns?.kind !== 'stages') throw new Error('missing reply')
+  const reply = turns.stages[1]?.body.at(-1)
+  if (reply?.kind !== 'dialog') throw new Error('missing reply')
+  reply.cue.rows = [{ text: 'line.one' }]
+  const redirect = courierScene(true)
+  const flow = expectDefined(redirect.entities[0]).behaviors?.trigger?.inspect?.flow
+  if (flow?.kind !== 'stages') throw new Error('missing greeting')
+  const addressed = flow.stages[0]?.body[0]
+  if (addressed?.kind !== 'faceEntityToParty') throw new Error('missing recipient turn')
+  addressed.target.entity = 'receiver'
+  addressed.target.scene = 'a'
+  const diverted = courierScene(true)
+  const action = diverted.entities[0]?.behaviors?.auto?.depart?.flow
+  if (action?.kind !== 'stages') throw new Error('missing departure')
+  const exit = action.stages[0]?.body[4]
+  if (exit?.kind !== 'moveEntity') throw new Error('missing exit move')
+  exit.to.row++
+  for (const invalid of [
+    diverted,
+    moved,
+    switched,
+    redirect,
+    substituted,
+    courierScene(true, 2),
+    courierScene(true, 1, 300),
+    courierScene(true, 1, 200, 400),
+  ])
+    await expect(verify(invalid)).rejects.toThrow('checkpoint dependency changed: b')
+})
+
+test.each(['wrong cost', 'fallthrough'])('a second recipient cannot justify %s', async (reason) => {
+  const verify = await itemCheckpoint(
+    fallbackDelivery(reason === 'wrong cost' ? 'trap' : 'key', reason !== 'fallthrough'),
+    courierScene(false),
+  )
+  await expect(verify(courierScene(true))).rejects.toThrow('checkpoint dependency changed: b')
 })

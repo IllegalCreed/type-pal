@@ -42,7 +42,7 @@ export async function executeScriptHostEffect(
       await host.dialog(command.cue, signal)
       return
     case 'clearDialog':
-      host.clearDialog()
+      host.clearDialog(command.settleParty)
       return
     case 'fade':
       await host.fade(command.dir, command.ms ?? 300, command.color, signal)

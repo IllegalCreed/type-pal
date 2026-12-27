@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1545",
+      "label": "北城西侧街口",
       "pos": {
         "col": 81,
         "row": -28,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从客栈一带前往北城",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入姬宅附近的街道",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -63,6 +65,7 @@
     },
     {
       "id": "e1546",
+      "label": "北城东侧街口",
       "pos": {
         "col": 129,
         "row": 21,
@@ -84,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从巡街官差身边前往北城",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -92,6 +95,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入衙门外的街道",
                   "body": [
                     {
                       "entryId": "pal-entry-dad46496",
@@ -115,6 +119,7 @@
     },
     {
       "id": "e1547",
+      "label": "扬州客栈正门",
       "pos": {
         "col": 56,
         "row": 8,
@@ -136,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市进客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -144,6 +149,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入扬州客栈大堂",
                   "body": [
                     {
                       "entryId": "pal-entry-65555368",
@@ -167,6 +173,7 @@
     },
     {
       "id": "e1548",
+      "label": "兵器铺门口",
       "pos": {
         "col": 81,
         "row": 32,
@@ -188,7 +195,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市进兵器铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -196,6 +203,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入兵器铺",
                   "body": [
                     {
                       "entryId": "pal-entry-6919ca17",
@@ -219,6 +227,7 @@
     },
     {
       "id": "e1549",
+      "label": "药铺门口",
       "pos": {
         "col": 81,
         "row": 10,
@@ -240,7 +249,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市进药铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -248,6 +257,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入药铺",
                   "body": [
                     {
                       "entryId": "pal-entry-2dae103d",
@@ -271,6 +281,7 @@
     },
     {
       "id": "e1550",
+      "label": "磨刀铺门口",
       "pos": {
         "col": 103,
         "row": 38,
@@ -292,7 +303,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市找磨刀老头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -300,6 +311,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入磨刀铺",
                   "body": [
                     {
                       "entryId": "pal-entry-2848b3d2",
@@ -323,6 +335,7 @@
     },
     {
       "id": "e1551",
+      "label": "客栈厨房外门",
       "pos": {
         "col": 64,
         "row": 9,
@@ -344,7 +357,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市进厨房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -352,6 +365,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入客栈厨房",
                   "body": [
                     {
                       "entryId": "pal-entry-ed7776a8",
@@ -375,6 +389,7 @@
     },
     {
       "id": "e1552",
+      "label": "客栈侧门",
       "pos": {
         "col": 48,
         "row": 9,
@@ -396,7 +411,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从街市进客栈侧间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -404,6 +419,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入客栈侧间",
                   "body": [
                     {
                       "entryId": "pal-entry-4e3dcd28",
@@ -427,6 +443,7 @@
     },
     {
       "id": "e1553",
+      "label": "街上嬉闹的孩子（前）",
       "pos": {
         "col": 101,
         "row": 42,
@@ -451,7 +468,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "大宝和二宝互相追逐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -459,6 +476,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "大宝和二宝互相斗嘴",
                   "body": [
                     {
                       "cue": {
@@ -496,7 +514,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头追逐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -504,7 +522,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街绕圈，和同伴一前一后奔跑",
                   "body": [
                     {
                       "kind": "loop",
@@ -524,10 +542,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -541,10 +555,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -558,10 +568,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -573,78 +579,6 @@
                             "scene": "s082",
                             "entity": "e1553"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 100,
-                            "height": 0,
-                            "row": 42
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1553"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 100,
-                            "height": 0,
-                            "row": 44
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1553"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 102,
-                            "height": 0,
-                            "row": 44
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1553"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 102,
-                            "height": 0,
-                            "row": 42
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1553"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -658,6 +592,7 @@
     },
     {
       "id": "e1554",
+      "label": "街上嬉闹的孩子（后）",
       "pos": {
         "col": 100,
         "row": 44,
@@ -681,7 +616,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "大宝和二宝互相追逐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -689,6 +624,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "大宝和二宝互相斗嘴",
                   "body": [
                     {
                       "cue": {
@@ -726,7 +662,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "街头追逐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -734,7 +670,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街绕圈，和同伴一前一后奔跑",
                   "body": [
                     {
                       "kind": "loop",
@@ -754,10 +690,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -769,10 +701,6 @@
                             "scene": "s082",
                             "entity": "e1554"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "kind": "moveEntity",
@@ -788,10 +716,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "moveEntity",
                           "speed": "normal",
                           "to": {
@@ -803,44 +727,6 @@
                             "scene": "s082",
                             "entity": "e1554"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 102,
-                            "height": 0,
-                            "row": 44
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1554"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "normal",
-                          "to": {
-                            "col": 102,
-                            "height": 0,
-                            "row": 42
-                          },
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1554"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -854,6 +740,7 @@
     },
     {
       "id": "e1555",
+      "label": "想离开扬州的居民",
       "pos": {
         "col": 70,
         "row": -24,
@@ -877,7 +764,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈封城后的民心",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -885,6 +772,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说百姓都想尽早离开扬州",
                   "body": [
                     {
                       "cue": {
@@ -911,7 +799,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "封城后在街上徘徊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -919,7 +807,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "走到客栈前张望，再沿街往返",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1152,6 +1040,7 @@
     },
     {
       "id": "e1556",
+      "label": "抱怨女飞贼的路人",
       "pos": {
         "col": 80,
         "row": 18,
@@ -1176,7 +1065,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "谈失窃后的生计",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1184,6 +1073,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "诉说好东西都被偷走",
                   "body": [
                     {
                       "cue": {
@@ -1213,7 +1103,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "驻足看悬赏告示",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1221,7 +1111,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上站在告示旁",
                   "body": [
                     {
                       "kind": "loop",
@@ -1263,6 +1153,7 @@
     },
     {
       "id": "e1557",
+      "label": "抱怨太守的路人",
       "pos": {
         "col": 78,
         "row": 18,
@@ -1286,7 +1177,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "议论扬州治安",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1294,6 +1185,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "质疑太守和手下能否破案",
                   "body": [
                     {
                       "cue": {
@@ -1326,7 +1218,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在告示旁驻足",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1334,7 +1226,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "反复做出交谈动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1349,7 +1241,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1363,6 +1255,7 @@
     },
     {
       "id": "e1558",
+      "label": "巡街盘问的巡捕",
       "pos": {
         "col": 129,
         "row": 18,
@@ -1386,7 +1279,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头盘查外乡人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1394,6 +1287,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "盘问逍遥从哪里来",
                   "body": [
                     {
                       "cue": {
@@ -1440,7 +1334,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "扬州街市巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1448,7 +1342,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "来回巡查，停步张望",
                   "body": [
                     {
                       "kind": "loop",
@@ -1681,6 +1575,7 @@
     },
     {
       "id": "e1559",
+      "label": "巡街官差（警告行人）",
       "pos": {
         "col": 128,
         "row": 15,
@@ -1704,7 +1599,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头警告行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1712,6 +1607,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告诫逍遥别动歪脑筋",
                   "body": [
                     {
                       "cue": {
@@ -1738,7 +1634,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "扬州街市巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1746,7 +1642,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "随巡捕往返，沿街警戒",
                   "body": [
                     {
                       "kind": "loop",
@@ -1931,6 +1827,7 @@
     },
     {
       "id": "e1560",
+      "label": "巡街官差（劝阻夜行）",
       "pos": {
         "col": 130,
         "row": 15,
@@ -1954,7 +1851,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头提醒外乡人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1962,6 +1859,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "劝逍遥晚上别乱跑",
                   "body": [
                     {
                       "cue": {
@@ -1988,7 +1886,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "扬州街市巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1996,7 +1894,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "随巡捕沿街往返",
                   "body": [
                     {
                       "kind": "loop",
@@ -2181,6 +2079,7 @@
     },
     {
       "id": "e1561",
+      "label": "南门附近的巡逻者",
       "pos": {
         "col": 111,
         "row": 53,
@@ -2200,7 +2099,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "扬州街市巡逻",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2208,7 +2107,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿街巡逻，停步查看四周",
                   "body": [
                     {
                       "kind": "loop",
@@ -2397,6 +2296,7 @@
     },
     {
       "id": "e1562",
+      "label": "悬赏告示",
       "pos": {
         "col": 80,
         "row": 16,
@@ -2418,7 +2318,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看缉盗悬赏",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2426,6 +2326,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "读到密报属实可获赏银二百两",
                   "body": [
                     {
                       "cue": {
@@ -2460,6 +2361,7 @@
     },
     {
       "id": "e1563",
+      "label": "卖酒食的少女",
       "pos": {
         "col": 82,
         "row": 41,
@@ -2481,7 +2383,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "街头选购酒食",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2489,6 +2391,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "招呼客人，摆出酒食供挑选",
                   "body": [
                     {
                       "cue": {
@@ -2500,7 +2403,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2522,6 +2426,7 @@
     },
     {
       "id": "e1564",
+      "label": "当铺老板",
       "pos": {
         "col": 82,
         "row": -4,
@@ -2543,7 +2448,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在扬州典当物品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2551,6 +2456,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请客人挑选要典当的物品",
                   "body": [
                     {
                       "cue": {
@@ -2565,7 +2471,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.当铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2587,6 +2494,7 @@
     },
     {
       "id": "e1565",
+      "label": "南门内侧巡捕",
       "pos": {
         "col": 88,
         "row": 61,
@@ -2605,7 +2513,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "盘查后守住南门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2613,7 +2521,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝城门，留守原位",
                   "body": [
                     {
                       "kind": "loop",
@@ -2655,6 +2563,7 @@
     },
     {
       "id": "e1566",
+      "label": "南门内侧官差（左）",
       "pos": {
         "col": 87,
         "row": 61,
@@ -2673,7 +2582,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "盘查后守住南门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2681,7 +2590,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝城门，留守原位",
                   "body": [
                     {
                       "kind": "loop",
@@ -2723,6 +2632,7 @@
     },
     {
       "id": "e1567",
+      "label": "南门内侧官差（右）",
       "pos": {
         "col": 89,
         "row": 61,
@@ -2741,7 +2651,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "盘查后守住南门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2749,7 +2659,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝城门，留守原位",
                   "body": [
                     {
                       "kind": "loop",
@@ -2791,6 +2701,7 @@
     },
     {
       "id": "e1568",
+      "label": "为弟弟喊冤的醉鬼",
       "pos": {
         "col": 82,
         "row": 47,
@@ -2814,7 +2725,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒摊旁与醉鬼说话",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2822,6 +2733,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨弟弟无故被捕",
                   "body": [
                     {
                       "cue": {
@@ -2876,7 +2788,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "酒摊旁等候行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2884,203 +2796,107 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在酒摊旁摇晃",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 1,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 1
                         },
                         {
                           "kind": "wait",
-                          "ms": 360
+                          "ms": 500
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
-                          "ms": 280
+                          "ms": 300
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 2
                         },
                         {
                           "kind": "wait",
-                          "ms": 280
+                          "ms": 300
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 3
                         },
                         {
                           "kind": "wait",
-                          "ms": 400
+                          "ms": 600
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1568"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1568"
-                          }
+                          },
+                          "frame": 2
                         },
                         {
                           "kind": "wait",
-                          "ms": 360
+                          "ms": 500
                         }
                       ]
                     }
@@ -3090,7 +2906,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "醉鬼答话后的动作",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3098,7 +2914,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "醉态发作，缓过来后可再交谈",
                   "body": [
                     {
                       "kind": "setEntityFacing",
@@ -3483,6 +3299,7 @@
     },
     {
       "id": "e1569",
+      "label": "贪杯的醉鬼",
       "pos": {
         "col": 84,
         "row": 46,
@@ -3506,7 +3323,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒摊旁与醉鬼说话",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3514,6 +3331,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "连声称赞酒好喝",
                   "body": [
                     {
                       "cue": {
@@ -3559,7 +3377,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "酒摊旁等候行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3567,31 +3385,19 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "不时举杯喝酒",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1569"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1569"
-                          }
+                          },
+                          "frame": 0
                         },
                         {
                           "kind": "wait",
@@ -3605,113 +3411,25 @@
                           },
                           "then": [
                             {
-                              "kind": "loop",
-                              "mode": "forever",
-                              "body": [
-                                {
-                                  "facing": "down",
-                                  "kind": "setEntityFacing",
-                                  "target": {
-                                    "scene": "s082",
-                                    "entity": "e1569"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "frame": 0,
-                                  "kind": "setEntityFrame",
-                                  "target": {
-                                    "scene": "s082",
-                                    "entity": "e1569"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "kind": "branch",
-                                  "cond": {
-                                    "kind": "not",
-                                    "cond": {
-                                      "kind": "chance",
-                                      "percent": 61
-                                    }
-                                  },
-                                  "then": [
-                                    {
-                                      "kind": "breakLoop"
-                                    }
-                                  ],
-                                  "else": [
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 680
-                            },
-                            {
-                              "facing": "down",
-                              "kind": "setEntityFacing",
-                              "target": {
-                                "scene": "s082",
-                                "entity": "e1569"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "frame": 1,
-                              "kind": "setEntityFrame",
-                              "target": {
-                                "scene": "s082",
-                                "entity": "e1569"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
+                              "kind": "continueLoop"
                             }
                           ]
                         },
                         {
                           "kind": "wait",
-                          "ms": 680
+                          "ms": 1400
                         },
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s082",
-                            "entity": "e1569"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 1,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s082",
                             "entity": "e1569"
-                          }
+                          },
+                          "frame": 1
                         },
                         {
                           "kind": "wait",
-                          "ms": 180
+                          "ms": 300
                         }
                       ]
                     }
@@ -3721,7 +3439,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "醉鬼答话后的动作",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3729,7 +3447,7 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "醉态发作，缓过来后可再交谈",
                   "body": [
                     {
                       "kind": "setEntityFacing",

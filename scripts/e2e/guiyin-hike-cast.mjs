@@ -6,6 +6,7 @@ import { batches, tombRank, tombSidestep } from './baihe-tomb-chase.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { guidePose } from './guiyin-guide-cast.mjs'
 import { clinicBackground } from './guiyin-rescue-compare.mjs'
+import { fixedMountain, fixedMountainClocks } from './mountain-static.mjs'
 import { caveBeats } from './suzhou-cave-party.mjs'
 import { suzhouEntry } from './suzhou-stage-entry.mjs'
 import { checkPose } from './suzhou-street-poses.mjs'
@@ -13,6 +14,7 @@ import { verifyStreetReceipts } from './suzhou-street-receipts.mjs'
 
 const period = new Map([
   [300, 5],
+  [402, 2],
   [617, 11],
   [618, 11],
   [619, 8],
@@ -159,6 +161,14 @@ export function trailCast(ctx, source, stage) {
     const city = visits.filter((room) => room[0].pass.scene === 's083')
     const guide = city.length ? guidePose(ctx, source, trace, city) : undefined
     const fieldActor = (id, row) => id !== 'e1572' && alive(id, row)
+    const stationary = new Set()
+    if (source.spec?.fights?.mountain) {
+      for (const area of sources.values()) {
+        for (const [id, actor] of area) {
+          if (id === 'e1884' || fixedMountain(actor)) stationary.add(id)
+        }
+      }
+    }
     const pursuers = checkPassageChase(
       {
         ...config,
@@ -166,6 +176,7 @@ export function trailCast(ctx, source, stage) {
         fights: battles,
         scriptTicks,
         scriptedObjects: true,
+        stationary,
         detour: game ? undefined : tombSidestep,
         rank: game ? undefined : tombRank,
         passable: (id, row) => states.get(id)?.findLast((e) => e.atMs <= row.atMs)?.state.state < 2,
@@ -174,7 +185,19 @@ export function trailCast(ctx, source, stage) {
       sources,
       (id, row) => !strips.has(id) && fieldActor(id, row),
     )
-    const scenery = sceneryFrames(config, visits, trace, sources, sprites, fieldActor)
+    const scenery = sceneryFrames(
+      config,
+      visits,
+      trace,
+      sources,
+      sprites,
+      (id, row) => !stationary.has(id) && fieldActor(id, row),
+    )
+    if (stationary.size)
+      Object.assign(
+        scenery,
+        fixedMountainClocks(config, visits, trace, sources, fieldActor, battles),
+      )
     result.push({ pursuers, scenery, guide })
   }
   return result

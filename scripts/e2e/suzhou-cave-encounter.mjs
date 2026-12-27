@@ -92,7 +92,7 @@ function install(game, { encounters, field: fields, gameParty, roles }) {
       throw new Error(`cave team or field ${JSON.stringify({ field, actual, match })}`)
     if (!ready) return
     return {
-      scene: `s0${scene}`,
+      scene: `s${String(scene).padStart(3, '0')}`,
       id: `e${id}`,
       team: teamId,
       field,

@@ -48,13 +48,15 @@ export function inspectScene(ctx, source, checks) {
   const game = r.engine === 'game'
   const traces = fresh ? [story, fresh] : [story]
   if (!game) for (const trace of traces) verifyWorldCadence(trace)
+  const interactions = checks.interactions?.(ctx, source)
   const key = game ? 'Space' : 'Enter'
-  assert.deepEqual(
-    [...steps.delivered.keys()]
-      .map((x) => [x.phase, x.key, x.reason])
-      .filter((x) => x[0] !== 'terminal-save'),
-    checks.inputs.map(([p, q]) => [p, key, q]),
-  )
+  if (!checks.interactions)
+    assert.deepEqual(
+      [...steps.delivered.keys()]
+        .map((x) => [x.phase, x.key, x.reason])
+        .filter((x) => x[0] !== 'terminal-save'),
+      checks.inputs.map(([p, q]) => [p, key, q]),
+    )
   assert.deepEqual(
     steps.walks.map((v) => v.length),
     checks.lengths,
@@ -82,10 +84,26 @@ export function inspectScene(ctx, source, checks) {
       [r.pages.length, confirms.length, r.battlePages],
       [groups.length, groups.length, []],
     )
-    pages = inspectStoryDialogue(rows, r.pages, groups, commands, confirms, r.engine, locale, issue)
+    // A question can consume a selection instead of a page confirm. Its
+    // dedicated oracle checks the complete stream including the choice.
+    // Keep every world draw for the scene, cast and transfer oracles.
+    const manual = checks.manualPages ?? rows
+    pages = inspectStoryDialogue(
+      manual,
+      r.pages,
+      groups,
+      commands,
+      confirms,
+      r.engine,
+      locale,
+      issue,
+    )
     // Retain the hard rejection and inspect the independent actor channels too.
     try {
-      assert.equal(checkTyping(rows, groups, confirms, commands, game, []).length, groups.length)
+      assert.equal(
+        checkTyping(manual, groups, confirms, commands, game, checks.heldAfter ?? []).length,
+        groups.length,
+      )
     } catch (error) {
       if (error.code !== 'ERR_ASSERTION') throw error
       issue('dialogue-ink-rejected', null, { reason: error.message })
@@ -113,10 +131,12 @@ export function inspectScene(ctx, source, checks) {
   )
   assert.deepEqual(
     events.filter((e) => e.kind.startsWith('music-')).map((e) => [e.kind, e.track, e.context]),
-    (restored && !fresh
-      ? [...title, ['music-start', checks.track]]
-      : restoreMusicEvents(r, checks.track)
-    ).map((pair) => [...pair, 'running']),
+    [
+      ...(restored && !fresh
+        ? [...title, ['music-start', checks.track]]
+        : restoreMusicEvents(r, checks.track)),
+      ...(checks.musicChanges ?? []),
+    ].map((pair) => [...pair, 'running']),
   )
   const scenes = checks.scenes ?? Object.keys(spec.maps)
   const ports = checks.ports.map((ip, i) => [
@@ -130,6 +150,7 @@ export function inspectScene(ctx, source, checks) {
     ports,
   )
   const sources = sceneActors(source.scenes)
+  const dissolves = checks.dissolve?.(ctx, source)
   const views = traces.map((trace, i) => {
     const frames = i ? reloaded : rows
     for (const q of frames) {
@@ -141,29 +162,39 @@ export function inspectScene(ctx, source, checks) {
       assert(
         !q.cinematic &&
           !q.effects.battle &&
-          !q.effects.dither &&
+          (!q.effects.dither || (!i && dissolves?.has(q))) &&
           !q.effects.shake &&
           !q.effects.wave,
       )
       if (i) assert(!q.slots.length && !q.marks.length)
       if (q.black) continue
-      if (game) assert.deepEqual([q.effects.paletteNumber, q.effects.nightPalette], [0, false])
-      else assert.deepEqual(q.effects.tint, [255, 255, 255])
-      assert.equal(asset(q.effects.music), checks.track)
+      const dark = q.world.ambience === 'night'
+      if (game) assert.deepEqual([q.effects.paletteNumber, q.effects.nightPalette], [0, dark])
+      else assert.deepEqual(q.effects.tint, dark ? [117, 229, 255] : [255, 255, 255])
+      assert.equal(asset(q.effects.music) ?? 0, checks.trackAt?.(q, i) ?? checks.track)
     }
     const parts = windows(
       frames,
-      (i ? [spec.end.scene] : scenes).map((scene) => [scene, 'day']),
+      checks.lighting?.[i] ?? (i ? [spec.end.scene] : scenes).map((scene) => [scene, 'day']),
     )
     return caveStage(
-      { ...source, game, report: r, story: trace, submissions: frames },
+      {
+        ...source,
+        game,
+        report: r,
+        story: trace,
+        submissions: i ? frames : (checks.submissions ?? frames),
+        partyLayer: checks.partyLayer,
+        beforeReveal: checks.beforeReveal,
+        cameraOk: source.spec.cameraOk,
+      },
       trace,
       parts,
       sources,
       (id, row, pass) => checks.active(id, row, pass, i),
     )
   })
-  const { shared, ...details } = checks.special(ctx, source, views, sources, pages)
+  const { shared, ...details } = checks.special(ctx, source, views, sources, pages, interactions)
   const witnesses = [
     witness(rows[0], r.markers.start, spec.startEvent),
     ...pages.map((p, i) => ({ id: `page-${i}-${p.ids[0]}`, frame: p.frame })),

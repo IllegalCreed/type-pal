@@ -515,3 +515,24 @@ test('运动覆盖动画及动作，动作优先于旧循环时钟', () => {
     frames.frames[3],
   )
 })
+
+test('随行者按独立槽位取朝向，与队长交错迈步，停下归位，缺轨迹不叠在队长上', () => {
+  const presenter = presentation()
+  const sheet = loaded(12)
+  const state = input({
+    extraFollowerSpriteIds: [directional.id, directional.id],
+    spriteById: () => directional,
+    loadedSprite: () => sheet,
+    extraFollowerPosition: (slot) => (slot === 0 ? { pos: pos(3), facing: 'up' } : undefined),
+  })
+  for (const [stepFrame, index] of [6, 8, 6, 7].entries()) {
+    const sprites = presenter.sprites({
+      ...state,
+      player: { ...state.player, walking: true, stepFrame },
+    })
+    expect(sprites.map((s) => s.frame)).toEqual([sheet.frames[index]])
+  }
+  expect(
+    presenter.sprites({ ...state, player: { ...state.player, stepFrame: 3 } }).map((s) => s.frame),
+  ).toEqual([sheet.frames[6]])
+})

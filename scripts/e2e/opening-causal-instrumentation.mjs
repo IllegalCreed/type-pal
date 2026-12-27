@@ -552,7 +552,7 @@ export function instrumentOpeningCausalTrace(code, file) {
   function observeClearIntent(node, source) {
     if (
       ts.isExpressionStatement(node) &&
-      ['this.exec.clearDialog()', 'host.clearDialog()'].includes(source)
+      ['this.exec.clearDialog()', 'host.clearDialog(command.settleParty)'].includes(source)
     ) {
       add(
         'dialog-clear-intent-before',

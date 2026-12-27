@@ -175,6 +175,22 @@ describe('Canonical preview movement', () => {
     r.unchanged()
   })
 
+  test('fast entity walks half a tile on beats one and three', async () => {
+    const r = preview(),
+      p = r.p
+    const to = { col: 2, row: 2, height: 4 }
+    await r.start(flowOf([{ kind: 'moveEntity', target, to, speed: 'fast' }]), { ownerId: 'npc' })
+    p.tick(100)
+    expect(p.entityPos('npc')).toEqual({ col: 2, row: 2.5, height: 4 })
+    p.tick(199)
+    expect(p.view.entity.get('npc')?.walkStep).toBe(1)
+    p.tick(1)
+    await settle()
+    expect(p.entityPos('npc')).toEqual(to)
+    expect(p.mode).toBe('done')
+    r.unchanged()
+  })
+
   test.each<{ col: number; row: number; facing: Facing }>([
     { col: -1, row: -2, facing: 'up' },
     { col: -2, row: -1, facing: 'left' },

@@ -225,6 +225,86 @@ const guiyinBindings = new Map([
   ],
 ])
 
+const yangzhouBindings = new Map([
+  [
+    'editor-command-form-families',
+    {
+      date: '2026-12-27',
+      scope: '复核旁白切换至预制人物仍使用项目内人物 ID，保留原验证范围。',
+      callers: [
+        [
+          'packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx',
+          '34-52',
+          '2d54232931285d299de8a4dc0bb2d043e4dd78915a2365d19183a55d1b92bb79',
+        ],
+      ],
+    },
+  ],
+  [
+    'game-script-corrections',
+    {
+      date: '2026-12-27',
+      scope: '核补充场景对象的调用位置，区分本次剧情精灵预载与原脚本纠错，保留原执行结论。',
+      callers: [
+        [
+          'packages/game/src/shell/bootstrap.ts',
+          '357',
+          '7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-042-052',
+    {
+      date: '2026-12-27',
+      scope: '复核回村交接和终点仍按第三章裁定。新增两章分屏不改旧录像与结论。',
+      callers: [
+        [
+          'scripts/e2e/continuous-story-split.mjs',
+          '47-54',
+          '79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-053-065',
+    {
+      date: '2026-12-27',
+      scope: '复核鬼阴山下山路线、追击和遮挡，第四章分屏仍停在扬州门外。保留原验证记录。',
+      callers: [
+        [
+          'scripts/e2e/guiyin-hike-compare.mjs',
+          '47-49',
+          'e8f814cbe4c28ccb359900d733361c4dae8b058a82f6519b36e57f794994f8ca',
+        ],
+        [
+          'scripts/e2e/guiyin-hike-cast.mjs',
+          '128-135',
+          '9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202',
+        ],
+        [
+          'scripts/e2e/continuous-story-split.mjs',
+          '47-54',
+          '79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7',
+        ],
+      ],
+    },
+  ],
+])
+
+export function loadYangzhouSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    yangzhouBindings,
+    'docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md',
+    'yangzhou-chapters-source-rebinding',
+  )
+}
+
 export function loadGuiyinSourceBindings(base, readBase, readCurrent) {
   return loadVillageBindings(
     base,
@@ -329,6 +409,13 @@ function loadVillageBindings(base, readBase, readCurrent, bindings, evidence, ac
     // Older publications need the precise caller this revision replaced.
     // Every unrelated file still goes through the live reader.
     readPrevious: (path) => (reboundSources.has(path) ? readBase(path) : readCurrent(path)),
+    publishedEntry(entry, path) {
+      const prior = entries.get(entry.id)
+      if (!prior || prior.event.previousSourceRefs.some((ref) => ref.path === path)) return entry
+      return isDeepStrictEqual(entry, expectedRecord(prior.entry, entry.id, 'catalog'))
+        ? prior.entry
+        : entry
+    },
     publicationBase: Buffer.from(JSON.stringify({ ...catalog, entries: rebound })),
     restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
     assertUnchanged() {

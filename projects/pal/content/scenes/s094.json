@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1760",
+      "label": "客栈侧间外门",
       "pos": {
         "col": 46,
         "row": 19,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从侧间离开客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从侧门回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-05643749",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1761",
+      "label": "客栈侧间内门",
       "pos": {
         "col": 54,
         "row": 10,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从侧间返回客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到客栈大堂",
                   "body": [
                     {
                       "entryId": "pal-entry-d71f12f9",

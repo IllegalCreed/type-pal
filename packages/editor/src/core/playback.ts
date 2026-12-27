@@ -789,7 +789,8 @@ export class Playback {
         this.view.dialog = { cue, resolve }
         this.onUi?.()
       }),
-    clearDialog: () => {
+    clearDialog: (settleParty) => {
+      if (settleParty) delete this.view.player.walkStep
       const d = this.view.dialog
       this.view.dialog = null
       this.dialogTimeLeft = 0

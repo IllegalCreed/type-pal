@@ -5,6 +5,7 @@ import type { CommandValidationOptions } from './command-validation-options.js'
 import { checkPageAnimation, checkPlayAction } from './entity-action-validation.js'
 import type { GridPos } from './grid.js'
 import type { Facing } from './index.js'
+import { checkPartySettlement } from './projected-command-fields.js'
 import type {
   Command as RuntimeCommandBase,
   SceneReveal,
@@ -798,6 +799,7 @@ export function checkBaseAuthorCommands(
         throw new Error(`${commandPath}: 仅前景正时长等待可对齐世界拍`)
     }
     if (kind === 'sceneTimeline') checkSceneTimeline(command, commandPath, options)
+    if (kind === 'clearDialog') checkPartySettlement(command.settleParty, commandPath)
     if (kind === 'cameraPan') checkCameraPanStart(command, commandPath)
     if (kind === 'nudgeParty' && command.facing !== undefined)
       checkFacing(command.facing, `${commandPath}.facing`)

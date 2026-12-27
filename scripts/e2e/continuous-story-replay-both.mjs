@@ -31,12 +31,15 @@ import {
 import { createSuzhouChapterComparison, recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { reviewSuzhouChapter } from './suzhou-chapter-review.mjs'
 
+import { yangzhouChapters } from './yangzhou-chapter.mjs'
+
 const { values } = parseArgs({
   options: {
     'review-hold': { type: 'boolean' },
     suzhou: { type: 'boolean' },
     baihe: { type: 'boolean' },
     guiyin: { type: 'boolean' },
+    yangzhou: { type: 'boolean' },
     'game-from': { type: 'string' },
     'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
@@ -288,7 +291,13 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
-      ...(chapter === 4 ? ['--guiyin'] : chapter === 3 ? ['--baihe'] : []),
+      ...(chapter === 5
+        ? ['--yangzhou']
+        : chapter === 4
+          ? ['--guiyin']
+          : chapter === 3
+            ? ['--baihe']
+            : []),
       ...(fromDock ? ['--from', resolve(values[`${engine}-from`])] : []),
       ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',
@@ -382,6 +391,8 @@ if (bothExited && !comparisonFailure && !controllerFailure && !interrupted) {
       'chapter verifier changed during execution',
     )
     receipt.wholeChapter = wholeChapter(chapter, terminal)
+    if (chapter === 5 && receipt.wholeChapter)
+      receipt.chapters = yangzhouChapters(receipt.boundaries)
   } catch (error) {
     controllerFailure = error.message
   }

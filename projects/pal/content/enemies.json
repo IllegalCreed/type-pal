@@ -7020,26 +7020,21 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.041",
+                        "side": "left"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13214"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13215"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 },
                 {
@@ -7062,8 +7057,13 @@
                     ],
                     "identity": {
                       "kind": "unbound",
-                      "speaker": "spk.女飞贼"
-                    }
+                      "speaker": "spk.女飞贼",
+                      "portrait": {
+                        "asset": "portrait.pal.041",
+                        "side": "left"
+                      }
+                    },
+                    "slot": "top"
                   }
                 },
                 {

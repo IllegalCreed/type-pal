@@ -412,7 +412,7 @@ test('hostile victory transitions inherit the project fade and preserve teams an
   )
 })
 
-// Event-object auto labels L41105, L41114 and L41124 independently identify the
+// Event-object auto labels L41105, L41114, L41124 and L42409 independently identify the
 // periodic chasers. Verify every cadence before projecting the old metadata.
 const periodicChases = new Map<string, number>()
 function registerChases(moveTicks: number, groups: Record<string, number[]>) {
@@ -435,6 +435,11 @@ registerChases(4, {
   s168: [2808, 2813],
   s201: [3363, 3365, 3366, 3369, 3370, 3372, 3374, 3376, 3377, 3379, 3380, 3381],
   s212: [3587, 3588, 3589, 3590, 3591, 3593, 3596, 3597, 3599, 3600, 3601, 3602, 3604, 3605],
+})
+registerChases(3, {
+  s101: [1849, 1854, 1858, 1859, 1863, 1864, 1865, 1867],
+  s102: [1894, 1895, 1897, 1899, 1900, 1902, 1903],
+  s104: [1929, 1931, 1933, 1939, 1940, 1942, 1944, 1946, 1949, 1953, 1954],
 })
 registerChases(2, {
   s180: [2964, 2967],
@@ -485,7 +490,9 @@ function historicalEntity(
     if (!hostile?.chase) throw new Error(`missing chase at ${address}`)
     const { cadence, ...chase } = hostile.chase
     expect(cadence, address).toEqual(
-      moveTicks === 1 ? { moveTicks, restTicks: 1, holdOnRest: true } : { moveTicks, restTicks: 4 },
+      moveTicks === 1
+        ? { moveTicks, restTicks: 1, holdOnRest: true }
+        : { moveTicks, restTicks: moveTicks === 3 ? 6 : 4 },
     )
     entity.hostile = { ...hostile, chase }
   }
@@ -748,13 +755,126 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
   // Restore the sole historical field at its source position for the full-scene digest.
   return { id, mapId, music: 'music.pal.049', ...rest }
 }
+// Check the new actor and zone captions as ordered (address, label)
+// pairs before projecting the imported scene. Pre-existing names remain
+// covered by the original complete per-scene hash.
+const chapterCaptions = new Map([
+  ['s079', 'ae84d283b06fef635f34d3456e92796ab1e51e6b766677909ad577ed8ce86c0f'],
+  ['s081', 'e9977a9e9a0e809765268ebb002f2e1df0a560b8384f28d29940f14ffcde87aa'],
+  ['s082', '7f7a2c01877b0689a8c15da9517797d9db13f7cef724b6cd0b873f2aa700f6ed'],
+  ['s083', 'ece74abb3ac2f6b223573994b4be2e697fd064bc6c37425907624a4fe2adc81c'],
+  ['s084', '27f647616915f17019b8fd7433b638e3edfa5955024d8f3a0b1a09e5334cdbd9'],
+  ['s085', 'b1be18d1f07af912691bd6f81e6d987cf45723f9c09b98ff19d8fada1ab907c4'],
+  ['s086', 'ec5b42577aeb96a98fbe105f15b4f7a0282b82c3db9747e7ca1dfa8a30a1f0f4'],
+  ['s087', '77e7baf288f310049592b3cb93b7ac6e9e725d0a21774b76f04e2e51c443fcf9'],
+  ['s088', 'ea803f57ab13c304d53ba2bec08d4dda1273b6fc1e8c715fb72b1e5275e28d8c'],
+  ['s089', '9019b91dfa00462f9565ead97b46409512886979a55ba115e42f478de83488a6'],
+  ['s090', '8f97fa89da6a0c5da28baf34dc76634c9499980e240e2889068fb4bcd3b11995'],
+  ['s091', 'c9db8642266b117b64573334e8e15dc134e86bebde99e5f83298d733143bc8b2'],
+  ['s092', 'a5bd1998ef922e150a8577f9a46f76f1c31c0e72bf9973e8f866449fe821e330'],
+  ['s093', '502a3c023021e9732d7981056a913b8da0fea8c20dc80655c9aab4c7fdda0ec6'],
+  ['s094', 'b796268308da3327fa4463d13b6ef15da9620705604436fa34787e127094372c'],
+  ['s095', '8dd4076bfe36f61c4c5d49df85d1a35bd2762bb93263774f0004b9e20d8d703d'],
+  ['s096', 'fc3c993276024daa42d5ee7410a1c75ea6aaf5e40c5ebbfca293bb0675e6a377'],
+  ['s097', '21c9b346f443e649ca8b5065f94dce1e6c7959a567632d6cc1a9dffa23fc0aee'],
+  ['s098', 'd3fb75ca311d7260d1e1942cf7e89cb881d4e520d0196d9a1458730525ac2aa2'],
+  ['s099', 'b6aa8d224d34225e0aff51bde90bdc54d01bd2c159784bc280519b9234361c2c'],
+  ['s101', '2b52f918a7415b3c3539e594c83de198500b2ecd0f94d31300e995f438934930'],
+  ['s102', 'a13c1cf03ee365552f9bacc201f8ada5df053e23484e72d316a549a135f881b1'],
+  ['s103', '6837b694417863b1af6022999eee22883cae513affe2956dd5fcf3f59e31a4a1'],
+  ['s104', '7b443f0cc8fe4ce59e84097621b02c771b8edb5f87e281f9378c854909d24ed5'],
+  ['s105', '84973e97191b6cf13a3a91db6c14bd5aff0227731e4e3296777637189f274ae1'],
+  ['s106', '85e6d2dbfab8179e72fae2a0bc4905356a4a6a44715d71febf3445097906466d'],
+  ['s107', '0dc33c07dab55e16d20594fe0739acc3d2bb943d18b2eb0b1814428d6a46c4be'],
+  ['s109', 'a00b53f26afb3b990c506be3e8269f6f4527696ce8f3ba7e5b77e3c96565ad9d'],
+  ['s110', '98952356fbe102ffc5555306fd616c6ec60b8689511c2aa57bc0610648fa9795'],
+  ['s113', '82c60798ee8840cf2e02c68d0b72fd2897e0485c85504488e603e4bf46a212af'],
+])
+const earlierNames = new Set([
+  'e1518-desk',
+  'e1572',
+  'e1583',
+  'e1584',
+  'e1740',
+  'e1749',
+  'e1750',
+  'e1751',
+  'e1752',
+  'e1753',
+  'e1754',
+  'e1755',
+  'e1756',
+  'e1782',
+])
+async function checkYangzhou(projected: ReturnType<typeof projectScene>) {
+  const { id, entities } = projected
+  const expected = chapterCaptions.get(id)
+  if (expected) {
+    const captions = entities.filter((e) => e.label && !earlierNames.has(e.id))
+    expect(await hash(captions.map((e) => [`${id}/${e.id}`, e.label])), id).toBe(expected)
+    for (const e of captions) delete e.label
+  }
+  if (id === 's081') {
+    // Collect the reward at the desk, without a distant interaction.
+    const desk = entities.filter((e) => e.id === 'e1518-desk')
+    expect(desk).toStrictEqual([
+      {
+        id: 'e1518-desk',
+        label: '书案前领赏',
+        zone: true,
+        pos: { col: 115, row: 15, height: 0 },
+        initialPage: 'default',
+        pages: [
+          {
+            id: 'default',
+            label: '走近书案',
+            trigger: 'default',
+            triggerActivation: { on: 'touch', range: 2 },
+          },
+        ],
+      },
+    ])
+    projected.entities = entities.filter((e) => e.id !== 'e1518-desk')
+    const official = entities.find((e) => e.id === 'e1518')
+    if (!official) throw new Error('missing magistrate')
+    const page = { id: 'default', label: '默认模式', trigger: 'default' }
+    expect(official.pages).toStrictEqual([page])
+    official.pages = [{ ...page, triggerActivation: { on: 'interact', range: 3 } }]
+  }
+  // L15456 sets the track at the north gate. L21287 and L21512
+  // change the battle field but keep that track on both mountain maps.
+  if (id === 's101' || id === 's102') {
+    expect(projected.battleMusic).toBe('music.pal.041')
+    if (id === 's101') projected.battleMusic = 'music.pal.045'
+    else delete projected.battleMusic
+  }
+  if (id === 's092') {
+    // The roof encounter (L13837) sets the ordinary battle track before the well opens.
+    expect(projected.battleMusic).toBe('music.pal.048')
+    delete projected.battleMusic
+  }
+  if (id === 's093') {
+    const host = entities.find((e) => e.id === 'e1739')
+    const animal = entities.find((e) => e.id === 'e1757')
+    if (!host || !animal) throw new Error('missing inn actors')
+    const page = { id: 'default', label: '默认模式', trigger: 'default' }
+    const talk = { on: 'interact', range: 2 } as const
+    const touch = { on: 'touch', range: 1 } as const
+    expect(host.pages).toStrictEqual([{ ...page, triggerActivation: talk }])
+    host.pages = [{ ...page, auto: 'default', triggerActivation: talk }]
+    expect(animal.pages).toStrictEqual([{ ...page, triggerActivation: touch, auto: 'resting' }])
+    animal.pages = [{ ...page, triggerActivation: touch }]
+  }
+}
+
 // The historical ledger, Q2 data and reviewed non-script revisions are
 // immutable inputs. An edited scene can never opt itself out of comparison.
 test.each(
   scenes,
 )('non-script definitions preserve the source and approved author edits in $id', async (scene) => {
   if (scene.id === 's286') checkPalaceExit(scene)
-  const projected = projectScene(scene)
+  const projected = structuredClone(projectScene(scene))
+  await checkYangzhou(projected)
   if (scene.id === 's286')
     projected.entities = projected.entities.filter((e) => e.id !== 'palace-isolated-exit')
   // L11105 and L12931 set only the battlefield. Both exits to the

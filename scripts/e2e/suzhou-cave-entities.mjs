@@ -7,7 +7,7 @@ import { continuingWait } from './suzhou-tournament-wait.mjs'
 import { compact, leader } from './suzhou-world-draws.mjs'
 import { originalFrames, pageFrames } from './suzhou-xiaohui-entrance.mjs'
 
-function stillClock({ trace, commands }, id, actor, updates, size) {
+export function stillClock({ trace, commands }, id, actor, updates, size) {
   const saved = suzhouEntry(trace, true).payload.gs.allEventObjects[actor.id]
   let ip = saved.autoCursor.ip,
     frame = saved.scriptedFrame,
@@ -31,7 +31,7 @@ function stillClock({ trace, commands }, id, actor, updates, size) {
 
 // A reset/end spends another world beat. In contrast L_35627 jumps and
 // executes the next pose on the same beat. Never collapse the two clocks.
-function autoClock(config, scene, id, calls, size) {
+export function autoClock(config, scene, id, calls, size) {
   const { trace } = config
   let frame =
     suzhouEntry(trace, false).payload.sceneRuntime[scene]?.entities[id]?.motion.explicitAnimation ??

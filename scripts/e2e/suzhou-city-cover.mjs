@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { canCover } from './patrol-cover.mjs'
-import { member, memberDepth, pixel } from './suzhou-world-draws.mjs'
+import { clippedActor, member, memberDepth, pixel } from './suzhou-world-draws.mjs'
 
 // A route may revisit the same terrain for collision and drawing. Keep decoded
 // cells only for that report, and verify the next report against its own files.
@@ -124,12 +124,19 @@ export function cityCover(scene, hashes, game) {
     assert.equal(row.world.map, map, `wrong map at ${row.id}`)
     const expected = new Set(),
       crew = new Map()
-    const actors = [...row.cast]
-    // The renderer collects covers before clipping the four-pixel strip at the top.
-    // In that strip an NPC can contribute a cover but no actual visible sprite.
+    // Occlusion tests use the native submitted rectangle. row.cast has
+    // already aligned the party to Game's four-pixel foot for pose review.
+    const actors = [...row.world.cast]
+    // PAL collects cover before clipping. A panning camera can move a
+    // drawn party sprite completely outside the submitted view, just as
+    // an NPC in the four-pixel strip above the screen can still add tiles.
     for (const [id, state] of pass.actors) {
-      if (member(id) || state.drawStatus !== 'drawn' || actors.some((p) => p.id === id)) continue
-      actors.push({ id, rect: state.geometry.worldRect, position: pixel(state.position, game) })
+      if (state.drawStatus !== 'drawn' || actors.some((p) => p.id === id)) continue
+      actors.push(
+        member(id)
+          ? clippedActor(row, pass, id, game)
+          : { id, rect: state.geometry.worldRect, position: pixel(state.position, game) },
+      )
     }
     for (const actor of actors) {
       const key = [actor.id, layer, ...actor.position, ...actor.rect.slice(2)].join(',')
@@ -161,11 +168,11 @@ export function cityCover(scene, hashes, game) {
         ]),
       )
       assert.equal(cover.length, seen.size, 'duplicate Reforge overlay')
-      const actors = row.world.cast.filter((p) => member(p.id))
+      const party = actors.filter((p) => member(p.id))
       const owners = new Map()
       for (const key of new Set([...expected, ...retained.keys()])) {
         const [, x, y, w, h, depth] = key.split(',').map(Number)
-        const active = actors.filter((p) => {
+        const active = party.filter((p) => {
           const [l, t, r, b] = p.rect
           return (
             p.position[1] + memberDepth(p.id, false, hashes, layer) <= depth &&

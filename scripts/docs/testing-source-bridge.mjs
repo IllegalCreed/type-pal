@@ -88,6 +88,11 @@ export const recoveryStageEvidencePath = `docs/testing/${recoveryStagePublicatio
 export const jadeGateStageEvidencePath = `docs/testing/${jadeGateStagePublication.evidence}`
 export const baiheReturnStageEvidencePath = `docs/testing/${baiheReturnStagePublication.evidence}`
 export const guiyinStageEvidencePath = `docs/testing/${guiyinStagePublication.evidence}`
+const yangzhouStage = stagePublication('066-081', 'yangzhou')
+const mountainStage = stagePublication('082-096', 'mountain')
+export const yangzhouStageEvidencePaths = new Set(
+  [yangzhouStage, mountainStage].map(({ evidence }) => `docs/testing/${evidence}`),
+)
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -99,6 +104,8 @@ const stageEvidenceIds = new Map(
     recoveryStagePublication,
     jadeGateStagePublication,
     baiheReturnStagePublication,
+    yangzhouStage,
+    mountainStage,
     guiyinStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
@@ -217,6 +224,24 @@ export function assertGuiyinStagePublication(previousBytes, currentBytes, additi
   assert.equal(stage.module, 'guiyin')
   assert.equal(stage.title, '鬼阴山、鬼阴坛与扬州城外')
   assert.deepEqual(stage.dependsOn, ['e2e-contract', 'e2e-042-052'], 'Guiyin predecessor differs')
+}
+
+export function assertYangzhouStagePublication(previousBytes, currentBytes, additions) {
+  const [city, mountain] = assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [yangzhouStage, mountainStage],
+    'only the paired 066-081 and 082-096 chapters may be appended',
+  )
+  assert.deepEqual(
+    [city.module, city.title, city.dependsOn],
+    ['yangzhou', '扬州擒贼', ['e2e-contract', 'e2e-053-065']],
+  )
+  assert.deepEqual(
+    [mountain.module, mountain.title, mountain.dependsOn],
+    ['mountain', '蛤蟆山惊变', ['e2e-contract', city.id]],
+  )
 }
 
 function assertStageAppend(previousBytes, currentBytes, additions, stages, suffixError) {

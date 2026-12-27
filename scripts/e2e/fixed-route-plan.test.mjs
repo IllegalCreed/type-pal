@@ -204,7 +204,7 @@ test('a recorded village leg needs matching moves on adjacent beats of the same 
   )
 })
 
-test('a battle fade can retain Game input for a seventh beat only before the 600 ms deadline', () => {
+test('a seventh blocked Game beat needs an unfinished 600 ms fade at input dispatch', () => {
   const scene = 's065',
     sceneVisit = 4,
     source = 'commit:tickSceneInput'
@@ -260,6 +260,32 @@ test('a battle fade can retain Game input for a seventh beat only before the 600
       [{ scene, menu: 63000, screens: [{ atMs: 67000 }] }],
     )
   check(causes)
+  // The callback timestamp is exactly 600 ms after the first, while
+  // the adjacent native draws straddle the real release deadline.
+  events[2].source = 'tick:tickEventSystem'
+  const edge = structuredClone(causes)
+  const start = edge[12]
+  start.clock.now = 68135.7
+  start.atMs = 68136.5
+  edge[13].atMs = 68136.5
+  const stamp = { engine: 'game', scene, sceneVisit, tick: start.tick, clock: start.clock }
+  const draw = { ...stamp, phase: 'dialogue-presentation', source: 'draw' }
+  const previous = {
+    ...draw,
+    tick: start.tick - 1,
+    clock: edge[11].clock,
+    renderId: 278,
+    atMs: 68119.8,
+  }
+  edge.splice(14, 0, { ...draw, renderId: 279, atMs: 68137.2 })
+  edge.splice(12, 0, previous, { ...stamp, phase: 'clock', atMs: 68136.4 })
+  for (const [i, q] of edge.entries()) q.order = 4 + i
+  check(edge)
+  previous.renderId--
+  assert.throws(() => check(edge), /battle fade duration/)
+  previous.renderId++
+  previous.atMs = 68136.6
+  assert.throws(() => check(edge), /battle fade duration/)
   for (const corrupt of [
     (rows) => rows.splice(4, 1),
     (rows) => {
@@ -281,4 +307,53 @@ test('a battle fade can retain Game input for a seventh beat only before the 600
   }
   assert.throws(() => check([]), /first movement/)
   assert.throws(() => check(causes, 1), /first movement/)
+})
+
+test('interrupted Game input retains the clock and actual draw used by offline fade checks', () => {
+  const host = vm.createContext({
+    structuredClone,
+    performance,
+    TextEncoder,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const gs = {
+    wNumScene: 4,
+    frameNum: 18,
+    mode: 'battle',
+    party: { x: 16, y: 8, facing: 'left' },
+    walkingFrame: { walking: false },
+    PlayerRolesRuntime: { rgwSpriteNum: [1] },
+    partyMembers: [0],
+    partyScriptedFrame: [],
+    dwCash: 4,
+    allEventObjects: [],
+    npcs: [],
+  }
+  host.__errandGame(gs, 'commit:tickSceneInput')
+  const start = host.__readErrandRouteInterval().throughOrder
+  gs.mode = 'explore'
+  host.__errandGame(gs, 'tick:tickEventSystem')
+  gs.frameNum++
+  host.__openingCauseGame(gs, 'clock', null, {
+    frameId: gs.frameNum,
+    now: 800,
+    autoEligible: false,
+  })
+  host.__openingCauseGame(gs, 'auto-explore-start', null, { paletteFade: true })
+  host.__openingCauseGame(gs, 'auto-explore-end', null, { paletteFade: true })
+  host.__openingCauseDialogueDraw('game', gs)
+  gs.party.x = 0
+  host.__errandGame(gs, 'commit:tickSceneInput')
+  const { causes } = host.__readErrandRouteInterval(start, true)
+  assert.deepEqual(
+    causes.map((q) => q.phase),
+    ['clock', 'auto-explore-start', 'auto-explore-end', 'dialogue-presentation'],
+  )
+  const trace = host.__readErrandEvidence()
+  assert.deepEqual(
+    causes.map((q) => [q.order, q.atMs, q.clock.now, q.source, q.renderId]),
+    trace.causes.map((q) => [q.order, q.atMs, q.clock.now, q.source, q.renderId]),
+  )
+  assert.deepEqual(host.__readErrandRouteInterval(start).causes, [])
 })

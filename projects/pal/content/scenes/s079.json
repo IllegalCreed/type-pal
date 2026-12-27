@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e1497",
+      "label": "扬州南门外的退路",
       "pos": {
         "col": 104,
         "row": 82,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "盘查前折返城外",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "退回扬州城外",
                   "body": [
                     {
                       "entryId": "pal-entry-51108f41",
@@ -83,6 +85,7 @@
     },
     {
       "id": "e1500",
+      "label": "守门巡捕",
       "pos": {
         "col": 88,
         "row": 61,
@@ -105,7 +108,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入城盘查与放行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -113,6 +116,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知只准入城，和两名官差让路",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -130,6 +134,7 @@
                     },
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4507"
@@ -147,6 +152,9 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "repeat",
@@ -353,7 +361,15 @@
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s082"
+                      "scene": "s082",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-13270"
+                      }
                     }
                   ]
                 }
@@ -365,6 +381,7 @@
     },
     {
       "id": "e1501",
+      "label": "守门官差（提醒防盗）",
       "pos": {
         "col": 86,
         "row": 62,
@@ -389,7 +406,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入城前提醒行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -397,9 +414,11 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒保管随身财物",
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4502"
@@ -423,7 +442,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "南门等候盘查",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -431,7 +450,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝右守在巡捕身旁",
                   "body": [
                     {
                       "kind": "loop",
@@ -473,6 +492,7 @@
     },
     {
       "id": "e1502",
+      "label": "守门官差（喝问行人）",
       "pos": {
         "col": 90,
         "row": 62,
@@ -497,7 +517,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入城前喝问行人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -505,9 +525,11 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "斥责行人盯着官差看",
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4505"
@@ -528,7 +550,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "南门等候盘查",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -536,7 +558,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝左守在巡捕身旁",
                   "body": [
                     {
                       "kind": "loop",
@@ -578,6 +600,7 @@
     },
     {
       "id": "e1503",
+      "label": "南门封城告示",
       "pos": {
         "col": 99,
         "row": 58,
@@ -599,7 +622,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看太守禁令",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -607,9 +630,11 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "宣读封城缉盗的告示",
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.4742"
@@ -638,6 +663,7 @@
     },
     {
       "id": "e1504",
+      "label": "南门读告示的路人",
       "pos": {
         "col": 98,
         "row": 59,
@@ -662,7 +688,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入城前劝阻旅客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -670,9 +696,11 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说起偷窃、灭门和强盗案",
                   "body": [
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.5163"
@@ -702,7 +730,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "南门等候盘查",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -710,7 +738,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上看封城告示",
                   "body": [
                     {
                       "kind": "loop",
@@ -767,7 +795,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "抵达扬州南门时播放乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -775,6 +803,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响扬州城的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.054",

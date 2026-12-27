@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1762",
+      "label": "客栈厨房外门",
       "pos": {
         "col": 61,
         "row": 30,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从厨房离开客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从厨房回到街市",
                   "body": [
                     {
                       "entryId": "pal-entry-30ddb41f",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1763",
+      "label": "客栈厨房内门",
       "pos": {
         "col": 53,
         "row": 15,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从厨房返回客栈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到客栈大堂",
                   "body": [
                     {
                       "entryId": "pal-entry-83b103ae",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1764",
+      "label": "煮饭婆",
       "pos": {
         "col": 65,
         "row": 15,
@@ -139,7 +144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入客栈厨房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -147,6 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒逍遥走错了地方",
                   "body": [
                     {
                       "cue": {
@@ -175,6 +181,7 @@
     },
     {
       "id": "e1765",
+      "label": "客栈厨房的糯米糕",
       "pos": {
         "col": 57,
         "row": 24,
@@ -196,7 +203,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找遗留物品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -204,6 +211,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "找到糯米糕",
                   "body": [
                     {
                       "asset": "sound.pal.078",
@@ -245,6 +253,7 @@
     },
     {
       "id": "e1766",
+      "label": "客栈厨房的腌肉",
       "pos": {
         "col": 66,
         "row": 21,
@@ -266,7 +275,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找遗留物品",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -274,6 +283,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "找到腌肉",
                   "body": [
                     {
                       "asset": "sound.pal.078",

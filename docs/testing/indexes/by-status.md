@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 33 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 19。每个 ID 仅落入自己的原状态组。
+当前 35 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 21。每个 ID 仅落入自己的原状态组。
 
 ## 当前状态
 
@@ -86,6 +86,8 @@ Template: governance-index-v1 / 1.0.0
 | e2e-041 | [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md) | verified | Codex |
 | e2e-042-052 | [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md) | verified | Codex |
 | e2e-053-065 | [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md) | verified | Codex |
+| e2e-066-081 | [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md) | verified | Codex |
+| e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
 | game-input-rotation | [第一阶段可选45°方向控制回归](../domains/phase1-runtime/control-rotation/report.md) | verified | Codex |
 | q2-battle-foundation | [Q2 首批正常战斗入口与对照闭环](../domains/cross-phase/battle-foundation/report.md) | verified | Codex |
 

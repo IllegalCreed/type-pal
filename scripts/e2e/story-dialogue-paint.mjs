@@ -33,8 +33,8 @@ export function expectedRetained(groups, commands) {
       previous.rows.at(-1).ip >= group.rows[0].ip ||
       commands
         .slice(previous.rows.at(-1).ip + 1, group.rows[0].ip)
-        // Setting an automatic script (0x24) also runs the pre-command clear.
-        .some(({ opcode }) => [0x05, 0x09, 0x24, 0x50].includes(opcode))
+        // Changing automatic behaviour or walking the party redraws the scene.
+        .some(({ opcode }) => [0x05, 0x09, 0x24, 0x50, 0x70, 0x7a, 0x7b].includes(opcode))
     if (resets) visible = []
     visible = visible.filter(({ slot }) => slot !== group.slot)
     const retained = visible

@@ -10,6 +10,7 @@ import {
   loadGovernanceSourceBindings,
   loadGuiyinSourceBindings,
   loadJadeGateSourceBindings,
+  loadYangzhouSourceBindings,
 } from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
 import { testingCatalogPath } from './testing-published-source-bindings.mjs'
@@ -21,6 +22,7 @@ import {
   assertJadeGateStagePublication,
   assertPrescriptionStagePublication,
   assertRecoveryStagePublication,
+  assertYangzhouStagePublication,
 } from './testing-source-bridge.mjs'
 
 const admission = documentLocationAdmission.testingGovernanceBindings
@@ -31,6 +33,8 @@ const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 const villageRevision = documentLocationAdmission.testingCatalogIngredientsBaseRevision
 const gateRevision = documentLocationAdmission.testingCatalogJadeGateBaseRevision
 const returnRevision = documentLocationAdmission.testingCatalogBaiheReturnBaseRevision
+const yangzhouRevision = documentLocationAdmission.testingCatalogYangzhouBaseRevision
+const yangzhouBase = (path) => readFixed(yangzhouRevision, path)
 const guiyinRevision = documentLocationAdmission.testingCatalogGuiyinBaseRevision
 const guiyinBase = (path) => readFixed(guiyinRevision, path)
 const returnBase = (path) => readFixed(returnRevision, path)
@@ -56,7 +60,8 @@ test('replays the catalog and each affected report and evidence pair and preserv
   )
   const prescription = villageBase(testingCatalogPath)
   const additions = new Map(locations.additions.map((row) => [row.path, row]))
-  const guiyin = loadGuiyinSourceBindings(guiyinRevision, guiyinBase, read)
+  const yangzhou = loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, read)
+  const guiyin = loadGuiyinSourceBindings(guiyinRevision, guiyinBase, yangzhou.readPrevious)
   const chapter = loadBaiheReturnSourceBindings(returnRevision, returnBase, guiyin.readPrevious)
   const gate = loadJadeGateSourceBindings(gateRevision, gateBase, chapter.readPrevious)
   const bindings = loadBaiheSourceBindings(villageRevision, villageBase, gate.readPrevious)
@@ -70,7 +75,10 @@ test('replays the catalog and each affected report and evidence pair and preserv
   )
   const gateCatalog = returnBase(testingCatalogPath)
   const returnCatalog = guiyinBase(testingCatalogPath)
-  assertGuiyinStagePublication(guiyin.publicationBase, current, additions)
+  const priorCity = yangzhouBase(testingCatalogPath)
+  assertYangzhouStagePublication(yangzhou.publicationBase, current, additions)
+  assert.deepEqual(yangzhou.restore(testingCatalogPath, yangzhou.publicationBase), priorCity)
+  assertGuiyinStagePublication(guiyin.publicationBase, priorCity, additions)
   assert.deepEqual(guiyin.restore(testingCatalogPath, guiyin.publicationBase), returnCatalog)
   assertBaiheReturnStagePublication(chapter.publicationBase, returnCatalog, additions)
   assert.deepEqual(chapter.restore(testingCatalogPath, chapter.publicationBase), gateCatalog)
@@ -94,7 +102,7 @@ test('replays the catalog and each affected report and evidence pair and preserv
     const entry = catalog.entries.find((row) => row.id === id)
     for (const carrier of [entry.canonical, entry.evidence]) {
       const path = `docs/testing/${carrier}`
-      const published = archive.restoreReport(path, read(path))
+      const published = archive.restoreReport(path, yangzhou.restore(path, read(path)))
       assert.deepEqual(replay.restore(path, published), base(path))
     }
   }
@@ -181,7 +189,8 @@ test('the current farewell oracle cannot replace the archived run or borrow its 
   assert.equal(replay.publishedEntry(entry, source), entry)
   assert.deepEqual(replay.priorSource(source), base(source))
   const evidence = `docs/testing/${entry.evidence}`
-  const doc = JSON.parse(read(evidence))
+  const yangzhou = loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, read)
+  const doc = JSON.parse(yangzhou.restore(evidence, read(evidence)))
   const handover = doc.history.at(-1)
   const previous = doc.history.at(-2).previousSourceRefs[0]
   assert.equal(handover.action, 'insect-handover-source-rebinding')
@@ -227,14 +236,15 @@ test('the form bridge preserves the previous callers and rejects a stale locatio
   const contract = 'packages/editor/src/ui/command-form-contract.ts'
   const evidence = `docs/testing/${entry.evidence}`
   const report = `docs/testing/${entry.canonical}`
-  const doc = JSON.parse(read(evidence))
+  const yangzhou = loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, read)
+  const doc = JSON.parse(yangzhou.restore(evidence, read(evidence)))
   const event = doc.history.at(-1)
   assert.equal(event.base, '84e65b5c5a759000517996f3038cdfce48caaa82')
   for (const path of [source, contract]) {
     assert.deepEqual(replay.priorSource(path), readFixed(event.base, path))
     assert.equal(replay.publishedEntry(entry, path), entry)
   }
-  const text = read(report).toString()
+  const text = yangzhou.restore(report, read(report)).toString()
   assert(text.includes(`${source}:43-120`))
   const stale = text.replace(`${source}:43-120`, `${source}:50-135`)
   assert.throws(() => replay.restore(report, Buffer.from(stale)), /report text changed/)
@@ -392,7 +402,8 @@ test('the Baihe chapter replays the changed references and leaves the five accep
 
 test('Baihe patrol callers must match their own generation through the final read', () => {
   const patrol = 'scripts/e2e/baihe-background.mjs'
-  const guiyin = loadGuiyinSourceBindings(guiyinRevision, guiyinBase, read)
+  const yangzhou = loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, read)
+  const guiyin = loadGuiyinSourceBindings(guiyinRevision, guiyinBase, yangzhou.readPrevious)
   let bytes = guiyin.readPrevious(patrol)
   const load = () =>
     loadBaiheReturnSourceBindings(returnRevision, returnBase, (path) =>
@@ -441,10 +452,10 @@ test('040 keeps the walk and recovery checks distinct even though they share a s
 test('Guiyin rebinds only the courtyard and chapter split callers without replacing either run', () => {
   const previous = JSON.parse(guiyinBase(testingCatalogPath))
   const split = 'scripts/e2e/continuous-story-split.mjs'
-  let bytes = read(split)
+  let bytes = yangzhouBase(split)
   const open = () =>
     loadGuiyinSourceBindings(guiyinRevision, guiyinBase, (path) =>
-      path === split ? bytes : read(path),
+      path === split ? bytes : yangzhouBase(path),
     )
   const replay = open()
   for (const [id, source] of [
@@ -454,8 +465,8 @@ test('Guiyin rebinds only the courtyard and chapter split callers without replac
     const entry = previous.entries.find((row) => row.id === id)
     const path = `docs/testing/${entry.evidence}`
     for (const carrier of [path, `docs/testing/${entry.canonical}`])
-      assert.deepEqual(replay.restore(carrier, read(carrier)), guiyinBase(carrier))
-    const proof = JSON.parse(read(path))
+      assert.deepEqual(replay.restore(carrier, yangzhouBase(carrier)), guiyinBase(carrier))
+    const proof = JSON.parse(yangzhouBase(path))
     const event = proof.history.at(-1)
     assert.equal(event.base, guiyinRevision)
     assert.deepEqual(
@@ -473,6 +484,65 @@ test('Guiyin rebinds only the courtyard and chapter split callers without replac
   replay.assertUnchanged()
   bytes = guiyinBase(split)
   assert.throws(open, /hash mismatch.*continuous-story-split/)
+  assert.throws(
+    () => replay.assertUnchanged(),
+    /source changed during read.*continuous-story-split/,
+  )
+})
+
+test('both city and mountain publications preserve the split and its earlier native callers', () => {
+  const prior = JSON.parse(yangzhouBase(testingCatalogPath))
+  const next = JSON.parse(read(testingCatalogPath))
+  const path = 'scripts/e2e/continuous-story-split.mjs'
+  let bytes = read(path)
+  const load = () =>
+    loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, (p) =>
+      p === path ? bytes : read(p),
+    )
+  const replay = load()
+  for (const id of [
+    'editor-command-form-families',
+    'game-script-corrections',
+    'e2e-042-052',
+    'e2e-053-065',
+  ]) {
+    const before = prior.entries.find((item) => item.id === id)
+    const after = next.entries.find((item) => item.id === id)
+    const event = after.revision.history.at(-1)
+    assert.equal(event.base, yangzhouRevision)
+    const changed = before.sourceRefs.filter((ref, i) => ref.sha256 !== after.sourceRefs[i].sha256)
+    assert.deepEqual(changed, event.previousSourceRefs)
+    for (const ref of changed) {
+      assert.equal(replay.publishedEntry(after, ref.path), after)
+      assert.deepEqual(replay.readPrevious(ref.path), yangzhouBase(ref.path))
+    }
+    for (const p of [before.canonical, before.evidence]) {
+      const file = `docs/testing/${p}`
+      assert.deepEqual(replay.restore(file, read(file)), yangzhouBase(file))
+    }
+  }
+  const stages = next.entries.slice(-2)
+  const additions = new Map(
+    stages.flatMap(({ canonical, index, evidence }) =>
+      [
+        [canonical, 'test-run-report-v1'],
+        [index, 'test-e2e-stage-v1'],
+        [evidence, 'test-machine-evidence-v1'],
+      ].map(([p, templateId]) => [`docs/testing/${p}`, { templateId }]),
+    ),
+  )
+  const publish = () =>
+    assertYangzhouStagePublication(
+      replay.publicationBase,
+      Buffer.from(JSON.stringify(next)),
+      additions,
+    )
+  publish()
+  stages[1].dependsOn = stages[0].dependsOn
+  assert.throws(publish, /e2e-066-081/)
+  replay.assertUnchanged()
+  bytes = yangzhouBase(path)
+  assert.throws(load, /hash mismatch.*continuous-story-split/)
   assert.throws(
     () => replay.assertUnchanged(),
     /source changed during read.*continuous-story-split/,

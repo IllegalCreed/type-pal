@@ -23,8 +23,24 @@ import { stock } from './suzhou-battle-contract.mjs'
 import { gateObservation } from './suzhou-gate.mjs'
 import { GATE_END, GATE_STEP } from './suzhou-gate-route.mjs'
 import { gateState } from './suzhou-gate-state.mjs'
+import { watchRoad } from './yangzhou-capital.mjs'
+import { capitalGoal, verifyCapitalRoad, yangzhouPlan } from './yangzhou-chapter.mjs'
 
 function endpoint(chapter) {
+  if (chapter === 5) {
+    const { fragment, end, freshStep, freshFacing } = capitalGoal
+    return {
+      name: 'yangzhou',
+      terminal: fragment,
+      previous: yangzhouPlan().at(-2),
+      end,
+      step: freshStep,
+      freshFacing,
+      map: 'map-102',
+      config: 'yangzhou',
+      observation: (engine) => watchRoad(engine, capitalGoal),
+    }
+  }
   if (chapter === 4) {
     assert(guiyinGoal, 'outskirts required')
     const { fragment, end, freshStep, freshFacing } = guiyinGoal
@@ -80,6 +96,7 @@ export async function restoreSuzhouEndpoint({
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
   const { name, terminal, end, step, freshFacing, map, config, observation } = endpoint(chapter)
+  if (chapter === 5) verifyCapitalRoad(story, game)
   if (chapter === 4) verifyOutskirts(story, game)
   await runBrowserJourney({
     name: `${engine}-${name}-readback`,
@@ -141,7 +158,12 @@ export async function restoreSuzhouEndpoint({
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
       assert.equal((await snapshot()).facing, freshFacing)
       report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
-      if (chapter === 4) {
+      if (chapter === 5) {
+        verifyCapitalRoad(fresh, game)
+        assert(ready(await snapshot()))
+        assert.deepEqual(stock(restored), stock(JSON.parse(original)))
+        report.capitalRoad = { ...end, controlReturned: true }
+      } else if (chapter === 4) {
         verifyOutskirts(fresh, game)
         assert(ready(await snapshot()))
         report.outskirts = { ...end, controlReturned: true }

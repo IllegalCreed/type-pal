@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { admitHike, hikeRetirements } from './guiyin-hike-admission.mjs'
+import { mountainAudio } from './mountain-audio.mjs'
 import { stock } from './suzhou-battle-contract.mjs'
 import { verifyCaveBattles } from './suzhou-cave-battle.mjs'
 import { caveGains, heroes } from './suzhou-cave-gains.mjs'
@@ -14,8 +15,8 @@ const pair = [
   [0, 200, 176, 57, 66],
   [6, 256, 152, 61, 61],
 ]
-function lineup(start, save, { roles, gameParty }, fragment) {
-  const duo = ['063', '064', '065'].includes(fragment)
+function lineup(start, save, { roles, gameParty, mountain }, fragment) {
+  const duo = mountain || ['063', '064', '065'].includes(fragment)
   assert.deepEqual(gameParty, duo ? [0, 2] : [0, 1, 2])
   assert.deepEqual(
     roles,
@@ -41,10 +42,16 @@ const travel = new Set([
   'scene-hook',
 ])
 
-function noBattle(ctx, start, { roles, gameParty }) {
+function noBattle(ctx, start, { roles, gameParty }, ambient) {
   const { recording, save, story, fresh } = ctx
   assert.deepEqual(
-    recording.events.filter((e) => !travel.has(e.kind)).map((e) => e.kind),
+    recording.events
+      .filter(
+        (e) =>
+          !travel.has(e.kind) &&
+          !(['sfx-request', 'sfx-start', 'sfx-duplicate'].includes(e.kind) && ambient.has(e.cue)),
+      )
+      .map((e) => e.kind),
     [],
   )
   const team = heroes(start, roles, gameParty)
@@ -126,7 +133,7 @@ function score(ctx, source, fights) {
   return { music: [tracks[0], ...expected], windows }
 }
 
-function timedBattles(ctx, source, windows, roles) {
+function timedBattles(ctx, source, windows, roles, ambient) {
   const { recording, rows, reloaded, steps, r } = ctx
   const entries = rows.flatMap((q, i) =>
     q.effects.battle && !rows[i - 1]?.effects.battle ? [i] : [],
@@ -157,6 +164,7 @@ function timedBattles(ctx, source, windows, roles) {
       !recording.events.some(
         (e) =>
           e.order < starts[0].order &&
+          !(e.kind.startsWith('sfx-') && ambient.has(e.cue)) &&
           ['fighter-drawn', 'boss-frame', 'entry-band', 'sfx-start', 'sfx-request'].includes(
             e.kind,
           ),
@@ -195,8 +203,16 @@ function timedBattles(ctx, source, windows, roles) {
       `${fight.id} victory music`,
     )
     assert(rows[i].atMs <= menu.atMs && one('cave-victory-request').atMs < rows[firstOut].atMs)
-    for (const e of events.filter((e) => ['sfx-start', 'sfx-request'].includes(e.kind)))
-      assert(applied.order < e.order && e.order < finished.order)
+    for (const e of events.filter((e) => ['sfx-start', 'sfx-request'].includes(e.kind))) {
+      // This window runs to the next trigger, including the intervening
+      // field walk. Only independently bound world cues may sound there.
+      if (ambient.has(e.cue)) assert(e.order > finished.order, 'field sound during battle')
+      else
+        assert(
+          applied.order < e.order && e.order < finished.order,
+          'battle sound outside settlement',
+        )
+    }
     if (game) continuation(source, events, fight, finished, back)
     assert.deepEqual(
       one('prepared').players.map((q) => [q.id ?? q.roleId, q.hp, q.mp]),
@@ -227,16 +243,28 @@ export function verifyHikeBattles(ctx, source, { fights }) {
   assert.deepEqual([r.battlePlan, r.battlePages, r.pages, r.settlement], [[], [], [], []])
   admitHike(source, start, ctx.save, fights)
   const allies = lineup(start, ctx.save, fights, source.spec.fragment)
-  const result = verifyCaveBattles(ctx, source, { ...fights, music: fights.fightTrack, allies })
+  const { ambient, emitted } = mountainAudio(ctx, source)
+  const result = verifyCaveBattles(ctx, source, {
+    ...fights,
+    music: fights.fightTrack,
+    allies,
+    ambient,
+  })
   const gains = r.encounters.length
     ? caveGains(start, ctx, source, fights)
-    : noBattle(ctx, start, fights)
+    : noBattle(ctx, start, fights, ambient)
   assert.deepEqual(
     result.encounters.flatMap((e) => e.notes.map((body) => [e.scene, body])),
     gains.notes.map((e) => [e.scene, e.body]),
   )
   const { music, windows } = score(ctx, source, fights)
-  const clocks = timedBattles(ctx, source, windows, heroes(start, fights.roles, fights.gameParty))
+  const clocks = timedBattles(
+    ctx,
+    source,
+    windows,
+    heroes(start, fights.roles, fights.gameParty),
+    ambient,
+  )
   const retirements = hikeRetirements(ctx, start, fights)
-  return { ...result, gains, music, clocks, retirements }
+  return { ...result, gains, music, clocks, retirements, emitted }
 }

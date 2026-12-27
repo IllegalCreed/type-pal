@@ -18,7 +18,8 @@ function page(key: string) {
 }
 
 // 99 页中有相同的动作与起始相位。共用原盘采样序列，每个地址仍从工程取自己的绑定。
-// 另有 19 个洞内页、38 个血池气泡和 50 个鬼阴坛动画按 L_35627 逐拍核对，余下 179 页冻结绑定。
+// 另有 19 个洞内页、38 个血池气泡、50 个鬼阴坛动画和 24 个牢房与井底动画按 L_35627 逐拍核对。
+// 其余 155 页冻结绑定。
 test('每个原页面地址都有独立的精灵、动作、循环与起始相位', () => {
   const seen = new Set<string>()
   for (const group of [...samples.traces, ...samples.bindings]) {
@@ -39,8 +40,8 @@ test('每个原页面地址都有独立的精灵、动作、循环与起始相�
     }
   }
   expect(seen.size).toBe(385)
-  expect(new Set(worldStrips.map(({ key }) => key)).size).toBe(107)
-  expect(worldStrips).toHaveLength(107)
+  expect(new Set(worldStrips.map(({ key }) => key)).size).toBe(131)
+  expect(worldStrips).toHaveLength(131)
   expect(samples.traces.flatMap((group) => group.pages)).toHaveLength(99)
 })
 

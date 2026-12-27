@@ -16,12 +16,16 @@ const biasedProducers = new Set([
   '78a32a1121167610565c3b1fd9f32cf9a5bfcd54c63b7b0982ac655c084ae989',
   '1457062263f86a52541866800177fcb572c26357627bb36dbb2dada583af6acf',
 ])
-const stableProducer = 'db3596e7f97d9a6dab7b10355878d2ef7ea7d7520aa602e57c70b846926845e7'
+const stableProducers = new Set([
+  'db3596e7f97d9a6dab7b10355878d2ef7ea7d7520aa602e57c70b846926845e7',
+  // Independent guest slots and gait. No change to the depth key.
+  '5608b8268a095a1d2b27fb52b816cb445102f2913ee731d6d803202e928deebf',
+])
 export function memberDepth(id, game, hashes, layer = 0) {
   const sort = 10 + 8 * layer
   if (game) return sort
   const producer = hashes['packages/reforge/src/world-scene-presentation.ts']
-  if (producer === stableProducer) return sort
+  if (stableProducers.has(producer)) return sort
   assert(biasedProducers.has(producer), 'unknown Reforge party depth producer')
   return sort - 0.08 * partySlots.indexOf(id)
 }
@@ -161,7 +165,25 @@ function precedes(first, second, source, game) {
   return source.get(first).id < source.get(second).id
 }
 
-export function inspectLayers(row, source, game, hashes, cameraOk, layer = 0) {
+// A foreground veil may intersect an offscreen party member while its
+// sprite is clipped out. Accept only a real native draw wholly outside the
+// viewport. Use the recorded foot for depth and its exact submitted rect.
+export function clippedActor(row, pass, id, game) {
+  const [cx, cy] = row.world.camera
+  const state = pass?.actors.get(id)
+  assert(state?.visible && state.drawStatus === 'drawn', `no cover source for ${id} at ${row.id}`)
+  const rect = state.geometry.worldRect
+  const [x, y, w, h] = rect
+  const position = pixel(state.position, game)
+  assert(
+    w > 0 && h > 0 && (x + w <= cx || y + h <= cy || x >= cx + 320 || y >= cy + 200),
+    `missing ${id} at frame ${row.id}`,
+  )
+  assert.deepEqual([x + Math.floor(w / 2), y + h], [position[0], position[1] + (game ? 4 : 7)])
+  return { id, rect, position }
+}
+
+export function inspectLayers(row, source, game, hashes, cameraOk, layer = 0, pass) {
   const [cx, cy] = row.world.camera
   if (cameraOk) assert(cameraOk(row), `scripted camera at frame ${row.id}`)
   else {
@@ -201,7 +223,9 @@ export function inspectLayers(row, source, game, hashes, cameraOk, layer = 0) {
     const [tx, ty, tw, th] = tile.rect
     for (const owner of owners) {
       assert(member(owner.actor), `non-player foreground reveal at ${row.id}`)
-      const actor = row.world.cast.find((a) => a.id === owner.actor)
+      const actor =
+        row.world.cast.find((a) => a.id === owner.actor) ??
+        clippedActor(row, pass, owner.actor, false)
       const [l, t, w, h] = actor.rect
       const [left, top] = [l - cx, t - cy]
       assert.deepEqual(owner.rect, [left, top, w, h])

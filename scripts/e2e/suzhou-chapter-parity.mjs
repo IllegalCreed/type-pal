@@ -36,6 +36,9 @@ import { compareContinuousSuzhouRescue } from './suzhou-rescue-compare.mjs'
 import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
 import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
 import { compareSuzhouXiaohui } from './suzhou-xiaohui-compare.mjs'
+import { carryAmbience } from './yangzhou-ambient.mjs'
+import { capitalGoal, verifyCapitalRoad, yangzhouEntry } from './yangzhou-chapter.mjs'
+import { yangzhouComparators } from './yangzhou-chapter-checks.mjs'
 
 const suzhouChecks = [
   compareContinuousSuzhouEncounter,
@@ -73,11 +76,13 @@ const baiheChecks = [
 export function createSuzhouChapterComparison(chapter = 2) {
   const plan = dockPlan(chapter)()
   const checks =
-    chapter === 4
-      ? plan.map((id) => guiyinComparators.get(id))
-      : chapter === 3
-        ? baiheChecks
-        : suzhouChecks
+    chapter === 5
+      ? plan.map((id) => yangzhouComparators.get(id))
+      : chapter === 4
+        ? plan.map((id) => guiyinComparators.get(id))
+        : chapter === 3
+          ? baiheChecks
+          : suzhouChecks
   assert(checks.every((fn) => typeof fn === 'function'))
   assert.equal(checks.length, plan.length)
   let index = 0,
@@ -86,11 +91,18 @@ export function createSuzhouChapterComparison(chapter = 2) {
     assert.equal(fragment, plan[index])
     try {
       const entryProjection =
-        chapter === 4 && !previous
-          ? { fragment: guiyinEntry.fragment, project: expectedLiveEntry }
+        (chapter === 4 || chapter === 5) && !previous
+          ? {
+              fragment: chapter === 5 ? yangzhouEntry.fragment : guiyinEntry.fragment,
+              project: expectedLiveEntry,
+            }
           : undefined
       const verifyEndpoint =
-        chapter === 4 && guiyinMain[index][0].end.scene === 's083' ? verifyOutskirts : undefined
+        chapter === 5 && fragment === capitalGoal.fragment
+          ? verifyCapitalRoad
+          : chapter === 4 && guiyinMain[index][0].end.scene === 's083'
+            ? verifyOutskirts
+            : undefined
       const entries = inputs.map((input, i) => ({
         ...input,
         prior: previous?.[i],
@@ -105,7 +117,16 @@ export function createSuzhouChapterComparison(chapter = 2) {
             const side = detail.recordings[i]
             assert.equal(side.originals[0].sha256, receipt.sha256)
             const { value: r } = await readEvidenceArtifact(directory, receipt)
-            return { r, side, before: previous && { r: previous[i].r } }
+            const prior = previous?.[i]
+            const ambientRuns =
+              chapter === 5 && r.engine === 'reforge'
+                ? await carryAmbience(directory, r, prior?.side.ambientRuns)
+                : undefined
+            return {
+              r,
+              side: ambientRuns ? { ...side, ambientRuns } : side,
+              before: prior && { r: prior.r },
+            }
           }),
         )
         detail.boundary = {

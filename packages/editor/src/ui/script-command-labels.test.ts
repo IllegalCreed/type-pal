@@ -64,6 +64,11 @@ describe('作者指令的行摘要', () => {
     assertDescriptions([
       { command: { kind: 'clearDialog' }, icon: '🧹', label: '清对话框' },
       {
+        command: { kind: 'clearDialog', settleParty: true },
+        icon: '🧹',
+        label: '清对话框，队伍站定',
+      },
+      {
         command: { kind: 'returnScript' },
         icon: '↩',
         label: '返回调用处',
