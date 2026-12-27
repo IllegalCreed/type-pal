@@ -116,6 +116,7 @@
     },
     {
       "id": "e1427",
+      "label": "鬼阴坛内殿入口",
       "pos": {
         "col": 44,
         "row": 18,
@@ -137,7 +138,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往内殿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +146,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "穿过鬼阴坛通道进入内殿",
                   "body": [
                     {
                       "entryId": "pal-entry-e7528ce2",
@@ -258,6 +260,7 @@
     },
     {
       "id": "e1431",
+      "label": "西侧通道的小双钩、刀手与罗汉腿",
       "pos": {
         "col": 88,
         "row": 62,
@@ -308,6 +311,7 @@
     },
     {
       "id": "e1433",
+      "label": "东侧通道的两名剑护院",
       "pos": {
         "col": 111,
         "row": 25,
@@ -363,6 +367,7 @@
     },
     {
       "id": "e1435",
+      "label": "东北通道的剑护院与锤护院",
       "pos": {
         "col": 83,
         "row": -14,
@@ -393,6 +398,7 @@
     },
     {
       "id": "e1436",
+      "label": "北侧通道的剑护院、锤护院与暗器手",
       "pos": {
         "col": 54,
         "row": -17,
@@ -418,6 +424,7 @@
     },
     {
       "id": "e1437",
+      "label": "西北通道的两名胖苗",
       "pos": {
         "col": 68,
         "row": 19,
@@ -458,7 +465,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 300
           }
         }
       ],
@@ -480,8 +487,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -504,7 +510,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 600
           }
         }
       ],
@@ -527,7 +533,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 200
           }
         }
       ],
@@ -549,8 +555,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -573,7 +578,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 800
           }
         }
       ],
@@ -618,8 +623,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -642,7 +646,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -664,8 +668,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -688,7 +691,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 600
           }
         }
       ],
@@ -710,8 +713,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -734,7 +736,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 900
           }
         }
       ],
@@ -757,7 +759,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 500
           }
         }
       ],
@@ -779,8 +781,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -803,7 +804,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -825,8 +826,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -849,7 +849,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 700
           }
         }
       ],
@@ -871,8 +871,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -894,8 +893,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -917,8 +915,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -941,7 +938,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 500
           }
         }
       ],
@@ -963,8 +960,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -986,8 +982,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1009,8 +1004,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1032,8 +1026,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1055,8 +1048,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1079,7 +1071,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 800
           }
         }
       ],
@@ -1101,8 +1093,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1124,8 +1115,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1148,7 +1138,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 700
           }
         }
       ],
@@ -1170,8 +1160,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1193,8 +1182,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1239,8 +1227,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1262,8 +1249,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1285,8 +1271,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1309,7 +1294,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -1331,8 +1316,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1340,6 +1324,7 @@
     },
     {
       "id": "e1477",
+      "label": "宝箱（武士披风）",
       "pos": {
         "col": 128,
         "row": 29,
@@ -1363,7 +1348,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1371,6 +1356,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得武士披风",
                   "body": [
                     {
                       "facing": "down",
@@ -1418,6 +1404,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1443,6 +1430,7 @@
     },
     {
       "id": "e1478",
+      "label": "宝箱（铁锁衣）",
       "pos": {
         "col": 81,
         "row": 60,
@@ -1465,7 +1453,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1473,6 +1461,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得铁锁衣",
                   "body": [
                     {
                       "facing": "down",
@@ -1520,6 +1509,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1545,6 +1535,7 @@
     },
     {
       "id": "e1479",
+      "label": "宝箱（金创药）",
       "pos": {
         "col": 96,
         "row": 24,
@@ -1567,7 +1558,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1575,6 +1566,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得金创药",
                   "body": [
                     {
                       "facing": "down",
@@ -1622,6 +1614,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1647,6 +1640,7 @@
     },
     {
       "id": "e1480",
+      "label": "宝箱（还神丹）",
       "pos": {
         "col": 102,
         "row": 34,
@@ -1669,7 +1663,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1677,6 +1671,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得还神丹",
                   "body": [
                     {
                       "facing": "down",
@@ -1724,6 +1719,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1749,6 +1745,7 @@
     },
     {
       "id": "e1481",
+      "label": "宝箱（梅花镖）",
       "pos": {
         "col": 117,
         "row": 13,
@@ -1771,7 +1768,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1779,6 +1776,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得梅花镖",
                   "body": [
                     {
                       "facing": "down",
@@ -1826,6 +1824,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1851,6 +1850,7 @@
     },
     {
       "id": "e1482",
+      "label": "宝箱（吸星锁）",
       "pos": {
         "col": 117,
         "row": 11,
@@ -1873,7 +1873,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1881,6 +1881,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得吸星锁",
                   "body": [
                     {
                       "facing": "down",
@@ -1928,6 +1929,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -1953,6 +1955,7 @@
     },
     {
       "id": "e1483",
+      "label": "宝箱（赤蝎粉）",
       "pos": {
         "col": 94,
         "row": -16,
@@ -1975,7 +1978,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1983,6 +1986,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得赤蝎粉",
                   "body": [
                     {
                       "facing": "down",
@@ -2030,6 +2034,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -2055,6 +2060,7 @@
     },
     {
       "id": "e1484",
+      "label": "宝箱（还神丹）",
       "pos": {
         "col": 48,
         "row": 14,
@@ -2077,7 +2083,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2085,6 +2091,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得还神丹",
                   "body": [
                     {
                       "facing": "down",
@@ -2132,6 +2139,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -2157,6 +2165,7 @@
     },
     {
       "id": "e1485",
+      "label": "鬼阴坛的戒刀",
       "pos": {
         "col": 105,
         "row": 33,
@@ -2179,7 +2188,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看散落的兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2187,6 +2196,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "拾取戒刀",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -2259,7 +2269,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴坛通道",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2267,6 +2277,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "播放鬼阴坛乐曲",
                 "body": [
                   {
                     "asset": "music.pal.019",

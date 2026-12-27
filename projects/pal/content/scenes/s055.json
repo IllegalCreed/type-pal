@@ -74,6 +74,7 @@
     },
     {
       "id": "e933",
+      "label": "鬼阴山洞口",
       "pos": {
         "col": 100,
         "row": 88,
@@ -95,7 +96,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "通过苗人把守的山口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -103,6 +104,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从山口进入鬼阴山洞",
                   "body": [
                     {
                       "entryId": "pal-entry-0cdfd70f",
@@ -300,7 +302,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "拦截前来救人的一行人",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -309,6 +311,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e934"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -319,7 +340,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -354,10 +376,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.011",
-                            "side": "right"
-                          },
                           "speaker": "spk.苗人"
                         },
                         "rows": [
@@ -370,7 +388,8 @@
                           {
                             "text": "dlg.3854"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -408,17 +427,14 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.005",
-                            "side": "right"
-                          },
                           "speaker": "spk.苗人"
                         },
                         "rows": [
                           {
                             "text": "dlg.3860"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -444,7 +460,8 @@
                         "entity": "e935"
                       }
                     }
-                  ]
+                  ],
+                  "label": "盘问赵灵儿，交战后让路"
                 }
               ]
             }
@@ -628,7 +645,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "拦截前来救人的一行人",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -637,6 +654,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s055",
+                        "entity": "e935"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -647,7 +683,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -682,10 +719,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.011",
-                            "side": "right"
-                          },
                           "speaker": "spk.苗人"
                         },
                         "rows": [
@@ -698,7 +731,8 @@
                           {
                             "text": "dlg.3854"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -736,17 +770,14 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.005",
-                            "side": "right"
-                          },
                           "speaker": "spk.苗人"
                         },
                         "rows": [
                           {
                             "text": "dlg.3860"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -772,7 +803,8 @@
                         "entity": "e935"
                       }
                     }
-                  ]
+                  ],
+                  "label": "盘问赵灵儿，交战后让路"
                 }
               ]
             }
@@ -806,7 +838,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴山入口：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -814,6 +846,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用鬼阴山入口的战场设置",
                 "body": []
               }
             ]
@@ -857,5 +890,6 @@
         }
       }
     }
-  }
+  },
+  "battleMusic": "music.pal.040"
 }

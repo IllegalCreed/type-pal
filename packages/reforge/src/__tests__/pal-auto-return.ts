@@ -88,6 +88,20 @@ for (const entity of villagers) {
   templeTracks.set(`s058/${entity}/auto/legacy-001`, [strides(1, 'right', 80, 4, 'start')])
 }
 export const templeForeground = [...templeTracks.keys()]
+
+// L12911–24. The first six pixels are shown throughout the reveal.
+// L12836 consumes a redraw before the five left steps and the turn in L12913–14.
+export const guiyinTracks = new Map([
+  [
+    's077/e1488/auto/legacy-001',
+    [strides(1, 'up', 144 - 6, 6, 'end'), [...strides(2, 'left', 32, 6, 'end'), turn(7, 'up')]],
+  ],
+  ['s077/e1489/auto/default', [strides(1, 'up', 128 - 6, 6, 'end')]],
+  ['s077/e1490/auto/default', [[...strides(1, 'up', 160 - 6, 6, 'end'), turn(26, 'left')]]],
+  ['s077/e1491/auto/default', [[...strides(1, 'up', 192 - 6, 6, 'end'), turn(33, 'right')]]],
+])
+export const guiyinForeground = [...guiyinTracks.keys()]
+
 export const templeExit = 's056/e942/auto/legacy-001'
 const childExit = 's049/e810/auto/legacy-001'
 // The terminal ledger locates the state write in the pre-correction body.

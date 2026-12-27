@@ -43,7 +43,7 @@
       "lines": "408-415",
       "anchor": "export function prescriptionDraws",
       "role": "draws",
-      "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
+      "sha256": "2a12b40b12882bde55d3381df42cf1f19bdfa242893ed7041c6c19a226b3f994"
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
@@ -215,6 +215,22 @@
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
           "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
+        }
+      ]
+    },
+    {
+      "action": "guiyin-chapter-source-rebinding",
+      "base": "9c76482d50642aa1fe8314640aa472fdf0487268",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
+      "scope": "核 038 院内首屏蝴蝶变帧与照明。仅复用原有 courtyardLight 校验，保留独立分片的原始执行与裁定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-prescription-draws.mjs",
+          "lines": "408-415",
+          "anchor": "export function prescriptionDraws",
+          "role": "draws",
+          "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
         }
       ]
     }

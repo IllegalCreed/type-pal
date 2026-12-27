@@ -16,11 +16,12 @@ const controller = (index, updates, step) => (pass) => {
 
 // L35624 spends one field tick on reset. L35627's jump executes 0x87
 // immediately. Derive every local index before consulting a submitted sprite.
-function stripGame(actor, entry, updates, ticks, commands) {
+export function stripGame(actor, entry, updates, ticks, commands, period) {
   const looping = actor.autoLabel === 'L_35627',
     origin = looping ? 35627 : 35624
   const n =
-    actor.spriteNum === 272 ? 24 : actor.nSpriteFrames === 3 ? 4 : actor.spriteNum === 11 ? 11 : 4
+    period ??
+    (actor.spriteNum === 272 ? 24 : actor.nSpriteFrames === 3 ? 4 : actor.spriteNum === 11 ? 11 : 4)
   let ip = entry.autoCursor.ip,
     index = entry.scriptedFrame
   const steps = updates.map((q) => {

@@ -116,6 +116,7 @@
     },
     {
       "id": "e1572",
+      "label": "盖罗娇（扬州城外）",
       "pos": {
         "col": 87,
         "row": 3,
@@ -140,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "扬州城外问路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -148,7 +149,34 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "双方都想打听进城的路",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -234,13 +262,50 @@
                         },
                         "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
                     }
                   ],
                   "next": "after-checkpoint"
                 },
                 {
                   "id": "after-checkpoint",
+                  "label": "复问时盖罗娇道歉",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -259,6 +324,16 @@
                         },
                         "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s083",
+                        "entity": "e1572"
+                      }
                     }
                   ]
                 }
@@ -268,7 +343,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "扬州城外等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -276,7 +351,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "站定朝上等候行人",
                   "body": [
                     {
                       "kind": "loop",
@@ -291,10 +366,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -304,7 +375,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }

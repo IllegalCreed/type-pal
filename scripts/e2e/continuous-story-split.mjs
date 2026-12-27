@@ -14,6 +14,7 @@ import {
 } from './continuous-media-probe.mjs'
 import { bindChapterRecordingPause } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { guiyinGoal } from './guiyin-chapter.mjs'
 import { dockPlan } from './suzhou-chapter.mjs'
 import { recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { bindSuzhouPauses } from './suzhou-chapter-pauses.mjs'
@@ -27,7 +28,10 @@ const [receiptPath, output, outputReceipt] = args.map((path) => resolve(path))
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const summary = await readJson(receiptPath)
 const fromDock = summary.chapter > 1
-const finalControl = summary.chapter === 3 ? RETURN_END : GATE_END
+if (summary.chapter === 4)
+  assert(guiyinGoal && guiyinGoal.fragment === summary.terminal, 'outskirts required')
+const finalControl =
+  summary.chapter === 4 ? guiyinGoal.end : summary.chapter === 3 ? RETURN_END : GATE_END
 const fragments = fromDock
   ? dockPlan(summary.chapter)()
   : Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))

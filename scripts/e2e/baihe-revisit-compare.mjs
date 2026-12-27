@@ -9,7 +9,7 @@ import { interactiveRuns } from './suzhou-fixed-walk.mjs'
 import { checkPose } from './suzhou-street-poses.mjs'
 import { directions, pixel } from './suzhou-world-draws.mjs'
 
-const absent = new Set(
+export const absentAfterKing = new Set(
   [
     814,
     815,
@@ -23,7 +23,9 @@ const absent = new Set(
 const confirm = 'confirm the fully drawn story page'
 export async function revisitSource(fragment) {
   assert([residents.fragment, revisit.fragment].includes(fragment))
-  const spec = fragment === residents.fragment ? residents : revisit
+  return visitSource(fragment === residents.fragment ? residents : revisit)
+}
+export async function visitSource(spec) {
   const source = await sideSource(
     spec,
     spec.visits
@@ -74,11 +76,12 @@ function searchStride(clock, room, story, searches) {
   }
 }
 
-function followParty(ctx, source, views, legs) {
+export function followParty(ctx, source, views, legs, placement = villagePlacement(source.spec)) {
+  const { origins, restoredPositions, rear, opening } = placement
   const { story, fresh, steps, r } = ctx,
     game = r.engine === 'game'
   const { rooms } = views[0],
-    restored = views[1].rooms
+    restored = views[1]?.rooms ?? []
   const clock = clocks(story, game, caveBeats(story, game, []))
   const searches = Array.from(steps.delivered)
     .filter(([a]) => a.reason.startsWith('ask e'))
@@ -101,20 +104,6 @@ function followParty(ctx, source, views, legs) {
       ...contacts.filter((c) => c.sceneVisit === pass.sceneVisit),
     ]
   }
-  const origins =
-    source.spec === revisit
-      ? [
-          [960, 624, 3],
-          [816, 920, 2],
-        ]
-      : [
-          [960, 624, 3],
-          [1648, 456, 1],
-          [1312, 1424, 3],
-          [832, 1664, 1],
-          [1104, 1272, 3],
-          [656, 1080, 1],
-        ]
   const moves = steps.walks.map((w) =>
     w.map((step) => ({
       order: step.order,
@@ -128,15 +117,22 @@ function followParty(ctx, source, views, legs) {
     (i) => {
       const again = i === rooms.length
       const [x, y, dir] = origins[again ? i - 1 : i]
-      const trail = again ? moves[legs.at(-1).at(-1)].slice(-3) : undefined
-      const initial = again
-        ? allPartyAtStop(source.spec)
+      const trail = again
+        ? legs
+            .at(-1)
+            .flatMap((k) => moves[k])
+            .slice(-3)
         : i === 0
-          ? [
+          ? opening?.trail.slice()
+          : undefined
+      const initial = again
+        ? restoredPositions
+        : i === 0
+          ? (opening?.positions ?? [
               [x, y],
               [x, y - 1],
               [x, y - 1],
-            ]
+            ])
           : dir === 1 || dir === 3
             ? [0, 1, 2].map((n) => [x + (dir === 1 ? 16 : -16) * n, y + (dir === 1 ? 8 : -8) * n])
             : undefined
@@ -144,7 +140,8 @@ function followParty(ctx, source, views, legs) {
       return {
         origin: [x, y],
         dir: again ? directions.indexOf(source.spec.end.facing) : dir,
-        rear: again ? (source.spec === residents ? 1 : 3) : dir,
+        rear: again ? rear : i === 0 ? (opening?.rear ?? dir) : dir,
+        partySprites: placement.partySprites,
         trail,
         initial,
         path: again ? moves.at(-1) : legs[i].flatMap((k) => moves[k]),
@@ -176,7 +173,7 @@ function followParty(ctx, source, views, legs) {
 // The restored village party is frozen around a corner. Unlike the straight
 // trail at the tomb, these offsets are persisted by the save. Only a prior
 // native paint of this exact formation can prime the reveal on the first draw.
-function restoredCorner(trace, pass, spec) {
+export function restoredCorner(trace, pass, point, positions, rear) {
   const prior = trace.worldRenders.findLast((p) => p.renderId < pass.renderId)
   if (!prior || prior.sceneVisit !== pass.sceneVisit) return
   const [restore] = trace.restoreCommits
@@ -186,7 +183,7 @@ function restoredCorner(trace, pass, spec) {
     position: [col, row],
     facing,
     scene,
-  } = spec.end
+  } = point
   assert.equal(pass.scene, scene)
   const pose = trace.events.find(
     (e) =>
@@ -201,26 +198,41 @@ function restoredCorner(trace, pass, spec) {
   )
   const { frozen } = restore.payload.formation
   assert.equal(frozen[0], null)
-  const rear = spec === residents ? 'left' : 'right'
   const members = frozen.slice(1).map(({ dcol, drow, dir }) => {
-    assert.equal(dir, rear)
+    assert.equal(dir, directions[rear])
     return pixel([col + dcol, row + drow, 0], false)
   })
-  assert.deepEqual(members, allPartyAtStop(spec).slice(1))
+  assert.deepEqual(members, positions.slice(1))
   return prior
 }
-function allPartyAtStop(spec) {
-  return spec === residents
-    ? [
-        [672, 864],
-        [656, 888],
-        [688, 888],
-      ]
-    : [
-        [1008, 840],
-        [992, 816],
-        [992, 832],
-      ]
+function villagePlacement(spec) {
+  const origins =
+    spec === revisit
+      ? [
+          [960, 624, 3],
+          [816, 920, 2],
+        ]
+      : [
+          [960, 624, 3],
+          [1648, 456, 1],
+          [1312, 1424, 3],
+          [832, 1664, 1],
+          [1104, 1272, 3],
+          [656, 1080, 1],
+        ]
+  const restoredPositions =
+    spec === residents
+      ? [
+          [672, 864],
+          [656, 888],
+          [688, 888],
+        ]
+      : [
+          [1008, 840],
+          [992, 816],
+          [992, 832],
+        ]
+  return { origins, restoredPositions, rear: spec === residents ? 1 : 3 }
 }
 
 // Checking just the direction at the first paint misses an idle runner
@@ -314,7 +326,7 @@ function checkResidents(ctx, source, views) {
 }
 // L36311 alternates two-frame walking cycles and absolute poses 8..13 on
 // sprite 47. Bind each pose to its command even when followed by a wait.
-function absolutePose(track, entry, id, game, commands, trace) {
+export function absolutePose(track, entry, id, game, commands, trace) {
   const { actor, point, last } = track
   const frame = last?.state.frame
   if (actor.autoLabel !== 'L_36311' || actor.spriteNum !== 47 || !(frame >= 8 && frame <= 13))
@@ -389,7 +401,7 @@ function review(ctx, source, views, legs, order) {
   assert.deepEqual(stock(save), stock(start))
   for (const p of [start, save]) assert.equal(p.gs?.dwCash ?? p.world.money, 12825)
   const { formation, strides } = followParty(ctx, source, views, legs)
-  const scripted = new Set([...absent, 'e813', 'e811', 'e882', 'e883'])
+  const scripted = new Set([...absentAfterKing, 'e813', 'e811', 'e882', 'e883'])
   const ambience = serviceAmbience(ctx, source, views, scripted, absolutePose)
   const replies = checkResidents(ctx, source, views)
   return {
@@ -444,9 +456,10 @@ export function inspectRevisit(ctx, source) {
       ...Array.from({ length: q.pages }, () => [`reply-${q.first}`, confirm]),
     ]
   })
+  const { restoredPositions, rear } = villagePlacement(source.spec)
   const restoredReveal = (trace, pass) =>
     trace === ctx.fresh && ctx.r.engine === 'reforge'
-      ? restoredCorner(trace, pass, source.spec)
+      ? restoredCorner(trace, pass, source.spec.end, restoredPositions, rear)
       : undefined
   return inspectScene(
     ctx,
@@ -462,7 +475,7 @@ export function inspectRevisit(ctx, source) {
         `e${n}`,
         [...points[i], 0],
       ]),
-      active: (id) => (absent.has(id) ? false : undefined),
+      active: (id) => (absentAfterKing.has(id) ? false : undefined),
       track: 55,
       special: (entry, src, views) => review(entry, src, views, legs, order),
     },

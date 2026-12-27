@@ -64,6 +64,7 @@
     },
     {
       "id": "e1414",
+      "label": "山腹通道出口",
       "pos": {
         "col": 89,
         "row": 60,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过山腹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走出山腹通道回到山道",
                   "body": [
                     {
                       "entryId": "pal-entry-2b1f7f5e",
@@ -116,6 +118,7 @@
     },
     {
       "id": "e1415",
+      "label": "宝箱（赤蝎粉）",
       "pos": {
         "col": 106,
         "row": 34,
@@ -138,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -146,6 +149,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得赤蝎粉",
                   "body": [
                     {
                       "facing": "down",
@@ -193,6 +197,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -241,7 +246,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "山腹通道：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -249,6 +254,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用山腹通道的战场设置",
                 "body": []
               }
             ]

@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   assertBaiheReturnStagePublication,
   assertBaiheStagePublication,
+  assertGuiyinStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
   assertPrescriptionStagePublication,
@@ -672,32 +673,64 @@ test('037 through 041 each append their own evidence and preserve earlier public
   assert.throws(check, /changed existing catalog facts/)
 })
 
-test('042-052 is one publication and cannot borrow the previous evidence or rewrite a prior reading', () => {
+test('chapter publications cannot borrow evidence, skip predecessors or rewrite older readings', () => {
   const { published } = stagePublicationFixture()
   const next = structuredClone(published)
-  const entry = {
-    id: 'e2e-042-052',
-    kind: 'e2e-stage',
-    canonical: 'e2e/stages/042-052-baihe-return/report.md',
-    index: 'e2e/stages/042-052-baihe-return/README.md',
-    evidence: 'e2e/evidence/e2e-042-052.json',
+  const additions = new Map()
+  function append(number, module, title, prior, verify) {
+    const before = bytes(next)
+    const dir = `e2e/stages/${number}-${module}`
+    const entry = {
+      id: `e2e-${number}`,
+      kind: 'e2e-stage',
+      module,
+      title,
+      dependsOn: ['e2e-contract', prior],
+      canonical: `${dir}/report.md`,
+      index: `${dir}/README.md`,
+      evidence: `e2e/evidence/e2e-${number}.json`,
+    }
+    next.entries.push(entry)
+    next._governance.entryReadings.push({ id: entry.id, conclusion: `Reviewed ${title}.` })
+    additions.set(`docs/testing/${entry.canonical}`, { templateId: 'test-run-report-v1' })
+    additions.set(`docs/testing/${entry.index}`, { templateId: 'test-e2e-stage-v1' })
+    additions.set(`docs/testing/${entry.evidence}`, { templateId: 'test-machine-evidence-v1' })
+    const publish = () => verify(before, bytes(next), additions)
+    publish()
+    const evidence = entry.evidence
+    entry.evidence = `e2e/evidence/${prior}.json`
+    assert.throws(publish, new RegExp(`admitted ${number}`, 'u'))
+    entry.evidence = evidence
+    const reading = next._governance.entryReadings[0]
+    const saved = reading.conclusion
+    reading.conclusion = 'Changed old verdict'
+    assert.throws(publish, /changed existing catalog facts/)
+    reading.conclusion = saved
+    return { entry, publish }
   }
-  next.entries.push(entry)
-  next._governance.entryReadings.push({
-    id: entry.id,
-    conclusion: 'Verified the final approach and return to the village.',
-  })
-  const additions = new Map([
-    [`docs/testing/${entry.canonical}`, { templateId: 'test-run-report-v1' }],
-    [`docs/testing/${entry.index}`, { templateId: 'test-e2e-stage-v1' }],
-    [`docs/testing/${entry.evidence}`, { templateId: 'test-machine-evidence-v1' }],
-  ])
-  const publish = () => assertBaiheReturnStagePublication(bytes(published), bytes(next), additions)
+  append(
+    '042-052',
+    'baihe-return',
+    '玉佛寺、将军冢与赤鬼王战后回村',
+    'e2e-041',
+    assertBaiheReturnStagePublication,
+  )
+  const { entry, publish } = append(
+    '053-065',
+    'guiyin',
+    '鬼阴山、鬼阴坛与扬州城外',
+    'e2e-042-052',
+    assertGuiyinStagePublication,
+  )
+  entry.dependsOn[1] = 'e2e-041'
+  assert.throws(publish, /Guiyin predecessor differs/)
+  entry.dependsOn[1] = 'e2e-042-052'
   publish()
-  const evidence = entry.evidence
-  entry.evidence = 'e2e/evidence/e2e-041.json'
-  assert.throws(publish, /admitted 042-052/)
-  entry.evidence = evidence
-  next._governance.entryReadings[0].conclusion = 'Changed old verdict'
-  assert.throws(publish, /changed existing catalog facts/)
+  const path = `docs/testing/${entry.evidence}`
+  assert.throws(
+    () => assertTestingStageEvidence(path, bytes({ id: 'e2e-042-052' })),
+    /identity differs/,
+  )
+  additions.delete(path)
+  assert.throws(publish, /requires an admitted pair/)
 })

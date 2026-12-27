@@ -472,9 +472,8 @@ function isDialogContinuationOp(cmd: Command): boolean {
     cmd.op === 'setDialogStyleNarration' ||
     cmd.op === 'goto' ||
     cmd.op === 'end' ||
-    // loadScene:sdlpal 真值 dialog **跟着** scene 渐变(后续 fadeScreen backup 含 dialog) —
-    // dispatch 前不能清 dialogBox,否则 backup buffer 不含 dialog,fade 视觉不对。
-    cmd.op === 'loadScene' ||
+    // loadScene (0x59) 走 script.c:3469 的常规等键。确认后才进入 sceneLoading，
+    // present 继续冻结最后一张完整画面供紧随的淡出使用。
     (cmd.op === 'raw' && cmd.opcode === OP_REDRAW_SCREEN) ||
     // opcode 0x73 fadeScreen 内部 sdlpal `VIDEO_BackupScreen` 已含 dialog text;dispatch 前
     // **不**触发 auto pre-op clear,否则 backup 不含 dialog → 渐变 dialog 不跟。

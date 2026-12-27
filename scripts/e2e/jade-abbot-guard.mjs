@@ -1,18 +1,55 @@
 import assert from 'node:assert/strict'
 import { ABBOT_PARTY } from './jade-abbot-route.mjs'
 
-const roster = [
-  [451, 800],
-  [482, 1100],
-  [453, 800],
-]
-// The existing victory plugin supplies the production dispatch and death
-// fade. Admit only the first action menu of L11491. The same scene and
-// owner lead into L11535, where the original summon and onDefeated run.
-export function guardVictoryObserver(engine) {
-  return `(${installHallGuard})(${JSON.stringify({ game: engine === 'game', roster, party: ABBOT_PARTY })})`
+const hall = {
+  scene: 's058',
+  owner: 'e958',
+  point: [84, 42],
+  trigger: 11399,
+  battle: 11491,
+  encounter: 1,
+  team: 28,
+  field: 56,
+  roster: [
+    [451, 800],
+    [482, 1100],
+    [453, 800],
+  ],
 }
-function installHallGuard({ game, roster, party }) {
+const outpost = {
+  scene: 's055',
+  owner: 'e935',
+  point: [105, 85],
+  trigger: 10805,
+  battle: 10827,
+  team: 33,
+  field: 45,
+  roster: [
+    [527, 1800],
+    [454, 420],
+  ],
+}
+// The existing victory plugin supplies the production dispatch and death
+// fade. A single battle has no serial index. In the temple, the same scene and
+// owner lead into L11535, where the original summon and onDefeated run.
+export const guardVictoryObserver = (engine) => guardObserver(engine, hall)
+export const outpostVictoryObserver = (engine) => guardObserver(engine, outpost)
+function guardObserver(engine, spec) {
+  return `(${installGuard})(${JSON.stringify({ game: engine === 'game', ...spec, party: ABBOT_PARTY })})`
+}
+function installGuard({
+  game,
+  roster,
+  party,
+  scene,
+  owner,
+  point,
+  trigger,
+  battle,
+  team,
+  field,
+  encounter,
+}) {
   let request
   const observer = globalThis.__defeat
   const current = () => (game ? globalThis.__tpgs.battleState : globalThis.__rfBattle?.state)
@@ -28,7 +65,8 @@ function installHallGuard({ game, roster, party }) {
     )
       return false
     const status = observer.read()
-    if (status.ended || status.encounter !== 1 || status.state?.scene !== 's058') return false
+    if (status.ended || status.encounter !== encounter || status.state?.scene !== scene)
+      return false
     const events = observer.trace().events
     const only = (kind) => {
       const all = events.filter((x) => x.kind === kind)
@@ -37,9 +75,9 @@ function installHallGuard({ game, roster, party }) {
     const contact = only('trigger'),
       prepared = only('prepared')
     if (
-      contact?.scene !== 's058' ||
-      contact.owner !== 'e958' ||
-      contact.position.slice(0, 2).join(',') !== '84,42' ||
+      contact?.scene !== scene ||
+      contact.owner !== owner ||
+      contact.position.slice(0, 2).join(',') !== point.join(',') ||
       prepared?.auto !== false ||
       prepared.boss !== true ||
       prepared.players.map((p) => p.id ?? p.roleId).join(',') !== party.join(',') ||
@@ -70,12 +108,12 @@ function installHallGuard({ game, roster, party }) {
       const gs = globalThis.__tpgs,
         caller = only('battle-caller')
       return (
-        contact.ip === 11399 &&
-        caller?.enemyTeamId === 28 &&
-        caller.battleFieldId === 56 &&
-        gs.postBattleResume?.wonIp === 11492 &&
+        contact.ip === trigger &&
+        caller?.enemyTeamId === team &&
+        caller.battleFieldId === field &&
+        gs.postBattleResume?.wonIp === battle + 1 &&
         gs.mode === 'battle' &&
-        gs.wNumScene === 59 &&
+        gs.wNumScene === Number(scene.slice(1)) + 1 &&
         state.selectionStartedForTurn === state.turn &&
         state.selectingPlayerIdx === 0 &&
         !gs.dialogBox &&
@@ -86,8 +124,8 @@ function installHallGuard({ game, roster, party }) {
       )
     }
     return (
-      prepared.team === 'team-28' &&
-      only('field')?.fieldId === 56 &&
+      prepared.team === `team-${team}` &&
+      only('field')?.fieldId === field &&
       globalThis.__tpObserve.readRuntime().battleActive &&
       globalThis.__rfBattle.selectionStartedForTurn === state.turn &&
       !globalThis.__rfBattle.opts.encounterChoreo?.length &&
@@ -140,6 +178,7 @@ function readGuard(game) {
     screen && (game ? pages.shownMs >= 240 : pages.pageDrawn && pages.elapsedMs >= 240)
   return {
     encounter: observed.encounter,
+    prepared: globalThis.__defeat.trace().events.filter((e) => e.kind === 'prepared').length,
     overflow: observed.overflow,
     ended: observed.ended,
     result: observed.outcome,
@@ -157,31 +196,38 @@ function readGuard(game) {
       : null,
   }
 }
-export async function winHallGuard({ page, engine, press, until, health }) {
+export const winHallGuard = (ctx) => winGuard(ctx, hall)
+export const winOutpostGuard = (ctx) => winGuard(ctx, outpost)
+async function winGuard(
+  { page, engine, press, until, health },
+  { roster, battle, team, field, encounter },
+) {
   const game = engine === 'game'
   const read = () => page.evaluate(readGuard, game)
-  const first = await until(read, (v) => v.opened, 'L11491 first native menu', 30000)
-  assert.equal(first.encounter, 1)
+  const first = await until(read, (v) => v.opened, `L${battle} first native menu`, 30000)
+  assert.equal(first.prepared, 1)
+  assert.equal(first.encounter, encounter)
   const requests = await page.evaluate(() => [
     globalThis.__innVictory.request(),
     globalThis.__innVictory.request(),
   ])
-  assert.deepEqual(requests, [true, false], 'only L11491 may fast-win, exactly once')
+  assert.deepEqual(requests, [true, false], `only L${battle} may fast-win, exactly once`)
   const settlement = []
   await until(
     async () => {
       health()
       const v = await read()
       assert.equal(v.overflow, false)
-      assert.equal(v.encounter, 1)
+      assert.equal(v.prepared, 1)
+      assert.equal(v.encounter, encounter)
       if (v.settlement && v.settlement.index === settlement.length) {
         settlement.push(v.settlement)
-        await press(game ? 'Space' : 'Enter', 'confirm drawn team-28 settlement')
+        await press(game ? 'Space' : 'Enter', `confirm drawn team-${team} settlement`)
       }
       return v
     },
     (v) => v.ended && v.result === (game ? 'won' : 'victory'),
-    'native L11491 reward and resume',
+    `native L${battle} reward and resume`,
     30000,
   )
   assert(settlement.some((q) => q.kind === 'exp-cash'))
@@ -191,10 +237,13 @@ export async function winHallGuard({ page, engine, press, until, health }) {
     receipt.beforeHp,
     roster.map((r) => r[1]),
   )
-  assert.deepEqual(receipt.afterHp, [0, 0, 0])
+  assert.deepEqual(
+    receipt.afterHp,
+    roster.map(() => 0),
+  )
   return {
-    team: 'team-28',
-    field: 56,
+    team: `team-${team}`,
+    field,
     victory: { mode: 'quick-victory', requests, ...receipt },
     result: 'victory',
     settlement,

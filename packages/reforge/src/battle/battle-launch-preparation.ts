@@ -69,16 +69,25 @@ export interface BattlePreparationPorts {
   readScene(): Pick<SceneDef, 'id' | 'battleMusic' | 'battleMusicStage' | 'battleFieldId'>
   debugLeaders(): { dualLeader: string | null; allLeader: string | null }
 }
-// Resolve only from the scene and its committed trigger progress. A boss's
+// Resolve only from the scene and its committed script progress. A boss's
 // explicit request wins, and nothing is written back to the world or save.
 function sceneTrack(scene: ReturnType<BattlePreparationPorts['readScene']>, world: WorldState) {
   const gate = scene.battleMusicStage
   if (!gate) return scene.battleMusic
   const entities = readOwnEntry(world.script?.behaviors.entities, scene.id)
   const cursor = readOwnEntry(entities, gate.entity)?.trigger?.cursor
-  return cursor?.behavior === gate.behavior &&
+  if (
+    cursor?.behavior === gate.behavior &&
     cursor.at.kind === 'stage' &&
     cursor.at.stage === gate.stage
+  )
+    return scene.battleMusic
+  const alternate = gate.alsoOnTeleport
+  if (!alternate) return gate.otherwise
+  const exit = readOwnEntry(world.script?.behaviors.scenes, scene.id)?.onTeleport?.cursor
+  return exit?.hook === alternate.hook &&
+    exit.at.kind === 'stage' &&
+    exit.at.stage === alternate.stage
     ? scene.battleMusic
     : gate.otherwise
 }

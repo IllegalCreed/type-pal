@@ -559,7 +559,7 @@ test('005 recorder parking owns playheads and excludes only the native recorder 
 })
 
 test('the installed native gate parks the entire plan, the recorder pauses only between fragments', async () => {
-  for (const chapter of [2, 3]) {
+  for (const chapter of [2, 3, 4]) {
     const full = dockPlan(chapter)()
     for (const plan of [full, dockPlan(chapter)(full[1]), dockPlan(chapter)(full[0])]) {
       const h = harness({ deterministic: true, script: continuousRecordingScript(chapter, plan) })

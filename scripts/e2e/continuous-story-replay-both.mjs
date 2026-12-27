@@ -22,10 +22,11 @@ import { continuousRecordingSources } from './continuous-story-evidence.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
 import {
-  BAIHE_TERMINAL,
   chapterStorySources,
   dockPlan,
+  requestedChapter,
   verifyChapterSources,
+  wholeChapter,
 } from './suzhou-chapter.mjs'
 import { createSuzhouChapterComparison, recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { reviewSuzhouChapter } from './suzhou-chapter-review.mjs'
@@ -35,6 +36,7 @@ const { values } = parseArgs({
     'review-hold': { type: 'boolean' },
     suzhou: { type: 'boolean' },
     baihe: { type: 'boolean' },
+    guiyin: { type: 'boolean' },
     'game-from': { type: 'string' },
     'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
@@ -49,8 +51,7 @@ const { values } = parseArgs({
   },
 })
 assert(!(values.headless && values.headed))
-assert(!(values.baihe && values.suzhou), 'choose one chapter')
-const chapter = values.baihe ? 3 : values.suzhou ? 2 : 1
+const chapter = requestedChapter(values)
 const selectPlan = (id) => (id === undefined || id === 1 ? chapterStoryPlan : dockPlan(id))
 if (values.preflight)
   assert.equal(
@@ -87,11 +88,8 @@ if (reviewHold) assert(fromDock && !hold, 'review hold requires paired checkpoin
 if (fromDock && !values.preflight)
   assert(values['game-from'] && values['reforge-from'], 'both chapter checkpoints required')
 const plan = selectPlan(chapter)(values['stop-at'])
-const output = resolve(
-  repoRoot,
-  'build/e2e',
-  `continuous-both-${new Date().toISOString().replace(/[:.]/g, '-')}`,
-)
+const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+const output = resolve(repoRoot, 'build/e2e', `continuous-both-${stamp}`)
 const terminal = plan.at(-1)
 const engines = ['game', 'reforge']
 // The preflight-only command must catch missing files too. Keep this
@@ -105,7 +103,7 @@ if (fromDock) {
 }
 // Regress known transition variants before allocating either recording. Use
 // the same suite as test:e2e-tools, including new failure cases added later.
-const tests = ['024', '036', BAIHE_TERMINAL].includes(terminal)
+const tests = wholeChapter(chapter, terminal)
   ? (await readdir(resolve(repoRoot, 'scripts/e2e')))
       .filter((name) => name.endsWith('.test.mjs'))
       .sort()
@@ -199,7 +197,7 @@ const verifierPaths = [
 ]
 const verifier = await hashRepositoryFiles(repoRoot, verifierPaths)
 let regression
-if (['024', '036', BAIHE_TERMINAL].includes(terminal)) {
+if (wholeChapter(chapter, terminal)) {
   assert(tests.length, 'no chapter regressions found')
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], {
     cwd: repoRoot,
@@ -290,7 +288,7 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
-      ...(chapter === 3 ? ['--baihe'] : []),
+      ...(chapter === 4 ? ['--guiyin'] : chapter === 3 ? ['--baihe'] : []),
       ...(fromDock ? ['--from', resolve(values[`${engine}-from`])] : []),
       ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',
@@ -383,7 +381,7 @@ if (bothExited && !comparisonFailure && !controllerFailure && !interrupted) {
       receipt.verifier,
       'chapter verifier changed during execution',
     )
-    receipt.wholeChapter = ['024', '036', BAIHE_TERMINAL].includes(terminal)
+    receipt.wholeChapter = wholeChapter(chapter, terminal)
   } catch (error) {
     controllerFailure = error.message
   }

@@ -64,6 +64,7 @@
     },
     {
       "id": "e1340",
+      "label": "鬼阴坛石门",
       "pos": {
         "col": 93,
         "row": 20,
@@ -87,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "伏兵现身前：查看石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -95,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "试推石门，发现推不动",
                   "body": [
                     {
                       "cue": {
@@ -106,7 +108,8 @@
                             "text": "dlg.4467"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     }
@@ -120,6 +123,7 @@
     },
     {
       "id": "e1341",
+      "label": "石门旁的调查区",
       "pos": {
         "col": 92,
         "row": 20,
@@ -142,7 +146,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "伏兵现身前：查看石门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -150,6 +154,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从门侧试推石门",
                   "body": [
                     {
                       "cue": {
@@ -161,7 +166,8 @@
                             "text": "dlg.4467"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     }
@@ -175,6 +181,7 @@
     },
     {
       "id": "e1342",
+      "label": "韩梦慈（鬼阴坛示警）",
       "pos": {
         "col": 107,
         "row": 23,
@@ -196,7 +203,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "鬼阴坛设伏",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -204,6 +211,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "梦慈示警，石长老截走灵儿",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -221,6 +229,10 @@
                         "scene": "s067",
                         "entity": "e1342"
                       }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "stopMusic"
@@ -1292,6 +1304,7 @@
     },
     {
       "id": "e1343",
+      "label": "石长老",
       "pos": {
         "col": 93,
         "row": 19,
@@ -1302,6 +1315,7 @@
     },
     {
       "id": "e1344",
+      "label": "左侧伏兵",
       "pos": {
         "col": 92,
         "row": 18,
@@ -1312,6 +1326,7 @@
     },
     {
       "id": "e1345",
+      "label": "右侧伏兵",
       "pos": {
         "col": 92,
         "row": 17,
@@ -1322,6 +1337,7 @@
     },
     {
       "id": "e1346",
+      "label": "李逍遥（败后倒地）",
       "pos": {
         "col": 113,
         "row": 23,
@@ -1332,6 +1348,7 @@
     },
     {
       "id": "e1347",
+      "label": "林月如（败后倒地）",
       "pos": {
         "col": 107,
         "row": 22,
@@ -1356,8 +1373,7 @@
           "animation": {
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1380,7 +1396,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 300
           }
         }
       ],
@@ -1403,7 +1419,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 600
           }
         }
       ],
@@ -1426,7 +1442,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 200
           }
         }
       ],
@@ -1449,7 +1465,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -1471,8 +1487,7 @@
           "animation": {
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1495,7 +1510,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 700
           }
         }
       ],
@@ -1517,8 +1532,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -1541,7 +1555,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 300
           }
         }
       ],
@@ -1565,7 +1579,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴坛内殿",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1573,6 +1587,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "延续鬼阴坛乐曲",
                 "body": [
                   {
                     "asset": "music.pal.019",

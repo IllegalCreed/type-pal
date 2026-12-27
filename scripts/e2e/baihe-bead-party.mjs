@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beadBeats } from './baihe-bead-chase.mjs'
 import { formation } from './jade-gate-party.mjs'
-import { sprite } from './story-world-frames.mjs'
+import { crew as partyActor, sprite } from './story-world-frames.mjs'
 import { caveGround } from './suzhou-cave-ground.mjs'
 import { caveBeats, clocks } from './suzhou-cave-party.mjs'
 import { cycle, settle } from './suzhou-party-clock.mjs'
@@ -46,9 +46,17 @@ function route(ctx, i, game) {
 export function stride(clock, room, fights = []) {
   const turns = clock.actions(room[0].pass)
   const { scene, sceneVisit: visit } = room[0].pass
+  const facingChanges = new Map()
   for (const f of fights) {
     if (f.visit === visit && f.actor.nSpriteFrames) {
-      turns.push({ tick: f.tick, order: f.turn, facingContact: f.id })
+      // A stationary post-step claim spent this beat settling the
+      // blocked move. A directional enemy cannot settle it a second time.
+      const idle = turns.find((t) => t.tick === f.tick && !t.move)
+      if (!idle) turns.push({ tick: f.tick, order: f.turn, facingContact: f.id })
+      if (f.blockedFacing !== undefined) {
+        assert(idle, 'missing blocked player beat')
+        facingChanges.set(f.turn, f.blockedFacing)
+      }
     }
   }
   turns.sort((a, b) => a.order - b.order)
@@ -105,7 +113,7 @@ export function stride(clock, room, fights = []) {
     })
     return { source, frames }
   }
-  return { advance, record, receipt }
+  return { advance, record, receipt, facingChanges }
 }
 export function beadFormation(ctx, stage) {
   const { game } = stage.config
@@ -140,6 +148,7 @@ export function trackFormation(ctx, stage, plan) {
       initial,
       rear: initialRear,
       searches = [],
+      partySprites = [2, 3, 7],
     } = plan(i, scene, game)
     const events = Map.groupBy(
       (i < rooms.length ? ctx.story : ctx.fresh).events.filter((e) => e.kind === 'actor'),
@@ -159,7 +168,8 @@ export function trackFormation(ctx, stage, plan) {
       index = 0,
       last
     for (const { row, pass } of room) {
-      const actors = crew.map((id) => sprite(row, id))
+      const actors = partySprites.map((_, k) => sprite(row, crew[k]))
+      assert.equal(row.cast.filter((a) => partyActor(a.id)).length, partySprites.length)
       const key = `${scene} frame ${row.id}`
       assert(actors.every(Boolean), key)
       const next = path[index]
@@ -194,12 +204,11 @@ export function trackFormation(ctx, stage, plan) {
         rear = dir
         search++
       }
+      dir = gait?.facingChanges?.get(pass.order) ?? dir
       const phase = gait ? gait.advance(pass.order, changed && next) : actors[0].frame % 3
-      const poses = expected.map((pos, k) => [
-        [2, 3, 7][k],
-        pos,
-        3 * (k === 0 ? dir : rear) + phase,
-      ])
+      const poses = expected
+        .slice(0, partySprites.length)
+        .map((pos, k) => [partySprites[k], pos, 3 * (k === 0 ? dir : rear) + phase])
       // L36411 sets only the leader's step. This pose survives the
       // portal and the save until the first real player movement.
       if (hangingStep && !index) for (const [k, p] of poses.entries()) p[2] = k === 0 ? 1 : 0
@@ -220,7 +229,9 @@ export function trackFormation(ctx, stage, plan) {
             terrain: terrain[scenes[scene].mapNum],
             frame: row.id,
           })
-        all.push([scene, expected, dir, rear, pose])
+        // The formation helper projects three slots even after a departure.
+        // Compare exactly the actors just verified, in their party order.
+        all.push([scene, actors.map((a) => a.position), dir, rear, pose])
       }
     }
     assert.equal(search, searches.length)

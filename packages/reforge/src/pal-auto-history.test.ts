@@ -41,6 +41,8 @@ import {
 import {
   decks,
   exitWrites,
+  guiyinForeground,
+  guiyinTracks,
   king,
   returnTrace,
   stillMonsters,
@@ -84,12 +86,13 @@ test('all current scene scripts project to steps with one stage per automatic fl
   // The twelve one-off temple registrations moved into two triggers.
   // The unlocked cemetery staircase now has its own touch trigger.
   expect(templeForeground).toHaveLength(12)
+  expect(guiyinForeground).toHaveLength(4)
   expect(
     palStageBody('s064', 'tomb-stairs', 'default', 'initial').some(
       (c) => c.kind === 'loadScene' && c.scene === 's060',
     ),
   ).toBe(true)
-  expect(flows).toBe(4565 - templeForeground.length + 1)
+  expect(flows).toBe(4565 - templeForeground.length - guiyinForeground.length + 1)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -126,7 +129,7 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1214 - templeForeground.length)
+  expect(current.size).toBe(1214 - templeForeground.length - guiyinForeground.length)
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [
     ...ordinaryRows.map((r) => r.key),
@@ -134,6 +137,7 @@ test('the historical address set accounts for every current registration', () =>
     ...patrolKeys,
     ...motionKeys,
     ...templeForeground,
+    ...guiyinForeground,
   ]
   expect(new Set(owners).size).toBe(owners.length)
   expect(owners).toHaveLength(1197)
@@ -644,14 +648,8 @@ test('the temple and return corrections retain every historical input', async ()
   )
 })
 
-// Exercise the actual caller. A deleted registration alone cannot prove
-// that the actor will ever perform its part of the scene.
-test.each(templeForeground)('foreground owner and every scheduled beat replacing %s', (key) => {
-  expect(autos.has(key)).toBe(false)
-  const [scene, entity] = key.split('/')
-  if (!scene || !entity) throw new Error(key)
-  const body = palStageBody(scene, scene === 's056' ? 'e941' : 'e958', 'default', 'initial')
-  const lanes = body.flatMap((c) =>
+function entityLanes(body: readonly RuntimeCommand[], scene: string, entity: string) {
+  return body.flatMap((c) =>
     c.kind === 'sceneTimeline'
       ? c.tracks
           .filter((t) => t.target?.scene === scene && t.target.entity === entity)
@@ -665,6 +663,45 @@ test.each(templeForeground)('foreground owner and every scheduled beat replacing
           )
       : [],
   )
+}
+
+test('鬼阴坛救治保留旧自动采样，入场揭幕时四人已各走一步', async () => {
+  const keys = new Set(['s077/e1488/auto/default', ...guiyinForeground])
+  const historical = oracle.cases.filter((row) => keys.has(row.key))
+  expect(historical).toHaveLength(5)
+  expect(await hash(historical)).toBe(
+    'a23c9aed927e22e4e9853d495ea0e91c32e8af591868ddd1e025567f362c562b',
+  )
+  const enter = palScene('s077').hooks?.onEnter?.variants.default?.flow.stages[0]
+  expect(enter?.entry?.reveal).toEqual({ kind: 'fade', outMs: 1200, inMs: 600, color: 'black' })
+  const entities = ['e1488', 'e1489', 'e1490', 'e1491']
+  expect(enter?.entry?.prepare.slice(5)).toEqual(
+    entities.flatMap((entity) => {
+      const target = { scene: 's077', entity }
+      return [
+        { kind: 'nudgeEntity', dx: 6, dy: -3, target },
+        { kind: 'setEntityFrame', frame: 1, target },
+      ]
+    }),
+  )
+  expect(enter?.next).toEqual({ kind: 'complete' })
+})
+
+test.each(guiyinForeground)('救治一次演出逐拍替代 %s', (key) => {
+  const id = expectDefined(key.split('/')[1])
+  expect(autos.has(key)).toBe(false)
+  const body = palStageBody('s077', 'hook', 'default', 'initial')
+  expect(entityLanes(body, 's077', id)).toStrictEqual(guiyinTracks.get(key))
+})
+
+// Exercise the actual caller. A deleted registration alone cannot prove
+// that the actor will ever perform its part of the scene.
+test.each(templeForeground)('foreground owner and every scheduled beat replacing %s', (key) => {
+  expect(autos.has(key)).toBe(false)
+  const [scene, entity] = key.split('/')
+  if (!scene || !entity) throw new Error(key)
+  const body = palStageBody(scene, scene === 's056' ? 'e941' : 'e958', 'default', 'initial')
+  const lanes = entityLanes(body, scene, entity)
   const current = expectDefined(templeTracks.get(key))
   // Only the rescued villagers had separate approach and exit registrations.
   const prefix = `${scene}/${entity}/auto/`
@@ -701,6 +738,21 @@ test.each(ordinaryRows)('bounded automatic effects, random decisions and time fo
     }
     if (threeStageCallers.includes(key)) {
       expect(actual.trace, key).toStrictEqual(sourceAmbientTrace('three-stage', input.seed))
+      continue
+    }
+    if (key === 's083/e1572/auto/default') {
+      // L35630 sets both values on a single tick. The next tick resets
+      // the cursor at L35631. The archived split 100/140 ms clock was wrong.
+      const target = { scene: 's083', entity: 'e1572' }
+      expect(actual.trace, key).toStrictEqual(
+        Array.from({ length: boundedAutoEffects }, (_, i) => ({
+          at: Math.floor(i / 2) * 200,
+          command:
+            i % 2 === 0
+              ? { kind: 'setEntityFacing', target, facing: 'up' }
+              : { kind: 'setEntityFrame', target, frame: 0 },
+        })),
+      )
       continue
     }
     if (key === king) {

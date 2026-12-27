@@ -10,6 +10,8 @@ import { continuousStageInputs, openContinuousStoryEvidence } from './continuous
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { guiyinGoal, guiyinPlan, verifyOutskirts } from './guiyin-chapter.mjs'
+import { watchTrail } from './guiyin-hike.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
@@ -21,6 +23,48 @@ import { stock } from './suzhou-battle-contract.mjs'
 import { gateObservation } from './suzhou-gate.mjs'
 import { GATE_END, GATE_STEP } from './suzhou-gate-route.mjs'
 import { gateState } from './suzhou-gate-state.mjs'
+
+function endpoint(chapter) {
+  if (chapter === 4) {
+    assert(guiyinGoal, 'outskirts required')
+    const { fragment, end, freshStep, freshFacing } = guiyinGoal
+    return {
+      name: 'guiyin',
+      terminal: fragment,
+      previous: guiyinPlan().at(-2),
+      end,
+      step: freshStep,
+      freshFacing,
+      map: 'map-078',
+      config: 'guiyin',
+      observation: (engine) => watchTrail(guiyinGoal, engine),
+    }
+  }
+  assert(chapter === 2 || chapter === 3)
+  return chapter === 3
+    ? {
+        name: 'baihe',
+        terminal: '052',
+        previous: '051',
+        end: RETURN_END,
+        step: RETURN_STEP,
+        freshFacing: 'right',
+        map: 'map-046',
+        config: 'baihe-return',
+        observation: returnObservation,
+      }
+    : {
+        name: 'suzhou',
+        terminal: '036',
+        previous: '035',
+        end: GATE_END,
+        step: GATE_STEP,
+        freshFacing: 'down',
+        map: 'map-045',
+        config: 'suzhou-gate',
+        observation: gateObservation,
+      }
+}
 
 // Reopen the actual parked endpoint in a disposable context, outside the
 // recording. The last step is a readback probe and never a chapter input.
@@ -35,10 +79,8 @@ export async function restoreSuzhouEndpoint({
   assert(['game', 'reforge'].includes(engine))
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
-  const third = chapter === 3
-  const { name, terminal, end, step } = third
-    ? { name: 'baihe', terminal: '052', end: RETURN_END, step: RETURN_STEP }
-    : { name: 'suzhou', terminal: '036', end: GATE_END, step: GATE_STEP }
+  const { name, terminal, end, step, freshFacing, map, config, observation } = endpoint(chapter)
+  if (chapter === 4) verifyOutskirts(story, game)
   await runBrowserJourney({
     name: `${engine}-${name}-readback`,
     packageName: `@type-pal/${engine}`,
@@ -48,24 +90,13 @@ export async function restoreSuzhouEndpoint({
       Q2_BOSS_FOREGROUND: '0',
       ...(game ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' }),
     },
-    traceConfig: third
-      ? 'scripts/e2e/baihe-return.config.mts'
-      : 'scripts/e2e/suzhou-gate.config.mts',
-    initScripts: [
-      installCommittedRoutePlayback,
-      third ? returnObservation(engine) : gateObservation(engine),
+    traceConfig: `scripts/e2e/${config}.config.mts`,
+    initScripts: [installCommittedRoutePlayback, observation(engine)],
+    sources: [
+      `data/extracted/data/scene/${Number(end.scene.slice(1))}.json`,
+      `projects/pal/content/scenes/${end.scene}.json`,
+      `projects/pal/content/maps/${map}.json`,
     ],
-    sources: third
-      ? [
-          'data/extracted/data/scene/49.json',
-          'projects/pal/content/scenes/s049.json',
-          'projects/pal/content/maps/map-046.json',
-        ]
-      : [
-          'data/extracted/data/scene/48.json',
-          'projects/pal/content/scenes/s048.json',
-          'projects/pal/content/maps/map-045.json',
-        ],
     async journey({ newPage, baseURL, out, report, health, until }) {
       Object.assign(report, { engine, source, route: { inputs: [], legs: [] } })
       report.save = await writeEvidenceArtifact(out, `${terminal}.end.save.json`, save)
@@ -108,9 +139,13 @@ export async function restoreSuzhouEndpoint({
       })
       const fresh = await archive()
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
-      assert.equal((await snapshot()).facing, third ? 'right' : 'down')
+      assert.equal((await snapshot()).facing, freshFacing)
       report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
-      if (third) {
+      if (chapter === 4) {
+        verifyOutskirts(fresh, game)
+        assert(ready(await snapshot()))
+        report.outskirts = { ...end, controlReturned: true }
+      } else if (chapter === 3) {
         const inventory = stock(restored)
         assert.deepEqual(inventory, stock(JSON.parse(original)))
         assert.equal(inventory.find((q) => q.itemId === '267')?.count, 1)
@@ -129,10 +164,10 @@ export async function restoreSuzhouEndpoint({
 
 async function readback(path, engine) {
   const { batch, runs, controller } = await openContinuousStoryEvidence(path)
-  const third = batch.chapter === 3
+  const goal = endpoint(batch.chapter)
   assert.deepEqual(
     [batch.chapter, batch.terminal, batch.wholeChapter, batch.status],
-    third ? [3, '052', true, 'passed'] : [2, '036', true, 'passed'],
+    [batch.chapter, goal.terminal, true, 'passed'],
   )
   const stage = async (fragment) => {
     const { directory, receipt } = continuousStageInputs(runs, batch, fragment)[
@@ -150,9 +185,9 @@ async function readback(path, engine) {
       save: engine === 'game' ? r.world : r.diagnosticHandoff.payload,
     }
   }
-  const before = await stage(third ? '051' : '035'),
+  const before = await stage(goal.previous),
     end = await stage(batch.terminal)
-  assert.deepEqual(end.r.endWorld, { ...(third ? RETURN_END : GATE_END), controlReturned: true })
+  assert.deepEqual(end.r.endWorld, { ...goal.end, controlReturned: true })
   const { value: story, binding } = await readLongEvidenceArtifact(
     end.directory,
     end.r.contextTraces[0],

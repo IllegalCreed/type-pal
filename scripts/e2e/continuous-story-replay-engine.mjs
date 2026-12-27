@@ -21,10 +21,11 @@ import { readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, withRecordedInputSession } from './input-ledger.mjs'
 import { installContinuousPersistence } from './story-journey.mjs'
 import {
-  BAIHE_TERMINAL,
   chapterStorySources,
   dockPlan,
   playSuzhouChapter,
+  requestedChapter,
+  wholeChapter,
 } from './suzhou-chapter.mjs'
 import { hillsideVisualPaths } from './temple-return-battle-compare.mjs'
 
@@ -39,6 +40,7 @@ const { values } = parseArgs({
     record: { type: 'boolean' },
     from: { type: 'string' },
     baihe: { type: 'boolean' },
+    guiyin: { type: 'boolean' },
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -47,10 +49,10 @@ assert(!(values.game && values.reforge) && !(values.headless && values.headed))
 const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const fromDock = Boolean(values.from)
-assert(!values.baihe || fromDock)
-const chapter = values.baihe ? 3 : fromDock ? 2 : 1
+assert(!(values.baihe || values.guiyin) || fromDock, 'chapter checkpoint required')
+const chapter = requestedChapter(values)
 const plan = fromDock ? dockPlan(chapter)(values['stop-at']) : chapterStoryPlan(values['stop-at'])
-if (fromDock && ['036', BAIHE_TERMINAL].includes(plan.at(-1)))
+if (fromDock && wholeChapter(chapter, plan.at(-1)))
   assert(process.send, 'whole chapter requires the paired controller')
 // Writing 005 evidence takes real time even without a paired controller.
 // Hold Xianglan's departure until the 006 observer and input driver are ready.

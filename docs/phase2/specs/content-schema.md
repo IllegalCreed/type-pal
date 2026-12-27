@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（规格维护）
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-27
 Template: design-spec-v1 / 1.0.0
 
 ## 问题与目标
@@ -66,9 +66,13 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 
 ### 场景战斗曲的生效阶段
 
-场景的可选字段 `battleMusicStage` 指定 `entity`、`behavior` 和 `stage`。三者须指向本场景同一实体的触发行为与阶段，且 `battleMusic` 必须指定非空的音乐资源 ID，不能为 `null`。战斗准备时先用本场明确指定的配乐或静音。没有指定时，若已提交的触发游标匹配该行为与阶段，使用场景曲，否则回到工程默认战斗曲。未配置生效阶段的场景仍直接采用其场景曲，缺省时沿用工程默认值。判断只读取已有脚本进度，符合 [D24](../decisions.md) 的存档边界。
+场景的可选字段 `battleMusicStage` 指定 `entity`、`behavior` 和 `stage`。三者须指向本场景同一实体的触发行为与阶段，且 `battleMusic` 必须指定非空的音乐资源 ID，不能为 `null`。可加 `alsoOnTeleport`，其中 `hook` 和 `stage` 须指向本场景已定义的传送行为和阶段。可选的 `otherwise` 指定条件尚未满足时的音乐资源。
+
+战斗准备时优先用本场明确指定的配乐或静音。没有指定时，若已提交的实体触发或场景传送游标命中相应阶段，使用场景曲。均未命中则用 `otherwise`，缺省时回到工程默认战斗曲。未配置生效阶段的场景仍直接采用其场景曲，缺省时沿用工程默认值。判断只读取已有脚本进度，符合 [D24](../decisions.md) 的存档边界。
 
 [隐龙窟](../../../projects/pal/content/scenes/s041.json) 在蛇妖男剧情前用 037，剧情战指定 039，e671 的 default 行为到达 legacy-002 后场景战斗曲 040 才生效。[字段校验](../../../packages/content/src/validate.ts) · [选曲验证](../../../packages/reforge/src/battle/battle-launch-preparation.assets.test.ts)
+
+[鬼阴山](../../../projects/pal/content/scenes/s070.json) 首次进洞用 040。走过 e1379 或使用土灵珠传送至 s068 后，重返 s070 用 037。两条路分别读取本地触发与传送进度，均不向其他场景写入选曲状态。
 
 ### 敌人定义数值
 

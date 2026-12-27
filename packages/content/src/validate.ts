@@ -146,7 +146,7 @@ export function validateBaseScenes(
       assertObject(gate, path)
       const keys = ['entity', 'behavior', 'stage']
       requireKeys(gate, keys, path)
-      requireOnlyKeys(gate, [...keys, 'otherwise'], path)
+      requireOnlyKeys(gate, [...keys, 'otherwise', 'alsoOnTeleport'], path)
       if (
         Object.hasOwn(gate, 'otherwise') &&
         (typeof gate.otherwise !== 'string' || !gate.otherwise.trim())
@@ -163,6 +163,25 @@ export function validateBaseScenes(
         trigger && Object.hasOwn(trigger, gate.behavior) ? trigger[gate.behavior] : undefined
       if (!behavior?.flow.stages.some((s) => s.id === gate.stage))
         throw new Error(`${path}: 本场景不存在指定的触发阶段`)
+      if (Object.hasOwn(gate, 'alsoOnTeleport')) {
+        const label = `${path}.alsoOnTeleport`
+        const alternate = assertObject(gate.alsoOnTeleport, label)
+        const fields = ['hook', 'stage']
+        requireKeys(alternate, fields, label)
+        requireOnlyKeys(alternate, fields, label)
+        const variants = scene.hooks?.onTeleport?.variants
+        const { hook, stage } = alternate
+        if (
+          typeof hook !== 'string' ||
+          !hook.trim() ||
+          typeof stage !== 'string' ||
+          !stage.trim() ||
+          !variants ||
+          !Object.hasOwn(variants, hook) ||
+          !variants[hook]?.flow.stages.some((s) => s.id === stage)
+        )
+          throw new Error(`${label}: 本场景不存在指定的传送阶段`)
+      }
     }
   })
 

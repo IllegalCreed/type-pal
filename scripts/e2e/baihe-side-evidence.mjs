@@ -8,24 +8,30 @@ import { caveSource } from './suzhou-cave-compare.mjs'
 import { caveStage, caveTransfers, witness } from './suzhou-cave-stage.mjs'
 import { checkTyping } from './suzhou-dialogue-ink.mjs'
 import { fieldBoundary, interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
-import { compareSuzhouPair, readSuzhouRecording } from './suzhou-recording.mjs'
+import { compareSuzhouPair, readSuzhouRecording, restoreMusicEvents } from './suzhou-recording.mjs'
 import { sceneActors, windows } from './suzhou-world-draws.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 export async function readSide(file, engine, source, findings) {
   const { spec } = source
-  return readSuzhouRecording(resolve(file), engine, source, findings, {
-    ...spec,
-    verifyWalk: (r, story, fresh) =>
-      verifySuzhouWalk(
-        r,
-        story,
-        fresh,
-        spec.walks,
-        spec.freshStep,
-        fieldBoundary(spec.freshStep, spec.freshFacing),
-      ),
-  })
+  return readSuzhouRecording(
+    typeof file === 'string' ? resolve(file) : file,
+    engine,
+    source,
+    findings,
+    {
+      ...spec,
+      verifyWalk: (r, story, fresh) =>
+        verifySuzhouWalk(
+          r,
+          story,
+          fresh,
+          spec.walks,
+          spec.freshStep,
+          fieldBoundary(spec.freshStep, spec.freshFacing),
+        ),
+    },
+  )
 }
 export async function sideSource(spec, segments) {
   const fields = segments.map(([first, last, scene = spec.end.scene]) => ({
@@ -40,7 +46,8 @@ export function inspectScene(ctx, source, checks) {
   const { r, story, fresh, steps, recording, rows, reloaded, side, issue } = ctx
   const { spec, groups, commands, locale } = source
   const game = r.engine === 'game'
-  if (!game) for (const trace of [story, fresh]) verifyWorldCadence(trace)
+  const traces = fresh ? [story, fresh] : [story]
+  if (!game) for (const trace of traces) verifyWorldCadence(trace)
   const key = game ? 'Space' : 'Enter'
   assert.deepEqual(
     [...steps.delivered.keys()]
@@ -52,35 +59,47 @@ export function inspectScene(ctx, source, checks) {
     steps.walks.map((v) => v.length),
     checks.lengths,
   )
-  assert.deepEqual(interactiveRuns(fresh, game), [])
-  for (const trace of [story, fresh])
+  if (fresh) assert.deepEqual(interactiveRuns(fresh, game), [])
+  for (const trace of traces)
     assert.deepEqual(
       [trace.final.control, trace.final.routeReady, trace.final.routeDialogue, trace.final.scene],
       [true, true, false, spec.end.scene],
     )
   const confirms = presses(r, steps.delivered, 'confirm the fully drawn story page')
-  assert.deepEqual(
-    [r.pages.length, confirms.length, r.battlePages],
-    [groups.length, groups.length, []],
-  )
-  const pages = inspectStoryDialogue(
-    rows,
-    r.pages,
-    groups,
-    commands,
-    confirms,
-    r.engine,
-    locale,
-    issue,
-  )
-  // Retain the hard rejection and inspect the independent actor channels too.
-  try {
-    assert.equal(checkTyping(rows, groups, confirms, commands, game, []).length, groups.length)
-  } catch (error) {
-    if (error.code !== 'ERR_ASSERTION') throw error
-    issue('dialogue-ink-rejected', null, { reason: error.message })
+  let pages
+  if (checks.timedNotices) {
+    // A timed notice owns the whole interval. No confirm or dialogue
+    // advance may stand in for the expiry or hide an extra submission.
+    assert(groups.length && groups.every((q) => q.slot === 'narration'))
+    assert.deepEqual([r.pages, confirms, r.battlePages], [[], [], []])
+    pages = checks.timedNotices(ctx, source)
+    assert.deepEqual(
+      pages.map((q) => q.ids),
+      groups.map((q) => q.rows.map((v) => v.id)),
+    )
+  } else {
+    assert.deepEqual(
+      [r.pages.length, confirms.length, r.battlePages],
+      [groups.length, groups.length, []],
+    )
+    pages = inspectStoryDialogue(rows, r.pages, groups, commands, confirms, r.engine, locale, issue)
+    // Retain the hard rejection and inspect the independent actor channels too.
+    try {
+      assert.equal(checkTyping(rows, groups, confirms, commands, game, []).length, groups.length)
+    } catch (error) {
+      if (error.code !== 'ERR_ASSERTION') throw error
+      issue('dialogue-ink-rejected', null, { reason: error.message })
+    }
   }
   const events = recording.events
+  const restored = (game ? story.gameRestores : story.restoreCommits).length
+  assert.equal(restored, fresh || checks.chapterEntry ? 1 : 0)
+  const title = game
+    ? [
+        ['music-start', 4],
+        ['music-stop', 4],
+      ]
+    : []
   assert(!events.some((e) => e.kind === 'prepared'), 'unexpected battle')
   assert.deepEqual(
     events
@@ -90,24 +109,28 @@ export function inspectScene(ctx, source, checks) {
   )
   assert.deepEqual(
     events.filter((e) => e.kind === 'cave-audio-gesture').map((e) => e.trusted),
-    game ? [] : [true],
+    game || !restored ? [] : [true],
   )
   assert.deepEqual(
     events.filter((e) => e.kind.startsWith('music-')).map((e) => [e.kind, e.track, e.context]),
-    (game ? [4, -4, checks.track] : [checks.track]).map((t) => [
-      t < 0 ? 'music-stop' : 'music-start',
-      Math.abs(t),
-      'running',
-    ]),
+    (restored && !fresh
+      ? [...title, ['music-start', checks.track]]
+      : restoreMusicEvents(r, checks.track)
+    ).map((pair) => [...pair, 'running']),
   )
   const scenes = checks.scenes ?? Object.keys(spec.maps)
   const ports = checks.ports.map((ip, i) => [
     ip + 1,
     fixedRoutePlan('game', spec.walks[checks.transferLegs?.[i] ?? i]).steps.at(-1).to,
   ])
-  const { fades, masked } = caveTransfers({ game, commands }, rows, scenes, ports)
+  const { fades, masked } = (checks.transitions ?? caveTransfers)(
+    { game, commands },
+    rows,
+    scenes,
+    ports,
+  )
   const sources = sceneActors(source.scenes)
-  const views = [story, fresh].map((trace, i) => {
+  const views = traces.map((trace, i) => {
     const frames = i ? reloaded : rows
     for (const q of frames) {
       assert.equal(dialogueCursorIssue(q, q.marks), null)
@@ -133,7 +156,7 @@ export function inspectScene(ctx, source, checks) {
       (i ? [spec.end.scene] : scenes).map((scene) => [scene, 'day']),
     )
     return caveStage(
-      { ...source, game, report: r, story: trace },
+      { ...source, game, report: r, story: trace, submissions: frames },
       trace,
       parts,
       sources,
@@ -149,7 +172,16 @@ export function inspectScene(ctx, source, checks) {
   const cast = views.map(({ visible, overlays }) => ({ visible, overlays }))
   return {
     shared: { ...shared, pages: pages.map((q) => q.ids), steps: checks.lengths },
-    side: { ...side, steps: checks.lengths, pages, cast, fades, witnesses, ...details },
+    side: {
+      ...side,
+      steps: checks.lengths,
+      pages,
+      battle: { pages: r.battlePages },
+      cast,
+      fades,
+      witnesses,
+      ...details,
+    },
   }
 }
 export function compareSide(game, reforge, source, inspect) {

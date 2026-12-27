@@ -64,6 +64,7 @@
     },
     {
       "id": "e1506",
+      "label": "后山下山口",
       "pos": {
         "col": 125,
         "row": 17,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往扬州",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "穿过后山，来到扬州城外",
                   "body": [
                     {
                       "entryId": "pal-entry-50da43bb",
@@ -116,6 +118,7 @@
     },
     {
       "id": "e1507",
+      "label": "后山的绿色小蛇群",
       "pos": {
         "col": 126,
         "row": 41,
@@ -141,6 +144,7 @@
     },
     {
       "id": "e1508",
+      "label": "后山的赤色小蛇与五毒巨蛇",
       "pos": {
         "col": 117,
         "row": 92,
@@ -166,6 +170,7 @@
     },
     {
       "id": "e1509",
+      "label": "后山的蜥蜴与五毒巨蛇",
       "pos": {
         "col": 118,
         "row": 78,
@@ -191,6 +196,7 @@
     },
     {
       "id": "e1510",
+      "label": "后山的绿色小蛇与五毒巨蛇",
       "pos": {
         "col": 113,
         "row": 60,
@@ -216,6 +222,7 @@
     },
     {
       "id": "e1511",
+      "label": "后山的血口虫与绿食火蟾",
       "pos": {
         "col": 100,
         "row": 63,
@@ -241,6 +248,7 @@
     },
     {
       "id": "e1512",
+      "label": "后山的小土鬼群",
       "pos": {
         "col": 95,
         "row": 28,
@@ -266,6 +274,7 @@
     },
     {
       "id": "e1513",
+      "label": "后山的血口虫群",
       "pos": {
         "col": 53,
         "row": 15,
@@ -291,6 +300,7 @@
     },
     {
       "id": "e1514",
+      "label": "后山的绿食火蟾与五毒巨蛇",
       "pos": {
         "col": 41,
         "row": 22,
@@ -316,6 +326,7 @@
     },
     {
       "id": "e1515",
+      "label": "后山的止血草",
       "pos": {
         "col": 41,
         "row": 17,
@@ -337,7 +348,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -345,6 +356,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -389,6 +401,7 @@
     },
     {
       "id": "e1516",
+      "label": "后山的鼠儿果",
       "pos": {
         "col": 96,
         "row": 26,
@@ -410,7 +423,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -418,6 +431,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得鼠儿果",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -462,7 +476,7 @@
     }
   ],
   "battleFieldId": 13,
-  "battleMusic": "music.pal.039",
+  "battleMusic": "music.pal.040",
   "entries": {
     "pal-entry-8292e336": {
       "label": "原版落点 (37, 19, 0)",
@@ -486,7 +500,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴山后山：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -494,6 +508,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用鬼阴山后山的战场设置",
                 "body": []
               }
             ]

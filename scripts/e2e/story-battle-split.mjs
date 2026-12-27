@@ -104,6 +104,20 @@ function bindEncoded(decoded, { samples, windows, witnesses, startedAt }, trim =
   ]
 }
 
+// The first submitted picture can precede the browser encoder clock. Its
+// visible time is then zero, but only if the encoder actually took that paint.
+export function visibleOpening(startAtMs, startedAt, opening, firstSample, engine) {
+  assert(Number.isFinite(startAtMs) && Number.isFinite(startedAt))
+  if (startAtMs >= startedAt) return startAtMs
+  assert(
+    firstSample.captureFrame === 0 &&
+      firstSample.native === opening.id &&
+      firstSample.pixels === opening.pixels,
+    `${engine} capture started after the initial native picture`,
+  )
+  return startedAt
+}
+
 export async function publishStoryBattleSplit(
   {
     compare,
@@ -177,19 +191,10 @@ export async function publishStoryBattleSplit(
     const startedAt = report.media.browser.startedAt
     const seconds = (atMs) => (atMs - startedAt) / 1000
     const { startAtMs } = report.storyBounds
-    const recordedStart = seconds(startAtMs)
-    assert(Number.isFinite(recordedStart))
     const firstSample = native.media[0]
     const opening = native.frames[report.markers.start.frameId]
-    if (recordedStart < 0) {
-      assert(
-        firstSample.captureFrame === 0 &&
-          firstSample.native === opening.id &&
-          firstSample.pixels === opening.pixels,
-        `${side.engine} capture started after the initial native picture`,
-      )
-    }
-    const anchor = Math.max(0, recordedStart)
+    const openingAtMs = visibleOpening(startAtMs, startedAt, opening, firstSample, side.engine)
+    const anchor = seconds(openingAtMs)
     const windows = journeyWindows(report.storyBounds, 'original-speed-part')
     const witnesses = side.witnesses.map((point) => paintWitness(native, point))
     assert.equal(witnesses.at(-1).id, lastEvent)
@@ -213,7 +218,7 @@ export async function publishStoryBattleSplit(
     // traversal. Check their backgrounds without inventing dialogue pages.
     const messages = [
       ...[...side.battle.pages, ...side.pages].map(({ ids, atMs }) => ({ id: ids[0], atMs })),
-      ...(messageWitnesses?.(witnesses) ?? []),
+      ...(messageWitnesses?.(witnesses, { openingAtMs }) ?? []),
     ]
     const samples = submittedPaints(native)
     const nativeBindings = bindEncoded(decoded, { samples, windows, witnesses, startedAt })

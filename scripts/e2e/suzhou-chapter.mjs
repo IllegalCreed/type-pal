@@ -17,6 +17,7 @@ import { runTomb } from './baihe-tomb.mjs'
 import { readableMs, readCaptureWorld } from './capture-local.mjs'
 import { census } from './continuous-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { guiyinDrivers, guiyinEntry, guiyinGoal, guiyinPlan } from './guiyin-chapter.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { runAbbot } from './jade-abbot.mjs'
 import { runCourtyard } from './jade-courtyard.mjs'
@@ -80,7 +81,19 @@ export function baihePlan(last = BAIHE_TERMINAL) {
   )
   return plan
 }
+export function requestedChapter({ suzhou, baihe, guiyin, from }) {
+  assert([suzhou, baihe, guiyin].filter(Boolean).length <= 1, 'choose one chapter')
+  if (guiyin) return 4
+  return baihe ? 3 : suzhou || from ? 2 : 1
+}
+
+export function wholeChapter(chapter, terminal) {
+  const goal = [undefined, '024', '036', BAIHE_TERMINAL, guiyinGoal.fragment][chapter]
+  return typeof goal === 'string' && goal === terminal
+}
+
 export function dockPlan(chapter) {
+  if (chapter === 4) return guiyinPlan
   assert(chapter === 2 || chapter === 3)
   return chapter === 3 ? baihePlan : suzhouPlan
 }
@@ -173,13 +186,18 @@ async function resume(page, previous, recording, until) {
 }
 
 function chapterDrivers(plan) {
-  const third = plan[0] === '037'
-  assert.deepEqual(plan, (third ? baihePlan : suzhouPlan)(plan.at(-1)))
-  return third ? baihe : handlers
+  const [route, drivers, readStart] =
+    plan[0] === guiyinEntry.fragment
+      ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
+      : plan[0] === '037'
+        ? [baihePlan, baihe, readBaiheStart]
+        : [suzhouPlan, handlers, readSuzhouStart]
+  assert.deepEqual(plan, route(plan.at(-1)))
+  return { drivers, readStart }
 }
 
 export async function chapterStorySources(engine, plan) {
-  const drivers = chapterDrivers(plan)
+  const { drivers } = chapterDrivers(plan)
   const sources = new Set()
   for (const fragment of plan) {
     const declared = await drivers.get(fragment)(['--engine', engine], describeStorySources)
@@ -204,9 +222,8 @@ export async function playSuzhouChapter(session) {
   const { engine, from, out, page, plan, arrive, recording, health, until } = session
   const counts = engine === 'game' ? [1, 0, 1, 1] : [0, 1, 0, 0]
   const read = () => census(page, counts)
-  const third = plan[0] === '037'
-  const drivers = chapterDrivers(plan)
-  const dock = await (third ? readBaiheStart : readSuzhouStart)(engine, from)
+  const { drivers, readStart } = chapterDrivers(plan)
+  const dock = await readStart(engine, from)
   let previous
   for (const fragment of plan) {
     health()

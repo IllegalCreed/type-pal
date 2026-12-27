@@ -272,6 +272,7 @@
     },
     {
       "id": "e1362",
+      "label": "山道通往上层的洞口",
       "pos": {
         "col": 84,
         "row": 48,
@@ -293,7 +294,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "继续登山",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -301,6 +302,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从山道进入上层洞道",
                   "body": [
                     {
                       "entryId": "pal-entry-f97e4b5e",
@@ -376,6 +378,7 @@
     },
     {
       "id": "e1364",
+      "label": "山道通往山腹的洞口",
       "pos": {
         "col": 98,
         "row": 15,
@@ -397,7 +400,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿行山腹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -405,6 +408,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从山道进入山腹通道",
                   "body": [
                     {
                       "entryId": "pal-entry-6eab7cb0",
@@ -532,6 +536,7 @@
     },
     {
       "id": "e1367",
+      "label": "山脊入口",
       "pos": {
         "col": 50,
         "row": 15,
@@ -553,7 +558,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "登上山脊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -561,11 +566,19 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "离开山道前往鬼阴坛外的山脊",
                   "body": [
                     {
                       "entryId": "pal-entry-17a42561",
                       "kind": "loadScene",
-                      "scene": "s069"
+                      "scene": "s069",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-12565"
+                      }
                     }
                   ]
                 }
@@ -709,7 +722,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴山山道",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -717,6 +730,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "播放山道乐曲",
                 "body": [
                   {
                     "asset": "music.pal.083",

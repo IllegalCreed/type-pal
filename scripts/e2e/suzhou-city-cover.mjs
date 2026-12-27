@@ -30,12 +30,18 @@ function terrainFor(mapNum, hashes) {
         for (const [layer, grid] of layers.entries()) {
           const bits = word >>> (layer * 16)
           const tile = ((bits & 255) | ((bits >>> 4) & 256)) - layer
-          const height = (bits >>> 8) & 15
+          // The upper plane encodes no tile as -1. Its unused high bits
+          // have no drawable depth; the canonical empty cell must be zero.
+          const height = tile < 0 ? 0 : (bits >>> 8) & 15
           const r = 2 * y + half
           if (!layer && mapNum === 23)
             assert.equal(collision[r][col], (word >>> 13) & 1, 'street collision cell')
           assert.equal(grid.tiles[r][col], tile < 0 ? null : tile, `${map} tile ${r},${col}`)
-          assert.equal(grid.heights[r][col], height, `${map} elevation ${r},${col}`)
+          assert.equal(
+            grid.heights === undefined ? 0 : grid.heights[r][col],
+            height,
+            `${map} elevation ${r},${col}`,
+          )
           if (tile >= 0 && height)
             foreground.push({
               col,

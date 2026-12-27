@@ -1,7 +1,9 @@
+import { guiyinComparators } from './guiyin-chapter-checks.mjs'
 import { cityRoutes } from './side-stories/city-routes.mjs'
 
 // New story slices register here without changing the archived entry-point fingerprints.
 export const storyComparators = new Map([
+  ...guiyinComparators,
   [
     '011',
     async (game, reforge) => {

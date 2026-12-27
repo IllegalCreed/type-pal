@@ -560,6 +560,52 @@ function collapseReceiptBody(body: readonly AuthorCommand[]) {
   return body.map((op, i) => (i === 1 ? originalWait : i === 3 ? originalFilm : op))
 }
 
+// L12824/26 share 36 updates, including the one in entry.prepare. L12836
+// redraws once before L12838 waits ten more. Verify both boundaries before
+// projecting the retired registration and old role captions for the archive.
+function guiyinReceiptBody(body: readonly AuthorCommand[]) {
+  const arrival = body[0],
+    treatment = body[9]
+  if (arrival?.kind !== 'sceneTimeline' || treatment?.kind !== 'sceneTimeline')
+    throw new Error('missing rescue timelines')
+  const [doctor, daughter] = arrival.tracks
+  if (!doctor || !daughter) throw new Error('missing rescue roles')
+  expect(arrival.tracks.map((t) => [t.id, t.label, t.target?.entity])).toEqual([
+    ['doctor-arrival', '韩医仙', 'e1488'],
+    ['daughter-at-bedside', '韩梦慈', 'e1487'],
+    ['escort-middle', '中间的随行者', 'e1489'],
+    ['escort-right', '右侧的随行者', 'e1490'],
+    ['escort-left', '左侧的随行者', 'e1491'],
+  ])
+  expect(arrival.label).toBe('韩医仙带人赶到女儿身旁')
+  expect(treatment.label).toBe('韩医仙走近李逍遥，转身救治')
+  expect(treatment.tracks.map((t) => [t.id, t.label, t.target])).toEqual([
+    ['doctor-treatment', '韩医仙', { scene: 's077', entity: 'e1488' }],
+  ])
+  expect(body[1]).toEqual({ kind: 'wait', ms: (16 + 20 - 1 - 33) * 100 })
+  expect(body[10]).toEqual({ kind: 'wait', ms: (1 + 10 - 7) * 100 })
+  return [
+    {
+      ...arrival,
+      label: '韩梦慈走到榻前',
+      tracks: [
+        { ...doctor, id: 'han-mengci', label: '韩梦慈' },
+        { ...daughter, id: 'han-yixian', label: '韩医仙' },
+      ],
+    },
+    { kind: 'wait', ms: 1200 },
+    ...body.slice(2, 9),
+    {
+      kind: 'selectEntityBehavior',
+      target: { scene: 's077', entity: 'e1488' },
+      channel: 'auto',
+      selection: { kind: 'use', value: 'legacy-001' },
+    },
+    { kind: 'wait', ms: 1000 },
+    ...body.slice(11),
+  ]
+}
+
 function migratedBody(stage: WaitStage, body: readonly AuthorCommand[]): readonly unknown[] {
   switch (stage.key) {
     case 's056/e941/trigger/default/initial':
@@ -615,10 +661,14 @@ test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', 
   const current = authorBody(stage.key)
   const rewritten = receipt.rewritten.find((r) => r.key === stage.key)
   if (rewritten) {
-    const original =
-      stage.key === 's066/onEnter/default/initial' ? collapseReceiptBody(current) : current
+    const rescue = stage.key === 's077/onEnter/default/initial'
+    const original = rescue
+      ? guiyinReceiptBody(current)
+      : stage.key === 's066/onEnter/default/initial'
+        ? collapseReceiptBody(current)
+        : current
     expect(await hash(original)).toBe(rewritten.body)
-    const waits = current.flatMap((command, index) =>
+    const waits = (rescue ? original : current).flatMap((command, index) =>
       command.kind === 'wait' ? [[index, command.ms]] : [],
     )
     expect(waits).toEqual(rewritten.waits)

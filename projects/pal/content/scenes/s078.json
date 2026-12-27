@@ -64,6 +64,7 @@
     },
     {
       "id": "e1496",
+      "label": "密道后山出口",
       "pos": {
         "col": 117,
         "row": 48,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过密道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从密道走到后山",
                   "body": [
                     {
                       "entryId": "pal-entry-8292e336",
@@ -139,7 +141,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴坛密道：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -147,6 +149,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用鬼阴坛密道的战场设置",
                 "body": []
               }
             ]

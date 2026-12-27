@@ -351,3 +351,130 @@ test('a live cave cut following keyup must show a neutral pose on the exact move
   r.framePark.native.requestedAt = 200
   assert.throws(check, /whole movement tick/)
 })
+
+// 061 ends on the step right before the ambush. The key is released
+// between the first and the last submission of the same neutral pose.
+test('a Reforge cave landing binds the held pose to the last submitted render', () => {
+  const scene = 's067',
+    tick = 2190,
+    key = 'ArrowRight'
+  const position = [103, 24, 0],
+    facing = 'right'
+  const roles = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
+  const members = roles.map((id) => ({ id }))
+  const party = { position, facing, walking: true, visible: true }
+  const step = {
+    scene,
+    key,
+    from: [102, 24, 0],
+    to: position,
+    order: 20335,
+    source: 'commit:player.input',
+  }
+  const lastFrame = 15950
+  const actors = {}
+  const cast = [
+    [103, 24, 0],
+    [102, 26, 0],
+    [103, 25, 0],
+  ].map((pos, i) => {
+    const id = i ? `party-member-${i}` : 'party'
+    const pose = { facing: i ? 'up' : facing, frame: i ? 6 : 9 }
+    actors[id] = {
+      ...pose,
+      position: pos,
+      drawStatus: 'drawn',
+      frameSource: 'drawn',
+      assetId: roles[i],
+    }
+    return {
+      id,
+      ...pose,
+      position: [
+        [1264, 1016],
+        [1216, 1024],
+        [1248, 1024],
+      ][i],
+    }
+  })
+  const release = { key, turn: false, id: 152, notified: 640636.8, up: 640643.3 }
+  const r = {
+    mode: 'continuous',
+    engine: 'reforge',
+    keyReleases: [release],
+    world: {
+      position: { sceneId: scene, col: 103, row: 24, height: 0, facing },
+      world: { party: members },
+    },
+    framePark: {
+      native: {
+        native: { tick, position, facing, stepFrame: 2, gameplayNow: 268449.4, accumulator: 49.6 },
+        boundary: { renderId: 534 },
+        lastFrame: { frameId: lastFrame },
+        requestedAt: 640678.8,
+      },
+    },
+    markers: { end: { frameId: 534, atMs: 640674.8 } },
+  }
+  const shared = { scene, sceneVisit: 1, tick }
+  const render = { ...shared, source: 'render:world' }
+  const paint = {
+    ...render,
+    id: 'party',
+    kind: 'actor-render',
+    renderId: 536,
+    throughRenderId: 538,
+    order: 20376,
+    atMs: 640639.7,
+    throughAtMs: 640672.1,
+    state: actors.party,
+  }
+  const story = {
+    final: { actors: { party }, tick, scene, renderEvidence: { atMs: 640672.1, actors } },
+    inputs: [
+      {
+        order: 20396,
+        key,
+        type: 'keyup',
+        trusted: true,
+        repeat: false,
+        atMs: release.up,
+        frameParkInput: { route: release.id, atMs: release.up },
+      },
+    ],
+    events: [
+      {
+        ...shared,
+        id: 'party',
+        kind: 'actor',
+        state: party,
+        before: { position: step.from },
+        source: step.source,
+        order: step.order,
+        atMs: 640636.2,
+      },
+      paint,
+    ],
+    worldRenders: [
+      { ...render, renderId: 536, order: 20375, atMs: 640639.7 },
+      { ...render, renderId: 537, order: 20428, atMs: 640655.5 },
+      {
+        ...render,
+        renderId: 538,
+        order: 20461,
+        atMs: 640672.1,
+        causalFrame: { engine: 'reforge', frameId: lastFrame, now: 268449.4 },
+      },
+    ],
+  }
+  const check = () =>
+    verifyCaveLanding(r, story, step)([{ id: 534, atMs: 640674.8, world: { scene }, cast }])
+  check()
+  paint.throughRenderId--
+  assert.throws(check, assert.AssertionError)
+  paint.throughRenderId++
+  actors['party-member-2'].frame++
+  assert.throws(check, assert.AssertionError)
+  actors['party-member-2'].frame--
+  check()
+})

@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 1 个 Owner 组、32 个唯一 ID：Codex 32。不覆盖 catalog 之外未登记贡献者。
+当前 1 个 Owner 组、33 个唯一 ID：Codex 33。不覆盖 catalog 之外未登记贡献者。
 
 ## 当前状态
 
@@ -44,6 +44,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-040 — [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md)（verified）
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
+- e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 - e2e-common-issues — [001–005 共性问题族](../e2e/cross-stage/common-issues.md)（current）
 - e2e-contract — [两阶段 E2E 与录像合同](../e2e/contract.md)（current）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）

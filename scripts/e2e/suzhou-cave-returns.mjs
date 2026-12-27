@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { asset, cameraAt, foot } from './story-world-frames.mjs'
 import { exposure, nightField } from './suzhou-cave-stage.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
-import { leader } from './suzhou-world-draws.mjs'
+import { directions, leader } from './suzhou-world-draws.mjs'
 
 // The sampler reads the centre of each 5x5 block. A live pose can change
 // during the ramp (e.g. e733 on release). Require monotone light at every
@@ -169,6 +169,47 @@ function fieldReturn(rows, game, closing, request, hidden) {
   return { firstLight: rows[first].id, end: rows[done].id, outMs, inMs }
 }
 
+// A blocked player can still turn and a pursuer can still advance on
+// the same tick. A missing player displacement alone cannot prove that
+// contact pre-empted the field clock. Use the chase commit and the real
+// held key before the tick, independently of the resulting party frame.
+export function stationaryContact(story, lock, id, position) {
+  const { sceneVisit, tick } = lock
+  const chase = story.events.filter(
+    (e) =>
+      e.kind === 'actor' &&
+      e.id === id &&
+      e.sceneVisit === sceneVisit &&
+      e.tick === tick &&
+      e.source === 'commit:meta.entity.pos' &&
+      e.order < lock.order,
+  )
+  if (!chase.length) return { preempt: true }
+  assert.equal(chase.length, 1, 'ambiguous hostile landing')
+  const [{ before, state, order }] = chase
+  const distance = ([x, y]) => Math.max(Math.abs(x - position[0]), Math.abs(y - position[1]))
+  assert(
+    distance(before.position) >= 1.5 && distance(state.position) <= 1,
+    'illegal post-step contact',
+  )
+  const beat = story.causes.find(
+    (c) =>
+      c.phase === 'cadence' &&
+      c.sceneVisit === sceneVisit &&
+      !c.frozen &&
+      c.after.tick === tick &&
+      c.before.tick < tick &&
+      c.order < order,
+  )
+  assert(beat, 'missing live contact beat')
+  const held = story.inputs.findLast((q) => q.order < beat.order && q.key.startsWith('Arrow'))
+  if (!held || held.type === 'keyup') return { preempt: false }
+  assert.deepEqual([held.type, held.trusted, held.repeat], ['keydown', true, false])
+  const blockedFacing = directions.indexOf(held.key.slice(5).toLowerCase())
+  assert(blockedFacing >= 0)
+  return { preempt: false, blockedFacing }
+}
+
 export function caveBattles(config, rows, events, sources) {
   const { story, game } = config
   const requests = events.filter((e) => e.kind === 'cave-victory-request')
@@ -209,14 +250,13 @@ export function caveBattles(config, rows, events, sources) {
     const visit = pass.sceneVisit
     const lock = controls.findLast((e) => e.order < pass.order)
     assert(lock?.sceneVisit === visit && !lock.state, key)
-    let preempt = false
+    let clock = { preempt: false }
     if (!game) {
       const contact = contacts.find((e) => e.id === id)
       assert(contact?.atMs <= before.atMs, key)
       assert.deepEqual([contact.scene, contact.position], [scene, position], key)
-      // A pre-step claim interrupts the cadence before either side moves.
-      preempt =
-        !!contact.enemyTeamId && !moves.some((e) => e.sceneVisit === visit && e.tick === lock.tick)
+      if (contact.enemyTeamId && !moves.some((e) => e.sceneVisit === visit && e.tick === lock.tick))
+        clock = stationaryContact(story, lock, id, position)
     }
     for (let k = entry; k < closing; k++) hidden.add(rows[k])
     const fade = game ? closing : narration(rows, events, closing, request, hidden)
@@ -226,7 +266,7 @@ export function caveBattles(config, rows, events, sources) {
       actor,
       visit,
       tick: pass.tick,
-      preempt,
+      ...clock,
       turn: pass.order,
       before: before.id,
       entry: rows[entry].id,

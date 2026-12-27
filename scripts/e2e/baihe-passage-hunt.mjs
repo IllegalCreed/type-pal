@@ -27,7 +27,8 @@ function hunter(config, scene, actor, id, wall) {
   const { trace, game, commands, definitions } = config
   const ip = Number(actor.autoLabel.slice(2))
   const raw = commands[ip],
-    [range, speed, floating] = raw.operands
+    [rangeOperand, speed, floating] = raw.operands,
+    range = rangeOperand || 8
   assert.equal(raw.opcode, 76)
   const chase = definitions[scene].entities.find((a) => a.id === id).hostile.chase
   const cadence =
@@ -38,7 +39,7 @@ function hunter(config, scene, actor, id, wall) {
         : undefined
   assert.deepEqual(
     [chase.range, chase.speed, Boolean(chase.floating), chase.cadence],
-    [range || 8, speed || 4, Boolean(floating), cadence],
+    [range, speed || 4, Boolean(floating), cadence],
     id,
   )
   const entry = suzhouEntry(trace, game).payload
@@ -142,9 +143,32 @@ export function checkPassageChase(config, rooms, sources, alive) {
     const solids = new Map(
       [...actors].filter(([, a]) => a.sState >= 2).map(([id, a]) => [id, () => [a.x, a.y]]),
     )
-    let reserved
+    // A chase aims at the previous foot. Body conflicts are resolved against
+    // the concurrent player landing, whose input and step are audited separately.
+    const landings = new Map()
+    if (!game && config.detour) {
+      for (const e of trace.events) {
+        if (
+          e.sceneVisit !== sceneVisit ||
+          e.kind !== 'actor' ||
+          e.id !== 'party' ||
+          e.source !== 'commit:player.input' ||
+          !e.before
+        )
+          continue
+        const point = pixel(e.state.position, false)
+        if (point.every((n, i) => n === pixel(e.before.position, false)[i])) continue
+        assert(!landings.has(e.tick), 'duplicate player landing')
+        landings.set(e.tick, point)
+      }
+    }
+    let reserved, landing
     const wall = (id, skip) => (x, y, objects) =>
       ground(x, y) ||
+      (objects &&
+        landing &&
+        solids.has(id) &&
+        Math.abs(x - landing[0]) + 2 * Math.abs(y - landing[1]) < 32) ||
       (objects &&
         (reserved?.has(id)
           ? reserved.get(id)[0] !== x || reserved.get(id)[1] !== y
@@ -187,6 +211,7 @@ export function checkPassageChase(config, rooms, sources, alive) {
         const birth = config.births?.get(a.id)
         return birth ? (game ? tick >= birth.tick : tick > birth.tick) : alive(a.id, current)
       })
+      landing = landings.get(tick)
       reserved = undefined
       reserved = rank?.(enabled, player, wall)
       for (const a of enabled) {

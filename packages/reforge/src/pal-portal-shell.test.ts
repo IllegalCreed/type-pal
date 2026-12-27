@@ -38,6 +38,27 @@ const cases = [
     destination: 24,
     outMs: 600,
   },
+  // L12565/68 change the field and position without a fade opcode.
+  {
+    scene: 's068',
+    entity: 'e1367',
+    behavior: 'default',
+    stage: 'initial',
+    ip: 12565,
+    destination: 70,
+    outMs: 0,
+    landing: { col: 133, row: 98, height: 0 },
+  },
+  {
+    scene: 's069',
+    entity: 'e1370',
+    behavior: 'default',
+    stage: 'initial',
+    ip: 12568,
+    destination: 69,
+    outMs: 0,
+    landing: { col: 50, row: 18, height: 0 },
+  },
   {
     scene: 's084',
     entity: 'e1577',
@@ -203,10 +224,15 @@ test.each(cases)('$scene/$entity/$stage 位置与朝向随切场请求一起提�
     expect(load.transition).toEqual({
       kind: 'source',
       outMs: row.outMs,
-      inMs: 600,
+      inMs: row.landing ? 0 : 600,
       color: 'black',
       evidenceId: `pal-load-scene-${row.ip}`,
     })
+  }
+  if (row.landing) {
+    if (!load.entryId) throw new Error(`missing L${row.ip} landing`)
+    expect(palScene(load.scene).entries?.[load.entryId]?.pos).toEqual(row.landing)
+    expect(late).toEqual([])
   }
   expect(late.filter((command) => command.kind === 'fade' && command.dir === 'out')).toEqual([])
   expect(

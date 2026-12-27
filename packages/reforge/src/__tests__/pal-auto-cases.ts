@@ -1,7 +1,7 @@
 import type { RuntimeCommand } from '@type-pal/content'
 import { expect } from 'vitest'
 import oracle from '../pal-unified-steps-auto-oracle.json' with { type: 'json' }
-import { templeForeground } from './pal-auto-return.js'
+import { guiyinForeground, templeForeground } from './pal-auto-return.js'
 import motionTransitions from './pal-auto-transitions.json' with { type: 'json' }
 export const retiredPalaceGuideAuto = 's019/e270/auto/legacy-001'
 export const retiredYangzhouThiefAuto = 's093/e1759/auto/legacy-001'
@@ -260,6 +260,7 @@ export const zhizeForeground = ['s056/e938/auto/legacy-001', 's056/e938/auto/leg
 const openingForegroundAutos = [
   ...zhizeForeground,
   ...templeForeground,
+  ...guiyinForeground,
   releasedDeer,
   ...retiredWeddingAutos,
   ...jinyuanForeground,

@@ -1955,7 +1955,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "梦慈被掳",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2192,13 +2192,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "起身求助，众人答应救人"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "韩医仙（伏案）"
     },
     {
       "id": "e907",
@@ -2224,7 +2226,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "等候梦慈归来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2233,6 +2235,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s053",
+                        "entity": "e907"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s053",
+                        "entity": "e907"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2243,17 +2264,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.韩医仙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再拜托众人救女"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "韩医仙（等候救援）"
     },
     {
       "id": "e908",
@@ -3940,6 +3964,7 @@
     },
     {
       "id": "e922",
+      "label": "待诊病人（守候受伤父亲）",
       "pos": {
         "col": 77,
         "row": 7,
@@ -3962,7 +3987,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "韩家候诊：担心父亲伤势",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3970,6 +3995,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "诉说丧母和父亲重伤的遭遇",
                   "body": [
                     {
                       "cue": {

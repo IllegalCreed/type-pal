@@ -107,3 +107,48 @@ test('action IDs survive four rooms without loops and still bind both ends of th
     assert.throws(() => chapterActionIds(trace, change), /identity/)
   assert.throws(() => chapterActionIds({ causes: next.slice(0, -1) }, ids), /incomplete action/)
 })
+
+// 054 installs s055, the entire 055 encounter has no page action, and
+// 056 leaves the room. Keep the four native clock edges around the holds.
+test('an actionless encounter carries an explicitly empty player across two live cuts', async () => {
+  const { chapterActionIds } = await import('./suzhou-street-receipts.mjs')
+  const { bindSuzhouEntry } = await import('./suzhou-stage-entry.mjs')
+  const scene = 's055'
+  const clock = (frameId, now) => ({ phase: 'clock', scene, now, clock: { frameId, now } })
+  const install = {
+    phase: 'action-installed',
+    playerId: 1,
+    reason: 'replaceScene',
+    lifecycle: { scene },
+    installed: [],
+  }
+  const before = { causes: [install, clock(3788, 65591)], final: { scene } }
+  const encounter = {
+    events: [{ kind: 'scene', scene }],
+    causes: [clock(3789, 65591), clock(5771, 98623)],
+    final: { scene },
+    restoreCommits: [],
+    gameRestores: [],
+  }
+  const next = {
+    causes: [
+      clock(5772, 98623),
+      { ...install, reason: 'clearScene', lifecycle: { scene: 's070' } },
+    ],
+    restoreCommits: [],
+    gameRestores: [],
+  }
+  bindSuzhouEntry(encounter, {}, 0, before)
+  bindSuzhouEntry(next, {}, 0, encounter)
+  chapterActionIds(next, chapterActionIds(encounter, chapterActionIds(before)))
+  const verify = () => verifyStreetReceipts(next)
+  assert.deepEqual(verify(), new Map())
+  install.reason = 'clearScene'
+  assert.throws(verify, /missing action installation/)
+  install.reason = 'replaceScene'
+  install.installed.push(chest()[0].installed[0])
+  assert.throws(verify, /unobserved action tracks/)
+  install.installed.pop()
+  next.causes[0].clock.frameId++
+  assert.throws(verify, /action gap/)
+})
