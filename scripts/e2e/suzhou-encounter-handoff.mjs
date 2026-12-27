@@ -164,7 +164,8 @@ export function verifySuzhouHandoff(
   const first = inspected[0]
   // The Baihe dock records from the first restored paint. Reforge can
   // paint before the initial input marker. Verify that entire prefix too.
-  const checkHead = previous || report.fragment === '037'
+  // Only the first Suzhou entry excludes its dock pre-roll in audit().
+  const checkHead = previous || report.fragment !== '025'
   assert.equal(first.id, checkHead ? 0 : start.frameId)
   assert.equal(inspected.at(-1).id, first.id + inspected.length - 1)
   const head = checkHead ? inspected.slice(0, start.frameId + 1) : []
@@ -219,8 +220,12 @@ export function verifySuzhouHandoff(
   const pool = poolRows.length
     ? poolBoundaryFrames(poolRows, report, story, source, actors.get('s059'))
     : undefined
-  if (checkHead)
-    verify(head, previous, projectEntryFrames?.(head, report, story, source, pool) ?? pool)
-  const last = verify(tail, undefined, pool)
+  // A parked frame can contain another advance after the end marker.
+  // Keep the pool's separate wave clock for its tail as before.
+  const framesById = checkHead
+    ? projectEntryFrames?.(head, report, story, source, pool, tail)
+    : undefined
+  if (checkHead) verify(head, previous, framesById ?? pool)
+  const last = verify(tail, undefined, pool ?? framesById)
   return { handoff: last, ...(previous && { entry: handoff(first) }), handoffFrames: frames }
 }

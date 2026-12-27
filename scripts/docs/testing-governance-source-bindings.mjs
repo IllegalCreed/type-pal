@@ -191,6 +191,51 @@ const returnBindings = new Map([
   ],
 ])
 
+// Rebind only the courtyard and split callers. Both earlier publications retain their own runs.
+const guiyinBindings = new Map([
+  [
+    'e2e-038',
+    {
+      date: '2026-12-27',
+      scope:
+        '核 038 院内首屏蝴蝶变帧与照明。仅复用原有 courtyardLight 校验，保留独立分片的原始执行与裁定。',
+      callers: [
+        [
+          'scripts/e2e/baihe-prescription-draws.mjs',
+          '408-415',
+          '2a12b40b12882bde55d3381df42cf1f19bdfa242893ed7041c6c19a226b3f994',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-042-052',
+    {
+      date: '2026-12-27',
+      scope:
+        '核第三章分屏仍取回村终点、完整双端边界和分屏前重比。第四章另核扬州城外终点。保留原执行与验收范围。',
+      callers: [
+        [
+          'scripts/e2e/continuous-story-split.mjs',
+          '33-40',
+          'a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d',
+        ],
+      ],
+    },
+  ],
+])
+
+export function loadGuiyinSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    guiyinBindings,
+    'docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md',
+    'guiyin-chapter-source-rebinding',
+  )
+}
+
 export function loadBaiheReturnSourceBindings(base, readBase, readCurrent) {
   return loadVillageBindings(
     base,

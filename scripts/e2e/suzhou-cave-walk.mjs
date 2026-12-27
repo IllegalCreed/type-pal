@@ -3,15 +3,44 @@ import { continuousGrid } from './continuous-route.mjs'
 import { CAVE_FIGHTS } from './suzhou-cave-admission.mjs'
 import { CAVE_END, CAVE_ROUTE, CAVE_STEP } from './suzhou-cave-route.mjs'
 import { interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
-import { directions } from './suzhou-world-draws.mjs'
+import { cycle } from './suzhou-party-clock.mjs'
+import { directions, pixel } from './suzhou-world-draws.mjs'
 
-// Game clears walking on the next input tick. A live chapter can park after
-// a neutral foot has landed and keyup has arrived, but before that tick.
-// Never synthesize the idle tick: its phase is the next driver's input.
-export function verifyCaveLanding(r, story, step) {
+// A route may split one straight walk across two drivers. Require its
+// actual successor and a full cycle of consecutive commits right up to the
+// cut. A terminal capture has no media pause and must always be neutral.
+function crossingFoot(r, story, step, successor) {
+  const { native, media } = r.framePark
+  const phase = native.native.stepFrame
+  if ([0, 2].includes(phase)) return 0
+  assert(successor && [1, 3].includes(phase), 'parked on a raised foot')
+  if (r.profile === 'capture') assert.equal(media?.id, native.id, 'missing mid-route media pause')
+  assert.deepEqual(
+    [successor.scene, successor.start, successor.holds[0][0]],
+    [step.scene, continuousGrid(step.to, r.engine), step.key],
+  )
+  const history = r.route.legs.at(-1).replay.steps.slice(-cycle.length)
+  assert.equal(history.length, cycle.length)
+  assert.equal(history.at(-1).order, step.order)
+  const orders = new Map(story.events.map((e) => [e.order, e]))
+  for (const [i, s] of history.entries()) {
+    const event = orders.get(s.order)
+    assert.deepEqual(
+      [s.key, s.scene, event.id, event.source, event.tick, event.state.walking],
+      [step.key, step.scene, 'party', step.source, story.final.tick + i + 1 - cycle.length, true],
+    )
+    if (i) assert.deepEqual(s.from, history[i - 1].to)
+  }
+  return cycle[phase]
+}
+
+// Both engines clear walking on the next input tick. Never synthesize
+// that tick: the parked phase is the next driver's input.
+export function verifyCaveLanding(r, story, step, successor) {
   const { actors, tick, scene } = story.final
   const { party } = actors
   const { gs } = r.world
+  const game = r.engine === 'game'
   const { native: park } = r.framePark
   const up = story.inputs.at(-1),
     release = r.keyReleases.at(-1)
@@ -19,15 +48,25 @@ export function verifyCaveLanding(r, story, step) {
   const paint = story.events.findLast((e) => e.id === 'party' && e.kind === 'actor-render')
   const render = story.worldRenders.at(-1)
   const end = r.markers.end
-  assert.deepEqual(
-    [r.mode, r.engine, party.walking, party.scriptedFrame, party.visible],
-    ['continuous', 'game', true, null, true],
-  )
-  assert([0, 2].includes(park.native.stepFrame), 'parked on a raised foot')
-  assert.deepEqual(gs.walkingFrame, { walking: true, stepFrame: park.native.stepFrame })
+  assert(game || r.engine === 'reforge')
+  assert.deepEqual([r.mode, party.walking, party.visible], ['continuous', true, true])
+  const foot = crossingFoot(r, story, step, successor)
+  if (game) {
+    assert.equal(party.scriptedFrame, null)
+    assert.deepEqual(gs.walkingFrame, { walking: true, stepFrame: park.native.stepFrame })
+  } else {
+    assert.equal(party.scriptedFrame, undefined)
+    assert.deepEqual(r.world.position, {
+      sceneId: scene,
+      col: step.to[0],
+      row: step.to[1],
+      height: step.to[2],
+      facing: party.facing,
+    })
+  }
   assert.deepEqual(
     [move.state, move.before.position, move.order, move.source],
-    [party, step.from, step.order, 'commit:tickSceneInput'],
+    [party, step.from, step.order, game ? 'commit:tickSceneInput' : 'commit:player.input'],
   )
   assert.equal(step.scene, scene)
   assert.equal(step.source, move.source)
@@ -39,7 +78,12 @@ export function verifyCaveLanding(r, story, step) {
   }
   assert.deepEqual(
     [render.causalFrame.engine, render.causalFrame.now, render.renderId, park.native.tick],
-    ['game', park.native.gameplayNow, paint.renderId, tick],
+    [
+      r.engine,
+      park.native.gameplayNow,
+      game ? paint.renderId : (paint.throughRenderId ?? paint.renderId),
+      tick,
+    ],
   )
   assert.deepEqual(
     [
@@ -49,7 +93,7 @@ export function verifyCaveLanding(r, story, step) {
       paint.state.frameSource,
       paint.state.fallback,
     ],
-    [party.position, party.facing, 'drawn', 'drawn', false],
+    [party.position, party.facing, 'drawn', 'drawn', game ? false : undefined],
   )
   assert.deepEqual(
     [park.native.position, park.native.facing, park.boundary.renderId],
@@ -59,22 +103,31 @@ export function verifyCaveLanding(r, story, step) {
     [release.turn, release.key, up.key, up.type, up.repeat, up.trusted, up.frameParkInput],
     [false, step.key, step.key, 'keyup', false, true, { route: release.id, atMs: release.up }],
   )
-  assert(
-    move.order < render.order &&
-      render.order < paint.order &&
-      paint.order < up.order &&
-      up.order === story.order,
-  )
-  const times = [
-    move.atMs,
-    render.atMs,
-    paint.atMs,
-    end.atMs,
-    release.notified,
-    release.up,
-    up.atMs,
-    park.requestedAt,
-  ]
+  const first = game ? render : story.worldRenders.find((p) => p.renderId === paint.renderId)
+  assert(move.order < first.order && first.order < paint.order && paint.order < up.order)
+  if (game) assert.equal(up.order, story.order)
+  else {
+    // Reforge reports the commit before painting. Its identical draws are
+    // coalesced, so the final submission can be later than the key release.
+    assert.equal(first.tick, tick)
+    assert.equal(render.causalFrame.frameId, park.lastFrame.frameId)
+    assert.equal(paint.throughAtMs ?? paint.atMs, render.atMs)
+    assert.equal(story.final.renderEvidence.atMs, render.atMs)
+  }
+  const times = game
+    ? [
+        move.atMs,
+        render.atMs,
+        paint.atMs,
+        end.atMs,
+        release.notified,
+        release.up,
+        up.atMs,
+        park.requestedAt,
+      ]
+    : [move.atMs, release.notified, first.atMs, paint.atMs, release.up, up.atMs, park.requestedAt]
+  if (!game)
+    assert(first.atMs <= render.atMs && render.atMs <= end.atMs && end.atMs <= park.requestedAt)
   assert(
     times.every((t, i) => Number.isFinite(t) && (!i || t >= times[i - 1])),
     'terminal keyup does not follow the final draw',
@@ -89,19 +142,37 @@ export function verifyCaveLanding(r, story, step) {
     const row = frames.at(-1)
     assert.deepEqual([row.id, row.atMs, row.world.scene], [end.frameId, end.atMs, scene])
     const crew = row.cast.filter((a) => a.id === 'party' || a.id.startsWith('party-member-'))
-    assert(crew.length > 0 && crew.length === gs.partyMembers.length)
-    for (const i of gs.partyMembers.keys()) {
+    const members = game ? gs.partyMembers : r.world.world.party
+    assert(crew.length > 0 && crew.length === members.length)
+    for (const i of members.keys()) {
       const id = i === 0 ? 'party' : `party-member-${i}`
       const drawn = crew.filter((a) => a.id === id)
       assert.equal(drawn.length, 1)
       const [pose] = drawn
       const dir = directions.indexOf(pose.facing)
-      assert(dir >= 0 && pose.frame === dir * 3, 'parked party member is not standing')
+      assert(
+        dir >= 0 && pose.frame === dir * 3 + foot,
+        foot ? 'party broke stride at the cut' : 'parked party member is not standing',
+      )
       if (i === 0)
         assert.deepEqual(
           [pose.position, pose.facing, pose.frame],
-          [party.position, party.facing, paint.state.frame],
+          [pixel(party.position, game), party.facing, paint.state.frame],
         )
+      if (!game) {
+        const submitted = story.final.renderEvidence.actors[id]
+        assert.deepEqual(
+          [
+            submitted.assetId,
+            submitted.drawStatus,
+            submitted.frameSource,
+            submitted.frame,
+            submitted.facing,
+            pixel(submitted.position, false),
+          ],
+          [members[i].id, 'drawn', 'drawn', pose.frame, pose.facing, pose.position],
+        )
+      }
     }
   }
 }
@@ -272,8 +343,8 @@ export function verifyCaveTraversal(r, story, fresh, source, contract) {
       calls.push(target(id, walks[i].at(-1), ip))
       runs.push([scene, id, game ? ip : 'default'])
       if (contract.entries && contract.entries[i] !== null) {
-        const [enter, authored] = contract.entries[i]
-        if (game || authored) runs.push([leg.completion.scene, null, game ? enter : 'onEnter'])
+        const [enter, authored, hook = 'default'] = contract.entries[i]
+        if (game || authored) runs.push([leg.completion.scene, null, game ? enter : hook])
       }
     }
   }
@@ -298,8 +369,8 @@ export function verifyCaveTraversal(r, story, fresh, source, contract) {
     started.map((c) =>
       game
         ? [c.scene, c.actor, c.ip]
-        : contract.entries && c.author?.slot === 'onEnter' && c.author.hook === 'default'
-          ? [c.scene, null, c.author.slot]
+        : contract.entries && c.author?.slot === 'onEnter'
+          ? [c.scene, null, c.author.hook]
           : [c.scene, Number(c.author?.entity?.slice(1)), c.author?.behavior],
     ),
     runs,
@@ -307,8 +378,8 @@ export function verifyCaveTraversal(r, story, fresh, source, contract) {
   const { scene, actors, control, routeReady, routeDialogue } = story.final
   if (!fresh && game) assert.equal(actors.party.walking, r.world.gs.walkingFrame.walking)
   const verifyLanding =
-    !fresh && game && actors.party.walking
-      ? verifyCaveLanding(r, story, walks.at(-1).at(-1))
+    !fresh && actors.party.walking
+      ? verifyCaveLanding(r, story, walks.at(-1).at(-1), contract.successor)
       : undefined
   assert.deepEqual(
     [

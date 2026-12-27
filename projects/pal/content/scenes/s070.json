@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1379",
+      "label": "山口洞道出口",
       "pos": {
         "col": 114,
         "row": 15,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "登上山道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从山洞回到鬼阴山山道",
                   "body": [
                     {
                       "entryId": "pal-entry-da76f6f2",
@@ -116,6 +118,7 @@
     },
     {
       "id": "e1381",
+      "label": "山洞南段蜂群",
       "pos": {
         "col": 107,
         "row": 16,
@@ -167,6 +170,7 @@
     },
     {
       "id": "e1383",
+      "label": "山洞中段的小双钩、刀手与罗汉腿",
       "pos": {
         "col": 96,
         "row": 11,
@@ -242,6 +246,7 @@
     },
     {
       "id": "e1386",
+      "label": "宝箱（吸星锁）",
       "pos": {
         "col": 54,
         "row": 24,
@@ -264,7 +269,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -272,6 +277,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得吸星锁",
                   "body": [
                     {
                       "facing": "down",
@@ -319,6 +325,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -344,6 +351,7 @@
     },
     {
       "id": "e1387",
+      "label": "宝箱（袖里剑）",
       "pos": {
         "col": 85,
         "row": 2,
@@ -366,7 +374,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -374,6 +382,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得袖里剑",
                   "body": [
                     {
                       "facing": "down",
@@ -421,6 +430,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -446,6 +456,17 @@
     }
   ],
   "battleFieldId": 55,
+  "battleMusic": "music.pal.037",
+  "battleMusicStage": {
+    "entity": "e1379",
+    "behavior": "default",
+    "stage": "initial",
+    "alsoOnTeleport": {
+      "hook": "default",
+      "stage": "initial"
+    },
+    "otherwise": "music.pal.040"
+  },
   "entries": {
     "pal-entry-0cdfd70f": {
       "label": "原版落点 (96, -6, 0)",
@@ -469,7 +490,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "山口洞道：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -477,6 +498,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用山口洞道的战场设置",
                 "body": []
               }
             ]

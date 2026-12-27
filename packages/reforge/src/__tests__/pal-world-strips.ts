@@ -1,0 +1,20 @@
+import bubbleFrames from './pal-blood-pool-frames.json' with { type: 'json' }
+
+// L_35627 advances one frame per world tick. Each run starts at the first
+// listed event object. Initial frames come from the original currentFrameNum.
+function strip(scene: string, first: number, size: number, starts: number[]) {
+  return starts.map((start, i) => ({ key: `${scene}/e${first + i}/default`, size, start }))
+}
+export const worldStrips = [
+  ...strip('s040', 656, 25, [0, 0, 0, 0, 0, 0, 0]),
+  ...strip('s040', 663, 4, [0, 0]),
+  ...strip('s041', 681, 4, [0, 0]),
+  ...strip('s044', 715, 25, [0, 0, 0, 0]),
+  ...strip('s044', 719, 4, [0, 0, 0, 0]),
+  ...strip('s059', 1079, 24, bubbleFrames),
+  ...strip('s067', 1348, 8, [0, 3, 6, 2, 4, 0, 7]),
+  ...strip('s067', 1355, 11, [0, 3]),
+  ...strip('s076', 1438, 11, [3, 0, 6, 2, 0, 8, 1, 0, 4, 0, 6, 0, 9, 5, 0, 4, 0, 7]),
+  ...strip('s076', 1456, 11, [0, 0, 0, 5, 0, 0, 0, 0, 0, 8, 0, 0, 7, 0, 0, 1, 0, 0, 0, 4, 0]),
+  ...strip('s077', 1493, 11, [0, 3]),
+]

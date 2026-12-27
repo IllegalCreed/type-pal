@@ -168,7 +168,12 @@ function readNativeEncounter(game) {
   }
 }
 
-export async function playStoryBattle({ page, engine, health, press, capture, report }, plan) {
+export async function playStoryBattle(
+  { page, engine, health, press, capture, report },
+  plan,
+  requiredOutcome = 'victory',
+) {
+  assert(['victory', 'defeat'].includes(requiredOutcome))
   const game = engine === 'game'
   const confirm = game ? 'Space' : 'Enter'
   const nextKey = game ? gameStoryMenuDriver() : nextReforgeBattleKey
@@ -186,7 +191,8 @@ export async function playStoryBattle({ page, engine, health, press, capture, re
       `${report.fragment} native battle timeout: ${JSON.stringify(observed)}`,
     )
     if (observed.ended) {
-      assert.equal(observed.outcome, game ? 'won' : 'victory', 'the story battle must be won')
+      const expected = game ? (requiredOutcome === 'victory' ? 'won' : 'lost') : requiredOutcome
+      assert.equal(observed.outcome, expected, 'scripted battle outcome')
       return observed.outcome
     }
     const { state, live } = observed
@@ -216,7 +222,7 @@ export async function playStoryBattle({ page, engine, health, press, capture, re
         commands.set(slot, command)
         report.battlePlan.push(command)
         console.log(
-          `[${report.fragment}/${engine}] turn ${live.turn} ${live.selectingPlayerId} ${command.itemId ?? command.skillId}`,
+          `[${report.fragment}/${engine}] turn ${live.turn} ${live.selectingPlayerId} ${command.itemId ?? command.skillId ?? command.kind}`,
         )
       }
       const button = nextKey(live, commands.get(slot))

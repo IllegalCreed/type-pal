@@ -118,3 +118,183 @@ test('a control handoff requires an idle film layer on either side of the movie 
   assert.throws(() => read({ shake: 0, filmWrite: true }, old), /film across control/)
   assert.throws(() => read({ shake: 2, film: null }, old), /chapter handoff/)
 })
+
+test('Guiyin uses the real checkpoint drivers and keeps optional visits off the live route', async () => {
+  const { chapterStorySources, dockPlan, wholeChapter, requestedChapter } = await import(
+    './suzhou-chapter.mjs'
+  )
+  const { storyComparators } = await import('./story-comparison-registry.mjs')
+  const { guiyinComparators } = await import('./guiyin-chapter-checks.mjs')
+  const { guiyinGoal } = await import('./guiyin-chapter.mjs')
+  const plan = dockPlan(4)
+  assert.throws(() => requestedChapter({ baihe: true, guiyin: true }), /choose one chapter/)
+  assert.equal(requestedChapter({ guiyin: true, 'stop-at': '055' }), 4)
+  assert.equal(requestedChapter({ guiyin: true }), 4)
+  const prefix = plan('055')
+  assert.deepEqual(prefix, ['053', '054', '055'])
+  assert.equal(wholeChapter(4, prefix.at(-1)), false)
+  assert.equal(wholeChapter(4, '052'), false)
+  assert.equal(wholeChapter(4, '064'), false)
+  assert.equal(guiyinGoal.fragment, '065')
+  assert.equal(wholeChapter(4, plan().at(-1)), true)
+  for (const id of [...plan(), '053-plea', '053-maidens', '061-doors', '065-guide']) {
+    assert.equal(typeof storyComparators.get(id), 'function', id)
+    assert.equal(storyComparators.get(id), guiyinComparators.get(id))
+    if (id.includes('-')) assert.throws(() => plan(id), /unregistered/)
+  }
+  for (const engine of ['game', 'reforge']) {
+    await assert.rejects(chapterStorySources(engine, ['053', '055']), assert.AssertionError)
+    const drivers = await chapterStorySources(engine, prefix)
+    assert(drivers.includes('projects/pal/content/scenes/s055.json'))
+    assert(!drivers.includes('projects/pal/content/scenes/s051.json'))
+    assert(!drivers.includes('data/extracted/data/scene/67.json'))
+    const trail = await chapterStorySources(engine, plan())
+    assert(trail.includes('projects/pal/content/maps/map-078.json'))
+    assert(trail.includes('data/extracted/data/scene/67.json'))
+    assert(trail.includes('projects/pal/content/maps/map-073.json'))
+  }
+})
+
+test('a restored village frame before the first input marker belongs to the Guiyin handoff', async () => {
+  const { verifySuzhouHandoff } = await import('./suzhou-encounter-handoff.mjs')
+  const row = {
+    atMs: 11,
+    lit: true,
+    slots: [],
+    marks: [],
+    effects: { shake: 0 },
+    world: { scene: 's049', camera: [960, 624] },
+    cast: [{ id: 'party' }],
+  }
+  const report = {
+    fragment: '053',
+    engine: 'reforge',
+    markers: { start: { frameId: 1 }, end: { frameId: 2 } },
+  }
+  const trace = { worldRenders: [{ order: 1, atMs: 10, scene: 's049' }] }
+  const frames = [0, 1, 2].map((id) => ({ ...row, id, atMs: 11 + id }))
+  const verify = (rows) => verifySuzhouHandoff(rows, report, trace, undefined, {})
+  assert.deepEqual(
+    verify(frames).handoffFrames.map((x) => x.frame),
+    [0, 1, 2],
+  )
+  assert.throws(() => verify(frames.slice(1)), assert.AssertionError)
+  frames[0].world = { ...row.world, camera: [944, 624] }
+  assert.throws(() => verify(frames), /chapter handoff/)
+  frames[0] = { ...row, id: 0, slots: [{ slot: 'narration' }] }
+  assert.throws(() => verify(frames), /ink across control handoff/)
+})
+
+test('the outskirts endpoint rejects a transient city trigger even if control returns', async () => {
+  const { verifyOutskirts, outskirtsGoal } = await import('./guiyin-chapter.mjs')
+  const { outskirts } = await import('./guiyin-outskirts.mjs')
+  const { hillside } = await import('./guiyin-hillside.mjs')
+  assert.equal(outskirtsGoal(hillside), undefined)
+  assert.equal(outskirtsGoal(outskirts), outskirts)
+  const step = {
+    ...outskirts.freshStep,
+    completion: { ...outskirts.freshStep.completion, scene: 's079' },
+  }
+  assert.throws(() => outskirtsGoal({ ...outskirts, freshStep: step }), assert.AssertionError)
+  const trace = {
+    final: { control: true, routeReady: true, routeDialogue: false, scene: 's083' },
+    worldRenders: [{ scene: 's083' }],
+    causes: [],
+  }
+  for (const game of [true, false]) {
+    const trigger = game
+      ? { phase: 'command', channel: 'trigger', actor: 1571, ip: 12958 }
+      : { phase: 'run-started', author: { entity: 'e1571' } }
+    verifyOutskirts(trace, game)
+    assert.throws(
+      () => verifyOutskirts({ ...trace, causes: [trigger] }, game),
+      /city entrance triggered/,
+    )
+    assert.throws(
+      () =>
+        verifyOutskirts(
+          { ...trace, worldRenders: [{ scene: 's079' }, ...trace.worldRenders] },
+          game,
+        ),
+      /city painted/,
+    )
+  }
+})
+
+test('Guiyin submits the final water tick before parking and preserves the draw queue', async () => {
+  const { stripGame } = await import('./baihe-pool-clocks.mjs')
+  const { verifySuzhouHandoff } = await import('./suzhou-encounter-handoff.mjs')
+  const actor = JSON.parse(
+    readFileSync(join(repoRoot, 'data/extracted/data/scene/69.json')),
+  ).eventObjects.find((a) => a.id === 1373)
+  assert.equal(actor.autoLabel, 'L_35624')
+  const command = { op: 'raw', opcode: 135, operands: [0, 0, 0], label: actor.autoLabel }
+  const reset = { op: 'end', reset: true, resetTo: 35624, idleFrames: 0 }
+  const script = { 35624: command, 35625: reset }
+  const updates = [
+    {
+      order: 2,
+      tick: 1,
+      before: { ip: 35625, frame: 4 },
+      occurrence: { ip: 35625, command: reset },
+      after: { ip: 35624, frame: 4 },
+    },
+    {
+      order: 4,
+      tick: 2,
+      before: { ip: 35624, frame: 4 },
+      occurrence: { ip: 35624, command },
+      after: { ip: 35625, frame: 0 },
+    },
+  ]
+  const water = {
+    id: 'e1373',
+    asset: 300,
+    position: [592, 1896],
+    facing: 'down',
+    rect: [565, 1754, 54, 149],
+    drawOrder: 67,
+  }
+  const rows = [4, 4, 0].map((frame, id) => ({
+    id,
+    atMs: 100 * id,
+    lit: true,
+    slots: [],
+    marks: [],
+    effects: {},
+    world: { scene: 's069', camera: [400, 1736] },
+    cast: [{ id: 'party' }, { ...water, frame }],
+  }))
+  rows[0].world = { scene: 's068', camera: [736, 784] }
+  rows[0].cast = [{ id: 'party' }]
+  const report = {
+    fragment: '058',
+    engine: 'game',
+    markers: { start: { frameId: 0 }, end: { frameId: 1 } },
+  }
+  const worldRenders = rows.map((row) => ({
+    atMs: row.atMs,
+    scene: row.world.scene,
+    order: 2 * row.id + 1,
+  }))
+  function project(head, _, trace, _source, _pool, tail) {
+    const next = stripGame(
+      actor,
+      { autoCursor: { ip: 35625 }, scriptedFrame: 4 },
+      updates,
+      [1, 2],
+      script,
+      5,
+    )
+    assert.equal(head[0].world.scene, 's068')
+    return new Map(
+      tail.map((row) => [row.id, new Map([['e1373', next(trace.worldRenders[row.id])]])]),
+    )
+  }
+  const verify = () => verifySuzhouHandoff(rows, report, { worldRenders }, undefined, {}, project)
+  assert.equal(verify().handoff.cast[1][4], 0)
+  rows[2].cast[1].frame = 4
+  assert.throws(verify, /chapter handoff 2/)
+  rows[2].cast[1] = { ...water, frame: 0, drawOrder: 66 }
+  assert.throws(verify, /chapter handoff 2/)
+})

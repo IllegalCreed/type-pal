@@ -3,8 +3,8 @@ import { expect, test } from 'vitest'
 import indexJson from '../../../projects/pal/content/scenes/index.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
 import { hash } from './__tests__/pal-auto-trace.js'
-import bubbleFrames from './__tests__/pal-blood-pool-frames.json' with { type: 'json' }
 import author from './__tests__/pal-scene-revisions.json' with { type: 'json' }
+import { worldStrips } from './__tests__/pal-world-strips.js'
 import { palAuthorScenes as scenes } from './pal-scene-fixture.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
 import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
@@ -251,6 +251,79 @@ const storyEntityLabels = new Map([
   ['s066/e1336', '棺椁旁的赵灵儿'],
   ['s066/e1337', '棺椁旁的李逍遥'],
   ['s066/e1338', '棺椁旁的林月如'],
+  ['s049/e804', '白河村南屋入口'],
+  ['s049/e807', '白河村工坊入口'],
+  ['s051/e874', '白河村工坊出口'],
+  ['s051/e879', '隐龙窟获救少女'],
+  ['s051/e880', '隐龙窟获救村姑'],
+  ['s053/e906', '韩医仙（伏案）'],
+  ['s053/e907', '韩医仙（等候救援）'],
+  ['s053/e922', '待诊病人（守候受伤父亲）'],
+  ['s054/e925', '鬼阴山方向的岔路'],
+  ['s055/e933', '鬼阴山洞口'],
+  ['s067/e1340', '鬼阴坛石门'],
+  ['s067/e1341', '石门旁的调查区'],
+  ['s067/e1342', '韩梦慈（鬼阴坛示警）'],
+  ['s067/e1343', '石长老'],
+  ['s067/e1344', '左侧伏兵'],
+  ['s067/e1345', '右侧伏兵'],
+  ['s067/e1346', '李逍遥（败后倒地）'],
+  ['s067/e1347', '林月如（败后倒地）'],
+  ['s068/e1362', '山道通往上层的洞口'],
+  ['s068/e1364', '山道通往山腹的洞口'],
+  ['s068/e1367', '山脊入口'],
+  ['s069/e1370', '山道入口'],
+  ['s069/e1372', '鬼阴坛西侧入口'],
+  ['s069/e1375', '山脊的止血草'],
+  ['s069/e1376', '山脊的止血草'],
+  ['s069/e1377', '山脊的鼠儿果'],
+  ['s069/e1378', '山脊的止血草'],
+  ['s070/e1379', '山口洞道出口'],
+  ['s070/e1381', '山洞南段蜂群'],
+  ['s070/e1383', '山洞中段的小双钩、刀手与罗汉腿'],
+  ['s070/e1386', '宝箱（吸星锁）'],
+  ['s070/e1387', '宝箱（袖里剑）'],
+  ['s073/e1407', '上层洞道出口'],
+  ['s073/e1408', '上层洞道的刀手与暗器手'],
+  ['s073/e1409', '上层洞道的小双钩、刀手与罗汉腿'],
+  ['s073/e1412', '宝箱（迷魂香）'],
+  ['s074/e1414', '山腹通道出口'],
+  ['s074/e1415', '宝箱（赤蝎粉）'],
+  ['s076/e1427', '鬼阴坛内殿入口'],
+  ['s076/e1431', '西侧通道的小双钩、刀手与罗汉腿'],
+  ['s076/e1433', '东侧通道的两名剑护院'],
+  ['s076/e1435', '东北通道的剑护院与锤护院'],
+  ['s076/e1436', '北侧通道的剑护院、锤护院与暗器手'],
+  ['s076/e1437', '西北通道的两名胖苗'],
+  ['s076/e1477', '宝箱（武士披风）'],
+  ['s076/e1478', '宝箱（铁锁衣）'],
+  ['s076/e1479', '宝箱（金创药）'],
+  ['s076/e1480', '宝箱（还神丹）'],
+  ['s076/e1481', '宝箱（梅花镖）'],
+  ['s076/e1482', '宝箱（吸星锁）'],
+  ['s076/e1483', '宝箱（赤蝎粉）'],
+  ['s076/e1484', '宝箱（还神丹）'],
+  ['s076/e1485', '鬼阴坛的戒刀'],
+  ['s077/e1486', '鬼阴坛密道入口'],
+  ['s077/e1487', '韩梦慈（守着伤者）'],
+  ['s077/e1488', '韩医仙（赶来救人）'],
+  ['s077/e1489', '韩医仙的随行者（中间）'],
+  ['s077/e1490', '韩医仙的随行者（右侧）'],
+  ['s077/e1491', '韩医仙的随行者（左侧）'],
+  ['s077/e1492', '林月如（救治前倒地）'],
+  ['s078/e1496', '密道后山出口'],
+  ['s080/e1506', '后山下山口'],
+  ['s080/e1507', '后山的绿色小蛇群'],
+  ['s080/e1508', '后山的赤色小蛇与五毒巨蛇'],
+  ['s080/e1509', '后山的蜥蜴与五毒巨蛇'],
+  ['s080/e1510', '后山的绿色小蛇与五毒巨蛇'],
+  ['s080/e1511', '后山的血口虫与绿食火蟾'],
+  ['s080/e1512', '后山的小土鬼群'],
+  ['s080/e1513', '后山的血口虫群'],
+  ['s080/e1514', '后山的绿食火蟾与五毒巨蛇'],
+  ['s080/e1515', '后山的止血草'],
+  ['s080/e1516', '后山的鼠儿果'],
+  ['s083/e1572', '盖罗娇（扬州城外）'],
 ])
 
 function sectionNumber(value: number) {
@@ -382,6 +455,8 @@ registerChases(1, {
   s148: [2439],
 })
 
+const stripStart = new Map(worldStrips.map(({ key, start }) => [key, start]))
+
 function historicalEntity(
   scene: Scene,
   { behaviors: _behaviors, ...entity }: Scene['entities'][number],
@@ -396,17 +471,13 @@ function historicalEntity(
     if (address === 's064/e1219') entity.label = '玉佛珠门禁'
     else delete entity.label
   }
-  if (scene.id === 's059' && entity.id.startsWith('e')) {
-    // Original currentFrameNum values in e1079..1116 order. Reconstruct
-    // the old uniform offset only after checking each individual phase.
-    const start = bubbleFrames[Number(entity.id.slice(1)) - 1079]
-    if (start !== undefined) {
-      const page = entity.pages?.[0]
-      if (!page?.animation || entity.pages?.length !== 1)
-        throw new Error(`missing bubble ${address}`)
-      expect(page.animation.startAtMs, address).toBe(start ? start * 100 : undefined)
-      return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
-    }
+  const start = stripStart.get(`${address}/default`)
+  if (start !== undefined) {
+    // Verify each phase before projecting the old uniform 100 ms offset.
+    const page = entity.pages?.[0]
+    if (!page?.animation || entity.pages?.length !== 1) throw new Error(`missing strip ${address}`)
+    expect(page.animation.startAtMs, address).toBe(start ? start * 100 : undefined)
+    return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
   }
   const moveTicks = periodicChases.get(address)
   if (moveTicks !== undefined) {
@@ -433,8 +504,8 @@ function historicalEntity(
       ],
     }
   }
-  // L_8271, L_8467, L_8857 and L_10708 own these entrances. Restore only old page bindings
-  // for the original non-script digest after asserting they cannot run on arrival.
+  // L_8271, L_8467, L_8857, L_10708 and L_12820 own these entrances. Restore
+  // only old page bindings after asserting they cannot run on arrival.
   if (
     [
       's034/e576',
@@ -448,13 +519,20 @@ function historicalEntity(
       's048/e792',
       's048/e793',
       's048/e794',
+      's077/e1488',
+      's077/e1489',
+      's077/e1490',
+      's077/e1491',
     ].includes(address)
   ) {
     expect(entity.pages, address).toBeUndefined()
     expect(entity.initialPage, address).toBeUndefined()
     return {
       ...entity,
-      pages: [{ id: 'default', label: '默认模式', auto: 'default' }],
+      // L12911 ran only after the doctor switched to his second behavior.
+      pages: [
+        { id: 'default', label: '默认模式', ...(address !== 's077/e1488' && { auto: 'default' }) },
+      ],
       initialPage: 'default',
     }
   }
@@ -473,22 +551,6 @@ function historicalEntity(
     expect(page.auto, address).toBeUndefined()
     const { triggerActivation, ...base } = page
     return { ...entity, pages: [{ ...base, auto: 'default', triggerActivation }] }
-  }
-  if (
-    (scene.id === 's040' &&
-      ['e656', 'e657', 'e658', 'e659', 'e660', 'e661', 'e662', 'e663', 'e664'].includes(
-        entity.id,
-      )) ||
-    (scene.id === 's041' && ['e681', 'e682'].includes(entity.id)) ||
-    (scene.id === 's044' &&
-      ['e715', 'e716', 'e717', 'e718', 'e719', 'e720', 'e721', 'e722'].includes(entity.id))
-  ) {
-    // L_35627 starts at frame zero. Restore only the migrated 100 ms phase
-    // for this digest. pal-page-animation checks both sides of every live tick.
-    const page = entity.pages?.[0]
-    if (!page?.animation || entity.pages?.length !== 1) throw new Error(`missing strip ${address}`)
-    expect(page.animation.startAtMs, address).toBeUndefined()
-    return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
   }
   if (scene.id === 's036' && ['e604', 'e605', 'e606'].includes(entity.id)) {
     // Original event objects point left before their first 0x14 tick.
@@ -695,6 +757,29 @@ test.each(
   const projected = projectScene(scene)
   if (scene.id === 's286')
     projected.entities = projected.entities.filter((e) => e.id !== 'palace-isolated-exit')
+  // L11105 and L12931 set only the battlefield. Both exits to the
+  // mountain lead to L12653, which selects 037 on the way back.
+  if (scene.id === 's055') {
+    expect(projected.battleMusic).toBe('music.pal.040')
+    delete projected.battleMusic
+  }
+  if (scene.id === 's070') {
+    expect(projected.battleMusic).toBe('music.pal.037')
+    expect(projected.battleMusicStage).toEqual({
+      entity: 'e1379',
+      alsoOnTeleport: { hook: 'default', stage: 'initial' },
+      behavior: 'default',
+      stage: 'initial',
+      otherwise: 'music.pal.040',
+    })
+    delete projected.battleMusic
+    delete projected.battleMusicStage
+  }
+  if (scene.id === 's080') {
+    // L12935 sets field 13 only. Ordinary encounters keep the exit track.
+    expect(projected.battleMusic).toBe('music.pal.040')
+    projected.battleMusic = 'music.pal.039'
+  }
   if (scene.id === 's064') {
     // The party enters the cemetery carrying the current Blackwater battle track.
     expect(projected.battleMusic).toBe('music.pal.040')

@@ -30,6 +30,18 @@ export const nightField = (scene) =>
     's064',
     's065',
     's066',
+    's055',
+    's067',
+    's068',
+    's069',
+    's070',
+    's073',
+    's074',
+    's076',
+    's077',
+    's078',
+    's080',
+    's083',
   ].includes(scene)
 
 // Reforge retires an explicit dissolve immediately after putting step 72
@@ -164,7 +176,35 @@ export function caveStage(config, trace, parts, sources, active) {
     const scene = rows[0].world.scene,
       cast = sources.get(scene)
     const cover = cityCover(scenes[scene], report.hashes, game)
+    const frames = config.submissions
     return rows.map((row, index) => {
+      // Every reveal, including the return from combat on the same map,
+      // may have real world draws below black. They already arm D27.
+      if (!game && frames && (!index || row.id > rows[index - 1].id + 1)) {
+        const first = row.id - frames[0].id
+        assert.equal(frames[first], row)
+        let start = first
+        while (start > 0) {
+          const prior = frames[start - 1]
+          if (
+            !prior.black ||
+            prior.world?.scene !== scene ||
+            prior.effects.held ||
+            prior.effects.battle
+          )
+            break
+          start--
+        }
+        const formation = (q) => q.cast.filter((a) => member(a.id)).map((a) => [a.id, a.position])
+        for (const hidden of frames.slice(start, first)) {
+          assert.deepEqual(hidden.world.camera, row.world.camera)
+          assert.deepEqual(formation(hidden), formation(row))
+          const pass = next(hidden)
+          const layer = config.partyLayer?.(hidden) ?? 0
+          inspectLayers(hidden, cast, game, report.hashes, config.cameraOk, layer)
+          overlays += cover(hidden, pass, undefined, layer)
+        }
+      }
       const pass = next(row)
       const key = `cast at frame ${row.id}`
       assert.equal(new Set(row.cast.map((a) => a.id)).size, row.cast.length, key)
@@ -175,7 +215,7 @@ export function caveStage(config, trace, parts, sources, active) {
       }
       inspectPresence(row, pass, cast, game, (id) => active(id, row, pass))
       const layer = config.partyLayer?.(row) ?? 0
-      inspectLayers(row, cast, game, report.hashes, undefined, layer)
+      inspectLayers(row, cast, game, report.hashes, config.cameraOk, layer)
       overlays += cover(
         row,
         pass,

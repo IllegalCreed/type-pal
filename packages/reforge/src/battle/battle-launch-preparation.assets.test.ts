@@ -9,6 +9,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { installBattleBackgroundCanvas } from '../__tests__/battle-background-canvas.js'
 import { battleHostFixture } from '../__tests__/battle-host-fixture.js'
 import { indexedBackgroundPng } from '../__tests__/indexed-background-fixture.js'
+import { correctionRuntime } from '../__tests__/pal-corrections-harness.js'
+import { restoredWorld } from '../__tests__/pal-interaction-fixture.js'
 import { sha256Bytes } from '../hash.js'
 import { compressGzip, encodeSpriteChunk, loadStandardPalette } from '../index.js'
 import { palScene } from '../pal-scene-fixture.js'
@@ -236,6 +238,40 @@ test('血池的普通遭遇在赤鬼王触发提交后换曲，首领显式选�
   expect(await prepare()).toBe('music.pal.039')
   expect(await prepare({ music: null })).toBeNull()
   expect(script).toEqual(before)
+  fixture.assertInputs()
+})
+
+test.each([
+  '走出山洞',
+  '土灵珠',
+] as const)('山口洞道首次进洞保留 040，经%s抵达山道再返回才用 037', async (path) => {
+  const { id, battleMusic, battleMusicStage } = palScene('s070')
+  const fixture = await fieldedFixture({}, { id, battleMusic, battleMusicStage })
+  const route = correctionRuntime(id)
+  const track = async () => {
+    const request = await fixture.prep.prepare(
+      'encounter',
+      {},
+      new AbortController().signal,
+      () => {},
+      vi.fn(),
+    )
+    return request.battleTrack
+  }
+  expect(await track()).toBe('music.pal.040')
+  // The same exit is also reachable without stepping on e1379.
+  if (path === '走出山洞') {
+    expect(await route.activate('e1379')).toBe(true)
+  } else {
+    expect(
+      await route.runtime.runSceneHook(palScene(id), 'onTeleport', { signal: route.signal }),
+    ).toBe(true)
+    expect(route.world.script?.behaviors.entities?.[id]?.e1379?.trigger?.cursor).toBeUndefined()
+  }
+  expect(route.effects.find((command) => command.kind === 'loadScene')?.scene).toBe('s068')
+  const saved = await restoredWorld(route.world, 's068')
+  fixture.world().script = saved.script
+  expect(await track()).toBe('music.pal.037')
   fixture.assertInputs()
 })
 

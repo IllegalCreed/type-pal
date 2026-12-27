@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 45 个标签组、125 个成员关系、32 个唯一 ID；标签成员数不是测试数。
+当前 45 个标签组、129 个成员关系、33 个唯一 ID；标签成员数不是测试数。
 
 ## 当前状态
 
@@ -62,6 +62,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-040 — [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md)（verified）
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
+- e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）
 
 ### chest
@@ -189,6 +190,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-040 — [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md)（verified）
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
+- e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 
 ### opening
 
@@ -265,6 +267,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-040 — [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md)（verified）
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
+- e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 
 ### visual
 
@@ -280,6 +283,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-040 — [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md)（verified）
 - e2e-041 — [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md)（verified）
 - e2e-042-052 — [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md)（verified）
+- e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 
 ### world
 

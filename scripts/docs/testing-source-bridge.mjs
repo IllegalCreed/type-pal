@@ -83,9 +83,11 @@ export const ingredientsStageEvidencePath = `docs/testing/${ingredientsStagePubl
 const recoveryStagePublication = stagePublication('040', 'baihe-recovery')
 const jadeGateStagePublication = stagePublication('041', 'jade-gate')
 const baiheReturnStagePublication = stagePublication('042-052', 'baihe-return')
+const guiyinStagePublication = stagePublication('053-065', 'guiyin')
 export const recoveryStageEvidencePath = `docs/testing/${recoveryStagePublication.evidence}`
 export const jadeGateStageEvidencePath = `docs/testing/${jadeGateStagePublication.evidence}`
 export const baiheReturnStageEvidencePath = `docs/testing/${baiheReturnStagePublication.evidence}`
+export const guiyinStageEvidencePath = `docs/testing/${guiyinStagePublication.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -97,6 +99,7 @@ const stageEvidenceIds = new Map(
     recoveryStagePublication,
     jadeGateStagePublication,
     baiheReturnStagePublication,
+    guiyinStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
 export const isTestingStageEvidencePath = (path) => stageEvidenceIds.has(path)
@@ -203,6 +206,19 @@ export function assertBaiheReturnStagePublication(previousBytes, currentBytes, a
   )
 }
 
+export function assertGuiyinStagePublication(previousBytes, currentBytes, additions) {
+  const [stage] = assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [guiyinStagePublication],
+    'only the admitted 053-065 stage group may be appended',
+  )
+  assert.equal(stage.module, 'guiyin')
+  assert.equal(stage.title, '鬼阴山、鬼阴坛与扬州城外')
+  assert.deepEqual(stage.dependsOn, ['e2e-contract', 'e2e-042-052'], 'Guiyin predecessor differs')
+}
+
 function assertStageAppend(previousBytes, currentBytes, additions, stages, suffixError) {
   const before = parseTerminalJson(previousBytes)
   const current = parseTerminalJson(currentBytes)
@@ -226,10 +242,11 @@ function assertStageAppend(previousBytes, currentBytes, additions, stages, suffi
     before,
     'stage publication changed existing catalog facts',
   )
+  const appended = entries.slice(oldEntries.length)
   const stageIds = stages.map(({ id }) => id)
   assert(!oldEntries.some((entry) => stageIds.includes(entry?.id)), 'stage was already published')
   assert.deepEqual(
-    entries.slice(oldEntries.length).map((entry) => {
+    appended.map((entry) => {
       const { id, kind, canonical, index, evidence } = entry ?? {}
       return { id, kind, canonical, index, evidence }
     }),
@@ -259,6 +276,7 @@ function assertStageAppend(previousBytes, currentBytes, additions, stages, suffi
       )
     }
   }
+  return appended
 }
 
 export function assertTestingStageEvidence(path, bytes) {

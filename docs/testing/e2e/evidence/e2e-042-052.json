@@ -187,10 +187,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "30-37",
+      "lines": "33-40",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+      "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
     }
   ],
   "publicCallers": [
@@ -293,6 +293,22 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
       "scope": "原生验证和独立录制各有双端报告。作者授权 Codex 逐段核验。"
+    },
+    {
+      "action": "guiyin-chapter-source-rebinding",
+      "base": "9c76482d50642aa1fe8314640aa472fdf0487268",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
+      "scope": "核第三章分屏仍取回村终点、完整双端边界和分屏前重比。第四章另核扬州城外终点。保留原执行与验收范围。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "30-37",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+        }
+      ]
     }
   ],
   "_governance": {

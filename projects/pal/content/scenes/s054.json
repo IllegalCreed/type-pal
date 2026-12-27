@@ -122,6 +122,7 @@
     },
     {
       "id": "e925",
+      "label": "鬼阴山方向的岔路",
       "pos": {
         "col": 87,
         "row": 75,
@@ -143,7 +144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往鬼阴山",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -151,6 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从村外岔路走向苗人守卫的山口",
                   "body": [
                     {
                       "entryId": "pal-entry-12a70288",

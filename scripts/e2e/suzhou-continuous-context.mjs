@@ -6,6 +6,7 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { assertNoUnplannedYield } from './route-yield.mjs'
+import { verifyChapterDock } from './suzhou-releases.mjs'
 import { bindSuzhouEntry } from './suzhou-stage-entry.mjs'
 
 function memory(r) {
@@ -34,7 +35,7 @@ function memory(r) {
 }
 const pose = ({ col, row, height }) => [col, row, height]
 
-function continuity(r, prior) {
+function continuity(r, prior, entryProjection) {
   const {
     first,
     last,
@@ -59,7 +60,10 @@ function continuity(r, prior) {
   assert(park.requestedAt >= park.lastFrame.raf)
   assert.equal(last.sceneAutosaves >= first.sceneAutosaves, true)
   if (!prior) {
-    assert(['025', '037'].includes(r.fragment))
+    if (entryProjection) {
+      assert.equal(typeof entryProjection.project, 'function')
+      assert.equal(r.fragment, entryProjection.fragment)
+    } else assert(['025', '037'].includes(r.fragment))
     assert.equal(frameResume, undefined)
     return
   }
@@ -135,7 +139,7 @@ export async function continuousSuzhouContext(input, engine, options) {
   assert.deepEqual(r.storyBounds, { startAtMs: r.markers.start.atMs, endAtMs: r.markers.end.atMs })
   if (r.profile === 'capture') verifyChapterMedia(r.media, options)
   assertInputLedger(r.actions, { requireReceipts: true })
-  continuity(r, prior)
+  continuity(r, prior, input.entryProjection)
   const artifacts = await Promise.all([
     bound(r.presentation),
     bound(r.battleTrace),
@@ -147,13 +151,20 @@ export async function continuousSuzhouContext(input, engine, options) {
     [engine, engine, false, []],
   )
   assertActorRecording(story, engine)
+  input.verifyEndpoint?.(story, engine === 'game')
   assertNoUnplannedYield(story, engine)
-  let original, dockHashes
+  let original, dockHashes, program
   if (!prior) {
     const dock = await readStart(engine, r.predecessor.report)
     assert.deepEqual(dock.predecessor, r.predecessor)
     original = dock.original
     assert.deepEqual(verifyStart(engine, story, original), r.checks.predecessorRestore)
+    // Verify the exact native bytes before deriving any live cursor identities.
+    if (input.entryProjection && engine === 'reforge') {
+      assert.equal(story.restoreCommits.length, 1)
+      program = await verifyChapterDock(story.restoreCommits[0], r.predecessor.reportSha256)
+      original = input.entryProjection.project(original, program)
+    }
     if (r.predecessor.browserSha256) {
       const browser = await readEvidenceArtifact(dirname(r.predecessor.report), {
         path: 'report.json',
@@ -199,6 +210,7 @@ export async function continuousSuzhouContext(input, engine, options) {
     original,
     predecessor: r.predecessor,
     dockHashes,
+    program,
   }
 }
 

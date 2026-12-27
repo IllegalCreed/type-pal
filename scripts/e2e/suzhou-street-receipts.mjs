@@ -132,6 +132,47 @@ export function chapterActionIds(trace, prior) {
   return { frame, advance }
 }
 
+// A single-room segment can have no animated tracks at all. Prove this
+// from the actual installation before it, never from absent receipts alone.
+function precedingPlayer(prior, trace) {
+  const last = (t) =>
+    t.causes.findLast((e) => e.phase === 'action-installed' || e.phase === 'action-frame-end')
+  const player = last(prior)
+  if (player) return player
+  const before = suzhouPrevious(prior)
+  const empty = before && last(before)
+  assert(empty?.phase === 'action-installed', 'missing preceding action player')
+  assert(
+    ['syncBases', 'replaceScene', 'restored'].includes(empty.reason) &&
+      Number.isSafeInteger(empty.playerId),
+    'missing action installation after clear',
+  )
+  assert.deepEqual(empty.installed, [], 'unobserved action tracks')
+  assert(!prior.causes.some((e) => e.phase.startsWith('action-')), 'incomplete action history')
+  const scene = empty.lifecycle.scene
+  assert.deepEqual(
+    prior.events.filter((e) => e.kind === 'scene').map((e) => e.scene),
+    [scene],
+    'missing action installation on scene change',
+  )
+  for (const [left, right] of [
+    [before, prior],
+    [prior, trace],
+  ]) {
+    const end = left.causes.findLast((e) => e.phase === 'clock')
+    const start = right.causes.find((e) => e.phase === 'clock')
+    assert.equal(left.final.scene, scene)
+    assert.deepEqual(
+      [start.scene, start.clock.frameId, start.now],
+      [scene, end.clock.frameId + 1, end.now],
+      'action gap across live boundary',
+    )
+  }
+  const next = trace.causes.find((e) => e.phase.startsWith('action-'))
+  if (next) assert.equal(next.playerId, empty.playerId, 'action player changed across empty room')
+  return empty
+}
+
 function carry(trace) {
   const prior = suzhouPrevious(trace)
   if (!prior) return { counters: { frame: 0, advance: 0 }, history: trace.runtimeHistory }
@@ -139,9 +180,7 @@ function carry(trace) {
   const counters = { ...starts.get(trace) }
   const old = prior.causes
   const clock = old.findLast((e) => e.phase === 'clock')
-  const previous = old.findLast(
-    (e) => e.phase === 'action-installed' || e.phase === 'action-frame-end',
-  )
+  const previous = precedingPlayer(prior, trace)
   assert(previous && clock, 'missing preceding action player')
   // Only a slot registered on the previous side and still in progress
   // may settle in this one. Shift the prior order axis below zero without

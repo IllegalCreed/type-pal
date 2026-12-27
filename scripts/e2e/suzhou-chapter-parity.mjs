@@ -17,6 +17,8 @@ import {
   openContinuousStoryEvidence,
 } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { guiyinEntry, guiyinMain, verifyOutskirts } from './guiyin-chapter.mjs'
+import { guiyinComparators } from './guiyin-chapter-checks.mjs'
 import { compareAbbot } from './jade-abbot-compare.mjs'
 import { compareCourtyard } from './jade-courtyard-compare.mjs'
 import { compareJadeGate } from './jade-gate-compare.mjs'
@@ -29,6 +31,7 @@ import { compareSuzhouFox } from './suzhou-fox-compare.mjs'
 import { compareSuzhouGate } from './suzhou-gate-compare.mjs'
 import { compareSuzhouGuardian } from './suzhou-guardian-compare.mjs'
 import { compareContinuousSuzhouJinyuan } from './suzhou-jinyuan-compare.mjs'
+import { expectedLiveEntry } from './suzhou-recording.mjs'
 import { compareContinuousSuzhouRescue } from './suzhou-rescue-compare.mjs'
 import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
 import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
@@ -69,14 +72,31 @@ const baiheChecks = [
 ]
 export function createSuzhouChapterComparison(chapter = 2) {
   const plan = dockPlan(chapter)()
-  const checks = chapter === 3 ? baiheChecks : suzhouChecks
+  const checks =
+    chapter === 4
+      ? plan.map((id) => guiyinComparators.get(id))
+      : chapter === 3
+        ? baiheChecks
+        : suzhouChecks
+  assert(checks.every((fn) => typeof fn === 'function'))
   assert.equal(checks.length, plan.length)
   let index = 0,
     previous
   return async (fragment, inputs) => {
     assert.equal(fragment, plan[index])
     try {
-      const entries = inputs.map((input, i) => ({ ...input, prior: previous?.[i] }))
+      const entryProjection =
+        chapter === 4 && !previous
+          ? { fragment: guiyinEntry.fragment, project: expectedLiveEntry }
+          : undefined
+      const verifyEndpoint =
+        chapter === 4 && guiyinMain[index][0].end.scene === 's083' ? verifyOutskirts : undefined
+      const entries = inputs.map((input, i) => ({
+        ...input,
+        prior: previous?.[i],
+        entryProjection,
+        verifyEndpoint,
+      }))
       const detail = await checks[index](...entries)
       assert.equal(detail.fragment, fragment)
       if (detail.status === 'passed' && detail.findings.length === 0) {

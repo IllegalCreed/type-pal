@@ -476,6 +476,62 @@ describe('EventSystem', () => {
     expect(gs.dialogPlayingRNG).toBe(true)
   })
 
+  it('上方对白单独确认后才显示居中提示，提示关闭时才加钱', () => {
+    // 李大娘交代买虾。取 L741 的上方布局和 L746–749 最后一句至入账。
+    const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
+    gs.nowMs = 1000
+    gs.dwCash = 0
+    loadEvent(gs, [
+      { op: 'setDialogStyleTop' },
+      { op: 'showDialog', messageIndex: 214, text: '船家们问看看' },
+      { op: 'setDialogStyleNarration' },
+      { op: 'showDialog', messageIndex: 215, text: '得到五十文钱' },
+      { op: 'raw', opcode: 0x1e, operands: [50, 0, 0] },
+      { op: 'end' },
+    ])
+    tickWithTime(gs)
+    tickWithTime(gs, [], 500)
+    expect(gs.dialogBox).toMatchObject({
+      style: 'top',
+      phase: 'waiting-page-key',
+      currentLineText: '船家们问看看',
+    })
+    tickWithTime(gs, ['Confirm'])
+    expect(gs.dialogBoxKept).toBeUndefined()
+    expect(gs.dialogBox).toMatchObject({ style: 'narration', currentLineText: '得到五十文钱' })
+    expect(gs.dwCash).toBe(0)
+    tickWithTime(gs, ['Confirm'])
+    expect(gs.dialogBox).toBeUndefined()
+    expect(gs.dwCash).toBe(50)
+  })
+
+  it('切场前完整中置消息停在原景等确认，随后冻结画面进入淡出', () => {
+    const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
+    gs.wNumScene = 68
+    gs.nowMs = 1000
+    setSceneLoader(async () => {})
+    // 鬼阴坛 L12801–12805。0x59 后紧跟 0x50，后者也能等到同一按键，
+    // 因而只检查“等键”会漏掉提前切场和跳过末行实绘。
+    loadEvent(gs, [
+      { op: 'setDialogStyleCenter' },
+      { op: 'showDialog', messageIndex: 4466, text: '玉佛珠随赵灵儿离去' },
+      { op: 'loadScene', sceneId: 78 },
+      { op: 'raw', opcode: 0x50, operands: [2, 0, 0] },
+      { op: 'end' },
+    ])
+    tickWithTime(gs)
+    tickWithTime(gs, [], 500)
+    tickWithTime(gs)
+    expect(gs.dialogBox?.phase).toBe('waiting-page-key')
+    expect(gs.wNumScene).toBe(68)
+    expect(gs.sceneLoading).toBeFalsy()
+    expect(gs.paletteFadeState).toBeFalsy()
+    tickWithTime(gs, ['Confirm'])
+    expect(gs.wNumScene).toBe(78)
+    expect(gs.sceneLoading).toBe(true)
+    expect(gs.paletteFadeState?.freeze).toBe(true)
+  })
+
   // BUG(user:拜月"不许退！通通不许走！"后一直黑屏没变亮):拜月(scene 245)0x93 SceneFade(-2)设 needToFadeIn
   //   → loadScene 228 → scene 227"太好了"段 onEnter(0x46 setpos/0x7F camera/setDialogStyleTop/showDialog)
   //   **无 fade-in opcode**(0x05/0x51/0x93)。onEnter 首句 showDialog 清 sceneLoading(=sdlpal PAL_MakeScene

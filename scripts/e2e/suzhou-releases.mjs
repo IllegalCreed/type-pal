@@ -31,6 +31,9 @@ const releases = [
 // keys independently before an older, byte-bound prefix can be considered.
 // E2E-CHECKPOINT-REUSE-1 records the files and the verification scope.
 const reviewedProducers = new Set([
+  // E2E-CH4-1, same 036 Reforge gate as 2566ae8c. Game-only loadScene
+  // wait and opt-in story defeat have no path through that recording.
+  '94de929776d9997d2f77ffc11c00aba8f5676e837a61c33561f51e5397fb314b',
   // E2E-CH3-1, released 036 input (s047/s048). Its native restore and
   // stone-gate recording are inspected again before the 037 handoff.
   // This exact delta includes the transfer curtain, camera shake and

@@ -386,7 +386,7 @@ export async function runSuzhouStory({
             grid: START.position,
           })
           report.markers.start = await standing(START)
-          const battle = async (plan) => {
+          const battle = async (plan, requiredOutcome = 'victory') => {
             phase = 'story-battle'
             await until(
               () =>
@@ -397,6 +397,7 @@ export async function runSuzhouStory({
               'native battle preparation after clearing the last world dialogue',
             )
             if (quickVictory) {
+              assert.equal(requiredOutcome, 'victory')
               report.battle = await quickVictory({
                 page,
                 engine,
@@ -413,6 +414,7 @@ export async function runSuzhouStory({
             report.outcome = await playStoryBattle(
               { page, engine, press, health, capture: reader, report },
               plan,
+              requiredOutcome,
             )
           }
           await story({

@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1370",
+      "label": "山道入口",
       "pos": {
         "col": 133,
         "row": 102,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从山脊返回山道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,11 +42,19 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "折返鬼阴山山道",
                   "body": [
                     {
                       "entryId": "pal-entry-e60fbb9a",
                       "kind": "loadScene",
-                      "scene": "s068"
+                      "scene": "s068",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-12568"
+                      }
                     }
                   ]
                 }
@@ -109,6 +118,7 @@
     },
     {
       "id": "e1372",
+      "label": "鬼阴坛西侧入口",
       "pos": {
         "col": 83,
         "row": 6,
@@ -130,7 +140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进入鬼阴坛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -138,6 +148,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从山脊走进鬼阴坛",
                   "body": [
                     {
                       "entryId": "pal-entry-3bc94a1f",
@@ -205,6 +216,7 @@
     },
     {
       "id": "e1375",
+      "label": "山脊的止血草",
       "pos": {
         "col": 148,
         "row": 37,
@@ -226,7 +238,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -234,6 +246,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -278,6 +291,7 @@
     },
     {
       "id": "e1376",
+      "label": "山脊的止血草",
       "pos": {
         "col": 129,
         "row": 74,
@@ -299,7 +313,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -307,6 +321,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -351,6 +366,7 @@
     },
     {
       "id": "e1377",
+      "label": "山脊的鼠儿果",
       "pos": {
         "col": 113,
         "row": 56,
@@ -372,7 +388,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -380,6 +396,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得鼠儿果",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -424,6 +441,7 @@
     },
     {
       "id": "e1378",
+      "label": "山脊的止血草",
       "pos": {
         "col": 95,
         "row": 18,
@@ -445,7 +463,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿途采集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -453,6 +471,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "摘得止血草",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -528,7 +547,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴山山脊：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -536,6 +555,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用鬼阴山山脊的战场设置",
                 "body": []
               }
             ]

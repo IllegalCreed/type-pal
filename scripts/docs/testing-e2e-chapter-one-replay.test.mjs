@@ -67,12 +67,46 @@ const inputs = {
   readFixed: readSource,
 }
 
+const beforeGuiyin = fixedPublicationTree(
+  documentLocationAdmission.testingCatalogGuiyinBaseRevision,
+).read(contract)
+
+test('Guiyin replays its own insertion before the complete 052, 041 and 024 contracts', () => {
+  const beforeBaihe = readSnapshot(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+    contract,
+  )
+  const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const published = suzhouSource(contract)
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      beforeBaihe,
+      beforeGuiyin,
+    )
+  assert.equal(restore(text), published)
+  assert.throws(
+    () => restore(text.replace('--guiyin --headless', '--guiyin --stop-at 062')),
+    /Guiyin replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('Last reviewed: 2026-12-27', 'Last reviewed: 2026-12-26')),
+    /Guiyin editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--baihe --headless', '--baihe --stop-at 048')),
+    /052 predecessor/,
+  )
+})
+
 test('Baihe restores the full 041 contract before replaying the 024 publication', () => {
   const before = fixedPublicationTree(
     documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
   ).read(contract)
   const published = suzhouSource(contract)
-  const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const text = beforeGuiyin.toString('utf8')
   const restore = (body) =>
     restoreTestingE2EChapterOneContinuousContract(
       Buffer.from(body),

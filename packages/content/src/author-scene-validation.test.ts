@@ -63,6 +63,43 @@ test('场景战斗曲的生效阶段必须能在本场景对应的触发行为�
   }
 })
 
+test('战斗曲的备选传送条件只能指向同场景的真实传送阶段', () => {
+  const { scene, actor } = sceneWithDialogue()
+  const flow = actor.behaviors.trigger.talk.flow
+  const exit = { label: '离洞', order: 0, flow }
+  const hook = { variants: { exit }, initial: 'exit' }
+  const gate = {
+    entity: actor.id,
+    behavior: 'talk',
+    stage: 'start',
+    alsoOnTeleport: { hook: 'exit', stage: 'start' },
+  }
+  const sceneWithExit = {
+    ...scene,
+    entities: [actor],
+    battleMusic: 'music',
+    battleMusicStage: gate,
+    hooks: { onTeleport: hook },
+  }
+  expectAcceptsUnchanged(validateAuthorScenes, [sceneWithExit])
+  const reason = 'scenes[0].battleMusicStage.alsoOnTeleport: 本场景不存在指定的传送阶段'
+  expectRejectUnchanged(
+    validateAuthorScenes,
+    [{ ...sceneWithExit, hooks: { onEnter: hook } }],
+    reason,
+  )
+  for (const alsoOnTeleport of [
+    { hook: 'exit', stage: 'missing' },
+    { hook: 'toString', stage: 'start' },
+  ]) {
+    expectRejectUnchanged(
+      validateAuthorScenes,
+      [{ ...sceneWithExit, battleMusicStage: { ...gate, alsoOnTeleport } }],
+      reason,
+    )
+  }
+})
+
 test('preserves entity IDs when display labels match or are absent', () => {
   const { scene, actor } = sceneWithDialogue()
   const input = [

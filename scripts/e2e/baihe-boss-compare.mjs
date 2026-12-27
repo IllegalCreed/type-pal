@@ -90,7 +90,7 @@ function fighters(rows, events, spec, { slots, dy }, menu, applied, summary) {
   assert(frame.effects.battle && !hasInk(frame) && !frame.black)
   return cast
 }
-function growth(ctx, s, spec, game, draws, won) {
+export function bossGrowth(ctx, s, spec, game, draws, won) {
   const start = JSON.parse(ctx.original),
     { r, save } = ctx
   const roles = heroes(start, spec.party, indices)
@@ -229,7 +229,7 @@ export function verifyBossVictory(ctx, team, s) {
   ])
     assert.deepEqual(of(kind), [])
   const cast = fighters(rows, recording.events, spec, def, menu, applied, summary)
-  const rewards = growth(ctx, s, spec, game, of('rng'), won)
+  const rewards = bossGrowth(ctx, s, spec, game, of('rng'), won)
   bindBattleSounds(recording.events)
   return { team, exp: spec.exp, field: spec.field, music: spec.music, cast, ...rewards }
 }

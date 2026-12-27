@@ -7,6 +7,7 @@ import base from './boss-entrances/vite.config.mts'
 import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
 import { chapterFrameParkingPlugin } from './continuous-frame-parking.mjs'
 import { liveMapIdentity } from './continuous-map-identity.mts'
+import { elderShake } from './guiyin-elder-shake.mts'
 import { battleDraws } from './inn-ambush.config.mts'
 import { innBattleObservers, innVictory } from './inn-rescue.config.mts'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
@@ -27,10 +28,16 @@ function unique(plugins: Plugin[], name: string) {
   assert.equal(selected.length, 1, name)
   return selected[0]
 }
+const extra =
+  process.env.CONTINUOUS_CHAPTER === '4'
+    ? [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 83]
+    : []
 const scenes = [
   21, 22, 23, 25, 26, 28, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
   51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
-].map((id) => `s0${id}`)
+]
+  .concat(extra)
+  .map((id) => `s0${id}`)
 // Install one transform per native call site. The actual fragment owns its
 // collector and battle permissions, even on a later visit to the same map.
 const config = withPalacePresentation(
@@ -46,6 +53,7 @@ const config = withPalacePresentation(
       chapterFrameParkingPlugin(),
       battleDraws,
       guardianGround,
+      elderShake,
       castOverlay,
       unique(serpent.plugins, 'story-serpent-flight'),
       travelMenuObservation,

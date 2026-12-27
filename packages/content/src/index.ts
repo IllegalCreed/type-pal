@@ -146,8 +146,14 @@ export interface SceneDef {
   battleFieldId?: number
   /** 本场景战斗的默认 BGM。缺省 = 项目角色；AssetId = 指定；null = 静音。 */
   battleMusic?: AssetId | null
-  /** 已提交的触发游标匹配时使用场景战斗曲，未匹配时用 otherwise，省略则用项目默认曲。 */
-  battleMusicStage?: { entity: string; behavior: string; stage: string; otherwise?: AssetId }
+  /** 本场景的触发或备选传送游标命中时使用场景曲，未命中时用 otherwise，省略则用项目默认曲。 */
+  battleMusicStage?: {
+    entity: string
+    behavior: string
+    stage: string
+    alsoOnTeleport?: { hook: string; stage: string }
+    otherwise?: AssetId
+  }
   /** 额外命名落点；默认落点只存于 entry，脚本以稳定 record key 引用。 */
   entries?: Record<string, SceneEntryPoint>
   // 调色板字段已退役(W7a-3):清洁重写只留盘 0,无「调色板」概念(见 no-palette-concept 方针)。

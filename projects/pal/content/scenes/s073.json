@@ -64,6 +64,7 @@
     },
     {
       "id": "e1407",
+      "label": "上层洞道出口",
       "pos": {
         "col": 90,
         "row": 11,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走出上层洞道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从上层山洞回到山道",
                   "body": [
                     {
                       "entryId": "pal-entry-488ee51f",
@@ -116,6 +118,7 @@
     },
     {
       "id": "e1408",
+      "label": "上层洞道的刀手与暗器手",
       "pos": {
         "col": 97,
         "row": 41,
@@ -141,6 +144,7 @@
     },
     {
       "id": "e1409",
+      "label": "上层洞道的小双钩、刀手与罗汉腿",
       "pos": {
         "col": 82,
         "row": 12,
@@ -217,6 +221,7 @@
     },
     {
       "id": "e1412",
+      "label": "宝箱（迷魂香）",
       "pos": {
         "col": 73,
         "row": 27,
@@ -239,7 +244,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -247,6 +252,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开宝箱，取得迷魂香",
                   "body": [
                     {
                       "facing": "down",
@@ -294,6 +300,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时宝箱已空",
                   "body": [
                     {
                       "cue": {
@@ -343,7 +350,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "上层洞道：入场战场配置",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -351,6 +358,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "沿用上层洞道的战场设置",
                 "body": []
               }
             ]

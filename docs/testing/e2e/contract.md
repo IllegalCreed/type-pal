@@ -12,7 +12,7 @@ evidence: e2e/evidence/e2e-contract.json
 
 Owner: Codex
 Status: current（验收合同；不表示片段或完整链已通过）
-Last reviewed: 2026-12-26
+Last reviewed: 2026-12-27
 Template: test-contract-v1 / 1.0.0
 
 ## Contract question
@@ -212,6 +212,14 @@ node --experimental-strip-types scripts/e2e/continuous-story-split.mjs CONTINUOU
 ```
 
 同页交接保留正在播放的曲目、物品栏游标、队伍脚步、自动动作与等待。跨界动作要匹配上一段的发令、活动身份和保存的进度，逐拍核后续执行直到实际完成。换场淡出按调色时钟复算，另核绘制提交、暗场停留和首亮。独立读档仍核起播和新开菜单的完整输入。暂停裁定期间只允许离线重判原件，修订比较器须重判已通过前缀并核结果无变化。
+
+第四章 [053–065](stages/053-065-guiyin/report.md) 从同端 052 白河村终档起步。追回梦慈、通过鬼阴坛和后山，在扬州城外 s083 还权，不能进入城内。两户道谢、韩医仙复谈、石门查锁和盖罗娇问路各读指定前驱，独立验证后不回写主线。
+
+```sh
+node --experimental-strip-types scripts/e2e/continuous-story-replay-both.mjs --guiyin --headless --record --review-hold --game-from GAME_052_REPORT --reforge-from REFORGE_052_REPORT
+```
+
+同页连续执行沿用十三段主线的操控和比较。普通遭遇在首个菜单速胜，石长老战须由战斗脚本自然结算。核战中对白、震屏、队伍倒地、战后救治和灵儿离队。交接时分别核阻挡转身、追兵落步及接触先后，读回与分屏命令同上。
 
 #### 路人推挤和交接
 

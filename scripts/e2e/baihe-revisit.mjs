@@ -92,10 +92,16 @@ export const residents = {
   freshStep: fieldLeg('leave-household', [75, 33], 'R1', [76, 33], 'ready', 's051'),
 }
 export async function runRevisit(args = process.argv.slice(2)) {
-  const spec = args[0] === 'residents' ? residents : revisit
+  return runHouseholds(
+    args[0] === 'residents' ? residents : revisit,
+    args[0] === 'residents' ? args.slice(1) : args,
+  )
+}
+
+export async function runHouseholds(spec, args) {
   return runSuzhouStory({
     ...spec,
-    args: spec === residents ? args.slice(1) : args,
+    args,
     end: () => spec.end,
     fresh: spec.freshStep,
     scenes: Object.keys(spec.maps),

@@ -102,7 +102,7 @@ function dialogue({ r, rows, steps, issue }, { groups, commands, locale }) {
 
 // On the first courtyard landing the four visible butterflies switch frames
 // at full light. Use the last dim submission for those sprite pixels only.
-function courtyardLight(ramp) {
+export function courtyardLight(ramp) {
   const full = ramp.at(-1),
     prior = ramp.at(-2)
   const [cx, cy] = full.world.camera

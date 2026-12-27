@@ -12910,7 +12910,7 @@
           "lines": "408-415",
           "anchor": "export function prescriptionDraws",
           "role": "draws",
-          "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
+          "sha256": "2a12b40b12882bde55d3381df42cf1f19bdfa242893ed7041c6c19a226b3f994"
         },
         {
           "path": "scripts/e2e/baihe-background.mjs",
@@ -13033,6 +13033,22 @@
                 "anchor": "export function auditBaiheBackground",
                 "role": "actor",
                 "sha256": "ab86a17b89a76979185a48b2a1293ab89e0f154f73a07063b515cfd6c74f799c"
+              }
+            ]
+          },
+          {
+            "action": "guiyin-chapter-source-rebinding",
+            "base": "9c76482d50642aa1fe8314640aa472fdf0487268",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
+            "scope": "核 038 院内首屏蝴蝶变帧与照明。仅复用原有 courtyardLight 校验，保留独立分片的原始执行与裁定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-prescription-draws.mjs",
+                "lines": "408-415",
+                "anchor": "export function prescriptionDraws",
+                "role": "draws",
+                "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
               }
             ]
           }
@@ -13736,10 +13752,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "30-37",
+          "lines": "33-40",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
         }
       ],
       "publicCallers": [
@@ -13787,6 +13803,285 @@
             "action": "dual-run-working-tree",
             "evidence": "docs/tasks/evidence/E2E-CH3-1-baihe-20261226.md",
             "scope": "原生验证和独立录制各有双端报告。作者授权 Codex 逐段核验。"
+          },
+          {
+            "action": "guiyin-chapter-source-rebinding",
+            "base": "9c76482d50642aa1fe8314640aa472fdf0487268",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
+            "scope": "核第三章分屏仍取回村终点、完整双端边界和分屏前重比。第四章另核扬州城外终点。保留原执行与验收范围。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "30-37",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-053-065",
+      "kind": "e2e-stage",
+      "title": "鬼阴山、鬼阴坛与扬州城外",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "guiyin",
+      "canonical": "e2e/stages/053-065-guiyin/report.md",
+      "index": "e2e/stages/053-065-guiyin/README.md",
+      "evidence": "e2e/evidence/e2e-053-065.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-27",
+      "dependsOn": ["e2e-contract", "e2e-042-052"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/guiyin-rescue.mjs",
+          "lines": "53-60",
+          "anchor": "export async function runGuiyinRescue(",
+          "role": "caller",
+          "sha256": "34256a49992568b124d2bcc6d13142d0474eb688673ab177cb2271c014ce398a"
+        },
+        {
+          "path": "scripts/e2e/guiyin-maidens.mjs",
+          "lines": "7-14",
+          "anchor": "export const maidens =",
+          "role": "caller",
+          "sha256": "86526c9bdf8095fc8640f1de070e50c81b0f921115cb7565ed02f2760f54c8e8"
+        },
+        {
+          "path": "scripts/e2e/guiyin-plea.mjs",
+          "lines": "34-41",
+          "anchor": "export async function runPlea(",
+          "role": "caller",
+          "sha256": "dc74340b53c640843c2dd3bea22c1911b5ca2a14ac1dbbc557abaa5a38428558"
+        },
+        {
+          "path": "scripts/e2e/guiyin-fork.mjs",
+          "lines": "39-46",
+          "anchor": "export async function runGuiyinFork(",
+          "role": "caller",
+          "sha256": "fb7390cf4fb3b945a40b8873a10d0c25fcf0e2acba444187488da7a8fd9de61e"
+        },
+        {
+          "path": "scripts/e2e/guiyin-outpost.mjs",
+          "lines": "34-41",
+          "anchor": "export async function runOutpost(",
+          "role": "caller",
+          "sha256": "6c08f33999a75a6ec4408c431a587b1d3b511bf78e8aa510d6a4343408d99fa2"
+        },
+        {
+          "path": "scripts/e2e/guiyin-approach.mjs",
+          "lines": "92-95",
+          "anchor": "export function runApproach(",
+          "role": "caller",
+          "sha256": "d277de643b560c8ca6e4c714240a0681160609fc2bc3472ba77656b36302ce3e"
+        },
+        {
+          "path": "scripts/e2e/guiyin-crossing.mjs",
+          "lines": "26-29",
+          "anchor": "export function runCrossing(",
+          "role": "caller",
+          "sha256": "6a3c2b1b03e73aa114e0dfa2507d217f5b473656e2f7b51f4888ec038a630233"
+        },
+        {
+          "path": "scripts/e2e/guiyin-ridge.mjs",
+          "lines": "86-89",
+          "anchor": "export function runRidge(",
+          "role": "caller",
+          "sha256": "b3177fff587a6f9f99899a3c3b87ee933715990b1168a09858239e244fe12e68"
+        },
+        {
+          "path": "scripts/e2e/guiyin-gate.mjs",
+          "lines": "30-33",
+          "anchor": "export function runGate(",
+          "role": "caller",
+          "sha256": "7c2ec6c5bfe2379ad734e4e5783d12feddf2b1156361514fe6c913e9eb11cd58"
+        },
+        {
+          "path": "scripts/e2e/guiyin-maze.mjs",
+          "lines": "158-161",
+          "anchor": "export function runMaze(",
+          "role": "caller",
+          "sha256": "6d646033c4616c396313d99561dd472109f25b47e6e5cfdede50235388c09398"
+        },
+        {
+          "path": "scripts/e2e/guiyin-hall.mjs",
+          "lines": "22-25",
+          "anchor": "export function runHall(",
+          "role": "caller",
+          "sha256": "17bade4e94f37615968c28d55a2cd07e1e45abddc6a2fff2d49b066575763760"
+        },
+        {
+          "path": "scripts/e2e/guiyin-doors.mjs",
+          "lines": "31-38",
+          "anchor": "export function runDoors(",
+          "role": "caller",
+          "sha256": "93217d476384fa629ca7be2355bfdc1434708b11d714d853d295a40bbc21ffe2"
+        },
+        {
+          "path": "scripts/e2e/guiyin-elder.mjs",
+          "lines": "37-44",
+          "anchor": "export function runElder(",
+          "role": "caller",
+          "sha256": "db99bceb94ff4222a183ebf916ae55ecc45a7da1cdb6e153d1331a75b1d48b9f"
+        },
+        {
+          "path": "scripts/e2e/guiyin-tunnel.mjs",
+          "lines": "21-24",
+          "anchor": "export function runTunnel(",
+          "role": "caller",
+          "sha256": "f57fbda66ad97db966e895127694860f7c2be0739e59e02b67f87eb0de3ea168"
+        },
+        {
+          "path": "scripts/e2e/guiyin-hillside.mjs",
+          "lines": "137-140",
+          "anchor": "export function runHillside(",
+          "role": "caller",
+          "sha256": "c97f25434aaf0720b9756e6a1d47b3214c925aee19641cb21e5a653af1bbfef0"
+        },
+        {
+          "path": "scripts/e2e/guiyin-outskirts.mjs",
+          "lines": "17-20",
+          "anchor": "export function runOutskirts(",
+          "role": "caller",
+          "sha256": "66215a51a7ccd001aaebcb307b5e5c16f31b5d1652b1f6f82ab90feb25c3e6e1"
+        },
+        {
+          "path": "scripts/e2e/guiyin-guide.mjs",
+          "lines": "43-50",
+          "anchor": "export function runGuide(",
+          "role": "caller",
+          "sha256": "6711892b9fc98713df71b22f3a90aa0c8e1310bbbdaaa31aea94a3b80d3390f1"
+        },
+        {
+          "path": "scripts/e2e/guiyin-rescue-compare.mjs",
+          "lines": "215-217",
+          "anchor": "export async function compareRescue(",
+          "role": "comparison",
+          "sha256": "225be45dcb2b7963eb48234e80da3ac3b2179fb12e4d68cb69a54432c425eead"
+        },
+        {
+          "path": "scripts/e2e/guiyin-hike-compare.mjs",
+          "lines": "44-46",
+          "anchor": "export async function compareHike(",
+          "role": "comparison",
+          "sha256": "9edb70bceda3af5ce88a2bcaf1a7f3a7a6a45ca7aa334ae7388ea50e960b6b43"
+        },
+        {
+          "path": "scripts/e2e/guiyin-outpost-compare.mjs",
+          "lines": "242-244",
+          "anchor": "export async function compareOutpost(",
+          "role": "comparison",
+          "sha256": "e95b5028805cca9e52488ebbbe56384bec3629b948f064dc221665d532f0d2b4"
+        },
+        {
+          "path": "scripts/e2e/guiyin-elder-compare.mjs",
+          "lines": "135-137",
+          "anchor": "export async function compareElder(",
+          "role": "comparison",
+          "sha256": "7941f14c8397e4e18ed46bc4b0ca0066b6c4c2f77681e228a78ed0188139ad43"
+        },
+        {
+          "path": "scripts/e2e/guiyin-visits-compare.mjs",
+          "lines": "295-302",
+          "anchor": "export async function compareVisits(",
+          "role": "comparison",
+          "sha256": "32d7a6cd7883c86d36e46b13c18517daa187468700b5e1194d0b2ec66ac2cba2"
+        },
+        {
+          "path": "scripts/e2e/guiyin-detours-compare.mjs",
+          "lines": "276-280",
+          "anchor": "export async function compareDetours(",
+          "role": "comparison",
+          "sha256": "e265adb5bd5106bbb813888a30379cc2f5f924c5909e75c776ce432bc6fb033c"
+        },
+        {
+          "path": "scripts/e2e/guiyin-hike-cast.mjs",
+          "lines": "126-133",
+          "anchor": "export function trailCast",
+          "role": "draws",
+          "sha256": "8e01a3898ed619f0bbaf3b95b8dd6b5b6831e151c341e6ce9108370e956611b4"
+        },
+        {
+          "path": "scripts/e2e/guiyin-guide-cast.mjs",
+          "lines": "188-195",
+          "anchor": "export function guideSequence",
+          "role": "draws",
+          "sha256": "2d9a690a2ce05eb3ab028cafad9d414cc0a8077ca558f9a5104db876954f5c7e"
+        },
+        {
+          "path": "scripts/e2e/guiyin-split.mjs",
+          "lines": "31-38",
+          "anchor": "await publishStoryBattleSplit(",
+          "role": "split",
+          "sha256": "f558131d2e4c9f82d9118da1f90ad397143a01a2bfd3cccc777345d7e74a2682"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "33-40",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/guiyin-rescue.mjs",
+        "scripts/e2e/guiyin-maidens.mjs",
+        "scripts/e2e/guiyin-plea.mjs",
+        "scripts/e2e/guiyin-fork.mjs",
+        "scripts/e2e/guiyin-outpost.mjs",
+        "scripts/e2e/guiyin-approach.mjs",
+        "scripts/e2e/guiyin-crossing.mjs",
+        "scripts/e2e/guiyin-ridge.mjs",
+        "scripts/e2e/guiyin-gate.mjs",
+        "scripts/e2e/guiyin-maze.mjs",
+        "scripts/e2e/guiyin-hall.mjs",
+        "scripts/e2e/guiyin-doors.mjs",
+        "scripts/e2e/guiyin-elder.mjs",
+        "scripts/e2e/guiyin-tunnel.mjs",
+        "scripts/e2e/guiyin-hillside.mjs",
+        "scripts/e2e/guiyin-outskirts.mjs",
+        "scripts/e2e/guiyin-guide.mjs",
+        "scripts/e2e/recompare-recording.mjs",
+        "scripts/e2e/guiyin-split.mjs",
+        "scripts/e2e/continuous-story-replay-both.mjs --guiyin",
+        "scripts/e2e/suzhou-chapter-readback.mjs",
+        "scripts/e2e/continuous-story-split.mjs"
+      ],
+      "legalInputs": [
+        "从同端 052 终档开始，独立分片使用前段验证终档。两户回访、韩医仙复谈、查锁和问路分别从 052、053、061、065 分出。",
+        "整章只读一次同端 052，再由同页执行器顺序调用十三段主线。终档另读试走，禁止进入扬州城。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "核每一步与追兵接触先后、转身、遮挡、切场、机关与实际音画。逐页对照对白身份、文字、位置、清页与特效。",
+          "验证韩家消息、守卫关卡、洞窟折返、石门触发。普通战首菜单速胜，石长老战保留两回合、剧情与战后救治。",
+          "核灵儿与玉佛珠离队、两人同行、密道、后山和扬州城外还权。分支另核复问与复位。"
+        ]
+      },
+      "dedupe": {
+        "result": "同页执行复用各段操控与比较。支线各读正式前驱，章末单独核交接与原速双声道分屏。",
+        "against": ["e2e-contract", "e2e-042-052"]
+      },
+      "revision": {
+        "currentSha": "9c76482d50642aa1fe8314640aa472fdf0487268",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "9c76482d50642aa1fe8314640aa472fdf0487268",
+            "date": "2026-12-27",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
+            "scope": "逐段独立验证及录制、双端同页连续执行。作者授权 Codex 自主验收。"
           }
         ]
       }
@@ -13952,6 +14247,10 @@
       {
         "id": "e2e-042-052",
         "conclusion": "核寺前引见和方丈战、跨层机关、玉佛珠门槛、将军坍塌、血池桥面、赤鬼王战与回村落点。骷髅头另开分支。"
+      },
+      {
+        "id": "e2e-053-065",
+        "conclusion": "核韩家消息、守卫与通道、鬼阴坛剧情战、救治、灵儿离队及扬州城外还权。两户回访、复谈、查锁和问路另查。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

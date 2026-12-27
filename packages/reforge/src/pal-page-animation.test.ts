@@ -1,8 +1,8 @@
 import { validateSprites } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import spritesJson from '../../../projects/pal/content/sprites.json' with { type: 'json' }
-import bubbleFrames from './__tests__/pal-blood-pool-frames.json' with { type: 'json' }
 import samples from './__tests__/pal-page-animation.json' with { type: 'json' }
+import { worldStrips } from './__tests__/pal-world-strips.js'
 import { expectDefined } from './defined.js'
 import { EntityActionPlayer, resolveSpriteActionBinding } from './entity-action-player.js'
 import { palScene } from './pal-scene-fixture.js'
@@ -18,26 +18,14 @@ function page(key: string) {
 }
 
 // 99 页中有相同的动作与起始相位。共用原盘采样序列，每个地址仍从工程取自己的绑定。
-// 另有 19 个洞内页和 38 个血池气泡按 L_35627 的初相和帧数独立核对，其余 229 页只冻结绑定。
-const caveStrips = [
-  { scene: 's040', size: 25, pages: [656, 657, 658, 659, 660, 661, 662] },
-  { scene: 's040', size: 4, pages: [663, 664] },
-  { scene: 's041', size: 4, pages: [681, 682] },
-  { scene: 's044', size: 25, pages: [715, 716, 717, 718] },
-  { scene: 's044', size: 4, pages: [719, 720, 721, 722] },
-]
-  .flatMap(({ scene, size, pages }) =>
-    pages.map((id) => ({ key: `${scene}/e${id}/default`, size, start: 0 })),
-  )
-  .concat(bubbleFrames.map((start, i) => ({ key: `s059/e${1079 + i}/default`, size: 24, start })))
-
+// 另有 19 个洞内页、38 个血池气泡和 50 个鬼阴坛动画按 L_35627 逐拍核对，余下 179 页冻结绑定。
 test('每个原页面地址都有独立的精灵、动作、循环与起始相位', () => {
   const seen = new Set<string>()
   for (const group of [...samples.traces, ...samples.bindings]) {
     for (const key of group.pages) {
       expect(seen.has(key), key).toBe(false)
       seen.add(key)
-      const strip = caveStrips.find((q) => q.key === key)
+      const strip = worldStrips.find((q) => q.key === key)
       if (strip) {
         const { sprite, action } = group.binding
         expect(group.binding).toEqual({ sprite, action, loop: true, startAtMs: 100 })
@@ -51,12 +39,14 @@ test('每个原页面地址都有独立的精灵、动作、循环与起始相�
     }
   }
   expect(seen.size).toBe(385)
+  expect(new Set(worldStrips.map(({ key }) => key)).size).toBe(107)
+  expect(worldStrips).toHaveLength(107)
   expect(samples.traces.flatMap((group) => group.pages)).toHaveLength(99)
 })
 
 // L_35627 is 0x87 with an immediate back edge. Each entity retains its own start.
 // Only the first active world tick advances it. Check both sides of each boundary.
-test.each(caveStrips)('$key enters on frame $start and wraps after $size live ticks', ({
+test.each(worldStrips)('$key enters on frame $start and wraps after $size live ticks', ({
   key,
   size,
   start,

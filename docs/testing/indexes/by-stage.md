@@ -11,11 +11,11 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前仅投影 kind=e2e-stage 的 17 个阶段、17 个稳定 ID。跨阶段合同、路线建议和共性审计不混入阶段表。
+当前仅投影 kind=e2e-stage 的 18 个阶段、18 个稳定 ID。跨阶段合同、路线建议和共性审计不混入阶段表。
 
 ## 当前状态
 
-阶段行状态来自 catalog：rework 1；verified 16。页面 current 不改变任何阶段的 rework、verified 或其它原状态，也不恢复旧运行授权。
+阶段行状态来自 catalog：rework 1；verified 17。页面 current 不改变任何阶段的 rework、verified 或其它原状态，也不恢复旧运行授权。
 
 页面 current 仅指导航投影有效；行的出版状态、历史验收与本轮深审分开。原视图没有文档级 Owner 或审查日期，上方责任是本次新增治理职责。
 2026-10-16 只记录当时索引规则、来源与导航语义的审查；重新生成不会续期日期，也不授予变化后的正文或下游报告新的审查、runtime/E2E/视觉/coverage 信用。
@@ -46,6 +46,7 @@ catalog 的 kind 决定是否入表；阶段报告负责合法输入、前驱和
 | e2e-040 | [韩家服药与玉佛寺线索](../e2e/stages/040-baihe-recovery/report.md) | verified | Codex |
 | e2e-041 | [白河村问路与玉佛寺山门](../e2e/stages/041-jade-gate/report.md) | verified | Codex |
 | e2e-042-052 | [玉佛寺、将军冢与赤鬼王战后回村](../e2e/stages/042-052-baihe-return/report.md) | verified | Codex |
+| e2e-053-065 | [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md) | verified | Codex |
 
 ### 已记录版本
 
@@ -68,6 +69,7 @@ catalog 的 kind 决定是否入表；阶段报告负责合法输入、前驱和
 | e2e-040 | d7f318ba9767dca9fa5e78d88f0bf99d3013957f | 23 | 12 | 10 | 2026-12-26 |
 | e2e-041 | 0e6e19b9245aede1da7410170e0f7fe75ad7ccb2 | 23 | 12 | 10 | 2026-12-26 |
 | e2e-042-052 | 6c2b43cb427d660b1e4e4ce94211d431192dda85 | 23 | 12 | 26 | 2026-12-26 |
+| e2e-053-065 | 9c76482d50642aa1fe8314640aa472fdf0487268 | 23 | 12 | 27 | 2026-12-27 |
 
 只读对比：在仓库根运行 `node scripts/docs/testing-revisions.mjs`。HEAD不同不单独判过时；matching/changed/unknown按[版本适用性](../governance.md#版本适用性)解释，不授新的E2E信用。
 

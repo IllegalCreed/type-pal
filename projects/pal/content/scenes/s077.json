@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1486",
+      "label": "鬼阴坛密道入口",
       "pos": {
         "col": 92,
         "row": 18,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "救治结束后离开内殿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从内殿进入密道",
                   "body": [
                     {
                       "entryId": "pal-entry-5859b761",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1487",
+      "label": "韩梦慈（守着伤者）",
       "pos": {
         "col": 101,
         "row": 23,
@@ -75,6 +78,7 @@
     },
     {
       "id": "e1488",
+      "label": "韩医仙（赶来救人）",
       "pos": {
         "col": 101,
         "row": 33,
@@ -82,87 +86,11 @@
       },
       "sprite": "sprite-91",
       "facing": "up",
-      "collide": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 99,
-                        "height": 0,
-                        "row": 24
-                      },
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1488"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1488"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1488"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "collide": true
     },
     {
       "id": "e1489",
+      "label": "韩医仙的随行者（中间）",
       "pos": {
         "col": 99,
         "row": 34,
@@ -170,64 +98,11 @@
       },
       "sprite": "sprite-112",
       "facing": "up",
-      "collide": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 99,
-                        "height": 0,
-                        "row": 26
-                      },
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1489"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "collide": true
     },
     {
       "id": "e1490",
+      "label": "韩医仙的随行者（右侧）",
       "pos": {
         "col": 102,
         "row": 36,
@@ -235,88 +110,11 @@
       },
       "sprite": "sprite-13",
       "facing": "up",
-      "collide": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 102,
-                        "height": 0,
-                        "row": 26
-                      },
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1490"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1490"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1490"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "collide": true
     },
     {
       "id": "e1491",
+      "label": "韩医仙的随行者（左侧）",
       "pos": {
         "col": 97,
         "row": 37,
@@ -324,85 +122,11 @@
       },
       "sprite": "sprite-82",
       "facing": "up",
-      "collide": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 97,
-                        "height": 0,
-                        "row": 25
-                      },
-                      "target": {
-                        "scene": "s077",
-                        "entity": "e1491"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "facing": "right",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s077",
-                            "entity": "e1491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s077",
-                            "entity": "e1491"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "collide": true
     },
     {
       "id": "e1492",
+      "label": "林月如（救治前倒地）",
       "pos": {
         "col": 99,
         "row": 21,
@@ -427,8 +151,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -451,7 +174,7 @@
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 300
           }
         }
       ],
@@ -473,7 +196,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "鬼阴坛内救治伤者",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -481,14 +204,15 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "韩医仙救醒逍遥，父女一行告辞",
                 "body": [
                   {
                     "kind": "sceneTimeline",
-                    "label": "韩梦慈走到榻前",
+                    "label": "韩医仙带人赶到女儿身旁",
                     "tracks": [
                       {
-                        "id": "han-mengci",
-                        "label": "韩梦慈",
+                        "id": "doctor-arrival",
+                        "label": "韩医仙",
                         "target": {
                           "scene": "s077",
                           "entity": "e1488"
@@ -528,8 +252,8 @@
                         ]
                       },
                       {
-                        "id": "han-yixian",
-                        "label": "韩医仙",
+                        "id": "daughter-at-bedside",
+                        "label": "韩梦慈",
                         "target": {
                           "scene": "s077",
                           "entity": "e1487"
@@ -549,12 +273,153 @@
                             ]
                           }
                         ]
+                      },
+                      {
+                        "id": "escort-middle",
+                        "label": "中间的随行者",
+                        "target": {
+                          "scene": "s077",
+                          "entity": "e1489"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "repeat": {
+                              "count": 19,
+                              "intervalMs": 100
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2000,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": -4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "escort-right",
+                        "label": "右侧的随行者",
+                        "target": {
+                          "scene": "s077",
+                          "entity": "e1490"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "repeat": {
+                              "count": 24,
+                              "intervalMs": 100
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2500,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 10,
+                                "dy": -5
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "escort-left",
+                        "label": "左侧的随行者",
+                        "target": {
+                          "scene": "s077",
+                          "entity": "e1491"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "repeat": {
+                              "count": 30,
+                              "intervalMs": 100
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3300,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 1200
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -632,20 +497,64 @@
                     "kind": "clearDialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s077",
-                      "entity": "e1488"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "韩医仙走近李逍遥，转身救治",
+                    "tracks": [
+                      {
+                        "id": "doctor-treatment",
+                        "label": "韩医仙",
+                        "target": {
+                          "scene": "s077",
+                          "entity": "e1488"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 100
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -8,
+                                "dy": -4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 1000
+                    "ms": 400
                   },
                   {
                     "cue": {
@@ -1172,6 +1081,57 @@
                       "target": {
                         "scene": "s077",
                         "entity": "e1488"
+                      }
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "dx": 6,
+                      "dy": -3,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1489"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 1,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1489"
+                      }
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "dx": 6,
+                      "dy": -3,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1490"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 1,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1490"
+                      }
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "dx": 6,
+                      "dy": -3,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1491"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 1,
+                      "target": {
+                        "scene": "s077",
+                        "entity": "e1491"
                       }
                     }
                   ],

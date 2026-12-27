@@ -228,6 +228,7 @@
     },
     {
       "id": "e804",
+      "label": "白河村南屋入口",
       "pos": {
         "col": 101,
         "row": 62,
@@ -249,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进南屋探望村民",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -257,6 +258,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从村中走进南屋",
                   "body": [
                     {
                       "entryId": "pal-entry-8f061c53",
@@ -384,6 +386,7 @@
     },
     {
       "id": "e807",
+      "label": "白河村工坊入口",
       "pos": {
         "col": 128,
         "row": 48,
@@ -405,7 +408,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往工坊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -413,6 +416,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从村中走进工坊",
                   "body": [
                     {
                       "entryId": "pal-entry-3b9392ee",
