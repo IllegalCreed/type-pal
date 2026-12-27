@@ -28,6 +28,7 @@ import {
   wholeChapter,
 } from './suzhou-chapter.mjs'
 import { hillsideVisualPaths } from './temple-return-battle-compare.mjs'
+import { yangzhouJourneyBudget } from './yangzhou-chapter.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -41,6 +42,7 @@ const { values } = parseArgs({
     from: { type: 'string' },
     baihe: { type: 'boolean' },
     guiyin: { type: 'boolean' },
+    yangzhou: { type: 'boolean' },
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -49,7 +51,10 @@ assert(!(values.game && values.reforge) && !(values.headless && values.headed))
 const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const fromDock = Boolean(values.from)
-assert(!(values.baihe || values.guiyin) || fromDock, 'chapter checkpoint required')
+assert(
+  !(values.baihe || values.guiyin || values.yangzhou) || fromDock,
+  'chapter checkpoint required',
+)
 const chapter = requestedChapter(values)
 const plan = fromDock ? dockPlan(chapter)(values['stop-at']) : chapterStoryPlan(values['stop-at'])
 if (fromDock && wholeChapter(chapter, plan.at(-1)))
@@ -179,7 +184,10 @@ await runBrowserJourney({
       : []),
   ],
   viewport: { width: record ? 1360 : 756, height: 900 },
-  journeyTimeoutMs: continuousJourneyBudget(plan.length, hold || values['review-hold']),
+  journeyTimeoutMs:
+    chapter === 5
+      ? yangzhouJourneyBudget(plan, hold || values['review-hold'])
+      : continuousJourneyBudget(plan.length, hold || values['review-hold']),
   traceConfig: fromDock
     ? 'scripts/e2e/suzhou-chapter.config.mts'
     : 'scripts/e2e/continuous-chapter.config.mts',

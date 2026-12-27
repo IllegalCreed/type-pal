@@ -50,6 +50,7 @@ test('the Yangzhou defeat trigger stages the scene before loading the new party'
 
   // The party reload can suspend the trigger, so the first returning frame needs these poses first.
   expect(trace).toEqual([
+    { kind: 'faceEntityToParty', target },
     { kind: 'setEntityTriggerActivation', target, selection: { kind: 'disabled' } },
     { kind: 'startBattle', enemyTeamId: 'team-29', fieldId: 24, boss: true },
     { kind: 'setEntityState', target: { scene: 's093', entity: 'e1758' }, state: 0 },
@@ -58,7 +59,7 @@ test('the Yangzhou defeat trigger stages the scene before loading the new party'
     { kind: 'setEntityFacing', target, facing: 'right' },
     { kind: 'setEntityFrame', target, frame: 0 },
     { kind: 'setParty', members: ['lin-yueru', 'li-xiaoyao'] },
-    { kind: 'wait', ms: 60 },
+    { kind: 'wait', ms: 100 },
     { kind: 'setEntityLayer', target, layer: 13 },
     { kind: 'wait', ms: 100 },
     { kind: 'setEntityFacing', target, facing: 'down' },

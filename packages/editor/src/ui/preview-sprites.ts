@@ -1,6 +1,7 @@
 import {
   type ActorDef,
   type AuthorCommand,
+  type AuthorSceneDef,
   type AuthorScriptFlow,
   type AuthorScriptLibrary,
   commandSpriteTaggedReferencesAtNode,
@@ -23,7 +24,7 @@ import type { PlaybackView } from '../core/playback.js'
 import { registeredValue } from '../core/script-editor-state.js'
 import type { StageAssets } from './scene-stage.js'
 
-/** 预览还会令隐藏实体显形。只跟随起播流程能够引用的共享脚本，多个入口共用一次访问记录。 */
+/** 预览还会令隐藏实体显形。跟随可达共享脚本与同场实体调用。跨场由场景准备器加载。 */
 export function previewSpriteAssets(
   scene: SceneDef,
   actorsById: Readonly<Record<string, ActorDef>>,
@@ -31,6 +32,7 @@ export function previewSpriteAssets(
   partySprites: readonly (string | undefined)[],
   flows: readonly AuthorScriptFlow[],
   sharedScripts: AuthorScriptLibrary = {},
+  source?: AuthorSceneDef,
 ): Set<string> {
   const assets = new Set<string>()
   const include = (id: string | undefined) => {
@@ -40,6 +42,7 @@ export function previewSpriteAssets(
   for (const id of partySprites) include(id)
   for (const entity of scene.entities) include(resolveEntitySpriteId(entity, actorsById))
 
+  const pending = new Set(flows)
   const visitedShared = new Set<string>()
   const walk = (commands: readonly AuthorCommand[]): void => {
     for (const command of commands) {
@@ -59,6 +62,15 @@ export function previewSpriteAssets(
         walk(command.body)
       } else if (command.kind === 'teleportOut') {
         walk(command.onFail ?? [])
+      } else if (
+        command.kind === 'runEntityTrigger' &&
+        command.target.scene === scene.id &&
+        source?.id === scene.id
+      ) {
+        // 脚本可以先换方案再调用。只把被调用者可切换的交互页加入队列。
+        const owner = source.entities.find((e) => e.id === command.target.entity)
+        for (const trigger of Object.values(owner?.behaviors?.trigger ?? {}))
+          pending.add(trigger.flow)
       } else if (command.kind === 'callScript' && !visitedShared.has(command.script)) {
         visitedShared.add(command.script)
         const shared = registeredValue(sharedScripts, command.script)
@@ -66,7 +78,7 @@ export function previewSpriteAssets(
       }
     }
   }
-  for (const flow of flows) {
+  for (const flow of pending) {
     if (flow.kind === 'acquisition') continue
     for (const stage of flow.stages) {
       walk(stage.entry?.prepare ?? [])

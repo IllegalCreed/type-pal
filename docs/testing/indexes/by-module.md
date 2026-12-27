@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 32 个 domain/module 组、33 个唯一 ID：cross-phase/battle-foundation 1；cross-phase/script-corrections 1；e2e/baihe-arrival 1；e2e/baihe-ingredients 1；e2e/baihe-prescription 1；e2e/baihe-recovery 1；e2e/baihe-return 1；e2e/cross-stage-audit 1；e2e/cross-stage-contract 1；e2e/doctor-and-boat 1；e2e/fairy-island-maze 1；e2e/fairy-island-pool 1；e2e/guiyin 1；e2e/inn-departure 1；e2e/inn-guests-and-reward 1；e2e/island-entrance 1；e2e/jade-gate 1；e2e/meal-and-gift 1；e2e/route-planning 1；e2e/shrimp-errand-and-news 1；e2e/stairs-and-kitchen-handoff 1；e2e/story-opening 1；e2e/water-moon-palace 1；editor/commands 1；editor/map 1；ops/testing-governance 1；phase1-runtime/control-rotation 1；phase1-runtime/dependencies 1；runtime/battle 2；runtime/menu 1；runtime/scene 1；runtime/world 1。同组多篇仍是不同稳定 ID。
+当前 34 个 domain/module 组、35 个唯一 ID：cross-phase/battle-foundation 1；cross-phase/script-corrections 1；e2e/baihe-arrival 1；e2e/baihe-ingredients 1；e2e/baihe-prescription 1；e2e/baihe-recovery 1；e2e/baihe-return 1；e2e/cross-stage-audit 1；e2e/cross-stage-contract 1；e2e/doctor-and-boat 1；e2e/fairy-island-maze 1；e2e/fairy-island-pool 1；e2e/guiyin 1；e2e/inn-departure 1；e2e/inn-guests-and-reward 1；e2e/island-entrance 1；e2e/jade-gate 1；e2e/meal-and-gift 1；e2e/mountain 1；e2e/route-planning 1；e2e/shrimp-errand-and-news 1；e2e/stairs-and-kitchen-handoff 1；e2e/story-opening 1；e2e/water-moon-palace 1；e2e/yangzhou 1；editor/commands 1；editor/map 1；ops/testing-governance 1；phase1-runtime/control-rotation 1；phase1-runtime/dependencies 1；runtime/battle 2；runtime/menu 1；runtime/scene 1；runtime/world 1。同组多篇仍是不同稳定 ID。
 
 ## 当前状态
 
@@ -151,6 +151,13 @@ Template: governance-index-v1 / 1.0.0
 | e2e-004 | [004 端菜、赠酒与道士离场](../e2e/stages/004-meal/report.md) | verified | Codex |
 
 
+### e2e/mountain
+
+| ID | 文档 | 状态 | Owner |
+|---|---|---|---|
+| e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
+
+
 ### e2e/route-planning
 
 | ID | 文档 | 状态 | Owner |
@@ -184,6 +191,13 @@ Template: governance-index-v1 / 1.0.0
 | ID | 文档 | 状态 | Owner |
 |---|---|---|---|
 | e2e-010 | [010 水月宫取苗刀与紫金丹](../e2e/stages/010-water-moon-palace/report.md) | verified | Codex |
+
+
+### e2e/yangzhou
+
+| ID | 文档 | 状态 | Owner |
+|---|---|---|---|
+| e2e-066-081 | [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md) | verified | Codex |
 
 
 ### editor/commands

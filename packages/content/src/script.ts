@@ -74,7 +74,8 @@ export type FadeColor = 'black' | 'red' | readonly [number, number, number]
 export type Command =
   // 演出 / 对话
   | { kind: 'dialog'; cue: DialogueCue }
-  | { kind: 'clearDialog' } // 原版 0x05 redrawScreen 的语义核(清对话箱)
+  /** 关闭叠留的对话。仅显式指定时让同行队伍原地收步，不改变朝向。 */
+  | { kind: 'clearDialog'; settleParty?: true }
   | { kind: 'fade'; dir: 'in' | 'out'; ms?: number; color?: FadeColor }
   /** 同画面按相同 token 揭幕，切场或取消释放持有，黑屏不进入存档。 */
   | { kind: 'holdScreen'; color: 'black'; token: string }

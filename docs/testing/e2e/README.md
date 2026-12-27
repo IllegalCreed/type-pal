@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-本页导航覆盖已正式登记的 001–010、023、037–065，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
+本页导航覆盖已正式登记的 001–010、023、037–096，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
 
 ## 当前状态
 
@@ -43,6 +43,8 @@ Template: governance-index-v1 / 1.0.0
 | e2e-041 · 白河村问路与玉佛寺山门 | [阶段页](stages/041-jade-gate/README.md) | [正式报告](stages/041-jade-gate/report.md) |
 | e2e-042-052 · 玉佛寺至赤鬼王战后回村 | [阶段页](stages/042-052-baihe-return/README.md) | [正式报告](stages/042-052-baihe-return/report.md) |
 | e2e-053-065 · 鬼阴山至扬州城外 | [阶段页](stages/053-065-guiyin/README.md) | [正式报告](stages/053-065-guiyin/report.md) |
+| e2e-066-081 · 扬州擒贼 | [阶段页](stages/066-081-yangzhou/README.md) | [正式报告](stages/066-081-yangzhou/report.md) |
+| e2e-082-096 · 蛤蟆山惊变 | [阶段页](stages/082-096-mountain/README.md) | [正式报告](stages/082-096-mountain/report.md) |
 
 ### 共用合同与工作入口
 

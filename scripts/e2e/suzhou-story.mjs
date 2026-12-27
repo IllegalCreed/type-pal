@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -115,6 +115,7 @@ export async function runSuzhouStory({
   verifyStart,
   traceConfig = 'scripts/e2e/suzhou-encounter.config.mts',
   quickVictory,
+  playBattle = playStoryBattle,
   beforeConfirm,
   exitActor,
   waitForRemoval = false,
@@ -243,40 +244,55 @@ export async function runSuzhouStory({
         const walk = async (leg, context = 'story', battles) => {
           phase = leg.id
           scene = leg.scene
-          await executeFixedRoute({
-            page,
-            engine,
-            plan: fixedRoutePlan(engine, leg),
-            beforeEnd:
-              game && leg.pressurePlate
-                ? async (afterOrder) => {
-                    const { scene, position } = fixedRoutePlan(engine, leg).completion
-                    const released = await page.waitForFunction(
-                      plateReleased,
-                      { afterOrder, scene, position },
-                      { timeout: 2500 },
-                    )
-                    await released.dispose()
-                  }
-                : undefined,
-            scene,
-            phase,
-            id: leg.id,
-            context,
-            report,
-            snapshot: () => arrivalSnapshot({ snapshot, until, at, ready }, leg),
-            ready,
-            evidence,
-            health,
-            releaseOnCommit: true,
-            battles,
-            consecutiveSteps: true,
-            finished: (state) =>
-              at(state, leg.completion) &&
-              (leg.completion.mode === 'dialogue'
-                ? Boolean(game ? state.dialog : state.runtime?.dialogue)
-                : ready(state)),
-          })
+          const plan = fixedRoutePlan(engine, leg)
+          const run = (beforeFirstInput) =>
+            executeFixedRoute({
+              page,
+              engine,
+              plan,
+              beforeFirstInput,
+              beforeEnd:
+                game && leg.pressurePlate
+                  ? async (afterOrder) => {
+                      const { scene, position } = fixedRoutePlan(engine, leg).completion
+                      const released = await page.waitForFunction(
+                        plateReleased,
+                        { afterOrder, scene, position },
+                        { timeout: 2500 },
+                      )
+                      await released.dispose()
+                    }
+                  : undefined,
+              scene,
+              phase,
+              id: leg.id,
+              context,
+              report,
+              snapshot: () => arrivalSnapshot({ snapshot, until, at, ready }, leg),
+              ready,
+              evidence,
+              health,
+              releaseOnCommit: true,
+              battles,
+              consecutiveSteps: true,
+              finished: (state) =>
+                at(state, leg.completion) &&
+                (leg.completion.mode === 'dialogue'
+                  ? Boolean(game ? state.dialog : state.runtime?.dialogue)
+                  : ready(state)),
+            })
+          if (leg.standingPhase === undefined) await run(leg.beforeFirstInput)
+          else {
+            assert.equal(leg.beforeFirstInput, undefined, 'two first-input conditions')
+            report.standingInputs ??= {}
+            report.standingInputs[phase] = await recordStandingPartyInput(
+              page,
+              engine,
+              leg.standingPhase,
+              plan.steps[0].key,
+              run,
+            )
+          }
           scene = leg.completion.scene
         }
         const reader = {
@@ -411,7 +427,7 @@ export async function runSuzhouStory({
               report.outcome = report.battle.result
               return
             }
-            report.outcome = await playStoryBattle(
+            report.outcome = await playBattle(
               { page, engine, press, health, capture: reader, report },
               plan,
               requiredOutcome,

@@ -101,6 +101,39 @@ test('a named follower changes only its drawn pose, then a real step ends that p
   expect(afterStep[0]?.foot).not.toEqual(initial[0]?.foot)
 })
 
+test('clearing dialogue keeps the stride until an explicit stop at the same landing', async () => {
+  const { paintAfter } = await bootPartyPose([
+    { kind: 'nudgeParty', dx: 16, dy: 8, facing: 'down' },
+    { kind: 'clearDialog' },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+    { kind: 'clearDialog', settleParty: true },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+  ])
+  const stride = await paintAfter(51)
+  const stopped = await paintAfter(52)
+  expect(stride.map((draw) => draw.index)).toEqual([41, 41])
+  expect(stopped.map((draw) => draw.index)).toEqual([40, 40])
+  expect(stopped.map((draw) => draw.foot)).toEqual(stride.map((draw) => draw.foot))
+})
+
+test('turning a follower mid-stride holds the leader frame and only turns the named slot', async () => {
+  const { paintAfter } = await bootPartyPose([
+    { kind: 'nudgeParty', dx: 16, dy: 8, facing: 'down' },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+    { kind: 'setPartyFacing', facing: 'up', member: 1, gesture: 0 },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+  ])
+  const stride = await paintAfter(51)
+  const turn = await paintAfter(52)
+  expect(stride.map((draw) => draw.index)).toEqual([41, 41])
+  expect(turn.map((draw) => draw.index)).toEqual([41, 44])
+  expect(turn.map((draw) => draw.foot)).toEqual(stride.map((draw) => draw.foot))
+})
+
 test('re-seating the same roster does not revive a follower pose or lend it to a new leader', async () => {
   const { paintAfter } = await bootPartyPose([
     { kind: 'setPartyFacing', facing: 'down', gesture: 1 },
@@ -191,4 +224,20 @@ test('a source stair keeps the leader step through a quick restore, until actual
   await shell.frame(120)
   expect(state().player.pos.col).toBe(3)
   expect((await paintAfter(51))[0]?.index).toBe(42)
+})
+
+test('a leader swap after turning in place keeps the two formation slots', async () => {
+  const { paintAfter } = await bootPartyPose([
+    { kind: 'teleportParty', pos: { col: 3, row: 3, height: 0 }, facing: 'down' },
+    { kind: 'setPartyFacing', facing: 'up' },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+    { kind: 'setParty', members: ['friend', 'hero'] },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 300 },
+  ])
+  const before = await paintAfter(51)
+  expect(before.map((x) => x.index)).toEqual([44, 40])
+  expect(await paintAfter(52)).toEqual(before)
+  expect(state().world.party.map((p) => p.id)).toEqual(['friend', 'hero'])
 })

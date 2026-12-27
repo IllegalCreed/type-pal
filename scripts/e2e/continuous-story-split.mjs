@@ -8,9 +8,12 @@ import { promisify } from 'node:util'
 import { RETURN_END } from './baihe-return-route.mjs'
 import { compareContinuousChapterStory } from './continuous-chapter-parity.mjs'
 import {
+  canvasSampleError,
   chapterPictureWindow,
+  nativePictureSize,
   parkedPictureWindow,
   probeContinuousRecording,
+  sharedParkTail,
 } from './continuous-media-probe.mjs'
 import { bindChapterRecordingPause } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
@@ -20,18 +23,35 @@ import { recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { bindSuzhouPauses } from './suzhou-chapter-pauses.mjs'
 import { GATE_END } from './suzhou-gate-route.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
+import { capitalGoal, yangzhouChapters } from './yangzhou-chapter.mjs'
 
 const run = promisify(execFile)
 const args = process.argv.slice(2)
-assert.equal(args.length, 3, 'use CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTPUT_JSON')
-const [receiptPath, output, outputReceipt] = args.map((path) => resolve(path))
+assert(
+  [3, 5].includes(args.length),
+  'use CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTPUT_JSON [NEXT_MP4 NEXT_JSON]',
+)
+const [receiptPath, output, outputReceipt, nextOutput, nextReceipt] = args.map((path) =>
+  resolve(path),
+)
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const summary = await readJson(receiptPath)
 const fromDock = summary.chapter > 1
+if (summary.chapter === 5) {
+  assert.equal(summary.terminal, capitalGoal.fragment)
+  assert.deepEqual(summary.chapters, yangzhouChapters(summary.boundaries))
+  assert.equal(args.length, 5, 'publish both chapters from the shared native recordings')
+} else assert.equal(args.length, 3)
 if (summary.chapter === 4)
   assert(guiyinGoal && guiyinGoal.fragment === summary.terminal, 'outskirts required')
 const finalControl =
-  summary.chapter === 4 ? guiyinGoal.end : summary.chapter === 3 ? RETURN_END : GATE_END
+  summary.chapter === 5
+    ? capitalGoal.end
+    : summary.chapter === 4
+      ? guiyinGoal.end
+      : summary.chapter === 3
+        ? RETURN_END
+        : GATE_END
 const fragments = fromDock
   ? dockPlan(summary.chapter)()
   : Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
@@ -156,10 +176,30 @@ for (const engine of engines) {
     }
     return { ...mark, seconds: elapsed / 1000 }
   })
+  let parkCut
+  if (pause?.terminal && timing.audioThrough < pause.terminal.observedSeconds) {
+    const last = await readEvidenceArtifact(directory, story.fragments.at(-1).receipt)
+    assert.equal(last.binding.status, 'verified')
+    const presentation = await readEvidenceArtifact(directory, last.value.presentation)
+    assert.equal(presentation.binding.status, 'verified')
+    parkCut = sharedParkTail(
+      { ...pause.terminal, pausedMs: pause.paused },
+      timing,
+      media,
+      last.value,
+      presentation.value,
+    )
+    parkCut.error = await lastNativePicture(recording, timing.lastSeconds, {
+      ...pause.terminal,
+      luma: parkCut.luma,
+    })
+  }
   const spans = marks.map(({ fragment, seconds, luma }, i) => ({
     id: fragment,
     ...(pause?.terminal && i === marks.length - 1
-      ? parkedPictureWindow(pause.terminal, timing)
+      ? parkCut
+        ? chapterPictureWindow(seconds, parkCut.end, true)
+        : parkedPictureWindow(pause.terminal, timing)
       : chapterPictureWindow(seconds, timing.lastSeconds, i === marks.length - 1)),
     minLitFraction: Math.min(
       0.12,
@@ -181,6 +221,7 @@ for (const engine of engines) {
     ...(pause && { pause }),
     anchor: media.startSeconds,
     ...timing,
+    ...(parkCut && { parkCut, sourceEnd: parkCut.end, lastSeconds: parkCut.end }),
     terminalError,
     marks,
     spans,
@@ -194,12 +235,6 @@ assert.equal(
   recordings[1].revision,
   'both recordings need the same candidate',
 )
-
-function sampleError(expected, observed, offset) {
-  let error = 0
-  for (let i = 0; i < expected.length; i++) error += Math.abs(expected[i] - observed[offset + i])
-  return error / expected.length
-}
 
 // A frozen tail on the shorter panel cannot prove the original made it
 // to the chapter endpoint. Check its final decoded picture before padding.
@@ -217,20 +252,22 @@ async function lastNativePicture(recording, lastSeconds, mark) {
       recording,
       '-an',
       '-vf',
-      'scale=32:20:flags=area,format=gray',
+      'scale=320:200:flags=area,format=gray',
+      '-enc_time_base',
+      '1:1000',
       '-fps_mode',
       'passthrough',
       '-f',
       'rawvideo',
       'pipe:1',
     ],
-    { encoding: 'buffer', timeout: 30_000 },
+    { encoding: 'buffer', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
   )
-  assert(stdout.length >= expected.length && stdout.length % expected.length === 0)
-  let error = sampleError(expected, stdout, stdout.length - expected.length)
+  assert(stdout.length >= nativePictureSize && stdout.length % nativePictureSize === 0)
+  let error = canvasSampleError(expected, stdout, stdout.length - nativePictureSize)
   if (mark.observedSeconds !== undefined) {
-    for (let i = 0; i < stdout.length; i += expected.length)
-      error = Math.max(error, sampleError(expected, stdout, i))
+    for (let i = 0; i < stdout.length; i += nativePictureSize)
+      error = Math.max(error, canvasSampleError(expected, stdout, i))
   }
   assert(error <= 11, `wrong final native picture: ${mark.fragment}`)
   return error
@@ -255,20 +292,20 @@ async function checkScene(side, clip, trim, panel) {
         '11',
         '-an',
         '-vf',
-        `crop=640:400:${panel * 640}:0,scale=32:20:flags=area,format=gray`,
+        `crop=640:400:${panel * 640}:0,scale=320:200:flags=area,format=gray`,
         '-f',
         'rawvideo',
         'pipe:1',
       ],
-      { encoding: 'buffer', timeout: 30_000 },
+      { encoding: 'buffer', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
     )
-    assert(images.length >= expected.length && images.length % expected.length === 0)
+    assert(images.length >= nativePictureSize && images.length % nativePictureSize === 0)
     let error = Infinity
-    for (let i = 0; i < images.length; i += expected.length) {
-      error = Math.min(error, sampleError(expected, images, i))
+    for (let i = 0; i < images.length; i += nativePictureSize) {
+      error = Math.min(error, canvasSampleError(expected, images, i))
     }
     if (side.terminalError !== undefined && fragment === side.marks.at(-1).fragment) {
-      error = sampleError(expected, images, images.length - expected.length)
+      error = canvasSampleError(expected, images, images.length - nativePictureSize)
     }
     checks.push({
       fragment,
@@ -304,17 +341,52 @@ async function checkScene(side, clip, trim, panel) {
   return checks
 }
 
-await publishWorldDialogueSplit(
-  {
-    status: 'passed',
-    kind: 'whole-chapter-continuous-review',
-    receipt: receiptPath,
-    boundaries: summary.boundaries,
-    parity,
-    recordings,
-  },
-  output,
-  outputReceipt,
-  checkScene,
-)
-console.log(`[continuous split] PASS ${output}`)
+// An active elapsed mark is the common edge between a native park and
+// the next resume. The wall time spent comparing never enters either film.
+function section(side, chapter) {
+  const gate = summary.chapters[0].fragments.length - 1
+  assert.equal(side.marks[gate].fragment, '081')
+  const cut = side.marks[gate].seconds
+  assert.equal(cut, side.pause.seconds[gate])
+  const { terminalError, ...source } = side
+  const first = chapter === 5
+  const marks = first ? side.marks.slice(0, gate + 1) : side.marks.slice(gate + 1)
+  const spans = first ? side.spans.slice(0, gate + 1) : side.spans.slice(gate + 1)
+  if (first) {
+    spans[gate] = { ...spans[gate], ...chapterPictureWindow(cut, cut, true) }
+    return { ...source, marks, spans, sourceEnd: cut, lastSeconds: cut }
+  }
+  return { ...side, marks, spans, sourceStart: cut }
+}
+
+async function publish(target, evidence, segment) {
+  const sides = segment ? recordings.map((side) => section(side, segment.chapter)) : recordings
+  const boundaries = segment
+    ? summary.boundaries.filter((edge) => segment.fragments.includes(edge.fragment))
+    : summary.boundaries
+  for (const side of sides) {
+    assert.deepEqual(
+      side.marks.map((m) => m.fragment),
+      boundaries.map((b) => b.fragment),
+    )
+  }
+  await publishWorldDialogueSplit(
+    {
+      status: 'passed',
+      kind: 'whole-chapter-continuous-review',
+      chapter: segment?.chapter ?? summary.chapter ?? 1,
+      receipt: receiptPath,
+      boundaries,
+      parity: segment ? { status: parity.status, boundaries } : parity,
+      recordings: sides,
+    },
+    target,
+    evidence,
+    checkScene,
+  )
+  console.log(`[continuous split] PASS ${target}`)
+}
+if (summary.chapter === 5) {
+  await publish(output, outputReceipt, summary.chapters[0])
+  await publish(nextOutput, nextReceipt, summary.chapters[1])
+} else await publish(output, outputReceipt)

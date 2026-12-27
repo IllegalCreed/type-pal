@@ -4,6 +4,7 @@ import {
   consumeScheduledMoveRest,
   facingToward,
   interactionFacingToward,
+  partyWalkTick,
   patrolTick,
   restAfterMoveAttempt,
   SPEED_GRID,
@@ -122,13 +123,27 @@ describe('production entity walk tick', () => {
     })
   })
 
-  test('slow cadence attempts immediately, then rests exactly one eligible tick', () => {
-    expect(consumeScheduledMoveRest('slow', false)).toEqual({
+  test('a scripted party crosses a horizontal tile in two run steps', () => {
+    const to = pos(81, 30)
+    const first = partyWalkTick(pos(80, 31), to, 'run')
+    expect(first).toEqual({ pos: pos(80.5, 30.5), facing: 'right', done: false })
+    expect(partyWalkTick(first.pos, to, 'run')).toEqual({ pos: to, facing: 'right', done: true })
+    expect(partyWalkTick(pos(81, 30), pos(80, 29), 'run')).toEqual({
+      pos: pos(80.5, 29.5),
+      facing: 'up',
+      done: false,
+    })
+  })
+  test.each([
+    'slow',
+    'fast',
+  ] as const)('%s attempts immediately, then rests exactly one eligible tick', (speed) => {
+    expect(consumeScheduledMoveRest(speed, false)).toEqual({
       attempt: true,
       restPending: false,
     })
-    expect(restAfterMoveAttempt('slow')).toBe(true)
-    expect(consumeScheduledMoveRest('slow', true)).toEqual({
+    expect(restAfterMoveAttempt(speed)).toBe(true)
+    expect(consumeScheduledMoveRest(speed, true)).toEqual({
       attempt: false,
       restPending: false,
     })

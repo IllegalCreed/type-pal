@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1662",
+      "label": "姬宅正门（秘门已开）",
       "pos": {
         "col": 102,
         "row": 54,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开姬宅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从打开秘门的厅堂回到街道",
                   "body": [
                     {
                       "entryId": "pal-entry-dee9de53",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1663",
+      "label": "屏风后的秘门",
       "pos": {
         "col": 93,
         "row": 33,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿秘道追查女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入井下密室",
                   "body": [
                     {
                       "entryId": "pal-entry-953c62be",
@@ -153,7 +157,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "启动屏风机关",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -161,6 +165,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "屏风后露出秘门，密室里出现守卫",
                 "entry": {
                   "prepare": [
                     {
@@ -183,6 +188,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "narration"
@@ -191,7 +200,8 @@
                         {
                           "text": "dlg.4949"
                         }
-                      ]
+                      ],
+                      "slot": "top"
                     },
                     "kind": "dialog"
                   },

@@ -3,6 +3,7 @@ import { verifyHikeBattles } from './guiyin-hike-battle.mjs'
 import { trailStage } from './guiyin-hike-stage.mjs'
 import { hikeSource, readHikeRecording } from './guiyin-hike-walk.mjs'
 import { verifyPleaState } from './guiyin-rescue-compare.mjs'
+import { verifyPassDeparture } from './mountain-patrol.mjs'
 import { compareSuzhouPair } from './suzhou-recording.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
@@ -18,6 +19,8 @@ export function inspectHikeEvidence(ctx, source) {
     verifyPleaState(JSON.parse(ctx.original), r.engine === 'game')
     verifyPleaState(ctx.save, r.engine === 'game')
   }
+  if (['085', '092'].includes(source.spec.fragment))
+    verifyPassDeparture(r, story, source.spec.fragment)
   const stage = trailStage(ctx, source)
   const battle = verifyHikeBattles(ctx, source, source.plan)
   const { formation, strides, visible, overlays, fades, cast } = stage
@@ -31,7 +34,7 @@ export function inspectHikeEvidence(ctx, source) {
       steps: steps.steps,
       pages: [],
       cast: { visible, overlays, cast, strides, fades },
-      battle: { pages: [], receipts, clocks, retirements },
+      battle: { pages: [], receipts, clocks, retirements, ambient: battle.emitted },
       music,
       state: gains,
       witnesses,

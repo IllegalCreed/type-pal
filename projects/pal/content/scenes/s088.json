@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1646",
+      "label": "牢房前厅出口",
       "pos": {
         "col": 128,
         "row": 102,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开牢房前厅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到北城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-2841960d",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进入牢房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,7 +107,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -121,13 +123,15 @@
                         "evidenceId": "pal-load-scene-13203"
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿内门台阶下到牢里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "牢房前厅内门"
     }
   ],
   "entries": {

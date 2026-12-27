@@ -624,7 +624,7 @@ function commandHeading(
     case 'gameOver':
       return { icon: '💀', label: '战败流程(渐红 + 文案 + 读档)' }
     case 'clearDialog':
-      return { icon: '🧹', label: '清对话框' }
+      return { icon: '🧹', label: command.settleParty ? '清对话框，队伍站定' : '清对话框' }
     case 'fade':
       return { icon: '🌓', label: command.dir === 'out' ? '淡出（黑）' : '淡入' }
     case 'holdScreen':

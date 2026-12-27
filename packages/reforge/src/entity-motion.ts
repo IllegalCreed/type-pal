@@ -75,7 +75,7 @@ export interface MotionPlanInput {
     members: readonly Readonly<{ actor: MotionActor; epoch: number }>[],
   ) => number
   /** Pure terrain query against the same map for this entire batch. */
-  terrainBlocked: (pos: GridPos) => boolean
+  terrainBlocked: (pos: GridPos, departing?: GridPos) => boolean
 }
 
 export type MotionBlockReason =
@@ -383,10 +383,24 @@ function candidateTerrainBlocked(
   intent: MotionIntent,
   candidate: Candidate,
 ): boolean {
-  return (
-    !intent.floating &&
-    motionTerrainSweepBlocked(intent.from, candidate.to, actor.footprints, input.terrainBlocked)
-  )
+  if (intent.floating) return false
+  // Only direct player input may leave an occupied terrain cell. Always
+  // check landing, side steps, yielding and autonomous motion in full.
+  const leaving =
+    actor.footprints.length === 1 &&
+    actor.actor.kind === 'party' &&
+    intent.source === 'player' &&
+    candidate.kind === 'primary'
+  const blocked = leaving
+    ? (sample: GridPos) =>
+        input.terrainBlocked(
+          sample,
+          sample.col === candidate.to.col && sample.row === candidate.to.row
+            ? undefined
+            : intent.from,
+        )
+    : input.terrainBlocked
+  return motionTerrainSweepBlocked(intent.from, candidate.to, actor.footprints, blocked)
 }
 
 function intentBypassesCollision(intent: MotionIntent): boolean {

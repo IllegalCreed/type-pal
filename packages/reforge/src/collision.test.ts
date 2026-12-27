@@ -1,6 +1,8 @@
 import type { GridPos } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import { body, intent, party, partyIntent, pos } from './__tests__/motion-plan-fixture.js'
 import { buildIsBlocked, isBlockedAt, sameGrid, sameLatticeCell } from './collision.js'
+import { planEntityMotion } from './entity-motion.js'
 import {
   buildBlankProjectMap,
   latticeCenter,
@@ -10,6 +12,42 @@ import {
 } from './project-map.js'
 
 describe('ProjectMap 独立碰撞 lattice', () => {
+  test('玩家可从剧情放置的阻挡格走出，不能回穿或带动自动角色穿墙', () => {
+    const map = paintProjectMapCollision(buildBlankProjectMap(64, 128, 'tileset-001'), [
+      { col: 25, row: 83, value: 1 },
+      { col: 25, row: 84, value: 1 },
+    ])
+    const start = pos(67, 16)
+    const exit = pos(67, 15)
+    const wall = pos(67, 17)
+    const terrainBlocked = (sample: GridPos, departing?: GridPos) =>
+      isBlockedAt(map, sample, departing)
+    expect([start, pos(67, 15.75), exit, wall].map((p) => terrainBlocked(p))).toEqual([
+      true,
+      true,
+      false,
+      true,
+    ])
+    function step(from: GridPos, to: GridPos, player = true) {
+      const desiredFacing = to.row < from.row ? 'up' : 'down'
+      const plan = planEntityMotion({
+        tick: 1,
+        actors: [player ? party(from) : body('guard', from)],
+        intents: [
+          player
+            ? partyIntent(from, to, { desiredFacing, allowSidestep: false })
+            : intent('guard', from, to),
+        ],
+        terrainBlocked,
+      })
+      return plan.outcomes[0]?.kind
+    }
+    expect(step(start, exit)).toBe('moved')
+    expect(step(exit, start)).toBe('blocked')
+    expect(step(start, wall)).toBe('blocked')
+    expect(step(start, exit, false)).toBe('blocked')
+  })
+
   test('像素入口精确读取命中的子格', () => {
     let map = buildBlankProjectMap(3, 3, 'tileset-001')
     map = paintProjectMapCollision(map, [{ col: 1, row: 3, value: 1 }])

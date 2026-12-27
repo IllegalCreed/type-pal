@@ -300,7 +300,9 @@ export function verifyCaveTraversal(r, story, fresh, source, contract) {
     const target = (id, step, ip) => [scene, `e${id}`, ip, ...continuousGrid(step.to, engine)]
     for (const [id, n] of contacts[i]) {
       const step = walks[i][n - 1]
-      const [, , ip, team, roster] = encounters.find(([s, who]) => scene === `s0${s}` && id === who)
+      const [, , ip, team, roster] = encounters.find(
+        ([s, who]) => scene === `s${String(s).padStart(3, '0')}` && id === who,
+      )
       const call = target(id, step, ip)
       const fight = r.encounters[battles.length]
       const before = step.order,

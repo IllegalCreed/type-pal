@@ -282,6 +282,15 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
         </>
       )
     case 'clearDialog':
-      return <p className="hint">此指令无可编参数。</p>
+      return (
+        <Row label="清屏后队伍">
+          <Sel
+            value={cmd.settleParty ? 'stop' : 'keep'}
+            options={['keep', 'stop']}
+            labels={['保持原姿势', '原地站定']}
+            onChange={(value) => onChange({ ...cmd, settleParty: value === 'stop' || undefined })}
+          />
+        </Row>
+      )
   }
 }

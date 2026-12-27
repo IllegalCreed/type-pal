@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1779",
+      "label": "逍遥和月如的厢房出口",
       "pos": {
         "col": 44,
         "row": 22,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开最右边的厢房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从厢房回到走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-f6d6bcff",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1780",
+      "label": "古董商客房出口",
       "pos": {
         "col": 69,
         "row": -12,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开古董商的客房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到古董商门外的走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-fb002f77",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1781",
+      "label": "柳媚娘客房出口",
       "pos": {
         "col": 89,
         "row": 71,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开柳媚娘的客房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到柳媚娘门外的走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-3fa450f8",
@@ -191,7 +197,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "失窃前在客房交谈",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -199,7 +205,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨进城后出不去",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -213,7 +227,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.古董商"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -222,7 +237,15 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时谈到女飞贼让人提心吊胆",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -236,7 +259,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.古董商"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -256,6 +280,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -268,7 +299,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.古董商"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -281,11 +313,17 @@
                   "label": "哀叹金元宝古董尽失",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.古董商"
+                          "kind": "narration"
                         },
                         "slot": "top",
                         "rows": [
@@ -305,7 +343,7 @@
             }
           },
           "c8-4ddfec39e30e": {
-            "label": "布包剧情方案 5",
+            "label": "归还布包时清点失物",
             "order": 1005,
             "flow": {
               "kind": "stages",
@@ -313,6 +351,7 @@
               "stages": [
                 {
                   "id": "main",
+                  "label": "发现紫金葫芦不见，怀疑二人并去报官",
                   "body": [
                     {
                       "kind": "loseItem",
@@ -334,6 +373,9 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s097",
@@ -347,7 +389,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "setEntityState",
@@ -359,7 +401,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "setEntityFacing",
@@ -379,7 +421,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "kind": "dialog",
@@ -397,6 +439,9 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s097",
@@ -410,7 +455,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "kind": "clearDialog"
@@ -533,6 +578,9 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "setEntityFacing",
                       "facing": "left",
                       "target": {
@@ -562,7 +610,8 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 520
+                      "ms": 1300,
+                      "alignWorldCadence": true
                     },
                     {
                       "kind": "setPartyFacing",
@@ -570,7 +619,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "setPartyFacing",
@@ -579,7 +628,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 600
+                      "ms": 1500
                     },
                     {
                       "kind": "dialog",
@@ -716,7 +765,7 @@
         },
         "auto": {
           "c8-aa132f81f20b": {
-            "label": "布包剧情方案 4",
+            "label": "怀疑二人私藏葫芦",
             "order": 1004,
             "flow": {
               "kind": "stages",
@@ -724,7 +773,7 @@
               "stages": [
                 {
                   "id": "stage-1",
-                  "label": "持续自动动作",
+                  "label": "收起布包，出门报官",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -753,42 +802,38 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 180
+                      "ms": 200
                     },
                     {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "moveEntity",
-                          "to": {
-                            "col": 68,
-                            "row": -12,
-                            "height": 0
-                          },
-                          "speed": "normal",
-                          "target": {
-                            "scene": "s097",
-                            "entity": "e1782"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "setEntityState",
-                          "state": 0,
-                          "target": {
-                            "scene": "s097",
-                            "entity": "e1782"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
+                      "kind": "moveEntity",
+                      "to": {
+                        "col": 68,
+                        "row": -12,
+                        "height": 0
+                      },
+                      "speed": "normal",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1782"
+                      }
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
                     }
                   ]
                 }
@@ -796,7 +841,7 @@
             }
           },
           "c8-adc3f9a19936": {
-            "label": "布包剧情方案 3",
+            "label": "清点失物后质问二人",
             "order": 1003,
             "flow": {
               "kind": "stages",
@@ -804,7 +849,7 @@
               "stages": [
                 {
                   "id": "main",
-                  "label": "完成本段自动动作",
+                  "label": "挪到一旁，转身朝下",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -862,7 +907,7 @@
             }
           },
           "c8-f0eb9cfbf43b": {
-            "label": "布包剧情方案 2",
+            "label": "接到失而复得的布包",
             "order": 1002,
             "flow": {
               "kind": "stages",
@@ -870,7 +915,7 @@
               "stages": [
                 {
                   "id": "main",
-                  "label": "完成本段自动动作",
+                  "label": "走到布包旁边",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -908,6 +953,7 @@
     },
     {
       "id": "e1783",
+      "label": "古董商的布包",
       "pos": {
         "col": 66,
         "row": -19,
@@ -918,6 +964,7 @@
     },
     {
       "id": "e1784",
+      "label": "柳媚娘（客房）",
       "pos": {
         "col": 89,
         "row": 56,
@@ -942,7 +989,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进客房询问柳媚娘",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -950,7 +997,30 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "解释无赖中了醍醐香",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -964,16 +1034,50 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.柳媚娘"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
                     }
                   ],
                   "next": "legacy-002"
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时请两人退出房间",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -983,9 +1087,20 @@
                           {
                             "text": "dlg.4535"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1784"
+                      }
                     }
                   ]
                 }
@@ -995,7 +1110,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "回到客房后",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1003,7 +1118,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在房中朝上站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1045,6 +1160,7 @@
     },
     {
       "id": "e1785",
+      "label": "楼上最右边的厢房",
       "pos": {
         "col": 44,
         "row": 19,
@@ -1067,7 +1183,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "逍遥和月如夜宿扬州",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1075,6 +1191,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "商量睡处，听到喊贼后惊醒",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1575,6 +1692,13 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s097",
@@ -1588,7 +1712,22 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 1500
+                      "ms": 1300
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1787"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1787"
+                      },
+                      "frame": 2
                     },
                     {
                       "kind": "stopMusic"
@@ -1638,6 +1777,13 @@
                     {
                       "kind": "setEntityState",
                       "state": 0,
+                      "target": {
+                        "scene": "s097",
+                        "entity": "e1787"
+                      }
+                    },
+                    {
+                      "kind": "releaseEntity",
                       "target": {
                         "scene": "s097",
                         "entity": "e1787"
@@ -1738,6 +1884,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
@@ -1747,12 +1896,7 @@
                     {
                       "cue": {
                         "identity": {
-                          "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.024",
-                            "side": "left"
-                          },
-                          "speaker": "spk.林月如"
+                          "kind": "narration"
                         },
                         "rows": [
                           {
@@ -1760,9 +1904,13 @@
                             "text": "dlg.4555"
                           }
                         ],
-                        "slot": "top"
+                        "slot": "top",
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.036",
@@ -1819,6 +1967,9 @@
                         "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -1921,6 +2072,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "actor": "li-xiaoyao",
                       "kind": "setActorSprite",
                       "sprite": "li-xiaoyao"
@@ -1968,6 +2122,7 @@
     },
     {
       "id": "e1786",
+      "label": "林月如（厢房内）",
       "pos": {
         "col": 45,
         "row": 14,
@@ -1979,7 +2134,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "房外传来喊贼声",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1987,7 +2142,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到桌边，转身朝下",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -2045,7 +2200,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "月如出门追贼",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -2053,7 +2208,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "跑向房门，离开厢房",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -2099,6 +2254,7 @@
     },
     {
       "id": "e1787",
+      "label": "林月如（就寝时）",
       "pos": {
         "col": 43,
         "row": 10,
@@ -2110,7 +2266,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "月如在厢房内就寝",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2118,7 +2274,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到床边，转身朝上",
                   "body": [
                     {
                       "kind": "moveEntity",

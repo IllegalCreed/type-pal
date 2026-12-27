@@ -80,10 +80,15 @@ describe('对白身份与显示方式', () => {
   })
 })
 
-test('清除对白命令没有可编辑参数，确认时没有草稿变更', async () => {
-  const form = await commandForm({ kind: 'clearDialog' }, { requireLeafFormRow: false })
-  const dialog = document.querySelector('[role="dialog"]')
-  expect(dialog?.textContent).toContain('无可编参数')
-  expect(dialog?.querySelector('.cf-row')).toBeNull()
+test('清除对白默认保留姿势，原地站定必须由作者明确选定', async () => {
+  const cmd = { kind: 'clearDialog' } as const
+  const form = await commandForm(cmd)
+  expect(row('清屏后队伍').textContent).toContain('保持原姿势')
   await form.finishUnchanged()
+  const changed = await commandForm(cmd)
+  await choose('清屏后队伍', '原地站定')
+  await changed.finish({ ...cmd, settleParty: true })
+  const reset = await commandForm({ ...cmd, settleParty: true })
+  await choose('清屏后队伍', '保持原姿势')
+  await reset.finish({ ...cmd, settleParty: undefined })
 })

@@ -19,6 +19,10 @@ function requireAsset(asset: unknown, path: string): void {
   if (typeof asset !== 'string' || !asset) throw new Error(`${path}: 期望非空 AssetId`)
 }
 
+export function checkPartySettlement(value: unknown, path: string): void {
+  if (value !== undefined && value !== true) throw new Error(`${path}.settleParty: 期望 true`)
+}
+
 export function checkCameraPanStart(
   value: { startImmediately?: unknown; frames?: unknown },
   path: string,
@@ -160,6 +164,9 @@ export function checkProjectedLeaf(
     case 'applyActorCondition':
     case 'clearActorCondition':
       checkActorConditionCommandShape(command, path)
+      return
+    case 'clearDialog':
+      checkPartySettlement(command.settleParty, path)
       return
     case 'cameraPan':
       checkCameraPanStart(

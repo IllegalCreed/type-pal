@@ -52,7 +52,7 @@ export interface WorldSpriteInput {
   }>
   followers: readonly (DerivedFollower | undefined)[]
   extraFollowerSpriteIds: readonly string[]
-  extraFollowerPosition(partyIndex: number): DerivedFollower
+  extraFollowerPosition(slot: number): DerivedFollower | undefined
   spriteById(id: string): SpriteDef | undefined
   now(): number
 }
@@ -282,14 +282,18 @@ export class WorldScenePresentation {
       if (!definition) continue
       const loaded = input.loadedSprite(definition)
       if (!loaded) continue
-      const partyIndex = input.party.length + runtimeSlot
-      const follower = input.extraFollowerPosition(partyIndex)
-      const frameIndex = partyFrameIndex(
-        definition.layout,
-        loaded.frames.length,
-        input.player,
-        follower.facing,
-      )
+      const follower = input.extraFollowerPosition(runtimeSlot)
+      if (!follower) continue
+      // The guest walks on the opposite foot in the three-frame gait.
+      const { layout } = definition
+      const player = input.player
+      const step =
+        layout.kind === 'directional' && layout.framesPerDir === 3
+          ? player.stepFrame + 2
+          : player.stepFrame
+      const frameIndex = player.walking
+        ? walkFrameIndex(layout, follower.facing, step, loaded.frames.length)
+        : idleFrameIndex(layout, follower.facing, loaded.frames.length)
       const frame = loaded.frames[frameIndex]
       if (!frame) continue
       sprites.push(

@@ -28,7 +28,7 @@
       "lines": "34-52",
       "anchor": "switching narration to a project actor uses an actual actor ID",
       "role": "oracle",
-      "sha256": "f6b6f54620fa76d8254ff046376f08d471223f2ec8b15eceac5804d35cc0fdd6"
+      "sha256": "2d54232931285d299de8a4dc0bb2d043e4dd78915a2365d19183a55d1b92bb79"
     },
     {
       "path": "packages/editor/src/ui/command-form-contract.test.ts",
@@ -212,6 +212,22 @@
           "anchor": "export function createAuthorCommandFormBridge",
           "role": "contract",
           "sha256": "5cdd39be9ade24a7066da172eef3aa5ff654c95a6626a80c06a05b762e36fc70"
+        }
+      ]
+    },
+    {
+      "action": "yangzhou-chapters-source-rebinding",
+      "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+      "scope": "复核旁白切换至预制人物仍使用项目内人物 ID，保留原验证范围。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
+          "lines": "34-52",
+          "anchor": "switching narration to a project actor uses an actual actor ID",
+          "role": "oracle",
+          "sha256": "f6b6f54620fa76d8254ff046376f08d471223f2ec8b15eceac5804d35cc0fdd6"
         }
       ]
     }

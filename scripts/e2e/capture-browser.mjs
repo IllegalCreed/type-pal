@@ -5,6 +5,7 @@ export function installLocalCapture() {
   const decode = BaseAudioContext.prototype.decodeAudioData
   const mixer = new AudioContext({ sampleRate: 48000 })
   const mixed = mixer.createMediaStreamDestination()
+  let clock
   const buses = new Map()
   const edges = []
   const media = new Map()
@@ -272,6 +273,15 @@ export function installLocalCapture() {
     const mimeType = 'video/webm;codecs=vp9,opus'
     if (!MediaRecorder.isTypeSupported(mimeType))
       throw new Error('VP9/Opus MediaRecorder unavailable')
+    // Without audio packets Chrome can discard the first seconds of video
+    // while a silent scene waits for its first application connection.
+    // Drive the recording destination only. This is not a game audio bus.
+    if (buses.size === 0) {
+      clock = mixer.createConstantSource()
+      clock.offset.value = 0
+      connect.call(clock, mixed)
+      clock.start()
+    }
     // A newly painted transition can fall between two fixed-rate capture slots.
     recordedStream = output.captureStream()
     recordedStream.addTrack(mixed.stream.getAudioTracks()[0])
@@ -377,6 +387,10 @@ export function installLocalCapture() {
     AudioNode.prototype.connect = connect
     AudioNode.prototype.disconnect = disconnect
     BaseAudioContext.prototype.decodeAudioData = decode
+    if (clock) {
+      clock.stop()
+      disconnect.call(clock)
+    }
     for (const edge of edges) {
       try {
         disconnect.call(edge.node, edge.destination, edge.output, 0)

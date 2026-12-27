@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1665",
+      "label": "牢房出口",
       "pos": {
         "col": 112,
         "row": 44,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开牢房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "返回牢房前厅",
                   "body": [
                     {
                       "kind": "repeat",
@@ -53,7 +55,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -100,7 +102,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿楼梯下行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -124,7 +126,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -133,7 +135,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -142,7 +144,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -151,7 +153,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "facing": "down",
@@ -164,7 +166,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -173,7 +175,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -182,7 +184,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -191,7 +193,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "facing": "down",
@@ -205,7 +207,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -214,7 +216,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -223,7 +225,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -232,20 +234,23 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "label": "走进牢房深处"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "通往牢房的楼梯"
     },
     {
       "id": "e1667",
+      "label": "牢房回程楼梯",
       "pos": {
         "col": 136,
         "row": 44,
@@ -267,7 +272,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从牢房深处折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -275,6 +280,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿楼梯回到入口一侧",
                   "body": [
                     {
                       "kind": "repeat",
@@ -291,7 +297,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -300,7 +306,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -309,7 +315,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -318,7 +324,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     }
@@ -346,8 +352,7 @@
           "animation": {
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -369,7 +374,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -392,7 +397,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 200
           }
         }
       ],
@@ -415,7 +420,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 600
           }
         }
       ],
@@ -437,8 +442,7 @@
           "animation": {
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -461,7 +465,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 300
           }
         }
       ],
@@ -507,7 +511,7 @@
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 700
           }
         }
       ],
@@ -529,8 +533,7 @@
           "animation": {
             "sprite": "sprite-619",
             "action": "pal-auto-v1-d0ed1968696a0efd",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -552,8 +555,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -575,8 +577,7 @@
           "animation": {
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -599,7 +600,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 500
           }
         }
       ],
@@ -630,7 +631,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "探望被扣押的月如",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -639,6 +640,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1680"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1680"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -680,17 +696,14 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.林月如"
                         },
                         "rows": [
                           {
                             "text": "dlg.4941"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -788,13 +801,15 @@
                         "kind": "disabled"
                       }
                     }
-                  ]
+                  ],
+                  "label": "逍遥答应抓到真正的女飞贼"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "牢中的林月如"
     },
     {
       "id": "e1681",
@@ -822,7 +837,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "探望被关押的女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -831,6 +846,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1681"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1681"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1681"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -844,7 +881,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.女飞贼"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -864,11 +902,23 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.女飞贼"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1681"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "抱怨牢房与伙食"
                 }
               ]
             }
@@ -876,7 +926,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "原地等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -884,7 +934,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -922,7 +972,8 @@
             }
           }
         }
-      }
+      },
+      "label": "牢中的女飞贼"
     },
     {
       "id": "e1682",
@@ -959,6 +1010,21 @@
                   "label": "商谈探监许可",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1682"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s091",
+                        "entity": "e1682"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s091",
@@ -986,7 +1052,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.衙役"
-                        }
+                        },
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -1190,10 +1257,12 @@
             }
           }
         }
-      }
+      },
+      "label": "探监处衙役"
     },
     {
       "id": "e1683",
+      "label": "打过衙役的犯人",
       "pos": {
         "col": 147,
         "row": 51,
@@ -1215,7 +1284,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抱怨刑罚过重",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1223,6 +1292,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "诉说打了衙役一拳被判坐牢一年",
                   "body": [
                     {
                       "cue": {
@@ -1257,6 +1327,7 @@
     },
     {
       "id": "e1684",
+      "label": "不耐烦的犯人",
       "pos": {
         "col": 134,
         "row": 51,
@@ -1279,7 +1350,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "呵斥来访者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1287,6 +1358,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "反问来客没见过坏人吗",
                   "body": [
                     {
                       "cue": {
@@ -1312,6 +1384,7 @@
     },
     {
       "id": "e1685",
+      "label": "牢里的胖男",
       "pos": {
         "col": 131,
         "row": 59,
@@ -1334,7 +1407,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抱怨新禁令",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1342,6 +1415,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "诉说因上青楼被罚",
                   "body": [
                     {
                       "cue": {
@@ -1373,6 +1447,7 @@
     },
     {
       "id": "e1686",
+      "label": "迎春阁女子",
       "pos": {
         "col": 126,
         "row": 59,
@@ -1395,7 +1470,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "说起自己入狱的经过",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1403,6 +1478,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨上工不满三天便被关押",
                   "body": [
                     {
                       "cue": {
@@ -1426,6 +1502,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "盼人来保自己出去",
                   "body": [
                     {
                       "cue": {
@@ -1454,6 +1531,7 @@
     },
     {
       "id": "e1687",
+      "label": "被捕的乞丐",
       "pos": {
         "col": 135,
         "row": 68,
@@ -1478,7 +1556,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "说起行乞入狱的经过",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1486,6 +1564,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "埋怨上街讨钱也触犯禁令",
                   "body": [
                     {
                       "cue": {
@@ -1532,6 +1611,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "感慨在牢里衣食无忧却不自由",
                   "body": [
                     {
                       "cue": {
@@ -1561,7 +1641,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "牢里的乞丐闲走",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1569,7 +1649,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在牢房里来回踱步",
                   "body": [
                     {
                       "kind": "loop",

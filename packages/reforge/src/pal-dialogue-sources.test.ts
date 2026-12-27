@@ -98,6 +98,16 @@ function originalOpening(binding: (typeof repairReceipt.bindings)[number], body:
     expect(greeting.cue.slot).toBe('top')
     delete greeting.cue.slot
   }
+  const trader = binding.scene === 's097' && binding.entity === 'e1782'
+  const inn = binding.scene === 's093' && binding.entity === 'e1740'
+  if ((trader || inn) && binding.behavior === 'legacy-001') {
+    expect(binding.sourceEntry).toBe(trader ? 14055 : 14331)
+    if (trader) expect(historicalBody.shift()).toEqual(facing)
+    const first = historicalBody[0]
+    if (first?.kind !== 'dialog') throw new Error('missing Yangzhou greeting')
+    expect(first.cue.slot).toBe('top')
+    delete first.cue.slot
+  }
   return historicalBody
 }
 

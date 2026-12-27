@@ -71,12 +71,48 @@ const beforeGuiyin = fixedPublicationTree(
   documentLocationAdmission.testingCatalogGuiyinBaseRevision,
 ).read(contract)
 
-test('Guiyin replays its own insertion before the complete 052, 041 and 024 contracts', () => {
+const beforeYangzhou = fixedPublicationTree(
+  documentLocationAdmission.testingCatalogYangzhouBaseRevision,
+).read(contract)
+
+test('Yangzhou binds the joint run and the parcel rule to the complete 065 publication', () => {
   const beforeBaihe = readSnapshot(
     documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
     contract,
   )
   const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const published = suzhouSource(contract)
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      beforeBaihe,
+      beforeGuiyin,
+      beforeYangzhou,
+    )
+  assert.equal(restore(text), published)
+
+  assert.throws(
+    () => restore(text.replace('--yangzhou --headless', '--yangzhou --stop-at 081')),
+    /Yangzhou replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('遇到布包这类两地交接', '遇到布包')),
+    /Yangzhou editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--guiyin --headless', '--guiyin --stop-at 062')),
+    /065 predecessor/,
+  )
+})
+
+test('Guiyin replays its own insertion before the complete 052, 041 and 024 contracts', () => {
+  const beforeBaihe = readSnapshot(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+    contract,
+  )
+  const text = beforeYangzhou.toString('utf8')
   const published = suzhouSource(contract)
   const restore = (body) =>
     restoreTestingE2EChapterOneContinuousContract(

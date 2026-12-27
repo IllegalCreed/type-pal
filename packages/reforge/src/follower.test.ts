@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   computeFollowerPos,
   type FollowerPosState,
+  guestTrailEntry,
   pushTrail,
   seedFormationTrail,
   type TrailEntry,
@@ -153,4 +154,24 @@ describe('seedFormationTrail —— 0x46 / 场景出生立即铺开队形', () =
     expect(computeFollowerPos(formation, 1, walkable)).toEqual({ pos: g(71, -2), dir: 'right' })
     expect(computeFollowerPos(formation, 2, walkable)).toEqual({ pos: g(72, -1), dir: 'right' })
   })
+})
+
+test('同行者取第 4、5 个离开点，安置和首步之间只推进一格，转角保留各自朝向', () => {
+  const trail = seedFormationTrail(g(4, 2), 'up')
+  const guests = () => [0, 1].map((slot) => guestTrailEntry(trail, slot))
+  expect(guests()).toEqual([
+    { pos: g(4, 5), dir: 'up' },
+    { pos: g(4, 6), dir: 'up' },
+  ])
+  pushTrail(trail, g(5, 2), 'right')
+  expect(guests()).toEqual([
+    { pos: g(4, 4), dir: 'up' },
+    { pos: g(4, 5), dir: 'up' },
+  ])
+  for (const col of [6, 7, 8]) pushTrail(trail, g(col, 2), 'right')
+  expect(guests()).toEqual([
+    { pos: g(4, 2), dir: 'right' },
+    { pos: g(4, 2), dir: 'up', formationSeed: true },
+  ])
+  expect(guestTrailEntry(trail.slice(0, 4), 0)).toBeUndefined()
 })

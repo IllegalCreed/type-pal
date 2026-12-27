@@ -30,15 +30,21 @@ const sizes = {
   25: [78, 111],
   26: [78, 108],
   40: [78, 95],
+  41: [75, 107],
+  42: [73, 115],
   44: [68, 101],
   50: [62, 104],
   51: [62, 104],
   57: [73, 92],
   60: [73, 95],
   61: [89, 85],
+  62: [96, 95],
+  63: [97, 104],
   64: [92, 103],
   65: [75, 98],
   66: [71, 101],
+  83: [85, 96],
+  84: [135, 98],
   86: [60, 70],
   90: [74, 87],
 }
@@ -103,7 +109,7 @@ export function checkSlotInk(row, groups, game) {
 
 // Between two prompts a retained speaker may remain, but cannot reappear
 // after being wiped. A fade must carry the full outgoing picture.
-export function checkTyping(frames, groups, keys, commands, game, heldAfter) {
+export function checkTyping(frames, groups, keys, commands, game, heldAfter, nextNotice) {
   const retained = expectedRetained(groups, commands)
   const held = new Set()
   const firstDraws = []
@@ -180,7 +186,20 @@ export function checkTyping(frames, groups, keys, commands, game, heldAfter) {
     prior = text
     last = frame
   }
-  if (frames.at(-1).effects.battle) {
+  if (nextNotice && entered) {
+    // The confirmation may replace this prompt directly with a separately
+    // validated timed notice. There must be no intervening unexamined draw.
+    const end = frames.at(-1)
+    assert.equal(i, keys.length - 1)
+    assert.equal(last, end)
+    assert.equal(end.dialogueWait, groups[i].slot)
+    assert.equal(nextNotice.id, end.id + 1)
+    assert.deepEqual(
+      nextNotice.slots.map((s) => s.slot),
+      ['narration'],
+    )
+    assert(end.atMs < keys[i].atMs && keys[i].atMs <= nextNotice.atMs)
+  } else if (frames.at(-1).effects.battle) {
     assert(entered && frames.at(-1).atMs <= keys.at(-1).atMs)
     assert.equal(i, keys.length - 1)
   } else assert.equal(i, keys.length)

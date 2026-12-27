@@ -1,5 +1,6 @@
 import type {
   ActorDef,
+  AuthorSceneDef,
   AuthorScriptFlow,
   AuthorScriptLibrary,
   FlowCursor,
@@ -77,6 +78,7 @@ export function PreviewCanvas(props: {
   /** 缺少可播放的作者流程时，播放与单步只重置预览状态。 */
   startPlayback?: (paused: boolean) => void
   initialStateControl?: ReactNode
+  canonicalScene?: AuthorSceneDef
   canonicalFlow?: AuthorScriptFlow
   canonicalCursor?: FlowCursor
   canonicalSceneEntry?: boolean
@@ -105,6 +107,7 @@ export function PreviewCanvas(props: {
     locale,
     playback,
     startPlayback,
+    canonicalScene,
     canonicalFlow,
     canonicalCursor,
     canonicalSceneEntry,
@@ -215,9 +218,11 @@ export function PreviewCanvas(props: {
         [leaderSpriteId, previewSpriteId],
         canonicalFlow ? [canonicalFlow] : [],
         canonicalSharedScripts,
+        canonicalScene,
       ),
     ],
     [
+      canonicalScene,
       canonicalFlow,
       canonicalSharedScripts,
       scene,

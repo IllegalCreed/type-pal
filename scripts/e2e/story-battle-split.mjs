@@ -29,18 +29,19 @@ async function monoAudio(path, start, duration, channels) {
       '-nostdin',
       '-i',
       path,
-      '-ss',
-      start.toFixed(6),
-      '-t',
-      duration.toFixed(6),
       '-map',
       '0:a:0',
       '-af',
-      // Use the presentation clock used by publishWorldDialogueSplit.
-      // Browser AAC packet timestamps can jitter around the trim boundary.
-      `aresample=async=1:first_pts=0,pan=mono|c0=${channels}`,
-      '-ar',
-      String(sampleRate),
+      // Trim both streams on the capture clock before reducing them to
+      // the comparison rate. An output -ss at 8 kHz quantizes each start
+      // independently and can introduce a fractional sample phase error.
+      [
+        'aresample=48000:async=1:first_pts=0',
+        `atrim=start=${start.toFixed(6)}:duration=${duration.toFixed(6)}`,
+        'asetpts=PTS-STARTPTS',
+        `aresample=${sampleRate}`,
+        `pan=mono|c0=${channels}`,
+      ].join(','),
       '-f',
       's16le',
       'pipe:1',
@@ -81,7 +82,7 @@ async function bindOriginalAudio(source, clip, trim, panel) {
   const best = aligned.sort((a, b) => b.coefficient - a.coefficient)[0]
   assert(
     best.coefficient >= 0.96,
-    `split channel ${panel} is not aligned to ${source.engine} audio`,
+    `split channel ${panel} is not aligned to ${source.engine} audio (correlation ${best.coefficient}, shift ${best.shift})`,
   )
   return { id: 'original-audio-channel', ...best, sampleRate, status: 'passed' }
 }
@@ -131,6 +132,7 @@ export async function publishStoryBattleSplit(
     battlePages,
     worldPages,
     messageWitnesses,
+    messageSample,
     checkMessagePixels,
   },
   args = process.argv.slice(2),
@@ -249,7 +251,7 @@ export async function publishStoryBattleSplit(
         id,
         start: seconds(atMs) + 0.04,
         end: seconds(atMs) + 0.17,
-        minLitFraction: 0.06,
+        ...(messageSample?.(id, seconds(atMs)) ?? { minLitFraction: 0.06 }),
       })),
     })
     if (checkMessagePixels) side.messagePixels = await checkMessagePixels(recording, side.spans)

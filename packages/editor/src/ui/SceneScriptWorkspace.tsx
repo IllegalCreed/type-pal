@@ -585,6 +585,7 @@ export function CanonicalSceneScriptWorkspace(props: {
             tilesets={props.tilesets}
             locale={props.locale}
             playback={playback}
+            canonicalScene={projection.canonical}
             canonicalFlow={activeFlow}
             canonicalCursor={previewCursor}
             canonicalSceneEntry={hasScriptOwner && owner === 'scene' && hookSlot === 'onEnter'}

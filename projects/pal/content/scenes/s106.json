@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e1968",
+      "label": "通往蛤蟆洞的山道",
       "pos": {
         "col": 85,
         "row": -23,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从野店折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到蛤蟆洞深处",
                   "body": [
                     {
                       "entryId": "pal-entry-e3e0a63d",
@@ -65,6 +67,7 @@
     },
     {
       "id": "e1969",
+      "label": "通往京城的山道",
       "pos": {
         "col": 73,
         "row": 53,
@@ -86,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿山路前行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -94,6 +97,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "到达京城外",
                   "body": [
                     {
                       "entryId": "pal-entry-e9bfbc75",
@@ -117,6 +121,7 @@
     },
     {
       "id": "e1970",
+      "label": "山中野店门口",
       "pos": {
         "col": 92,
         "row": 38,
@@ -138,7 +143,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进店歇脚",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -146,6 +151,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进山中野店",
                   "body": [
                     {
                       "entryId": "pal-entry-0e63451f",
@@ -256,6 +262,7 @@
     },
     {
       "id": "e1979",
+      "label": "盖罗娇（野店外）",
       "pos": {
         "col": 98,
         "row": 46,
@@ -267,6 +274,7 @@
     },
     {
       "id": "e1980",
+      "label": "盖罗娇身旁的随从（左）",
       "pos": {
         "col": 97,
         "row": 47,
@@ -278,6 +286,7 @@
     },
     {
       "id": "e1981",
+      "label": "盖罗娇身旁的随从（中）",
       "pos": {
         "col": 100,
         "row": 47,
@@ -289,6 +298,7 @@
     },
     {
       "id": "e1982",
+      "label": "盖罗娇身旁的随从（右）",
       "pos": {
         "col": 102,
         "row": 45,
@@ -402,7 +412,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "来到野店外",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -410,6 +420,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响野店外的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.012",
@@ -421,7 +432,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "野店外两方对峙",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -429,6 +440,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "盖罗娇拦住石长老索要公主，交锋后转回野店",
                 "body": [
                   {
                     "asset": "sound.pal.123",

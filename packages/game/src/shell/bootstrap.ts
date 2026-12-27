@@ -706,13 +706,19 @@ export async function bootstrap(canvas: HTMLCanvasElement, deps?: BootstrapDeps)
 
   const renderSceneThumbnail = createSceneThumbnailRenderer(palette)
 
-  // 扫新 scene eventCommands 的 setPlayerSprite(opcode 0x65)预 fetch cutscene sprite group。
-  async function preloadCutsceneSprites(commands: Command[]): Promise<void> {
+  // 换装取第二个操作数，临时同行的前两项直接指定地图精灵。
+  // 后者可能从未作为场景对象出现，必须在脚本执行或读档前备好。
+  async function preloadCutsceneSprites(commands: readonly Command[]): Promise<void> {
     const ids = new Set<number>()
+    function collect(spriteId = 0): void {
+      if (spriteId > 0 && !npcSpriteFrames.has(spriteId)) ids.add(spriteId)
+    }
     for (const cmd of commands) {
-      if (cmd.op === 'raw' && cmd.opcode === 0x0065) {
-        const spriteId = cmd.operands[1] ?? 0
-        if (spriteId > 0 && !npcSpriteFrames.has(spriteId)) ids.add(spriteId)
+      if (cmd.op !== 'raw') continue
+      if (cmd.opcode === 0x0065) collect(cmd.operands[1])
+      if (cmd.opcode === 0x0098) {
+        collect(cmd.operands[0])
+        collect(cmd.operands[1])
       }
     }
     if (ids.size > 0) {
@@ -1365,28 +1371,8 @@ export async function bootstrap(canvas: HTMLCanvasElement, deps?: BootstrapDeps)
       })
   })
 
-  // Sync.2 fix4+:扫 setPlayerSprite(opcode 0x65)的 sprite id,预 fetch。
-  //   操作:operand[0]=roleId, operand[1]=spriteId;任何队员都可能被剧情换形象。
-  // present.ts 渲染时按当前 roleId 的 runtime rgwSpriteNum → ctx.npcSpriteFrames.get(spriteId);
-  //   若未预 fetch → 取不到 override 帧 → role0 兜底画成默认(可见)精灵,不会消失。
-  // **扫全局 all.json(getGlobalCommands),非仅首屏 scene(2026-06-08 林家堡 bug)**:
-  //   李逍遥变蛇逃跑过场走出后 `0x65[0,232]` 把队首换成**1×1 空精灵 232(隐身)**让他消失,loadScene 前
-  //   再 `0x65[0,2]` 换回。这段在全局脚本里,旧码只扫首屏 eventCommands → 232 漏载 → 李逍遥不消失(user 报)。
-  const cutsceneSpriteIds = new Set<number>()
-  for (const cmd of getGlobalCommands()) {
-    if (cmd.op === 'raw' && cmd.opcode === 0x0065) {
-      const spriteId = cmd.operands[1] ?? 0
-      if (spriteId > 0 && !npcSpriteFrames.has(spriteId)) {
-        cutsceneSpriteIds.add(spriteId)
-      }
-    }
-  }
-  if (cutsceneSpriteIds.size > 0) {
-    console.log(`[bootstrap] preloading ${cutsceneSpriteIds.size} cutscene party sprite(s):`, [
-      ...cutsceneSpriteIds,
-    ])
-    await Promise.all([...cutsceneSpriteIds].map((id) => fetchMissingSprite(id)))
-  }
+  // 全局脚本可以跨场景换装或设置随行者，如林家堡的隐身精灵 232 和蛤蟆山的秀才 82。
+  await preloadCutsceneSprites(getGlobalCommands())
 
   // ── M5.6 T17:启动路由 — OpeningMenu vs ?skip-intro ──────────────────────
   // sdlpal main.c:545-546 真值:`PAL_TrademarkScreen → PAL_SplashScreen → PAL_OpeningMenu`,

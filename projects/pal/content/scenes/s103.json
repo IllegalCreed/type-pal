@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1904",
+      "label": "蛤蟆洞出口",
       "pos": {
         "col": 130,
         "row": 100,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从洞中折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到蛤蟆山栈道附近",
                   "body": [
                     {
                       "entryId": "pal-entry-9188d894",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e1905",
+      "label": "通往洞深处的下方通道",
       "pos": {
         "col": 73,
         "row": 30,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "继续深入蛤蟆洞",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经下方通道进入洞穴深处",
                   "body": [
                     {
                       "entryId": "pal-entry-42a2b70f",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e1906",
+      "label": "通往洞深处的上方通道",
       "pos": {
         "col": 73,
         "row": 23,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "继续深入蛤蟆洞",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经上方通道进入洞穴深处",
                   "body": [
                     {
                       "entryId": "pal-entry-40e3d2f0",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e1907",
+      "label": "蛤蟆洞的环境声",
       "pos": {
         "col": 0,
         "row": 0,
@@ -185,7 +192,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "山路上的声响",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -193,7 +200,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "间歇播放周围声响",
                   "body": [
                     {
                       "kind": "loop",
@@ -202,174 +209,92 @@
                         {
                           "kind": "loop",
                           "mode": "forever",
-                          "id": "action-loop-1",
-                          "label": "重试当前动作片段",
                           "body": [
                             {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 93
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.080",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 840
-                            },
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 61
-                              },
-                              "then": [
-                                {
-                                  "kind": "loop",
-                                  "mode": "forever",
-                                  "body": [
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "chance",
-                                        "percent": 93
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 40
-                                        },
-                                        {
-                                          "kind": "continueLoop",
-                                          "loop": "action-loop-1"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 100
-                                    },
-                                    {
-                                      "asset": "sound.pal.080",
-                                      "kind": "playSound"
-                                    },
-                                    {
-                                      "kind": "wait",
-                                      "ms": 840
-                                    },
-                                    {
-                                      "kind": "branch",
-                                      "cond": {
-                                        "kind": "not",
-                                        "cond": {
-                                          "kind": "chance",
-                                          "percent": 61
-                                        }
-                                      },
-                                      "then": [
-                                        {
-                                          "kind": "breakLoop"
-                                        }
-                                      ],
-                                      "else": [
-                                        {
-                                          "kind": "wait",
-                                          "ms": 100
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
+                              "kind": "loop",
+                              "mode": "forever",
+                              "body": [
                                 {
                                   "kind": "branch",
                                   "cond": {
                                     "kind": "chance",
-                                    "percent": 96
+                                    "percent": 7
                                   },
                                   "then": [
                                     {
-                                      "kind": "wait",
-                                      "ms": 40
-                                    },
-                                    {
-                                      "kind": "continueLoop"
+                                      "kind": "breakLoop"
                                     }
                                   ]
                                 },
                                 {
                                   "kind": "wait",
                                   "ms": 100
-                                },
-                                {
-                                  "asset": "sound.pal.074",
-                                  "kind": "playSound"
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 520
                                 }
                               ]
                             },
                             {
                               "kind": "wait",
                               "ms": 100
+                            },
+                            {
+                              "kind": "playSound",
+                              "asset": "sound.pal.080"
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 1700
                             },
                             {
                               "kind": "branch",
                               "cond": {
                                 "kind": "chance",
-                                "percent": 96
+                                "percent": 39
                               },
                               "then": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
+                                  "kind": "breakLoop"
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "asset": "sound.pal.074",
-                              "kind": "playSound"
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 520
-                            },
-                            {
-                              "kind": "breakLoop"
                             }
                           ]
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
+                        },
+                        {
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 4
+                              },
+                              "then": [
+                                {
+                                  "kind": "breakLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "playSound",
+                          "asset": "sound.pal.074"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 1000
                         }
                       ]
                     }
@@ -383,6 +308,7 @@
     },
     {
       "id": "e1908",
+      "label": "住在山洞里的女子",
       "pos": {
         "col": 80,
         "row": 27,
@@ -405,7 +331,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "初探女子住处",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -413,9 +339,26 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "女子阻拦二人，催促他们离开",
                   "body": [
                     {
-                      "kind": "clearDialog"
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s103",
+                        "entity": "e1908"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "frame": 0,
+                      "target": {
+                        "scene": "s103",
+                        "entity": "e1908"
+                      }
+                    },
+                    {
+                      "kind": "clearDialog",
+                      "settleParty": true
                     },
                     {
                       "cue": {
@@ -684,7 +627,8 @@
                         {
                           "kind": "clearDialog"
                         }
-                      ]
+                      ],
+                      "intervalMs": 100
                     },
                     {
                       "kind": "selectSceneHooks",
@@ -701,6 +645,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再次接近时又被赶开",
                   "body": [
                     {
                       "cue": {
@@ -737,7 +682,8 @@
                         {
                           "kind": "clearDialog"
                         }
-                      ]
+                      ],
+                      "intervalMs": 100
                     }
                   ]
                 }
@@ -745,7 +691,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "折返后撞见蛤蟆精",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -753,6 +699,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "女子露出真容，唤蛤蟆精迎战",
                   "body": [
                     {
                       "kind": "faceEntityToParty",
@@ -1093,6 +1040,7 @@
     },
     {
       "id": "e1909",
+      "label": "蛤蟆精（山洞）",
       "pos": {
         "col": 81,
         "row": 30,
@@ -1104,6 +1052,7 @@
     },
     {
       "id": "e1910",
+      "label": "蛤蟆精尸身",
       "pos": {
         "col": 80,
         "row": 29,
@@ -1126,7 +1075,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "战后查看蛤蟆精",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1134,6 +1083,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "剖开肚皮取得五毒珠",
                   "body": [
                     {
                       "facing": "down",
@@ -1177,6 +1127,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再次查看时发现蛤蟆精已死",
                   "body": [
                     {
                       "cue": {
@@ -1202,6 +1153,7 @@
     },
     {
       "id": "e1918",
+      "label": "蛤蟆洞宝箱（傀儡虫）",
       "pos": {
         "col": 106,
         "row": 51,
@@ -1224,7 +1176,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1232,6 +1184,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得傀儡虫",
                   "body": [
                     {
                       "facing": "down",
@@ -1279,6 +1232,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1304,6 +1258,7 @@
     },
     {
       "id": "e1919",
+      "label": "蛤蟆洞宝箱（幻蛊）",
       "pos": {
         "col": 106,
         "row": 61,
@@ -1326,7 +1281,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1334,6 +1289,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得幻蛊",
                   "body": [
                     {
                       "facing": "down",
@@ -1381,6 +1337,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1406,6 +1363,7 @@
     },
     {
       "id": "e1920",
+      "label": "蛤蟆洞宝箱（孟婆汤）",
       "pos": {
         "col": 113,
         "row": 61,
@@ -1428,7 +1386,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1436,6 +1394,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得孟婆汤",
                   "body": [
                     {
                       "facing": "down",
@@ -1483,6 +1442,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1508,6 +1468,7 @@
     },
     {
       "id": "e1921",
+      "label": "蛤蟆洞宝箱（傀儡虫）",
       "pos": {
         "col": 110,
         "row": 54,
@@ -1530,7 +1491,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1538,6 +1499,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得傀儡虫",
                   "body": [
                     {
                       "facing": "down",
@@ -1585,6 +1547,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1610,6 +1573,7 @@
     },
     {
       "id": "e1922",
+      "label": "蛤蟆洞宝箱（九阴散）",
       "pos": {
         "col": 86,
         "row": 63,
@@ -1632,7 +1596,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1640,6 +1604,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得九阴散",
                   "body": [
                     {
                       "facing": "down",
@@ -1687,6 +1652,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1712,6 +1678,7 @@
     },
     {
       "id": "e1923",
+      "label": "蛤蟆洞宝箱（碧血蚕）",
       "pos": {
         "col": 89,
         "row": 63,
@@ -1734,7 +1701,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1742,6 +1709,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得碧血蚕",
                   "body": [
                     {
                       "facing": "down",
@@ -1789,6 +1757,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1814,6 +1783,7 @@
     },
     {
       "id": "e1924",
+      "label": "蛤蟆洞宝箱（隐蛊）",
       "pos": {
         "col": 104,
         "row": 31,
@@ -1836,7 +1806,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1844,6 +1814,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得隐蛊",
                   "body": [
                     {
                       "facing": "down",
@@ -1891,6 +1862,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -2018,7 +1990,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "来到蛤蟆洞",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2026,6 +1998,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "奏响蛤蟆洞的乐曲",
                 "body": [
                   {
                     "asset": "music.pal.036",
@@ -2045,6 +2018,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "调整洞中女子的朝向和姿态",
                 "entry": {
                   "prepare": [
                     {
@@ -2080,6 +2054,7 @@
               },
               {
                 "id": "later",
+                "label": "再次入洞时奏响洞中乐曲",
                 "body": [
                   {
                     "asset": "music.pal.036",
@@ -2096,7 +2071,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "从洞中传送",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2104,6 +2079,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "回到蛤蟆洞入口一带",
                 "body": [
                   {
                     "entryId": "pal-entry-0c4d6cd7",

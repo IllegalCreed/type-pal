@@ -64,6 +64,7 @@
     },
     {
       "id": "e1571",
+      "label": "扬州城外的南门入口",
       "pos": {
         "col": 100,
         "row": -10,
@@ -85,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从城外入扬州",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +94,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从城南进城，在巡捕盘查前停步",
                   "body": [
                     {
                       "entryId": "pal-entry-4c28feda",

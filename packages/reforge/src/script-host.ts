@@ -18,7 +18,7 @@ import type { BattleResult } from './battle/battle-result.js'
 /** 游戏与编辑器共用的宿主端口。异步工作由本次播放的 signal 取消，脚本状态由运行时持有。 */
 export interface ScriptHost {
   dialog(cue: DialogueCue, signal?: AbortSignal): Promise<void>
-  clearDialog(): void
+  clearDialog(settleParty?: true): void
   /** 0x99 当前场景即时换底图；host 原子提交运行时 map 与当前场景 mapOverride。 */
   reloadMap?(mapId: string, signal?: AbortSignal, commitCanonical?: () => void): Promise<void>
   /** 0xA0 游戏通关退出:回标题屏(?menu;未存进度弃,同系统菜单 quit)。 */

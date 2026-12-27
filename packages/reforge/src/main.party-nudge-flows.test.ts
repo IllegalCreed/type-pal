@@ -314,3 +314,32 @@ test('regrouping under the original leader preserves the departing solo actor’
   })
   run.assertInputUnchanged()
 })
+
+test('the last scripted standing turn survives a quick save at the same follower offset', async () => {
+  const run = await bootNudge([
+    { kind: 'teleportParty', pos: { col: 6, row: 3, height: 0 } },
+    { kind: 'setParty', members: ['hero', 'friend'] },
+    { kind: 'moveParty', speed: 'run', to: { col: 4, row: 3, height: 0 } },
+    { kind: 'wait', ms: 200 },
+    { kind: 'setPartyFacing', member: 1, facing: 'up' },
+    { kind: 'setPartyFacing', member: 1, facing: 'down' },
+  ])
+  await advance(run.h, () => state().player.pos.col === 4 && !state().script.running)
+  await key(run.h, 'F5')
+  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
+  await vi.waitFor(async () =>
+    expect((await store.getPayload('quick'))?.formation?.frozen[1]).toEqual({
+      dcol: 1,
+      drow: 0,
+      dir: 'down',
+    }),
+  )
+  await key(run.h, 'F9')
+  await advance(run.h, () => !state().script.running && state().player.pos.col === 4)
+  await run.h.frame()
+  expect(run.sprites.mock.lastCall?.[0].followers[1]).toEqual({
+    pos: { col: 5, row: 3, height: 0 },
+    facing: 'down',
+  })
+  run.assertInputUnchanged()
+})

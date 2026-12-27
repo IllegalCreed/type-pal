@@ -1,4 +1,6 @@
 import type { BehaviorCursor, EntityAddress, RuntimeSceneDef, WorldState } from '@type-pal/content'
+import { record, sameSceneExceptCaptions, targetDefinition } from './checkpoint-captions.js'
+import { pairedRecipients, sameRecipient } from './checkpoint-recipients.js'
 import { sha256Bytes } from './hash.js'
 import type { LoadedCurrentProject } from './project-loader.js'
 import { RuntimeSharedScriptResolver } from './runtime-script-compiler.js'
@@ -19,65 +21,6 @@ export function projectProgramDigest(
       JSON.stringify({ manifest, items, sharedScripts: originalLibrary, scenes }),
     ),
   )
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-}
-
-// Only the direct owner and stage names are editor captions. Never ignore
-// a label on a page, a nested command or a timeline track.
-function markFlowCaptions(captions: WeakSet<object>, variants: unknown) {
-  if (!record(variants)) return
-  for (const variant of Object.values(variants)) {
-    if (!record(variant)) continue
-    captions.add(variant)
-    if (record(variant.flow) && Array.isArray(variant.flow.stages)) {
-      for (const stage of variant.flow.stages) if (record(stage)) captions.add(stage)
-    }
-  }
-}
-
-function withoutCaptions(value: unknown, captions: WeakSet<object>) {
-  return JSON.stringify(value, function (key, field: unknown) {
-    if (key === 'label' && typeof field === 'string' && captions.has(this)) return undefined
-    return field
-  })
-}
-
-// The facing guard and both script operations resolve a trigger by stable ID.
-// Keep automatic behavior definitions strict on these external targets.
-function targetDefinition(value: unknown) {
-  if (!record(value) || !record(value.behaviors) || !record(value.behaviors.trigger))
-    return JSON.stringify(value)
-  const captions = new WeakSet<object>([value])
-  markFlowCaptions(captions, value.behaviors.trigger)
-  return withoutCaptions(value, captions)
-}
-
-// Scene-local automatic and entry flows are also addressed by ID. Preserve
-// order, selection, entry preparation, reveal and the entire instruction stream.
-// Reconstruct the old digest from the full unmodified archive below.
-function sceneDefinition(value: unknown) {
-  if (!record(value) || !Array.isArray(value.entities)) return undefined
-  const captions = new WeakSet<object>()
-  for (const actor of value.entities) {
-    if (!record(actor)) continue
-    captions.add(actor)
-    if (!record(actor.behaviors)) continue
-    markFlowCaptions(captions, actor.behaviors.trigger)
-    markFlowCaptions(captions, actor.behaviors.auto)
-  }
-  if (record(value.hooks) && record(value.hooks.onEnter))
-    markFlowCaptions(captions, value.hooks.onEnter.variants)
-  return withoutCaptions(value, captions)
-}
-
-function sameSceneExceptCaptions(prior: unknown, scene: RuntimeSceneDef) {
-  // A matching copy of a visited scene is redundant evidence, not a rename.
-  if (JSON.stringify(prior) === JSON.stringify(scene)) return false
-  const before = sceneDefinition(prior)
-  return before !== undefined && before === sceneDefinition(scene)
 }
 
 // On an unvisited, unreferenced scene no secondary page can have been
@@ -228,6 +171,21 @@ function guardedItemTargets(
       if (effect.kind === 'placeEntityInFront' && localTarget(effect.target, false))
         local.add(effect.target)
       if (effect.kind !== 'itemPrivateScript') continue
+      const pair = pairedRecipients(effect.script.body, item.id)
+      if (pair) {
+        for (const delivery of pair) {
+          const { target, addresses } = delivery
+          const prior = originals.get(target.scene)
+          const scene = scenes.get(target.scene)
+          if (!record(prior) || !Array.isArray(prior.entities) || !scene) continue
+          const index = scene.entities.findIndex((e) => e.id === target.entity)
+          const actor = scene.entities[index]
+          if (actor && sameRecipient(prior.entities[index], actor, delivery)) {
+            for (const address of addresses) local.add(address)
+          }
+        }
+        continue
+      }
       const [guard, ...rest] = effect.script.body
       if (
         guard?.kind !== 'branch' ||
@@ -279,6 +237,58 @@ function assertDetached(value: unknown, changed: ReadonlySet<string>, local?: We
     }
     assertDetached(v, changed, local)
   }
+}
+
+// A library body may address the room that exclusively calls it. Prove the
+// same direct owner on both sides. A second room, a nested library call,
+// an item, or a stored cursor is a real dependency even off screen.
+function roomLocalTargets(
+  project: Program,
+  scenes: readonly RuntimeSceneDef[],
+  payload: StoredSavePayload,
+  changed: ReadonlyMap<string, unknown>,
+  ids: ReadonlySet<string>,
+  priorLibrary: unknown,
+) {
+  const local = new WeakSet<object>()
+  function calls(value: unknown, script: string): boolean {
+    if (!value || typeof value !== 'object') return false
+    if (record(value) && value.kind === 'callScript' && value.script === script) return true
+    return Object.values(value).some((child: unknown) => calls(child, script))
+  }
+  for (const [script, entry] of Object.entries(project.sharedScripts)) {
+    const targets: Record<string, unknown>[] = []
+    function collect(value: unknown) {
+      if (!value || typeof value !== 'object') return
+      if (record(value) && record(value.target)) {
+        const target = value.target
+        if (
+          typeof target.scene === 'string' &&
+          ids.has(target.scene) &&
+          typeof target.entity === 'string'
+        )
+          targets.push(target)
+      }
+      for (const child of Object.values(value)) collect(child)
+    }
+    collect(entry)
+    if (!targets.length) continue
+    const room = scenes.find((s) => s.id === targets[0]?.scene)
+    if (!room || !calls(room, script) || !calls(changed.get(room.id), script)) continue
+    const names = new Set([script])
+    assertDetached(payload, names)
+    assertDetached(project.items, names)
+    for (const library of [project.sharedScripts, priorLibrary]) {
+      if (record(library)) assertDetached(Object.values(library), names)
+    }
+    for (const scene of scenes) {
+      if (scene.id === room.id) continue
+      assertDetached(scene, names)
+      assertDetached(changed.get(scene.id), names)
+    }
+    for (const target of targets) if (target.scene === room.id) local.add(target)
+  }
+  return local
 }
 
 // A shared script is reachable through its owner, a nested call, an item
@@ -334,9 +344,9 @@ export async function verifyCheckpointSource(
       throw new Error('invalid checkpoint source scene')
     changed.set(entry.id, entry)
   }
-  // Item guards and placement scripts have a stricter contract: they
-  // require the original target, its position in the scene and no visit.
-  // Keep those and any shared entry on the full dependency path.
+  // Item guards still require their own target proof and no visit.
+  // Shared commands address actors by ID. The full catalogue, including
+  // every target address, remains bound to the original program digest.
   const captions = new Set(changed.keys())
   function excludeExternal(value: unknown) {
     if (typeof value === 'string') captions.delete(value)
@@ -347,7 +357,6 @@ export async function verifyCheckpointSource(
     }
   }
   excludeExternal(project.items)
-  excludeExternal(project.sharedScripts)
   const ids = new Set(changed.keys())
   for (const scene of scenes) {
     if (captions.has(scene.id) && sameSceneExceptCaptions(changed.get(scene.id), scene))
@@ -357,7 +366,11 @@ export async function verifyCheckpointSource(
   for (const scene of scenes)
     if (payload.sceneRuntime[scene.id] || payload.world.script?.behaviors.entities?.[scene.id])
       assertDetached(scene, ids)
-  assertDetached(project.sharedScripts, ids)
+  assertDetached(
+    project.sharedScripts,
+    ids,
+    roomLocalTargets(project, scenes, payload, changed, ids, bundle?.sharedScripts),
+  )
   assertDetached(project.items, ids, guardedItemTargets(project.items, byId, changed))
   const digest = await projectProgramDigest(
     project,

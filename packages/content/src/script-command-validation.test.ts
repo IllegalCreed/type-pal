@@ -5,6 +5,16 @@ import { type Command, checkCommands, checkEntityPages, checkStages } from './sc
 const checkProjected = (commands: unknown) => checkCommands(commands, 'script')
 
 describe('projected timing and presentation fields', () => {
+  it('distinguishes an ordinary clear from an explicit stop at a dialogue boundary', () => {
+    const clear = { kind: 'clearDialog' }
+    expectAcceptsUnchanged(checkProjected, [clear, { ...clear, settleParty: true }])
+    expectRejectUnchanged(
+      checkProjected,
+      [clear, { ...clear, settleParty: false }],
+      'script[1].settleParty: 期望 true',
+    )
+  })
+
   it('preserves explicit RGB channels at both palette endpoints', () => {
     expectAcceptsUnchanged(checkProjected, [
       { kind: 'fade', dir: 'out', ms: 320, color: [0, 128, 255] },
@@ -169,6 +179,26 @@ describe('投影命令的资源与呈现边界', () => {
       checkProjected,
       [{ ...animation, endFrame: -1 }],
       'script[0].endFrame: 期望非负整数',
+    )
+  })
+
+  it('keeps the fade duration and terminal hold distinct when presenting a cutscene', () => {
+    const play = {
+      kind: 'playFrameAnimation',
+      asset: 'frame-animation.pal.003',
+      initialFadeInMs: 0,
+      holdLastFrame: true,
+    }
+    expectAcceptsUnchanged(checkProjected, [play])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...play, holdLastFrame: 1 }],
+      'script[0].holdLastFrame: 期望 boolean',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...play, initialFadeInMs: -1 }],
+      'script[0].initialFadeInMs: 期望非负有限数',
     )
   })
 

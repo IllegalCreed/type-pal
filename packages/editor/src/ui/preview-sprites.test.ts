@@ -1,7 +1,7 @@
-import type { SpriteDef } from '@type-pal/content'
+import type { AuthorSceneDef, AuthorScriptFlow, SpriteDef } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { flowOf, preview, settle } from '../core/__tests__/playback-canonical-fixtures.js'
-import { previewSpriteDraws } from './preview-sprites.js'
+import { flowOf, preview, settle, target } from '../core/__tests__/playback-canonical-fixtures.js'
+import { previewSpriteAssets, previewSpriteDraws } from './preview-sprites.js'
 
 test('a stationary nudge sets party depth without moving the leader or changing the default canvas', async () => {
   const { p, start, unchanged } = preview()
@@ -44,4 +44,51 @@ test('a stationary nudge sets party depth without moving the leader or changing 
   p.stop()
   expect(draw()).toEqual(initial)
   unchanged()
+})
+
+test('预览只预载当前入口能调用到的同场触发方案换装', () => {
+  const { p } = preview()
+  const call = { kind: 'runEntityTrigger', target } as const
+  const costume = (id: string): SpriteDef => ({
+    id,
+    label: id,
+    asset: `sprite.${id}`,
+    layout: { kind: 'static' },
+  })
+  const wardrobe = [costume('forester'), costume('guard')]
+  const sprites = new Map(wardrobe.map((s) => [s.id, s]))
+  const scene: AuthorSceneDef = {
+    id: p.presentation.scene.id,
+    mapId: p.presentation.scene.mapId,
+    entry: p.presentation.scene.entry,
+    entities: p.presentation.scene.entities.map((e, i) => ({
+      id: e.id,
+      sprite: 'hero',
+      pos: e.pos,
+      pages: [
+        {
+          id: 'default',
+          label: '更衣',
+          trigger: 'default',
+          triggerActivation: { on: 'interact', range: 1 },
+        },
+      ],
+      initialPage: 'default',
+      behaviors: {
+        trigger: {
+          default: {
+            label: '更衣',
+            order: 0,
+            flow: flowOf([{ kind: 'setActorSprite', actor: 'hero', sprite: wardrobe[i]!.id }]),
+          },
+        },
+      },
+    })),
+  }
+  const load = (flow: AuthorScriptFlow) =>
+    previewSpriteAssets(p.presentation.scene, {}, sprites, [], [flow], {}, scene)
+  expect([...load(flowOf([call]))]).toEqual(['sprite.forester'])
+  const fallback = flowOf([{ kind: 'teleportOut', onFail: [call] }])
+  expect([...load(fallback)]).toEqual(['sprite.forester'])
+  expect([...load(flowOf([]))]).toEqual([])
 })

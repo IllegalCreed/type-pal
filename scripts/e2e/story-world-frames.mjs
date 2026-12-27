@@ -144,6 +144,7 @@ export async function inspectDraws(
   sceneMaps,
   cameraOk = centeredOnParty,
   verifiedCinema,
+  verifiedBlackCaptions,
 ) {
   const resources = new Map(story.resources.map((entry) => [entry.order, entry]))
   const checked = new Set()
@@ -157,7 +158,12 @@ export async function inspectDraws(
       (row.lit && !cameraOk(row))
     )
       issue('wrong-drawn-world-or-camera', row, { actual: witness(row) })
-    if (row.backdropBlack && row.slots.some(caption) && !row.fading)
+    if (
+      row.backdropBlack &&
+      row.slots.some(caption) &&
+      !row.fading &&
+      !verifiedBlackCaptions?.has(row.id)
+    )
       issue('black-world-under-visible-dialogue', row)
     assert(
       Array.isArray(world.cover) &&

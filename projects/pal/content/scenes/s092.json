@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e1688",
+      "label": "井下上行楼梯",
       "pos": {
         "col": 121,
         "row": 25,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿井下楼梯上行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走上台阶，进入密室另一侧",
                   "body": [
                     {
                       "kind": "repeat",
@@ -58,7 +60,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -67,7 +69,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -76,7 +78,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -85,7 +87,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -110,6 +112,7 @@
     },
     {
       "id": "e1689",
+      "label": "井下下行楼梯",
       "pos": {
         "col": 123,
         "row": 91,
@@ -131,7 +134,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿井下楼梯下行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -139,6 +142,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走下台阶，回到密室另一侧",
                   "body": [
                     {
                       "facing": "down",
@@ -155,7 +159,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -164,7 +168,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -184,7 +188,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -193,7 +197,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -219,6 +223,7 @@
     },
     {
       "id": "e1690",
+      "label": "失窃的紫金葫芦",
       "pos": {
         "col": 122,
         "row": 69,
@@ -240,7 +245,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在井底找到赃物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -248,6 +253,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现紫金葫芦，出井时遭官差围捕",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -261,6 +267,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -269,7 +279,8 @@
                           {
                             "text": "dlg.4822"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -340,7 +351,8 @@
                         "inMs": 600,
                         "color": "black",
                         "evidenceId": "pal-load-scene-14328"
-                      }
+                      },
+                      "pos": "current"
                     }
                   ]
                 }
@@ -352,6 +364,7 @@
     },
     {
       "id": "e1691",
+      "label": "密道落脚处",
       "pos": {
         "col": 114,
         "row": 68,
@@ -373,7 +386,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从姬宅密道进入井底",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -381,6 +394,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "逍遥从高处跌落，起身查看",
                   "body": [
                     {
                       "actor": "li-xiaoyao",
@@ -399,7 +413,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "dx": 0,
@@ -415,6 +429,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "dx": 0,
                       "dy": 16,
                       "kind": "nudgeParty"
@@ -426,6 +444,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "dx": 0,
@@ -441,12 +463,16 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "sound.pal.093",
                       "kind": "playSound"
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "actor": "li-xiaoyao",
@@ -467,6 +493,7 @@
     },
     {
       "id": "e1692",
+      "label": "姬三娘（井底）",
       "pos": {
         "col": 36,
         "row": 2,
@@ -490,7 +517,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在井底捉拿真凶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -498,6 +525,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "揭穿女飞贼，交手后押赴公堂",
                   "body": [
                     {
                       "kind": "faceEntityToParty",
@@ -505,6 +533,10 @@
                         "scene": "s092",
                         "entity": "e1692"
                       }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -754,7 +786,8 @@
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s081"
+                      "scene": "s081",
+                      "pos": "current"
                     }
                   ]
                 }
@@ -766,6 +799,7 @@
     },
     {
       "id": "e1693",
+      "label": "女飞贼（井底交战）",
       "pos": {
         "col": 36,
         "row": 2,
@@ -777,6 +811,7 @@
     },
     {
       "id": "e1694",
+      "label": "女飞贼身旁的手下（上）",
       "pos": {
         "col": 34,
         "row": 1,
@@ -788,6 +823,7 @@
     },
     {
       "id": "e1695",
+      "label": "女飞贼身旁的手下（下）",
       "pos": {
         "col": 34,
         "row": 4,
@@ -799,6 +835,7 @@
     },
     {
       "id": "e1696",
+      "label": "井底宝箱（菩提袈裟）",
       "pos": {
         "col": 117,
         "row": 75,
@@ -821,7 +858,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -829,6 +866,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得菩提袈裟",
                   "body": [
                     {
                       "facing": "down",
@@ -876,6 +914,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -901,6 +940,7 @@
     },
     {
       "id": "e1697",
+      "label": "井底宝箱（霓虹羽衣）",
       "pos": {
         "col": 117,
         "row": 77,
@@ -923,7 +963,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -931,6 +971,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得霓虹羽衣",
                   "body": [
                     {
                       "facing": "down",
@@ -978,6 +1019,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1003,6 +1045,7 @@
     },
     {
       "id": "e1698",
+      "label": "井底宝箱（隐蛊）",
       "pos": {
         "col": 117,
         "row": 79,
@@ -1025,7 +1068,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1033,6 +1076,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得隐蛊",
                   "body": [
                     {
                       "facing": "down",
@@ -1080,6 +1124,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1105,6 +1150,7 @@
     },
     {
       "id": "e1699",
+      "label": "井底宝箱（迷魂香）",
       "pos": {
         "col": 125,
         "row": 71,
@@ -1127,7 +1173,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1135,6 +1181,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得迷魂香",
                   "body": [
                     {
                       "facing": "down",
@@ -1182,6 +1229,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1207,6 +1255,7 @@
     },
     {
       "id": "e1700",
+      "label": "井底宝箱（无影神针）",
       "pos": {
         "col": 121,
         "row": 70,
@@ -1229,7 +1278,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1237,6 +1286,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得无影神针",
                   "body": [
                     {
                       "facing": "down",
@@ -1284,6 +1334,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1309,6 +1360,7 @@
     },
     {
       "id": "e1701",
+      "label": "井底宝箱（袖里剑）",
       "pos": {
         "col": 126,
         "row": 73,
@@ -1331,7 +1383,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1339,6 +1391,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得袖里剑 5 份",
                   "body": [
                     {
                       "facing": "down",
@@ -1387,6 +1440,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1412,6 +1466,7 @@
     },
     {
       "id": "e1702",
+      "label": "井底宝箱（5000文钱）",
       "pos": {
         "col": 126,
         "row": 75,
@@ -1434,7 +1489,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1442,6 +1497,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得5000文钱",
                   "body": [
                     {
                       "facing": "down",
@@ -1489,6 +1545,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1514,6 +1571,7 @@
     },
     {
       "id": "e1703",
+      "label": "井底宝箱（紫菁玉蓉膏）",
       "pos": {
         "col": 126,
         "row": 77,
@@ -1536,7 +1594,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1544,6 +1602,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得紫菁玉蓉膏",
                   "body": [
                     {
                       "facing": "down",
@@ -1591,6 +1650,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1616,6 +1676,7 @@
     },
     {
       "id": "e1704",
+      "label": "井底宝箱（天仙玉露）",
       "pos": {
         "col": 121,
         "row": 89,
@@ -1638,7 +1699,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1646,6 +1707,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得天仙玉露",
                   "body": [
                     {
                       "facing": "down",
@@ -1693,6 +1755,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1718,6 +1781,7 @@
     },
     {
       "id": "e1705",
+      "label": "井底宝箱（赎魂灯）",
       "pos": {
         "col": 121,
         "row": 87,
@@ -1740,7 +1804,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1748,6 +1812,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得赎魂灯",
                   "body": [
                     {
                       "facing": "down",
@@ -1795,6 +1860,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1820,6 +1886,7 @@
     },
     {
       "id": "e1706",
+      "label": "井底宝箱（疾风靴）",
       "pos": {
         "col": 121,
         "row": 84,
@@ -1842,7 +1909,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打开宝箱取物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1850,6 +1917,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "取得疾风靴",
                   "body": [
                     {
                       "facing": "down",
@@ -1897,6 +1965,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -2036,8 +2105,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2059,8 +2127,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2082,8 +2149,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2105,8 +2171,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2128,8 +2193,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2151,8 +2215,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2174,8 +2237,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2197,8 +2259,7 @@
           "animation": {
             "sprite": "sprite-618",
             "action": "pal-auto-v1-2ad3831850128082",
-            "loop": true,
-            "startAtMs": 100
+            "loop": true
           }
         }
       ],
@@ -2221,7 +2282,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 500
           }
         }
       ],
@@ -2244,7 +2305,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 200
           }
         }
       ],
@@ -2267,7 +2328,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 700
           }
         }
       ],
@@ -2290,7 +2351,7 @@
             "sprite": "sprite-617",
             "action": "pal-auto-v1-fcc9418cdaac4dad",
             "loop": true,
-            "startAtMs": 100
+            "startAtMs": 400
           }
         }
       ],
@@ -2298,6 +2359,7 @@
     }
   ],
   "battleFieldId": 57,
+  "battleMusic": "music.pal.048",
   "entries": {
     "pal-entry-8c67b6ee": {
       "label": "原版落点 (35, 3, 0)",
@@ -2329,7 +2391,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入井下密室",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2337,6 +2399,21 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "初探井底，月如提议进去查看",
+                "next": "legacy-002",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "right"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
+                },
                 "body": [
                   {
                     "asset": "music.pal.081",
@@ -2344,6 +2421,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2368,6 +2449,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -2388,11 +2473,11 @@
                     },
                     "kind": "dialog"
                   }
-                ],
-                "next": "legacy-002"
+                ]
               },
               {
                 "id": "legacy-002",
+                "label": "重返井底时奏起密室乐曲",
                 "body": [
                   {
                     "asset": "music.pal.081",

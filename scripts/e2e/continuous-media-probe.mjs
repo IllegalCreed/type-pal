@@ -7,6 +7,30 @@ import { promisify } from 'node:util'
 const run = promisify(execFile)
 const timeout = 90_000
 
+export const nativePictureSize = 320 * 200
+
+// captureCheckpoint uses canvas drawImage at 32×20. Each point lies
+// between four native pixels. The 64×40 presentation grid instead falls
+// exactly on a pixel centre. Averaging the entire cell changes the oracle.
+export function canvasSampleError(expected, pictures, offset) {
+  assert(expected.length === 32 * 20 || expected.length === 64 * 40)
+  assert(offset >= 0 && offset + nativePictureSize <= pictures.length)
+  const step = expected.length === 32 * 20 ? 10 : 5
+  let error = 0
+  let index = 0
+  for (let y = Math.floor(step / 2); y < 200; y += step) {
+    for (let x = Math.floor(step / 2); x < 320; x += step) {
+      const p = offset + y * 320 + x
+      const value =
+        step === 5
+          ? pictures[p]
+          : Math.round((pictures[p] + pictures[p - 1] + pictures[p - 320] + pictures[p - 321]) / 4)
+      error += Math.abs(value - expected[index++])
+    }
+  }
+  return error / expected.length
+}
+
 // A stop mark can be created immediately after the last submitted picture.
 // Preserve a full 120 ms of native footage and one closing timestamp for
 // the 60 Hz split. A middle mark must still have its own trailing frames.
@@ -32,6 +56,61 @@ export function parkedPictureWindow(terminal, timing) {
   )
   assert(seconds + 0.12 <= lastSeconds, 'short native park')
   return chapterPictureWindow(seconds, lastSeconds, true)
+}
+
+// The host reads the frozen canvas after writing the trace. If that
+// read lands in the last video sample but beyond the final Opus packet,
+// use only the common interval. Require an independent canvas submission
+// *after* the park inside that interval, and decode up to the late read.
+export function sharedParkTail(terminal, timing, media, report, presentation) {
+  const { seconds, observedSeconds } = terminal
+  const { lastSeconds, previousVideoSeconds, videoThrough, lastAudioSeconds, audioThrough } = timing
+  const mark = media.marks.at(-1)
+  assert.equal(mark.frames, media.stats.renderedFrames)
+  assert.equal(mark.activeElapsedMs / 1000, observedSeconds)
+  assert(
+    lastSeconds <= observedSeconds &&
+      observedSeconds < videoThrough &&
+      videoThrough - lastSeconds <= 1 / 60,
+    'the last native picture must cover the canvas read',
+  )
+  assert(previousVideoSeconds < lastSeconds)
+  assert(Math.round((lastSeconds - previousVideoSeconds) * 1000) <= Math.ceil(1000 / 60))
+  assert(
+    lastAudioSeconds <= previousVideoSeconds &&
+      previousVideoSeconds < audioThrough &&
+      audioThrough < observedSeconds,
+    'missing shared audio and picture before the read',
+  )
+  const end = lastSeconds < audioThrough ? lastSeconds : previousVideoSeconds
+  const { requestedAt, boundary } = report.framePark.native
+  const final = presentation.frames.at(-1)
+  assert.deepEqual(
+    [report.fragment, boundary.fragment, mark.fragment],
+    Array(3).fill(terminal.fragment),
+  )
+  assert.equal(boundary.renderId, report.markers.end.frameId)
+  assert.equal(presentation.frames[boundary.renderId].atMs, report.markers.end.atMs)
+  for (const [i, q] of presentation.frames.slice(boundary.renderId).entries()) {
+    assert.deepEqual(q, { ...final, id: boundary.renderId + i, atMs: q.atMs })
+    assert(q.atMs <= requestedAt)
+  }
+  assert.equal(seconds, (requestedAt - media.stats.startedAt - terminal.pausedMs) / 1000)
+  assert(final.painted && !final.effects.battle && !final.dialogueWait)
+  const held = presentation.media.filter((q) => q.atMs >= requestedAt)
+  assert(held.length > 0, 'no submitted picture after the native park')
+  for (const [i, q] of held.entries()) {
+    assert.deepEqual([q.native, q.pixels], [final.id, final.pixels])
+    assert(q.captureFrame <= mark.frames && q.captureFrame === held[0].captureFrame + i)
+    if (i) assert(q.atMs > held[i - 1].atMs)
+  }
+  const submission = held.at(-1)
+  const submittedSeconds = seconds + (submission.atMs - requestedAt) / 1000
+  assert(seconds <= submittedSeconds && submittedSeconds + 0.12 <= end, 'short shared park')
+  assert.deepEqual([presentation.width, presentation.height], [64, 40])
+  const luma = presentation.pixels[final.pixels]
+  assert.equal(Buffer.from(luma, 'base64').length, 64 * 40)
+  return { end, lastSeconds, submittedSeconds, submission, luma }
 }
 
 /** Verify actual packet timing without buffering the chapter's entire packet dump. */
@@ -78,7 +157,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   )
   const closed = once(child, 'close')
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
-  let lastSeconds, lastAudioSeconds, audioThrough
+  let lastSeconds, lastAudioSeconds, audioThrough, previousVideoSeconds, videoThrough
   let frames = 0,
     longestGap = 0,
     gapsOver150Ms = 0
@@ -107,7 +186,9 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
         longestGap = Math.max(longestGap, gap)
         if (gap > 0.15) gapsOver150Ms++
       }
+      previousVideoSeconds = lastSeconds
       lastSeconds = at
+      videoThrough = at + Number(duration)
       frames++
     }
   }
@@ -122,6 +203,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   assert(Math.abs(lastSeconds - expectedDuration) < 1.5, 'continuous recording was truncated')
   assert(Math.abs(lastAudioSeconds - lastSeconds) < 1.5, 'original audio ended before the chapter')
   const result = { lastSeconds, lastAudioSeconds, frames, longestGap, gapsOver150Ms }
+  if (Number.isFinite(videoThrough)) Object.assign(result, { previousVideoSeconds, videoThrough })
   if (Number.isFinite(audioThrough)) result.audioThrough = audioThrough
   if (pauseAt === undefined) return result
   const packets = seams.map(({ at, edges }) => {

@@ -25,7 +25,13 @@ test.each([0, 2])('扬州审讯否认 %i 次：每次命令对应一次挨打，
       : [],
   )
   expect(blows).toHaveLength(denials + 1)
-  for (const index of blows) expect(run.effects[index - 1]?.kind).toBe('clearDialog')
+  for (const [i, index] of blows.entries()) {
+    const gap = i === 0 ? 2 : 1
+    expect(run.effects[index - gap - 1]?.kind).toBe('dialog')
+    expect(run.effects.slice(index - gap, index)).toEqual(
+      i === 0 ? [{ kind: 'clearDialog' }, { kind: 'wait', ms: 100 }] : [{ kind: 'clearDialog' }],
+    )
+  }
   expect(run.answers).toEqual([])
 })
 

@@ -1,9 +1,37 @@
 import assert from 'node:assert/strict'
 import { committedRouteReceipt, replayCommittedRoute } from './committed-route.mjs'
 
+// Present finalizes the palette after input dispatch using performance.now().
+// The rAF timestamp can already be at the deadline. Require an actual draw
+// before the deadline and a draw crossing it on the seventh blocked beat.
+function fadeBoundary(causes, release, enter, leave) {
+  const sameVisit = (q) =>
+    q.engine === 'game' && q.scene === release.scene && q.sceneVisit === release.sceneVisit
+  const painted = (q) => q.phase === 'dialogue-presentation' && q.source === 'draw' && sameVisit(q)
+  const prior = causes.findLast((q) => q.order < enter.order && painted(q))
+  const reveal = causes.find((q) => q.order > leave.order && painted(q))
+  const clock = causes.find((q) => q.tick === enter.tick && q.phase === 'clock' && sameVisit(q))
+  return (
+    release.source === 'tick:tickEventSystem' &&
+    prior?.tick === enter.tick - 1 &&
+    reveal?.tick === enter.tick &&
+    prior.renderId + 1 === reveal.renderId &&
+    clock?.order > prior.order &&
+    clock.order < enter.order &&
+    clock.clock.now === enter.clock.now &&
+    reveal.clock.now === enter.clock.now &&
+    prior.atMs >= release.atMs &&
+    prior.atMs - release.atMs < 600 &&
+    prior.atMs <= enter.atMs &&
+    enter.atMs <= leave.atMs &&
+    leave.atMs <= reveal.atMs &&
+    reveal.atMs - release.atMs >= 600
+  )
+}
+
 // A render callback can straddle the world tick which releases control.
-// If the sixth 100ms interval is still short of 600ms, only a continuous
-// run of native fade brackets with no auto batch can own the extra tick.
+// Only continuous native fade brackets with no auto batch can own the
+// extra tick. Reject an idle beat after the palette has already cleared.
 function gameAfterBattle(causes, release, commit) {
   const rows = (causes ?? []).filter(
     (e) =>
@@ -32,7 +60,10 @@ function gameAfterBattle(causes, release, commit) {
     assert(
       Number.isFinite(start) &&
         start > now &&
-        (fading ? start - first < 600 : start - first >= 600),
+        (fading
+          ? start - first < 600 ||
+            (offset === 7 && fadeBoundary(causes, release, rows[index], rows[index + 1]))
+          : start - first >= 600),
       'battle fade duration',
     )
     now = start

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { admitFixed } from './mountain-fights.mjs'
 import { caveBeats } from './suzhou-cave-party.mjs'
 
 // Opening lines for black Miao soldiers are one-shot. On disk the turn-start
@@ -21,15 +22,15 @@ function member(source, start, save, id, hp) {
   const end = drops.get(id) ?? 0
   // The rear hill's earth spirit advances to its transformation check on
   // a later ready turn. First-menu victories never execute that branch.
-  const ready = id === 410 ? 42620 : 0
+  const ready = { 410: 42620, 518: 42897, 538: 42905 }[id] ?? 0
   if (ready) {
-    assert.deepEqual(source.commands[ready], { op: 'end', advance: true, label: 'L_42620' })
+    assert.deepEqual(source.commands[ready], { op: 'end', advance: true, label: `L_${ready}` })
     const { hooks } = rf.ai
     assert.deepEqual(Object.keys(hooks), ['ready'])
     const { initial, states } = hooks.ready
     assert.deepEqual(states[initial], {
       body: [],
-      next: { kind: 'advance', state: 'state-L_42621' },
+      next: { kind: 'advance', state: `state-L_${ready + 1}` },
     })
   } else assert.equal(rf.ai.hooks, undefined)
   assert.deepEqual(
@@ -101,7 +102,7 @@ export function admitHike(source, start, save, fights) {
     ? firstCaveTrack(source, start, save)
     : undefined
   for (const [n, id, ip, team, roster, cash, exp] of fights.encounters) {
-    const scene = `s0${n}`
+    const scene = `s${String(n).padStart(3, '0')}`
     const original = scenes[scene].eventObjects.find((e) => e.id === id)
     const actor = definitions[scene].entities.find((e) => e.id === `e${id}`)
     const script = commands[ip]
@@ -110,10 +111,12 @@ export function admitHike(source, start, save, fights) {
       [`L_${ip}`, 7, [team, 41075, 41073]],
     )
     assert.deepEqual(commands[ip + 1], { op: 'goto', to: 'L_41127', frameDelay: 0 })
-    assert.deepEqual(
-      [actor.hostile.enemyTeamId, actor.hostile.onVictory, actor.hostile.onPlayerFlee],
-      [`team-${team}`, { kind: 'hide', ticks: 800 }, { kind: 'suspend', ticks: 15 }],
-    )
+    if (fights.triggerOwners?.includes(id)) admitFixed(original, actor, scene, team)
+    else
+      assert.deepEqual(
+        [actor.hostile.enemyTeamId, actor.hostile.onVictory, actor.hostile.onPlayerFlee],
+        [`team-${team}`, { kind: 'hide', ticks: 800 }, { kind: 'suspend', ticks: 15 }],
+      )
     const numbers = roster.map(([num]) => num)
     const ids = [...numbers, ...Array(5 - numbers.length).fill(65535)]
     assert.deepEqual(raw.teams[team].enemyObjectIndexes, ids)
@@ -127,7 +130,19 @@ export function admitHike(source, start, save, fights) {
       [cash, exp],
     )
     const field = typeof fights.field === 'number' ? fights.field : fights.field[n]
-    const setup = commands[{ 54: 11107, 70: 12931, 73: 12931, 76: 12927, 80: 12935 }[n]]
+    const setup =
+      commands[
+        {
+          54: 11107,
+          70: 12931,
+          73: 12931,
+          76: 12927,
+          80: 12935,
+          101: 21512,
+          102: 21287,
+          104: 21565,
+        }[n]
+      ]
     assert.deepEqual(
       [setup.opcode, setup.operands, definitions[scene].battleFieldId],
       [74, [field, 0, 0], field],
@@ -141,7 +156,8 @@ export function admitHike(source, start, save, fights) {
           assert.deepEqual([commands[12934].op, commands[12936].op], ['end', 'end'])
           assert.deepEqual([commands[12933].opcode, ...commands[12933].operands], [74, 55, 0, 0])
         }
-        const cue = commands[{ 73: 12653, 76: 12926, 80: 12675 }[n]]
+        const cue =
+          commands[{ 73: 12653, 76: 12926, 80: 12675, 101: 15456, 102: 15456, 104: 21566 }[n]]
         assert.deepEqual([cue.opcode, cue.operands], [69, [fights.fightTrack, 0, 0]])
       }
       if (start.gs) assert.equal(start.gs.wNumBattleMusic, fights.fightTrack)
@@ -169,7 +185,61 @@ function life(state, scene, n) {
   return value.remainingTicks
 }
 
-export function hikeRetirements(ctx, start, fights) {
+// advanceWorld runs lifecycle before action frames and the interaction
+// key. A battle or a reserved touch owns the tick before input. Only
+// credit a same-tick conversation when the actual dispatch is recorded.
+function lifecycleBeat(beat, events, causes, visit, delivered) {
+  const stop = events.find(
+    (e) =>
+      e.sceneVisit === visit &&
+      e.kind === 'control' &&
+      !e.state &&
+      e.tick === beat.tick &&
+      e.order > beat.order,
+  )
+  if (!stop) return true
+  let presented = false
+  for (const event of causes) {
+    if (event.order <= beat.order || event.sceneVisit !== visit) continue
+    if (event.order >= stop.order) break
+    // The investigation can start on a later render frame of the
+    // same world tick. An unfrozen, zero-step cadence proves the earlier
+    // advance completed even in rooms without an entity action frame.
+    if (
+      event.phase === 'action-frame-end' ||
+      (event.phase === 'cadence' &&
+        event.frozen === false &&
+        event.before.tick === beat.tick &&
+        event.after.tick === beat.tick)
+    )
+      presented = true
+    if (event.phase !== 'run-started' || event.timing !== 'interactive' || !event.self?.entity)
+      continue
+    if (presented) return true
+    // In a room with no action frames an examination may consume Enter
+    // on the advancing frame itself. Unlike touch, routeInput runs after
+    // advanceLifecycle. Require this exact actor's verified input edge.
+    const step = causes.find((q) => q.order === beat.order)
+    if (!step?.clock || step.clock.frameId !== event.clock?.frameId) continue
+    const prior = causes.findLast((q) => q.phase === 'cadence' && q.order < beat.order)
+    for (const [action, edge] of delivered ?? []) {
+      if (
+        action.scene === event.self.scene &&
+        action.reason === `ask ${event.self.entity}` &&
+        edge.type === 'keydown' &&
+        edge.key === 'Enter' &&
+        edge.trusted &&
+        !edge.repeat &&
+        edge.order > (prior?.order ?? 0) &&
+        edge.order < beat.order
+      )
+        return true
+    }
+  }
+  return false
+}
+
+export function hikeRetirements(ctx, start, fights, encounters = ctx.r.encounters) {
   const { r, save, story } = ctx
   const game = r.engine === 'game'
   // Game scans every in-scene disappearance timer *before* deciding whether
@@ -181,13 +251,18 @@ export function hikeRetirements(ctx, start, fights) {
         (e) => e.sceneVisit,
       )
     : caveBeats(story, false, [])
+  // The recorder remains live through storage and the subsequent archive.
+  // On a parked chapter boundary there is no save and the full cut applies.
+  const limit = game ? story.saveCaptures?.at(-1)?.order : story.snapshotOrder
+  if (limit !== undefined) assert(Number.isSafeInteger(limit) && limit >= 0 && limit <= story.order)
   const results = []
   for (const [n, num] of fights.encounters) {
-    const scene = `s0${n}`,
+    const scene = `s${String(n).padStart(3, '0')}`,
       id = `e${num}`
     const incoming = life(start, scene, num)
-    const battle = r.encounters.find((e) => e.id === id)
-    const previous = n === 54 && (num === 927 || num === 929)
+    const battle = encounters.find((e) => e.id === id)
+    const previous =
+      (n === 54 && (num === 927 || num === 929)) || (fights.alreadyDefeated?.includes(num) ?? false)
     assert.equal(incoming > 0, previous)
     const final = life(save, scene, num)
     if (!previous && !battle) {
@@ -195,15 +270,25 @@ export function hikeRetirements(ctx, start, fights) {
       continue
     }
     const events = story.events.filter((e) => e.scene === scene)
-    const gone = events.find((e) => e.kind === 'actor' && e.id === id && !e.state.visible)
+    // A hidden initial projection or a new scene's materialization does not
+    // start a respawn clock. A fresh victory must retire a visible actor.
+    const retired = events.filter(
+      (e) =>
+        e.kind === 'actor' && e.id === id && !e.state.visible && (previous || e.before?.visible),
+    )
+    if (battle) assert.equal(retired.length, 1, `${id} disappearance`)
+    const [gone] = retired
     assert(gone, `${id} never leaves`)
     if (battle) assert(gone.atMs >= battle.menu)
-    const active = beats.get(gone.sceneVisit).filter((b) => b.order > gone.order)
+    if (limit !== undefined) assert(gone.order <= limit, 'retirement after snapshot')
+    const active = beats
+      .get(gone.sceneVisit)
+      .filter((b) => b.order > gone.order && (limit === undefined || b.order <= limit))
     // Reforge dispatches the contact before the lifecycle tick.
     const count = game
       ? active.length
-      : active.filter(
-          (b) => !events.some((e) => e.kind === 'control' && !e.state && e.tick === b.tick),
+      : active.filter((b) =>
+          lifecycleBeat(b, events, story.causes, gone.sceneVisit, ctx.steps?.delivered),
         ).length
     assert.equal(final, (previous ? incoming : 800) - count, `${id} hide clock`)
     results.push({ id, incoming, count, final })

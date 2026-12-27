@@ -177,7 +177,14 @@ test.each(
   let run = palInteraction(entry.sceneId)
   await run.install(entry.sourceScene, entry.entityId, entry.behaviorId)
   const first = await run.activate(entry.entityId)
-  if (entry.resident) expect(first).toEqual(residentReply(entry, entry.firstRows))
+  if (entry.entityId === 'e1740')
+    expect(first).toEqual([
+      {
+        kind: 'dialog',
+        cue: { speaker: 'spk.掌柜', slot: 'top', rows: [{ text: 'dlg.4824' }] },
+      },
+    ])
+  else if (entry.resident) expect(first).toEqual(residentReply(entry, entry.firstRows))
   else expect(dialogueRows(first)).toEqual(entry.firstRows.map((id) => `dlg.${id}`))
   expect(run.cursor(entry.entityId)).toEqual({ kind: 'stage', stage: entry.next })
   run = palInteraction(entry.sceneId, await restoredWorld(run.world, entry.sceneId))
@@ -203,6 +210,13 @@ test.each(
           },
         },
       ])
+    } else if (entry.entityId === 'e1740') {
+      expect(commands).toEqual([
+        {
+          kind: 'dialog',
+          cue: { slot: 'top', rows: entry.repeatRows.map((id) => ({ text: `dlg.${id}` })) },
+        },
+      ])
     } else if (entry.resident) {
       expect(commands).toEqual(residentReply(entry, entry.repeatRows))
     } else {
@@ -220,10 +234,19 @@ test('the antique merchant alternates both lamentations after each normal activa
   await run.install('s097', 'e1782')
   for (let attempt = 0; attempt < 6; attempt++) {
     const commands = await run.activate('e1782')
-    expect(dialogueRows(commands)).toEqual(
-      (attempt % 2 === 0 ? [4702, 4703] : [4704, 4705]).map((id) => `dlg.${id}`),
-    )
-    expect(commands.every((command) => command.kind === 'dialog')).toBe(true)
+    expect(commands).toEqual([
+      { kind: 'faceEntityToParty', target: { scene: 's097', entity: 'e1782' } },
+      {
+        kind: 'dialog',
+        cue: {
+          ...(attempt % 2 === 0 ? { speaker: 'spk.古董商' } : {}),
+          slot: 'top',
+          rows: (attempt % 2 === 0 ? [4702, 4703] : [4704, 4705]).map((id) => ({
+            text: `dlg.${id}`,
+          })),
+        },
+      },
+    ])
     expect(run.cursor('e1782')).toEqual({
       kind: 'stage',
       stage: attempt % 2 === 0 ? 'lament-bankruptcy' : 'initial',

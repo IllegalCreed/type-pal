@@ -553,6 +553,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-CH2-1 — 第二章苏州收口](E2E-CH2-1-suzhou-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH3-1 — 白河村、玉佛寺与将军冢](E2E-CH3-1-baihe.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH4-1 — 鬼阴山、鬼阴坛至扬州城外](E2E-CH4-1-guiyin.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH5-1 — 第五章扬州擒贼与第六章蛤蟆山惊变](E2E-CH5-1-yangzhou.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |

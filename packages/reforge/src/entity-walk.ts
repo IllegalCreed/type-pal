@@ -40,7 +40,7 @@ export const SPEED_GRID: Readonly<Record<WalkSpeed, number>> = {
 }
 
 /**
- * Per-command cadence for the original slow NPC speed.
+ * NPC move-to speeds 2 and 4 alternate movement with a rest (0x11 and 0x7c).
  *
  * The first eligible tick always attempts. Only an actual planner attempt arms one following rest
  * tick; menu/battle/authority/lifecycle pauses never call either transition and therefore cannot
@@ -50,12 +50,12 @@ export function consumeScheduledMoveRest(
   speed: WalkSpeed,
   restPending: boolean,
 ): { attempt: boolean; restPending: boolean } {
-  if (speed === 'slow' && restPending) return { attempt: false, restPending: false }
+  if (restPending && restAfterMoveAttempt(speed)) return { attempt: false, restPending: false }
   return { attempt: true, restPending }
 }
 
 export function restAfterMoveAttempt(speed: WalkSpeed): boolean {
-  return speed === 'slow'
+  return speed === 'slow' || speed === 'fast'
 }
 
 /** Original one-step NPC opcode: one quarter of a logical diamond-grid step. */
@@ -112,6 +112,27 @@ export function walkTick(
       col: pos.col + (to.col - pos.col) * fraction,
       row: pos.row + (to.row - pos.row) * fraction,
     },
+    facing,
+    done: false,
+  }
+}
+
+// Pure horizontal and vertical party movements have a single projected
+// component. Their stride is 2 * speed or speed, not a diagonal hypotenuse.
+// Keep authored oblique movement and NPC line interpolation independent.
+export function partyWalkTick(
+  pos: GridPos,
+  to: GridPos,
+  speed: WalkSpeed,
+): ReturnType<typeof walkTick> {
+  const dc = to.col - pos.col,
+    dr = to.row - pos.row
+  if (Math.abs(dc) !== Math.abs(dr)) return walkTick(pos, to, speed)
+  const half = SPEED_GRID[speed] / 2
+  const facing = facingToward(pos, to)
+  if (Math.abs(dc) <= half) return { pos: { ...to }, facing, done: true }
+  return {
+    pos: { ...pos, col: pos.col + Math.sign(dc) * half, row: pos.row + Math.sign(dr) * half },
     facing,
     done: false,
   }

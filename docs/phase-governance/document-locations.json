@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "80fd5356e292f9d1c4fade8dc4c64c12409eb4da7f7651b9689edde8b9423f39",
+      "afterSha256": "11282852c649bf1935d4914178744bfdb3654eda686d5d151b2fee56ea147c99",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核 13 个锚点、17 条路径 68 份双端验证和录制原件及终档。对白按原盘核，梦慈被抓，灵儿在战败后离开。063 收在密道内，065 问路另读，主档及试走未触发进城。原稿还原至 0d531107。",
-        "reviewedLines": 938,
-        "acceptanceScope": "第四章剧情时间线、证据导航与代码清单"
+        "conclusion": "核 31 段主线、18 路分支及剧情锚点，按实录校正掌柜问话、证人和秀才报价及未接护送的区别。出扬州分章与京城停点一致，旧稿原样保留。",
+        "reviewedLines": 1119,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "7ce8fd2335e0dd152adfabf01ae192a1a9ab0fcebdae854c92009baf8141ac4f",
+      "afterSha256": "18b6183335d22cf98fa4ba87348d82771e9e612bb1396b031ad76f2554005e72",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核 Git index、清单生成器与全部 4,263 行的路径、分类、状态和证据。新增 47 个鬼阴山工具及测试和 1 个 Reforge 测试辅助文件。总数 4,645，382 待核，旧登记逐字节不动。",
-        "reviewedLines": 4537,
-        "acceptanceScope": "第四章剧情时间线、证据导航与代码清单"
+        "conclusion": "按 Git 清单复算 4,779 个路径，新增 130 个 E2E 路径及 4 个 Reforge 路径。原 4,263 项闭合记录未变，516 项仍待专项核验。",
+        "reviewedLines": 4539,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "7f56396629239dfc20afc747013c3e3d1210851b24ddbb7d4a26b5aaa8c42f78",
+      "afterSha256": "62d94313e55395721f844927c8deef755af59e45d1b8af4b83884009574d2570",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/baihe_review",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "与 HEAD 比对仅更新复核日期和第四章交接。主线 065 还权于 s083 [101,-7] 朝上，后续不接问路分支，链接可达。",
-        "reviewedLines": 211,
-        "acceptanceScope": "核任务卡状态、17 份留存、同页终点、看板与索引。"
+        "conclusion": "核对第四章问路前终档、出北门交界及两章链接。096 确为月如领队，s107 朝上还权，未触及 s112。",
+        "reviewedLines": 213,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "5624f6688e21f69a9d226550aeabe5c5246702dc778ee5d4fdb91dcd8bded395",
+      "afterSha256": "b92b3e463151f554710e1f7269a2e5bcebd026c3077cfe6ab5de04edc328c8cb",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核导航全文与 62 个本地引用。第四章唯一新增入口回到专属回执和原卡。217 条固定 Q2 链接按指定 Git 树和原件清单核路径、大小，保留剑圣原件，未重授历史执行。",
-        "reviewedLines": 183,
-        "acceptanceScope": "第四章剧情时间线、证据导航与代码清单"
+        "conclusion": "核双章唯一回执入口，分片、商店、预览和同页执行的说明与所链原件一致。",
+        "reviewedLines": 184,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "92189a8a5b73a2902265fc7216d80831093f05d1c3a830f3ad61f228ed9c79b7",
+      "afterSha256": "c5d1a301c6cd965ccb9171d8d8324385e3cb748eb9f718381c639073658f76f2",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/baihe_review",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "与 HEAD 逐字节比对仅新增一行，标题、相对链接和 done 状态与第四章任务卡一致，原有索引未改。",
-        "reviewedLines": 763,
-        "acceptanceScope": "核任务卡状态、17 份留存、同页终点、看板与索引。"
+        "conclusion": "核卡片标题、状态和相对路径，双章同卡且仅收录一次，前序卡保持原状。",
+        "reviewedLines": 764,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "854c73f40ba26e979419d7290a1993ce0d42fd72e8e5c0fe42fdb81097c4a449",
+      "afterSha256": "5af163b8214ab9ef871ecbd4b37d66e9d86166c0e7f197adc08ac22947fc9ae0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/baihe_review",
-        "date": "2026-12-26",
-        "conclusion": "复核引路蜂、土灵珠的 teleportOut 配置，main.ts 的可见世界与对白遮挡检查，以及 runtime-project-view.ts 对无显式 entry 且仅一条 playMusic 的预备条件。现有文字已限定适用范围。052 双端记录的曲目序列为 30、60、60、78、55。62 个本地引用有效。",
-        "reviewedLines": 444,
-        "acceptanceScope": "第三章时间线、合同、入场传送条件和 042 至 052 分片范围"
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核过全黑调色与入场配乐顺序、同行轨迹、快慢移动、玩家离开阻挡格和清屏站定。对照预览加载与播放调用，确认同场触发预载和动作适用范围。",
+        "reviewedLines": 453,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "622ffcf9dad857c9753918f834762d90f85c2a9fbb514385a84fe6d6cd54e5fe",
+      "afterSha256": "7fc8cd2fa0a2610bb0156c825acfd325998b5778a06a652527f02116c5e01c79",
       "review": {
         "author": "/root",
-        "reviewer": "/root/rx_route",
-        "date": "2026-12-26",
-        "conclusion": "对照 checkpoint-content.ts、main.observation.test.ts 和 s053 实际差异，确认同版开发前驱须满足未访问、无状态依赖、同目标守卫与独立单阶段。反推一次 1400 毫秒旁白、19 次清页等待、7 次整拍换算、2 次清页和原 180 毫秒停顿后，93 条旧命令逐项相等。正式存档格式与摘要校验未变。",
-        "reviewedLines": 177,
-        "acceptanceScope": "040 服药分片的剧情、前驱、验收条件、文件清单与证据入口"
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核对跟随方向与隔拍休止字段、共享脚本唯一调用方和双收件人逐地址校验，确认布包反推与单收件人计时例外分开，存档版本未改。",
+        "reviewedLines": 187,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "a0be19da3a9d7d58798d9f5d0e57eb8d1be45784fd7b9ce2036bf10d8aebf2de",
+      "afterSha256": "4da8de8b19717102c1e6769c8f022c67cf0512c1378b09c8f79f302e7b8aaa36",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-19",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "对照 b52616fe5 的 bootstrap 第 357 行，补充场景对象仍在存档场景初始化时调用。预载同行精灵不改变该调用，保全块与正文原样保留。",
         "reviewedLines": 111,
-        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "3dde914168f58cfd8e5336d33332068feb610fda2fa48618a4427191158aa163",
+      "afterSha256": "a28f8701a698b09503d74ccfe48aec71678728e45f57b4dbebcf9c20e9b775ba",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核新增命令、双端 052 输入、十三段驱动与四支线、石长老败战及城外读回。实调计划和越界反控拦截两端 e1571、s079。合同段与版本逐级还原 052、041、024，未据此授予运行信用。",
-        "reviewedLines": 878,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "conclusion": "核过布包两地交接、分支前驱及未接护送条件。065 同页执行、081 交界和 096 向下试走与代码和两章回执一致，保存取样范围明确。",
+        "reviewedLines": 887,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4072,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "b3530b15cf400e09bb4ff993dd9c7b03008585d742c543af1ebe5101d319f773",
+      "afterSha256": "03a5afce2edd3533f79b1019d5bfdb7f55f9f0e079f7e095cdd4bb230dea73f9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "范围已更新至 065。核阶段表、登记范围与目录分工，去除新增行并回退范围和日期后逐字节还原基线。33 行原文按规定剥离引用与一个换行，还原至 dc478db1。",
-        "reviewedLines": 107,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "conclusion": "核导航的登记范围和两对新增链接，分章入口与正式报告分别可达，历史缺段未被扩为连续覆盖。",
+        "reviewedLines": 109,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "900cce382d9f4632d6bb21066d2dc903eb77de3c9a5a0a99471fdaaa1a7a2f17",
+      "afterSha256": "6c8a2e43b20074d411b4077aa5aaece81a2b3619344323b342b88b54951c0cf9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核 33 组身份、依赖、正文及机器证据。逐组对照 328 条引用的三方登记，本次 3 组 61 条按当前文件实核。剥离新增组和两处重绑可逐字节还原 9c76482d 的原目录。",
-        "reviewedLines": 14593,
-        "acceptanceScope": "核第四章阶段页、运行与断言、目录注册及现行调用绑定。"
+        "conclusion": "逐项核 35 个稳定 ID，原有 4 项仅重绑来源并补历史。两章按前驱登记，66 条新来源均命中调用和摘要，报告及机器回执相符。",
+        "reviewedLines": 15304,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "29d4196871c00f30c1ee0c243010ebe9d145815ab41fb489dfdbec5329da4194",
+      "afterSha256": "a01499a7dff0d7ba6d86ae85caf46a0e2659ea8edbe289a3c5978db4ccb9453e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-19",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 672,
-        "acceptanceScope": "告别用例原文、交虫断言所在文件的前后摘要与三份来源同步，保留历史采集结论。"
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核过 saved-game-caller 新旧文件摘要与原调用，按历史可还原旧引用，候选、纠错断言和执行状态未改。",
+        "reviewedLines": 688,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -4534,105 +4534,105 @@
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "6a998d8aec3dbb9cb52836331742616a369e0b6e55b7b99e9a4af5291e9c9c19",
+      "afterSha256": "2748d504cb49a236dd83a6f7c84742054abb4a8255a6dcae17a0baf002862f4b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "6 个域共 33 行。第四章只加入 e2e，域内现为 21 项。按目录逐条核题名、正式报告、状态和维护人。",
-        "reviewedLines": 101,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "按目录重算 6 域 35 项，E2E 为 23 项。两章分别链接正式报告，生成结果与正文一致。",
+        "reviewedLines": 103,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "6c034746e606111385932c955d2a72063f632caf004378762cbe4c2bebe6659f",
+      "afterSha256": "263204f3f6cafb9b425f0d18c08da490270f0ef00dbc3ab261625736b5dee057",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "5 组共 61 项，33 个唯一 ID。第四章仅加入 game 和 reforge，分别为 26、29 项。核双方链接指向同一报告。",
-        "reviewedLines": 123,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "核 5 组 65 条关系，Game 与 Reforge 均列出两章，35 个唯一 ID 和全部链接匹配。",
+        "reviewedLines": 127,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "56e512ada8f60a18de165d2ea2dc084e8ce63e1dc58fdd86cddb52d9b1205c0a",
+      "afterSha256": "253dd37734d7764de01a16895bf97b25ef197f4d2e6bd9ed91c8b8f60bb90b86",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "32 组共 33 项。唯一新分组 e2e/guiyin 仅收第四章一行。按域和模块交叉查分组与链接，旧条目无迁组。",
-        "reviewedLines": 257,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "核 34 个组合键与 35 项报告。扬州和蛤蟆山分别落在 yangzhou、mountain 模块，生成结果一致。",
+        "reviewedLines": 271,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "0f10e0ac0328355673fb89563759131d2d9de8abd20f3d6ce0e22ce3073601d3",
+      "afterSha256": "48b8ae8a470c73c5770e1fec66dad076ad1499b65115ed12345efba3c6261129",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "唯一 Codex 组从 32 项增至 33 项。逐行核责任人、名称、状态和链接。归属以目录登记为准，未增历史审查信用。",
-        "reviewedLines": 69,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "核全部 35 项归属和报告链接，双章均列于 Codex 名下，未改变原报告责任。",
+        "reviewedLines": 71,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "39598af30cfdd458beaab5f48d7540b8433f03048dc11059805c172f0bc19623",
+      "afterSha256": "47a5bb16d5485e0456c9c599cc749cd642f36d6a678bd6a2cfb777e358fb1114",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "三组共 58 项，33 个唯一 ID。phase1 和 phase2 分别 26、31 项，第四章在两组同指一份报告，ops 仍一项。",
-        "reviewedLines": 108,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "按目录核 3 组 62 条关系，新两章均适用于第一和第二阶段，未重复计为新增 ID。",
+        "reviewedLines": 112,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "a49648bd0880146b56973dbb61c40f94ea97c36af932e6a580bb8b0e5f1847a4",
+      "afterSha256": "53888ce9d7005766e5b15568e26f4c36127dcf788061bf298ba0c19acf69f2c7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "阶段表和版本表各 18 行，17 项 verified、1 项 rework。第四章只增一个稳定 ID，核基点 9c76482d、版本 23 和 12、27 条引用及日期。",
-        "reviewedLines": 81,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "核 20 个阶段和对应版本行。两章来源数分别为 32 和 34，保留 006 的返工标记。",
+        "reviewedLines": 85,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "f8f1c99353d6d9bfe3d201978c5c95d90f699cd9c9db12a71ac42d6a48f9ef6b",
+      "afterSha256": "865c4ccfc37158202beeb282282eefc38314ac3a227900862a4d71255d88e488",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "五组 33 项，第四章只加入 verified，组内现 19 项。逐项核标题、状态和报告路径，既有 rework 仍单列。",
-        "reviewedLines": 97,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "核 5 组 35 项的状态与实际链接。两章登记为已验证，历史状态不变。",
+        "reviewedLines": 99,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "6348a39fd442d5f58035e08d9f1164966d51660f395b8e45551154cabc4b03e1",
+      "afterSha256": "b7cf11c340052bf623f006bba26a1bdee6e8bb7d9d35aab65dcdc2dbe2b2f232",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "45 组 129 个归属，33 个唯一 ID。第四章仅加入 story、npc、checkpoint、visual，四处同指一份报告。核各组无重复成员。",
-        "reviewedLines": 297,
-        "acceptanceScope": "核对第四章加入后的目录分组、报告链接、旧成员与生成结果"
+        "conclusion": "按目录比对 45 组 137 条关系及链接。两章各含 story、npc、checkpoint、visual 四个标签。",
+        "reviewedLines": 305,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -4695,28 +4695,28 @@
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "45de93f905026772cd4cdaf6ec0f703af439e7886cdf8526b926a83ef28ca31e",
+      "afterSha256": "55ba415bc1f1e93d506991e4d73c6629e8397a4b58d7b733f8a10b4894c7b7e9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 257,
-        "acceptanceScope": "两条来源及对应source-backed指针、追加历史；旧历史和所有其它字段保全"
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "重算表单测试文件前后摘要，原人物与称谓断言可定位。历史可还原原引用，未新增执行信用。",
+        "reviewedLines": 273,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "7842f0a27655feace0c34e25f04043529d2e340d54bbea9f4421bec549b60d03",
+      "afterSha256": "41316809960456dcbc0f78bf9c9aac75946e60f6b02aeb3f088fac04d6f1ed01",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "逐行比对表单测试第 34 至 52 行，预制人物仍写真实项目 ID，清屏站定另测。报告正文及原验证边界保留。",
         "reviewedLines": 82,
-        "acceptanceScope": "两处来源、日期和现行content23说明；元数据与正文均可精确逆推，旧版本和执行不升格"
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "515f3a61542fc7d6af0343f474ec3e12d82fd3cf2ca45beee9a715fbf9b33e51",
+      "afterSha256": "b032f348fb0075db158cbdaf5edef8d28d0c75fd50e8db2470f37e9eb3e5fd36",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "对照 9c76482d 基线反向剔除新增 6,029,138 字节，旧稿 SHA 及 13,844 条事件完整。逐条核 1,641 条追加与章节回执、steps 选择器、源码和预览指纹。67 份旧报告对应 941 个现场、1,394 条原裁定，未改状态。17 路 68 份双端报告对应 191 个新现场、247 项，12 处演出核预览选择，21 处传送和 8 处入场曲核原盘来源，150 个后台现场仅记复核中。",
-        "reviewedLines": 286420,
-        "acceptanceScope": "核步骤台账旧史、追加事件、章节原件、选择器及受影响依赖。"
+        "conclusion": "以 verified 重新生成候选并逐项比对。原 15,485 条按字节保留，2,466 条旧项复核和 1,793 条新项共覆盖 2,242 个现场，绑定最终回执。",
+        "reviewedLines": 290679,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -8703,27 +8703,27 @@
     {
       "path": "docs/testing/e2e/stages/042-052-baihe-return/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "1488ac807a1f1f253f6b440a874b2823076b943b55b51938fe3e53147dae0da2",
+      "afterSha256": "b6ca692bae243da0b9d3445b91863ad979f0d065b6edb1f0aca40b0b811a4843",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "核 041 分段前驱、036 连续入口、十一段结果及 052 回村终点。分屏仍核完整双端边界并重比，第四章单独选择城外终点。原报告完整还原。",
+        "conclusion": "对照原文与分屏器新分支，第三章仍取 RETURN_END，回村及另页试走结论未变。只更新引用和历史。",
         "reviewedLines": 56,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-042-052.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "2600fab0a88d0080307b27835704a7cd8eed7cbe4874d8101e1aaa8e14173243",
+      "afterSha256": "8b85aa144bf7a61532835870401ca2ed74f226b6ad4dcacfa5ab37807ebd4384",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "26 条源码引用逐条核文件摘要、行段与锚点。核原生回执、六份支线原件与全部 21 项摘要。保留分段执行和既有失败，未把连续验收归入本次分片。",
-        "reviewedLines": 372,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "conclusion": "核旧分屏器第 33 至 40 行与现行第 47 至 54 行。按历史还原后旧候选、执行、失败和录像字段均与原版一致。",
+        "reviewedLines": 388,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -8794,14 +8794,14 @@
     {
       "path": "docs/testing/e2e/stages/053-065-guiyin/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "e75f8e0136bef67aa1093b07b19c7f38b02ba01ad2abc68b828b8436c1308df2",
+      "afterSha256": "86b82bf7cdb3384ed65de74dcec039b173f579c67b8e5c6edce25baa95689b5c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "逐项核 17 个入口与比较器、双端验证及录制、读回和清理回执。053 两户问名与报恩，062 防御败战，063 停在密道内，065 终档及试走均未进城。核章节签名和实录索引。",
+        "conclusion": "核鬼阴山比较与追击调用、分屏器第四章分支及 065 扬州城外停点。旧报告正文与运行边界原样保留。",
         "reviewedLines": 62,
-        "acceptanceScope": "核第四章阶段页、运行与断言、目录注册及现行调用绑定。"
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -8820,14 +8820,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-053-065.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "895c25ca9e67f75c1dbc754937cc14e6b275f2ab73f2436f20e2376e5551336a",
+      "afterSha256": "fe760f10a11b25c6d2d4e45f16f28eb811046a2c7be72c700462a4432e5124b5",
       "review": {
         "author": "/root",
-        "reviewer": "/root/admission",
+        "reviewer": "/root/chapter_docs_review",
         "date": "2026-12-27",
-        "conclusion": "27 处源码行号、锚点及摘要与当前文件相符，22 项调用与目录登记一致。独立核对章节回执、步骤台账、分片、控制器和成片的五项摘要，确认主线接续与四条支线分开，下一章沿用未问路的 065 主线终档。",
-        "reviewedLines": 362,
-        "acceptanceScope": "核第四章原件与章节回执、双端连续实录和机器证据配对。"
+        "conclusion": "重算比较、实绘及分屏三处来源，核各自代码锚点与历史。恢复旧引用后全份回执与基版一致。",
+        "reviewedLines": 392,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     },
     {
@@ -8841,6 +8841,110 @@
         "conclusion": "核对 13 段主线和 4 条分路的 17 份留存回执、各份验证与分屏来源，清理 190 件，保留 2 件。两端各 2215 步，12 处演出预览及 150 个后台待复核现场的表述与原件相符。",
         "reviewedLines": 91,
         "acceptanceScope": "核任务卡状态、17 份留存、同页终点、看板与索引。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH5-1-yangzhou.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "a0a60c2b2681d47dc26381c3a271a25a575e89dc347f7cf65fc404ba6e9e8055",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "逐项核任务范围、修复记录、两次中止、两次主线拒收及最终同页结论。49 条现行清理记录均匹配对应分片和校验值。",
+        "reviewedLines": 200,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "4ffeb0a96e060ca77a3ae3607cb7dc7a898049469eec2b274bfc71649de51cb2",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核 54 项原件摘要、49 行路线、同页逐段输入和两端帧数。重算两片与归档摘要，复查 665 个声音窗口、编辑器限制及 56 次清理统计。",
+        "reviewedLines": 214,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-066-081.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "adeafc44773c472e663b5aa7bab9570489d528e64a23048eda8255ee33aca4ab",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核 32 条源码绑定、26 路操控入口、执行范围及失败记录。回执 Git 对象、控制器、台账与第五章分屏摘要相符。",
+        "reviewedLines": 413,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-082-096.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "dfc6bb74d51df7aa96c5e7df3a84da0e844b689f0d5674a07d102a994d1a7ecc",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核 34 条源码绑定及同页、预览和独立分片来源。回执 Git 对象、控制器、台账和第六章分屏摘要相符，保留早期录制失败。",
+        "reviewedLines": 421,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/066-081-yangzhou/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "d78925b4dc06f53e6aa9cf873990cfad9acf6ec7b27dfe299d8599eea065a9bf",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核同端 065 问路前起点、16 段主线与 10 路分支。阶段状态、依赖、报告与交接位置均吻合。",
+        "reviewedLines": 36,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/066-081-yangzhou/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "fbe28ec22741962c43bb352871fd8b9dc05ae01a06926164e32d72727be59bfe",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "按 26 路逐项查前驱与执行脚本，复核掌柜提问、道贺及失主答谢。四店交易和 5,500 文领赏有取证，081 停在北门外。",
+        "reviewedLines": 70,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/082-096-mountain/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "96b368e985b0a83c0c94e0574bcdc7db2db04033206407b72295923da9da805a",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "核 081 到 082 的实测交界、15 段主线与 8 路分支。第六章停在京城外，另页试走未进入京城。",
+        "reviewedLines": 36,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/082-096-mountain/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "1e453a42a90bf8472bbbc30e9070c9db2359c9faeb2b395185e0dbfbbf54e932",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/chapter_docs_review",
+        "date": "2026-12-27",
+        "conclusion": "按 23 路核前驱与运行入口，确认主线从下方取道，复查不重获五毒珠属于上行分支。剑圣、野店和台阶断言与原件一致。",
+        "reviewedLines": 67,
+        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
       }
     }
   ],

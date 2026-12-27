@@ -3,7 +3,7 @@
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
   q2EvidenceRevision: '165c8764b55c629ba9e185ce13de76cf6c3bbed3',
-  manifestSha256: '90e2937b6ecafe6504d223718896dcf5fbf063a0faa590f1b7433f3cba58e632',
+  manifestSha256: 'ef39280bd12b8f75994f52628df8f5de85652c6a7b4202789d307d1b30e518e3',
   testingGovernanceBindings: Object.freeze({
     baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
     date: '2026-12-13',
@@ -110,6 +110,7 @@ export const documentLocationAdmission = Object.freeze({
   testingCatalogRecoveryBaseRevision: 'd7f318ba9767dca9fa5e78d88f0bf99d3013957f',
   testingCatalogJadeGateBaseRevision: '0e6e19b9245aede1da7410170e0f7fe75ad7ccb2',
   testingCatalogBaiheReturnBaseRevision: '6c2b43cb427d660b1e4e4ce94211d431192dda85',
+  testingCatalogYangzhouBaseRevision: 'b52616fe5fda91753ede1353c35c39848857e47b',
   testingCatalogGuiyinBaseRevision: '9c76482d50642aa1fe8314640aa472fdf0487268',
   testingCatalogIngredientsBaseRevision: 'c9eccfa9892afa4b0f835756cc76dca66a1e442c',
   testingCatalogPrescriptionBaseRevision: '9b29f6780ed4c01c467531e63c968fe589751694',

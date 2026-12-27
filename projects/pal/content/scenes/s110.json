@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2055",
+      "label": "山中野店出口",
       "pos": {
         "col": 78,
         "row": 14,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从野店出门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走到野店外的山路",
                   "body": [
                     {
                       "entryId": "pal-entry-6ee7bb4c",
@@ -60,7 +62,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "战后走出野店",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -68,6 +70,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "来到野店外的战场",
                   "body": [
                     {
                       "entryId": "pal-entry-1045fec5",
@@ -91,6 +94,7 @@
     },
     {
       "id": "e2056",
+      "label": "负责引座的人",
       "pos": {
         "col": 64,
         "row": 10,
@@ -126,7 +130,7 @@
                                 {
                                   "kind": "fade",
                                   "dir": "out",
-                                  "ms": 1600
+                                  "ms": 1500
                                 }
                               ]
                             }
@@ -173,24 +177,6 @@
                                   "kind": "animEntity"
                                 }
                               ]
-                            },
-                            {
-                              "atMs": 1600,
-                              "body": [
-                                {
-                                  "kind": "nudgeEntity",
-                                  "dx": -6,
-                                  "dy": -3
-                                },
-                                {
-                                  "kind": "setEntityFacing",
-                                  "facing": "right"
-                                },
-                                {
-                                  "kind": "setEntityFrame",
-                                  "frame": 0
-                                }
-                              ]
                             }
                           ]
                         }
@@ -234,6 +220,10 @@
                         "scene": "s110",
                         "entity": "e2060"
                       }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "sceneTimeline",
@@ -312,7 +302,7 @@
                               ]
                             },
                             {
-                              "atMs": 2500,
+                              "atMs": 2400,
                               "body": [
                                 {
                                   "kind": "setEntityFacing",
@@ -329,7 +319,7 @@
                               ]
                             },
                             {
-                              "atMs": 2700,
+                              "atMs": 2600,
                               "repeat": {
                                 "count": 2,
                                 "intervalMs": 200
@@ -346,7 +336,7 @@
                               ]
                             },
                             {
-                              "atMs": 3100,
+                              "atMs": 3000,
                               "body": [
                                 {
                                   "kind": "nudgeEntity",
@@ -370,7 +360,34 @@
                           },
                           "cues": [
                             {
-                              "atMs": 1400,
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": -3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
                               "body": [
                                 {
                                   "kind": "setEntityFacing",
@@ -422,6 +439,7 @@
     },
     {
       "id": "e2058",
+      "label": "盖罗娇（野店内）",
       "pos": {
         "col": 65,
         "row": 18,
@@ -455,6 +473,7 @@
     },
     {
       "id": "e2061",
+      "label": "负责迎客的人",
       "pos": {
         "col": 72,
         "row": 14,
@@ -478,7 +497,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "野店迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -486,6 +505,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "招呼逍遥和月如入座",
                   "body": [
                     {
                       "kind": "callScript",
@@ -512,6 +532,7 @@
     },
     {
       "id": "e2062",
+      "label": "进店报信的随从",
       "pos": {
         "col": 76,
         "row": 14,
@@ -523,6 +544,7 @@
     },
     {
       "id": "e2063",
+      "label": "野店前侧等候的人",
       "pos": {
         "col": 69,
         "row": 5,
@@ -542,7 +564,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "野店内等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -550,7 +572,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝左站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -592,6 +614,7 @@
     },
     {
       "id": "e2064",
+      "label": "野店右侧等候的人",
       "pos": {
         "col": 75,
         "row": 7,
@@ -611,7 +634,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "野店内等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -619,7 +642,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -694,6 +717,7 @@
     },
     {
       "id": "e2068",
+      "label": "野店左侧等候的人",
       "pos": {
         "col": 65,
         "row": 7,
@@ -713,7 +737,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "野店内等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -721,7 +745,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "朝上站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -809,6 +833,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "店内招呼来客，安排两人入座",
                 "body": [
                   {
                     "kind": "callScript",
@@ -834,7 +859,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "野店外激战后",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -842,6 +867,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "屋外传来惊叫，逍遥认出灵儿的声音",
                 "body": [
                   {
                     "kind": "wait",

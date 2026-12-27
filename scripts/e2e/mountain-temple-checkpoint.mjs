@@ -51,7 +51,7 @@ export async function restoreTempleSave({ page, baseURL, engine, bytes, press, s
 }
 
 export async function saveTemple({ page, engine, press, until, archive }) {
-  let bytes
+  let bytes, snapshotOrder
   if (engine === 'game') {
     const before = await page.evaluate(() => window.__readErrandStatus().saveCompletions)
     await press('F5', 'save the untriggered temple state')
@@ -68,7 +68,18 @@ export async function saveTemple({ page, engine, press, until, archive }) {
       }),
     )
   } else {
-    const saved = await page.evaluate(() => window.__tpE2e.dumpSave())
+    // The save barrier may wait for automatic actions. Read the recorder
+    // inside the capture, before releasing the barrier or sending the bytes.
+    const { saved, order } = await page.evaluate(async () => {
+      let order
+      const saved = await window.__tpE2e.dumpSave(() => {
+        if (order !== undefined) throw new Error('duplicate checkpoint snapshot')
+        order = window.__readErrandStatus().order
+      })
+      return { saved, order }
+    })
+    assert(Number.isSafeInteger(order) && order >= 0)
+    snapshotOrder = order
     bytes = Buffer.from(JSON.stringify(saved))
   }
   const trace = await archive()
@@ -87,5 +98,9 @@ export async function saveTemple({ page, engine, press, until, archive }) {
       foreignContinuations(JSON.parse(bytes), (await openCheckpointProject()).digest),
       [],
     )
+  if (snapshotOrder !== undefined) {
+    assert(snapshotOrder <= trace.order)
+    trace.snapshotOrder = snapshotOrder
+  }
   return { bytes, trace }
 }

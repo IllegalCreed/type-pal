@@ -142,6 +142,43 @@ function checkRiceSeller(flow: Interaction, entity: string) {
   funds.then.unshift({ kind: 'clearDialog' })
 }
 
+function checkPrisonGate(flow: Interaction, entity: string) {
+  const body = expectDefined(flow.stages[0]).body
+  const target = { scene: 's084', entity }
+  const retreat = [{ kind: 'clearDialog' }, { kind: 'releaseEntity', target }]
+  expect(body.splice(0, 3)).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ])
+  const [prompt, choice, funds, , , paid] = body
+  if (
+    prompt?.kind !== 'dialog' ||
+    choice?.kind !== 'confirm' ||
+    funds?.kind !== 'branch' ||
+    paid?.kind !== 'dialog'
+  )
+    throw new Error('missing prison fee prompt or response')
+  expect(prompt.cue).toMatchObject({ slot: 'top', autoAdvance: 0, rows: [{ text: 'dlg.4933' }] })
+  expect(paid.cue).toMatchObject({ slot: 'top', rows: [{ text: 'dlg.4935' }] })
+  delete prompt.cue.slot
+  delete prompt.cue.autoAdvance
+  delete paid.cue.slot
+  expect(body.splice(6, 2)).toEqual(retreat)
+  for (const response of [choice.onNo, funds.then]) {
+    const denial = response[1]
+    if (denial?.kind !== 'dialog') throw new Error('missing prison gate denial')
+    expect(denial.cue).toEqual({
+      identity: { kind: 'narration' },
+      slot: 'top',
+      rows: [{ text: 'dlg.4931' }],
+    })
+    delete denial.cue.slot
+    denial.cue.identity = { kind: 'unbound', speaker: 'spk.衙役' }
+    expect(response.splice(2, 2)).toEqual(retreat)
+  }
+}
+
 function checkHuangfu(flow: Interaction) {
   const [initial, reunion, farewell] = flow.stages
   if (!initial || !reunion || !farewell) throw new Error('missing Huangfu conversation steps')
@@ -276,6 +313,8 @@ test.each(
   if (key === 's023/e437/default') checkCandiedFruit(flow)
   if (key === 's050/e845/default') checkRiceSeller(flow, 'e845')
   if (key === 's050/e846/default') checkRiceSeller(flow, 'e846')
+  if (key === 's084/e1583/legacy-001') checkPrisonGate(flow, 'e1583')
+  if (key === 's084/e1584/legacy-001') checkPrisonGate(flow, 'e1584')
   if (key === 's009/e188/default') checkHuangfu(flow)
   if (key === 's148/e2433/default') checkBattleIntro(flow)
   await expectHistory(key, flow)

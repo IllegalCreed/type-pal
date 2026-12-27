@@ -265,7 +265,7 @@ export function caveGains(
     const request = take('cave-victory-request')
     assert.deepEqual(
       [request.scene, request.id, scene, teamId, roster, prior, request.cash],
-      [scene, id, `s0${where}`, admitted, foes, money, money],
+      [scene, id, `s${String(where).padStart(3, '0')}`, admitted, foes, money, money],
     )
     money += reward
     const rng = createSeedableRng(recording.seed)
@@ -332,6 +332,14 @@ export function caveGains(
     assert(!inventory.some((p) => p.itemId === previous))
     item.itemId = previous
     member.equipment = { ...member.equipment, accessory: next }
+  }
+  // L15793 follows the last e1844 approach battle. Settlement has already
+  // been checked with the pre-search inventory in every native receipt.
+  if (spec.merchantSearch) {
+    assert.equal(r.fragment, '086')
+    assert.deepEqual([source.commands[15793].op, source.commands[15793].itemId], ['giveItem', 271])
+    assert(!inventory.some((p) => p.itemId === '271'))
+    inventory.push({ itemId: '271', count: 1 })
   }
   assert.deepEqual(heroes(save, members, indices), team)
   assert.deepEqual(stock(save), stock({ world: { inventory } }))

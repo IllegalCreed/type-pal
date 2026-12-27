@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e1648",
+      "label": "姬宅正门",
       "pos": {
         "col": 102,
         "row": 54,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开姬宅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到北城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-dee9de53",
@@ -87,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人外出时应门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -96,6 +98,25 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s089",
+                        "entity": "e1649"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s089",
+                        "entity": "e1649"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -112,20 +133,24 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.婢女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "请来客改日再访"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "姬宅守门婢女"
     },
     {
       "id": "e1650",
+      "label": "姬三娘（宅中）",
       "pos": {
         "col": 102,
         "row": 36,
@@ -149,7 +174,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "在姬宅探问女飞贼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -157,7 +182,19 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "姬三娘邀请逍遥留宿，月如负气离开",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s089",
+                        "entity": "e1650"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -178,6 +215,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -203,6 +244,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -232,6 +277,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -255,6 +304,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -281,6 +334,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -301,6 +358,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -327,6 +388,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -347,6 +412,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -371,6 +440,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -451,6 +524,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -470,6 +547,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -503,6 +584,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "cursorFrame": 2,
                         "identity": {
@@ -523,6 +608,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -553,6 +642,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -572,6 +665,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -602,6 +699,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -621,6 +722,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -707,6 +812,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -726,6 +835,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -765,6 +878,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityState",
@@ -831,6 +948,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -867,6 +988,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时取笑月如气跑了",
                   "body": [
                     {
                       "cue": {
@@ -897,6 +1019,7 @@
     },
     {
       "id": "e1651",
+      "label": "姬宅左列第1名婢女",
       "pos": {
         "col": 98,
         "row": 36,
@@ -921,7 +1044,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -929,6 +1052,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知客人主人已经回来",
                   "body": [
                     {
                       "cue": {
@@ -952,7 +1076,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -960,7 +1084,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1002,6 +1126,7 @@
     },
     {
       "id": "e1652",
+      "label": "姬宅左列第2名婢女",
       "pos": {
         "col": 98,
         "row": 37,
@@ -1026,7 +1151,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1034,6 +1159,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问客人有何贵干",
                   "body": [
                     {
                       "cue": {
@@ -1057,7 +1183,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1065,7 +1191,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1107,6 +1233,7 @@
     },
     {
       "id": "e1653",
+      "label": "姬宅左列第3名婢女",
       "pos": {
         "col": 98,
         "row": 38,
@@ -1131,7 +1258,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1139,6 +1266,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1162,7 +1290,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1170,7 +1298,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1212,6 +1340,7 @@
     },
     {
       "id": "e1654",
+      "label": "姬宅左列第4名婢女",
       "pos": {
         "col": 98,
         "row": 39,
@@ -1236,7 +1365,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1244,6 +1373,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1267,7 +1397,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1275,7 +1405,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1317,6 +1447,7 @@
     },
     {
       "id": "e1655",
+      "label": "姬宅右列第1名婢女",
       "pos": {
         "col": 105,
         "row": 36,
@@ -1341,7 +1472,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1349,6 +1480,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1372,7 +1504,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1380,7 +1512,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1422,6 +1554,7 @@
     },
     {
       "id": "e1656",
+      "label": "姬宅右列第2名婢女",
       "pos": {
         "col": 105,
         "row": 37,
@@ -1446,7 +1579,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1454,6 +1587,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1477,7 +1611,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1485,7 +1619,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1527,6 +1661,7 @@
     },
     {
       "id": "e1657",
+      "label": "姬宅右列第3名婢女",
       "pos": {
         "col": 105,
         "row": 38,
@@ -1551,7 +1686,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1559,6 +1694,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1582,7 +1718,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1590,7 +1726,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1632,6 +1768,7 @@
     },
     {
       "id": "e1658",
+      "label": "姬宅右列第4名婢女",
       "pos": {
         "col": 105,
         "row": 39,
@@ -1656,7 +1793,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "主人在家时迎客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1664,6 +1801,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向客人问好",
                   "body": [
                     {
                       "cue": {
@@ -1687,7 +1825,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在姬宅侍立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1695,7 +1833,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左等候",
                   "body": [
                     {
                       "kind": "loop",
@@ -1737,6 +1875,7 @@
     },
     {
       "id": "e1659",
+      "label": "林月如（姬宅）",
       "pos": {
         "col": 101,
         "row": 41,
@@ -1755,7 +1894,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "听见姬三娘邀逍遥留宿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1763,8 +1902,25 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "赌气走出姬宅",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "speed": "run",
+                      "to": {
+                        "col": 101,
+                        "height": 0,
+                        "row": 53
+                      },
+                      "target": {
+                        "scene": "s089",
+                        "entity": "e1659"
+                      }
+                    },
                     {
                       "kind": "moveEntity",
                       "speed": "run",
@@ -1809,6 +1965,7 @@
     },
     {
       "id": "e1660",
+      "label": "姬宅屏风机关",
       "pos": {
         "col": 102,
         "row": 36,
@@ -1831,7 +1988,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "寻找藏赃密道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1839,6 +1996,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "启动机关，露出屏风后的秘门",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -1870,6 +2028,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s084",
@@ -1883,7 +2045,8 @@
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s090"
+                      "scene": "s090",
+                      "pos": "current"
                     }
                   ],
                   "next": {

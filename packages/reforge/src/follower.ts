@@ -79,6 +79,16 @@ export function pushTrail(
   if (trail.length > 6) trail.length = 6
 }
 
+// A guest follows the fourth or fifth departure, independently of party
+// size, blocked formation offsets and any frozen position of a companion.
+// Only the initial formation already includes the leader in its history.
+export function guestTrailEntry(
+  trail: readonly TrailEntry[],
+  slot: number,
+): TrailEntry | undefined {
+  return trail[(trail[0]?.formationSeed ? 3 : 4) + slot]
+}
+
 const WALKING_BASE_SLOT = 2
 
 /** Return no follower until there is a previous slot. Stationary placement without a snapshot uses its seeded member slot. */

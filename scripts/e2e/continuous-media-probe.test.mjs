@@ -1,8 +1,28 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chapterPictureWindow, parkedPictureWindow } from './continuous-media-probe.mjs'
+import {
+  canvasSampleError,
+  chapterPictureWindow,
+  nativePictureSize,
+  parkedPictureWindow,
+  sharedParkTail,
+} from './continuous-media-probe.mjs'
 import { terminalPark } from './suzhou-chapter-pauses.mjs'
 import { checkWorldDialoguePixels } from './world-dialogue-pixels.mjs'
+
+test('画布亮度采样以原图格心为准，整格平均不能掩盖一像素错位', () => {
+  const frames = Buffer.alloc(2 * nativePictureSize)
+  for (let i = nativePictureSize; i < frames.length; i++) {
+    const x = i % 10
+    frames[i] = x === 4 ? 120 : x === 5 ? 200 : 0
+  }
+  const mark = Buffer.alloc(32 * 20, 160)
+  assert.equal(canvasSampleError(mark, frames, nativePictureSize), 0)
+  assert.equal(canvasSampleError(mark, frames, 0), 160)
+  assert.equal(canvasSampleError(Buffer.alloc(64 * 40), frames, nativePictureSize), 0)
+  frames.copy(frames, nativePictureSize, nativePictureSize + 1)
+  assert.equal(canvasSampleError(mark, frames, nativePictureSize), 60)
+})
 
 test('a stop at the final packet verifies a complete window without any padded tail', () => {
   // Both chapter-two clocks stop between the final packet and the next 60 Hz tick.
@@ -67,4 +87,47 @@ test('the parked world and a later canvas read must both be backed by native med
   assert.throws(() => terminalPark(report, media, 1999), assert.AssertionError)
   report.framePark.native.boundary.renderId--
   assert.throws(() => terminalPark(report, media, 2000), assert.AssertionError)
+})
+
+test('晚读画布须由末帧覆盖，音画共同截止前须有独立送录的停稳画面', () => {
+  const fragment = '096'
+  const terminal = { fragment, seconds: 7, observedSeconds: 7.52, pausedMs: 2000 }
+  const timing = {
+    previousVideoSeconds: 7.495,
+    lastSeconds: 7.511,
+    videoThrough: 7.527,
+    lastAudioSeconds: 7.445,
+    audioThrough: 7.505,
+  }
+  const media = {
+    marks: [{ fragment, frames: 861, activeElapsedMs: 7520 }],
+    stats: { startedAt: 1000, renderedFrames: 861 },
+  }
+  const report = {
+    fragment,
+    markers: { end: { frameId: 0, atMs: 9960 } },
+    framePark: { native: { requestedAt: 10000, boundary: { renderId: 0, fragment } } },
+  }
+  const frame = { painted: true, pixels: 0, world: 1, effects: { battle: false } }
+  const film = {
+    width: 64,
+    height: 40,
+    pixels: [Buffer.alloc(2560, 50).toString('base64')],
+    frames: [
+      { ...frame, id: 0, atMs: 9960 },
+      { ...frame, id: 1, atMs: 9980 },
+    ],
+    media: [{ captureFrame: 834, atMs: 10030, native: 1, pixels: 0 }],
+  }
+  const cut = (overrides = {}, sample = film) =>
+    sharedParkTail(terminal, { ...timing, ...overrides }, media, report, sample)
+  assert.equal(cut().end, 7.495)
+  assert.equal(cut({ audioThrough: 7.518 }).end, 7.511)
+  assert.throws(() => cut({ videoThrough: 7.519 }), /last native picture/)
+  assert.throws(() => cut({ audioThrough: 7.494 }), /missing shared audio/)
+  assert.throws(() => cut({}, { ...film, media: [] }), /no submitted picture/)
+  const late = { ...film.media[0], atMs: 10380 }
+  assert.throws(() => cut({}, { ...film, media: [late] }), /short shared park/)
+  film.frames[1].world++
+  assert.throws(() => cut(), assert.AssertionError)
 })

@@ -51,7 +51,7 @@ function orders(products, turn, items, draws, game) {
 
 const inventory = (state) =>
   Object.fromEntries(state.inventory.filter((x) => x.count > 0).map((x) => [x.itemId, x.count]))
-function inspectShop(entry, turn, edges, source, kit, allIds, game) {
+export function inspectShop(entry, turn, edges, source, kit, allIds, game) {
   const { id, at, owner, pages, mode, select } = turn
   const { draws, closedAt, openedAfter } = entry
   const products = mode === 'sell' ? allIds : source.stock

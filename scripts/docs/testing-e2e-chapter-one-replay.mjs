@@ -503,6 +503,19 @@ const guiyinContract = {
   edits: [['Last reviewed: 2026-12-27', 'Last reviewed: 2026-12-26']],
 }
 
+const yangzhouContract = {
+  name: 'Yangzhou',
+  heading: '[第五、六章联跑](',
+  sha256: 'd5d9f513ef8f89c7e17433a0639da6c9dead9b33e2605435c6068367d9aef116',
+  predecessor: '065',
+  edits: [
+    [
+      '遇到布包这类两地交接，分别核两条面向条件、物品扣除、目标和返回边，不能把第一个未命中分支当成普通提示。',
+      '',
+    ],
+  ],
+}
+
 function restoreChapterContract(body, prior, { name, heading, sha256, predecessor, edits }) {
   const start = body.indexOf(heading)
   const end = body.indexOf('#### 路人推挤和交接', start)
@@ -534,11 +547,17 @@ export function restoreTestingE2EChapterOneContinuousContract(
   admittedSha256,
   baiheBase,
   guiyinBase,
+  yangzhouBase,
 ) {
   const digest = createHash('sha256').update(current).digest('hex')
   assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
   const text = decodeTerminalUtf8(current)
-  const beforeGuiyin = guiyinBase ? restoreChapterContract(text, guiyinBase, guiyinContract) : text
+  const beforeYangzhou = yangzhouBase
+    ? restoreChapterContract(text, yangzhouBase, yangzhouContract)
+    : text
+  const beforeGuiyin = guiyinBase
+    ? restoreChapterContract(beforeYangzhou, guiyinBase, guiyinContract)
+    : beforeYangzhou
   const body = baiheBase
     ? restoreChapterContract(beforeGuiyin, baiheBase, baiheContract)
     : beforeGuiyin

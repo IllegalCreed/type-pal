@@ -83,7 +83,7 @@
       "lines": "357",
       "anchor": "supplySupplementalSceneObjects(gs",
       "role": "saved-game-caller",
-      "sha256": "7ae2c5b919d1c1fa975ff344017a3f552b051d0f2e91021f9ef28468cad33fc3"
+      "sha256": "7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b"
     },
     {
       "path": "packages/pal-extract/src/resources/scene.ts",
@@ -504,6 +504,22 @@
         }
       ],
       "scope": "交虫扣物与复谈断言补入同文件。鬼阴坛告别正文未变，原执行记录与结论保留。"
+    },
+    {
+      "action": "yangzhou-chapters-source-rebinding",
+      "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+      "scope": "核补充场景对象的调用位置，区分本次剧情精灵预载与原脚本纠错，保留原执行结论。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/game/src/shell/bootstrap.ts",
+          "lines": "357",
+          "anchor": "supplySupplementalSceneObjects(gs",
+          "role": "saved-game-caller",
+          "sha256": "7ae2c5b919d1c1fa975ff344017a3f552b051d0f2e91021f9ef28468cad33fc3"
+        }
+      ]
     }
   ],
   "claims": [

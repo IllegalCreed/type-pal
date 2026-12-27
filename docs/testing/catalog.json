@@ -6701,7 +6701,7 @@
           "lines": "34-52",
           "anchor": "switching narration to a project actor uses an actual actor ID",
           "role": "oracle",
-          "sha256": "f6b6f54620fa76d8254ff046376f08d471223f2ec8b15eceac5804d35cc0fdd6"
+          "sha256": "2d54232931285d299de8a4dc0bb2d043e4dd78915a2365d19183a55d1b92bb79"
         },
         {
           "path": "packages/editor/src/ui/command-form-contract.test.ts",
@@ -6841,6 +6841,22 @@
                 "anchor": "export function createAuthorCommandFormBridge",
                 "role": "contract",
                 "sha256": "5cdd39be9ade24a7066da172eef3aa5ff654c95a6626a80c06a05b762e36fc70"
+              }
+            ]
+          },
+          {
+            "action": "yangzhou-chapters-source-rebinding",
+            "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "复核旁白切换至预制人物仍使用项目内人物 ID，保留原验证范围。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
+                "lines": "34-52",
+                "anchor": "switching narration to a project actor uses an actual actor ID",
+                "role": "oracle",
+                "sha256": "f6b6f54620fa76d8254ff046376f08d471223f2ec8b15eceac5804d35cc0fdd6"
               }
             ]
           }
@@ -7904,7 +7920,7 @@
           "lines": "357",
           "anchor": "supplySupplementalSceneObjects(gs",
           "role": "saved-game-caller",
-          "sha256": "7ae2c5b919d1c1fa975ff344017a3f552b051d0f2e91021f9ef28468cad33fc3"
+          "sha256": "7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b"
         },
         {
           "path": "packages/pal-extract/src/resources/scene.ts",
@@ -8330,6 +8346,22 @@
               }
             ],
             "scope": "交虫扣物与复谈断言补入同文件。鬼阴坛告别正文未变，原执行记录与结论保留。"
+          },
+          {
+            "action": "yangzhou-chapters-source-rebinding",
+            "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "核补充场景对象的调用位置，区分本次剧情精灵预载与原脚本纠错，保留原执行结论。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/game/src/shell/bootstrap.ts",
+                "lines": "357",
+                "anchor": "supplySupplementalSceneObjects(gs",
+                "role": "saved-game-caller",
+                "sha256": "7ae2c5b919d1c1fa975ff344017a3f552b051d0f2e91021f9ef28468cad33fc3"
+              }
+            ]
           }
         ]
       },
@@ -13752,10 +13784,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "33-40",
+          "lines": "47-54",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
         }
       ],
       "publicCallers": [
@@ -13817,6 +13849,22 @@
                 "anchor": "const finalControl =",
                 "role": "split",
                 "sha256": "20613795222ebbcc2ad2c1215d3efe9ddfb7e81d9d942497c5487ba1681becb3"
+              }
+            ]
+          },
+          {
+            "action": "yangzhou-chapters-source-rebinding",
+            "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "复核回村交接和终点仍按第三章裁定。新增两章分屏不改旧录像与结论。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "33-40",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
               }
             ]
           }
@@ -13969,10 +14017,10 @@
         },
         {
           "path": "scripts/e2e/guiyin-hike-compare.mjs",
-          "lines": "44-46",
+          "lines": "47-49",
           "anchor": "export async function compareHike(",
           "role": "comparison",
-          "sha256": "9edb70bceda3af5ce88a2bcaf1a7f3a7a6a45ca7aa334ae7388ea50e960b6b43"
+          "sha256": "e8f814cbe4c28ccb359900d733361c4dae8b058a82f6519b36e57f794994f8ca"
         },
         {
           "path": "scripts/e2e/guiyin-outpost-compare.mjs",
@@ -14004,10 +14052,10 @@
         },
         {
           "path": "scripts/e2e/guiyin-hike-cast.mjs",
-          "lines": "126-133",
+          "lines": "128-135",
           "anchor": "export function trailCast",
           "role": "draws",
-          "sha256": "8e01a3898ed619f0bbaf3b95b8dd6b5b6831e151c341e6ce9108370e956611b4"
+          "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
         },
         {
           "path": "scripts/e2e/guiyin-guide-cast.mjs",
@@ -14025,10 +14073,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "33-40",
+          "lines": "47-54",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
         }
       ],
       "publicCallers": [
@@ -14082,6 +14130,661 @@
             "action": "dual-run-working-tree",
             "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
             "scope": "逐段独立验证及录制、双端同页连续执行。作者授权 Codex 自主验收。"
+          },
+          {
+            "action": "yangzhou-chapters-source-rebinding",
+            "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "复核鬼阴山下山路线、追击和遮挡，第四章分屏仍停在扬州门外。保留原验证记录。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/guiyin-hike-compare.mjs",
+                "lines": "44-46",
+                "anchor": "export async function compareHike(",
+                "role": "comparison",
+                "sha256": "9edb70bceda3af5ce88a2bcaf1a7f3a7a6a45ca7aa334ae7388ea50e960b6b43"
+              },
+              {
+                "path": "scripts/e2e/guiyin-hike-cast.mjs",
+                "lines": "126-133",
+                "anchor": "export function trailCast",
+                "role": "draws",
+                "sha256": "8e01a3898ed619f0bbaf3b95b8dd6b5b6831e151c341e6ce9108370e956611b4"
+              },
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "33-40",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-066-081",
+      "kind": "e2e-stage",
+      "title": "扬州擒贼",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "yangzhou",
+      "canonical": "e2e/stages/066-081-yangzhou/report.md",
+      "index": "e2e/stages/066-081-yangzhou/README.md",
+      "evidence": "e2e/evidence/e2e-066-081.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-27",
+      "dependsOn": ["e2e-contract", "e2e-053-065"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/yangzhou-arrival.mjs",
+          "lines": "79-79",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runArrival(",
+          "role": "caller",
+          "sha256": "fc770505ff2d8d4efd5aa82a079a984c42c81bb6b01914d3bb0f9773272b946c"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-gates.mjs",
+          "lines": "91-91",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runGates(",
+          "role": "caller",
+          "sha256": "82b323411d3fff68c5992b563deefbf033da1d9e7244297b0ce88fad9864eeb5"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-shops.mjs",
+          "lines": "150-150",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runShops(",
+          "role": "caller",
+          "sha256": "3086afc7184bfbba7e52dc09831599ae002c0fefae4c71391dcedfa50ba08fa0"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-lodging.mjs",
+          "lines": "74-74",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runLodging(",
+          "role": "caller",
+          "sha256": "134628080465c95294b88b8c928b048605df033cc33ba5c1f014fa9471d7cf49"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-guests.mjs",
+          "lines": "92-92",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runGuests(",
+          "role": "caller",
+          "sha256": "f0e7372c0041c2550971589eac824d73d356b28fe828a97a267b67d346884c87"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-night.mjs",
+          "lines": "64-64",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runNight(",
+          "role": "caller",
+          "sha256": "3d3747913bfe588d6644f7a8c0f22c4e7fa85ad3cebd56539492b906c94b41a8"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-inn.mjs",
+          "lines": "89-89",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runInn(",
+          "role": "caller",
+          "sha256": "4e7fab158f16608651151fd9e614e8a0a235ec738badd4622cea09623bcfd383"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-window.mjs",
+          "lines": "87-87",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runWindow(",
+          "role": "caller",
+          "sha256": "6a2dc8ac05689aa04a04665c714058272eff2ae7c07961903f3acb3a60d27b07"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-patrol.mjs",
+          "lines": "51-51",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPatrol(",
+          "role": "caller",
+          "sha256": "29f944e22175d0793866db66ea9405dd305a452c0a2dc3aa28ddbf926516ae1e"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-roof.mjs",
+          "lines": "59-59",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runRoof(",
+          "role": "caller",
+          "sha256": "b40adba5814794a7e0060ee385df118babfb64a70ff3a050e734d03b66313b9e"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-pickup.mjs",
+          "lines": "66-66",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPickup(",
+          "role": "caller",
+          "sha256": "10f0280078c4df24f2287398c667825cb38813dca6676aabef4df08430fb8dbb"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-keeper.mjs",
+          "lines": "9-9",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runKeeper(",
+          "role": "caller",
+          "sha256": "5a8c13ffe2d0446f535ed283face91282aa7d1dcec776dfe3432b8740511da72"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-laments.mjs",
+          "lines": "84-84",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runLaments(",
+          "role": "caller",
+          "sha256": "40eba967395cd7565396682b5f979a1f4da36927e37201bbde743031a3701851"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-delivery.mjs",
+          "lines": "62-62",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runDelivery(",
+          "role": "caller",
+          "sha256": "d06b75c8162493bda258357a83fe8e83efc59b871e121f6d448272b082075456"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-mansion.mjs",
+          "lines": "67-67",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runMansion(",
+          "role": "caller",
+          "sha256": "444b98f4885290b0a5be291389316a8c181df270cbeccff327b4cfda0cc11bf1"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-ji.mjs",
+          "lines": "38-38",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runJi(",
+          "role": "caller",
+          "sha256": "f88468e0159b927b4a5262537417d741dbb4d4ca0ef650008c62bd559003fd77"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-pursuit.mjs",
+          "lines": "95-95",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPursuit(",
+          "role": "caller",
+          "sha256": "ca6341fb50007eabafcf28300e39a2d2bdbe46e8bff60ae2d1a25d2eb683c689"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-well.mjs",
+          "lines": "61-61",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runWell(",
+          "role": "caller",
+          "sha256": "a922a60ada6307b9149674467a6aa6565c1905b7c5e4c99aa33b0097d7c081fa"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-trial.mjs",
+          "lines": "96-96",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runTrial(",
+          "role": "caller",
+          "sha256": "50d8626215570e6621fbc94ca398ea68910fd015ca24f9ca04008afdc4d02af9"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-clues.mjs",
+          "lines": "9-9",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runClues(",
+          "role": "caller",
+          "sha256": "6eb50ed720fd0ff89dae4b5db0c32f7784665ab1d6f44a6e3933e9008c17bb60"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-yueru.mjs",
+          "lines": "6-6",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runYueru(",
+          "role": "caller",
+          "sha256": "eaaf9337c8b8884da00ee8be94ec1bff57e3dbce2b4384dde037dcf5c4e9d7da"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-passage.mjs",
+          "lines": "44-44",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPassage(",
+          "role": "caller",
+          "sha256": "45914f540573333189f80f46f5cec540702a8c3ecb9e87ec7cdb81cfb5a52402"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-verdict.mjs",
+          "lines": "119-119",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runVerdict(",
+          "role": "caller",
+          "sha256": "7bd6c9359a20bb77a4c6631cdbdd28c004adf769b3f077bebbe6295c89810079"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-friends.mjs",
+          "lines": "9-9",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runFriends(",
+          "role": "caller",
+          "sha256": "705a61feac31f91908254ca613a6998fc4c45ca28f983c75bbd17bd73c7be9c5"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-thief.mjs",
+          "lines": "6-6",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runThief(",
+          "role": "caller",
+          "sha256": "95da3b32372c289b6ce0368047fd1978057040f983ce8fde939f760c52600b4b"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-exit-gate.mjs",
+          "lines": "78-78",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runExitGate(",
+          "role": "caller",
+          "sha256": "40ecc919daa50693a828795f50c09d905c92305645feae11b28d5813cd1f689e"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-chapter.mjs",
+          "lines": "90-97",
+          "anchor": "export function yangzhouChapters(",
+          "role": "comparison",
+          "sha256": "4d3cbae5f09ba84b69dc601b483a0e3be19f432174499294f8890919efff0a16"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-ambient.mjs",
+          "lines": "14-21",
+          "anchor": "export function ambientTasks(",
+          "role": "comparison",
+          "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-chapter-checks.mjs",
+          "lines": "29-36",
+          "anchor": "export const yangzhouComparators =",
+          "role": "comparison",
+          "sha256": "21d99700d6e44f81d76614599c329350b5ea85b24cc3b602be131318bc4e2ccb"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-exit-gate-compare.mjs",
+          "lines": "449-451",
+          "anchor": "export async function compareExitGate(",
+          "role": "comparison",
+          "sha256": "4ee505340749414027d8853c53cc9b57a2575a705e1562c7ada767520bc32c5e"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-split.mjs",
+          "lines": "61-68",
+          "anchor": "await publishStoryBattleSplit(",
+          "role": "split",
+          "sha256": "1024b8a448344d69760f7dcf7e83e113e94b5ca860526322e782162401e000d7"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "346-353",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/yangzhou-arrival.mjs",
+        "scripts/e2e/yangzhou-gates.mjs",
+        "scripts/e2e/yangzhou-shops.mjs",
+        "scripts/e2e/yangzhou-lodging.mjs",
+        "scripts/e2e/yangzhou-guests.mjs",
+        "scripts/e2e/yangzhou-night.mjs",
+        "scripts/e2e/yangzhou-inn.mjs",
+        "scripts/e2e/yangzhou-window.mjs",
+        "scripts/e2e/yangzhou-patrol.mjs",
+        "scripts/e2e/yangzhou-roof.mjs",
+        "scripts/e2e/yangzhou-pickup.mjs",
+        "scripts/e2e/yangzhou-keeper.mjs",
+        "scripts/e2e/yangzhou-laments.mjs",
+        "scripts/e2e/yangzhou-delivery.mjs",
+        "scripts/e2e/yangzhou-mansion.mjs",
+        "scripts/e2e/yangzhou-ji.mjs",
+        "scripts/e2e/yangzhou-pursuit.mjs",
+        "scripts/e2e/yangzhou-well.mjs",
+        "scripts/e2e/yangzhou-trial.mjs",
+        "scripts/e2e/yangzhou-clues.mjs",
+        "scripts/e2e/yangzhou-yueru.mjs",
+        "scripts/e2e/yangzhou-passage.mjs",
+        "scripts/e2e/yangzhou-verdict.mjs",
+        "scripts/e2e/yangzhou-friends.mjs",
+        "scripts/e2e/yangzhou-thief.mjs",
+        "scripts/e2e/yangzhou-exit-gate.mjs",
+        "scripts/e2e/recompare-recording.mjs",
+        "scripts/e2e/yangzhou-split.mjs",
+        "scripts/e2e/continuous-story-replay-both.mjs --yangzhou",
+        "scripts/e2e/suzhou-chapter-readback.mjs",
+        "scripts/e2e/continuous-story-split.mjs"
+      ],
+      "legalInputs": [
+        "独立分片读同端前驱验证报告，支线另起，不接入主线。",
+        "两章联跑时每端仅恢复一次 065，不经 065-guide。081 与 082 共用页面和现场，不读档。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "逐步核输入、落点、推挤、转身、遮挡、切场首亮和收尾。对白核身份、文本、位置、残留和清屏，核实际画面与双声道。",
+          "从扬州城外入城，经过夜宿、追贼、失物、审案与平反，领赏后穿过北门。两人出北门，在 s105 [74,60] 朝上还权。",
+          "核四店交易、支线与公堂行杖节奏，探监扣款与领赏只在对应条件生效。"
+        ]
+      },
+      "dedupe": {
+        "result": "独立验证和同页执行复用相同操控和原始日志比较。两章按出扬州点分开验收，分支各有独立前驱与终档。",
+        "against": ["e2e-contract", "e2e-053-065"]
+      },
+      "revision": {
+        "currentSha": "b52616fe5fda91753ede1353c35c39848857e47b",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-082-096",
+      "kind": "e2e-stage",
+      "title": "蛤蟆山惊变",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "mountain",
+      "canonical": "e2e/stages/082-096-mountain/report.md",
+      "index": "e2e/stages/082-096-mountain/README.md",
+      "evidence": "e2e/evidence/e2e-082-096.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2026-12-27",
+      "dependsOn": ["e2e-contract", "e2e-066-081"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/yangzhou-north-road.mjs",
+          "lines": "37-37",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runNorthRoad(",
+          "role": "caller",
+          "sha256": "86ad1e13671387a8ba309b7730855ab0a2a82da5f811bc030c33c1f0576d4efb"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-scholar.mjs",
+          "lines": "138-138",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runScholar(",
+          "role": "caller",
+          "sha256": "e29bab303ef5fe6bd9b594bc19d6d3b0da4c3007b004dca60e12a7b411774048"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-bargain.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runBargain(",
+          "role": "caller",
+          "sha256": "8209b25d05ed54211d4d4566eb773f149babcf3a00bfd2fd95090278120bfef9"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-sword.mjs",
+          "lines": "104-104",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runSword(",
+          "role": "caller",
+          "sha256": "cb75ee68c23bd43b896ef78591e77319a64bad929eda86ed4c242a0b8c5cb07f"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-alone.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runUnescorted(",
+          "role": "caller",
+          "sha256": "939d1f787931a07e458fba9041af94173bb28aba09bec0539df5d8579fc8f5ed"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-scouts.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runScouts(",
+          "role": "caller",
+          "sha256": "16a0301234c0efb4d85b1c0cc9fd9089b518010538ff5485d5325080c68eebbf"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-pass.mjs",
+          "lines": "42-42",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPass(",
+          "role": "caller",
+          "sha256": "92327c88eb5d5152a511dad5fba7316857d91a87938e7ba146c813a62dcfa45c"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-merchant.mjs",
+          "lines": "164-164",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runMerchant(",
+          "role": "caller",
+          "sha256": "4d15197d37ffe57c9caffe61e300d1cba4a7439a76e9602f3f868a6ce827f981"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-plank.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPlank(",
+          "role": "caller",
+          "sha256": "1e8ba50da3a05905cf1ed9d7dd8e85b23d0bd805c7e013a9c3c82ef9d1e2ba3d"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-bridge.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runBridge(",
+          "role": "caller",
+          "sha256": "fbd4418b45979cb2d8fcbaea5365c741215c442090bf2c559ad5d229ad3a7dc1"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-cave.mjs",
+          "lines": "109-109",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runWarning(",
+          "role": "caller",
+          "sha256": "d3bc6e0f1fd5692ee4235f73e6f05a155ae318cb6c6f5451ec0628d6f86cfbe7"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-warning-repeat.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runWarningAgain(",
+          "role": "caller",
+          "sha256": "7c4d95531368dac22f395e11681fa1b0176ee7f673882c0f87127aa861b2d0d0"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-revisit.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runRevisit(",
+          "role": "caller",
+          "sha256": "0d74220a243e3db058cf85710d4615ae3bb5ef8f485225c46fd02a4b90762577"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-toad.mjs",
+          "lines": "69-69",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runToad(",
+          "role": "caller",
+          "sha256": "4ada17723b9e05ecf68a8a24f4c3f35f0b7decceee49300be841d9cfa26c5802"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-pearl.mjs",
+          "lines": "67-67",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runPearl(",
+          "role": "caller",
+          "sha256": "bf6b0ce47922c2ec148ac751e66c993ada10d40608ffaed3541a6ea09914e7f5"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-upper-passage.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runUpperPassage(",
+          "role": "caller",
+          "sha256": "18173fba6218759b10fd9014af3a5f4563aafb5f0fe228c4787db1a547ede50c"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-descent.mjs",
+          "lines": "40-40",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runDescent(",
+          "role": "caller",
+          "sha256": "c41348a5753c3f1136acd9932394351deba11b7ee5be9ca50e452a4b79b55b3a"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-inn-track.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runInnTrack(",
+          "role": "caller",
+          "sha256": "842e5f6312286a20fcfa316e2ca3ac7f2b36f3b8f60516dcd5a270202c5b89c1"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-forest.mjs",
+          "lines": "52-52",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runForest(",
+          "role": "caller",
+          "sha256": "c121c538f7f268dabebeaf1916bfc13c01e1cd5fd7e5e25980e1ee7832df3d2a"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-rescue.mjs",
+          "lines": "105-105",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runRescue(",
+          "role": "caller",
+          "sha256": "3886c74c102fad3c569d140fe802d296d8366040723cd39850679b51b85fa228"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-corpses.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runCorpses(",
+          "role": "caller",
+          "sha256": "c59256710e4f08b686286c4d6955f4cb05e75d89e57a98617ec83355346a3a78"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-capital.mjs",
+          "lines": "115-115",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runCapital(",
+          "role": "caller",
+          "sha256": "8067a0694c9bb647427f23a8bc94738ec9a3ad032effffc0ade405902cfacdee"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-cow.mjs",
+          "lines": "4-4",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runCow(",
+          "role": "caller",
+          "sha256": "40517620b823d61990c27a2a93bf6ea35be14157f839fb0f622f384e8778ec9a"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-chapter.mjs",
+          "lines": "90-97",
+          "anchor": "export function yangzhouChapters(",
+          "role": "comparison",
+          "sha256": "4d3cbae5f09ba84b69dc601b483a0e3be19f432174499294f8890919efff0a16"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-ambient.mjs",
+          "lines": "14-21",
+          "anchor": "export function ambientTasks(",
+          "role": "comparison",
+          "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-mountain.mjs",
+          "lines": "65-68",
+          "anchor": "export const mountainComparators =",
+          "role": "comparison",
+          "sha256": "8f0af313d2fd26a751775f1d344aa3732aada2ee5de02d5387435c58c4cc3bfd"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-capital-compare.mjs",
+          "lines": "14-21",
+          "anchor": "export function originalStairs(",
+          "role": "comparison",
+          "sha256": "dcf98ac79c5a175fa329078116cb8a8335b934c09dfb75a0608b2b5a35ee2065"
+        },
+        {
+          "path": "scripts/e2e/mountain-dialogue.mjs",
+          "lines": "166-173",
+          "anchor": "export function releasedStride(",
+          "role": "comparison",
+          "sha256": "dde8a997ceccf55a299a0a9cd56ff0a24510f3da3526a1fd3f6e0a014648aedd"
+        },
+        {
+          "path": "scripts/e2e/mountain-static.mjs",
+          "lines": "53-60",
+          "anchor": "export function stationaryUpdates(",
+          "role": "comparison",
+          "sha256": "cb1c7bf097c788962026bcddc65210895f5b35f467d463255705433f967ba9a6"
+        },
+        {
+          "path": "scripts/e2e/continuous-media-probe.mjs",
+          "lines": "65-72",
+          "anchor": "export function sharedParkTail(",
+          "role": "split",
+          "sha256": "c90a8c9e3b30ef428919542fb8bfd500f342b0ea4ae816241e7efa4072e8ca78"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-forest-compare.mjs",
+          "lines": "257-264",
+          "anchor": "export function verifyBlackCaptions(",
+          "role": "draws",
+          "sha256": "ede318ec2047ec8780ec73a51b43e494658972d2a974b30daac4fb9f0286d2b3"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-field-cast.mjs",
+          "lines": "123-130",
+          "anchor": "export function fieldCast(",
+          "role": "draws",
+          "sha256": "e10a6ad7ba33477ca90310a7df16e8380dbc38c82ad4a04106881c9911dc70d9"
+        },
+        {
+          "path": "scripts/e2e/yangzhou-mountain-split.mjs",
+          "lines": "140-141",
+          "anchor": "await publishStoryBattleSplit(",
+          "role": "split",
+          "sha256": "62d203ddaebca3bb54ae86518f0e2524e8145bcd8f8fd4d8fc6483f488b81316"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "346-353",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/yangzhou-north-road.mjs",
+        "scripts/e2e/yangzhou-scholar.mjs",
+        "scripts/e2e/yangzhou-bargain.mjs",
+        "scripts/e2e/yangzhou-sword.mjs",
+        "scripts/e2e/yangzhou-alone.mjs",
+        "scripts/e2e/yangzhou-scouts.mjs",
+        "scripts/e2e/yangzhou-pass.mjs",
+        "scripts/e2e/yangzhou-merchant.mjs",
+        "scripts/e2e/yangzhou-plank.mjs",
+        "scripts/e2e/yangzhou-bridge.mjs",
+        "scripts/e2e/yangzhou-cave.mjs",
+        "scripts/e2e/yangzhou-warning-repeat.mjs",
+        "scripts/e2e/yangzhou-revisit.mjs",
+        "scripts/e2e/yangzhou-toad.mjs",
+        "scripts/e2e/yangzhou-pearl.mjs",
+        "scripts/e2e/yangzhou-upper-passage.mjs",
+        "scripts/e2e/yangzhou-descent.mjs",
+        "scripts/e2e/yangzhou-inn-track.mjs",
+        "scripts/e2e/yangzhou-forest.mjs",
+        "scripts/e2e/yangzhou-rescue.mjs",
+        "scripts/e2e/yangzhou-corpses.mjs",
+        "scripts/e2e/yangzhou-capital.mjs",
+        "scripts/e2e/yangzhou-cow.mjs",
+        "scripts/e2e/recompare-recording.mjs",
+        "scripts/e2e/yangzhou-mountain-split.mjs",
+        "scripts/e2e/continuous-story-replay-both.mjs --yangzhou",
+        "scripts/e2e/suzhou-chapter-readback.mjs",
+        "scripts/e2e/continuous-story-split.mjs"
+      ],
+      "legalInputs": [
+        "独立分片读同端前驱验证报告，支线另起，不接入主线。",
+        "两章联跑时每端仅恢复一次 065，不经 065-guide。081 与 082 共用页面和现场，不读档。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "逐步核输入、落点、推挤、转身、遮挡、切场首亮和收尾。对白核身份、文本、位置、残留和清屏，核实际画面与双声道。",
+          "从扬州北门外上山，经过秀才、古董商、金蟾鬼母与野店，沿山路抵达京城门外。月如领队，逍遥跟随，在 s107 [83,22] 朝上还权。再向上一步触发入城，本章停步。",
+          "核秀才两种酬金、无护送、战利品、五毒珠、黑白苗和石长老的一次赤血毒，双端不得进入 s112。"
+        ]
+      },
+      "dedupe": {
+        "result": "独立验证和同页执行复用相同操控和原始日志比较。两章按出扬州点分开验收，分支各有独立前驱与终档。",
+        "against": ["e2e-contract", "e2e-066-081"]
+      },
+      "revision": {
+        "currentSha": "b52616fe5fda91753ede1353c35c39848857e47b",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "b52616fe5fda91753ede1353c35c39848857e47b",
+            "date": "2026-12-27",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+            "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
           }
         ]
       }
@@ -14251,6 +14954,14 @@
       {
         "id": "e2e-053-065",
         "conclusion": "核韩家消息、守卫与通道、鬼阴坛剧情战、救治、灵儿离队及扬州城外还权。两户回访、复谈、查锁和问路另查。"
+      },
+      {
+        "id": "e2e-066-081",
+        "conclusion": "从扬州城外入城，经过夜宿、追贼、失物、审案与平反，领赏后穿过北门。两人出北门，在 s105 [74,60] 朝上还权。核四店交易、支线与公堂行杖节奏，探监扣款与领赏只在对应条件生效。"
+      },
+      {
+        "id": "e2e-082-096",
+        "conclusion": "从扬州北门外上山，经过秀才、古董商、金蟾鬼母与野店，沿山路抵达京城门外。月如领队，逍遥跟随，在 s107 [83,22] 朝上还权。再向上一步触发入城，本章停步。核秀才两种酬金、无护送、战利品、五毒珠、黑白苗和石长老的一次赤血毒，双端不得进入 s112。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

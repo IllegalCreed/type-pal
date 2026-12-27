@@ -251,6 +251,7 @@ async function audit(
     freshFacing,
     verifyFreshDialogue,
     verifyFilm,
+    verifyBlackCaptions,
   },
 ) {
   const { engine, profile, markers, storyBounds } = r
@@ -267,6 +268,7 @@ async function audit(
     inspected = !fresh && r.fragment === '025' ? full.slice(markers.start.frameId) : full,
     reloaded = fresh ? displayRows(restored) : []
   const film = verifyFilm?.(r, presentation, inspected)
+  const blackCaptions = verifyBlackCaptions?.(r, inspected, source)
   for (const [frames, trace] of [[inspected, story], ...(fresh ? [[reloaded, fresh]] : [])]) {
     inspectStoryActorDraws(frames, trace, engine, issue)
     await inspectDraws(
@@ -277,6 +279,7 @@ async function audit(
       maps,
       trace === story ? cameraOk : undefined,
       trace === story ? film?.ids : undefined,
+      trace === story ? blackCaptions : undefined,
     )
   }
   standing(rows, markers.start, start, issue, startEvent)
@@ -307,6 +310,7 @@ async function audit(
     inspected,
     reloaded,
     ...(film && { film }),
+    ...(blackCaptions && { blackCaptions: [...blackCaptions] }),
     issue,
     steps,
     side: {

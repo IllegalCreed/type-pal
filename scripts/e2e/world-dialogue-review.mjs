@@ -131,16 +131,25 @@ export async function publishWorldDialogueSplit(
       ...entry,
       trim: alignOpening
         ? Math.round((entry.openingMotion.seconds - firstStep) * frameRate) / frameRate
-        : entry.anchor - preroll,
+        : (entry.sourceStart ?? entry.anchor - preroll),
     }))
     const duration = Math.max(...sides.map(({ lastSeconds, trim }) => lastSeconds - trim))
-    const filters = sides.flatMap(({ trim, lastSeconds }, i) => {
+    // The capture is twice the panel resolution. Integrate each 2×2
+    // footprint so high-contrast dither during fades cannot alias into
+    // a different brightness on the decoded handoff grid.
+    const filters = sides.flatMap(({ trim, lastSeconds, sourceEnd }, i) => {
+      // When an input continues beyond a chapter, cut picture and sound
+      // at the same native park. Only then pad the shorter panel.
+      if (sourceEnd !== undefined) {
+        assert(Number.isFinite(sourceEnd) && sourceEnd === lastSeconds && sourceEnd > trim)
+      }
+      const end = sourceEnd === undefined ? '' : `:end=${sourceEnd}`
       const cut = Math.max(0, trim)
       const video = trim < 0 ? `tpad=start_mode=clone:start=${Math.round(-trim * frameRate)},` : ''
       const audio = trim < 0 ? `adelay=${-trim * 1000}:all=1,` : ''
       return [
-        `[${i}:v]trim=start=${cut},setpts=PTS-${cut}/TB,fps=${frameRate}:start_time=0,${video}scale=640:400:flags=neighbor,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
-        `[${i}:a]atrim=start=${cut},asetpts=PTS-${cut}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,${audio}apad[a${i}]`,
+        `[${i}:v]trim=start=${cut}${end},setpts=PTS-${cut}/TB,fps=${frameRate}:start_time=0,${video}scale=640:400:flags=area,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
+        `[${i}:a]atrim=start=${cut}${end},asetpts=PTS-${cut}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,${audio}apad[a${i}]`,
       ]
     })
     filters.push('[v0][v1]hstack=inputs=2[v]', '[a0][a1]join=inputs=2:channel_layout=stereo[a]')

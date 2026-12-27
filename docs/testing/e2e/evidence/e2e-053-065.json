@@ -138,10 +138,10 @@
     },
     {
       "path": "scripts/e2e/guiyin-hike-compare.mjs",
-      "lines": "44-46",
+      "lines": "47-49",
       "anchor": "export async function compareHike(",
       "role": "comparison",
-      "sha256": "9edb70bceda3af5ce88a2bcaf1a7f3a7a6a45ca7aa334ae7388ea50e960b6b43"
+      "sha256": "e8f814cbe4c28ccb359900d733361c4dae8b058a82f6519b36e57f794994f8ca"
     },
     {
       "path": "scripts/e2e/guiyin-outpost-compare.mjs",
@@ -173,10 +173,10 @@
     },
     {
       "path": "scripts/e2e/guiyin-hike-cast.mjs",
-      "lines": "126-133",
+      "lines": "128-135",
       "anchor": "export function trailCast",
       "role": "draws",
-      "sha256": "8e01a3898ed619f0bbaf3b95b8dd6b5b6831e151c341e6ce9108370e956611b4"
+      "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
     },
     {
       "path": "scripts/e2e/guiyin-guide-cast.mjs",
@@ -194,10 +194,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "33-40",
+      "lines": "47-54",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+      "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
     }
   ],
   "publicCallers": [
@@ -315,6 +315,36 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH4-1-guiyin-20261227.md",
       "scope": "逐段独立验证及录制、双端同页连续执行。作者授权 Codex 自主验收。"
+    },
+    {
+      "action": "yangzhou-chapters-source-rebinding",
+      "base": "b52616fe5fda91753ede1353c35c39848857e47b",
+      "date": "2026-12-27",
+      "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
+      "scope": "复核鬼阴山下山路线、追击和遮挡，第四章分屏仍停在扬州门外。保留原验证记录。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/guiyin-hike-compare.mjs",
+          "lines": "44-46",
+          "anchor": "export async function compareHike(",
+          "role": "comparison",
+          "sha256": "9edb70bceda3af5ce88a2bcaf1a7f3a7a6a45ca7aa334ae7388ea50e960b6b43"
+        },
+        {
+          "path": "scripts/e2e/guiyin-hike-cast.mjs",
+          "lines": "126-133",
+          "anchor": "export function trailCast",
+          "role": "draws",
+          "sha256": "8e01a3898ed619f0bbaf3b95b8dd6b5b6831e151c341e6ce9108370e956611b4"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "33-40",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+        }
+      ]
     }
   ],
   "_governance": {
