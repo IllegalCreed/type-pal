@@ -138,7 +138,9 @@ describe('ED-3 PAL project reference index', () => {
     // Staging e616 through e619 removes 24 targets. Facing Li on the hill adds one.
     // Across the Baihe chapter, 2,598 self-addresses retire and 40 external addresses
     // are added. Of the self-addresses, 1,894 come from the 22 patrols in s108.
-    expect(diagnostics.entityAddressReferences).toHaveLength(19_061)
+    // The capital shifts one-off actions to the foreground and compacts authored loops.
+    // Against the chapter-six project, 203 self-addresses retire and 62 external targets enter.
+    expect(diagnostics.entityAddressReferences).toHaveLength(19_020)
     const delivery = diagnostics.entityAddressReferences.filter(
       ({ sceneId, entityId, locator, path }) =>
         sceneId === 's025' &&
@@ -352,7 +354,7 @@ describe('ED-3 PAL project reference index', () => {
     // The room hook drops two e616 targets and gains one e617 and two each for e618 and e619.
     // Of the 40 additional blockers, s053 and s064 add one each, s056 adds eight
     // and the blood pool in s059 adds thirty.
-    expect(actualEntityBlockers).toHaveLength(4_795)
+    expect(actualEntityBlockers).toHaveLength(4_877)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -843,7 +845,8 @@ describe('ED-3 PAL project reference index', () => {
       },
     ])
     // The inn's e69 and e72 open pages and the landed-grain idle page contribute action references.
-    expect(worldSpriteActionEdges).toHaveLength(403)
+    // Six s130 playEntityAction commands replace three page bindings for sprite-439.
+    expect(worldSpriteActionEdges).toHaveLength(406)
     expect(
       worldSpriteActionEdges
         .filter(
@@ -928,15 +931,31 @@ describe('ED-3 PAL project reference index', () => {
         .sort(),
     )
     expect(
-      worldSpriteEdges
+      // The definition collector includes both appearance changes and actions.
+      // As with page animations, each playEntityAction refers to its parent sprite.
+      [...worldSpriteEdges, ...worldSpriteActionEdges]
         .filter((edge) => edge.source.owner.kind === 'script-owner')
-        .map((edge) => (edge.target.kind === 'world-sprite' ? edge.target.id : ''))
+        .map(({ target }) => {
+          if (target.kind === 'world-sprite') return target.id
+          if (target.kind === 'world-sprite-action') return target.spriteId
+          throw new Error('预期世界精灵或世界精灵动作引用边')
+        })
         .sort(),
     ).toEqual(
       oldWorldSpriteReferences
         .filter((reference) => !oldWorldStructuralReferences.includes(reference))
         .map((reference) => reference.sprite)
         .sort(),
+    )
+    // The legacy collector indexes authored arrays. The editor identifies commands by
+    // scene, entity and stage IDs. Keep the action path and all six target indices exact.
+    const hall = canonical.scenes.findIndex((scene) => scene.id === 's130')
+    const group = canonical.scenes[hall]?.entities.findIndex((entity) => entity.id === 'e2275')
+    const indexed = `scenes[${hall}].entities[${group}].behaviors.auto.default.flow.stages[0].body`
+    const named = 'scenes.s130.entities.e2275.behaviors.auto.default.flow.stages.initial.body'
+    const danceCommands = worldSpriteActionEdges.filter((edge) => edge.where.startsWith(named))
+    expect(danceCommands.map((edge) => edge.where).sort()).toEqual(
+      Array.from({ length: 6 }, (_, i) => `${named}[${i}].action`),
     )
     expect(
       worldSpriteActionEdges
@@ -951,7 +970,9 @@ describe('ED-3 PAL project reference index', () => {
         .sort(),
     ).toEqual(
       collectSpriteActionReferences(currentContent)
-        .map((reference) => `${reference.sprite}\0${reference.action}\0${reference.where}`)
+        .map(
+          ({ sprite, action, where }) => `${sprite}\0${action}\0${where.replace(indexed, named)}`,
+        )
         .sort(),
     )
     const oldBattleSpriteReferences = collectBattleSpriteDefinitionReferences(currentContent)
@@ -995,7 +1016,7 @@ describe('ED-3 PAL project reference index', () => {
         (sum, id) => sum + index.referencesTo({ kind: 'world-sprite', id }).length,
         0,
       ),
-    ).toBe(4_245)
+    ).toBe(4_248)
     expect(new Set(oldBattleSpriteReferences.map((reference) => reference.battleSprite)).size).toBe(
       171,
     )
@@ -1029,7 +1050,8 @@ describe('ED-3 PAL project reference index', () => {
     // The hillside and cave approach each have one call site per bird sound (079 and 067).
     // The shared sound loop drops four sites and e939 loses two portrait references.
     // Three music changes across s049, s059 and s064 add one reference overall.
-    expect(assetEdges).toHaveLength(5_959)
+    // The capital retires 2 music and 6 portrait references.
+    expect(assetEdges).toHaveLength(5_914)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1199,7 +1221,7 @@ describe('ED-3 PAL project reference index', () => {
     // Four former auto selections give way to e624's two-step departure after control returns.
     // The broken room hook replaces four auto selections and three page bindings.
     // Changes in s048, s056, s058 and s064 remove eight selections and six page bindings.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_323)
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_280)
     expect(
       index
         .referencesTo({
@@ -1364,10 +1386,10 @@ describe('ED-3 PAL project reference index', () => {
     )
     // Departure and ferry handoffs select entry variants. Three inn ambush entrances
     // each call the shared battle script.
-    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(299)
+    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(300)
     expect(edges.filter((edge) => edge.relation.kind === 'script-reference')).toHaveLength(17)
-    // The s005 return hook restores its inherited selection. The s172 hook disables both
-    // s182 slots. Both commands carry a reference to the parent scene.
+    // The s005 return and s130 revisit restore their inherited selection. The s172 hook
+    // disables both s182 slots. All three commands reference the parent scene.
     expect(
       edges
         .filter(
@@ -1416,6 +1438,29 @@ describe('ED-3 PAL project reference index', () => {
         deletePolicy: 'replace-suggest',
       },
       {
+        target: { kind: 'scene', id: 's130' },
+        where:
+          'scenes.s130.hooks.onEnter.variants.revisit.flow.stages.initial.entry.prepare[2].scene',
+        owner: {
+          kind: 'script-owner',
+          owner: { kind: 'scene-hook', sceneId: 's130', slot: 'onEnter', hookId: 'revisit' },
+        },
+        locator: {
+          kind: 'canonical-script',
+          reference: {
+            kind: 'command',
+            path: 'scenes.s130.hooks.onEnter.variants.revisit.flow.stages.initial.entry.prepare[2]',
+            locator: {
+              kind: 'command',
+              owner: { kind: 'scene-hook', sceneId: 's130', slot: 'onEnter', hookId: 'revisit' },
+              container: { kind: 'step', stepId: 'initial', section: 'prepare' },
+              commandPath: '2',
+            },
+          },
+        },
+        deletePolicy: 'replace-suggest',
+      },
+      {
         target: { kind: 'scene', id: 's182' },
         where: 'scenes.s172.hooks.onEnter.variants.default.flow.stages.initial.body[0].scene',
         owner: {
@@ -1443,11 +1488,11 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    // The 40 additional blockers offset 14 retired behavior rows and five asset rows.
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_513)
-    // Five removed s058 selections also lose their parent entity buckets.
-    // The s060 stair entry adds a parent scene bucket.
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_493)
+    // Chapter six had 25,494 rows. Capital adds 62 entity and three action rows,
+    // plus one scene target and one hook for s130. Removing 41 behavior and eight asset rows
+    // leaves 25,512 rows. Parent targets add 12 buckets overall.
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_512)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_486)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

@@ -71,6 +71,40 @@ describe('the preview leader pose', () => {
     r.unchanged()
   })
 
+  test('reselecting the default leader preserves the visible pose until an actual change', async () => {
+    const { scene, authorScene } = preview()
+    const actorsById = {
+      hero: { id: 'hero', name: 'name.hero', spriteId: 'blue' },
+      friend: { id: 'friend', name: 'name.friend', spriteId: 'gold' },
+    }
+    const initialPlayer = { pos: scene.entry.pos, facing: 'down' as const, frame: 2 }
+    const playback = new Playback(scene, { initialPlayer, leaderSpriteId: 'blue' })
+    const flow = flowOf([
+      { kind: 'setParty', members: ['hero', 'friend'] },
+      { kind: 'wait', ms: 100 },
+      { kind: 'setParty', members: ['friend', 'hero'] },
+      { kind: 'wait', ms: 100 },
+    ])
+    try {
+      playback.playCanonical('implicit-leader', flow, {
+        scene: authorScene,
+        sharedScripts: {},
+        actorsById,
+      })
+      await settle()
+      expect(playback.activePath).toBe('main/1')
+      expect(playback.presentation.view.player.gesture).toBe(2)
+      playback.tick(100)
+      await settle()
+      expect(playback.activePath).toBe('main/3')
+      expect(playback.presentation.view.player).toMatchObject({ spriteId: 'gold', gesture: null })
+    } finally {
+      playback.stop()
+    }
+    expect(playback.presentation.view.player).toMatchObject({ spriteId: null, gesture: 2 })
+    expect(initialPlayer).not.toHaveProperty('spriteId')
+  })
+
   test('a configured leader frame seeds presentation and returns on reset after a script pose', async () => {
     const { scene, authorScene } = preview()
     const start = {

@@ -15,6 +15,7 @@ import {
   paintWitness,
   submittedPaints,
 } from './story-video-windows.mjs'
+import { bindWaveTail, terminalWave } from './story-wave-tail.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const run = promisify(execFile)
@@ -87,7 +88,11 @@ async function bindOriginalAudio(source, clip, trim, panel) {
   return { id: 'original-audio-channel', ...best, sampleRate, status: 'passed' }
 }
 
-function bindEncoded(decoded, { samples, windows, witnesses, startedAt }, trim = 0) {
+function bindEncoded(
+  decoded,
+  { samples, windows, witnesses, startedAt, wave, sourceEnd },
+  trim = 0,
+) {
   const results = bindWindows(windows, decoded, samples, startedAt, trim)
   for (const witness of witnesses) {
     const { id, atMs } = witness
@@ -97,10 +102,12 @@ function bindEncoded(decoded, { samples, windows, witnesses, startedAt }, trim =
   }
   const ending = witnesses.at(-1)
   const last = decoded.at(-1)
-  const error = lumaDistance(ending.luma, last.luma)
+  const tail = wave && bindWaveTail(decoded, samples, ending, startedAt, trim, sourceEnd)
+  const error = tail ? tail.error : lumaDistance(ending.luma, last.luma)
   assert(last.seconds >= (ending.atMs - startedAt) / 1000 - trim + 0.1 && error <= 8)
   return [
     ...results,
+    ...(tail ? [{ id: 'terminal-wave', ...wave, ...tail.binding }] : []),
     { id: ending.id.replace(/-control$/u, '-terminal-hold'), error, status: 'passed' },
   ]
 }
@@ -223,7 +230,8 @@ export async function publishStoryBattleSplit(
       ...(messageWitnesses?.(witnesses, { openingAtMs }) ?? []),
     ]
     const samples = submittedPaints(native)
-    const nativeBindings = bindEncoded(decoded, { samples, windows, witnesses, startedAt })
+    const wave = terminalWave(native, side.witnesses.at(-1).frame)
+    const nativeBindings = bindEncoded(decoded, { samples, windows, witnesses, startedAt, wave })
     assert(
       nativeBindings.every(({ status }) => status === 'passed'),
       JSON.stringify(nativeBindings),
@@ -232,6 +240,8 @@ export async function publishStoryBattleSplit(
       windows,
       witnesses,
       startedAt,
+      wave,
+      sourceEnd: decoded.at(-1).seconds,
       samples: decodedPaints(decoded, startedAt),
     })
     Object.assign(side, {

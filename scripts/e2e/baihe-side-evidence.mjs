@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
+import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
 import { inspectStoryDialogue, presses } from './story-dialogue-paint.mjs'
@@ -9,17 +10,14 @@ import { caveStage, caveTransfers, witness } from './suzhou-cave-stage.mjs'
 import { checkTyping } from './suzhou-dialogue-ink.mjs'
 import { fieldBoundary, interactiveRuns, verifySuzhouWalk } from './suzhou-fixed-walk.mjs'
 import { compareSuzhouPair, readSuzhouRecording, restoreMusicEvents } from './suzhou-recording.mjs'
+import { withCheckpointAncestors } from './suzhou-releases.mjs'
 import { sceneActors, windows } from './suzhou-world-draws.mjs'
 import { verifyWorldCadence } from './world-cadence.mjs'
 
 export async function readSide(file, engine, source, findings) {
   const { spec } = source
-  return readSuzhouRecording(
-    typeof file === 'string' ? resolve(file) : file,
-    engine,
-    source,
-    findings,
-    {
+  const inspect = () =>
+    readSuzhouRecording(typeof file === 'string' ? resolve(file) : file, engine, source, findings, {
       ...spec,
       verifyWalk: (r, story, fresh) =>
         verifySuzhouWalk(
@@ -30,8 +28,27 @@ export async function readSide(file, engine, source, findings) {
           spec.freshStep,
           fieldBoundary(spec.freshStep, spec.freshFacing),
         ),
-    },
+    })
+  if (typeof file !== 'string' || engine !== 'reforge') return inspect()
+  // The terminal becomes an input to the offline comparison. A later edit
+  // outside this route can change its global digest. Authenticate it against
+  // live first, then validate both restores against the actual recorded build.
+  const report = resolve(file)
+  const { value, sha256 } = await readEvidenceArtifact(dirname(report), { path: basename(report) })
+  const { payload } = await readCheckpointInput(
+    { report, reportSha256: sha256, sha256: value.checkpoint.sha256 },
+    engine,
+    spec.fragment,
   )
+  const { checkpointSource, openCheckpointProject } = await import('./reforge-checkpoint.mjs')
+  const proof = await checkpointSource(payload, await openCheckpointProject())
+  if (!proof) return inspect()
+  assert(Array.isArray(proof.evidence), 'shared library change requires a new recording')
+  for (const scene of proof.originals) {
+    assert(!Object.hasOwn(spec.maps, scene.id), `replay scene changed: ${scene.id}`)
+    assert(!value.hashes[`projects/pal/content/scenes/${scene.id}.json`])
+  }
+  return withCheckpointAncestors(inspect, sha256)
 }
 export async function sideSource(spec, segments) {
   const fields = segments.map(([first, last, scene = spec.end.scene]) => ({
@@ -133,7 +150,9 @@ export function inspectScene(ctx, source, checks) {
     events.filter((e) => e.kind.startsWith('music-')).map((e) => [e.kind, e.track, e.context]),
     [
       ...(restored && !fresh
-        ? [...title, ['music-start', checks.track]]
+        ? checks.track === 0
+          ? title
+          : [...title, ['music-start', checks.track]]
         : restoreMusicEvents(r, checks.track)),
       ...(checks.musicChanges ?? []),
     ].map((pair) => [...pair, 'running']),
@@ -163,9 +182,9 @@ export function inspectScene(ctx, source, checks) {
         !q.cinematic &&
           !q.effects.battle &&
           (!q.effects.dither || (!i && dissolves?.has(q))) &&
-          !q.effects.shake &&
-          !q.effects.wave,
+          !q.effects.shake,
       )
+      assert.equal(q.effects.wave ?? 0, checks.waveAt?.(q, i) ?? 0, `wave at frame ${q.id}`)
       if (i) assert(!q.slots.length && !q.marks.length)
       if (q.black) continue
       const dark = q.world.ambience === 'night'
@@ -184,6 +203,7 @@ export function inspectScene(ctx, source, checks) {
         report: r,
         story: trace,
         submissions: i ? frames : (checks.submissions ?? frames),
+        layerChanges: checks.layerChanges,
         partyLayer: checks.partyLayer,
         beforeReveal: checks.beforeReveal,
         cameraOk: source.spec.cameraOk,

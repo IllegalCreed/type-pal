@@ -68,9 +68,11 @@ function assertNoPurchase(entry: PaymentCase, run: PaymentRun, money: number) {
   expect(run.world.money).toBe(money)
   expect(run.world.inventory).toEqual([])
   expect(run.order.filter((k) => k === 'confirm')).toEqual(['confirm'])
-  const vendor = entry.sceneId === 's023' && entry.entityId === 'e437'
+  const vendor =
+    (entry.sceneId === 's023' && entry.entityId === 'e437') ||
+    (entry.sceneId === 's111' && entry.entityId === 'e2085')
   if (vendor) {
-    const target = { scene: 's023', entity: 'e437' }
+    const target = { scene: entry.sceneId, entity: entry.entityId }
     expect(run.effects.slice(0, 2)).toEqual([
       { kind: 'faceEntityToParty', target },
       { kind: 'setEntityFrame', target, frame: 0 },
@@ -95,7 +97,22 @@ function assertNoPurchase(entry: PaymentCase, run: PaymentRun, money: number) {
     ])
     expect(run.effects.at(-1)).toEqual({ kind: 'releaseEntity', target })
   }
-  const response = attended ? run.effects.slice(3, -1) : vendor ? run.effects.slice(2) : run.effects
+  let response = run.effects
+  if (entry.kind === 'information') {
+    const target = { scene: entry.sceneId, entity: entry.entityId }
+    expect(run.effects[0]).toEqual({ kind: 'takeEntity', target })
+    expect(run.effects.slice(-2)).toEqual([
+      { kind: 'clearDialog' },
+      { kind: 'releaseEntity', target },
+    ])
+    expect(dialogueRows(run.effects)).toEqual(
+      money < entry.cost
+        ? ['dlg.6301', 'dlg.6302', 'dlg.6303', 'dlg.6305']
+        : ['dlg.6301', 'dlg.6302', 'dlg.6303'],
+    )
+    response = run.effects.slice(1, -1)
+  } else if (attended) response = run.effects.slice(3, -1)
+  else if (vendor) response = run.effects.slice(2)
   expect(
     response.every((command) => command.kind === 'dialog' || command.kind === 'clearDialog'),
   ).toBe(true)
@@ -198,8 +215,13 @@ test.each(
         },
       ])
     } else {
-      expect(repeat.every((command) => command.kind === 'dialog')).toBe(true)
-      expect(dialogueRows(repeat)).toEqual(['dlg.6327'])
+      const target = { scene: entry.sceneId, entity: entry.entityId }
+      expect(repeat).toEqual([
+        { kind: 'takeEntity', target },
+        { kind: 'dialog', cue: { rows: [{ text: 'dlg.6327' }], slot: 'top', speaker: 'spk.乞丐' } },
+        { kind: 'clearDialog' },
+        { kind: 'releaseEntity', target },
+      ])
     }
   }
 })

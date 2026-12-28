@@ -12,112 +12,18 @@
   "entities": [
     {
       "id": "e2379",
+      "label": "刘晋元（救蝶回忆）",
       "pos": {
         "col": 68,
         "row": -22,
         "height": 0
       },
       "sprite": "sprite-405",
-      "zBias": 10,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 68,
-                        "height": 0,
-                        "row": -18
-                      },
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2379"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 66,
-                        "height": 0,
-                        "row": -18
-                      },
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2379"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "zBias": 10
     },
     {
       "id": "e2380",
+      "label": "彩依（困在蛛网上的蝶）",
       "pos": {
         "col": 64,
         "row": -19,
@@ -125,291 +31,11 @@
       },
       "sprite": "sprite-166",
       "facing": "up",
-      "zBias": 10,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 400
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 320
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          },
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "routine",
-              "stages": [
-                {
-                  "id": "routine",
-                  "label": "自动动作编排",
-                  "body": [
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "dx": 6,
-                      "dy": 3
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "dx": 4,
-                      "dy": 2
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 3,
-                      "body": [
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          },
-                          "dx": 1,
-                          "dy": 1
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "facing": "right"
-                    },
-                    {
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "frame": 0
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 10,
-                      "body": [
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "dx": 2,
-                      "dy": 1
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "dx": 4,
-                      "dy": 2
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      },
-                      "dx": 6,
-                      "dy": 3
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s141",
-                        "entity": "e2380"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          },
-                          "dx": 8,
-                          "dy": 4
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s141",
-                            "entity": "e2380"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "continueLoop"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "zBias": 10
     },
     {
       "id": "e2381",
+      "label": "咬伤晋元的毒蛛",
       "pos": {
         "col": 63,
         "row": -19,
@@ -425,7 +51,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆救蝶：晋元遇险",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -433,38 +59,151 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "晋元从蛛网上救下蝴蝶，被毒蛛所伤，画面回到林中",
                 "body": [
                   {
-                    "kind": "setAmbience",
-                    "ambience": "warm"
-                  },
-                  {
-                    "kind": "cameraSnap",
-                    "to": {
-                      "col": 66,
-                      "height": 0,
-                      "row": -18
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 3600
-                  },
-                  {
-                    "facing": "left",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s141",
-                      "entity": "e2379"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s141",
-                      "entity": "e2379"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "晋元走近蛛网，蝴蝶挣扎",
+                    "tracks": [
+                      {
+                        "id": "actor-2379",
+                        "label": "刘晋元（救蝶回忆）",
+                        "target": {
+                          "scene": "s141",
+                          "entity": "e2379"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 16,
+                              "intervalMs": 200
+                            }
+                          },
+                          {
+                            "atMs": 3600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "actor-2380",
+                        "label": "彩依（困在蛛网上的蝶）",
+                        "target": {
+                          "scene": "s141",
+                          "entity": "e2380"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 800,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1200,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1300,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1900,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2300,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2400,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3000,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3400,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3500,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
@@ -491,24 +230,96 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 400
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s141",
-                      "entity": "e2379"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 800
+                    "kind": "sceneTimeline",
+                    "label": "晋元伸手救蝶",
+                    "tracks": [
+                      {
+                        "id": "actor-2379",
+                        "label": "刘晋元（救蝶回忆）",
+                        "target": {
+                          "scene": "s141",
+                          "entity": "e2379"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 500,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": -3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 900,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -8,
+                                "dy": -4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "actor-2380",
+                        "label": "彩依（困在蛛网上的蝶）",
+                        "target": {
+                          "scene": "s141",
+                          "entity": "e2380"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 500,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1200,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "cue": {
@@ -544,6 +355,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "setEntityState",
@@ -676,6 +490,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
                     "ms": 800
                   },
@@ -737,20 +554,156 @@
                     }
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s141",
-                      "entity": "e2380"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "蝴蝶脱离蛛网，向林中飞去",
+                    "tracks": [
+                      {
+                        "id": "actor-2380",
+                        "label": "彩依（困在蛛网上的蝶）",
+                        "target": {
+                          "scene": "s141",
+                          "entity": "e2380"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 1,
+                                "dy": 1
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 3,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 800,
+                            "body": [
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 10,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 1800,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 2,
+                                "dy": 1
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1900,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2000,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": 4
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 15,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 3600
+                    "ms": 100
                   },
                   {
                     "kind": "loadScene",
@@ -761,11 +714,34 @@
                       "inMs": 600,
                       "color": "black",
                       "evidenceId": "pal-load-scene-22263"
-                    }
+                    },
+                    "pos": "current"
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setAmbience",
+                      "ambience": "warm"
+                    },
+                    {
+                      "kind": "cameraSnap",
+                      "to": {
+                        "col": 66,
+                        "height": 0,
+                        "row": -18
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

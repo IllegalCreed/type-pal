@@ -9,7 +9,10 @@ import { palStageBody } from './pal-scene-fixture.js'
 // a move into another arm cannot be mistaken for the same recovery.
 type RecoveryRow = (typeof rows)[number]
 const clinicRecoveryKey = 's053/e904/c8-a962aeca50ea/main'
+const river = 's100/e1837/default/initial'
+const sickroom = 's124/e2208/default/initial'
 const revisedPaths = new Map([
+  [`${sickroom}/15`, { ip: 17380, path: '9' }],
   ['s081/hook/legacy-001/initial/54', { ip: 14869, path: '76' }],
   ['s081/hook/legacy-001/initial/89', { ip: 14935, path: '121' }],
   ['s097/e1785/default/initial/61', { ip: 13679, path: '65' }],
@@ -35,8 +38,8 @@ function locateFade(body: RuntimeCommand[], row: RecoveryRow) {
   }
   if (!/^(?:\d+\/(?:then|else)\/)*\d+$/.test(row.path))
     throw new Error(`invalid recovery address ${row.path}`)
-  // Chapter five adds intermediate redraws and moves the handover
-  // behind the blackout. Keep the original source and branch as the key.
+  // Redraws and moving a handover behind the blackout change its index.
+  // Keep the original source and branch as the key.
   const path = revisedPaths.get(`${row.key}/${row.path}`)
   if (path) expect(row.sourceFadeIp).toBe(path.ip)
   const parts = (path?.path ?? row.path).split('/')
@@ -203,7 +206,7 @@ function segment(row: RecoveryRow) {
   if (row.anchor === null) expect(parent).toHaveLength(recovery + 1)
   else if (cellar) expect(parent[recovery + 1]).toEqual(cellarCover)
   const baihe = baiheRecovery(row)
-  const tail = baihe?.visible.length ?? (redraw ? 2 : 1)
+  const tail = baihe?.visible.length ?? (row.key === river ? 3 : redraw ? 2 : 1)
   const commands = parent.slice(start, recovery + 1 + tail)
   return { scene, commands, cellar, overnight, baihe }
 }
@@ -310,6 +313,54 @@ test.each(
     expect(revealed.map((effect) => effect.command)).toEqual(
       Array.from({ length: cellarCover.count }).flatMap(() => cellarCover.body),
     )
+  } else if (row.key === river || row.key === sickroom) {
+    const target = (id: number) => ({ scene: source.scene, entity: `e${id}` })
+    const state = (id: number, value: number) => ({
+      kind: 'setEntityState',
+      state: value,
+      target: target(id),
+    })
+    // L17372–79 set up the bedside actors before the old image fades.
+    // L20370–78 move the river party to shore. Show neither move under light.
+    const covered =
+      row.key === river
+        ? [
+            { kind: 'nudgeEntity', dx: 0, dy: -48, target: target(1834) },
+            { kind: 'nudgeEntity', dx: 16, dy: -56, target: target(1837) },
+            state(1835, 0),
+            state(1836, 0),
+            state(1814, 2),
+            state(1815, 2),
+            { kind: 'setParty', members: ['li-xiaoyao', 'lin-yueru'] },
+            { kind: 'teleportParty', pos: { col: 35, row: 11, height: 0 } },
+            { kind: 'setPartyFacing', facing: 'down' },
+          ]
+        : [
+            state(2208, 0),
+            state(2206, 0),
+            state(2209, 1),
+            { kind: 'setEntityFrame', frame: 2, target: target(2209) },
+            state(2210, 1),
+            state(2211, 1),
+            { kind: 'teleportParty', pos: { col: 64, row: 9, height: 0 } },
+            { kind: 'setPartyFacing', facing: 'up' },
+            { kind: 'setParty', members: ['lin-yueru'] },
+          ]
+    expect(run.effects.slice(1, after)).toEqual(covered.map((command) => ({ command, opacity: 1 })))
+    expect(row.anchor).toEqual({ kind: 'wait', ms: 400 })
+    if (row.key === river) {
+      // L20379 redraws the shore on the first of ten ticks. The remaining
+      // nine precede the switch from the floating to the standing swordsman.
+      expect([row.sourceFadeIp, row.sourceFirstPresentationIp]).toEqual([20369, 20379])
+      expect(revealed).toEqual([
+        { command: { kind: 'wait', ms: 900 }, opacity: 0 },
+        { command: state(1837, 0), opacity: 0 },
+        { command: state(1838, 2), opacity: 0 },
+      ])
+    } else {
+      expect(row.sourceFirstPresentationIp).toBe(17381)
+      expect(revealed).toEqual([{ command: row.anchor, opacity: 0 }])
+    }
   } else if (row.sourceFadeIp === 14935) {
     // L14942 waits twelve world beats.
     expect(row.anchor).toEqual({ kind: 'wait', ms: 480 })

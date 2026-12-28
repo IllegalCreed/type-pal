@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2327",
+      "label": "饭桌旁民宅出口",
       "pos": {
         "col": 64,
         "row": 17,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开民宅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到京城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-0fe786ce",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2328",
+      "label": "催家人吃饭的妇人",
       "pos": {
         "col": 57,
         "row": 12,
@@ -88,7 +91,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "要开饭了：催人入席",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -96,6 +99,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叫孩子的爹趁饭菜还热快来吃饭",
                   "body": [
                     {
                       "kind": "wait",
@@ -126,7 +130,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "开饭前：在饭桌旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -134,7 +138,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -176,6 +180,7 @@
     },
     {
       "id": "e2329",
+      "label": "等开饭的孩童",
       "pos": {
         "col": 58,
         "row": 14,
@@ -200,7 +205,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "要开饭了：孩童欢呼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -208,6 +213,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "高兴终于能吃饭了",
                   "body": [
                     {
                       "cue": {
@@ -231,7 +237,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "开饭前：在饭桌旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -239,7 +245,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -281,6 +287,7 @@
     },
     {
       "id": "e2330",
+      "label": "留客吃饭的居民",
       "pos": {
         "col": 49,
         "row": 17,
@@ -304,7 +311,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人来访：招待来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -312,6 +319,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问来人是谁",
                   "body": [
                     {
                       "cue": {
@@ -332,6 +340,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "邀请客人吃顿便饭再走",
                   "body": [
                     {
                       "cue": {

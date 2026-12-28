@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
-// Both engines query the staggered diamond. Only the Game monster
-// rebases to its centre when the projected next tile is obstructed.
+// The original map selects a staggered diamond from world pixels.
+// A blocked forward chase rebases to its centre, never to the probed cell.
 function centre(x, y) {
   const u = x % 32,
     v = (y % 16) * 2
@@ -27,14 +27,33 @@ export function caveGround(source, terrain) {
   return blocked
 }
 
-export function pursuitFoot(blocked, game, from, dir, { speed, floating }) {
+export function projectedWall(blocked, [x, y], dir, { speed, floating }) {
+  return (
+    !floating &&
+    speed < 8 &&
+    blocked(x + (dir < 2 ? -16 : 16), y + (dir === 0 || dir === 3 ? 8 : -8))
+  )
+}
+
+export function pursuitFoot(blocked, game, from, dir, chase, choice = 'primary') {
+  const { speed, floating } = chase
   const [x, y] = from,
     sx = dir < 2 ? -2 : 2,
     sy = dir === 0 || dir === 3 ? 1 : -1
   const target = [x + speed * sx, y + speed * sy]
   if (floating) return target
   if (!game) {
-    // Dynamic non-solid motion sweeps each quarter tile up to the endpoint.
+    if (projectedWall(blocked, from, dir, chase)) {
+      if (choice === 'side') return from
+      const [u, v] = centre(x, y)
+      if (x === u && y === v) return from
+      // Sample the actual correction at quarter-cell intervals, including
+      // the landing. Entity reservations use the corrected foot separately.
+      const count = Math.ceil((Math.abs(u - x) + 2 * Math.abs(v - y)) / 8)
+      for (let i = 1; i <= count; i++)
+        if (blocked(x + ((u - x) * i) / count, y + ((v - y) * i) / count)) return from
+      return [u, v]
+    }
     for (let step = 2; step <= speed; step += 2)
       if (blocked(x + step * sx, y + step * sy)) return from
     return target

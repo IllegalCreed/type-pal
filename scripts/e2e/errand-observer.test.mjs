@@ -4,6 +4,7 @@ import test from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { sha256 } from './browser-journey.mjs'
+import { installCommittedRoutePlayback } from './committed-route.mjs'
 import {
   assertErrandCollector,
   assertErrandRestored,
@@ -209,7 +210,7 @@ test('005 hot-path progress excludes full-world resume tapes but keeps relevant 
     { behavior: null, actor: true, frame: true },
   )
 })
-test('005 byte budgets reject runaway tape and keep atomic snapshot accounting separate', () => {
+test('005 byte budgets reject runaway tape and keep atomic snapshot accounting separate', async () => {
   const artifact = errandTraceArtifact({ example: '香兰', causes: [], events: [] })
   assert.equal(artifact.byteLength, Buffer.byteLength(artifact.bytes))
   assert.equal(artifact.sha256, sha256(artifact.bytes))
@@ -218,14 +219,27 @@ test('005 byte budgets reject runaway tape and keep atomic snapshot accounting s
     performance,
     TextEncoder,
     addEventListener() {},
+    setTimeout,
+    clearTimeout,
   })
   vm.runInContext(errandCausalObserverScript(), context)
+  vm.runInContext(`(${installCommittedRoutePlayback})()`, context)
+  const request = { kind: 'end', target: { scene: 's004', position: [8, 3, 0], mode: 'ready' } }
+  context.__routeArm(request)
+  const waiting = context.__routeWait()
   vm.runInContext(
     `__errandGameSaving(1,{completePersistentData:'x'.repeat(5*1024*1024)});
     for(let i=0;i<25;i++)
-      __errandPoint('commit:state',{scene:'s004',actors:{},money:550,persistent:{text:'x'.repeat(3*1024*1024)+i}});`,
+      __errandPoint('commit:state',{scene:'s004',actors:{party:{position:[8,4,0],facing:'up'}},routeReady:true,money:550,persistent:{text:'x'.repeat(3*1024*1024)+i}});`,
     context,
   )
+  const outcome = await Promise.race([
+    waiting,
+    new Promise((resolve) => setImmediate(resolve, null)),
+  ])
+  context.__routeCancel()
+  assert.match(outcome?.error ?? '', /route recorder overflow.*events/)
+  assert.throws(() => context.__routeArm(request), /route recorder overflow/)
   const trace = context.__readErrandEvidence()
   assert.equal(
     trace.saveCaptures.length,

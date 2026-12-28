@@ -1,5 +1,13 @@
 /** Editor-only scene layouts, persisted as a project sidecar, never game content or runtime saves. */
-import type { AuthorSceneDef, Facing, GridPos, SceneDef, WorldScriptState } from '@type-pal/content'
+import {
+  type AuthorSceneDef,
+  type Facing,
+  type FlowCursor,
+  flowCanComplete,
+  type GridPos,
+  type SceneDef,
+  type WorldScriptState,
+} from '@type-pal/content'
 import type { FileSource } from '@type-pal/reforge/author-io'
 import { deriveEntityLifecycleGates } from '@type-pal/reforge/entity-lifecycle'
 import type { Command, EditorState } from './edit-session.js'
@@ -35,6 +43,8 @@ export interface SceneInitialState {
   entities: PreviewEntityState[]
   /** Only used when preview starts from this scene. */
   player?: PreviewPlayerStart
+  /** Applied once to this preview's scratch world for subsequent scene entries. */
+  onEnter?: { hook: string; at: FlowCursor }
 }
 
 export interface ScriptPreviewState {
@@ -160,6 +170,25 @@ export function isScriptPreviewLibraryEmpty(library: ScriptPreviewLibrary): bool
   return !library.states.length && !library.bindings.length && !library.schemeDefaults.length
 }
 
+function arrivalFlow(
+  scene: AuthorSceneDef | undefined,
+  { hook, at }: NonNullable<SceneInitialState['onEnter']>,
+) {
+  const flow = registeredValue(scene?.hooks?.onEnter?.variants, hook)?.flow
+  return at.kind === 'completed' || flow?.stages.some((step) => step.id === at.stage)
+    ? flow
+    : undefined
+}
+
+/** A surviving hook can lose its completion path. Retain the setting for repair. */
+export function previewArrivalExists(
+  scene: AuthorSceneDef | undefined,
+  entry: NonNullable<SceneInitialState['onEnter']>,
+): boolean {
+  const flow = arrivalFlow(scene, entry)
+  return !!flow && (entry.at.kind !== 'completed' || flowCanComplete(flow))
+}
+
 /** Remove only references deleted by this author action; loaded invalid data remains repairable. */
 export function removeDeletedScriptPreviewReferences(
   library: ScriptPreviewLibrary | undefined,
@@ -178,6 +207,14 @@ export function removeDeletedScriptPreviewReferences(
           !oldScene.entities.some((entity) => entity.id === entry.entityId) ||
           nextScene.entities.some((entity) => entity.id === entry.entityId),
       )
+      if (
+        slice.onEnter &&
+        arrivalFlow(oldScene, slice.onEnter) &&
+        !arrivalFlow(nextScene, slice.onEnter)
+      ) {
+        const { onEnter: _removed, ...rest } = slice
+        return [{ ...rest, entities }]
+      }
       return [entities.length === slice.entities.length ? slice : { ...slice, entities }]
     })
     return scenes.length === state.scenes.length &&
@@ -284,6 +321,17 @@ function parseSchemeEntry(e: Record<string, unknown>): ScriptPreviewSchemeEntry 
   }
 }
 
+function arrival(value: unknown): NonNullable<SceneInitialState['onEnter']> {
+  const entry = object(value, ['hook', 'at'], '入场预览')
+  const hook = id(entry.hook, 'onEnter.hook')
+  const at = object(entry.at, ['kind', 'stage'], 'onEnter.at')
+  if (at.kind === 'completed' && !Object.hasOwn(at, 'stage'))
+    return { hook, at: { kind: 'completed' } }
+  if (at.kind === 'stage')
+    return { hook, at: { kind: 'stage', stage: id(at.stage, 'onEnter.at.stage') } }
+  throw new Error('onEnter.at: 需要指定步骤或已完成状态')
+}
+
 export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary {
   const v = object(
     value,
@@ -295,7 +343,7 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
   const states = array(v.states, 'states').map((raw): ScriptPreviewState => {
     const s = object(raw, ['id', 'name', 'scenes'], '初始状态')
     const scenes = array(s.scenes, 'state.scenes').map((rawScene): SceneInitialState => {
-      const slice = object(rawScene, ['sceneId', 'entities', 'player'], '初始场景')
+      const slice = object(rawScene, ['sceneId', 'entities', 'player', 'onEnter'], '初始场景')
       const entities = array(slice.entities, 'entities').map((rawEntity): PreviewEntityState => {
         const e = object(
           rawEntity,
@@ -337,6 +385,7 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
             : {}),
         }
       }
+      if (Object.hasOwn(slice, 'onEnter')) result.onEnter = arrival(slice.onEnter)
       return result
     })
     unique(

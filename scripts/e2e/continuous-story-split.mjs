@@ -6,6 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { RETURN_END } from './baihe-return-route.mjs'
+import { summitGoal } from './capital-chapter.mjs'
 import { compareContinuousChapterStory } from './continuous-chapter-parity.mjs'
 import {
   canvasSampleError,
@@ -45,13 +46,15 @@ if (summary.chapter === 5) {
 if (summary.chapter === 4)
   assert(guiyinGoal && guiyinGoal.fragment === summary.terminal, 'outskirts required')
 const finalControl =
-  summary.chapter === 5
-    ? capitalGoal.end
-    : summary.chapter === 4
-      ? guiyinGoal.end
-      : summary.chapter === 3
-        ? RETURN_END
-        : GATE_END
+  summary.chapter === 7
+    ? summitGoal.end
+    : summary.chapter === 5
+      ? capitalGoal.end
+      : summary.chapter === 4
+        ? guiyinGoal.end
+        : summary.chapter === 3
+          ? RETURN_END
+          : GATE_END
 const fragments = fromDock
   ? dockPlan(summary.chapter)()
   : Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
@@ -189,10 +192,6 @@ for (const engine of engines) {
       last.value,
       presentation.value,
     )
-    parkCut.error = await lastNativePicture(recording, timing.lastSeconds, {
-      ...pause.terminal,
-      luma: parkCut.luma,
-    })
   }
   const spans = marks.map(({ fragment, seconds, luma }, i) => ({
     id: fragment,
@@ -210,7 +209,7 @@ for (const engine of engines) {
   const terminal = marks.at(-1)
   const terminalError =
     pause?.terminal || terminal.seconds + 0.08 + 1 / 60 > timing.lastSeconds
-      ? await lastNativePicture(recording, timing.lastSeconds, terminal)
+      ? await lastNativePicture(recording, timing, terminal, parkCut)
       : undefined
   recordings.push({
     engine,
@@ -238,21 +237,24 @@ assert.equal(
 
 // A frozen tail on the shorter panel cannot prove the original made it
 // to the chapter endpoint. Check its final decoded picture before padding.
-async function lastNativePicture(recording, lastSeconds, mark) {
+async function lastNativePicture(recording, timing, mark, parkCut) {
+  const { lastSeconds, previousVideoSeconds } = timing
+  const start = mark.observedSeconds === undefined ? lastSeconds - 0.12 : mark.seconds
   const expected = Buffer.from(mark.luma, 'base64')
-  const { stdout } = await run(
+  const { stdout, stderr } = await run(
     'ffmpeg',
     [
       '-v',
-      'error',
+      parkCut ? 'info' : 'error',
       '-nostdin',
+      '-copyts',
       '-ss',
-      (mark.observedSeconds === undefined ? lastSeconds - 0.12 : mark.seconds).toFixed(6),
+      start.toFixed(6),
       '-i',
       recording,
       '-an',
       '-vf',
-      'scale=320:200:flags=area,format=gray',
+      `scale=320:200:flags=area,format=gray${parkCut ? ',settb=1/1000,showinfo' : ''}`,
       '-enc_time_base',
       '1:1000',
       '-fps_mode',
@@ -261,14 +263,32 @@ async function lastNativePicture(recording, lastSeconds, mark) {
       'rawvideo',
       'pipe:1',
     ],
-    { encoding: 'buffer', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
+    {
+      encoding: 'buffer',
+      timeout: 30_000,
+      maxBuffer: nativePictureSize * Math.ceil((lastSeconds - start + 1) * 60),
+    },
   )
   assert(stdout.length >= nativePictureSize && stdout.length % nativePictureSize === 0)
-  let error = canvasSampleError(expected, stdout, stdout.length - nativePictureSize)
-  if (mark.observedSeconds !== undefined) {
-    for (let i = 0; i < stdout.length; i += nativePictureSize)
-      error = Math.max(error, canvasSampleError(expected, stdout, i))
+  const worst = (grid) => {
+    let error = 0
+    const first = mark.observedSeconds === undefined ? stdout.length - nativePictureSize : 0
+    for (let i = first; i < stdout.length; i += nativePictureSize)
+      error = Math.max(error, canvasSampleError(grid, stdout, i))
+    return error
   }
+  if (parkCut) {
+    const pts = Array.from(
+      stderr.toString().matchAll(/\bpts:\s*(\d+)\s+pts_time:/g),
+      (m) => Number(m[1]) / 1000,
+    )
+    assert.equal(pts.length, stdout.length / nativePictureSize)
+    assert.deepEqual(pts.slice(-2), [previousVideoSeconds, lastSeconds])
+    parkCut.decodedTail = pts.slice(-2)
+    parkCut.error = worst(Buffer.from(parkCut.luma, 'base64'))
+    assert(parkCut.error <= 11, 'native tail diverges from the submitted park')
+  }
+  const error = worst(expected)
   assert(error <= 11, `wrong final native picture: ${mark.fragment}`)
   return error
 }

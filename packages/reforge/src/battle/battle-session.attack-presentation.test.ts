@@ -530,9 +530,9 @@ describe('物理命中、防御和伤亡演出', () => {
     )
     h.idle(200)
     draw(0)
-    expect(box.observeSlots()).toContainEqual(
+    expect(box.observeSlots()).toEqual([
       expect.objectContaining({ slot: 'narration', visibleText: expect.any(String) }),
-    )
+    ])
     draw(1399)
     expect(box.active).toBe(true)
     expect(h.session.debugPlayers()[1]?.hp).toBe(100)

@@ -104,6 +104,51 @@ describe('法术施展与受术画面', () => {
     expect(h.readParty()[0]?.mp).toBe(1)
   })
 
+  test('蝴蝶精在回合对白中停拍，防御复位后从首帧前移，归位后重新计时', async () => {
+    const enemy = expectDefined(validateEnemies(palEnemies).find(({ id }) => id === 'enemy-468'))
+    const skill = expectDefined(validateSkills(palSkills).skills.find(({ id }) => id === '355'))
+    const profile = expectDefined(
+      validateBattleSprites(palBattleSprites).find(({ id }) => id === enemy.battleSprite),
+    ).profile
+    const sprite = poseSprite(wfLoadedBattleSprite(enemy.battleSprite, profile))
+    const h = makeWfSession({
+      players: [wfPlayer('li-xiaoyao', { maxHp: 900, hp: 900 })],
+      enemies: [enemy],
+      extraOpts: { skills: { [skill.id]: skill } },
+    })
+    const ctx = battleCanvas()
+    const box = new DialogBox(ctx, h.assets.glyphs, [])
+    h.assets.dialogBox = box
+    h.assets.palette = posePalette
+    h.assets.battleSprites = new Map(h.assets.battleSprites).set(enemy.battleSprite, sprite)
+    const sfx = recordingSfx()
+    h.assets.sfx = sfx.player
+    const red = (x: number, y: number) => expectDefined(ctx.getImageData(x, y, 1, 1).data[0])
+    const poses: number[][] = []
+    try {
+      // L41036–54 连续两回合不出招，第三回合起施法。前三次出手足以跨越两次收招。
+      for (let i = 0; i < 200 && sfx.plays.length < 3; i++) {
+        h.press(box.active ? ['Enter'] : ['d'], 40)
+        h.session.render(ctx, 1)
+        const pose = [red(100, 133), red(112, 139), red(116, 141)]
+        const previous = poses.at(-1)
+        if (pose.some((color, j) => color !== previous?.[j])) poses.push(pose)
+      }
+      const zero = poseRed(0)
+      const one = poseRed(1)
+      const idle = [zero, 0, 0]
+      const first = [0, zero, 0]
+      const second = [0, 0, zero]
+      const cycle = [first, second, [0, 0, one], idle, [one, 0, 0], idle]
+      expect(sfx.plays).toEqual(Array(3).fill('sound.pal.457'))
+      expect(poses).toEqual([idle, ...cycle, ...cycle, first, second])
+    } finally {
+      const closed = h.session.done.catch(() => undefined)
+      h.session.cancel()
+      await closed
+    }
+  })
+
   test('半人树妖回梦用攻击帧施法，保持前移位置到受击收尾', () => {
     const enemy = expectDefined(validateEnemies(palEnemies).find(({ id }) => id === 'enemy-507'))
     const skill = expectDefined(validateSkills(palSkills).skills.find(({ id }) => id === '303'))

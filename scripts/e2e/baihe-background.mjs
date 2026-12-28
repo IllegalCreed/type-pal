@@ -48,7 +48,10 @@ function patrolModel(report) {
     return 'walk'
   // 041 and 042 change hostile stride accounting only. The patrol movement function is unchanged.
   assert(
-    hash === '7f865e65186f0074ac1e06861eacedc73deb670fac28680f3cc68082b085cae5' ||
+    // 066–096 added partyWalkTick and fast rest. Garden one-step
+    // commands and the projected patrolTick geometry are unchanged.
+    hash === '68b4af8f6f20ab2e403615849dbb52086c4a0df9c279d7a70319390f6e6770ea' ||
+      hash === '7f865e65186f0074ac1e06861eacedc73deb670fac28680f3cc68082b085cae5' ||
       hash === '473d74436d72e14419da68973896d082985c4186cebd2b5cbc0a1cd3cd30e496' ||
       hash === '87132613aebaf37d50d44c7635ed75fcf57c00d0a6709abadbf1c13e9901c715',
     'unknown patrolTick source',

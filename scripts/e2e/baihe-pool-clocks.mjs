@@ -254,7 +254,7 @@ export function poolBoundaryFrames(rows, report, trace, source, actors) {
 // The first captured composite can follow several native draws. PAL advances
 // the wave on each field render. Reforge advances it only on a world tick.
 // Accumulate the intervening receipts, never the observed phase difference.
-export function waveBeforeFirstComposite(trace, report, row, first) {
+export function waveBeforeFirstComposite(trace, report, row, first, place = scene) {
   const game = report.engine === 'game'
   const { park, epoch } = report.frameResume.native
   let tick = park.native.tick
@@ -270,11 +270,11 @@ export function waveBeforeFirstComposite(trace, report, row, first) {
     const clock = pulses[i]
     assert.deepEqual(
       [render.scene, render.sceneVisit, render.renderId, render.previousRenderId],
-      [scene, first.sceneVisit, i + 1, i || null],
+      [place, first.sceneVisit, i + 1, i || null],
     )
     assert.deepEqual(
       [clock.clock.frameId, clock.scene, clock.sceneVisit],
-      [render.causalFrame.frameId, scene, render.sceneVisit],
+      [render.causalFrame.frameId, place, render.sceneVisit],
     )
     assert(clock.order < render.order && (!i || prefix[i - 1].order < clock.order))
     if (game) assert.deepEqual([clock.tick, render.tick], [tick + 1, tick + 1])

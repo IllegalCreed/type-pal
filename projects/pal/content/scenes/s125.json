@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2213",
+      "label": "晋元醒后的卧房出口",
       "pos": {
         "col": 72,
         "row": 19,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "追上晋元",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "离开卧房，回到套间",
                   "body": [
                     {
                       "entryId": "pal-entry-a8203079",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2214",
+      "label": "刘晋元（醒来质疑彩依）",
       "pos": {
         "col": 63,
         "row": 7,
@@ -71,94 +74,7 @@
       },
       "sprite": "sprite-405",
       "collide": true,
-      "behaviors": {
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 64,
-                        "height": 0,
-                        "row": 7
-                      },
-                      "target": {
-                        "scene": "s125",
-                        "entity": "e2214"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 64,
-                        "height": 0,
-                        "row": 18
-                      },
-                      "target": {
-                        "scene": "s125",
-                        "entity": "e2214"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 72,
-                        "height": 0,
-                        "row": 18
-                      },
-                      "target": {
-                        "scene": "s125",
-                        "entity": "e2214"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s125",
-                        "entity": "e2214"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "behaviors": {}
     }
   ],
   "hooks": {
@@ -166,7 +82,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "叫醒晋元：听他指认妖怪",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -174,22 +90,8 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "晋元坚称彩依会妖法，动身找父母，二人决定跟去",
                 "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 63,
-                      "height": 0,
-                      "row": 9
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
                   {
                     "cue": {
                       "identity": {
@@ -407,6 +309,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "right",
                     "kind": "setEntityFacing",
                     "target": {
@@ -465,28 +370,103 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s125",
-                      "entity": "e2214"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 800
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 600
+                    "kind": "sceneTimeline",
+                    "label": "晋元离开床边，月如转向他",
+                    "tracks": [
+                      {
+                        "id": "actor-2214",
+                        "label": "刘晋元（醒来质疑彩依）",
+                        "target": {
+                          "scene": "s125",
+                          "entity": "e2214"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 10,
+                                "dy": 5
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 400,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 11,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 800,
+                            "body": [
+                              {
+                                "facing": "right",
+                                "kind": "setPartyFacing"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "facing": "right",
@@ -494,16 +474,52 @@
                     "member": 1
                   },
                   {
-                    "kind": "wait",
-                    "ms": 200
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 400
+                    "kind": "sceneTimeline",
+                    "label": "月如转身望向房门",
+                    "tracks": [
+                      {
+                        "id": "actor-2214",
+                        "label": "刘晋元（醒来质疑彩依）",
+                        "target": {
+                          "scene": "s125",
+                          "entity": "e2214"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 6,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "facing": "down",
+                                "kind": "setPartyFacing"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "facing": "down",
@@ -511,8 +527,68 @@
                     "member": 1
                   },
                   {
-                    "kind": "wait",
-                    "ms": 1200
+                    "kind": "sceneTimeline",
+                    "label": "晋元转过拐角",
+                    "tracks": [
+                      {
+                        "id": "actor-2214",
+                        "label": "刘晋元（醒来质疑彩依）",
+                        "target": {
+                          "scene": "s125",
+                          "entity": "e2214"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 10,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 1100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -8,
+                                "dy": 4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1200,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "cue": {
@@ -530,8 +606,54 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 2000
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "sceneTimeline",
+                    "label": "晋元离开卧房，逍遥回头招呼月如",
+                    "tracks": [
+                      {
+                        "id": "actor-2214",
+                        "label": "刘晋元（醒来质疑彩依）",
+                        "target": {
+                          "scene": "s125",
+                          "entity": "e2214"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 19,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 2000,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": 4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "facing": "up",
@@ -540,7 +662,19 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 100
+                  },
+                  {
+                    "kind": "setEntityState",
+                    "target": {
+                      "scene": "s125",
+                      "entity": "e2214"
+                    },
+                    "state": 0
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 300
                   },
                   {
                     "cue": {
@@ -611,6 +745,34 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 63,
+                        "height": 0,
+                        "row": 9
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

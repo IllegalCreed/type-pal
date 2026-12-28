@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2173",
+      "label": "内室出口",
       "pos": {
         "col": 54,
         "row": 12,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由内室返回厅堂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到尚书府厅堂",
                   "body": [
                     {
                       "facing": "down",
@@ -58,7 +60,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -67,7 +69,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -93,6 +95,7 @@
     },
     {
       "id": "e2174",
+      "label": "刘晋元（内室床上）",
       "pos": {
         "col": 53,
         "row": 23,
@@ -116,7 +119,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看晋元：沉睡不醒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -124,6 +127,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现晋元已睡着",
                   "body": [
                     {
                       "cue": {
@@ -149,6 +153,7 @@
     },
     {
       "id": "e2175",
+      "label": "婢女阿香（床边）",
       "pos": {
         "col": 52,
         "row": 24,
@@ -173,7 +178,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室看护：说起少爷病情",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -181,6 +186,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说少爷突然又陷入昏睡",
                   "body": [
                     {
                       "cue": {
@@ -207,7 +213,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "内室值守：照看少爷",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -215,7 +221,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -257,6 +263,7 @@
     },
     {
       "id": "e2176",
+      "label": "婢女阿萍（床边）",
       "pos": {
         "col": 55,
         "row": 24,
@@ -281,7 +288,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室看护：传达夫人的吩咐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -289,6 +296,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒来人不得打扰少爷",
                   "body": [
                     {
                       "cue": {
@@ -315,7 +323,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "内室值守：照看少爷",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -323,7 +331,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -365,6 +373,7 @@
     },
     {
       "id": "e2177",
+      "label": "婢女阿香（让位后）",
       "pos": {
         "col": 56,
         "row": 22,
@@ -388,7 +397,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室看护：说起少爷病情",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -396,6 +405,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说少爷突然又陷入昏睡",
                   "body": [
                     {
                       "cue": {
@@ -422,7 +432,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "内室值守：照看少爷",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -430,7 +440,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -472,6 +482,7 @@
     },
     {
       "id": "e2178",
+      "label": "婢女阿萍（让位后）",
       "pos": {
         "col": 58,
         "row": 22,
@@ -495,7 +506,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室看护：传达夫人的吩咐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -503,6 +514,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒来人不得打扰少爷",
                   "body": [
                     {
                       "cue": {
@@ -529,7 +541,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "内室值守：照看少爷",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -537,7 +549,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -579,6 +591,7 @@
     },
     {
       "id": "e2179",
+      "label": "尚书夫人（忧心晋元）",
       "pos": {
         "col": 53,
         "row": 26,
@@ -602,7 +615,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "守候床前：忧心儿子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -610,6 +623,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叹息不知儿子究竟出了什么事",
                   "body": [
                     {
                       "cue": {
@@ -638,6 +652,7 @@
     },
     {
       "id": "e2180",
+      "label": "李逍遥（陪道士看病）",
       "pos": {
         "col": 55,
         "row": 27,
@@ -649,6 +664,7 @@
     },
     {
       "id": "e2181",
+      "label": "茅山道士（内室诊视）",
       "pos": {
         "col": 54,
         "row": 24,
@@ -660,6 +676,7 @@
     },
     {
       "id": "e2182",
+      "label": "内室床旁的透明占位",
       "pos": {
         "col": 54,
         "row": 21,
@@ -669,6 +686,7 @@
     },
     {
       "id": "e2183",
+      "label": "床左沉睡的人",
       "pos": {
         "col": 52,
         "row": 24,
@@ -691,7 +709,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "府中异状：查看熟睡者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -699,6 +717,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现对方正在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -724,6 +743,7 @@
     },
     {
       "id": "e2184",
+      "label": "床右沉睡的人",
       "pos": {
         "col": 56,
         "row": 22,
@@ -746,7 +766,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "府中异状：查看熟睡者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -754,6 +774,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现对方正在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -779,6 +800,7 @@
     },
     {
       "id": "e2185",
+      "label": "尚书夫人（昏睡在床上）",
       "pos": {
         "col": 52,
         "row": 22,
@@ -801,7 +823,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晋元失踪：察看床上的夫人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -809,6 +831,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现夫人躺在床上，晋元不见踪影",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -846,6 +869,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "月如呼唤云姨",
                   "body": [
                     {
                       "cue": {
@@ -866,6 +890,7 @@
                 },
                 {
                   "id": "legacy-003",
+                  "label": "众人叫不醒，逍遥建议外出求助",
                   "body": [
                     {
                       "cue": {
@@ -965,6 +990,7 @@
                 },
                 {
                   "id": "legacy-004",
+                  "label": "再看仍在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -990,6 +1016,7 @@
     },
     {
       "id": "e2186",
+      "label": "内室宝箱（檀香和蜡烛）",
       "pos": {
         "col": 64,
         "row": 33,
@@ -1012,7 +1039,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室开箱：取出檀香和蜡烛",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1020,6 +1047,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，取得檀香和蜡烛",
                   "body": [
                     {
                       "facing": "down",
@@ -1054,7 +1082,8 @@
                             "text": "dlg.7642"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1071,6 +1100,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1096,6 +1126,7 @@
     },
     {
       "id": "e2187",
+      "label": "内室宝箱（符纸）",
       "pos": {
         "col": 52,
         "row": 17,
@@ -1118,7 +1149,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室开箱：取出符纸",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1126,6 +1157,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，取得符纸",
                   "body": [
                     {
                       "facing": "down",
@@ -1160,7 +1192,8 @@
                             "text": "dlg.7643"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1173,6 +1206,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1198,6 +1232,7 @@
     },
     {
       "id": "e2188",
+      "label": "内室宝箱（三千文钱）",
       "pos": {
         "col": 68,
         "row": 9,
@@ -1220,7 +1255,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "内室开箱：取出三千文钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1228,6 +1263,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，取得三千文钱",
                   "body": [
                     {
                       "facing": "down",
@@ -1275,6 +1311,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1313,7 +1350,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "请来道士：床前查看病情",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -1321,92 +1358,8 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "茅山道士察看晋元，随后转去作法",
                 "body": [
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2175"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2176"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2177"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2178"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s108",
-                      "entity": "e2002"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2179"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2180"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s119",
-                      "entity": "e2181"
-                    }
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 56,
-                      "height": 0,
-                      "row": 24
-                    }
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "lin-yueru"
-                    ]
-                  },
-                  {
-                    "facing": "left",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
                   {
                     "cue": {
                       "rows": [
@@ -1420,6 +1373,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "facing": "down",
@@ -1439,7 +1395,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "right",
@@ -1508,10 +1464,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1521,7 +1473,8 @@
                         {
                           "text": "dlg.7028"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1532,10 +1485,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1548,7 +1497,8 @@
                         {
                           "text": "dlg.7031"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1559,10 +1509,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1572,7 +1518,8 @@
                         {
                           "text": "dlg.7033"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1583,10 +1530,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.刘夫人"
                       },
                       "rows": [
@@ -1596,7 +1539,8 @@
                         {
                           "text": "dlg.7036"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1623,10 +1567,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1642,7 +1582,8 @@
                         {
                           "text": "dlg.7041"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1653,10 +1594,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1672,7 +1609,8 @@
                         {
                           "text": "dlg.7045"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1683,10 +1621,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1702,7 +1636,8 @@
                         {
                           "text": "dlg.7049"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1713,10 +1648,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.刘夫人"
                       },
                       "rows": [
@@ -1732,7 +1663,8 @@
                         {
                           "text": "dlg.7054"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1743,10 +1675,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.刘夫人"
                       },
                       "rows": [
@@ -1759,7 +1687,8 @@
                         {
                           "text": "dlg.7057"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1770,10 +1699,6 @@
                     "cue": {
                       "identity": {
                         "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.024",
-                          "side": "right"
-                        },
                         "speaker": "spk.茅山道士"
                       },
                       "rows": [
@@ -1786,7 +1711,8 @@
                         {
                           "text": "dlg.7061"
                         }
-                      ]
+                      ],
+                      "portraitLayout": true
                     },
                     "kind": "dialog"
                   },
@@ -1841,13 +1767,115 @@
                       "evidenceId": "pal-load-scene-19443"
                     }
                   }
-                ]
+                ],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.032"
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2175"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2176"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2177"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2178"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s108",
+                        "entity": "e2002"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2179"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2180"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s119",
+                        "entity": "e2181"
+                      }
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 56,
+                        "height": 0,
+                        "row": 24
+                      }
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "lin-yueru"
+                      ]
+                    },
+                    {
+                      "facing": "left",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
+                }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "尚书府内室：异象笼罩",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -1855,23 +1883,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-003": {
-          "label": "进场行为 3",
+          "label": "尚书府内室：延续异象时的曲调",
           "order": 3,
           "flow": {
             "kind": "stages",
@@ -1879,6 +1917,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

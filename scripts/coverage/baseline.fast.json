@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-27T20:42:31.254Z",
+  "generatedAt": "2026-12-28T18:05:24.953Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 944,
-  "testCount": 16819,
+  "sourceFileCount": 945,
+  "testCount": 16851,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -2004,7 +2004,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 186,
+      "sourceFileCount": 187,
       "sourceFiles": [
         "packages/reforge/src/active-scene.ts",
         "packages/reforge/src/actor-condition-lifecycle.ts",
@@ -2056,6 +2056,7 @@
         "packages/reforge/src/boot.ts",
         "packages/reforge/src/checkpoint-captions.ts",
         "packages/reforge/src/checkpoint-content.ts",
+        "packages/reforge/src/checkpoint-recipient-dialogue.ts",
         "packages/reforge/src/checkpoint-recipients.ts",
         "packages/reforge/src/collision.ts",
         "packages/reforge/src/cutscene-controller.ts",
@@ -2193,10 +2194,10 @@
         "packages/reforge/src/world-scene-presentation.ts",
         "packages/reforge/src/world-snapshot.ts"
       ],
-      "scopeDigest": "47f3384526aaae6fb4f902ed1b6fe3e975b6f32d5b1b602406ddbaf9a7d2ca4a",
+      "scopeDigest": "515913b4a663629c7d4b51d3ebf2e979e735a360469062867ec9ad0aac8fe2a2",
       "fastTests": {
-        "testCount": 5698,
-        "testFileCount": 402,
+        "testCount": 5721,
+        "testFileCount": 403,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
           "packages/reforge/scripts/battle-trial-host.test.ts",
@@ -2451,6 +2452,7 @@
           "packages/reforge/src/pal-auto-history.test.ts",
           "packages/reforge/src/pal-auto-motion.test.ts",
           "packages/reforge/src/pal-boat-motion-shell.test.ts",
+          "packages/reforge/src/pal-checkpoint-recipients.test.ts",
           "packages/reforge/src/pal-court-corrections.test.ts",
           "packages/reforge/src/pal-deer-trap.test.ts",
           "packages/reforge/src/pal-dialogue-followups.test.ts",
@@ -3114,8 +3116,8 @@
           },
           {
             "file": "packages/reforge/src/battle/battle-session.spell-presentation.test.ts",
-            "testCount": 14,
-            "identityDigest": "91b2eca13757bd0615b7bb4eddc58db8ea86b0e2ca5517377d6828fbba8b98c9"
+            "testCount": 15,
+            "identityDigest": "1b1e82198c51df07f5c168ffb4b1d1576b82c0635c1a41c11f4d7e51401c6a0f"
           },
           {
             "file": "packages/reforge/src/battle/battle-session.terminal-flows.test.ts",
@@ -3209,8 +3211,8 @@
           },
           {
             "file": "packages/reforge/src/collision.test.ts",
-            "testCount": 7,
-            "identityDigest": "c7f60d7907c311806f0421088fbb52737251cc3d3b7d71e2df6b487aa1481a08"
+            "testCount": 10,
+            "identityDigest": "a0a4b683fb1b5b122226201cce611a41491de0231e60e23ed248cd8bebf2163d"
           },
           {
             "file": "packages/reforge/src/cutscene-controller.test.ts",
@@ -3489,8 +3491,8 @@
           },
           {
             "file": "packages/reforge/src/main.auto-scene-transitions.test.ts",
-            "testCount": 8,
-            "identityDigest": "813ab7676fbe78e4c9231ccf24710ea040b0370a81d741268c53161772f614d7"
+            "testCount": 11,
+            "identityDigest": "4a564f37ceca06d6106abbc741283ecbbe29f81a41586e7653a1af21008c2d55"
           },
           {
             "file": "packages/reforge/src/main.auto-walk-handoff.test.ts",
@@ -3624,13 +3626,13 @@
           },
           {
             "file": "packages/reforge/src/main.party-nudge-flows.test.ts",
-            "testCount": 14,
-            "identityDigest": "2fa394eba3b478fd2946533b4b6dcf0368b024e00b34c05fedde69ea12c05f0a"
+            "testCount": 15,
+            "identityDigest": "71190ddf1ab082bba9d9570c5ec48af81487413081ade163ae1fb0b0b3e02b30"
           },
           {
             "file": "packages/reforge/src/main.party-pose.test.ts",
-            "testCount": 8,
-            "identityDigest": "bea88e97448d654e9a74188db81388f8940241bdbd7d20d31d06956776fd5c5d"
+            "testCount": 12,
+            "identityDigest": "e1c37d12724eea734d25cee5b4c7e58694c8aa464a951558d0565a89b931f846"
           },
           {
             "file": "packages/reforge/src/main.presentation-clock.test.ts",
@@ -3644,13 +3646,13 @@
           },
           {
             "file": "packages/reforge/src/main.save-flows.test.ts",
-            "testCount": 10,
-            "identityDigest": "e3da0309862cccd3c61ec9dc0d2213fa1c7b96d1d77112a27f3e4d5f933f3ebd"
+            "testCount": 11,
+            "identityDigest": "2fc59838ad8a51460512df8bec8eaf6f12c343c774f24b8e7a01be79eb255639"
           },
           {
             "file": "packages/reforge/src/main.scene-entry.test.ts",
-            "testCount": 5,
-            "identityDigest": "a5fd3cbb01b4bc621fb45a7261a32a66184f20e4c5ebbe9cf8519f3fc52f8ee9"
+            "testCount": 7,
+            "identityDigest": "1be04da497ad3c2596967d26d6260d7b863592f78fd86eb04defb8e111d60a15"
           },
           {
             "file": "packages/reforge/src/main.scene-flows.test.ts",
@@ -3866,6 +3868,11 @@
             "file": "packages/reforge/src/pal-boat-motion-shell.test.ts",
             "testCount": 4,
             "identityDigest": "2fc0fba5cd8695052813ec0e1da1e2e37cbb9a641ef63638eb52a88c31b28e75"
+          },
+          {
+            "file": "packages/reforge/src/pal-checkpoint-recipients.test.ts",
+            "testCount": 8,
+            "identityDigest": "7cf99d00190b1aead2fdfb96002e74ec9257e86c56e97fbd19c1c0c38ec2c750"
           },
           {
             "file": "packages/reforge/src/pal-court-corrections.test.ts",
@@ -4613,26 +4620,26 @@
             "identityDigest": "1670db291fa8fca7d8ec0f0034d0c5fc2f4e092ffec7a8b927501abe90cd1194"
           }
         ],
-        "identityDigest": "713e5e745e6b3b57b17e4d14b200a75a6004cec6ac89574d5fe72a44a7134e5e",
+        "identityDigest": "b1b890fbd8bb8d5788ab50a6d9dd85b787c7739c0bdf3a6ac718aa4397518750",
         "duplicateIdentityCount": 0,
-        "executionDigest": "13f01a818b845658109ede0db24e98c8cfeb56481fd7d12f4324094cf61ab1f3"
+        "executionDigest": "1602eb6ff19f451e1e9b18297573cb3f642768cf2538399c31aeafca24ae1ae7"
       },
       "metrics": {
         "statements": {
-          "covered": 19587,
-          "total": 21237
+          "covered": 19731,
+          "total": 21384
         },
         "branches": {
-          "covered": 13360,
-          "total": 15514
+          "covered": 13583,
+          "total": 15732
         },
         "functions": {
-          "covered": 3175,
-          "total": 3414
+          "covered": 3192,
+          "total": 3430
         },
         "lines": {
-          "covered": 17497,
-          "total": 18504
+          "covered": 17621,
+          "total": 18627
         }
       }
     },
@@ -4869,7 +4876,7 @@
       ],
       "scopeDigest": "bb674306a775124e13d1ebbec73de5e8490fd2f4acf54b2e81d07a8c027e4105",
       "fastTests": {
-        "testCount": 3850,
+        "testCount": 3852,
         "testFileCount": 345,
         "files": [
           "packages/game/src/__tests__/battle-fixture.test.ts",
@@ -6646,8 +6653,8 @@
           },
           {
             "file": "packages/game/src/shell/bootstrap-save-menu.test.ts",
-            "testCount": 1,
-            "identityDigest": "f0db2cbf8fae7366e5d76369d0730b3d560476c2c6e4321bf4e1f18be629b0c2"
+            "testCount": 2,
+            "identityDigest": "173dff5b70bc9d80b4ca6bc1bf27908aa76499d4714e1425e9052d4c2ade2531"
           },
           {
             "file": "packages/game/src/shell/bootstrap.error.test.ts",
@@ -6791,8 +6798,8 @@
           },
           {
             "file": "packages/game/src/shell/rng-player.effects.test.ts",
-            "testCount": 7,
-            "identityDigest": "65268bba1412815da94644a4872e44e9f51c0fbe81d170420495f699ba80ac25"
+            "testCount": 8,
+            "identityDigest": "ca04a9c773304725d609e10420a4292487b5d01ba6960d2bf3124715a690a2cf"
           },
           {
             "file": "packages/game/src/shell/rng-player.test.ts",
@@ -6945,26 +6952,26 @@
             "identityDigest": "b86986a2de3c86ddb7630a8ad3b68a2adf31c12094cff520150c69dc5a13e5e2"
           }
         ],
-        "identityDigest": "d836d4d558dbd535b5c8abffed4f3e55de46bcb8ae6f8c55c17ff8c393dc9996",
+        "identityDigest": "5c7d7477752410771791a94353dc44a454628e67ad735ce67f2528272f2ef220",
         "duplicateIdentityCount": 0,
-        "executionDigest": "1449b8e75458cc95917cf4128a23163e54978e3db37718e870cf8fe84d2958e6"
+        "executionDigest": "c3e1dcda4f0e0e5561d067f2607d996ab13a6674a98f26db2ad0ffe21ac3bf96"
       },
       "metrics": {
         "statements": {
-          "covered": 16410,
-          "total": 17791
+          "covered": 16430,
+          "total": 17795
         },
         "branches": {
-          "covered": 10711,
-          "total": 13002
+          "covered": 10727,
+          "total": 13004
         },
         "functions": {
-          "covered": 2002,
-          "total": 2249
+          "covered": 2006,
+          "total": 2252
         },
         "lines": {
-          "covered": 14637,
-          "total": 15583
+          "covered": 14654,
+          "total": 15585
         }
       }
     },
@@ -7343,7 +7350,7 @@
       ],
       "scopeDigest": "83ddd3f4f37198e9ce661193deecdc00b4adaa495f9d5376c2bf29613f1690ea",
       "fastTests": {
-        "testCount": 4359,
+        "testCount": 4366,
         "testFileCount": 550,
         "files": [
           "packages/editor/scripts/audit-legacy-controls.test.mjs",
@@ -8540,8 +8547,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.party-pose.test.ts",
-            "testCount": 4,
-            "identityDigest": "47583a9830ba20d92588818ec0d1fe04d4d74b63e5a6967da661e61e2b7f6a04"
+            "testCount": 5,
+            "identityDigest": "80bde4723f5dc8e6d073b96d80c62fb23c4947bc1e94f27008fb7704ecdce36d"
           },
           {
             "file": "packages/editor/src/core/playback.presentation.test.ts",
@@ -8555,8 +8562,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.scene-transition.test.ts",
-            "testCount": 26,
-            "identityDigest": "a360d60b622df95727c9d2fce3bdf072d566e479a200157e9b125ef9f3b87b42"
+            "testCount": 29,
+            "identityDigest": "daefd3f201b9d95f05a618f3ab175d66da38dd0ee8a87a2b66d034e99f2b98d1"
           },
           {
             "file": "packages/editor/src/core/playback.screen-hold.test.ts",
@@ -8815,8 +8822,8 @@
           },
           {
             "file": "packages/editor/src/core/script-preview-library.test.ts",
-            "testCount": 12,
-            "identityDigest": "306ca23b49f6a883d5602321779fabc846f34a3fa96abca1a2a81a8b4d30b92c"
+            "testCount": 13,
+            "identityDigest": "8837f707952e690e0b47ff73a16980b7315f8340399bec81e386eb66d9003187"
           },
           {
             "file": "packages/editor/src/core/script-reference-catalog.test.ts",
@@ -9540,8 +9547,8 @@
           },
           {
             "file": "packages/editor/src/ui/InitialStateWorkspace.test.tsx",
-            "testCount": 10,
-            "identityDigest": "c1d3a95790c58e57e512a815021ed5dd9b143ebd5862d2c29e732a9ccb56e682"
+            "testCount": 11,
+            "identityDigest": "aea98d9aaa1b6675a46f92ef17d3d1dc0173201e235274ed8abbc2ccd3de05e4"
           },
           {
             "file": "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
@@ -10555,8 +10562,8 @@
           },
           {
             "file": "packages/editor/src/ui/preview-sprites.test.ts",
-            "testCount": 2,
-            "identityDigest": "84416b3c85ad0430feb9bb093befaa4f56db86033cc8b75d9b680c5d434504cf"
+            "testCount": 3,
+            "identityDigest": "acfdb8e3cdbba838be3fd6d813fb16c8f4430c0541cc1dde73231e912f3ac54e"
           },
           {
             "file": "packages/editor/src/ui/project-asset-roles.test.ts",
@@ -10649,46 +10656,46 @@
             "identityDigest": "d7e14072a4a1adb0702cce6c11492a72550c46895864dc24c59aea4322cd4532"
           }
         ],
-        "identityDigest": "590ee3513113ec1448748bf1f0b065d7a5ed986cfe10074ff6e165b2b59b841d",
+        "identityDigest": "8ef4bfc1927464d451f109754d88dac3857fadd23c90c23b0ff43ee604ab2c64",
         "duplicateIdentityCount": 0,
-        "executionDigest": "3635dc109dd03896e302cc58e944cb3838548efb83fcf0bf6bad4472fc7813bc"
+        "executionDigest": "1a2eabc1a5433010a29167322aea90022c8ed266f0c03005e8e913c0e2d52b5b"
       },
       "metrics": {
         "statements": {
-          "covered": 31222,
-          "total": 34059
+          "covered": 31314,
+          "total": 34151
         },
         "branches": {
-          "covered": 24872,
-          "total": 29238
+          "covered": 24970,
+          "total": 29347
         },
         "functions": {
-          "covered": 7985,
-          "total": 8701
+          "covered": 8002,
+          "total": 8718
         },
         "lines": {
-          "covered": 27940,
-          "total": 29715
+          "covered": 28017,
+          "total": 29792
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 77431,
-      "total": 84185
+      "covered": 77687,
+      "total": 84428
     },
     "branches": {
-      "covered": 56718,
-      "total": 66118
+      "covered": 57055,
+      "total": 66447
     },
     "functions": {
-      "covered": 14605,
-      "total": 15894
+      "covered": 14643,
+      "total": 15930
     },
     "lines": {
-      "covered": 69106,
-      "total": 73549
+      "covered": 69324,
+      "total": 73751
     }
   }
 }

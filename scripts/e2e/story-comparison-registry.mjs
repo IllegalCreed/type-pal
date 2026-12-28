@@ -1,3 +1,4 @@
+import { capitalComparators } from './capital-chapter-checks.mjs'
 import { guiyinComparators } from './guiyin-chapter-checks.mjs'
 import { cityRoutes } from './side-stories/city-routes.mjs'
 import { yangzhouComparators } from './yangzhou-chapter-checks.mjs'
@@ -6,6 +7,7 @@ import { yangzhouComparators } from './yangzhou-chapter-checks.mjs'
 export const storyComparators = new Map([
   ...guiyinComparators,
   ...yangzhouComparators,
+  ...capitalComparators,
   [
     '011',
     async (game, reforge) => {

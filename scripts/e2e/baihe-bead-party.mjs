@@ -185,14 +185,15 @@ export function trackFormation(ctx, stage, plan) {
         dir = next.dir
         history.push(next)
         ;[expected, rear] = formation(history, terrain[scenes[scene].mapNum], pass, game, events)
-        // Stair nudges can leave the diamond centre. Test the projected
+        // Scripted nudges can leave the diamond centre. Test the projected
         // point against the real staggered tile, including a wall fallback.
         if (next.label && history.at(-3)?.pos[0] % 16) {
           const [x, y] = history.at(-3).pos
-          assert([0, 2].includes(dir))
+          const heading = history.at(-2).dir
+          assert([0, 1, 2, 3].includes(heading))
           const proposed = [
-            [x + (dir === 0 ? 16 : -16), y + (dir === 0 ? -8 : 8)],
-            [x + 16, y + 8],
+            [x + (heading < 2 ? 16 : -16), y + (heading === 0 || heading === 3 ? -8 : 8)],
+            [x + (heading % 2 ? -16 : 16), y + 8],
           ]
           expected = [next.pos, ...proposed.map((p) => (ground(...p, true) ? [x, y] : p))]
         }

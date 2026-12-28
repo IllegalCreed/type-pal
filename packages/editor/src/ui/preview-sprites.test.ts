@@ -92,3 +92,34 @@ test('预览只预载当前入口能调用到的同场触发方案换装', () =>
   expect([...load(fallback)]).toEqual(['sprite.forester'])
   expect([...load(flowOf([]))]).toEqual([])
 })
+
+test('the preview loads the selected leader and switches costumes only with their wearer', async () => {
+  const { p, start, unchanged } = preview()
+  const actors = {
+    first: { id: 'first', name: 'name.first', spriteId: 'blue' },
+    second: { id: 'second', name: 'name.second', spriteId: 'gold' },
+  }
+  const flow = flowOf([
+    { kind: 'setParty', members: ['second', 'first'] },
+    { kind: 'setActorAppearance', actor: 'first', spriteId: 'silver' },
+    { kind: 'setParty', members: ['first', 'second'] },
+    { kind: 'setParty', members: ['second'] },
+  ])
+  const sprites = new Map<string, SpriteDef>()
+  for (const id of ['blue', 'gold', 'silver', 'unused']) {
+    sprites.set(id, { id, label: id, asset: `sprite.${id}`, layout: { kind: 'static' } })
+  }
+  const assets = previewSpriteAssets(p.presentation.scene, actors, sprites, [], [flow])
+  expect(assets).toEqual(new Set(['sprite.gold', 'sprite.blue', 'sprite.silver']))
+  await start(flow, { actorsById: actors, paused: true })
+  for (const expected of ['gold', 'gold', 'silver', 'gold']) {
+    p.step()
+    await settle()
+    expect(p.view.player.spriteId).toBe(expected)
+  }
+  expect(actors.first.spriteId).toBe('blue')
+  expect(p.presentation.view.player.spriteId).toBeNull()
+  await start(flowOf([{ kind: 'setParty', members: ['first'] }]), { actorsById: actors })
+  expect(p.view.player.spriteId).toBe('blue')
+  unchanged()
+})

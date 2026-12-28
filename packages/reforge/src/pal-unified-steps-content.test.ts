@@ -462,11 +462,28 @@ registerChases(1, {
 
 const stripStart = new Map(worldStrips.map(({ key, start }) => [key, start]))
 
+// Guards, maids and dancers already had captions. Check their new roles
+// separately and retain the imported names in the full-scene digest.
+const revisedCaptions = new Map<string, readonly [string, string]>([
+  ['s100/e1812', ['尚书府门卫（报道士离府）', '守卫']],
+  ['s108/e1998', ['厢房门旁婢女（谈夫妻）', '婢女']],
+  ['s130/e2276', ['怡红院舞女（后排中央）', '交替动作物件']],
+  ['s130/e2278', ['怡红院舞女（前排右侧）', '交替动作物件']],
+  ['s130/e2280', ['怡红院舞女（前排左侧）', '交替动作物件']],
+])
+
 function historicalEntity(
   scene: Scene,
   { behaviors: _behaviors, ...entity }: Scene['entities'][number],
 ): typeof entity {
   const address = `${scene.id}/${entity.id}`
+  const names = revisedCaptions.get(address)
+  if (names) {
+    expect(entity.label, address).toBe(names[0])
+    // The three old dancer captions followed initialPage in the imported record.
+    if (scene.id === 's130') delete entity.label
+    entity.label = names[1]
+  }
   const statue = scene.id === 's017' ? mazeAshuraStatues.get(entity.id) : undefined
   // A reviewed label may coexist with an animation migration (s041/e682).
   const label = statue?.label ?? storyEntityLabels.get(address)
@@ -496,6 +513,21 @@ function historicalEntity(
     )
     entity.hostile = { ...hostile, chase }
   }
+  // The six dancers now share one clock (L17104 and L17140). Only
+  // e2275 starts the ensemble. Reconstruct the three old page animations.
+  if (['s130/e2275', 's130/e2277', 's130/e2279'].includes(address)) {
+    const page = { id: 'default', label: '默认模式' }
+    expect(entity.pages, address).toEqual([
+      address === 's130/e2275' ? { ...page, auto: 'default' } : page,
+    ])
+    const animation = { sprite: 'sprite-439', action: 'pal-auto-v1-dc0f05226493868f', loop: true }
+    return { ...entity, pages: [{ ...page, animation }] }
+  }
+  // L22538 starts facing up before turning right. L22445 now directs the entrance.
+  if (address === 's155/e2517') {
+    expect(entity.facing).toBe('up')
+    entity.facing = 'right'
+  }
   if (address === 's047/e757') {
     const [locked, open] = entity.pages ?? []
     if (!locked || !open || entity.pages?.length !== 2) throw new Error('missing stone gate')
@@ -511,8 +543,8 @@ function historicalEntity(
       ],
     }
   }
-  // L_8271, L_8467, L_8857, L_10708 and L_12820 own these entrances. Restore
-  // only old page bindings after asserting they cannot run on arrival.
+  // Once-only entrances and flashbacks are owned by the foreground.
+  // Restore their old bindings only after asserting the dormant pages are gone.
   if (
     [
       's034/e576',
@@ -530,6 +562,15 @@ function historicalEntity(
       's077/e1489',
       's077/e1490',
       's077/e1491',
+      's139/e2347',
+      's140/e2376',
+      's140/e2377',
+      's140/e2378',
+      's141/e2379',
+      's141/e2380',
+      's142/e2382',
+      's142/e2384',
+      's155/e2517',
     ].includes(address)
   ) {
     expect(entity.pages, address).toBeUndefined()
@@ -546,15 +587,34 @@ function historicalEntity(
   // L11248 and L11399 now own these once-only entrances. The courtyard
   // guide can still select the departure walk, never an initial auto step.
   if (
-    ['s056/e942', 's058/e960', 's058/e968', 's058/e969', 's058/e970', 's058/e971'].includes(address)
+    [
+      's056/e942',
+      's058/e960',
+      's058/e968',
+      's058/e969',
+      's058/e970',
+      's058/e971',
+      's108/e2003',
+      's108/e2004',
+      's108/e2006',
+      's111/e2074',
+      's111/e2075',
+      's111/e2076',
+      's124/e2206',
+      's126/e2220',
+      's130/e2276',
+      's130/e2278',
+      's130/e2280',
+      's133/e2316',
+    ].includes(address)
   ) {
     expect(entity.pages, address).toEqual([{ id: 'default', label: '默认模式' }])
     return { ...entity, pages: [{ id: 'default', label: '默认模式', auto: 'default' }] }
   }
-  if (address === 's034/e581' || address === 's056/e943') {
-    // L_8735 now owns Dongmei's entrance. Only the return runs after control resumes.
+  // The trigger still works after the actor's entrance is taken over.
+  if (['s034/e581', 's056/e943', 's108/e2002', 's131/e2294'].includes(address)) {
     const page = entity.pages?.[0]
-    if (!page || entity.pages?.length !== 1) throw new Error('missing Dongmei page')
+    if (!page || entity.pages?.length !== 1) throw new Error(`missing trigger page ${address}`)
     expect(page.auto, address).toBeUndefined()
     const { triggerActivation, ...base } = page
     return { ...entity, pages: [{ ...base, auto: 'default', triggerActivation }] }
@@ -724,10 +784,11 @@ function checkPalaceExit(scene: Scene) {
   ])
 }
 
-function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof projectScene>) {
+function restoreArrivalMusic(scene: Scene, withoutScripts: ReturnType<typeof projectScene>) {
   expect(scene.music).toBeUndefined()
+  const variants = Object.entries(scene.hooks?.onEnter?.variants ?? {})
   const tracks = Object.fromEntries(
-    Object.entries(scene.hooks?.onEnter?.variants ?? {}).map(([id, hook]) => [
+    variants.map(([id, hook]) => [
       id,
       hook.flow.stages.flatMap((stage) =>
         stage.body.flatMap((command) => (command.kind === 'playMusic' ? [command.asset] : [])),
@@ -735,6 +796,33 @@ function restoreVillageMusic(scene: Scene, withoutScripts: ReturnType<typeof pro
     ]),
   )
   const { id, mapId, ...rest } = withoutScripts
+  if (id === 's114') {
+    // L15737, L17192 and L19793 choose different courtyard tracks.
+    // The first-visit music must not interrupt subsequent arrivals.
+    expect(scene.hooks?.onEnter?.initial).toBe('default')
+    const prepared = Object.fromEntries(
+      variants.map(([name, hook]) => [
+        name,
+        hook.flow.stages.flatMap((stage) => stage.entry?.prepare ?? []),
+      ]),
+    )
+    expect(prepared).toEqual({
+      default: [{ kind: 'playMusic', asset: 'music.pal.073' }],
+      'legacy-001': [{ kind: 'playMusic', asset: 'music.pal.052' }],
+      'legacy-002': [
+        { kind: 'setScreenWave', level: 2, progression: 0 },
+        { kind: 'playMusic', asset: 'music.pal.032' },
+      ],
+      'legacy-003': [],
+    })
+    expect(tracks).toEqual({
+      default: [],
+      'legacy-001': [],
+      'legacy-002': [],
+      'legacy-003': ['music.pal.032'],
+    })
+    return { id, mapId, music: 'music.pal.073', ...rest }
+  }
   if (id === 's049') {
     // L11110: after the clinic discussion, keep track 55 instead of
     // briefly starting the village's default track 12 on entry.
@@ -789,6 +877,41 @@ const chapterCaptions = new Map([
   ['s109', 'a00b53f26afb3b990c506be3e8269f6f4527696ce8f3ba7e5b77e3c96565ad9d'],
   ['s110', '98952356fbe102ffc5555306fd616c6ec60b8689511c2aa57bc0610648fa9795'],
   ['s113', '82c60798ee8840cf2e02c68d0b72fd2897e0485c85504488e603e4bf46a212af'],
+  ['s100', 'b80a41ae054fb1179d734215c465e6a8e31beb5b26abb7f25780f13174ca1b61'],
+  ['s108', '0a3d8b0452065dff76bee8a29c645b00e269432508d34a095bf7d77471c02c78'],
+  ['s111', '63c30df61aadccb89e7b298e47be8e36f86e8efb8f143a74e770601e804f55a2'],
+  ['s112', 'd012f9a354af921c4397c7f4bf0dd8334552c09580adbd7a1f101b206b0e18c8'],
+  ['s114', '9451a76c5cf88c43a858d0786e79408044900170f904acc9c65a7fb4ed4b4f8b'],
+  ['s115', 'eae8c048e22c9a138f7f89aeaaaaf6a7df40ff4312349ee040b3154ee3b46590'],
+  ['s116', '9ef9d2a83c3377be3436e227a78c8a853a473651bcbf97d428366193a3e056d5'],
+  ['s117', '8f83077352970775c2b3d193a7563dcf7e22bdd5dca2a7340a46152dd5d02504'],
+  ['s118', '759698c4f4b7d26af39d849a80344184a224f2f273d4f7f4418e95b0b1e85942'],
+  ['s119', '16d344f0a066a82dea850b579f988d08ee932e459c571b2a4cb99333f82ba884'],
+  ['s120', 'f4dba9100fb9e8fe47d9df2be3087da00b3a2ceb4a0ebbc9a353454b721ec23d'],
+  ['s121', '211a2b10774b31cd295e66fa8d976f8086c947212eb6084f2c361d71df22593d'],
+  ['s122', '16681466a68f6c196805f8d9efa6c26b3df20f1569e275a59c1d11a76b053a37'],
+  ['s123', 'f24d815b0607f4c7f99f5f7f3cc475329f67f3aa518e170257ef663216594ab2'],
+  ['s124', '3e7a431c2eca8ed6a80d2052e68f5d120a01d0b2e2020655dd3b945103b845a3'],
+  ['s125', '7c401b5e3e48720e091723f586a8f4f4830551c866cf2b75cd538fd4ba80bc75'],
+  ['s126', 'f16af5c935ebc5921cc3a19b738db3020bd4dafccc92e37b2d256d0abe357d8f'],
+  ['s127', 'ec0b4bd3bdf918145b8b4bb91b3bcbf128921c18a9bba26d31c80c5356784c87'],
+  ['s128', 'b1bd0d64bac9e11ea79eb9820b2019b3c42b697bade72d09108bf651b5dceeb8'],
+  ['s129', 'c6b7ad07e23c390e984238c17a8b1906ceb6712a90d2c60e14b9ccea93773888'],
+  ['s130', '041868c8a8097177473009d6bc4b72749be9bce6a188c928fca21fb8696c4667'],
+  ['s131', '9b68c05a3d77c47aaa364c43cc39f5739eb9a0c434077c99dcedca7ecc8eb2a3'],
+  ['s132', '08fd1da7bd14872cbc62e5fcf5bbc039996be12a0776611a5f85224ffa940ab7'],
+  ['s133', '558b281ddaa6569462e5b265f0523c73f614734cba54fb31fd557508fbe05762'],
+  ['s134', '7c64055c25e213b75756caeb9cec304d8cac6c2e06d8808f1840dfc5c1bd5af4'],
+  ['s135', '08c8cf7bfdf92972793965048337723f631c89a8cc713a5a12daf435d2dea523'],
+  ['s136', '381112126b1f96a4db797d51b699bdfcc94a2aebaa843c004eab72cd1c56c638'],
+  ['s137', 'cdfe672ff146c8f9a6f7bcccf316ed6bae2ca72ae74d07436abcec51011989fd'],
+  ['s138', '1ce8cf869e2851cb424fada6ceaf2418bf89686fb7d2c78460043259ad5be781'],
+  ['s139', 'ff60e7cb9800dfe77a23611842b94415119e55c5daaed8cbeaf94fdb544472f1'],
+  ['s140', '07f6aba0d96c2503d75a2f917ce45d4066872500221e7bcf0e7a3dab2e135167'],
+  ['s141', 'c52dd9583da01fba61a8feaa7338abf2b785027779ff48099ad9f3cc9a36d5b1'],
+  ['s142', '943d145f49611f5f0e0f29d65592513c37a9257e4ac364bc13f3a680af7ee748'],
+  ['s143', '3094d3388461e7ca3651e5bfbf557c2e16373ea03702943c3bfcfa687a87d181'],
+  ['s155', '4da89473672baab2dbd25f2aaf4d6c16dcdd038d8c98dc130b652aa01cab8996'],
 ])
 const earlierNames = new Set([
   'e1518-desk',
@@ -805,8 +928,24 @@ const earlierNames = new Set([
   'e1755',
   'e1756',
   'e1782',
+  'e1812',
+  'e1824',
+  'e1825',
+  'e1838',
+  'e1998',
+  'e2085',
+  'e2219',
+  'e2224',
+  'e2228',
+  'e2276',
+  'e2278',
+  'e2280',
+  'e2292',
+  'e2293',
+  'e2313',
+  'e2319',
 ])
-async function checkYangzhou(projected: ReturnType<typeof projectScene>) {
+async function checkChapterMetadata(projected: ReturnType<typeof projectScene>) {
   const { id, entities } = projected
   const expected = chapterCaptions.get(id)
   if (expected) {
@@ -874,7 +1013,7 @@ test.each(
 )('non-script definitions preserve the source and approved author edits in $id', async (scene) => {
   if (scene.id === 's286') checkPalaceExit(scene)
   const projected = structuredClone(projectScene(scene))
-  await checkYangzhou(projected)
+  await checkChapterMetadata(projected)
   if (scene.id === 's286')
     projected.entities = projected.entities.filter((e) => e.id !== 'palace-isolated-exit')
   // L11105 and L12931 set only the battlefield. Both exits to the
@@ -947,8 +1086,9 @@ test.each(
     })
     delete projected.battleMusicStage
   }
-  const record =
-    scene.id === 's004' || scene.id === 's049' ? restoreVillageMusic(scene, projected) : projected
+  const record = ['s004', 's049', 's114'].includes(scene.id)
+    ? restoreArrivalMusic(scene, projected)
+    : projected
   const expected =
     revisions.get(scene.id) ?? q2SceneMetadata.get(scene.id) ?? sourceHashes.get(scene.id)
   expect(await hash(record), scene.id).toBe(expected)

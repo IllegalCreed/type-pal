@@ -51,24 +51,23 @@ export function installErrandObserver(
     controlReceipt,
     overflowDetails = null,
     attempted = null
+  const stop = (details) => {
+    overflow = true
+    overflowDetails ??= details
+    globalThis.__routeRecorderOverflow?.(overflowDetails)
+  }
   const recorder = createRecorder({
-    // 005/006 traverse several scenes and keep complete NPC/restore evidence.
-    // This is a byte budget only; no events or overflow failures are filtered.
+    // Dense long dialogues (e.g. the garden at full capture speed) can exceed
+    // 96 MiB at 130k events. Keep all commits and the independent 200k ceiling.
     budgets: {
-      events: (longDialogue ? 96 : 64) * 1024 * 1024,
+      events: (longDialogue ? 192 : 64) * 1024 * 1024,
       causes: (longDialogue ? 320 : 96) * 1024 * 1024,
       atomicSnapshots: 32 * 1024 * 1024,
     },
     context: (value) => draws.context(value),
     errors,
-    onOverflow: () => {
-      overflow = true
-      overflowDetails ??= {
-        attempted,
-        byteSizes: recorder.byteSizes(),
-        snapshots: snapshots.stats(),
-      }
-    },
+    onOverflow: () =>
+      stop({ attempted, byteSizes: recorder.byteSizes(), snapshots: snapshots.stats() }),
   })
   const fail = recorder.fail
   const recordSpriteFrame = globalThis.__e2eRecordSpriteFrame
@@ -81,8 +80,7 @@ export function installErrandObserver(
       packed = causalRecord ? snapshots.pack(value) : value
     } catch (error) {
       fail(error)
-      overflow = true
-      overflowDetails = { attempted, reason: String(error), snapshots: snapshots.stats() }
+      stop({ attempted, reason: String(error), snapshots: snapshots.stats() })
       return
     }
     const event = recorder.append(list, packed, limit)

@@ -81,7 +81,7 @@ function itinerary(ctx, id, initial) {
 // two cadences scan and dispatch the contact before any automatic movement.
 // The run can report the pre- or post-update tick. Use the actual cadence
 // order and the common native refresh to identify those two updates.
-function zoneBarriers({ story, scene, scenes }) {
+export function zoneBarriers({ story, scene, scenes }) {
   const barriers = new Set()
   for (const run of story.causes) {
     if (
@@ -282,6 +282,9 @@ export function originalClock(ctx, id, calls, saved) {
   let ip = saved.autoCursor?.ip ?? Number(saved.autoLabel.slice(2)),
     hold = saved.autoCursor?.idleFrameCount ?? 0,
     beat = 0
+  // Returning to the same waypoint after a pause can complete without
+  // another position commit. L20286 explicitly targets L20283's endpoint.
+  let point = [saved.x, saved.y]
   for (const [i, c] of calls.entries()) {
     const op = commands[ip]
     assert.deepEqual([c.ip, c.tick, c.command], [ip, ticks[beat], op], `${id} auto cursor L_${ip}`)
@@ -296,7 +299,14 @@ export function originalClock(ctx, id, calls, saved) {
     beat++
     if (op.opcode === 9 && ++hold < op.operands[0]) continue
     hold = 0
-    if (speeds[op.opcode] && !equal(moves.get(c.tick), destination(op.operands))) continue
+    point = moves.get(c.tick) ?? point
+    if (speeds[op.opcode] && !equal(moves.get(c.tick), destination(op.operands))) {
+      if (
+        !equal(point, destination(op.operands)) ||
+        (op.opcode === 17 && c.tick % 2 !== saved.id % 2)
+      )
+        continue
+    }
     ip = op.resetTo ?? ip + 1
   }
   assert.equal(beat, ticks.length, `truncated auto loop ${id}`)

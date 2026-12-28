@@ -781,7 +781,8 @@ export async function bootstrap(canvas: HTMLCanvasElement, deps?: BootstrapDeps)
     // opcode 0x6D 设的 onEnter 全局 override → 解析为本 scene local ip,写入 sceneOnEnterIp(消耗 override)。
     // override===0(清)→ -1 哨兵(下方 onEnter setup 视作"无 onEnter")。
     const oeOverride = gs.sceneOnEnterOverride?.[newWNumScene]
-    if (oeOverride !== undefined) {
+    // 读档只重建当前场景资源。保留当前游标和下一次进场才应消费的 0x6D，包括清空入口的 0。
+    if (!opts.fromSavedGame && oeOverride !== undefined) {
       delete gs.sceneOnEnterOverride![newWNumScene]
       // 0x6D override(operands[1])是绝对 script entry 号 = 全局数组下标(L_<n>→n 恒等,见 jumpToGlobalIp
       // event-system.ts:2220)。**直接用**,不查 `L_<n>` label —— 仅被 0x6D 引用的 entry(如香兰报信

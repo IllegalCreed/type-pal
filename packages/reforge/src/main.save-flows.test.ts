@@ -7,6 +7,7 @@ import { key, observation, paintedText, until } from './__tests__/runtime-shell/
 import { sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
 import { expectedShellSave, seedShellSlot } from './__tests__/runtime-shell/saved-game.js'
 import { advance } from './__tests__/runtime-shell/scenarios.js'
+import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
 import { expectDefined } from './defined.js'
 import { IndexedDbSaveStore } from './save/store.js'
 
@@ -82,6 +83,30 @@ test('F5 stores real SAVE12 data, F9 restores after actual menu spell, and scope
   expect(
     h.text.mock.calls.some((call) => call[1].some((span) => span.text === '已读取快速存档')),
   ).toBe(true)
+})
+
+test('ordinary transfer clears both wave components while F9 resumes the saved wave', async () => {
+  host = await installShellHost()
+  const first = sceneWithCommands('a', [{ kind: 'setScreenWave', level: 8, progression: 1 }])
+  first.entities = [interactiveWalker('leave', 2, [{ kind: 'loadScene', scene: 'b' }])]
+  const { project } = await shellProject({ first })
+  const scope = { kind: 'project', projectId: project.manifest.id } as const
+  await (await import('./main.js')).bootGame(project, scope)
+  const wave = () => observation().world.script?.vars
+  await advance(host, () => !observation().script.running && !!wave()?.['sys:screenWave'])
+  await key(host, 'F5')
+  const payload = await saved(new IndexedDbSaveStore(scope))
+  const level = expectDefined(payload.world.script?.vars?.['sys:screenWave'])
+  expect(level).toBeGreaterThanOrEqual(8)
+  expect(payload.world.script?.vars?.['sys:waveProgression']).toBe(1)
+  await key(host, 'Enter')
+  await advance(host, () => observation().sceneId === 'b' && !observation().script.running)
+  expect(wave()?.['sys:screenWave'] ?? 0).toBe(0)
+  expect(wave()?.['sys:waveProgression'] ?? 0).toBe(0)
+  await key(host, 'F9')
+  await vi.waitFor(() => expect(observation().sceneId).toBe('a'))
+  expect(wave()?.['sys:screenWave']).toBe(level)
+  expect(wave()?.['sys:waveProgression']).toBe(1)
 })
 
 test('empty quick slot preserves the world and shows the absent message', async () => {

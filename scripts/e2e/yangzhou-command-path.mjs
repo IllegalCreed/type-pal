@@ -1,24 +1,22 @@
 import assert from 'node:assert/strict'
+import { executable } from './script-execution-contract.mjs'
 
 function asLeaf(command) {
-  if (command.kind !== 'dialog') return command
-  const { identity, ...cue } = command.cue
-  const { kind, ...shown } = identity
-  assert(['narration', 'unbound', 'actor'].includes(kind))
-  return { kind: 'dialog', cue: { ...cue, ...shown } }
+  return command.kind === 'dialog' ? executable(command).command : command
 }
 
 // Bind the observed command paths to the selected authored arm, including
 // commands after a nested check and both iterations of the same stair body.
-export function authoredRun(body, stage, answer) {
+export function authoredRun(body, stage, answer, counts = [2, 4]) {
   const commands = []
+  const items = answer?.items?.slice()
   const visit = (list, parent) => {
     for (const [i, q] of list.entries()) {
       const path = [...parent, i]
       const item = { path, kind: q.kind }
       commands.push(item)
       if (q.kind === 'repeat') {
-        assert([2, 4].includes(q.count))
+        assert(counts.includes(q.count))
         item.count = q.count
         for (let k = 0; k < q.count; k++) if (visit(q.body, [...path, 'body'])) return true
       } else if (q.kind === 'confirm') {
@@ -29,7 +27,9 @@ export function authoredRun(body, stage, answer) {
         assert(answer?.yes)
         assert.deepEqual(q.cond, {
           kind: 'not',
-          cond: { kind: 'hasMoney', atLeast: -answer.delta },
+          cond: items
+            ? { kind: 'hasItem', itemId: items.shift(), atLeast: 1 }
+            : { kind: 'hasMoney', atLeast: -answer.delta },
         })
         item.condition = q.cond
         if (visit(q.else ?? [], [...path, 'branch'])) return true
@@ -41,10 +41,11 @@ export function authoredRun(body, stage, answer) {
     return false
   }
   visit(body, [stage])
+  if (items) assert.deepEqual(items, [])
   return commands
 }
 
-export function reforgeRun(chain, source, scene, owner, behavior, stage, answer) {
+export function reforgeRun(chain, source, scene, owner, behavior, stage, answer, counts) {
   const first = chain.find((c) => c.phase === 'run-started')
   assert.deepEqual(
     [first.author.channel, first.author.entity, first.author.behavior, first.stage],
@@ -54,7 +55,7 @@ export function reforgeRun(chain, source, scene, owner, behavior, stage, answer)
   assert.deepEqual([finish.resolved, finish.aborted], [true, false])
   const entity = source.definitions[scene].entities.find((e) => e.id === owner)
   const body = entity.behaviors.trigger[behavior].flow.stages.find((s) => s.id === stage).body
-  const plan = authoredRun(body, stage, answer)
+  const plan = authoredRun(body, stage, answer, counts)
   const commands = chain.filter((c) => c.phase === 'command')
   const leaves = []
   const executed = commands.map(({ occurrence }) => {

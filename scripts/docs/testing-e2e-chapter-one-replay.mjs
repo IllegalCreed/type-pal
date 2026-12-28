@@ -516,6 +516,14 @@ const yangzhouContract = {
   ],
 }
 
+const capitalContract = {
+  name: 'Capital',
+  heading: '[第七章京城蝶恋](',
+  sha256: 'a1052abb5c8a3281441a406e79414a97c9de303fc39a86a3c7f9fdfc47d39cb8',
+  predecessor: '096',
+  edits: [['Last reviewed: 2026-12-28', 'Last reviewed: 2026-12-27']],
+}
+
 function restoreChapterContract(body, prior, { name, heading, sha256, predecessor, edits }) {
   const start = body.indexOf(heading)
   const end = body.indexOf('#### 路人推挤和交接', start)
@@ -548,13 +556,17 @@ export function restoreTestingE2EChapterOneContinuousContract(
   baiheBase,
   guiyinBase,
   yangzhouBase,
+  capitalBase,
 ) {
   const digest = createHash('sha256').update(current).digest('hex')
   assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
   const text = decodeTerminalUtf8(current)
-  const beforeYangzhou = yangzhouBase
-    ? restoreChapterContract(text, yangzhouBase, yangzhouContract)
+  const beforeCapital = capitalBase
+    ? restoreChapterContract(text, capitalBase, capitalContract)
     : text
+  const beforeYangzhou = yangzhouBase
+    ? restoreChapterContract(beforeCapital, yangzhouBase, yangzhouContract)
+    : beforeCapital
   const beforeGuiyin = guiyinBase
     ? restoreChapterContract(beforeYangzhou, guiyinBase, guiyinContract)
     : beforeYangzhou

@@ -111,9 +111,9 @@ const visits = {
   '061': { gates: [], entries: [], lengths: [88], tracks: [19] },
 }
 
-export async function hikeSource(spec) {
+export async function hikeSource(spec, contract) {
   const { walks, fragment } = spec
-  const plan = spec.fights?.mountain ? spec.crossing : visits[fragment]
+  const plan = contract ?? (spec.fights?.mountain ? spec.crossing : visits[fragment])
   if (spec.fights?.mountain)
     assert(Array.isArray(plan.contacts), 'declare contacts independently after discovery')
   const scenes = [
@@ -132,7 +132,7 @@ export async function readHikeRecording(path, engine, source, findings) {
   const { walks, freshStep, freshFacing } = spec
   return readSuzhouRecording(path, engine, source, findings, {
     ...spec,
-    projectEntryFrames: trailBoundaryFrames,
+    projectEntryFrames: plan.projectEntryFrames ?? trailBoundaryFrames,
     verifyWalk: (r, story, fresh) =>
       verifyCaveTraversal(r, story, fresh, source, {
         ...plan.fights,

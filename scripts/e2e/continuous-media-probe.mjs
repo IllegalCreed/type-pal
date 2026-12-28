@@ -59,20 +59,34 @@ export function parkedPictureWindow(terminal, timing) {
 }
 
 // The host reads the frozen canvas after writing the trace. If that
-// read lands in the last video sample but beyond the final Opus packet,
+// read lands in one of the last two video samples but beyond the final Opus packet,
 // use only the common interval. Require an independent canvas submission
 // *after* the park inside that interval, and decode up to the late read.
 export function sharedParkTail(terminal, timing, media, report, presentation) {
   const { seconds, observedSeconds } = terminal
-  const { lastSeconds, previousVideoSeconds, videoThrough, lastAudioSeconds, audioThrough } = timing
+  const {
+    lastSeconds,
+    previousVideoSeconds,
+    previousVideoThrough,
+    videoThrough,
+    lastAudioSeconds,
+    audioThrough,
+  } = timing
   const mark = media.marks.at(-1)
   assert.equal(mark.frames, media.stats.renderedFrames)
   assert.equal(mark.activeElapsedMs / 1000, observedSeconds)
+  // The recorder may deliver another picture between the read and stop().
+  // Bind the read to its actual packet. A gap between packets is not coverage.
+  const beforeLast = observedSeconds < lastSeconds
+  const readStart = beforeLast ? previousVideoSeconds : lastSeconds
+  const readEnd = beforeLast ? previousVideoThrough : videoThrough
   assert(
-    lastSeconds <= observedSeconds &&
-      observedSeconds < videoThrough &&
-      videoThrough - lastSeconds <= 1 / 60,
-    'the last native picture must cover the canvas read',
+    lastSeconds < videoThrough &&
+      videoThrough - lastSeconds <= 1 / 60 &&
+      readStart <= observedSeconds &&
+      observedSeconds < readEnd &&
+      readEnd - readStart <= 1 / 60,
+    'the last native picture or its immediate predecessor must cover the canvas read',
   )
   assert(previousVideoSeconds < lastSeconds)
   assert(Math.round((lastSeconds - previousVideoSeconds) * 1000) <= Math.ceil(1000 / 60))
@@ -110,7 +124,7 @@ export function sharedParkTail(terminal, timing, media, report, presentation) {
   assert.deepEqual([presentation.width, presentation.height], [64, 40])
   const luma = presentation.pixels[final.pixels]
   assert.equal(Buffer.from(luma, 'base64').length, 64 * 40)
-  return { end, lastSeconds, submittedSeconds, submission, luma }
+  return { end, lastSeconds, readStart, readEnd, submittedSeconds, submission, luma }
 }
 
 /** Verify actual packet timing without buffering the chapter's entire packet dump. */
@@ -157,7 +171,12 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   )
   const closed = once(child, 'close')
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
-  let lastSeconds, lastAudioSeconds, audioThrough, previousVideoSeconds, videoThrough
+  let lastSeconds,
+    lastAudioSeconds,
+    audioThrough,
+    previousVideoSeconds,
+    previousVideoThrough,
+    videoThrough
   let frames = 0,
     longestGap = 0,
     gapsOver150Ms = 0
@@ -186,6 +205,7 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
         longestGap = Math.max(longestGap, gap)
         if (gap > 0.15) gapsOver150Ms++
       }
+      previousVideoThrough = videoThrough
       previousVideoSeconds = lastSeconds
       lastSeconds = at
       videoThrough = at + Number(duration)
@@ -203,7 +223,8 @@ export async function probeContinuousRecording(path, expectedDuration, pauseAt) 
   assert(Math.abs(lastSeconds - expectedDuration) < 1.5, 'continuous recording was truncated')
   assert(Math.abs(lastAudioSeconds - lastSeconds) < 1.5, 'original audio ended before the chapter')
   const result = { lastSeconds, lastAudioSeconds, frames, longestGap, gapsOver150Ms }
-  if (Number.isFinite(videoThrough)) Object.assign(result, { previousVideoSeconds, videoThrough })
+  if (Number.isFinite(videoThrough))
+    Object.assign(result, { previousVideoSeconds, previousVideoThrough, videoThrough })
   if (Number.isFinite(audioThrough)) result.audioThrough = audioThrough
   if (pauseAt === undefined) return result
   const packets = seams.map(({ at, edges }) => {

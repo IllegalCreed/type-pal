@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { returnObservation } from './baihe-return.mjs'
 import { RETURN_END, RETURN_STEP } from './baihe-return-route.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { capitalPlan, summitGoal, verifySummit } from './capital-chapter.mjs'
+import { watchCapital } from './capital-quay.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { continuousStageInputs, openContinuousStoryEvidence } from './continuous-story-evidence.mjs'
@@ -27,6 +29,20 @@ import { watchRoad } from './yangzhou-capital.mjs'
 import { capitalGoal, verifyCapitalRoad, yangzhouPlan } from './yangzhou-chapter.mjs'
 
 function endpoint(chapter) {
+  if (chapter === 7) {
+    const { fragment, end, freshStep, freshFacing, maps } = summitGoal
+    return {
+      name: 'shushan',
+      terminal: fragment,
+      previous: capitalPlan().at(-2),
+      end,
+      step: freshStep,
+      freshFacing,
+      map: maps[end.scene],
+      config: 'capital-flight',
+      observation: (engine) => watchCapital(engine, summitGoal),
+    }
+  }
   if (chapter === 5) {
     const { fragment, end, freshStep, freshFacing } = capitalGoal
     return {
@@ -96,6 +112,7 @@ export async function restoreSuzhouEndpoint({
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
   const { name, terminal, end, step, freshFacing, map, config, observation } = endpoint(chapter)
+  if (chapter === 7) verifySummit(story, game)
   if (chapter === 5) verifyCapitalRoad(story, game)
   if (chapter === 4) verifyOutskirts(story, game)
   await runBrowserJourney({
@@ -158,7 +175,12 @@ export async function restoreSuzhouEndpoint({
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
       assert.equal((await snapshot()).facing, freshFacing)
       report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
-      if (chapter === 5) {
+      if (chapter === 7) {
+        verifySummit(fresh, game)
+        assert(ready(await snapshot()))
+        assert.deepEqual(stock(restored), stock(JSON.parse(original)))
+        report.shushan = { ...end, controlReturned: true }
+      } else if (chapter === 5) {
         verifyCapitalRoad(fresh, game)
         assert(ready(await snapshot()))
         assert.deepEqual(stock(restored), stock(JSON.parse(original)))

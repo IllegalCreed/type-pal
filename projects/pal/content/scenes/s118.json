@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2160",
+      "label": "厅堂通往庭院的门",
       "pos": {
         "col": 52,
         "row": 10,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从厅堂去后花园",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进通往花园的庭院",
                   "body": [
                     {
                       "entryId": "pal-entry-7fb9101a",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2161",
+      "label": "厅堂通往内室的门",
       "pos": {
         "col": 56,
         "row": -8,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "去内室探看",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "离开厅堂进入内室",
                   "body": [
                     {
                       "kind": "repeat",
@@ -109,7 +113,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -118,7 +122,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -127,7 +131,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -136,7 +140,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -162,6 +166,7 @@
     },
     {
       "id": "e2162",
+      "label": "厅堂外门",
       "pos": {
         "col": 78,
         "row": 6,
@@ -183,7 +188,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由厅堂折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -191,6 +196,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走回尚书府前院",
                   "body": [
                     {
                       "entryId": "pal-entry-25c69eec",
@@ -214,6 +220,7 @@
     },
     {
       "id": "e2163",
+      "label": "厅堂通往饭厅的门",
       "pos": {
         "col": 52,
         "row": 2,
@@ -235,7 +242,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晚宴前：进饭厅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -243,6 +250,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进正在备菜的饭厅",
                   "body": [
                     {
                       "entryId": "pal-entry-1f56cab6",
@@ -262,7 +270,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "晚宴后：进饭厅",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -270,6 +278,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到已经用过饭的饭厅",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -292,6 +301,7 @@
     },
     {
       "id": "e2164",
+      "label": "厅堂走动的婢女",
       "pos": {
         "col": 56,
         "row": -6,
@@ -315,7 +325,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "厅堂迎客：向二人行礼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -323,6 +333,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "问候林小姐、李公子",
                   "body": [
                     {
                       "cue": {
@@ -346,7 +357,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "厅堂当差：四处走动",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -354,7 +365,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "绕厅来回行走，中途停下转身",
                   "body": [
                     {
                       "kind": "loop",
@@ -816,6 +827,7 @@
     },
     {
       "id": "e2165",
+      "label": "婢女阿香",
       "pos": {
         "col": 70,
         "row": -11,
@@ -839,7 +851,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "云姨身旁：阿香问候来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -847,7 +859,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向林小姐和李公子问好",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s118",
+                        "entity": "e2165"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -858,7 +878,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.婢女阿香"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -868,7 +889,7 @@
             }
           },
           "c8-52f500a4f853": {
-            "label": "玉佩剧情方案",
+            "label": "说明玉佩来源：阿香拒绝两人",
             "order": 1027,
             "flow": {
               "kind": "stages",
@@ -876,6 +897,7 @@
               "stages": [
                 {
                   "id": "stage-1",
+                  "label": "得知阿德赠佩，直言只想嫁给少爷",
                   "body": [
                     {
                       "kind": "dialog",
@@ -935,6 +957,7 @@
                 },
                 {
                   "id": "stage-2",
+                  "label": "再问时不服彩依能嫁给少爷",
                   "body": [
                     {
                       "kind": "dialog",
@@ -967,7 +990,7 @@
             }
           },
           "c8-b88cfe32b808": {
-            "label": "情书剧情方案 2",
+            "label": "递交阿辉情书：阿香托还玉佩",
             "order": 1026,
             "flow": {
               "kind": "stages",
@@ -975,6 +998,7 @@
               "stages": [
                 {
                   "id": "stage-1",
+                  "label": "道谢后询问能否帮忙归还玉佩，同意后交出玉佩",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -1037,7 +1061,8 @@
                             "side": "left"
                           }
                         },
-                        "slot": "top"
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -1166,6 +1191,7 @@
                 },
                 {
                   "id": "stage-2",
+                  "label": "说起夫人险些发现玉佩来历",
                   "body": [
                     {
                       "kind": "dialog",
@@ -1225,7 +1251,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "厅中当差：在夫人身旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1233,7 +1259,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1275,6 +1301,7 @@
     },
     {
       "id": "e2166",
+      "label": "婢女阿萍",
       "pos": {
         "col": 63,
         "row": -11,
@@ -1298,7 +1325,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "云姨身旁：阿萍问候来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1306,6 +1333,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向林小姐和李公子问好",
                   "body": [
                     {
                       "cue": {
@@ -1329,7 +1357,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "厅中当差：在夫人身旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1337,7 +1365,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1379,6 +1407,7 @@
     },
     {
       "id": "e2167",
+      "label": "尚书夫人（厅堂）",
       "pos": {
         "col": 68,
         "row": -6,
@@ -1402,7 +1431,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "初访尚书府：邀客赏花用餐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1410,6 +1439,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "请二人去后花园赏牡丹",
                   "body": [
                     {
                       "cue": {
@@ -1441,6 +1471,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "说厨房正在备菜，挽留二人用餐",
                   "body": [
                     {
                       "cue": {
@@ -1470,7 +1501,7 @@
             }
           },
           "c8-a8371e99d252": {
-            "label": "情书剧情方案",
+            "label": "误递情书：夫人疑问",
             "order": 1025,
             "flow": {
               "kind": "stages",
@@ -1478,6 +1509,7 @@
               "stages": [
                 {
                   "id": "stage-1",
+                  "label": "询问信是否给自己",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -1517,6 +1549,7 @@
                 },
                 {
                   "id": "stage-2",
+                  "label": "转而邀请二人赏牡丹",
                   "body": [
                     {
                       "kind": "dialog",
@@ -1548,6 +1581,7 @@
                 },
                 {
                   "id": "stage-3",
+                  "label": "提醒留下来用餐",
                   "body": [
                     {
                       "kind": "dialog",
@@ -1581,6 +1615,7 @@
     },
     {
       "id": "e2168",
+      "label": "林天南（厅堂质问）",
       "pos": {
         "col": 68,
         "row": 4,
@@ -1592,6 +1627,7 @@
     },
     {
       "id": "e2169",
+      "label": "尚书夫人（林天南离去后）",
       "pos": {
         "col": 69,
         "row": 2,
@@ -1614,7 +1650,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林天南离府：云姨问起缘故",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1622,6 +1658,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问月如父亲为何突然离开",
                   "body": [
                     {
                       "cue": {
@@ -1642,6 +1679,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "感叹林大哥用心良苦",
                   "body": [
                     {
                       "cue": {
@@ -1670,6 +1708,7 @@
     },
     {
       "id": "e2170",
+      "label": "厅堂沉睡的人",
       "pos": {
         "col": 74,
         "row": 15,
@@ -1692,7 +1731,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "府中异状：查看熟睡者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1700,6 +1739,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现对方正在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -1725,6 +1765,7 @@
     },
     {
       "id": "e2171",
+      "label": "厅堂藏着的绣花鞋",
       "pos": {
         "col": 59,
         "row": 9,
@@ -1746,7 +1787,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻厅堂：拾取绣花鞋",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1754,6 +1795,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下绣花鞋，清除拾取点",
                   "body": [
                     {
                       "asset": "sound.pal.078",
@@ -1795,6 +1837,7 @@
     },
     {
       "id": "e2172",
+      "label": "厅堂藏着的十里香",
       "pos": {
         "col": 52,
         "row": 31,
@@ -1816,7 +1859,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻厅堂：拾取十里香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1824,6 +1867,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下十里香，清除拾取点",
                   "body": [
                     {
                       "asset": "sound.pal.078",
@@ -1903,7 +1947,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "初访厅堂：拜见尚书夫人",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1911,48 +1955,161 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "月如引逍遥见云姨，得知晋元病情后求见",
                 "body": [
                   {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 67,
-                      "height": 0,
-                      "row": 6
+                    "kind": "sceneTimeline",
+                    "label": "月如带逍遥穿过厅堂，云姨转身相迎",
+                    "tracks": [
+                      {
+                        "id": "hall-party",
+                        "label": "穿堂走到云姨身边",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -16,
+                                "dy": -8,
+                                "facing": "left"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 5,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -16,
+                                "dy": -8,
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 8,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 1500,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 4,
+                                "dy": 2,
+                                "facing": "right"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1600,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 4,
+                                "dy": 2,
+                                "facing": "right"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 3,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "hall-aisle",
+                        "label": "侍女沿回廊走过",
+                        "target": {
+                          "scene": "s118",
+                          "entity": "e2164"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 9,
+                              "intervalMs": 200
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "hall-turn",
+                        "label": "云姨转身",
+                        "target": {
+                          "scene": "s118",
+                          "entity": "e2167"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 1500,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "releaseEntity",
+                    "target": {
+                      "scene": "s118",
+                      "entity": "e2164"
                     }
                   },
                   {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 67,
-                      "height": 0,
-                      "row": -4
-                    }
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setEntityFacing",
+                    "kind": "releaseEntity",
                     "target": {
                       "scene": "s118",
                       "entity": "e2167"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s118",
-                      "entity": "e2167"
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "slow",
-                    "to": {
-                      "col": 68,
-                      "height": 0,
-                      "row": -4
                     }
                   },
                   {
@@ -2620,13 +2777,53 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s118",
+                        "entity": "e2164"
+                      }
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s118",
+                        "entity": "e2167"
+                      }
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -16,
+                      "dy": -8,
+                      "facing": "left"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -16,
+                      "dy": -8,
+                      "facing": "left"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black",
+                    "withBody": true
+                  }
                 }
               }
             ]
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "回府见父：婚事起争执",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -2634,28 +2831,62 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "林天南责问逍遥，父女争执后邀逍遥到林中单谈",
                 "body": [
                   {
-                    "kind": "wait",
-                    "ms": 100
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "fast",
-                    "to": {
-                      "col": 73,
-                      "height": 0,
-                      "row": 6
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "fast",
-                    "to": {
-                      "col": 73,
-                      "height": 0,
-                      "row": 3
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "月如带逍遥转入正厅",
+                    "tracks": [
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -8,
+                                "dy": -4,
+                                "facing": "left"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -8,
+                                "dy": -4,
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 5,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "facing": "left",
@@ -3037,8 +3268,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "up",
@@ -3314,8 +3548,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -3323,7 +3560,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 200
+                    "ms": 500
                   },
                   {
                     "facing": "left",
@@ -3464,7 +3701,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "left",
@@ -3473,7 +3710,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -3567,24 +3804,16 @@
                       }
                     },
                     {
-                      "kind": "teleportParty",
-                      "pos": {
-                        "col": 74,
-                        "row": 6,
-                        "height": 0
-                      },
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
                       "facing": "left"
                     },
                     {
-                      "kind": "setPartyFacing",
-                      "facing": "left",
-                      "gesture": 2
-                    },
-                    {
-                      "kind": "setPartyFacing",
-                      "facing": "right",
-                      "gesture": 2,
-                      "member": 1
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
                     },
                     {
                       "kind": "setEntityFacing",
@@ -3600,7 +3829,7 @@
                   ],
                   "reveal": {
                     "kind": "fade",
-                    "outMs": 0,
+                    "outMs": 600,
                     "inMs": 600,
                     "withBody": true
                   }
@@ -3610,7 +3839,7 @@
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "尚书府厅堂：异象笼罩",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -3618,23 +3847,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-003": {
-          "label": "进场行为 3",
+          "label": "尚书府厅堂：延续异象时的曲调",
           "order": 3,
           "flow": {
             "kind": "stages",
@@ -3642,6 +3881,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

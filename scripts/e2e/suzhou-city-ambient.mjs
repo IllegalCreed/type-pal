@@ -6,6 +6,7 @@ import { checkPose } from './suzhou-street-poses.mjs'
 // phase, consume only unpaused native action advances, then require the pose
 // on both the clipped and visible spans, not just one sample per cycle.
 const flicker = [[0, 2, 3, 1], [1, 1, 1, 1], 1]
+const boat = [[0, 1, 0], [13, 10, 1], 0]
 const ambient = {
   e579: flicker,
   e580: [...flicker, 2],
@@ -15,6 +16,11 @@ const ambient = {
   e416: [[0, 0, 1, 2, 3, 2, 1], [1, 9, 3, 3, 21, 2, 2], 1],
   e417: [[0, 1, 2, 3], [1, 1, 1, 1], 0],
   e517: [[0, 1, 0], [1, 2, 1], 0],
+  e1802: boat,
+  e1803: boat,
+  e1804: boat,
+  e2072: boat,
+  e1832: [[0, 1, 0], [1, 2, 1], 0],
 }
 export const hasAmbientAction = (id) => Object.hasOwn(ambient, id)
 export const ambientPose = (id, index) => ambient[id][0][index]

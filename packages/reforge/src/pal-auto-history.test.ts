@@ -1,6 +1,15 @@
 import { emptyWorldScriptState, type RuntimeCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import {
+  capitalHides,
+  capitalRoles,
+  capitalTrace,
+  capitalWrites,
+  checkDirect,
+  hallTransitions,
+  remainingFlight,
+} from './__tests__/pal-auto-capital.js'
+import {
   adaptedKeys,
   baiheSamples,
   brokenRoomForeground,
@@ -97,7 +106,12 @@ test('all current scene scripts project to steps with one stage per automatic fl
   expect(
     palScene('s081').entities.find((e) => e.id === 'e1518-desk')?.behaviors?.trigger?.default,
   ).toBeDefined()
-  expect(flows).toBe(4565 - templeForeground.length - guiyinForeground.length + 1 + 2)
+  const previous = 4565 - templeForeground.length - guiyinForeground.length + 1 + 2
+  // One coordinator for the six dancers and a separate revisit hook.
+  expect(capitalRoles.size).toBe(39)
+  expect(autos.has('s130/e2275/auto/default')).toBe(true)
+  expect(palScene('s130').hooks?.onEnter?.variants.revisit).toBeDefined()
+  expect(flows).toBe(previous - capitalRoles.size - hallTransitions.size + 2)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -115,13 +129,18 @@ test('the historical address set accounts for every current registration', () =>
   for (const row of oracle.cases) expect(row.hashes, row.key).toHaveLength(oracle.scenarios.length)
   // These addresses still exist but their timing or owner changed.
   const retained = motionTransitions
-    .filter((row) => row.currentFlowHash !== null)
+    .filter((row) => row.currentFlowHash !== null && !hallTransitions.has(row.key))
     .map((row) => row.key)
   const current = new Set([
     ...[...historical].filter(
-      (key) => !retiredQ2Autos.has(key) && !governedAutoKeys.has(key) && key !== yueruDeparture,
+      (key) =>
+        !retiredQ2Autos.has(key) &&
+        !governedAutoKeys.has(key) &&
+        !capitalRoles.has(key) &&
+        key !== yueruDeparture,
     ),
     ...retained,
+    's130/e2275/auto/default',
     resting,
     dingXiulanPatrol,
     's016/e218/auto/default',
@@ -135,7 +154,8 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  expect(current.size).toBe(1215 - templeForeground.length - guiyinForeground.length)
+  const previous = 1215 - templeForeground.length - guiyinForeground.length
+  expect(current.size).toBe(previous - capitalRoles.size - hallTransitions.size + 1)
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [
     ...ordinaryRows.map((r) => r.key),
@@ -176,6 +196,17 @@ test('Migrated foreground scripts keep one-time choreography out of recurring be
 
 test('转入专门演出的自动动作逐项核旧采样与现行归属', async () => {
   expect(new Set(motionTransitions.map((row) => row.key)).size).toBe(13)
+  // Freeze the earlier four-scenario samples independently of current content.
+  const capital = oracle.cases.filter(({ key }) => capitalRoles.has(key) || capitalTrace(key))
+  expect(capital).toHaveLength(48)
+  expect(await hash(capital)).toBe(
+    'bb6d2e1b5226ac067381189152c4b702119c9cfe226e6a9070e49bd6e0ce8808',
+  )
+  const dancers = motionTransitions.filter(({ key }) => hallTransitions.has(key))
+  expect(dancers).toHaveLength(3)
+  expect(await hash(dancers)).toBe(
+    '3491dae731f52d4da6be3143c3244f2b74e4def092811015f7c076124f87af75',
+  )
   for (const row of motionTransitions) {
     const previous = oracle.cases.find((entry) => entry.key === row.key)
     expect(row.oldOracleHashes, row.key).toHaveLength(oracle.scenarios.length)
@@ -185,7 +216,8 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
     ).toBe(true)
     expect(previous?.hashes, row.key).toEqual(row.oldOracleHashes)
     const current = autos.get(row.key)
-    if (row.currentFlowHash === null) expect(current, row.key).toBeUndefined()
+    if (row.currentFlowHash === null || hallTransitions.has(row.key))
+      expect(current, row.key).toBeUndefined()
     else expect(await hash(expectDefined(current)), row.key).toBe(row.currentFlowHash)
   }
   for (const key of [
@@ -215,6 +247,37 @@ test.each(
     (row) => !governedAutoKeys.has(row.key) && !retiredQ2Autos.has(row.key),
   ),
 )('settles directly after self state 0 at the generated completion tail: $key', (row) => {
+  const oldIndex = capitalHides.get(row.key)
+  if (oldIndex !== undefined) {
+    expect(row).toEqual({
+      key: row.key,
+      stage: 'initial',
+      sourceOccurrences: 1,
+      removedMilliseconds: 100,
+      path: [oldIndex],
+    })
+    const { scene, entity, owner, scheme, stage } = expectDefined(capitalRoles.get(row.key))
+    const body = palStageBody(scene, owner, scheme, stage)
+    if (entity === 'e2214') {
+      // L19052 follows the pause after Liu leaves the bedroom.
+      const finalShot = body.map((c) => c.kind).lastIndexOf('sceneTimeline')
+      expect(finalShot).toBeGreaterThanOrEqual(0)
+      expect(body.slice(finalShot + 1, finalShot + 4)).toEqual([
+        { kind: 'setPartyFacing', member: 1, facing: 'up' },
+        { kind: 'wait', ms: 100 },
+        { kind: 'setEntityState', target: { scene, entity }, state: 0 },
+      ])
+    } else {
+      const cues = expectDefined(entityLanes(body, scene, entity).at(-1))
+      const hides = cues.filter((c) =>
+        c.body.some((q) => q.kind === 'setEntityState' && q.state === 0),
+      )
+      expect(hides).toEqual([
+        { atMs: expectDefined(cues.at(-1)).atMs, body: [{ kind: 'setEntityState', state: 0 }] },
+      ])
+    }
+    return
+  }
   const flow = autos.get(row.key)
   const stage = flow?.stages.find((value) => value.id === row.stage)
   if (!stage) throw new Error(row.key)
@@ -235,7 +298,7 @@ test.each(
     ])
     body = historicalDeparture(body, timing.sourceWaits)
   }
-  const write = exitWrites.get(row.key) ?? yangzhouWrites.get(row.key)
+  const write = exitWrites.get(row.key) ?? yangzhouWrites.get(row.key) ?? capitalWrites.get(row.key)
   if (write) {
     expect(row.sourceOccurrences).toBe(1)
     expect(row.path).toEqual([write.previous])
@@ -740,12 +803,29 @@ test.each([
   ...ordinaryRows,
   { key: resting, hashes: [] },
 ])('bounded automatic effects, random decisions and time for $key', async ({ key, hashes }) => {
+  const role = capitalRoles.get(key)
+  if (role) {
+    expect(autos.has(key)).toBe(false)
+    const { scene, entity, owner, scheme, stage, lane, tracks, total } = role
+    const body = palStageBody(scene, owner, scheme, stage)
+    const lanes = entityLanes(body, scene, entity)
+    expect(lanes, key).toHaveLength(total)
+    expect(lanes.slice(lane, lane + tracks.length), key).toStrictEqual(tracks)
+    checkDirect(body, scene, entity)
+    if (entity === 'e2376') {
+      for (const [step, expected] of remainingFlight) {
+        const next = palStageBody(scene, owner, scheme, step)
+        expect(entityLanes(next, scene, entity)).toStrictEqual([expected])
+      }
+    }
+    return
+  }
   const flow = expectDefined(autos.get(key))
   const covered = new Set<number>()
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
-    const local = yangzhouTrace(key, input.seed)
+    const local = capitalTrace(key) ?? yangzhouTrace(key, input.seed)
     if (local) {
       expect(actual.trace, JSON.stringify(input)).toStrictEqual(local.trace)
       if ('now' in local) {

@@ -204,7 +204,7 @@
       "lines": "166-173",
       "anchor": "export function releasedStride(",
       "role": "comparison",
-      "sha256": "dde8a997ceccf55a299a0a9cd56ff0a24510f3da3526a1fd3f6e0a014648aedd"
+      "sha256": "07858aa0a77a15aca5962a0573f055676c4caa6a9678a11acbe28a20a4240af5"
     },
     {
       "path": "scripts/e2e/mountain-static.mjs",
@@ -215,10 +215,10 @@
     },
     {
       "path": "scripts/e2e/continuous-media-probe.mjs",
-      "lines": "65-72",
+      "lines": "65-90",
       "anchor": "export function sharedParkTail(",
       "role": "split",
-      "sha256": "c90a8c9e3b30ef428919542fb8bfd500f342b0ea4ae816241e7efa4072e8ca78"
+      "sha256": "5a409c77291c23cb87705d3d4ec518242e9af885e9363145a77035cd5f3df22b"
     },
     {
       "path": "scripts/e2e/yangzhou-forest-compare.mjs",
@@ -243,10 +243,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "346-353",
+      "lines": "366-373",
       "anchor": "function section(side, chapter)",
       "role": "split",
-      "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+      "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
     }
   ],
   "publicCallers": [
@@ -374,6 +374,36 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
       "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+    },
+    {
+      "action": "capital-chapter-source-rebinding",
+      "base": "7133fee50e91d9476cde4db2c207a376757b7191",
+      "date": "2026-12-28",
+      "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "scope": "新增月如带队的核验路径。复核原领队步相、分屏边界及末帧的实际覆盖时段，保留第六章原录制和结论。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/mountain-dialogue.mjs",
+          "lines": "166-173",
+          "anchor": "export function releasedStride(",
+          "role": "comparison",
+          "sha256": "dde8a997ceccf55a299a0a9cd56ff0a24510f3da3526a1fd3f6e0a014648aedd"
+        },
+        {
+          "path": "scripts/e2e/continuous-media-probe.mjs",
+          "lines": "65-72",
+          "anchor": "export function sharedParkTail(",
+          "role": "split",
+          "sha256": "c90a8c9e3b30ef428919542fb8bfd500f342b0ea4ae816241e7efa4072e8ca78"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "346-353",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+        }
+      ]
     }
   ],
   "_governance": {

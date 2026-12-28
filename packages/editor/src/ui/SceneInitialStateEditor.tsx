@@ -1,9 +1,18 @@
-import type { ActorDef, GridPos, Locale, SceneDef, SpriteDef } from '@type-pal/content'
+import {
+  type ActorDef,
+  type AuthorSceneHooks,
+  flowCanComplete,
+  type GridPos,
+  type Locale,
+  type SceneDef,
+  type SpriteDef,
+} from '@type-pal/content'
 import { deriveEntityLifecycleGates } from '@type-pal/reforge/entity-lifecycle'
 import { previewEntityName } from '../core/entity-display.js'
 import type {
   PreviewEntityState,
   PreviewPlayerStart,
+  SceneInitialState,
   ScriptPreviewState,
 } from '../core/script-preview-library.js'
 import {
@@ -47,6 +56,73 @@ function PreviewPositionRows({
       </DsPropertyRow>
     )
   })
+}
+
+export function PreviewArrivalInspector({
+  channel,
+  value,
+  onChange,
+}: {
+  channel?: AuthorSceneHooks['onEnter']
+  value?: SceneInitialState['onEnter']
+  onChange(entry?: SceneInitialState['onEnter']): void
+}) {
+  const choices = Object.entries(channel?.variants ?? {}).sort(([, a], [, b]) => a.order - b.order)
+  if (!choices.length && !value) return null
+  const flow = choices.find(([id]) => id === value?.hook)?.[1].flow
+  const stages = flow?.stages.map((s) => ({ value: s.id, label: s.label || s.id })) ?? []
+  if (flow && flowCanComplete(flow)) stages.push({ value: '', label: '已完成' })
+  const step = value?.at.kind === 'stage' ? value.at.stage : ''
+  const stale = value && !flow
+  const staleStep = flow && !stages.some((t) => t.value === step)
+  return (
+    <DsInspectorSection
+      title="预览入场进度"
+      description="从其他场景切入或再次进入时使用。选择沿用场景默认可清除设置。"
+    >
+      <DsPropertyGrid>
+        <DsPropertyRow label="入场方案">
+          <DsSelect
+            aria-label="预览入场方案"
+            size="compact"
+            value={value?.hook ?? ''}
+            options={[
+              { value: '', label: '沿用场景默认' },
+              ...(stale ? [{ value: value.hook, label: `已失效 · ${value.hook}` }] : []),
+              ...choices.map(([id, option]) => ({ value: id, label: option.label || id })),
+            ]}
+            onValueChange={(hook) => {
+              if (!hook) return onChange()
+              const choice = choices.find(([id]) => id === hook)
+              if (choice && hook !== value?.hook)
+                onChange({ hook, at: { kind: 'stage', stage: choice[1].flow.initial } })
+            }}
+          />
+        </DsPropertyRow>
+        {value && flow ? (
+          <DsPropertyRow label="下次入场">
+            <DsSelect
+              aria-label="下次入场步骤"
+              size="compact"
+              value={step}
+              options={
+                staleStep
+                  ? [{ value: step, label: `已失效 · ${step || '已完成'}` }, ...stages]
+                  : stages
+              }
+              onValueChange={(stage) => {
+                if (stages.some((s) => s.value === stage))
+                  onChange({
+                    hook: value.hook,
+                    at: stage ? { kind: 'stage', stage } : { kind: 'completed' },
+                  })
+              }}
+            />
+          </DsPropertyRow>
+        ) : null}
+      </DsPropertyGrid>
+    </DsInspectorSection>
+  )
 }
 
 export function PreviewPlayerStartInspector(props: {

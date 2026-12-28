@@ -560,3 +560,37 @@ for (const terminalDialogue of [false, true])
       assert.throws(() => verify(copy), reason)
     }
   })
+
+test('casualty scroll inherits the actual portrait caller across a timed cue change', async (t) => {
+  const { server, host } = await pageLifecycleRuntime(t)
+  const { DialogBox } = await server.ssrLoadModule('/packages/reforge/src/dialog/dialog-box.ts')
+  const { startDialogue } = await server.ssrLoadModule('/packages/reforge/src/dialogue.ts')
+  const box = new DialogBox({ drawImage() {} }, new Map(), [], new Map())
+  host.__openingMatrixPoint('render:world', {
+    scene: 's001',
+    actors: {},
+    renderEvidence: completedWorldDraw({ atMs: 100 }),
+  })
+  box.open(
+    startDialogue({
+      id: '__casualty',
+      cues: [
+        { slot: 'bottom', rows: [{ text: '甲', speed: 0 }], autoAdvance: 100 },
+        { slot: 'narration', rows: [{ text: '乙' }], autoAdvance: 1400 },
+      ],
+    }),
+    100,
+    'casualty',
+  )
+  box.render(100)
+  box.update(200)
+  box.render(200)
+  const trace = host.__readOpeningMatrix()
+  assert.deepEqual(trace.errors, [])
+  assert.deepEqual(
+    trace.causes
+      .filter((c) => c.phase === 'dialogue-presentation')
+      .map((c) => c.slots.map((s) => [s.slot, s.visibleText, s.owner.kind])),
+    [[['bottom', '甲', 'battle-casualty']], [['narration', '乙', 'battle-casualty']]],
+  )
+})

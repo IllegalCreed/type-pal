@@ -40,6 +40,7 @@ const { values } = parseArgs({
     baihe: { type: 'boolean' },
     guiyin: { type: 'boolean' },
     yangzhou: { type: 'boolean' },
+    capital: { type: 'boolean' },
     'game-from': { type: 'string' },
     'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
@@ -291,13 +292,15 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
-      ...(chapter === 5
-        ? ['--yangzhou']
-        : chapter === 4
-          ? ['--guiyin']
-          : chapter === 3
-            ? ['--baihe']
-            : []),
+      ...(chapter === 7
+        ? ['--capital']
+        : chapter === 5
+          ? ['--yangzhou']
+          : chapter === 4
+            ? ['--guiyin']
+            : chapter === 3
+              ? ['--baihe']
+              : []),
       ...(fromDock ? ['--from', resolve(values[`${engine}-from`])] : []),
       ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',

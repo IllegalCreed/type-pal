@@ -92,6 +92,7 @@ export async function visit(
     await show((await key('Enter', target)).atMs)
   }
   await press('Escape', `leave ${id}`)
+  if (turn.farewellPages) await advance(id, turn.farewellPages)
   await control(at)
   shop.closedAt = await now()
   shop.after = await kit()

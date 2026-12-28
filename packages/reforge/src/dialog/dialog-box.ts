@@ -257,7 +257,12 @@ export class DialogBox {
   open(
     state: DialogueState,
     nowMs: number,
-    lifetime: 'dialogue' | 'script' | 'battle' | { battleVictory: AbortSignal } = 'dialogue',
+    lifetime:
+      | 'dialogue'
+      | 'script'
+      | 'battle'
+      | 'casualty'
+      | { battleVictory: AbortSignal } = 'dialogue',
   ): void {
     const firstCue = state.dialogue.cues[0]
     if (!firstCue) throw new Error('reforge: 对话无显示单元')
@@ -269,6 +274,7 @@ export class DialogBox {
       this.battleVictory === battleVictory && this.battleChoreography === battleChoreography
     this.retainSlots =
       lifetime !== 'dialogue' &&
+      lifetime !== 'casualty' &&
       (firstCue.slot === 'top' || (firstCue.slot ?? 'bottom') === 'bottom')
     this.battleVictory = battleVictory
     this.battleChoreography = battleChoreography
@@ -341,6 +347,9 @@ export class DialogBox {
       else this.close()
       return
     }
+    // A standalone scroll replaces the previous face and text on the battle surface.
+    if (!this.retainSlots && next.dialogue.cues[next.cueIdx]?.slot === 'narration')
+      this.renders = {}
     this.state = next
     this.showCue(next.cueIdx, nowMs)
   }

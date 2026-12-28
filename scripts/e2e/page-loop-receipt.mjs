@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 
 // The caller owns the recording's frame boundaries and advance numbering.
-export function readPageLoop(entry, take) {
-  const { entity, base } = entry
+export function readPageLoop(entry, take, script) {
+  const { entity } = entry
+  const base = script ? entry.override : entry.base
+  const owner = script?.owner ?? null
   assert(
     base &&
-      !entry.override &&
+      (script ? !entry.base : !entry.override) &&
       !base.state.finished &&
       base.state.source === 'automatic' &&
-      base.state.owner === null &&
+      base.state.owner === owner &&
       base.state.binding.loop,
     `expected base action for ${entity}`,
   )
@@ -21,12 +23,13 @@ export function readPageLoop(entry, take) {
   const gate = next('action-gate')
   const input = gate.inputs
   assert(
-    input?.entity === entity && input.source === 'automatic' && input.owner === null,
+    input?.entity === entity && input.source === 'automatic' && input.owner === owner,
     'action gate inputs changed',
   )
   // A transfer can pause all page loops. A local presentation or script
   // can hold one entity independently of the rest of the scene.
   const paused =
+    Boolean(script?.blocked) ||
     input.entryHeld ||
     input.sourceExitHeld ||
     input.battle ||

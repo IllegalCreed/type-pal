@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2134",
+      "label": "通往花园小径的门",
       "pos": {
         "col": 52,
         "row": 40,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开法坛庭院",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿路走向后花园",
                   "body": [
                     {
                       "entryId": "pal-entry-30d2c67b",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2135",
+      "label": "庭院返回厅堂的门",
       "pos": {
         "col": 93,
         "row": 26,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由庭院折回厅堂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从法坛庭院走进厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-eadf9785",
@@ -112,7 +116,7 @@
             }
           },
           "legacy-001": {
-            "label": "恢复通行后的场景入口",
+            "label": "庭院恢复通行：折回厅堂",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -120,6 +124,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "重开通道，由庭院返回厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-eadf9785",
@@ -133,14 +138,13 @@
                         "evidenceId": "pal-load-scene-15635"
                       }
                     }
-                  ],
-                  "label": "按原落点和渐变通行"
+                  ]
                 }
               ]
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "追赶月如：拦住折返的逍遥",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -148,6 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒月如没往厅堂方向去",
                   "body": [
                     {
                       "cue": {
@@ -178,6 +183,7 @@
     },
     {
       "id": "e2136",
+      "label": "酒剑仙的法坛",
       "pos": {
         "col": 72,
         "row": 0,
@@ -189,7 +195,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "酒剑仙的鼾声",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -197,100 +203,16 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "在法坛上反复冒出气泡",
                   "body": [
                     {
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "facing": "down"
-                    },
-                    {
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "frame": 1
-                    },
-                    {
                       "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "facing": "down"
-                    },
-                    {
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "frame": 2
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "facing": "down"
-                    },
-                    {
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "frame": 3
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "facing": "down"
-                    },
-                    {
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "frame": 4
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 800
+                      "ms": 600
                     },
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
-                        {
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2136"
-                          },
-                          "facing": "down"
-                        },
                         {
                           "kind": "setEntityFrame",
                           "target": {
@@ -301,15 +223,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
-                        },
-                        {
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2136"
-                          },
-                          "facing": "down"
+                          "ms": 200
                         },
                         {
                           "kind": "setEntityFrame",
@@ -321,7 +235,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 940
+                          "ms": 1000
                         },
                         {
                           "kind": "continueLoop"
@@ -338,6 +252,7 @@
     },
     {
       "id": "e2145",
+      "label": "酒剑仙（法坛前）",
       "pos": {
         "col": 71,
         "row": -3,
@@ -360,7 +275,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "醉仙封魔大法：临阵睡着",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -368,6 +283,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "酒剑仙施法时睡着，月如决定亲自去找妖怪",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -396,107 +312,65 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 1,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 2,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 800
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 3,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 4,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 5,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "clearDialog"
+                      "kind": "sceneTimeline",
+                      "label": "饮酒后掐诀",
+                      "tracks": [
+                        {
+                          "id": "actor-2145",
+                          "label": "酒剑仙（法坛前）",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2145"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -513,154 +387,130 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 160
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "repeat",
-                      "count": 3,
-                      "body": [
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "左右摇晃，举剑作法",
+                      "tracks": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
+                          "id": "actor-2145",
+                          "label": "酒剑仙（法坛前）",
                           "target": {
                             "scene": "s115",
                             "entity": "e2145"
-                          }
-                        },
-                        {
-                          "frame": 7,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 80
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "frame": 6,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 80
+                          },
+                          "cues": [
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 7
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 6
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 7
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 6
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 7
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 6
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 7
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 8
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 9
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 10
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 11
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 7,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
                       "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 8,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 9,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 10,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 11,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "cue": {
@@ -735,1050 +585,600 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "asset": "music.pal.064",
                       "kind": "playMusic"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 11,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 12,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 280
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 13,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 14,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 16,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 17,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 120
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 18,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 12,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 17,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 18,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 16,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 13,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 22,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 22,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 20,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 18,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 20,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
+                      "kind": "sceneTimeline",
+                      "label": "踏罡步斗，连舞两遍后倒在坛前",
+                      "tracks": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
+                          "id": "actor-2145",
+                          "label": "酒剑仙（法坛前）",
                           "target": {
                             "scene": "s115",
                             "entity": "e2145"
-                          }
-                        },
-                        {
-                          "frame": 19,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 120
-                        },
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "frame": 20,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s115",
-                            "entity": "e2145"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 120
+                          },
+                          "cues": [
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 11
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 12
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 13
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 14
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 16
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 17
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 18
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 12
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 17
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 18
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 5300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 16
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 5400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 5600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 13
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 5800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 22
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 6300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 22
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 6500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 20
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 6600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 6700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 18
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 7200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 7400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 20
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 8200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 8500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 20
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 8800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 9100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 20
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 9400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 10000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 21
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 10200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 10800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 11
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 11300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 12
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 12000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 13
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 12400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 14
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 12600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 12800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 16
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 13300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 17
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 13600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 18
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 13800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 14200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 12
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 14300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 14500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 17
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 14600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 14700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 18
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 15300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 16
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 15400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 15
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 15600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 13
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 15800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 22
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 16700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 21
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 16900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 19
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 17500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 22
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 17600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 23
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 21,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 11,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 12,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "坛前冒出鼾声",
+                      "tracks": [
+                        {
+                          "id": "actor-2136",
+                          "label": "酒剑仙的法坛",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2136"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "kind": "wait",
-                      "ms": 280
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 13,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 14,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 16,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 17,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 120
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 18,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 12,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 17,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 18,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 16,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 15,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 13,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 22,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 360
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 21,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 19,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 22,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 40
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "frame": 23,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2145"
-                      }
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 1280
+                      "ms": 300
                     },
                     {
                       "kind": "stopMusic"
@@ -1802,22 +1202,38 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "moveParty",
-                      "speed": "fast",
-                      "to": {
-                        "col": 67,
-                        "height": 0,
-                        "row": -2
-                      }
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "moveParty",
-                      "speed": "fast",
-                      "to": {
-                        "col": 70,
-                        "height": 0,
-                        "row": -2
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "逍遥走到师父身边",
+                      "tracks": [
+                        {
+                          "id": "party",
+                          "label": "李逍遥",
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 8,
+                                  "dy": 4,
+                                  "facing": "right"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 6,
+                                "intervalMs": 100
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1834,8 +1250,49 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 100
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "鼾声又起",
+                      "tracks": [
+                        {
+                          "id": "actor-2136",
+                          "label": "酒剑仙的法坛",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2136"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 400
                     },
                     {
                       "cue": {
@@ -1900,11 +1357,15 @@
                       "kind": "dialog"
                     },
                     {
-                      "facing": "left",
-                      "kind": "setPartyFacing"
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "facing": "left",
+                      "kind": "setPartyFacing"
                     },
                     {
                       "cue": {
@@ -1950,28 +1411,135 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2146"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 100
                     },
                     {
-                      "facing": "down",
-                      "kind": "setPartyFacing"
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 120
+                      "kind": "sceneTimeline",
+                      "label": "月如绕过法坛，逍遥转向她",
+                      "tracks": [
+                        {
+                          "id": "actor-2146",
+                          "label": "林月如（法坛旁）",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2146"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -10,
+                                  "dy": 5
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 8,
+                                "intervalMs": 100
+                              }
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2136",
+                          "label": "酒剑仙的法坛",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2136"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "party",
+                          "label": "李逍遥",
+                          "cues": [
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "facing": "down",
+                                  "kind": "setPartyFacing"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -1992,8 +1560,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2018,23 +1589,128 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setPartyFacing"
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "月如走向花园，逍遥转身目送",
+                      "tracks": [
+                        {
+                          "id": "actor-2146",
+                          "label": "林月如（法坛旁）",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2146"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 11,
+                                "intervalMs": 100
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2136",
+                          "label": "酒剑仙的法坛",
+                          "target": {
+                            "scene": "s115",
+                            "entity": "e2136"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 5
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 4
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "party",
+                          "label": "李逍遥",
+                          "cues": [
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "facing": "right",
+                                  "kind": "setPartyFacing"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "facing": "down",
+                                  "kind": "setPartyFacing"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s115",
+                        "entity": "e2136"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "legacy-001"
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s115",
+                        "entity": "e2146"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "legacy-001"
+                      }
                     },
                     {
                       "kind": "setEntityState",
@@ -2174,6 +1850,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再看酒剑仙仍在呼呼大睡",
                   "body": [
                     {
                       "cue": {
@@ -2199,6 +1876,7 @@
     },
     {
       "id": "e2146",
+      "label": "林月如（法坛旁）",
       "pos": {
         "col": 67,
         "row": 0,
@@ -2210,7 +1888,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "离开法坛去花园找彩依",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2218,65 +1896,32 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "逍遥能走动后，月如继续走出庭院",
                   "body": [
                     {
                       "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 67,
-                        "height": 0,
-                        "row": 1
-                      },
                       "target": {
                         "scene": "s115",
                         "entity": "e2146"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
+                      },
                       "speed": "normal",
                       "to": {
                         "col": 70,
-                        "height": 0,
-                        "row": 1
+                        "row": 11,
+                        "height": 0
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s115",
+                        "entity": "e2146"
                       },
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2146"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2146"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s115",
-                        "entity": "e2146"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
+                      "state": 0
                     },
                     {
                       "kind": "finishStep",
@@ -2297,6 +1942,7 @@
     },
     {
       "id": "e2147",
+      "label": "庭院沉睡的人",
       "pos": {
         "col": 78,
         "row": 41,
@@ -2319,7 +1965,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "府中异状：查看熟睡者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2327,6 +1973,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现对方正在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -2352,6 +1999,7 @@
     },
     {
       "id": "e2137",
+      "label": "法坛占地（最左）",
       "pos": {
         "col": 70,
         "row": 0,
@@ -2363,6 +2011,7 @@
     },
     {
       "id": "e2138",
+      "label": "法坛占地（左下）",
       "pos": {
         "col": 71,
         "row": 0,
@@ -2374,6 +2023,7 @@
     },
     {
       "id": "e2139",
+      "label": "法坛占地（左上）",
       "pos": {
         "col": 70,
         "row": -1,
@@ -2385,6 +2035,7 @@
     },
     {
       "id": "e2140",
+      "label": "法坛占地（中间）",
       "pos": {
         "col": 71,
         "row": -1,
@@ -2396,6 +2047,7 @@
     },
     {
       "id": "e2141",
+      "label": "法坛占地（右下）",
       "pos": {
         "col": 72,
         "row": -1,
@@ -2407,6 +2059,7 @@
     },
     {
       "id": "e2142",
+      "label": "法坛占地（最右）",
       "pos": {
         "col": 72,
         "row": -2,
@@ -2418,6 +2071,7 @@
     },
     {
       "id": "e2143",
+      "label": "法坛占地（正上）",
       "pos": {
         "col": 70,
         "row": -2,
@@ -2429,6 +2083,7 @@
     },
     {
       "id": "e2144",
+      "label": "法坛占地（右上）",
       "pos": {
         "col": 71,
         "row": -2,
@@ -2461,7 +2116,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "法坛庭院：异象笼罩",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -2469,23 +2124,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "材料备齐：酒剑仙设坛",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -2493,98 +2158,111 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setMultiEntityState",
-                    "targets": [
-                      {
-                        "scene": "s115",
-                        "entity": "e2136"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2137"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2138"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2139"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2140"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2141"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2142"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2143"
-                      },
-                      {
-                        "scene": "s115",
-                        "entity": "e2144"
-                      }
-                    ],
-                    "state": 2
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s115",
-                      "entity": "e2145"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s115",
-                      "entity": "e2146"
-                    }
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 67,
-                      "height": 0,
-                      "row": -2
-                    }
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing",
-                    "member": 1
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "li-xiaoyao"
-                    ]
-                  }
-                ],
+                "label": "摆下法坛，让月如在旁等候，逍遥单独行动",
+                "body": [],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setMultiEntityState",
+                      "targets": [
+                        {
+                          "scene": "s115",
+                          "entity": "e2136"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2137"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2138"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2139"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2140"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2141"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2142"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2143"
+                        },
+                        {
+                          "scene": "s115",
+                          "entity": "e2144"
+                        }
+                      ],
+                      "state": 2
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s115",
+                        "entity": "e2145"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s115",
+                        "entity": "e2146"
+                      }
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 67,
+                        "height": 0,
+                        "row": -2
+                      }
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing",
+                      "member": 1
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]
           }
         },
         "legacy-003": {
-          "label": "进场行为 3",
+          "label": "法坛庭院：延续异象时的曲调",
           "order": 3,
           "flow": {
             "kind": "stages",
@@ -2592,6 +2270,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

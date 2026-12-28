@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2221",
+      "label": "酒馆大门",
       "pos": {
         "col": 66,
         "row": 22,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开酒馆",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走出酒馆回到京城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-c854d578",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2222",
+      "label": "酒馆上楼处",
       "pos": {
         "col": 57,
         "row": 12,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由大堂上楼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走上楼梯来到雅座",
                   "body": [
                     {
                       "kind": "repeat",
@@ -109,7 +113,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -118,7 +122,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -127,7 +131,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -136,7 +140,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -162,6 +166,7 @@
     },
     {
       "id": "e2223",
+      "label": "酒馆招客的小二",
       "pos": {
         "col": 65,
         "row": 2,
@@ -186,7 +191,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎客：引路上楼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -194,6 +199,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告知客人雅座在楼上",
                   "body": [
                     {
                       "cue": {
@@ -217,7 +223,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "招呼客人：穿梭大堂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -225,7 +231,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在大堂来回走动，转身照应客人",
                   "body": [
                     {
                       "kind": "loop",
@@ -473,7 +479,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.酒馆老板"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -531,7 +539,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.酒馆老板"
-                        }
+                        },
+                        "slot": "top"
                       }
                     }
                   ],
@@ -545,6 +554,7 @@
     },
     {
       "id": "e2225",
+      "label": "抱怨工钱的小二",
       "pos": {
         "col": 62,
         "row": 4,
@@ -569,7 +579,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒馆听闻：小二诉苦",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -577,6 +587,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨从早忙到晚只挣一点工钱",
                   "body": [
                     {
                       "cue": {
@@ -606,7 +617,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "在酒馆内：站着候客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -614,7 +625,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -656,6 +667,7 @@
     },
     {
       "id": "e2226",
+      "label": "议论刘公子的酒客（右）",
       "pos": {
         "col": 72,
         "row": 15,
@@ -677,7 +689,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒馆听闻：晋元久未露面",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -685,6 +697,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "两位酒客谈论刘公子犯病时的痛苦",
                   "body": [
                     {
                       "cue": {
@@ -736,6 +749,7 @@
     },
     {
       "id": "e2227",
+      "label": "议论刘公子的酒客（左）",
       "pos": {
         "col": 71,
         "row": 16,
@@ -757,7 +771,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒馆听闻：晋元久未露面",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -765,6 +779,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "两位酒客谈论刘公子犯病时的痛苦",
                   "body": [
                     {
                       "cue": {
@@ -848,6 +863,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s127",
+                        "entity": "e2228"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s127",
+                        "entity": "e2228"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -857,7 +887,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.算命仙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -908,19 +939,10 @@
                         "rows": [
                           {
                             "text": "dlg.7302"
-                          }
-                        ],
-                        "slot": "top",
-                        "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.算命仙"
-                        }
-                      },
-                      "kind": "dialog"
-                    },
-                    {
-                      "cue": {
-                        "rows": [
+                          },
+                          {
+                            "text": "dlg.7303"
+                          },
                           {
                             "text": "dlg.7304"
                           },
@@ -931,7 +953,7 @@
                         "slot": "top",
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.小姑娘看过相。结果公子说"
+                          "speaker": "spk.算命仙"
                         }
                       },
                       "kind": "dialog"
@@ -1122,7 +1144,8 @@
                             "text": "dlg.7323"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1229,6 +1252,7 @@
     },
     {
       "id": "e2229",
+      "label": "谈论彩依的醉汉",
       "pos": {
         "col": 56,
         "row": 15,
@@ -1251,7 +1275,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒馆听闻：猜测彩依来历",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1259,6 +1283,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "两名醉汉争论彩依是否公主",
                   "body": [
                     {
                       "cue": {
@@ -1463,6 +1488,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "醉汉坚持说自己没醉",
                   "body": [
                     {
                       "cue": {
@@ -1474,7 +1500,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.醉汉"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1488,6 +1515,7 @@
     },
     {
       "id": "e2230",
+      "label": "举杯畅饮的醉汉",
       "pos": {
         "col": 56,
         "row": 14,

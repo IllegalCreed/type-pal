@@ -141,6 +141,7 @@ export function admitHike(source, start, save, fights) {
           101: 21512,
           102: 21287,
           104: 21565,
+          139: 21647,
         }[n]
       ]
     assert.deepEqual(
@@ -157,10 +158,17 @@ export function admitHike(source, start, save, fights) {
           assert.deepEqual([commands[12933].opcode, ...commands[12933].operands], [74, 55, 0, 0])
         }
         const cue =
-          commands[{ 73: 12653, 76: 12926, 80: 12675, 101: 15456, 102: 15456, 104: 21566 }[n]]
+          commands[
+            { 73: 12653, 76: 12926, 80: 12675, 101: 15456, 102: 15456, 104: 21566, 139: 21648 }[n]
+          ]
         assert.deepEqual([cue.opcode, cue.operands], [69, [fights.fightTrack, 0, 0]])
       }
-      if (start.gs) assert.equal(start.gs.wNumBattleMusic, fights.fightTrack)
+      // s139 changes the battle track on entry, after the garden.
+      if (start.gs)
+        assert.equal(
+          n === 139 ? save.gs.wNumBattleMusic : start.gs.wNumBattleMusic,
+          fights.fightTrack,
+        )
     }
   }
   if (fights.encounters.length) {

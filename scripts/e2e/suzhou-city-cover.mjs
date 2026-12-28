@@ -127,6 +127,10 @@ export function cityCover(scene, hashes, game) {
     // Occlusion tests use the native submitted rectangle. row.cast has
     // already aligned the party to Game's four-pixel foot for pose review.
     const actors = [...row.world.cast]
+    for (const { id } of row.world.clippedCompanions ?? []) {
+      assert(!actors.some((a) => a.id === id), `duplicate clipped companion ${id}`)
+      actors.push(clippedActor(row, pass, id, game))
+    }
     // PAL collects cover before clipping. A panning camera can move a
     // drawn party sprite completely outside the submitted view, just as
     // an NPC in the four-pixel strip above the screen can still add tiles.
@@ -139,7 +143,8 @@ export function cityCover(scene, hashes, game) {
       )
     }
     for (const actor of actors) {
-      const key = [actor.id, layer, ...actor.position, ...actor.rect.slice(2)].join(',')
+      const order = member(actor.id) ? layer : source[Number(actor.id.slice(1))].sLayer
+      const key = [actor.id, order, ...actor.position, ...actor.rect.slice(2)].join(',')
       if (!byPose.has(key))
         byPose.set(
           key,

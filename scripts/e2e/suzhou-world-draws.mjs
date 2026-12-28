@@ -171,10 +171,29 @@ function precedes(first, second, source, game) {
 export function clippedActor(row, pass, id, game) {
   const [cx, cy] = row.world.camera
   const state = pass?.actors.get(id)
-  assert(state?.visible && state.drawStatus === 'drawn', `no cover source for ${id} at ${row.id}`)
-  const rect = state.geometry.worldRect
+  const companion = row.world.clippedCompanions?.find((a) => a.id === id)
+  assert(
+    member(id) && (companion || (state?.visible && state.drawStatus === 'drawn')),
+    `no cover source for ${id} at ${row.id}`,
+  )
+  if (companion) {
+    assert(id !== 'party' && !row.world.cast.some((a) => a.id === id))
+    assert(
+      Number.isInteger(companion.frame) &&
+        companion.frame >= 0 &&
+        directions.includes(companion.facing),
+    )
+    if (state) {
+      assert(state.visible && state.drawStatus === 'drawn')
+      assert.deepEqual(
+        [companion.rect, companion.position],
+        [state.geometry.worldRect, pixel(state.position, game)],
+      )
+    }
+  }
+  const rect = companion?.rect ?? state.geometry.worldRect
   const [x, y, w, h] = rect
-  const position = pixel(state.position, game)
+  const position = companion?.position ?? pixel(state.position, game)
   assert(
     w > 0 && h > 0 && (x + w <= cx || y + h <= cy || x >= cx + 320 || y >= cy + 200),
     `missing ${id} at frame ${row.id}`,

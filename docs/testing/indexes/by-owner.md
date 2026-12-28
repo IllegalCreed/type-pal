@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 1 个 Owner 组、35 个唯一 ID：Codex 35。不覆盖 catalog 之外未登记贡献者。
+当前 1 个 Owner 组、36 个唯一 ID：Codex 36。不覆盖 catalog 之外未登记贡献者。
 
 ## 当前状态
 
@@ -47,6 +47,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-053-065 — [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md)（verified）
 - e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
 - e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
+- e2e-097-120 — [京城蝶恋](../e2e/stages/097-120-capital/report.md)（verified）
 - e2e-common-issues — [001–005 共性问题族](../e2e/cross-stage/common-issues.md)（current）
 - e2e-contract — [两阶段 E2E 与录像合同](../e2e/contract.md)（current）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）

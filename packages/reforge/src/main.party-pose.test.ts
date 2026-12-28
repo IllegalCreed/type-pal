@@ -21,12 +21,16 @@ afterEach(async () => {
 async function bootPartyPose(
   commands: AuthorCommand[],
   visitor?: ReturnType<typeof interactiveWalker>,
+  entry?: AuthorCommand[],
 ) {
   const shell = await installShellHost()
   host = shell
   const first = sceneWithCommands('a', commands)
   if (visitor) first.entities = [visitor]
-  const fixture = await shellProject({ first })
+  const fixture = await shellProject({
+    first,
+    ...(entry ? { second: sceneWithCommands('b', entry) } : {}),
+  })
   fixture.files['content/sprites.json'] = [
     {
       id: 'walker',
@@ -54,7 +58,22 @@ async function bootPartyPose(
   fixture.files['assets/index.json'] = catalog
   const project = await loadCurrentProjectFrom(fixture.source)
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')
-  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const assemble = WorldScenePresentation.prototype.sprites
+  const projectParty = (draws: ReturnType<typeof assemble>) =>
+    draws
+      .filter(({ occlusionTrigger }) => occlusionTrigger)
+      .map((draw) => ({
+        index: draw.frame.pixels[0],
+        foot: [draw.worldX, draw.worldY],
+      }))
+  const destination: ReturnType<typeof projectParty>[] = []
+  const sprites = vi
+    .spyOn(WorldScenePresentation.prototype, 'sprites')
+    .mockImplementation(function (this: InstanceType<typeof WorldScenePresentation>, input) {
+      const draws = assemble.call(this, input)
+      if (state().sceneId === 'b') destination.push(projectParty(draws))
+      return draws
+    })
   await (await import('./main.js')).bootGame(project, {
     kind: 'project',
     projectId: 'shell-project',
@@ -64,14 +83,9 @@ async function bootPartyPose(
     await shell.frame(16)
     const paint = sprites.mock.results.at(-1)
     if (paint?.type !== 'return') throw new Error('world sprite pass missing')
-    return paint.value
-      .filter(({ occlusionTrigger }) => occlusionTrigger)
-      .map((draw) => ({
-        index: draw.frame.pixels[0],
-        foot: [draw.worldX, draw.worldY],
-      }))
+    return projectParty(paint.value)
   }
-  return { paintAfter, shell }
+  return { paintAfter, shell, destination }
 }
 
 test('a named follower changes only its drawn pose, then a real step ends that pose', async () => {
@@ -155,6 +169,27 @@ test('re-seating the same roster does not revive a follower pose or lend it to a
   expect((await paintAfter(53)).map(({ index }) => index)).toEqual([40, 40])
   expect(state().world.party[1]?.id).toBe(followerId)
 })
+
+function stairCrossing(): AuthorCommand[] {
+  return [
+    { kind: 'setPartyFacing', facing: 'left', gesture: 1 },
+    { kind: 'nudgeParty', dx: -10, dy: -10 },
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 200 },
+    {
+      kind: 'loadScene',
+      scene: 'b',
+      pos: 'current',
+      transition: {
+        kind: 'source',
+        outMs: 0,
+        inMs: 0,
+        color: 'black',
+        evidenceId: 'pal-load-scene-15675',
+      },
+    },
+  ]
+}
 
 test.each([
   false,
@@ -240,4 +275,37 @@ test('a leader swap after turning in place keeps the two formation slots', async
   expect(before.map((x) => x.index)).toEqual([44, 40])
   expect(await paintAfter(52)).toEqual(before)
   expect(state().world.party.map((p) => p.id)).toEqual(['friend', 'hero'])
+})
+
+test.each([
+  false,
+  true,
+])('a continuous stair carries both poses across the map seam (entry hook %s)', async (entry) => {
+  const after: AuthorCommand[] = [
+    { kind: 'giveMoney', delta: 1 },
+    { kind: 'wait', ms: 200 },
+  ]
+  const { paintAfter } = await bootPartyPose(
+    [...stairCrossing(), ...(entry ? [] : after)],
+    undefined,
+    entry ? after : undefined,
+  )
+  const step = await paintAfter(51)
+  expect(step).toHaveLength(2)
+  expect(await paintAfter(52)).toEqual(step)
+})
+
+test.each([
+  16, 100,
+])('a stair ending at the seam shows the last step before settling at %i ms', async (dt) => {
+  const { shell, paintAfter, destination } = await bootPartyPose(stairCrossing())
+  const step = await paintAfter(51)
+  expect(step.map((s) => s.index)).toEqual([43, 41])
+  for (let i = 0; i < 120 && destination.length < 2; i++) {
+    await shell.frame(dt)
+    await shell.settleIO()
+  }
+  expect(destination[0]).toEqual(step)
+  expect(destination[1]).toEqual(step.map((d, i) => ({ ...d, index: i === 0 ? 42 : 40 })))
+  expect(state().script.running).toBe(false)
 })

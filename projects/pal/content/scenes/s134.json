@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2317",
+      "label": "莺莺房间出口",
       "pos": {
         "col": 43,
         "row": 9,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开莺莺房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到怡红院走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-4dead7c8",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2318",
+      "label": "莺莺（接待客人）",
       "pos": {
         "col": 32,
         "row": 2,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客人尚在：赶人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "催闯进来的人出去",
                   "body": [
                     {
                       "cue": {
@@ -104,7 +108,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妓　女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -114,7 +119,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "受托传话：逍遥求见莺莺",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -122,6 +127,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明受丈夫之托，莺莺约到门外说话",
                   "body": [
                     {
                       "kind": "selectEntityBehavior",
@@ -158,7 +164,8 @@
                           {
                             "text": "dlg.6173"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       }
                     },
                     {
@@ -180,7 +187,8 @@
                           {
                             "text": "dlg.6176"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       }
                     },
                     {
@@ -245,6 +253,7 @@
                 },
                 {
                   "id": "after-checkpoint",
+                  "label": "再问时请逍遥去门外等候",
                   "body": [
                     {
                       "kind": "dialog",
@@ -410,7 +419,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "莺莺房里：留在屋中",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -418,7 +427,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -461,6 +470,7 @@
     },
     {
       "id": "e2320",
+      "label": "莺莺（母女相伴）",
       "pos": {
         "col": 35,
         "row": 3,
@@ -483,7 +493,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "质问丈夫后：母亲回应",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -491,7 +501,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感激逍遥好意，坦言家务事外人难断",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2320"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2320"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -522,7 +548,23 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "感叹女儿可怜",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2320"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2320"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -533,7 +575,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.莺莺夫人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -547,6 +590,7 @@
     },
     {
       "id": "e2321",
+      "label": "莺莺的女儿",
       "pos": {
         "col": 34,
         "row": 3,
@@ -570,7 +614,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "房中母女：奉茶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -578,7 +622,27 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "转向母亲，请她喝茶",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2321"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2321"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "facing": "right",
                       "kind": "setEntityFacing",
@@ -607,7 +671,8 @@
                           {
                             "text": "dlg.6249"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -616,7 +681,23 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时沉默",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2321"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s134",
+                        "entity": "e2321"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -626,7 +707,8 @@
                           {
                             "text": "dlg.6250"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }

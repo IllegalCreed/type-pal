@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2246",
+      "label": "澡堂大门",
       "pos": {
         "col": 75,
         "row": 18,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开澡堂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到京城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-6c4ec0e4",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2247",
+      "label": "好奇花香的女客",
       "pos": {
         "col": 49,
         "row": 9,
@@ -86,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：好奇花香的女客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -94,6 +97,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打听刘家少奶奶身上为何总有花香",
                   "body": [
                     {
                       "cue": {
@@ -111,7 +115,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.女客"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -125,6 +130,7 @@
     },
     {
       "id": "e2248",
+      "label": "嫌自己不够香的女客（里侧）",
       "pos": {
         "col": 43,
         "row": 8,
@@ -146,7 +152,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：嫌自己不够香的女客（里侧）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -154,6 +160,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "奇怪自己天天洗澡还是不够香",
                   "body": [
                     {
                       "cue": {
@@ -182,6 +189,7 @@
     },
     {
       "id": "e2249",
+      "label": "催人下水的女客（里侧）",
       "pos": {
         "col": 46,
         "row": 8,
@@ -203,7 +211,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：催人下水的女客（里侧）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -211,6 +219,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问来客为何还没换衣洗澡",
                   "body": [
                     {
                       "cue": {
@@ -239,6 +248,7 @@
     },
     {
       "id": "e2250",
+      "label": "谈论晋元福祸的女客",
       "pos": {
         "col": 47,
         "row": 5,
@@ -261,7 +271,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：谈论晋元福祸的女客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -269,6 +279,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感慨晋元身患怪病却娶得贤妻",
                   "body": [
                     {
                       "cue": {
@@ -289,7 +300,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.女客"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -303,6 +315,7 @@
     },
     {
       "id": "e2251",
+      "label": "谈论传言的女客（左）",
       "pos": {
         "col": 57,
         "row": 7,
@@ -324,7 +337,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：谈论传言的女客（左）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -332,6 +345,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "纳闷全城都在议论晋元的病和彩依的身世",
                   "body": [
                     {
                       "cue": {
@@ -366,6 +380,7 @@
     },
     {
       "id": "e2252",
+      "label": "催人下水的女客（外侧）",
       "pos": {
         "col": 59,
         "row": 7,
@@ -388,7 +403,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：催人下水的女客（外侧）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -396,6 +411,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问来客为何还没换衣洗澡",
                   "body": [
                     {
                       "cue": {
@@ -424,6 +440,7 @@
     },
     {
       "id": "e2253",
+      "label": "嫌自己不够香的女客（外侧）",
       "pos": {
         "col": 59,
         "row": 10,
@@ -445,7 +462,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：嫌自己不够香的女客（外侧）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -453,6 +470,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "奇怪自己天天洗澡还是不够香",
                   "body": [
                     {
                       "cue": {
@@ -481,6 +499,7 @@
     },
     {
       "id": "e2254",
+      "label": "谈论传言的女客（右）",
       "pos": {
         "col": 63,
         "row": 7,
@@ -503,7 +522,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴池闲谈：谈论传言的女客（右）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -511,6 +530,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "纳闷全城都在议论晋元的病和彩依的身世",
                   "body": [
                     {
                       "cue": {
@@ -531,7 +551,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.女客"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -545,6 +566,7 @@
     },
     {
       "id": "e2255",
+      "label": "澡堂老板",
       "pos": {
         "col": 75,
         "row": 7,
@@ -567,7 +589,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招揽女客：推介百花香浴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -575,7 +597,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "介绍浴池加入百花香精，夸能像刘家少夫人一样迷人",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s129",
+                        "entity": "e2255"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s129",
+                        "entity": "e2255"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -604,7 +642,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.澡堂老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -618,6 +657,7 @@
     },
     {
       "id": "e2256",
+      "label": "澡堂女客区门口",
       "pos": {
         "col": 71,
         "row": 7,
@@ -639,7 +679,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入浴限制：只接待女客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -647,6 +687,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "老板拦住男客，逍遥留在门口等候",
                   "body": [
                     {
                       "facing": "left",
@@ -680,7 +721,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.澡堂老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -716,6 +758,7 @@
     },
     {
       "id": "e2257",
+      "label": "李逍遥（澡堂等候）",
       "pos": {
         "col": 72,
         "row": 9,
@@ -739,7 +782,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走出女客区：与逍遥会合",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -747,7 +790,27 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "逍遥归队，恢复门口的拦客规矩",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s129",
+                        "entity": "e2257"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s129",
+                        "entity": "e2257"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityState",
                       "state": 0,
@@ -793,6 +856,7 @@
     },
     {
       "id": "e2258",
+      "label": "澡堂女客甲",
       "pos": {
         "col": 71,
         "row": 10,
@@ -816,7 +880,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴后闲聊：百花香浴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -824,6 +888,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说洗完很舒服",
                   "body": [
                     {
                       "cue": {
@@ -844,6 +909,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "感叹推出香浴后生意兴隆",
                   "body": [
                     {
                       "cue": {
@@ -870,7 +936,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "浴后闲聊：在门边停留",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -878,7 +944,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -920,6 +986,7 @@
     },
     {
       "id": "e2259",
+      "label": "澡堂女客乙",
       "pos": {
         "col": 71,
         "row": 12,
@@ -944,7 +1011,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "浴后闲聊：丈夫迷恋花香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -952,6 +1019,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "与同伴谈起丈夫闻到彩依花香后嫌弃自己",
                   "body": [
                     {
                       "cue": {
@@ -1075,6 +1143,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "为讨丈夫欢心只好天天泡香水浴",
                   "body": [
                     {
                       "cue": {
@@ -1104,7 +1173,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "浴后闲聊：在门边停留",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1112,7 +1181,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",

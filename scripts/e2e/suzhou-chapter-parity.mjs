@@ -11,13 +11,16 @@ import { compareBaiheRecovery } from './baihe-recovery-compare.mjs'
 import { compareRedKing } from './baihe-red-king-compare.mjs'
 import { compareReturn } from './baihe-return-compare.mjs'
 import { compareCrypt, compareTomb } from './baihe-tomb-compare.mjs'
+import { capitalBoundary } from './capital-boundary.mjs'
+import { summitGoal, verifySummit } from './capital-chapter.mjs'
+import { capitalComparators } from './capital-chapter-checks.mjs'
 import {
   continuousRecordingSources,
   continuousStageInputs,
   openContinuousStoryEvidence,
 } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
-import { guiyinEntry, guiyinMain, verifyOutskirts } from './guiyin-chapter.mjs'
+import { guiyinMain, verifyOutskirts } from './guiyin-chapter.mjs'
 import { guiyinComparators } from './guiyin-chapter-checks.mjs'
 import { compareAbbot } from './jade-abbot-compare.mjs'
 import { compareCourtyard } from './jade-courtyard-compare.mjs'
@@ -37,7 +40,7 @@ import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
 import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
 import { compareSuzhouXiaohui } from './suzhou-xiaohui-compare.mjs'
 import { carryAmbience } from './yangzhou-ambient.mjs'
-import { capitalGoal, verifyCapitalRoad, yangzhouEntry } from './yangzhou-chapter.mjs'
+import { capitalGoal, verifyCapitalRoad } from './yangzhou-chapter.mjs'
 import { yangzhouComparators } from './yangzhou-chapter-checks.mjs'
 
 const suzhouChecks = [
@@ -76,13 +79,15 @@ const baiheChecks = [
 export function createSuzhouChapterComparison(chapter = 2) {
   const plan = dockPlan(chapter)()
   const checks =
-    chapter === 5
-      ? plan.map((id) => yangzhouComparators.get(id))
-      : chapter === 4
-        ? plan.map((id) => guiyinComparators.get(id))
-        : chapter === 3
-          ? baiheChecks
-          : suzhouChecks
+    chapter === 7
+      ? plan.map((id) => capitalComparators.get(id))
+      : chapter === 5
+        ? plan.map((id) => yangzhouComparators.get(id))
+        : chapter === 4
+          ? plan.map((id) => guiyinComparators.get(id))
+          : chapter === 3
+            ? baiheChecks
+            : suzhouChecks
   assert(checks.every((fn) => typeof fn === 'function'))
   assert.equal(checks.length, plan.length)
   let index = 0,
@@ -91,23 +96,26 @@ export function createSuzhouChapterComparison(chapter = 2) {
     assert.equal(fragment, plan[index])
     try {
       const entryProjection =
-        (chapter === 4 || chapter === 5) && !previous
+        (chapter === 4 || chapter === 5 || chapter === 7) && !previous
           ? {
-              fragment: chapter === 5 ? yangzhouEntry.fragment : guiyinEntry.fragment,
+              fragment: plan[0],
               project: expectedLiveEntry,
             }
           : undefined
       const verifyEndpoint =
-        chapter === 5 && fragment === capitalGoal.fragment
-          ? verifyCapitalRoad
-          : chapter === 4 && guiyinMain[index][0].end.scene === 's083'
-            ? verifyOutskirts
-            : undefined
+        chapter === 7 && fragment === summitGoal.fragment
+          ? verifySummit
+          : chapter === 5 && fragment === capitalGoal.fragment
+            ? verifyCapitalRoad
+            : chapter === 4 && guiyinMain[index][0].end.scene === 's083'
+              ? verifyOutskirts
+              : undefined
       const entries = inputs.map((input, i) => ({
         ...input,
         prior: previous?.[i],
         entryProjection,
         verifyEndpoint,
+        projectEntryFrames: chapter === 7 && Number(fragment) <= 115 ? capitalBoundary : undefined,
       }))
       const detail = await checks[index](...entries)
       assert.equal(detail.fragment, fragment)
@@ -122,9 +130,16 @@ export function createSuzhouChapterComparison(chapter = 2) {
               chapter === 5 && r.engine === 'reforge'
                 ? await carryAmbience(directory, r, prior?.side.ambientRuns)
                 : undefined
+            // The Reforge modal queue lives for the document. Carry only accepted
+            // requests, not the observed token of the next (unverified) dialog.
+            let handoff = ambientRuns ? { ...side, ambientRuns } : side
+            if (chapter === 7 && r.engine === 'reforge') {
+              const confirmed = prior ? prior.side.confirmRequests : 0
+              handoff = { ...side, confirmRequests: confirmed + (r.choices?.length ?? 0) }
+            }
             return {
               r,
-              side: ambientRuns ? { ...side, ambientRuns } : side,
+              side: handoff,
               before: prior && { r: prior.r },
             }
           }),

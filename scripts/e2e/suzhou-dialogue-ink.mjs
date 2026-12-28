@@ -18,6 +18,8 @@ const sizes = {
   10: [78, 91],
   11: [83, 94],
   12: [83, 94],
+  13: [70, 84],
+  14: [83, 94],
   15: [83, 94],
   16: [83, 94],
   17: [83, 94],
@@ -29,13 +31,39 @@ const sizes = {
   24: [78, 111],
   25: [78, 111],
   26: [78, 108],
+  27: [89, 101],
+  28: [89, 100],
+  29: [89, 100],
+  30: [89, 98],
+  31: [89, 98],
+  32: [89, 98],
+  33: [63, 90],
+  34: [62, 90],
+  35: [63, 90],
+  36: [93, 95],
+  37: [93, 100],
+  38: [77, 88],
+  39: [89, 100],
   40: [78, 95],
   41: [75, 107],
   42: [73, 115],
+  43: [86, 98],
   44: [68, 101],
+  45: [71, 107],
+  46: [76, 97],
+  47: [89, 95],
+  48: [67, 126],
+  49: [67, 126],
   50: [62, 104],
   51: [62, 104],
+  52: [60, 126],
+  53: [84, 109],
+  54: [84, 84],
+  55: [85, 99],
+  56: [93, 103],
   57: [73, 92],
+  58: [78, 93],
+  59: [78, 102],
   60: [73, 95],
   61: [89, 85],
   62: [96, 95],
@@ -43,10 +71,29 @@ const sizes = {
   64: [92, 103],
   65: [75, 98],
   66: [71, 101],
+  67: [59, 88],
+  68: [52, 91],
+  69: [68, 67],
+  70: [68, 69],
+  71: [70, 79],
+  72: [95, 131],
+  73: [109, 111],
+  74: [61, 94],
+  75: [95, 88],
+  76: [73, 99],
+  77: [84, 84],
+  80: [76, 83],
+  81: [78, 83],
+  82: [98, 118],
   83: [85, 96],
   84: [135, 98],
+  85: [55, 77],
   86: [60, 70],
+  87: [56, 74],
+  88: [79, 90],
+  89: [79, 90],
   90: [74, 87],
+  91: [68, 99],
 }
 
 // Check typing as well as the input prompt. Only the active slot can
@@ -64,7 +111,11 @@ export function checkSlotInk(row, groups, game) {
     const title = g.speaker && g.speaker + (game ? '∶' : '：')
     assert.deepEqual(
       [s.speaker, s.portrait, s.portraitLayout],
-      [g.speaker && !game ? `spk.${g.speaker}` : title, g.portrait, g.portraitLayout],
+      [
+        g.speaker && !game ? (g.speakerKey ?? `spk.${g.speaker}`) : title,
+        g.portrait,
+        g.portraitLayout,
+      ],
     )
     if (!game)
       assert.deepEqual(
@@ -72,6 +123,7 @@ export function checkSlotInk(row, groups, game) {
         g.rows.map((x) => x.id),
       )
     if (g.portrait) {
+      assert(sizes[g.portrait], `unknown source portrait ${g.portrait}`)
       const [w, h] = sizes[g.portrait]
       const half = (v) => (game ? Math.floor(v / 2) : v / 2)
       expected.push([

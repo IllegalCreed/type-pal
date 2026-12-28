@@ -92,6 +92,7 @@ import {
 import {
   loadBaiheReturnSourceBindings,
   loadBaiheSourceBindings,
+  loadCapitalSourceBindings,
   loadGovernanceSourceBindings,
   loadGuiyinSourceBindings,
   loadJadeGateSourceBindings,
@@ -120,6 +121,7 @@ import {
 import {
   assertBaiheReturnStagePublication,
   assertBaiheStagePublication,
+  assertCapitalStagePublication,
   assertGuiyinStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
@@ -134,6 +136,7 @@ import {
   assertYangzhouStagePublication,
   baiheReturnStageEvidencePath,
   baiheStageEvidencePath,
+  capitalStageEvidencePath,
   fixedTestingDocumentSourceReader,
   guiyinStageEvidencePath,
   ingredientsStageEvidencePath,
@@ -549,9 +552,20 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const yangzhouBase =
     yangzhouRevision &&
     loadGitDocumentTree(root, yangzhouRevision, [testingCatalogPath, testingE2EStoryContractPath])
+  const capitalRevision = admission.testingCatalogCapitalBaseRevision
+  if (capitalRevision !== undefined) assert(yangzhouBase && /^[a-f0-9]{40}$/u.test(capitalRevision))
+  const capitalBase =
+    capitalRevision &&
+    loadGitDocumentTree(root, capitalRevision, [testingCatalogPath, testingE2EStoryContractPath])
+  const capitalBindings =
+    capitalBase && loadCapitalSourceBindings(capitalRevision, capitalBase.read, readCurrentSource)
   const yangzhouBindings =
     yangzhouBase &&
-    loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase.read, readCurrentSource)
+    loadYangzhouSourceBindings(
+      yangzhouRevision,
+      yangzhouBase.read,
+      capitalBindings?.readPrevious ?? readCurrentSource,
+    )
   const guiyinBindings =
     guiyinBase &&
     loadGuiyinSourceBindings(
@@ -781,6 +795,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (capitalBase && path === testingCatalogPath) {
+        assertCapitalStagePublication(capitalBindings.publicationBase, current, additions)
+        current = capitalBase.read(path)
+      } else if (capitalBindings) current = capitalBindings.restore(path, current)
       if (yangzhouBase && path === testingCatalogPath) {
         assertYangzhouStagePublication(yangzhouBindings.publicationBase, current, additions)
         current = yangzhouBase.read(path)
@@ -848,6 +866,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
                 returnBase?.read(path),
                 guiyinBase?.read(path),
                 yangzhouBase?.read(path),
+                capitalBase?.read(path),
               )
             : current
         return restoreTestingE2ESuzhouArrivalPublication(
@@ -1008,6 +1027,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
       (row.path !== recoveryStageEvidencePath || recoveryBase !== undefined) &&
+      (row.path !== capitalStageEvidencePath || capitalBase !== undefined) &&
       (!yangzhouStageEvidencePaths.has(row.path) || yangzhouBase !== undefined) &&
       (row.path !== guiyinStageEvidencePath || guiyinBase !== undefined) &&
       (row.path !== baiheReturnStageEvidencePath || returnBase !== undefined) &&
@@ -1191,7 +1211,8 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
-      const beforeYangzhou = yangzhouBindings?.restore(path, current) ?? current
+      const beforeCapital = capitalBindings?.restore(path, current) ?? current
+      const beforeYangzhou = yangzhouBindings?.restore(path, beforeCapital) ?? beforeCapital
       const beforeGuiyin = guiyinBindings?.restore(path, beforeYangzhou) ?? beforeYangzhou
       const beforeReturn = returnBindings?.restore(path, beforeGuiyin) ?? beforeGuiyin
       const beforeGate = gateBindings?.restore(path, beforeReturn) ?? beforeReturn
@@ -1463,6 +1484,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     read,
     readBuffer,
     readPublishedTestingSource(entry, path) {
+      if (capitalBindings) entry = capitalBindings.publishedEntry(entry, path)
       if (yangzhouBindings) entry = yangzhouBindings.publishedEntry(entry, path)
       if (rebindings) entry = rebindings.publishedEntry(entry, path)
       const original = readPublishedStorySource(
@@ -1544,6 +1566,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       retirementList.assertUnchanged()
       versionRebinding?.assertUnchanged()
       rebindings?.assertUnchanged()
+      capitalBindings?.assertUnchanged()
       yangzhouBindings?.assertUnchanged()
       guiyinBindings?.assertUnchanged()
       returnBindings?.assertUnchanged()

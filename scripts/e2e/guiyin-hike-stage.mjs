@@ -66,7 +66,6 @@ export function trailParty(ctx, source, stage) {
     const dir = at.facing ? directions.indexOf(at.facing) : paths[i - 1].at(-1).dir
     const hallway = again && spec.fragment === '061'
     const park = again && spec.fragment === '065'
-    const pair = source.plan.fights.gameParty.length === 2
     // The tunnel handoff is after a straight walk. Restore the walking
     // trail (three steps back), not the one-cell fan at a teleport.
     const tunnel = (at.scene === 's078' && (again || i === 0)) || (spec.afterSword && i === 0)
@@ -100,9 +99,10 @@ export function trailParty(ctx, source, stage) {
       origin,
       dir,
       initial,
-      partySprites: pair ? [2, 7] : [2, 3, 7],
+      partySprites: source.plan.fights.gameParty.map((n) => [2, 3, 7][n]),
       rear: hallway ? 2 : dir,
       trail,
+      ...source.plan.formation?.(i, again, origin),
       path: again ? paths.at(-1) : i < spec.walks.length ? paths[i] : [],
       gait: again
         ? stride(clocks(ctx.fresh, game, caveBeats(ctx.fresh, game, [])), room)
@@ -257,18 +257,21 @@ export function trailStage(ctx, source) {
   const { fights, hidden } = caveBattles(config, rows, recording.events, sources)
   const field = rows.filter((q) => q.lit || !hidden.has(q))
   const { fades, parts } = lighting({ ...config, hidden }, field, source)
-  const { active, alive } = trailPresence(spec, sources, fights)
+  const base = trailPresence(spec, sources, fights)
+  const active = (id, row) => plan.presence?.(id) ?? base.active(id, row)
   const stage = caveStage({ ...config, submissions: rows }, story, parts, sources, active)
   const restored = fresh
-    ? caveStage(config, fresh, windows(reloaded, [[spec.end.scene, 'day']]), sources, active).rooms
+    ? caveStage(config, fresh, windows(reloaded, [[spec.end.scene, 'day']]), sources, (id, row) =>
+        fights.some((f) => f.id === id) ? false : active(id, row),
+      ).rooms
     : []
   for (const q of reloaded) {
     assert(q.lit && !q.fading && !q.backdropBlack && !q.slots.length && !q.marks.length)
     exposure(q, game)
     assert.equal(asset(q.effects.music), plan.tracks.at(-1))
   }
-  const full = { ...stage, restored, config, fights, sources, alive }
-  const cast = trailCast(ctx, source, full)
+  const full = { ...stage, restored, config, fights, sources, alive: base.alive }
+  const cast = (plan.cast ?? trailCast)(ctx, source, full)
   const { all: formation, strides } = trailParty(ctx, source, full)
   if (r.mode === 'continuous' && source.plan.successor) {
     // Bind the actual foot to the phase derived from every earlier step.

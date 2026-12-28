@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "11282852c649bf1935d4914178744bfdb3654eda686d5d151b2fee56ea147c99",
+      "afterSha256": "88c2caa74f0ad64a2ac9c5aa6bf4fee94ed49d87d7b6ad1fa8f3fc90e406a669",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 31 段主线、18 路分支及剧情锚点，按实录校正掌柜问话、证人和秀才报价及未接护送的区别。出扬州分章与京城停点一致，旧稿原样保留。",
-        "reviewedLines": 1119,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "097 至 120 的主线、支线和山门停点符合实录。109 已按对白区分月如劝慰与逍遥追喊，120 的标题锚点可达。",
+        "reviewedLines": 1259,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "18b6183335d22cf98fa4ba87348d82771e9e612bb1396b031ad76f2554005e72",
+      "afterSha256": "02c0e5ef5fb2f69c291181b226ab7613991a6d16ba1b3a669e2428b29a60bb80",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按 Git 清单复算 4,779 个路径，新增 130 个 E2E 路径及 4 个 Reforge 路径。原 4,263 项闭合记录未变，516 项仍待专项核验。",
-        "reviewedLines": 4539,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "新增的 131 份 E2E 文件与 4 份 Reforge 文件均计入待核。跟踪数为 4914，闭合数保持 4263。",
+        "reviewedLines": 4541,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "62d94313e55395721f844927c8deef755af59e45d1b8af4b83884009574d2570",
+      "afterSha256": "950321c83f1284d2305ce67f8e83d242762f6a22fd8b2f40f8c7229d7a984ee4",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核对第四章问路前终档、出北门交界及两章链接。096 确为月如领队，s107 朝上还权，未触及 s112。",
-        "reviewedLines": 213,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "第七章已从活动分工退出。看板保留前两章实测来源并把后续起点移至 120 的山门还权。",
+        "reviewedLines": 215,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "b92b3e463151f554710e1f7269a2e5bcebd026c3077cfe6ab5de04edc328c8cb",
+      "afterSha256": "5d0fc1c8d8642f344afff2953b64e8fd38040b98de795e932b8e6ab965a97d2b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核双章唯一回执入口，分片、商店、预览和同页执行的说明与所链原件一致。",
-        "reviewedLines": 184,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "新增第七章收尾入口指向唯一验收回执，覆盖逐段执行、编辑器限制和连续主线。",
+        "reviewedLines": 185,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "c5d1a301c6cd965ccb9171d8d8324385e3cb748eb9f718381c639073658f76f2",
+      "afterSha256": "953af6a78a83327ae7bbbe578732bf74c2419f97e7c643032cfca623c8d63e80",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核卡片标题、状态和相对路径，双章同卡且仅收录一次，前序卡保持原状。",
-        "reviewedLines": 764,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "任务索引中京城蝶恋的稳定编号、链接和完成状态与卡面一致，未改动旧卡的状态。",
+        "reviewedLines": 765,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "5af163b8214ab9ef871ecbd4b37d66e9d86166c0e7f197adc08ac22947fc9ae0",
+      "afterSha256": "11e49ea145ded27dd94204365db51e70743b0e587eb4d09b27b431fe14e1d80d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核过全黑调色与入场配乐顺序、同行轨迹、快慢移动、玩家离开阻挡格和清屏站定。对照预览加载与播放调用，确认同场触发预载和动作适用范围。",
-        "reviewedLines": 453,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "前景等待与首次实绘、地面追逐探格和楼梯转场落脚按各自触发条件分开描述，符合移动判定与运行帧处理。",
+        "reviewedLines": 455,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "7fc8cd2fa0a2610bb0156c825acfd325998b5778a06a652527f02116c5e01c79",
+      "afterSha256": "cd0c39fac0156c48bd36327089893730e0c4e8176f693b6c13eb5d15947e661d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核对跟随方向与隔拍休止字段、共享脚本唯一调用方和双收件人逐地址校验，确认布包反推与单收件人计时例外分开，存档版本未改。",
-        "reviewedLines": 187,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "同场双收件人、异场单阶段及多阶段交接的反推边界清晰。托付与带头像提问的计时例外已补齐，仍须比对完整定义。",
+        "reviewedLines": 196,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "4da8de8b19717102c1e6769c8f022c67cf0512c1378b09c8f79f302e7b8aaa36",
+      "afterSha256": "6a882ba4667db89322fc0c936b84aa3766bed656adcc682b0137a4ff22e032b3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "对照 b52616fe5 的 bootstrap 第 357 行，补充场景对象仍在存档场景初始化时调用。预载同行精灵不改变该调用，保全块与正文原样保留。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "新摘要对应读档时保留下一次入场覆盖的调用来源。仅现行测试元数据变化，历史保全区及正文未改。",
         "reviewedLines": 111,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "a28f8701a698b09503d74ccfe48aec71678728e45f57b4dbebcf9c20e9b775ba",
+      "afterSha256": "5c27ba27b7e72ffecd5dc256562f1fe70af90d00763e43bc210dfa66a9a56d26",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核过布包两地交接、分支前驱及未接护送条件。065 同页执行、081 交界和 096 向下试走与代码和两章回执一致，保存取样范围明确。",
-        "reviewedLines": 887,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "同端 096 前驱、同页操控、支线分离和山门停止条件与实际入口一致。末帧取样与音视频共同覆盖要求对应现行检查。",
+        "reviewedLines": 915,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4072,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "03a5afce2edd3533f79b1019d5bfdb7f55f9f0e079f7e095cdd4bb230dea73f9",
+      "afterSha256": "c6293635eed51578379e9453c6f51d9f80ed323427330c51b213964f5f5297af",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核导航的登记范围和两对新增链接，分章入口与正式报告分别可达，历史缺段未被扩为连续覆盖。",
-        "reviewedLines": 109,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "阶段导航已延至 120，新增链接分别进入京城阶段页和正式报告，原先的分段登记范围仍清楚。",
+        "reviewedLines": 110,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -4359,14 +4359,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "7cb34b34bf94385c56631b16ddeaf1e51f28f3ca60d4d6c2f3211aff3fa8cb71",
+      "afterSha256": "b11a66b050a64f9509d63aef06155e7b8e978d8ce9359e40aaff14edf264c293",
       "review": {
         "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-10",
-        "conclusion": "核原地触碰和手动交互的实际预览画帧、保存重开及重置。",
-        "reviewedLines": 436,
-        "acceptanceScope": "核 v3 可选 player.frame 在解析、初态 Inspector、实绘、重置和换场的唯一用法，含非负安全整数、按朝向站姿计算、解码越界首帧回退和换场清手势。R4 中三处 009 爬行定帧已保存重开，原画与重置像素通过；e213 后续姿势仍待核。另定向复核 018、020、022 相关入场和暗幕机位。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "入场方案与步骤写入临时世界，手选优先、完成路径、删除撤销、队长造型及镜头回正均与预览实现一致。",
+        "reviewedLines": 442,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "6c8a2e43b20074d411b4077aa5aaece81a2b3619344323b342b88b54951c0cf9",
+      "afterSha256": "fa51d6c18226dbebc90ee12ab539b2846e97a29291efdf688a6ed8399878ae82",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "逐项核 35 个稳定 ID，原有 4 项仅重绑来源并补历史。两章按前驱登记，66 条新来源均命中调用和摘要，报告及机器回执相符。",
-        "reviewedLines": 15304,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "六条历史记录仅更新八处来源及其历史。新阶段和阅读说明各追加一次，48 处来源及 41 个调用入口与报告和机器回执相符。",
+        "reviewedLines": 15847,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "a01499a7dff0d7ba6d86ae85caf46a0e2659ea8edbe289a3c5978db4ccb9453e",
+      "afterSha256": "ea5aeefcab0bd79a8ee1011da5497450f3da13c6ac77739a5bf1fe9843fcccb4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核过 saved-game-caller 新旧文件摘要与原调用，按历史可还原旧引用，候选、纠错断言和执行状态未改。",
-        "reviewedLines": 688,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "补充场景对象的读档调用仍在原位置。原有五项结论、运行边界和 28 份附件均能从固定版本复核。",
+        "reviewedLines": 704,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -4534,105 +4534,105 @@
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "2748d504cb49a236dd83a6f7c84742054abb4a8255a6dcae17a0baf002862f4b",
+      "afterSha256": "eb0c80063ad4da1c74a1c32c04812afaa985ce06fdcb9f27f42d0a5e4da3c5de",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按目录重算 6 域 35 项，E2E 为 23 项。两章分别链接正式报告，生成结果与正文一致。",
-        "reviewedLines": 103,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "六个工程域与目录逐项一致。京城蝶恋只在 E2E 域登记一次，该域共 24 项。",
+        "reviewedLines": 104,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "263204f3f6cafb9b425f0d18c08da490270f0ef00dbc3ab261625736b5dee057",
+      "afterSha256": "bbd03d0757fbc4380b0411407e32dee0a5e9154c71bbd93db2486e7dddda9e9f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 5 组 65 条关系，Game 与 Reforge 均列出两章，35 个唯一 ID 和全部链接匹配。",
-        "reviewedLines": 127,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "京城蝶恋各列入 Game 与 Reforge 一次。67 个引擎成员关系对应 36 个唯一条目。",
+        "reviewedLines": 129,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "253dd37734d7764de01a16895bf97b25ef197f4d2e6bd9ed91c8b8f60bb90b86",
+      "afterSha256": "618cce026af2fd43a619bbcb61210dd94e88fe18abeef8a62b1a78de034b98dc",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 34 个组合键与 35 项报告。扬州和蛤蟆山分别落在 yangzhou、mountain 模块，生成结果一致。",
-        "reviewedLines": 271,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "新增京城模块仅包含本章报告。35 个模块的成员与目录中各条目的域和模块匹配。",
+        "reviewedLines": 278,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "48b8ae8a470c73c5770e1fec66dad076ad1499b65115ed12345efba3c6261129",
+      "afterSha256": "0d4124f4356446f62a7dc51ca441154f901c509b170a4704c6105a5b77047c4f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核全部 35 项归属和报告链接，双章均列于 Codex 名下，未改变原报告责任。",
-        "reviewedLines": 71,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "京城条目归属 Codex，所有 36 条登记的负责人及报告路径与目录一致。",
+        "reviewedLines": 72,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "47a5bb16d5485e0456c9c599cc749cd642f36d6a678bd6a2cfb777e358fb1114",
+      "afterSha256": "674c3ab83ab9c73fa8cb5f1916a694e10096495d1121d2fd47805203b7c3c712",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按目录核 3 组 62 条关系，新两章均适用于第一和第二阶段，未重复计为新增 ID。",
-        "reviewedLines": 112,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "第七章在两个阶段均指向同一份报告。共 64 个阶段成员关系，未重复计算唯一条目。",
+        "reviewedLines": 114,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "53888ce9d7005766e5b15568e26f4c36127dcf788061bf298ba0c19acf69f2c7",
+      "afterSha256": "46d7818c2a5c122ec134b92e7790ca21829e6816baf8c3b33f397a2e98fd6baf",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 20 个阶段和对应版本行。两章来源数分别为 32 和 34，保留 006 的返工标记。",
-        "reviewedLines": 85,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "21 个阶段中 20 个已核实，原有一项返工保留。第七章的基点、内容版本、存档版本和 48 处来源均匹配。",
+        "reviewedLines": 87,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "865c4ccfc37158202beeb282282eefc38314ac3a227900862a4d71255d88e488",
+      "afterSha256": "2eb4469344f05171a9e80ad9fea859ecb72a4bd55b007991fb5721a043629e0e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 5 组 35 项的状态与实际链接。两章登记为已验证，历史状态不变。",
-        "reviewedLines": 99,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "第七章仅进入已核实组。36 个唯一条目中 22 个已核实，原返工状态未被覆盖。",
+        "reviewedLines": 100,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "b7cf11c340052bf623f006bba26a1bdee6e8bb7d9d35aab65dcdc2dbe2b2f232",
+      "afterSha256": "aa3af977ca4187ff6f8a8c850a82b8c2fadcc2a57e482acfd1ed92ca69469fe8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按目录比对 45 组 137 条关系及链接。两章各含 story、npc、checkpoint、visual 四个标签。",
-        "reviewedLines": 305,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "剧情、角色、检查点及视觉四项标签均指向同一京城报告。45 组共 141 个成员关系与目录一致。",
+        "reviewedLines": 309,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "b032f348fb0075db158cbdaf5edef8d28d0c75fd50e8db2470f37e9eb3e5fd36",
+      "afterSha256": "9eb98594a642d315d808992b17a5a361352bcccc9528312784bc8468341ac0d5",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "以 verified 重新生成候选并逐项比对。原 15,485 条按字节保留，2,466 条旧项复核和 1,793 条新项共覆盖 2,242 个现场，绑定最终回执。",
-        "reviewedLines": 290679,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "7092 条追加事件只更换回执摘要，反向还原后与原台账逐字相符。4283 条旧结论承接和 2809 条新记录的证据指针均已复核。",
+        "reviewedLines": 297771,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8469,27 +8469,27 @@
     {
       "path": "docs/testing/e2e/stages/038-baihe-prescription/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "0d605a141099fcd8df3346d346e9ac80048a20a22563f16e99569122b3d36897",
+      "afterSha256": "e624ad4d0551594753632f3e33456ed4ff709a7b92869f56cdbc4295a2316359",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
-        "date": "2026-12-27",
-        "conclusion": "核 037 前驱、25 页对白、281 步与院落单人还权。源码仅导出 courtyardLight，原分片照明和蝴蝶换帧判据保留。逐字节还原旧报告，未改变作者验收。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "白河庭院的版本识别与现行脚本相符。仅更新元数据，原探病、煎药和分头找药的实测正文保留。",
         "reviewedLines": 51,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-038.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "9b6022f46efc27e9405f4632adb60317abf2a2632e033c99118d28d6a84a516f",
+      "afterSha256": "5e9b6088fff29ed56d0e33ce1cfd6b2a785c572959dbf10b379f1f051a6a2b92",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
-        "date": "2026-12-27",
-        "conclusion": "8 条源码引用逐条核文件摘要、行段与锚点。核实原生回执 Git 对象与 6 项摘要，配对输入、判据、历史和执行身份一致。回退本次来源重绑可还原原件。",
-        "reviewedLines": 278,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "庭院巡逻核验入口移至 391 至 398 行。原验证、录制、读回及用户接受记录均保留。",
+        "reviewedLines": 294,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8703,27 +8703,27 @@
     {
       "path": "docs/testing/e2e/stages/042-052-baihe-return/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "b6ca692bae243da0b9d3445b91863ad979f0d065b6edb1f0aca40b0b811a4843",
+      "afterSha256": "fb4d878bfd1b04a2f4f7ade8eb6669f998c20dac246b1fb39db4f913d9f63d79",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "对照原文与分屏器新分支，第三章仍取 RETURN_END，回村及另页试走结论未变。只更新引用和历史。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "白河村还权仍由原分支确定。报告仅更新分屏来源和追溯记录，赤鬼王结算及回村实测正文不变。",
         "reviewedLines": 56,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-042-052.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "8b85aa144bf7a61532835870401ca2ed74f226b6ad4dcacfa5ab37807ebd4384",
+      "afterSha256": "ef9d227c98e952d9c564a0d25c5b3d717c2879402b1c2c7ca89979b1cf9e61b2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核旧分屏器第 33 至 40 行与现行第 47 至 54 行。按历史还原后旧候选、执行、失败和录像字段均与原版一致。",
-        "reviewedLines": 388,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "分屏工具增加第七章后仍选用白河村终点。旧来源在历史中可恢复，原执行和结算证据未改。",
+        "reviewedLines": 404,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8794,14 +8794,14 @@
     {
       "path": "docs/testing/e2e/stages/053-065-guiyin/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "86b82bf7cdb3384ed65de74dcec039b173f579c67b8e5c6edce25baa95689b5c",
+      "afterSha256": "71de960c8fc51cca69af9d1dc471d5486d28c2dc9c5a129dcb60e8f45e9f1fe9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核鬼阴山比较与追击调用、分屏器第四章分支及 065 扬州城外停点。旧报告正文与运行边界原样保留。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "新增蜀山终点未改变第四章分屏选择。报告正文和鬼阴山至扬州城外的原观察保持一致。",
         "reviewedLines": 62,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8820,14 +8820,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-053-065.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "fe760f10a11b25c6d2d4e45f16f28eb811046a2c7be72c700462a4432e5124b5",
+      "afterSha256": "975a2d87c778f74bd67f5d93335889023ed6248fa20a7ae33f24a7690e27cb91",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "重算比较、实绘及分屏三处来源，核各自代码锚点与历史。恢复旧引用后全份回执与基版一致。",
-        "reviewedLines": 392,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "第四章分屏终点仍由鬼阴山路线确定，原扬州城外还权、分支及读回证据完整。",
+        "reviewedLines": 408,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8872,27 +8872,27 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-066-081.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "adeafc44773c472e663b5aa7bab9570489d528e64a23048eda8255ee33aca4ab",
+      "afterSha256": "effe218c8a4916239b47832beed88d352ffec836f6bf82e3dd90a4d57075098c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 32 条源码绑定、26 路操控入口、执行范围及失败记录。回执 Git 对象、控制器、台账与第五章分屏摘要相符。",
-        "reviewedLines": 413,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "同页分章入口移至 366 至 373 行。旧分屏与出城结论保留在原执行身份下。",
+        "reviewedLines": 429,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-082-096.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "dfc6bb74d51df7aa96c5e7df3a84da0e844b689f0d5674a07d102a994d1a7ecc",
+      "afterSha256": "0729c77f259228fd86efe4642104e99600732aa7d191d44e6869dca7d51caee7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "核 34 条源码绑定及同页、预览和独立分片来源。回执 Git 对象、控制器、台账和第六章分屏摘要相符，保留早期录制失败。",
-        "reviewedLines": 421,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "核过领队步相、尾帧覆盖和分章三处来源。第六章原录像、读回和京城外停止条件未改。",
+        "reviewedLines": 451,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8911,14 +8911,14 @@
     {
       "path": "docs/testing/e2e/stages/066-081-yangzhou/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "fbe28ec22741962c43bb352871fd8b9dc05ae01a06926164e32d72727be59bfe",
+      "afterSha256": "00ad54cedba4e89944b8cfdff5a1ade8dc876defffe7a3af28351f001eacfa8c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按 26 路逐项查前驱与执行脚本，复核掌柜提问、道贺及失主答谢。四店交易和 5,500 文领赏有取证，081 停在北门外。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "扬州出城边界仍按同页分段函数核定。元数据与目录同步，商店、支线及公堂原判定未动。",
         "reviewedLines": 70,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     },
     {
@@ -8937,14 +8937,79 @@
     {
       "path": "docs/testing/e2e/stages/082-096-mountain/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "1e453a42a90bf8472bbbc30e9070c9db2359c9faeb2b395185e0dbfbbf54e932",
+      "afterSha256": "10899b89c2a28531717830d76c6c8d28a59c6efd6f8adb6a8e03e02229197d12",
       "review": {
         "author": "/root",
-        "reviewer": "/root/chapter_docs_review",
-        "date": "2026-12-27",
-        "conclusion": "按 23 路核前驱与运行入口，确认主线从下方取道，复查不重获五毒珠属于上行分支。剑圣、野店和台阶断言与原件一致。",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "第六章报告同步三处调用来源。月如领队在京城外还权及未进城的结论与原版本一致。",
         "reviewedLines": 67,
-        "acceptanceScope": "第五章扬州擒贼与第六章蛤蟆山惊变。按当前双端执行、编辑器预览、逐步台账增量和两章分屏独立核对。"
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH7-1-capital.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "cc3fc7d644c9ce18d36664e1757d0e96134d54c3f940cc9aa28889b96c554599",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "双端前驱、终点和另页向上一步与原件相符。36 份清理摘要及 727 份压缩记录可复算，集成与原件留存已交代。",
+        "reviewedLines": 128,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "e37c27a98233c658fd3971a74998845f5facbf4ec06134fa384c31c68de08cd6",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "回执标题已匹配证据模板，正文除该标题外逐字保留。36 路实测、357 份附件及整章双侧各 705 项画面复核均沿用原证据。",
+        "reviewedLines": 691,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-097-120.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "ca870eac3823504507bb1863dabbef3850384586a2e7f7215fe4395b1aeaee0d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "断言和预览步骤的两处锚点都能定位到业务判据。三处回执摘要、原文对象和 48 项来源复核一致，原执行与结果未变。",
+        "reviewedLines": 545,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/097-120-capital/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "055fa19e7f49cb2044b4aa05ed529d825d317fdf7a9818f0a21b18568aa73a74",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "阶段页指明第六章依赖、独立支线前驱、正式报告与证据入口，终点限定为山门还权。",
+        "reviewedLines": 36,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/097-120-capital/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "cbdbd2b2b8ae753299ba30c88aa902d91c658c337cc28e36724221884f2bd005",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/capital_docs_review",
+        "date": "2026-12-28",
+        "conclusion": "36 路操控文件、前驱和验收目标逐条对应分段原件。归还布包和送信留在主线，莺莺母女独立接续。",
+        "reviewedLines": 80,
+        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
       }
     }
   ],

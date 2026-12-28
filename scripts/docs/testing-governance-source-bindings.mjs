@@ -294,6 +294,101 @@ const yangzhouBindings = new Map([
   ],
 ])
 
+// The same split source selects the terminal state and cuts the city and mountain recordings.
+const capitalSplit = (lines) => [
+  'scripts/e2e/continuous-story-split.mjs',
+  lines,
+  '06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754',
+]
+const splitExit = capitalSplit('48-57')
+const splitCut = capitalSplit('366-373')
+const capitalBindings = new Map([
+  [
+    'game-script-corrections',
+    {
+      date: '2026-12-28',
+      scope: '复核补充场景对象的调用点。读档保留下次入场才消费的游标覆盖，沿用原脚本纠错结论。',
+      callers: [
+        [
+          'packages/game/src/shell/bootstrap.ts',
+          '357',
+          'b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-038',
+    {
+      date: '2026-12-28',
+      scope: '复核庭院巡逻对移动版本的识别，保留原巡走几何、煎药过程和实测结果。',
+      callers: [
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '391-398',
+          'be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-042-052',
+    {
+      date: '2026-12-28',
+      scope: '分屏新增蜀山山门终点。第三章仍以返回白河村还权为准，保留原录制和结论。',
+      callers: [splitExit],
+    },
+  ],
+  [
+    'e2e-053-065',
+    {
+      date: '2026-12-28',
+      scope: '复核分屏终点的章节选择，第四章仍在扬州城外还权，保留原录制和结论。',
+      callers: [splitExit],
+    },
+  ],
+  [
+    'e2e-066-081',
+    {
+      date: '2026-12-28',
+      scope: '复核第五章从同页录制中按出城边界分片。保留原扬州段及结论。',
+      callers: [splitCut],
+    },
+  ],
+  [
+    'e2e-082-096',
+    {
+      date: '2026-12-28',
+      scope:
+        '新增月如带队的核验路径。复核原领队步相、分屏边界及末帧的实际覆盖时段，保留第六章原录制和结论。',
+      callers: [
+        [
+          'scripts/e2e/mountain-dialogue.mjs',
+          '166-173',
+          '07858aa0a77a15aca5962a0573f055676c4caa6a9678a11acbe28a20a4240af5',
+        ],
+        [
+          'scripts/e2e/continuous-media-probe.mjs',
+          '65-90',
+          '5a409c77291c23cb87705d3d4ec518242e9af885e9363145a77035cd5f3df22b',
+        ],
+        splitCut,
+      ],
+    },
+  ],
+])
+
+export function loadCapitalSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    capitalBindings,
+    'docs/tasks/evidence/E2E-CH7-1-capital-20261228.md',
+    'capital-chapter-source-rebinding',
+  )
+}
+
 export function loadYangzhouSourceBindings(base, readBase, readCurrent) {
   return loadVillageBindings(
     base,

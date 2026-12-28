@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2189",
+      "label": "宴前饭厅出口",
       "pos": {
         "col": 62,
         "row": 25,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "饭菜未备齐：离开饭厅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到尚书府厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-a2beda22",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2190",
+      "label": "招呼客人的婢女",
       "pos": {
         "col": 57,
         "row": 25,
@@ -87,7 +90,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晚宴筹备：请客人稍候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -95,6 +98,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明宴席还没准备好",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -132,6 +136,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "答应酒菜备齐后再去请客人",
                   "body": [
                     {
                       "cue": {
@@ -160,6 +165,7 @@
     },
     {
       "id": "e2191",
+      "label": "掌厨的煮饭婆",
       "pos": {
         "col": 56,
         "row": -10,
@@ -184,7 +190,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晚宴筹备：招呼月如",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -192,6 +198,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "询问是否先准备点心，月如婉拒",
                   "body": [
                     {
                       "cue": {
@@ -239,6 +246,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "介绍老爷夫人爱吃自己烧的菜",
                   "body": [
                     {
                       "cue": {
@@ -268,7 +276,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "晚宴筹备：在灶边候着",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -276,7 +284,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -318,6 +326,7 @@
     },
     {
       "id": "e2192",
+      "label": "挑菜的婢女",
       "pos": {
         "col": 56,
         "row": -4,
@@ -342,7 +351,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晚宴筹备：挑拣菜叶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -350,6 +359,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "解释挑菜的规矩，谢绝逍遥帮忙",
                   "body": [
                     {
                       "cue": {
@@ -484,6 +494,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "讲起府中待客常备许多菜",
                   "body": [
                     {
                       "cue": {
@@ -510,6 +521,7 @@
                 },
                 {
                   "id": "legacy-003",
+                  "label": "夸刚买回的果蔬新鲜",
                   "body": [
                     {
                       "cue": {
@@ -536,7 +548,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "晚宴筹备：在菜旁候着",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -544,7 +556,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -586,6 +598,7 @@
     },
     {
       "id": "e2193",
+      "label": "李逍遥（席间）",
       "pos": {
         "col": 51,
         "row": 17,
@@ -598,6 +611,7 @@
     },
     {
       "id": "e2194",
+      "label": "尚书夫人（设宴）",
       "pos": {
         "col": 54,
         "row": 12,
@@ -622,7 +636,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "尚书府设宴：谈起彩依",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -630,82 +644,8 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "云姨请逍遥用餐，席间讲述彩依身世，转到饭后",
                 "body": [
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s118",
-                      "entity": "e2167"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s120",
-                      "entity": "e2190"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s120",
-                      "entity": "e2191"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s120",
-                      "entity": "e2192"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s120",
-                      "entity": "e2193"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s120",
-                      "entity": "e2194"
-                    }
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "lin-yueru"
-                    ]
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 51,
-                      "height": 0,
-                      "row": 14
-                    }
-                  },
-                  {
-                    "dx": 0,
-                    "dy": 0,
-                    "kind": "nudgeParty",
-                    "layer": 1
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
                   {
                     "cue": {
                       "identity": {
@@ -1164,6 +1104,94 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s118",
+                        "entity": "e2167"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s120",
+                        "entity": "e2190"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s120",
+                        "entity": "e2191"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s120",
+                        "entity": "e2192"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s120",
+                        "entity": "e2193"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s120",
+                        "entity": "e2194"
+                      }
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "lin-yueru"
+                      ]
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 51,
+                        "height": 0,
+                        "row": 14
+                      }
+                    },
+                    {
+                      "dx": 0,
+                      "dy": 0,
+                      "kind": "nudgeParty",
+                      "layer": 1
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

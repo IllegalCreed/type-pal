@@ -15,7 +15,7 @@ import type {
   RuntimeSceneDef,
   SceneDef,
 } from '@type-pal/content'
-import { pixelDeltaToGridDelta, resolveDialogueRowText } from '@type-pal/content'
+import { gridToPixel, pixelDeltaToGridDelta, resolveDialogueRowText } from '@type-pal/content'
 import {
   areEntityPositionsNear,
   deriveStepCycle,
@@ -49,7 +49,7 @@ export interface PlaybackView {
   player: PreviewLeader
   /** 脚本临时设置的队伍绘制层，不改变格坐标和高度。 */
   partyLayer?: number
-  /** A fading scene entry or a covered teleport uses the game camera. */
+  /** Use the game camera during a covered landing or after a scripted pan returns to the party. */
   followPartyCamera?: true
   dialog: { cue: DialogueCue; resolve: () => void } | null
   /** 对话关闭后紧随 confirm 时，保留问句供二选一框作底图。 */
@@ -72,6 +72,7 @@ interface PlaybackOptions {
   locale?: Locale
   initialPlayer?: PreviewPlayerStart
   initialState?: ScriptPreviewState
+  leaderSpriteId?: string
 }
 
 // 三帧行走序列的站姿出现两次，只有唯一的步相才能从触点续到脚本的第一步。
@@ -121,6 +122,9 @@ export class Playback {
   private sceneGate: (() => void) | null = null
   private switchScene: ScriptHost['loadScene'] | null = null
   private readonly sceneOverlays = new Map<string, Map<string, EntityOverlay>>()
+  private readonly actorSprites = new Map<string, string>()
+  private readonly leaderSpriteId?: string
+  private partyLeader?: string
   private readonly initialScene: SceneDef
   private readonly initialView: PlaybackView
   readonly initialPlayer?: PreviewPlayerStart
@@ -137,6 +141,10 @@ export class Playback {
   }
   private abort: AbortController | null = null
   private readonly motion = new PlaybackMotion()
+  // The preview follows command targets while panned away. Count authored
+  // pixels, including single steps expanded from a timeline, so a return
+  // pan restores party framing even if another actor continues off screen.
+  private panOffset = { x: 0, y: 0 }
   private fadeJob: { dir: 'in' | 'out'; ms: number; done: number; resolve: () => void } | null =
     null
   /** 纯表现层的 0x76 黑幕事务；不进入 scratch world，更不会写回项目。 */
@@ -157,6 +165,7 @@ export class Playback {
     this.itemNames = itemNames ?? new Map()
     this.locale = locale ?? {}
     this.initialState = initialState
+    this.leaderSpriteId = options.leaderSpriteId
     this.initialScene = scene
     this.activeScene = scene
     this.initialPlayer = initialPlayer && { ...initialPlayer, pos: { ...initialPlayer.pos } }
@@ -365,6 +374,9 @@ export class Playback {
       resolveScene,
       lifecycleReferences,
     } = preparePlaybackProject(flow, options, this.initialState)
+    for (const actor of Object.values(options.actorsById)) {
+      this.actorSprites.set(actor.id, actor.spriteId)
+    }
     let landingStep = initialWalkStep(
       this.initialPlayer,
       options.touchLanding,
@@ -424,6 +436,7 @@ export class Playback {
       this.motion.setPartyStep(0)
       const sourceCurtain =
         !entry && transition?.kind === 'source' && (transition.outMs > 0 || transition.inMs > 0)
+      this.panOffset = { x: 0, y: 0 }
       this.view.followPartyCamera =
         entry?.reveal.kind === 'fade' || sourceCurtain ? true : undefined
       this.poi = { kind: 'player' }
@@ -548,14 +561,18 @@ export class Playback {
         await this.host.fade('out', 0, 'black', ac.signal)
       }
     }
-    await runtime.runPreviewFlow(runtimeFlow, {
-      signal: ac.signal,
-      cursor: options.cursor,
-      self: options.self,
-      timing: options.timing,
-      allowSceneEntry: options.allowSceneEntry,
-      runSceneEntry: options.runSceneEntry,
-    })
+    if (options.onEnterHook !== undefined) {
+      await runtime.runSceneHook(resolveScene(options.scene.id), 'onEnter', { signal: ac.signal })
+    } else {
+      await runtime.runPreviewFlow(runtimeFlow, {
+        signal: ac.signal,
+        cursor: options.cursor,
+        self: options.self,
+        timing: options.timing,
+        allowSceneEntry: options.allowSceneEntry,
+        runSceneEntry: options.runSceneEntry,
+      })
+    }
 
     while (pending.onEnter) {
       ac.signal.throwIfAborted()
@@ -713,6 +730,8 @@ export class Playback {
     this.error = null
     this.activeScene = this.initialScene
     this.sceneOverlays.clear()
+    this.actorSprites.clear()
+    this.partyLeader = undefined
     this.sceneRevision++
     this.stepRequested = false
     this.commandInFlight = false
@@ -720,6 +739,7 @@ export class Playback {
     this.finalizeScreenHold()
     for (const r of this.gateQueue.splice(0)) r()
     this.motion.stop()
+    this.panOffset = { x: 0, y: 0 }
     for (const t of this.timers.splice(0)) t.resolve()
     this.fadeJob?.resolve()
     this.fadeJob = null
@@ -912,7 +932,8 @@ export class Playback {
       this.log('🏃 敌人逃离战场(战斗演出命令,预览记日志)')
     },
     setActorSprite: async (actorId, spriteId) => {
-      this.view.player.spriteId = spriteId
+      this.actorSprites.set(actorId, spriteId)
+      if (!this.partyLeader || this.partyLeader === actorId) this.view.player.spriteId = spriteId
       this.log(`🎭 ${actorId} 换精灵 ${spriteId}`)
     },
     setActorAppearance: async (actorId, patch) => {
@@ -952,7 +973,21 @@ export class Playback {
     stopMusic: () => this.log('停止音乐'),
     setAmbience: (id) => this.log(`🌗 切氛围 ${id}`), // 预览画布不染(创作视图恒白天);要看夜色走引擎试玩
     takeEntity: (id) => this.log(`🔒 接管 ${id}`),
-    setParty: async (members) => this.log(`👥 队伍变更 → ${members.join(', ')}`),
+    setParty: async (members) => {
+      const leader = members[0]
+      if (leader && leader !== this.partyLeader) {
+        const sprite = this.actorSprites.get(leader)
+        this.partyLeader = leader
+        // A preset can pose the default canvas sprite without naming it.
+        const visible = this.view.player.spriteId ?? this.leaderSpriteId
+        if (sprite && visible !== sprite) {
+          this.view.player.spriteId = sprite
+          this.view.player.gesture = null
+          delete this.view.player.walkStep
+        }
+      }
+      this.log(`👥 队伍变更 → ${members.join(', ')}`)
+    },
     applyActorCondition: async (actor, condition) =>
       this.log(`🩺 ${actor} 施加状态 ${condition.kind}`),
     clearActorCondition: async (actor, condition) =>
@@ -999,10 +1034,16 @@ export class Playback {
       this.motion.nudgeParty(this.view.player, dx, dy, facing)
     },
     cameraPan: async (dx, dy, frames, _signal, startImmediately) => {
-      this.view.followPartyCamera = undefined
+      this.panOffset.x += dx * frames
+      this.panOffset.y += dy * frames
+      this.view.followPartyCamera =
+        this.panOffset.x === 0 && this.panOffset.y === 0 ? true : undefined
       this.log(`🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}`)
     },
     cameraSnap: (to) => {
+      const party = gridToPixel(this.view.player.pos)
+      const anchor = to ? gridToPixel(to) : party
+      this.panOffset = { x: anchor.x - party.x, y: anchor.y - party.y }
       this.view.followPartyCamera = undefined
       this.log(to ? `🎥 镜头定位 (${to.col},${to.row})` : '🎥 镜头回正')
     },

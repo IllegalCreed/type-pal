@@ -184,6 +184,7 @@ export function CanonicalSceneScriptWorkspace(props: {
           selectedBehaviors[behaviorChannel],
         )
   const activeFlow = hasScriptOwner ? active.selected?.flow : undefined
+  const isArrival = owner === 'scene' && hookSlot === 'onEnter'
   const canonicalEntityPage =
     canonicalEntity?.pages?.find((page) => page.id === props.selectedPageId) ??
     canonicalEntity?.pages?.find((page) => page.id === canonicalEntity.initialPage) ??
@@ -275,11 +276,13 @@ export function CanonicalSceneScriptWorkspace(props: {
         itemNames: new Map(props.state.items.map((item) => [item.id, item.name])),
         locale: props.locale,
         initialPlayer: projection.player,
+        leaderSpriteId: props.leaderSpriteId,
         initialState: projection.scene ? initialState : undefined,
       }),
     [
       projection.scene,
       projection.player,
+      props.leaderSpriteId,
       props.scene,
       props.state.items,
       props.locale,
@@ -588,7 +591,7 @@ export function CanonicalSceneScriptWorkspace(props: {
             canonicalScene={projection.canonical}
             canonicalFlow={activeFlow}
             canonicalCursor={previewCursor}
-            canonicalSceneEntry={hasScriptOwner && owner === 'scene' && hookSlot === 'onEnter'}
+            canonicalSceneEntry={hasScriptOwner && isArrival}
             canonicalSharedScripts={props.state.sharedScripts}
             startPlayback={
               activeFlow && projection.canonical
@@ -610,8 +613,9 @@ export function CanonicalSceneScriptWorkspace(props: {
                         : {}),
                       timing:
                         owner === 'entity' && behaviorChannel === 'auto' ? 'auto' : 'interactive',
-                      allowSceneEntry: owner === 'scene' && hookSlot === 'onEnter',
-                      runSceneEntry: owner === 'scene' && hookSlot === 'onEnter',
+                      allowSceneEntry: isArrival,
+                      runSceneEntry: isArrival,
+                      ...(isArrival ? { onEnterHook: active.selectedId } : {}),
                       paused,
                       ...(touchLanding ? { touchLanding } : {}),
                       ...(owner === 'entity' && props.selectedEntityId

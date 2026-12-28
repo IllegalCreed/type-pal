@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2203",
+      "label": "套间外门",
       "pos": {
         "col": 51,
         "row": 7,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开卧房外的套间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走回通往花园的过道",
                   "body": [
                     {
                       "kind": "teleportParty",
@@ -65,7 +67,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -74,7 +76,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -83,7 +85,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -92,7 +94,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -112,7 +114,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -121,13 +123,21 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s122"
+                      "scene": "s122",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-15675"
+                      }
                     }
                   ]
                 }
@@ -139,6 +149,7 @@
     },
     {
       "id": "e2204",
+      "label": "晋元卧房入口",
       "pos": {
         "col": 48,
         "row": 28,
@@ -160,7 +171,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "进屋探病",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -168,6 +179,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "由套间走进晋元卧房",
                   "body": [
                     {
                       "entryId": "pal-entry-456257e8",
@@ -204,7 +216,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "探病出来：谈论夫妻感情",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -212,19 +224,42 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "逍遥夸晋元有福，玩笑惹恼月如",
                 "body": [
                   {
-                    "kind": "moveParty",
-                    "speed": "slow",
-                    "to": {
-                      "col": 53,
-                      "height": 0,
-                      "row": 28
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "离开厢房，在楼梯口停下",
+                    "tracks": [
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 4,
+                                "dy": 2,
+                                "facing": "right"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 10,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "right"
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "down",
@@ -382,13 +417,39 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 4,
+                      "dy": 2,
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 4,
+                      "dy": 2,
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black",
+                    "withBody": true
+                  }
                 }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "晋元卧房外：异象笼罩",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -396,23 +457,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-003": {
-          "label": "进场行为 3",
+          "label": "晋元卧房外：延续异象时的曲调",
           "order": 3,
           "flow": {
             "kind": "stages",
@@ -420,6 +491,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

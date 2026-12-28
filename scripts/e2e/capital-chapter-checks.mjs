@@ -1,0 +1,68 @@
+export const capitalComparators = new Map([
+  ['097-opera', async (g, r) => (await import('./capital-theatre-compare.mjs')).compareOpera(g, r)],
+  ['097-candy', async (g, r) => (await import('./capital-theatre-compare.mjs')).compareCandy(g, r)],
+  ['098', async (g, r) => (await import('./capital-ferry-compare.mjs')).compareFerry(g, r)],
+  ['099', async (g, r) => (await import('./capital-exchange.mjs')).compareParcel(g, r)],
+  ['100', async (g, r) => (await import('./capital-exchange.mjs')).compareLetter(g, r)],
+  ['101', async (g, r) => (await import('./capital-exchange.mjs')).compareJade(g, r)],
+  [
+    '098-tavern',
+    async (g, r) => (await import('./capital-tavern-compare.mjs')).compareCapitalTavern(g, r),
+  ],
+  [
+    '098-shops',
+    async (g, r) => (await import('./capital-shops-compare.mjs')).compareCapitalShops(g, r),
+  ],
+  ['102', async (g, r) => (await import('./capital-estate-compare.mjs')).compareVisit(g, r)],
+  ['103', async (g, r) => (await import('./capital-estate-compare.mjs')).compareDinner(g, r)],
+  ['104', async (g, r) => (await import('./capital-estate-compare.mjs')).comparePeony(g, r)],
+  ['105', async (g, r) => (await import('./capital-rumor-compare.mjs')).compareRumor(g, r)],
+  ['106', async (g, r) => (await import('./capital-aping-compare.mjs')).compareAping(g, r)],
+  ['107', async (g, r) => (await import('./capital-duel-compare.mjs')).compareDuel(g, r)],
+  ['108', async (g, r) => (await import('./capital-remedy-compare.mjs')).compareMedicine(g, r)],
+  ['109', async (g, r) => (await import('./capital-remedy-compare.mjs')).compareWake(g, r)],
+  ['110', async (g, r) => (await import('./capital-fund-compare.mjs')).compareFund(g, r)],
+  ['111', async (g, r) => (await import('./capital-wine-compare.mjs')).compareWine(g, r)],
+  [
+    '098-bath',
+    async (g, r) => (await import('./capital-lodgings-compare.mjs')).compareCapitalBath(g, r),
+  ],
+  [
+    '098-brothel',
+    async (g, r) => (await import('./capital-lodgings-compare.mjs')).compareCapitalBrothel(g, r),
+  ],
+  [
+    '098-canal',
+    async (g, r) => (await import('./capital-canal-compare.mjs')).compareCapitalCanal(g, r),
+  ],
+  [
+    '104-yingying',
+    async (g, r) => (await import('./capital-quest-compare.mjs')).compareCapitalYingying(g, r),
+  ],
+  [
+    '104-mother',
+    async (g, r) => (await import('./capital-quest-compare.mjs')).compareCapitalMother(g, r),
+  ],
+  [
+    '113-witnesses',
+    async (g, r) => (await import('./capital-witnesses-compare.mjs')).compareCapitalWitnesses(g, r),
+  ],
+  [
+    '098-snow',
+    async (g, r) => (await import('./capital-upstairs-compare.mjs')).compareCapitalSnow(g, r),
+  ],
+  [
+    '105-lian',
+    async (g, r) => (await import('./capital-upstairs-compare.mjs')).compareCapitalLian(g, r),
+  ],
+  ['112', async (g, r) => (await import('./capital-taoist-compare.mjs')).compareTaoist(g, r)],
+  ['113', async (g, r) => (await import('./capital-sleep-compare.mjs')).compareSleep(g, r)],
+  ['114', async (g, r) => (await import('./capital-rescue-compare.mjs')).compareRescue(g, r)],
+  ['115', async (g, r) => (await import('./capital-supplies-compare.mjs')).compareSupplies(g, r)],
+  ['116', async (g, r) => (await import('./capital-ritual-compare.mjs')).compareRitual(g, r)],
+  ['117', async (g, r) => (await import('./capital-butterfly-compare.mjs')).compareButterfly(g, r)],
+  ['118', async (g, r) => (await import('./capital-forest-compare.mjs')).compareForest(g, r)],
+  ['119', async (g, r) => (await import('./capital-spider-compare.mjs')).compareSpider(g, r)],
+  ['120', async (g, r) => (await import('./capital-sacrifice-compare.mjs')).compareSacrifice(g, r)],
+  ['097', async (g, r) => (await import('./capital-quay-compare.mjs')).compareQuay(g, r)],
+])

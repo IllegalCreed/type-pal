@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2148",
+      "label": "后花园入口",
       "pos": {
         "col": 108,
         "row": 70,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿小径向里走",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进尚书府后花园",
                   "body": [
                     {
                       "entryId": "pal-entry-847e1fbe",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2149",
+      "label": "通往法坛庭院的路口",
       "pos": {
         "col": 169,
         "row": 56,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由小径回到庭院",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走回尚书府的法坛庭院",
                   "body": [
                     {
                       "entryId": "pal-entry-4546b7c4",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e2150",
+      "label": "庭院扫地的婢女",
       "pos": {
         "col": 153,
         "row": 56,
@@ -139,7 +144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "庭院洒扫：夫人的吩咐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -147,6 +152,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "转告夫人要求里外打扫干净",
                   "body": [
                     {
                       "cue": {
@@ -170,6 +176,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "解释夫人和少夫人连落叶也不许留下",
                   "body": [
                     {
                       "cue": {
@@ -197,7 +204,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "庭院洒扫：清理落叶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -205,7 +212,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "间歇挥动扫帚，反复打扫",
                   "body": [
                     {
                       "kind": "loop",
@@ -392,7 +399,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "花园小径：异象笼罩",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -400,23 +407,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "花园小径：延续异象时的曲调",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -424,6 +441,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

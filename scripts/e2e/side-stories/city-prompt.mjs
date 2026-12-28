@@ -15,7 +15,8 @@ function question(rendered, frame, pages, message) {
       rows.map((r) => r.text),
       message,
     )
-    assert.equal(box.speaker?.replace(/^spk\.|[∶：]$/gu, ''), speaker, message)
+    const title = box.speaker === null ? null : box.speaker.replace(/^spk\.|[∶：]$/gu, '')
+    assert.equal(title, speaker, message)
     assert.deepEqual([box.portrait, box.portraitLayout], [portrait, portraitLayout], message)
     if (rendered.engine === 'reforge')
       assert.deepEqual(
@@ -24,7 +25,8 @@ function question(rendered, frame, pages, message) {
         message,
       )
     if (portrait != null) marks.push(['portrait', portrait])
-    marks.push(['title', speaker], ...rows.map(({ text }) => ['text', text]))
+    if (speaker !== null) marks.push(['title', speaker])
+    marks.push(...rows.map(({ text }) => ['text', text]))
   }
   const drawn = ink.map(([kind, value]) => {
     if (kind === 'portrait') return [kind, Number(String(value).replace(/^portrait\.pal\./u, ''))]

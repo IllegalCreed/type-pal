@@ -913,18 +913,27 @@ export function createScriptCausalObserver({
     const observedBefore = reforgePage(before)
     if (source === 'open') dialogueInstance++
     const observedAfter = reforgePage(after)
-    const activeSlot =
-      afterSlots?.find((slot) => slot.active) ?? beforeSlots?.find((slot) => slot.active)
-    const activeOwner = activeSlot && presentationOwners.get(`reforge:${activeSlot.presentationId}`)
-    // BattleSession opens this lifetime directly, outside the world script runner.
-    const owner =
-      source === 'open' && lifetime === 'battle'
-        ? { kind: 'battle-choreography' }
-        : (activeOwner ?? dialogOwner)
-    if (source === 'open' && afterSlots)
-      for (const slot of afterSlots)
-        if (!presentationOwners.has(`reforge:${slot.presentationId}`))
-          presentationOwners.set(`reforge:${slot.presentationId}`, owner)
+    const previous = beforeSlots?.find((slot) => slot.active)
+    const current = afterSlots?.find((slot) => slot.active)
+    // BattleSession opens both lifetimes directly. A new cue can replace its
+    // portrait with a scroll in update(), with no second open or key press.
+    let owner = dialogOwner
+    if (source === 'open') {
+      if (lifetime === 'battle') owner = { kind: 'battle-choreography' }
+      if (lifetime === 'casualty') owner = { kind: 'battle-casualty' }
+    } else if (previous) {
+      owner = presentationOwners.get(`reforge:${previous.presentationId}`)
+    }
+    if (
+      current &&
+      (source === 'open' ||
+        ((source === 'update' || source === 'advance') &&
+          previous &&
+          current.dialogueId === previous.dialogueId &&
+          current.cueIndex === previous.cueIndex + 1))
+    ) {
+      presentationOwners.set(`reforge:${current.presentationId}`, owner)
+    }
     if (
       source !== 'open' &&
       source !== 'advance' &&

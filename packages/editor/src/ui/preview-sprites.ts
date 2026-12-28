@@ -49,6 +49,10 @@ export function previewSpriteAssets(
       for (const ref of commandSpriteTaggedReferencesAtNode(command, 'preview')) {
         if (ref.kind === 'world-sprite') include(ref.sprite)
       }
+      if (command.kind === 'setParty') {
+        const leader = command.members[0]
+        if (leader) include(registeredValue(actorsById, leader)?.spriteId)
+      }
       if (command.kind === 'branch') {
         walk(command.then)
         walk(command.else ?? [])

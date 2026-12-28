@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2195",
+      "label": "饭后饭厅出口",
       "pos": {
         "col": 62,
         "row": 25,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "饭后离席",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到尚书府厅堂",
                   "body": [
                     {
                       "entryId": "pal-entry-a2beda22",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2196",
+      "label": "尚书夫人（饭后）",
       "pos": {
         "col": 50,
         "row": 12,
@@ -86,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "饭后叮嘱：出门当心",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -94,6 +97,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒城中有些地方混乱，不要乱闯",
                   "body": [
                     {
                       "cue": {
@@ -122,6 +126,7 @@
     },
     {
       "id": "e2197",
+      "label": "饭后洗碗的婢女",
       "pos": {
         "col": 51,
         "row": -8,
@@ -146,7 +151,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "饭后收拾：抱怨碗多",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -154,6 +159,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发愁有太多碗要洗",
                   "body": [
                     {
                       "kind": "wait",
@@ -181,7 +187,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "饭后收拾：在碗旁候着",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -189,7 +195,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -231,6 +237,7 @@
     },
     {
       "id": "e2198",
+      "label": "饭厅沉睡的人",
       "pos": {
         "col": 51,
         "row": -9,
@@ -253,7 +260,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "府中异状：查看熟睡者",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -261,6 +268,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现对方正在熟睡",
                   "body": [
                     {
                       "cue": {
@@ -290,7 +298,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "用餐完毕：相约逛京城",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -298,33 +306,8 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "饭后恢复体力与真气，月如领逍遥出门游玩",
                 "body": [
-                  {
-                    "delta": 9999,
-                    "kind": "increaseHpMp"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 50,
-                      "height": 0,
-                      "row": 15
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "lin-yueru",
-                      "li-xiaoyao"
-                    ]
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
                   {
                     "cue": {
                       "identity": {
@@ -409,13 +392,57 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "delta": 9999,
+                      "kind": "increaseHpMp"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 50,
+                        "height": 0,
+                        "row": 15
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "lin-yueru",
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "right",
+                      "member": 1
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "饭厅：异象笼罩",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -423,23 +450,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "饭厅：延续异象时的曲调",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -447,6 +484,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

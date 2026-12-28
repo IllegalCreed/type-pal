@@ -74,7 +74,7 @@ function checkAllMoves(trace, expected) {
   const moves = trace.events.filter(
     (e) =>
       party(e) &&
-      e.source === expected[0].source &&
+      ['commit:tickSceneInput', 'commit:player.input'].includes(e.source) &&
       e.before &&
       !equal(e.before.position, e.state.position),
   )

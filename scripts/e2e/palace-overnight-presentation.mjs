@@ -399,39 +399,30 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
           errors.push({ kind: 'unbound-world-pass', frame: frames.length, scene: id })
         return
       }
-      const cast = Object.entries(actors)
-        .filter(([, pose]) => {
-          const [x, y, w, h] = pose.geometry.worldRect
-          return x + w > camera.x && y + h > camera.y && x < camera.x + 320 && y < camera.y + 200
+      // The cover pass sees a queued companion even after its last pixel
+      // has left the viewport. Keep these sources separate from the cast.
+      const outside = []
+      const cast = []
+      for (const [actor, pose] of Object.entries(actors)) {
+        const [x, y, w, h] = pose.geometry.worldRect
+        const visible =
+          x + w > camera.x && y + h > camera.y && x < camera.x + 320 && y < camera.y + 200
+        if (!visible && !/^party-member-[1-9][0-9]*$/u.test(actor)) continue
+        const [col, row, height = 0] = pose.position
+        const target = visible ? cast : outside
+        target.push({
+          id: actor,
+          position:
+            engine === 'game' ? pose.position : [16 * (col - row), 8 * (col + row) - 16 * height],
+          facing: pose.facing,
+          asset: engine === 'game' ? pose.assetId : pose.resourceAssetId,
+          frame: pose.frame,
+          frameResourceId: pose.frameResourceId,
+          rect: pose.geometry.worldRect,
+          drawOrder: pose.drawOrder,
         })
-        .sort(([, a], [, b]) => a.drawOrder - b.drawOrder)
-        .map(
-          ([
-            id,
-            {
-              position,
-              facing,
-              assetId,
-              resourceAssetId,
-              frame,
-              frameResourceId,
-              geometry,
-              drawOrder,
-            },
-          ]) => {
-            const [x, y, height = 0] = position
-            return {
-              id,
-              position: engine === 'game' ? position : [16 * (x - y), 8 * (x + y) - 16 * height],
-              facing,
-              asset: engine === 'game' ? assetId : resourceAssetId,
-              frame,
-              frameResourceId,
-              rect: geometry.worldRect,
-              drawOrder,
-            }
-          },
-        )
+      }
+      cast.sort((a, b) => a.drawOrder - b.drawOrder)
       const coverOwners = cover.some(({ owners }) => owners)
         ? Object.fromEntries(
             Object.entries(actors)
@@ -451,6 +442,7 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
         camera: [camera.x, camera.y],
         ambience,
         cast,
+        ...(outside.length ? { clippedCompanions: outside } : {}),
         cover,
         ...(coverOwners ? { coverOwners, partyLayer } : {}),
       })

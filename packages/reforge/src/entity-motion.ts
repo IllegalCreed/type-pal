@@ -377,6 +377,18 @@ interface DynamicSolveResult {
   priority: readonly string[]
 }
 
+// Only grounded hostiles look a full diamond ahead. Another actor in the
+// next cell does not count as terrain and must not start a wall recovery.
+function wallAhead(input: MotionPlanInput, intent: MotionIntent, direction: Facing): boolean {
+  if (intent.source !== 'hostile' || intent.quantum >= 1 || intent.floating) return false
+  const { dcol, drow } = WALK_STEP[direction]
+  return input.terrainBlocked({
+    col: intent.from.col + dcol,
+    row: intent.from.row + drow,
+    height: intent.from.height,
+  })
+}
+
 function candidateTerrainBlocked(
   input: MotionPlanInput,
   actor: MotionSnapshotActor,
@@ -384,6 +396,7 @@ function candidateTerrainBlocked(
   candidate: Candidate,
 ): boolean {
   if (intent.floating) return false
+  if (candidate.kind === 'side' && wallAhead(input, intent, candidate.actualDirection)) return true
   // Only direct player input may leave an occupied terrain cell. Always
   // check landing, side steps, yielding and autonomous motion in full.
   const leaving =
@@ -500,6 +513,7 @@ function priorityOrderForCandidates(
       const intent = requiredMapValue(intentsByKey, key, `intent ${key}`)
       if (!actor.hasBody || !['auto', 'hostile', 'script-chase'].includes(intent.source))
         return false
+      if (wallAhead(input, intent, intent.desiredFacing)) return false
       return assessMotionSweeps(
         intent.from,
         intent.desired,
@@ -784,13 +798,23 @@ function solveDynamicAssignment(
     const actor = requiredMapValue(actorsByKey, key, `actor ${key}`)
     const intent = requiredMapValue(intentsByKey, key, `intent ${key}`)
     const primary = primaryCandidate(intent)
-    // Terrain-blocked primary is terminal even for a forced-side yield attempt.
-    if (candidateTerrainBlocked(input, actor, intent, primary)) {
+    const recovering = wallAhead(input, intent, primary.actualDirection)
+    if (recovering) {
+      // A blocked pursuit settles on the current diamond, keeping the
+      // facing toward the party. Only the actual sweep may reserve space.
+      const { col, row, height } = intent.from
+      primary.to = { col: Math.round(col), row: Math.round(row), height }
+      primary.actualDirection = actualDirection(intent.from, primary.to, primary.facing)
+    }
+    if (
+      (recovering && samePos(intent.from, primary.to)) ||
+      candidateTerrainBlocked(input, actor, intent, primary)
+    ) {
       blocked.set(key, { kind: 'terrain' })
       candidateLists.set(key, [])
       continue
     }
-    const all = candidatesFor(primary, intent, key, sticksByKey.get(key))
+    const all = recovering ? [primary] : candidatesFor(primary, intent, key, sticksByKey.get(key))
     const mode = modes.get(key) ?? 'normal'
     const list =
       mode === 'side-only'
@@ -1026,7 +1050,9 @@ export function planEntityMotion(input: MotionPlanInput): MotionPlan {
         !['auto', 'hostile', 'script-chase'].includes(intent.source)
       )
         return false
-      if (candidateTerrainBlocked(input, actor, intent, primaryCandidate(intent))) return false
+      const primary = primaryCandidate(intent)
+      if (wallAhead(input, intent, primary.actualDirection)) return false
+      if (candidateTerrainBlocked(input, actor, intent, primary)) return false
       const partyPos = requiredMapValue(basePositions, partyKey, 'party base position')
       return motionSweepsConflict(
         intent.from,

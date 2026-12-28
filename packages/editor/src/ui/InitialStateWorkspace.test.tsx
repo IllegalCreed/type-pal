@@ -484,3 +484,58 @@ test('[add-picker:scene/initial-state-scene] confirms one slice, cancels without
   expect(dialog.hasAttribute('open')).toBe(false)
   expect(slices().map((slice) => slice.sceneId)).toEqual(['start', 'outside'])
 })
+
+test('arrival progress follows the selected slice, round trips and resets through one undo step', async () => {
+  const scene = previewAuthorScene()
+  scene.hooks = {
+    onEnter: {
+      initial: 'home',
+      variants: {
+        home: {
+          order: 0,
+          label: '初回',
+          flow: {
+            kind: 'stages',
+            initial: 'greeting',
+            stages: [
+              { id: 'greeting', label: '迎客', body: [], next: 'farewell' },
+              { id: 'farewell', label: '送客', body: [], next: { kind: 'complete' } },
+            ],
+          },
+        },
+        rain: {
+          order: 1,
+          label: '下雨',
+          flow: {
+            kind: 'stages',
+            initial: 'umbrella',
+            stages: [{ id: 'umbrella', label: '送伞', body: [] }],
+          },
+        },
+      },
+    },
+  }
+  const rig = await workspace(previewLibrary(), scene)
+  const value = () => rig.main.getState().scriptPreview!.states[0]!.scenes[0]!.onEnter
+  const choose = (field: string, name: string) =>
+    chooseComboboxOption(comboboxByAriaLabel(inspector, field), name)
+  expect(value()).toBeUndefined()
+  await choose('预览入场方案', '初回')
+  expect(value()).toEqual({ hook: 'home', at: { kind: 'stage', stage: 'greeting' } })
+  await choose('下次入场步骤', '送客')
+  expect(value()).toEqual({ hook: 'home', at: { kind: 'stage', stage: 'farewell' } })
+  await choose('下次入场步骤', '已完成')
+  const completed = { hook: 'home', at: { kind: 'completed' } }
+  expect(value()).toEqual(completed)
+  const saved = await serializeProjectWithMapCopies(rig.main.getState(), rig.source)
+  const disk = memoryAuthorDirectory({ [SCRIPT_PREVIEW_PATH]: saved[SCRIPT_PREVIEW_PATH] })
+  const reopened = await loadScriptPreviewLibrary(fsaSource(disk.dir))
+  expect(reopened?.states[0]?.scenes[0]?.onEnter).toEqual(completed)
+  await choose('预览入场方案', '下雨')
+  expect(value()).toEqual({ hook: 'rain', at: { kind: 'stage', stage: 'umbrella' } })
+  await choose('预览入场方案', '沿用场景默认')
+  expect(value()).toBeUndefined()
+  await act(async () => history.undo())
+  expect(value()).toEqual({ hook: 'rain', at: { kind: 'stage', stage: 'umbrella' } })
+  expect(rig.main.getState().scenes).toEqual(rig.before)
+})

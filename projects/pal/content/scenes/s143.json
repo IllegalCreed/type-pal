@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2385",
+      "label": "刘晋元（病榻）",
       "pos": {
         "col": 63,
         "row": 6,
@@ -22,6 +23,7 @@
     },
     {
       "id": "e2386",
+      "label": "彩依（服侍用药）",
       "pos": {
         "col": 65,
         "row": 8,
@@ -32,6 +34,7 @@
     },
     {
       "id": "e2387",
+      "label": "彩依（答话）",
       "pos": {
         "col": 64,
         "row": 7,
@@ -43,6 +46,7 @@
     },
     {
       "id": "e2388",
+      "label": "刘尚书（病榻前）",
       "pos": {
         "col": 62,
         "row": 10,
@@ -53,6 +57,7 @@
     },
     {
       "id": "e2389",
+      "label": "尚书夫人（病榻前）",
       "pos": {
         "col": 64,
         "row": 10,
@@ -67,7 +72,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆报恩：彩依照料晋元",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -75,15 +80,8 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "彩依为晋元喂药，刘家长辈谈起婚事，画面回到林中",
                 "body": [
-                  {
-                    "kind": "cameraSnap",
-                    "to": {
-                      "col": 63,
-                      "height": 0,
-                      "row": 7
-                    }
-                  },
                   {
                     "kind": "clearDialog"
                   },
@@ -101,6 +99,9 @@
                       "slot": "center"
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -291,6 +292,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
                     "ms": 600
                   },
@@ -378,11 +382,38 @@
                   },
                   {
                     "kind": "loadScene",
-                    "scene": "s140"
+                    "scene": "s140",
+                    "pos": "current"
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "cameraSnap",
+                      "to": {
+                        "col": 63,
+                        "height": 0,
+                        "row": 7
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s143",
+                        "entity": "e2385"
+                      },
+                      "frame": 2
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

@@ -28,10 +28,10 @@ const worldPages = [
 ]
 
 const battlePages = [
-  ['bottom', null, 41534, 41535, 41535],
-  ['bottom', null, 41538, 41539, 41539],
-  ['bottom', null, 41543, 41544, 41545],
-  ['bottom', null, 41549, 41550, 41550],
+  ['top', null, 41534, 41535, 41535],
+  ['top', null, 41538, 41539, 41539],
+  ['top', null, 41543, 41544, 41545],
+  ['top', null, 41549, 41550, 41550],
 ]
 
 const returnPages = [
@@ -49,6 +49,8 @@ const returnPages = [
 const signed = (raw) => (raw > 0x7fff ? raw - 0x10000 : raw)
 
 export function readPoisonLadySources(commands, world, successor) {
+  // These four default battle pages never opt into a different slot.
+  assert(!commands.slice(41533, 41553).some((c) => c.op.startsWith('setDialogStyle')))
   const pages = [...worldPages, ...battlePages, ...returnPages].map(
     ([slot, portrait, title, first, last, indented]) => ({
       scene: 's138',
@@ -98,7 +100,7 @@ export function readPoisonLadySources(commands, world, successor) {
         [spriteNum, [x, y], nSpriteFrames * direction + currentFrameNum],
       ]),
   )
-  return { pages, sword, visibleLanding, approach, successorActors }
+  return { pages, sword, descent, visibleLanding, approach, successorActors }
 }
 
 export function inspectPoisonLadyPresentation({ events, draws, boundaries, source }) {

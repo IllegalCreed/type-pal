@@ -47,10 +47,10 @@
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
-      "lines": "388-395",
+      "lines": "391-398",
       "anchor": "export function auditBaiheBackground",
       "role": "actor",
-      "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
+      "sha256": "be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -231,6 +231,22 @@
           "anchor": "export function prescriptionDraws",
           "role": "draws",
           "sha256": "b5b50ddfcf0ae361206a130f818744b58f3fda587e821d5c563c8c24c92f3504"
+        }
+      ]
+    },
+    {
+      "action": "capital-chapter-source-rebinding",
+      "base": "7133fee50e91d9476cde4db2c207a376757b7191",
+      "date": "2026-12-28",
+      "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "scope": "复核庭院巡逻对移动版本的识别，保留原巡走几何、煎药过程和实测结果。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "388-395",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
         }
       ]
     }

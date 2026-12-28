@@ -223,7 +223,7 @@ export function verifySuzhouHandoff(
   // A parked frame can contain another advance after the end marker.
   // Keep the pool's separate wave clock for its tail as before.
   const framesById = checkHead
-    ? projectEntryFrames?.(head, report, story, source, pool, tail)
+    ? projectEntryFrames?.(head, report, story, source, pool, tail, inspected)
     : undefined
   if (checkHead) verify(head, previous, framesById ?? pool)
   const last = verify(tail, undefined, pool ?? framesById)

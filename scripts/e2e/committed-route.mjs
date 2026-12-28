@@ -239,6 +239,13 @@ export function installCommittedRoutePlayback() {
       globalThis.__releaseCommittedRouteKey(String(route.releaseId))
     route.resolve?.(route.result)
   }
+  // The movement stream ends on overflow. Reject the active wait so the
+  // normal input cleanup releases the key, and refuse to arm on stale facts.
+  let recorderFailure
+  globalThis.__routeRecorderOverflow = (details) => {
+    recorderFailure ??= `route recorder overflow: ${JSON.stringify(details)}`
+    finish(recorderFailure)
+  }
   // One uninterrupted key can cross several complete battle settlements.
   // Only the next verified landing earns a new deadline. Repaints, time
   // spent in menus and unrelated actor movement cannot keep a stall alive.
@@ -320,6 +327,7 @@ export function installCommittedRoutePlayback() {
   globalThis.__routeReadActor = (scene, id) =>
     latest && latest.scene === scene && Object.hasOwn(actors, id) ? actors[id] : undefined
   globalThis.__routeArm = (request) => {
+    if (recorderFailure) throw new Error(recorderFailure)
     if (pending) throw new Error('route waiter already armed')
     if (request.kind === 'face') {
       if (!latest) throw new Error('facing observation missing')

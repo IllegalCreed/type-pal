@@ -196,3 +196,38 @@ test('game repeats the same line on a new page only after visibly releasing the 
   )
   assert.equal(check({ scene, atMs: 150, slots: [] }).status, 'passed')
 })
+
+test('an in-line quotation stays in the body through a page break', () => {
+  const lines = [
+    '贫道曾经在苏州替你和另一位',
+    '小姑娘看过相。结果公子说∶',
+    '贫道胡言乱语，拒不付钱',
+    '你忘记了吗？',
+  ]
+  const commands = [
+    { op: 'setDialogStyleTop' },
+    { op: 'showDialog', text: '算命仙∶' },
+    { op: 'showDialog', messageIndex: 7301, text: '公子真是贵人多忘事' },
+    { op: 'raw', opcode: 0x8e },
+    ...lines.map((text, i) => ({ op: 'showDialog', messageIndex: 7302 + i, text })),
+  ]
+  const [, page] = sourceDialogueGroups(commands, [{ scene: 's127', first: 0, last: 7 }])
+  assert.equal(page.speaker, '算命仙')
+  assert.deepEqual(
+    page.rows.map((q) => q.text),
+    lines,
+  )
+  const box = { slot: 'top', speaker: '算命仙∶', portrait: null, portraitLayout: false, lines }
+  const compare = (slot) =>
+    compareRenderedDialogue([{ scene: 's127', atMs: 1, slots: [slot] }], [page]).status
+  assert.equal(compare(box), 'passed')
+  assert.equal(
+    compare({ ...box, speaker: '小姑娘看过相。结果公子说∶', lines: lines.slice(2) }),
+    'rejected',
+  )
+  const [centre] = sourceDialogueGroups(
+    [{ op: 'showDialog', messageIndex: 1, text: '注：' }],
+    [{ scene: 's127', first: 0, last: 0, initialSlot: 'center' }],
+  )
+  assert.deepEqual([centre.speaker, centre.rows[0].text], [null, '注：'])
+})
