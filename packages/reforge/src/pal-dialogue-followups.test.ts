@@ -210,6 +210,23 @@ test.each(
           },
         },
       ])
+    } else if (entry.entityId === 'e1812' || entry.entityId === 'e2313') {
+      const guard = entry.entityId === 'e1812'
+      const target = { scene: entry.sceneId, entity: entry.entityId }
+      expect(commands).toEqual([
+        ...(guard ? [{ kind: 'takeEntity', target }] : []),
+        { kind: 'faceEntityToParty', target },
+        { kind: 'setEntityFrame', target, frame: 0 },
+        {
+          kind: 'dialog',
+          cue: {
+            speaker: guard ? 'spk.守　卫' : 'spk.胖妓女',
+            slot: 'top',
+            rows: entry.repeatRows.map((id) => ({ text: `dlg.${id}` })),
+          },
+        },
+        ...(guard ? [{ kind: 'clearDialog' }, { kind: 'releaseEntity', target }] : []),
+      ])
     } else if (entry.entityId === 'e1740') {
       expect(commands).toEqual([
         {

@@ -12,153 +12,19 @@
   "entities": [
     {
       "id": "e2517",
+      "label": "酒剑仙（抵达山门）",
       "pos": {
         "col": 132,
         "row": 63,
         "height": 0
       },
       "sprite": "sprite-16",
-      "facing": "right",
-      "collide": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 260
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s155",
-                        "entity": "e2517"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s155",
-                        "entity": "e2517"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s155",
-                            "entity": "e2517"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s155",
-                            "entity": "e2517"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          },
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "fast",
-                      "to": {
-                        "col": 132,
-                        "height": 0,
-                        "row": 58
-                      },
-                      "target": {
-                        "scene": "s155",
-                        "entity": "e2517"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s155",
-                        "entity": "e2517"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "facing": "up",
+      "collide": true
     },
     {
       "id": "e2518",
+      "label": "酒剑仙（前院入口）",
       "pos": {
         "col": 132,
         "row": 35,
@@ -334,6 +200,7 @@
     },
     {
       "id": "e2519",
+      "label": "林月如（抵达山门）",
       "pos": {
         "col": 130,
         "row": 67,
@@ -345,6 +212,7 @@
     },
     {
       "id": "e2520",
+      "label": "蜀山前院入口",
       "pos": {
         "col": 132,
         "row": 35,
@@ -411,7 +279,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "飞抵蜀山：初到山门",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -419,26 +287,45 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "酒剑仙让二人睁眼，月如与逍遥说起当道士的事，二人会合",
                 "body": [
                   {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 132,
-                      "height": 0,
-                      "row": 68
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "asset": "music.pal.069",
-                    "kind": "playMusic"
+                    "kind": "sceneTimeline",
+                    "label": "酒剑仙回头招呼二人",
+                    "tracks": [
+                      {
+                        "id": "actor-2517",
+                        "label": "酒剑仙（抵达山门）",
+                        "target": {
+                          "scene": "s155",
+                          "entity": "e2517"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 400,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 800
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -458,6 +345,9 @@
                       "slot": "top"
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -664,60 +554,85 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s155",
-                      "entity": "e2517"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "sceneTimeline",
+                    "label": "酒剑仙走向山门，月如环顾四周",
+                    "tracks": [
+                      {
+                        "id": "actor-2517",
+                        "label": "酒剑仙（抵达山门）",
+                        "target": {
+                          "scene": "s155",
+                          "entity": "e2517"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": -4
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 10,
+                              "intervalMs": 200
+                            }
+                          },
+                          {
+                            "atMs": 2000,
+                            "body": [
+                              {
+                                "kind": "setEntityState",
+                                "state": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "actor-2519",
+                        "label": "林月如（抵达山门）",
+                        "target": {
+                          "scene": "s155",
+                          "entity": "e2519"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 800,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 800
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s155",
-                      "entity": "e2519"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s155",
-                      "entity": "e2519"
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 800
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s155",
-                      "entity": "e2519"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s155",
-                      "entity": "e2519"
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 600
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -764,6 +679,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "facing": "up",
@@ -930,6 +848,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "setParty",
                     "members": [
                       "li-xiaoyao",
@@ -953,10 +874,40 @@
                     "kind": "increaseHpMp"
                   }
                 ],
-                "next": "legacy-002"
+                "next": "legacy-002",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 132,
+                        "height": 0,
+                        "row": 68
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "asset": "music.pal.069",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 1200,
+                    "inMs": 600,
+                    "color": "black"
+                  }
+                }
               },
               {
                 "id": "legacy-002",
+                "label": "再到山门时奏响乐曲",
                 "body": [
                   {
                     "asset": "music.pal.069",

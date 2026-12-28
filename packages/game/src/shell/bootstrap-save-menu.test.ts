@@ -1,7 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { legalLoadedAssets } from '../__tests__/asset-fixtures.js'
-import { createInitialGameState } from '../core/game-state.js'
+import { setSceneLoader, tickEventSystem } from '../core/event-system.js'
+import { createInitialGameState, type GameState } from '../core/game-state.js'
 import { _resetLoadGameHandlerForTest } from '../core/menu/menu-driver.js'
 import { Save } from '../core/save/api.js'
 import { _resetDbConnectionForTest } from '../core/save/indexed-db.js'
@@ -35,7 +36,7 @@ async function corruptFirstSlotCash(): Promise<void> {
   }
 }
 
-test('the native load menu rejects corrupt cash and can still load the next slot', async () => {
+async function openLoadMenu(prepare: (saved: GameState) => Promise<void>) {
   vi.stubGlobal('indexedDB', new IDBFactory())
   const registered = vi.spyOn(window, 'addEventListener')
   const documentListeners = vi.spyOn(document, 'addEventListener')
@@ -53,6 +54,7 @@ test('the native load menu rejects corrupt cash and can still load the next slot
     start.mock.results[0]?.value?.()
     for (const args of registered.mock.calls) window.removeEventListener(...args)
     for (const args of documentListeners.mock.calls) document.removeEventListener(...args)
+    setSceneLoader(null)
     _resetLoadGameHandlerForTest()
     _resetDbConnectionForTest()
     document.body.replaceChildren()
@@ -65,10 +67,7 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   saved.wNumScene = 1
   saved.wNumMusic = 16
   saved.dwCash = 22
-  await Save.saveSlot(1, saved)
-  await Save.saveSlot(2, saved)
-  await corruptFirstSlotCash()
-  expect((await Save.loadSlot(1))?.dwCash).toBe('corrupt')
+  await prepare(saved)
 
   const assets = legalLoadedAssets('load menu')
   const frame = { width: 1, height: 1, indices: new Uint8Array([1]), opaque: new Uint8Array([1]) }
@@ -96,8 +95,10 @@ test('the native load menu rejects corrupt cash and can still load the next slot
       case '/extracted/data/event-objects.json':
         return Response.json({ eventObjects: [], sceneRanges: {} })
       case '/extracted/events/all.json':
+      case '/extracted/events/scene-001.json':
       case '/extracted/events/scene-000.json':
         return Response.json(assets.events)
+      case '/extracted/data/scene/1.json':
       case '/extracted/data/scene/0.json':
         return Response.json({ mapNum: 1, eventObjects: [] })
       case '/extracted/data/tilemap/1.json':
@@ -125,6 +126,16 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   expect(gs.menuStack.at(-1)?.kind).toBe('save-slot')
   const sceneRequests = () =>
     fetch.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/extracted/data/scene/'))
+  return { gs, press, sceneRequests }
+}
+
+test('the native load menu rejects corrupt cash and can still load the next slot', async () => {
+  const { gs, press, sceneRequests } = await openLoadMenu(async (saved) => {
+    await Save.saveSlot(1, saved)
+    await Save.saveSlot(2, saved)
+    await corruptFirstSlotCash()
+    expect((await Save.loadSlot(1))?.dwCash).toBe('corrupt')
+  })
   const active = {
     dwCash: gs.dwCash,
     wNumMusic: gs.wNumMusic,
@@ -149,4 +160,36 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   expect([gs.currentSaveSlot, gs.dwCash, gs.wNumMusic]).toEqual([2, 22, 16])
   expect(gs.party).toMatchObject({ x: 16, y: 8, facing: 'left' })
   expect(sceneRequests()).toEqual(['/extracted/data/scene/0.json'])
+})
+
+test('a pending 0x6D clear survives loading and leaving, and is consumed on re-entry', async () => {
+  const { gs, press, sceneRequests } = await openLoadMenu(async (saved) => {
+    saved.sceneOnEnterOverride = { 1: 0 }
+    await Save.saveSlot(1, saved)
+  })
+  press('Enter')
+  await vi.waitFor(() => expect(gs).toMatchObject({ mode: 'explore', sceneLoading: false }))
+  expect(gs.currentSaveSlot).toBe(1)
+  expect(gs.sceneOnEnterOverride).toEqual({ 1: 0 })
+  expect(gs.sceneOnEnterIp).toEqual({})
+
+  async function travel(sceneId: number) {
+    gs.mode = 'event'
+    gs.eventCursor = {
+      ip: 0,
+      commands: [{ op: 'loadScene', sceneId }, { op: 'end' }],
+      labelMap: {},
+    }
+    tickEventSystem(gs, { pressed: new Set(), held: new Set(), frameNum: gs.frameNum })
+    expect(gs.sceneLoading).toBe(true)
+    await vi.waitFor(() => expect(gs).toMatchObject({ wNumScene: sceneId, sceneLoading: false }))
+  }
+  await travel(2)
+  expect(gs.sceneOnEnterOverride).toEqual({ 1: 0 })
+  expect(gs.sceneOnEnterIp).toEqual({})
+  await travel(1)
+  expect(gs.sceneOnEnterOverride).toEqual({})
+  expect(gs.sceneOnEnterIp).toEqual({ 1: -1 })
+  expect(gs.mode).toBe('explore')
+  expect(sceneRequests()).toContain('/extracted/data/scene/1.json')
 })

@@ -1,5 +1,6 @@
 import type { AuthorCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { capitalReceiptBody } from './__tests__/pal-capital-waits.js'
 import receipt from './__tests__/pal-world-waits.json' with { type: 'json' }
 import { yangzhouReceiptBody } from './__tests__/pal-yangzhou-waits.js'
 import { sha256Bytes } from './hash.js'
@@ -22,7 +23,7 @@ const palaceGuideMove = {
 
 type WaitStage = (typeof receipt.stages)[number]
 
-function authorBody(key: string): readonly AuthorCommand[] {
+function authorStage(key: string) {
   const [id, owner, ...path] = key.split('/')
   const scene = scenes.get(id ?? '')
   if (!scene) throw new Error(`missing scene ${key}`)
@@ -36,9 +37,13 @@ function authorBody(key: string): readonly AuthorCommand[] {
         ? scene.entities.find((e) => e.id === owner)?.behaviors?.trigger?.[variant]?.flow
         : undefined
   if (flow?.kind !== 'stages') throw new Error(`missing stage flow ${key}`)
-  const body = flow.stages.find((item) => item.id === stage)?.body
-  if (!body) throw new Error(`missing stage ${key}`)
-  return body
+  const selected = flow.stages.find((item) => item.id === stage)
+  if (!selected) throw new Error(`missing stage ${key}`)
+  return selected
+}
+
+function authorBody(key: string): readonly AuthorCommand[] {
+  return authorStage(key).body
 }
 
 function waitAt(body: readonly unknown[], at: readonly number[], key: string): object {
@@ -678,24 +683,34 @@ test('原盘等待来源按完整阶段和嵌套位置唯一登记，改写必�
 })
 
 test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', async (stage) => {
-  const current = authorBody(stage.key)
+  const selected = authorStage(stage.key)
+  const current = selected.body
+  const capital = await capitalReceiptBody(stage.key, selected)
   const rewritten = receipt.rewritten.find((r) => r.key === stage.key)
   if (rewritten) {
     const rescue = stage.key === 's077/onEnter/default/initial'
-    const original = rescue
-      ? guiyinReceiptBody(current)
-      : stage.key === 's066/onEnter/default/initial'
-        ? collapseReceiptBody(current)
-        : current
+    const original =
+      capital ??
+      (rescue
+        ? guiyinReceiptBody(current)
+        : stage.key === 's066/onEnter/default/initial'
+          ? collapseReceiptBody(current)
+          : current)
     expect(await hash(original)).toBe(rewritten.body)
-    const waits = (rescue ? original : current).flatMap((command, index) =>
-      command.kind === 'wait' ? [[index, command.ms]] : [],
+    const waits = (rescue || capital ? original : current).flatMap((command, index) =>
+      command &&
+      typeof command === 'object' &&
+      'kind' in command &&
+      command.kind === 'wait' &&
+      'ms' in command
+        ? [[index, command.ms]]
+        : [],
     )
     expect(waits).toEqual(rewritten.waits)
     if (stage.key === envoyStage) checkEnvoy(current, stage)
     return
   }
-  const body = structuredClone(migratedBody(stage, current))
+  const body = structuredClone(capital ?? migratedBody(stage, current))
   expect(await hash(body)).toBe(stage.after)
   for (const { at, source, beats } of stage.paths) {
     const command = waitAt(body, at, stage.key)

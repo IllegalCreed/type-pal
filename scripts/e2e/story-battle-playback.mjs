@@ -173,7 +173,7 @@ export async function playStoryBattle(
   plan,
   requiredOutcome = 'victory',
 ) {
-  assert(['victory', 'defeat'].includes(requiredOutcome))
+  assert(['victory', 'defeat', 'terminated', 'enemyFled'].includes(requiredOutcome))
   const game = engine === 'game'
   const confirm = game ? 'Space' : 'Enter'
   const nextKey = game ? gameStoryMenuDriver() : nextReforgeBattleKey
@@ -191,7 +191,13 @@ export async function playStoryBattle(
       `${report.fragment} native battle timeout: ${JSON.stringify(observed)}`,
     )
     if (observed.ended) {
-      const expected = game ? (requiredOutcome === 'victory' ? 'won' : 'lost') : requiredOutcome
+      const expected = !game
+        ? requiredOutcome
+        : ['terminated', 'enemyFled'].includes(requiredOutcome)
+          ? 'terminated'
+          : requiredOutcome === 'victory'
+            ? 'won'
+            : 'lost'
       assert.equal(observed.outcome, expected, 'scripted battle outcome')
       return observed.outcome
     }

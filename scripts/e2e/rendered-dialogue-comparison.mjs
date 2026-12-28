@@ -103,7 +103,10 @@ export function sourceDialogueGroups(commands, windows) {
         portraitLayout = portrait !== null
       } else if (op === 'showDialog') {
         const visible = sourceDialogueText(text)
-        if (/[∶：:]$/u.test(visible)) speaker = heading(visible)
+        // Only the first line of a non-centred box can supply a title.
+        // A body row can itself introduce a quotation (e.g. L20048).
+        if (!rows.length && slot !== 'center' && /[∶：:]$/u.test(visible))
+          speaker = heading(visible)
         else {
           // PAL_ShowDialogText continues a top or bottom box after four body rows.
           if (rows.length === 4 && (slot === 'top' || slot === 'bottom')) finish(true)

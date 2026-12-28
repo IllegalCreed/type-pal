@@ -16,11 +16,16 @@ const pair = [
   [6, 256, 152, 61, 61],
 ]
 function lineup(start, save, { roles, gameParty, mountain }, fragment) {
-  const duo = mountain || ['063', '064', '065'].includes(fragment)
-  assert.deepEqual(gameParty, duo ? [0, 2] : [0, 1, 2])
+  const reverse = fragment === '118'
+  const duo = reverse || mountain || ['063', '064', '065'].includes(fragment)
+  assert.deepEqual(gameParty, reverse ? [2, 0] : duo ? [0, 2] : [0, 1, 2])
   assert.deepEqual(
     roles,
-    duo ? ['li-xiaoyao', 'lin-yueru'] : ['li-xiaoyao', 'zhao-linger', 'lin-yueru'],
+    reverse
+      ? ['lin-yueru', 'li-xiaoyao']
+      : duo
+        ? ['li-xiaoyao', 'lin-yueru']
+        : ['li-xiaoyao', 'zhao-linger', 'lin-yueru'],
   )
   for (const { gs, world } of [start, save]) {
     if (gs) assert.deepEqual(gs.partyMembers, gameParty)
@@ -30,6 +35,11 @@ function lineup(start, save, { roles, gameParty, mountain }, fragment) {
         roles,
       )
   }
+  if (reverse)
+    return [
+      [6, 200, 176, 61, 61],
+      [0, 256, 152, 57, 66],
+    ]
   return duo ? pair : trio
 }
 const travel = new Set([

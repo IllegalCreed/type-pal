@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 6 个工程域、35 个唯一 ID：cross-phase 2；e2e 23；editor 2；ops 1；phase1-runtime 2；runtime 5。每份登记记录在该维度只列一次。
+当前 6 个工程域、36 个唯一 ID：cross-phase 2；e2e 24；editor 2；ops 1；phase1-runtime 2；runtime 5。每份登记记录在该维度只列一次。
 
 ## 当前状态
 
@@ -57,6 +57,7 @@ domain 字段决定组别；人和 Agent 从组内 canonical 继续查 evidence�
 | e2e-053-065 | [鬼阴山、鬼阴坛与扬州城外](../e2e/stages/053-065-guiyin/report.md) | verified | Codex |
 | e2e-066-081 | [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md) | verified | Codex |
 | e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
+| e2e-097-120 | [京城蝶恋](../e2e/stages/097-120-capital/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |

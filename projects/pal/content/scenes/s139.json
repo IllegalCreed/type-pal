@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2344",
+      "label": "黑蜘蛛森林出口",
       "pos": {
         "col": 129,
         "row": 103,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由森林折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到花园外的林口",
                   "body": [
                     {
                       "entryId": "pal-entry-0ece4be5",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2345",
+      "label": "毒娘子巢穴入口",
       "pos": {
         "col": 63,
         "row": 30,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "穿过黑蜘蛛森林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "深入毒娘子巢穴",
                   "body": [
                     {
                       "entryId": "pal-entry-18087c71",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e2346",
+      "label": "黑蜘蛛伏击处",
       "pos": {
         "col": 68,
         "row": 30,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中遇伏：黑蜘蛛拦路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒月如小心，黑蜘蛛落下叫阵，进入战斗",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -168,14 +174,14 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
                       "target": {
                         "scene": "s139",
                         "entity": "e2347"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "disabled"
                       }
                     },
                     {
@@ -185,14 +191,6 @@
                     {
                       "kind": "wait",
                       "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 1,
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
                     },
                     {
                       "dx": 0,
@@ -398,137 +396,18 @@
     },
     {
       "id": "e2347",
+      "label": "伏击的黑蜘蛛",
       "pos": {
         "col": 61,
         "row": 25,
         "height": 0
       },
       "sprite": "sprite-481",
-      "hidden": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "dx": 0,
-                      "dy": 2,
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "dx": 0,
-                      "dy": 4,
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "dx": 0,
-                      "dy": 8,
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "dx": 0,
-                      "dy": 12,
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "dx": 0,
-                      "dy": 16,
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s139",
-                        "entity": "e2347"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 3,
-                      "body": [
-                        {
-                          "dx": 0,
-                          "dy": 18,
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s139",
-                            "entity": "e2347"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "hidden": true
     },
     {
       "id": "e2348",
+      "label": "林中追敌（落单的跳蚤）",
       "pos": {
         "col": 134,
         "row": 71,
@@ -558,6 +437,7 @@
     },
     {
       "id": "e2349",
+      "label": "林中追敌（小树妖群）",
       "pos": {
         "col": 153,
         "row": 63,
@@ -583,6 +463,7 @@
     },
     {
       "id": "e2350",
+      "label": "林中追敌（西侧五彩蜘蛛）",
       "pos": {
         "col": 118,
         "row": 56,
@@ -608,6 +489,7 @@
     },
     {
       "id": "e2351",
+      "label": "林中追敌（小蜘蛛与小树妖）",
       "pos": {
         "col": 161,
         "row": 50,
@@ -633,6 +515,7 @@
     },
     {
       "id": "e2352",
+      "label": "林中追敌（大小蜘蛛群）",
       "pos": {
         "col": 100,
         "row": 42,
@@ -658,6 +541,7 @@
     },
     {
       "id": "e2353",
+      "label": "林中追敌（小树妖与五彩蜘蛛）",
       "pos": {
         "col": 84,
         "row": 39,
@@ -683,6 +567,7 @@
     },
     {
       "id": "e2354",
+      "label": "林中追敌（跳蚤群）",
       "pos": {
         "col": 103,
         "row": 18,
@@ -712,6 +597,7 @@
     },
     {
       "id": "e2355",
+      "label": "林中追敌（北侧五彩蜘蛛）",
       "pos": {
         "col": 72,
         "row": 3,
@@ -737,6 +623,7 @@
     },
     {
       "id": "e2356",
+      "label": "林中追敌（小蜘蛛群）",
       "pos": {
         "col": 71,
         "row": -15,
@@ -762,6 +649,7 @@
     },
     {
       "id": "e2357",
+      "label": "林中追敌（落单的五彩蜘蛛）",
       "pos": {
         "col": 95,
         "row": 2,
@@ -787,6 +675,7 @@
     },
     {
       "id": "e2358",
+      "label": "森林里藏着的鬼枯藤",
       "pos": {
         "col": 116,
         "row": 57,
@@ -808,7 +697,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取鬼枯藤",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -816,6 +705,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下鬼枯藤，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -860,6 +750,7 @@
     },
     {
       "id": "e2359",
+      "label": "森林里藏着的试炼果",
       "pos": {
         "col": 149,
         "row": 66,
@@ -881,7 +772,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取试炼果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -889,6 +780,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下试炼果，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -933,6 +825,7 @@
     },
     {
       "id": "e2360",
+      "label": "森林里藏着的忘魂花",
       "pos": {
         "col": 112,
         "row": 41,
@@ -954,7 +847,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取忘魂花",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -962,6 +855,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下忘魂花，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1006,6 +900,7 @@
     },
     {
       "id": "e2361",
+      "label": "森林宝箱（缠魂丝）",
       "pos": {
         "col": 68,
         "row": -25,
@@ -1028,7 +923,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得缠魂丝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1036,6 +931,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下缠魂丝",
                   "body": [
                     {
                       "facing": "down",
@@ -1083,6 +979,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1108,6 +1005,7 @@
     },
     {
       "id": "e2362",
+      "label": "森林北侧宝箱（九个蜘蛛卵）",
       "pos": {
         "col": 61,
         "row": -4,
@@ -1130,7 +1028,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得九个蜘蛛卵",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1138,6 +1036,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下九个蜘蛛卵",
                   "body": [
                     {
                       "facing": "down",
@@ -1186,6 +1085,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1211,6 +1111,7 @@
     },
     {
       "id": "e2363",
+      "label": "森林宝箱（蜂巢）",
       "pos": {
         "col": 69,
         "row": 7,
@@ -1233,7 +1134,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得蜂巢",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1241,6 +1142,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下蜂巢",
                   "body": [
                     {
                       "facing": "down",
@@ -1288,6 +1190,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1313,6 +1216,7 @@
     },
     {
       "id": "e2364",
+      "label": "森林宝箱（灵山仙芝）",
       "pos": {
         "col": 78,
         "row": 25,
@@ -1335,7 +1239,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得灵山仙芝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1343,6 +1247,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下灵山仙芝",
                   "body": [
                     {
                       "facing": "down",
@@ -1390,6 +1295,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1415,6 +1321,7 @@
     },
     {
       "id": "e2365",
+      "label": "森林宝箱（醍醐香）",
       "pos": {
         "col": 68,
         "row": -14,
@@ -1437,7 +1344,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得醍醐香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1445,6 +1352,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下醍醐香",
                   "body": [
                     {
                       "facing": "down",
@@ -1492,6 +1400,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1517,6 +1426,7 @@
     },
     {
       "id": "e2366",
+      "label": "森林宝箱（十里香）",
       "pos": {
         "col": 93,
         "row": -9,
@@ -1539,7 +1449,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得十里香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1547,6 +1457,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下十里香",
                   "body": [
                     {
                       "facing": "down",
@@ -1594,6 +1505,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1619,6 +1531,7 @@
     },
     {
       "id": "e2367",
+      "label": "森林里藏着的九节菖蒲",
       "pos": {
         "col": 86,
         "row": 38,
@@ -1640,7 +1553,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取九节菖蒲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1648,6 +1561,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下九节菖蒲，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1692,6 +1606,7 @@
     },
     {
       "id": "e2368",
+      "label": "森林里藏着的龙涎草",
       "pos": {
         "col": 163,
         "row": 51,
@@ -1713,7 +1628,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取龙涎草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1721,6 +1636,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下龙涎草，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1765,6 +1681,7 @@
     },
     {
       "id": "e2369",
+      "label": "森林南侧宝箱（九个蜘蛛卵）",
       "pos": {
         "col": 88,
         "row": 14,
@@ -1787,7 +1704,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林中开箱：取得九个蜘蛛卵",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1795,6 +1712,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "打开箱子，收下九个蜘蛛卵",
                   "body": [
                     {
                       "facing": "down",
@@ -1843,6 +1761,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再查时发现箱子已空",
                   "body": [
                     {
                       "cue": {
@@ -1868,6 +1787,7 @@
     },
     {
       "id": "e2370",
+      "label": "森林里藏着的止血草",
       "pos": {
         "col": 99,
         "row": 40,
@@ -1889,7 +1809,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻森林里：拾取止血草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1897,6 +1817,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下止血草，清除拾取点",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -1965,7 +1886,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "初入黑蜘蛛森林：林中奏乐",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1973,6 +1894,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "播放森林乐曲",
                 "body": [
                   {
                     "asset": "music.pal.036",
@@ -1989,7 +1911,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "离开黑蜘蛛森林：使用传送",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1997,6 +1919,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "返回尚书府外的林口",
                 "body": [
                   {
                     "entryId": "pal-entry-0ece4be5",

@@ -12,373 +12,36 @@
   "entities": [
     {
       "id": "e2382",
+      "label": "彩依（化形前的蓝蝶）",
       "pos": {
         "col": 64,
         "row": 32,
         "height": 0
       },
       "sprite": "sprite-166",
-      "zBias": 10,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "dx": -1,
-                          "dy": 4,
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s142",
-                            "entity": "e2382"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s142",
-                            "entity": "e2382"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "dx": -1,
-                          "dy": 4,
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s142",
-                            "entity": "e2382"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s142",
-                            "entity": "e2382"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "zBias": 10
     },
     {
       "id": "e2383",
+      "label": "彩依（化形中的蝶身）",
       "pos": {
         "col": 71,
         "row": 41,
         "height": 0
       },
       "sprite": "sprite-445-f1",
-      "hidden": true,
-      "behaviors": {
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2383"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "hidden": true
     },
     {
       "id": "e2384",
+      "label": "彩依（化形后的人身）",
       "pos": {
         "col": 71,
         "row": 41,
         "height": 0
       },
       "sprite": "sprite-23",
-      "hidden": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s142",
-                        "entity": "e2384"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "hidden": true
     }
   ],
   "hooks": {
@@ -386,7 +49,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆化形：蓝蝶报恩",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -394,33 +57,40 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "蓝蝶飞来，彩依化成人形，转到照顾晋元的往事",
                 "body": [
                   {
-                    "kind": "setAmbience",
-                    "ambience": "warm"
-                  },
-                  {
-                    "kind": "cameraSnap",
-                    "to": {
-                      "col": 71,
-                      "height": 0,
-                      "row": 41
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 3000
-                  },
-                  {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s142",
-                      "entity": "e2382"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "disabled"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "蓝蝶飞向林中",
+                    "tracks": [
+                      {
+                        "id": "actor-2382",
+                        "label": "彩依（化形前的蓝蝶）",
+                        "target": {
+                          "scene": "s142",
+                          "entity": "e2382"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -1,
+                                "dy": 4
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 30,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
@@ -507,40 +177,151 @@
                     "ms": 600
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s142",
-                      "entity": "e2383"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "彩依旋身化为人形",
+                    "tracks": [
+                      {
+                        "id": "actor-2383",
+                        "label": "彩依（化形中的蝶身）",
+                        "target": {
+                          "scene": "s142",
+                          "entity": "e2383"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 400,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              },
+                              {
+                                "kind": "setEntityState",
+                                "state": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "actor-2384",
+                        "label": "彩依（化形后的人身）",
+                        "target": {
+                          "scene": "s142",
+                          "entity": "e2384"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 400,
+                            "body": [
+                              {
+                                "kind": "setEntityState",
+                                "state": 1
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 500,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 800,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 400
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 0,
-                    "target": {
-                      "scene": "s142",
-                      "entity": "e2383"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s142",
-                      "entity": "e2384"
-                    }
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 1000
+                    "ms": 600
                   },
                   {
                     "kind": "loadScene",
@@ -551,11 +332,34 @@
                       "inMs": 600,
                       "color": "black",
                       "evidenceId": "pal-load-scene-22294"
-                    }
+                    },
+                    "pos": "current"
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setAmbience",
+                      "ambience": "warm"
+                    },
+                    {
+                      "kind": "cameraSnap",
+                      "to": {
+                        "col": 71,
+                        "height": 0,
+                        "row": 41
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 1200,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

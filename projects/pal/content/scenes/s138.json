@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2336",
+      "label": "毒娘子巢穴出口",
       "pos": {
         "col": 142,
         "row": 41,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由巢穴折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到黑蜘蛛森林",
                   "body": [
                     {
                       "entryId": "pal-entry-4ebcc3f2",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2337",
+      "label": "毒娘子（人形）",
       "pos": {
         "col": 113,
         "row": 33,
@@ -75,6 +78,7 @@
     },
     {
       "id": "e2338",
+      "label": "毒娘子（巨蛛原形）",
       "pos": {
         "col": 114,
         "row": 35,
@@ -86,6 +90,7 @@
     },
     {
       "id": "e2339",
+      "label": "彩依（求毒娘子救人）",
       "pos": {
         "col": 122,
         "row": 33,
@@ -97,6 +102,7 @@
     },
     {
       "id": "e2340",
+      "label": "刘晋元（林中倒地）",
       "pos": {
         "col": 123,
         "row": 34,
@@ -107,6 +113,7 @@
     },
     {
       "id": "e2341",
+      "label": "毒娘子巢穴前",
       "pos": {
         "col": 128,
         "row": 42,
@@ -128,7 +135,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "巢穴对峙：彩依求药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -136,6 +143,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见彩依与毒娘子交涉，迎战巨蛛，酒剑仙赶来相救",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -143,18 +151,6 @@
                       "target": {
                         "scene": "s138",
                         "entity": "e2341"
-                      }
-                    },
-                    {
-                      "kind": "setEntityPos",
-                      "pos": {
-                        "col": 3,
-                        "height": 0,
-                        "row": -3
-                      },
-                      "target": {
-                        "scene": "s002",
-                        "entity": "e43"
                       }
                     },
                     {
@@ -174,7 +170,8 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 28,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "cue": {
@@ -531,12 +528,24 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 0,
                       "target": {
                         "scene": "s138",
                         "entity": "e2337"
                       }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s138",
+                        "entity": "e2338"
+                      },
+                      "frame": 1
                     },
                     {
                       "kind": "setEntityState",
@@ -638,34 +647,99 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "clearDialog",
+                      "settleParty": true
                     },
                     {
-                      "kind": "moveParty",
-                      "speed": "run",
-                      "to": {
-                        "col": 125,
-                        "height": 0,
-                        "row": 38
-                      }
-                    },
-                    {
-                      "kind": "moveParty",
-                      "speed": "run",
-                      "to": {
-                        "col": 120,
-                        "height": 0,
-                        "row": 38
-                      }
-                    },
-                    {
-                      "kind": "moveParty",
-                      "speed": "run",
-                      "to": {
-                        "col": 120,
-                        "height": 0,
-                        "row": 33
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "月如与逍遥冲上石阶救人",
+                      "tracks": [
+                        {
+                          "id": "party",
+                          "label": "沿石阶连续转过两处拐角",
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "repeat": {
+                                "count": 2,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 16,
+                                  "dy": -8,
+                                  "facing": "up"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 16,
+                                  "dy": -8,
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -16,
+                                  "dy": -8,
+                                  "facing": "left"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 400,
+                              "repeat": {
+                                "count": 3,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -16,
+                                  "dy": -8,
+                                  "facing": "left"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -16,
+                                  "dy": -8,
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 16,
+                                  "dy": -8,
+                                  "facing": "up"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "repeat": {
+                                "count": 4,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 16,
+                                  "dy": -8,
+                                  "facing": "up"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "facing": "left",
@@ -677,7 +751,8 @@
                       "member": 1
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "clearDialog",
+                      "settleParty": true
                     },
                     {
                       "cue": {
@@ -905,12 +980,6 @@
                       "intervalMs": 100,
                       "body": [
                         {
-                          "dx": 0,
-                          "dy": 24,
-                          "frames": 1,
-                          "kind": "cameraPan"
-                        },
-                        {
                           "kind": "nudgeEntity",
                           "target": {
                             "scene": "s138",
@@ -918,6 +987,13 @@
                           },
                           "dx": 0,
                           "dy": 32
+                        },
+                        {
+                          "dx": 0,
+                          "dy": 24,
+                          "frames": 1,
+                          "kind": "cameraPan",
+                          "startImmediately": true
                         }
                       ]
                     },
@@ -1414,6 +1490,7 @@
     },
     {
       "id": "e2342",
+      "label": "酒剑仙的飞剑",
       "pos": {
         "col": 72,
         "row": -11,
@@ -1424,6 +1501,7 @@
     },
     {
       "id": "e2343",
+      "label": "酒剑仙（斩妖现身）",
       "pos": {
         "col": 107,
         "row": 23,
@@ -1451,7 +1529,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "离开黑蜘蛛森林：使用传送",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1459,6 +1537,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "返回尚书府外的林口",
                 "body": [
                   {
                     "entryId": "pal-entry-0ece4be5",

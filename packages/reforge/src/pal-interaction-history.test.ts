@@ -1,4 +1,9 @@
-import { resolveAuthorDialogueTree, validateActors, validateAuthorScenes } from '@type-pal/content'
+import {
+  type AuthorCommand,
+  resolveAuthorDialogueTree,
+  validateActors,
+  validateAuthorScenes,
+} from '@type-pal/content'
 import { expect, test } from 'vitest'
 import actorsJson from '../../../projects/pal/content/actors.json' with { type: 'json' }
 import scene009 from '../../../projects/pal/content/scenes/s009.json' with { type: 'json' }
@@ -79,9 +84,10 @@ type Interaction = ReturnType<typeof source>
 
 // 旧轨迹见 70cbe05f2，379304503 修订了 e1837 和 e2433 的同意分支。
 // 先核准新演出，再在副本上还原历史字段，避免把后来改错的内容也一并滤掉。
-function checkCandiedFruit(flow: Interaction) {
+function checkCandiedFruit(flow: Interaction, scene: 's023' | 's111') {
   const body = flow.stages[0]?.body
-  const target = { scene: 's023', entity: 'e437' }
+  const capital = scene === 's111'
+  const target = { scene, entity: capital ? 'e2085' : 'e437' }
   expect(body?.splice(0, 2)).toEqual([
     { kind: 'faceEntityToParty', target },
     { kind: 'setEntityFrame', target, frame: 0 },
@@ -99,12 +105,12 @@ function checkCandiedFruit(flow: Interaction) {
   expect(question.cue).toMatchObject({
     slot: 'top',
     autoAdvance: 0,
-    identity: { kind: 'narration' },
-    rows: [{ text: 'dlg.2679' }],
+    identity: capital ? { kind: 'unbound', speaker: 'spk.小贩' } : { kind: 'narration' },
+    rows: [{ text: capital ? 'dlg.5987' : 'dlg.2679' }],
   })
   expect(shortfall.cue).toMatchObject({
     slot: 'top',
-    rows: [{ text: 'dlg.2681' }, { text: 'dlg.2682' }],
+    rows: capital ? [{ text: 'dlg.5989' }] : [{ text: 'dlg.2681' }, { text: 'dlg.2682' }],
   })
   delete question.cue.slot
   delete question.cue.autoAdvance
@@ -290,6 +296,135 @@ function checkBattleIntro(flow: Interaction) {
   narration.cue.rows.shift()
 }
 
+// 对照 Game 首屏和逐页录制核新增的栏位、自动翻页和登场动作后，
+// 仅在用于回放的深拷贝上复原旧指令，继续复核四次交互的历史摘要。
+function dialogueAt(command: AuthorCommand | undefined) {
+  if (command?.kind !== 'dialog') throw new Error('missing capital dialogue')
+  return command.cue
+}
+function upper(command: AuthorCommand | undefined) {
+  const cue = dialogueAt(command)
+  expect(cue.slot).toBe('top')
+  delete cue.slot
+}
+function autoAdvance(command: AuthorCommand | undefined, value = 0) {
+  const cue = dialogueAt(command)
+  expect(cue.autoAdvance).toBe(value)
+  delete cue.autoAdvance
+}
+function declined(command: AuthorCommand | undefined) {
+  if (command?.kind !== 'confirm') throw new Error('missing capital question')
+  return command.onNo
+}
+
+function checkGuardGift(flow: Interaction) {
+  const [first, next] = flow.stages.map((stage) => stage.body)
+  const greeting = expectDefined(first)
+  const orders = expectDefined(next)
+  for (const body of [greeting, orders]) {
+    expect(body.shift()).toEqual({
+      kind: 'faceEntityToParty',
+      target: { scene: 's100', entity: 'e1817' },
+    })
+    upper(body[0])
+  }
+  autoAdvance(greeting[0])
+  upper(declined(greeting[1])[1])
+  upper(greeting[3])
+  expect(greeting.splice(5, 1)).toEqual([{ kind: 'wait', ms: 100 }])
+  autoAdvance(greeting[6], 1400)
+}
+
+function checkBeggar(flow: Interaction) {
+  const [story, paid, after] = flow.stages.map((stage) => stage.body)
+  const tale = expectDefined(story)
+  const price = expectDefined(paid)
+  const target = { scene: 's100', entity: 'e1825' }
+  const release = [{ kind: 'clearDialog' }, { kind: 'releaseEntity', target }]
+  for (const body of [tale, price, expectDefined(after)]) {
+    expect(body.shift()).toEqual({ kind: 'takeEntity', target })
+    expect(body.splice(-2)).toEqual(release)
+    upper(body[0])
+  }
+  autoAdvance(tale[0])
+  autoAdvance(tale[7])
+  upper(tale[3])
+  for (const i of [1, 8]) {
+    const no = declined(tale[i])
+    expect(no.splice(2, 2)).toEqual(release)
+    if (i === 1) upper(no[1])
+  }
+  // 乞丐让出画面后，中间六页为无署名叙述，随后恢复问话。
+  const listener = { scene: 's100', entity: 'e1808' }
+  expect(tale.splice(10, 1)).toEqual([{ kind: 'takeEntity', target: listener }])
+  expect(tale.splice(-2)).toEqual([
+    { kind: 'clearDialog' },
+    { kind: 'releaseEntity', target: listener },
+  ])
+  for (const i of [11, 13, 15, 17, 19, 21]) {
+    const cue = dialogueAt(tale[i])
+    expect(cue.identity).toEqual({ kind: 'narration' })
+    cue.identity = { kind: 'unbound', speaker: 'spk.乞丐' }
+  }
+  autoAdvance(price[0])
+  upper(price[3])
+  upper(price[7])
+  expect(declined(price[1]).splice(0, 2)).toEqual(release)
+  const balance = price[4]
+  if (balance?.kind !== 'branch') throw new Error('missing information price check')
+  expect(balance.then.splice(0, 2)).toEqual(release)
+}
+
+function checkRiverbank(flow: Interaction) {
+  const body = expectDefined(flow.stages[0]).body
+  autoAdvance(body[0])
+  const wait = (ms: number) => ({ kind: 'wait', ms }) as const
+  const clear = { kind: 'clearDialog' }
+  // L20379 后的独立停顿和清页。由后向前处理，索引均指向现行作者步骤。
+  for (const index of [71, 64]) expect(body.splice(index, 1)).toEqual([wait(100)])
+  expect(body.splice(57, 2, wait(320))).toEqual([clear, wait(800)])
+  expect(body.splice(55, 1)).toEqual([wait(100)])
+  expect(body.splice(33, 1, wait(200))).toEqual([wait(500)])
+  expect(body.splice(27, 1)).toEqual([clear])
+  const child = { scene: 's100', entity: 'e1834' }
+  const priest = { scene: 's100', entity: 'e1838' }
+  const at = [800, 1300, 1900, 2300]
+  const turns = ['down', 'left', 'down', 'right'] as const
+  const timeline = body[24]
+  if (timeline?.kind !== 'sceneTimeline') throw new Error('missing rescue timeline')
+  expect(timeline.tracks.map((track) => track.target)).toEqual([child, priest])
+  expect(timeline.tracks[1]?.cues).toEqual(
+    turns.map((facing, i) => ({
+      atMs: at[i],
+      body: [
+        { kind: 'setEntityFacing', facing },
+        { kind: 'setEntityFrame', frame: 0 },
+      ],
+    })),
+  )
+  // 小童退场由自动行为历史测试逐拍核验。旧版本通过切换其自动方案起跑。
+  const gaps = [200, 240, 160, 80]
+  const restore: AuthorCommand[] = [
+    {
+      kind: 'selectEntityBehavior',
+      target: child,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'legacy-001' },
+    },
+    wait(320),
+  ]
+  for (const [i, facing] of turns.entries()) {
+    restore.push(
+      { kind: 'setEntityFacing', facing, target: priest },
+      { kind: 'setEntityFrame', frame: 0, target: priest },
+      wait(expectDefined(gaps[i])),
+    )
+  }
+  expect(body.splice(23, 3, ...restore)).toEqual([clear, timeline, wait(200)])
+  expect(body.splice(19, 1)).toEqual([wait(100)])
+  expect(body.splice(15, 1, wait(400))).toEqual([wait(900)])
+}
+
 async function expectHistory(key: keyof typeof traces, author: Interaction) {
   const flow = resolveAuthorDialogueTree(author, actors)
   expect(traces[key].length).toBeGreaterThan(0)
@@ -310,11 +445,21 @@ test.each(
   for (const [id, label] of Object.entries(approvedStageLabels[key] ?? {})) {
     expect(flow.stages.find((stage) => stage.id === id)?.label).toBe(label)
   }
-  if (key === 's023/e437/default') checkCandiedFruit(flow)
+  if (key === 's023/e437/default') checkCandiedFruit(flow, 's023')
+  if (key === 's111/e2085/default') checkCandiedFruit(flow, 's111')
   if (key === 's050/e845/default') checkRiceSeller(flow, 'e845')
   if (key === 's050/e846/default') checkRiceSeller(flow, 'e846')
   if (key === 's084/e1583/legacy-001') checkPrisonGate(flow, 'e1583')
   if (key === 's084/e1584/legacy-001') checkPrisonGate(flow, 'e1584')
+  if (key === 's100/e1817/default') checkGuardGift(flow)
+  if (key === 's100/e1825/default') checkBeggar(flow)
+  if (key === 's100/e1837/default') checkRiverbank(flow)
+  if (key === 's127/e2224/default') {
+    const body = expectDefined(flow.stages[0]).body
+    upper(body[0])
+    autoAdvance(body[0])
+    upper(body[7])
+  }
   if (key === 's009/e188/default') checkHuangfu(flow)
   if (key === 's148/e2433/default') checkBattleIntro(flow)
   await expectHistory(key, flow)

@@ -48,6 +48,117 @@ describe('ProjectMap 独立碰撞 lattice', () => {
     expect(step(start, exit, false)).toBe('blocked')
   })
 
+  test('明雷追到墙边时给相邻的接战落点留出空间', () => {
+    // At this bend the first quarter stride is on open ground, but the
+    // diamond straight ahead is blocked. The player approaches diagonally.
+    const map = paintProjectMapCollision(buildBlankProjectMap(64, 128, 'tileset-001'), [
+      { col: 29, row: 143, value: 1 },
+    ])
+    const from = pos(100, 42)
+    const ahead = pos(100.25, 42)
+    const player = pos(102, 41)
+    const landing = pos(101, 41)
+    const terrainBlocked = (point: GridPos) => isBlockedAt(map, point)
+    expect(terrainBlocked(ahead)).toBe(false)
+    expect(terrainBlocked(pos(101, 42))).toBe(true)
+    function chase(to: GridPos, source: 'hostile' | 'auto' = 'hostile', floating = false) {
+      return planEntityMotion({
+        tick: 1,
+        actors: [body('hunter', from), party(player)],
+        intents: [
+          intent('hunter', from, to, { source, floating, allowSidestep: true }),
+          partyIntent(player, landing, { desiredFacing: 'left' }),
+        ],
+        terrainBlocked,
+      }).outcomes
+    }
+    expect(chase(ahead)).toMatchObject([
+      { kind: 'moved', to: landing },
+      { kind: 'blocked', reason: { kind: 'terrain' }, facing: 'right' },
+    ])
+    expect(chase(ahead, 'hostile', true)[1]).toMatchObject({ kind: 'moved', to: ahead })
+    expect(chase(ahead, 'auto')[1]).toMatchObject({ kind: 'moved', to: ahead })
+  })
+
+  test('明雷绕行挡路角色时也要看清整格，不能迈进两侧墙脚的空隙', () => {
+    const from = pos(100, 42)
+    const upper = { col: 29, row: 141, value: 1 }
+    const lower = { col: 28, row: 143, value: 1 }
+    function chase(closed: boolean) {
+      const map = paintProjectMapCollision(
+        buildBlankProjectMap(64, 128, 'tileset-001'),
+        closed ? [upper, lower] : [upper],
+      )
+      const wall = (p: GridPos) => isBlockedAt(map, p)
+      expect([41, 41.75, 42.25, 43].map((row) => wall(pos(100, row)))).toEqual([
+        true,
+        false,
+        false,
+        closed,
+      ])
+      return planEntityMotion({
+        tick: 1,
+        actors: [
+          party(pos(103, 42)),
+          body('hunter', from, { yieldable: false }),
+          body('guard', pos(101, 42), { yieldable: false }),
+        ],
+        intents: [
+          intent('hunter', from, pos(100.25, 42), { source: 'hostile', allowSidestep: true }),
+        ],
+        terrainBlocked: wall,
+      }).outcomes
+    }
+    expect(chase(true)).toMatchObject([{ kind: 'blocked', reason: { kind: 'terrain' } }])
+    expect(chase(false)).toMatchObject([
+      { kind: 'sidestepped', to: pos(100, 42.25), facing: 'down' },
+    ])
+  })
+
+  test('明雷半格受墙阻时只回到脚下菱格中心，保持朝向并复查实际扫过的地形和占位', () => {
+    const from = pos(90, 11.5)
+    const ahead = pos(90, 11.75)
+    const centre = pos(90, 12)
+    const player = pos(91, 14)
+    const landing = pos(91, 13)
+    const map = paintProjectMapCollision(buildBlankProjectMap(64, 128, 'tileset-001'), [
+      { col: 38, row: 103, value: 1 },
+    ])
+    const wall = (p: GridPos) => isBlockedAt(map, p)
+    expect([wall(from), wall(ahead), wall(centre), wall(pos(90, 12.5))]).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ])
+    function chase(terrainBlocked: typeof wall, guard?: GridPos) {
+      return planEntityMotion({
+        tick: 1,
+        actors: [party(player), body('hunter', from), ...(guard ? [body('guard', guard)] : [])],
+        intents: [
+          partyIntent(player, landing, { desiredFacing: 'up' }),
+          intent('hunter', from, ahead, { source: 'hostile', allowSidestep: true }),
+        ],
+        terrainBlocked,
+      }).outcomes
+    }
+    expect(chase(wall)).toMatchObject([
+      { kind: 'moved', to: landing },
+      { kind: 'moved', to: centre, facing: 'down' },
+    ])
+    expect(chase((p) => wall(p) || sameGrid(p, ahead))[1]).toMatchObject({
+      kind: 'blocked',
+      reason: { kind: 'terrain' },
+    })
+    const guard = pos(89.25, 12.75)
+    expect(wall(guard)).toBe(false)
+    expect(chase(wall, guard)[1]).toMatchObject({
+      kind: 'blocked',
+      reason: { kind: 'actor' },
+    })
+    expect(chase(() => false, guard)[1]).toMatchObject({ kind: 'moved', to: ahead })
+  })
+
   test('像素入口精确读取命中的子格', () => {
     let map = buildBlankProjectMap(3, 3, 'tileset-001')
     map = paintProjectMapCollision(map, [{ col: 1, row: 3, value: 1 }])

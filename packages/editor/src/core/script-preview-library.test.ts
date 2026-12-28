@@ -404,3 +404,34 @@ test('exact signed script state round-trips without leaking into scene definitio
     'entityState',
   )
 })
+
+test('arrival cursors are closed records. Removing a live hook clears only its own cursor', () => {
+  const library = previewLibrary()
+  const slice = library.states[0]!.scenes[0]!
+  for (const onEnter of [
+    { hook: 'gate', at: { kind: 'completed', stage: 'retired' } },
+    { hook: 'gate', at: { kind: 'stage', stage: ' ' } },
+    { hook: 'gate', at: { kind: 'next' } },
+    { hook: 'gate', at: { kind: 'completed' }, selection: 'gate' },
+  ]) {
+    expect(() =>
+      parseScriptPreviewLibrary({
+        ...library,
+        states: [{ ...library.states[0], scenes: [{ ...slice, onEnter }] }],
+      }),
+    ).toThrow()
+  }
+  const scene = previewAuthorScene()
+  scene.hooks = {
+    onEnter: { initial: 'gate', variants: { gate: { label: '门口', order: 0, flow: flowOf([]) } } },
+  }
+  slice.onEnter = { hook: 'gate', at: { kind: 'stage', stage: 'main' } }
+  const previous = structuredClone(library)
+  const updated = removeDeletedScriptPreviewReferences(library, [scene], [previewAuthorScene()])
+  expect(updated).toEqual(previewLibrary())
+  expect(library).toEqual(previous)
+  const completable = structuredClone(scene)
+  completable.hooks!.onEnter!.variants.gate!.flow.stages[0]!.next = { kind: 'complete' }
+  slice.onEnter = { hook: 'gate', at: { kind: 'completed' } }
+  expect(removeDeletedScriptPreviewReferences(library, [completable], [scene])).toBe(library)
+})

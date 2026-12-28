@@ -145,6 +145,10 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
 }
 
+function nextRefresh(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()))
+}
+
 function scalePalette(base: Palette, factor: number): Palette {
   return {
     colors: base.colors.map(([r, g, b]) => [
@@ -167,12 +171,15 @@ async function fadeInFirstFrame(options: PlayRngOptions): Promise<void> {
   const started = performance.now()
   flushToCanvas(options.fb, options.canvasCtx, scalePalette(options.palette, 0))
   while (true) {
+    await nextRefresh()
     const elapsed = performance.now() - started
     const progress = Math.min(elapsed / durationMs, 1)
     flushToCanvas(options.fb, options.canvasCtx, scalePalette(options.palette, progress))
     if (progress >= 1) break
-    await sleep(Math.min(16, Math.max(1, durationMs - elapsed)))
   }
+  // A canvas write is visible only after the browser paints. Keep the
+  // full palette through this refresh before the next blit can replace it.
+  await nextRefresh()
 }
 
 /**
@@ -248,7 +255,7 @@ export async function playRng(options: PlayRngOptions): Promise<void> {
       if (firstFrame) {
         await fadeInFirstFrame(options)
         firstFrame = false
-        // PAL_FadeIn 已越过首帧 deadline,淡入后立即解码下一帧。
+        // PAL_FadeIn 已越过首帧期限。完成显示后不再追加整帧延时。
         if ((options.initialFadeInMs ?? 0) > 0) continue
       } else {
         flushToCanvas(options.fb, options.canvasCtx, options.palette)

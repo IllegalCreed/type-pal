@@ -45,21 +45,25 @@ export function interactionClock(story, game) {
   }
 }
 
-function readBase(entry, take, counters, advances) {
-  const { entity, base } = entry
-  const pair = readPageLoop(entry, take)
+function readAction(entry, take, counters, advances, script) {
+  const { entity } = entry
+  const override = entry.override ? script : undefined
+  const slot = override ? 'override' : 'base'
+  const pair = readPageLoop(entry, take, override)
   if (!pair) return entry
   const { begin, end } = pair
   assert.equal(begin.advanceId, ++counters.advance, 'action advance identity')
   if (!advances.has(entity)) advances.set(entity, [])
   advances.get(entity).push(pair)
-  return { ...entry, base: { ...base, state: end.state } }
+  override?.advance(pair)
+  return { ...entry, [slot]: { ...entry[slot], state: end.state } }
 }
 
-// These routes have looping page actions only. replaceScene installs the
+// Default routes have page loops only. A scripted loop must prove its
+// installation, owner, holds and steps independently. replaceScene installs the
 // target while the observer may still name the source. Bind to the player
 // and the installed tracks, then use the visit of the actual advance.
-function readFrame(events, start, previous, counters, advances) {
+function readFrame(events, start, previous, counters, advances, scriptFrame) {
   const frame = events[start]
   assert.equal(frame.phase, 'action-frame-start', 'orphan action receipt')
   assert.equal(frame.actionFrameId, ++counters.frame, 'action frame identity')
@@ -67,7 +71,12 @@ function readFrame(events, start, previous, counters, advances) {
     previous && Number.isSafeInteger(frame.playerId) && frame.playerId === previous.playerId,
     'action player changed',
   )
-  assert.deepEqual(frame.installed, previous.installed, 'action frame lost preceding state')
+  const script = scriptFrame?.(frame, previous)
+  assert.deepEqual(
+    frame.installed,
+    script?.installed ?? previous.installed,
+    'action frame lost preceding state',
+  )
   assert(Number.isFinite(frame.dtMs) && frame.dtMs >= 0 && frame.dtMs <= 100, 'action time range')
   let cursor = start
   function take(phase) {
@@ -81,7 +90,7 @@ function readFrame(events, start, previous, counters, advances) {
     return event
   }
   const installed = frame.installed.map((entry) =>
-    frame.dtMs ? readBase(entry, take, counters, advances) : entry,
+    frame.dtMs ? readAction(entry, take, counters, advances, script) : entry,
   )
   const end = take('action-frame-end')
   assert.equal(end.actionFrameId, frame.actionFrameId, 'action frame completion identity')
@@ -206,7 +215,7 @@ function carry(trace) {
   return { counters, history, clock, previous }
 }
 
-export function verifyStreetReceipts(trace) {
+export function verifyStreetReceipts(trace, scriptFrame) {
   const inherited = carry(trace)
   verifyMotionSlotLifetimes(trace.causes, inherited.history)
   const events = trace.causes.filter(
@@ -230,7 +239,7 @@ export function verifyStreetReceipts(trace) {
     else {
       assert.deepEqual(e.clock, clock?.clock, 'street action clock')
       assert(Math.abs(e.dtMs - dt) < 1e-6, 'wrong street action duration')
-      i = readFrame(events, i, previous, counters, advances)
+      i = readFrame(events, i, previous, counters, advances, scriptFrame)
       previous = events[i]
     }
   }

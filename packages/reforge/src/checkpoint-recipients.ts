@@ -5,12 +5,14 @@ import type {
   RuntimeStage,
 } from '@type-pal/content'
 import { record, targetDefinition } from './checkpoint-captions.js'
+import { restoreRecipientDialogue } from './checkpoint-recipient-dialogue.js'
 
 type Actor = RuntimeSceneDef['entities'][number]
 interface Delivery {
   target: EntityAddress
   selected: string
   addresses: EntityAddress[]
+  sameRoom: boolean
 }
 
 // An item can have a second recipient only on the failure edge of the
@@ -30,7 +32,12 @@ function guardedCall(body: readonly RuntimeCommand[], itemId: string) {
     select.selection.kind !== 'use' ||
     run?.kind !== 'runEntityTrigger' ||
     rest.length > 2 ||
-    !rest.slice(0, -1).every((c) => c.kind === 'loseItem' && c.itemId === itemId)
+    !rest
+      .slice(0, -1)
+      .every(
+        (c) =>
+          c.kind === 'loseItem' && c.itemId === itemId && (c.count === undefined || c.count === 1),
+      )
   )
     return
   const target = guard.cond.cond.target
@@ -49,13 +56,21 @@ export function pairedRecipients(
   const first = guardedCall(body, itemId)
   if (!first) return
   const second = guardedCall(first.miss, itemId)
-  if (
-    !second ||
-    first.delivery.target.scene === second.delivery.target.scene ||
-    !second.miss.every((c) => c.kind === 'dialog')
-  )
-    return
-  return [first.delivery, second.delivery]
+  if (!second) return
+  const a = first.delivery
+  const b = second.delivery
+  const sameRoom = a.target.scene === b.target.scene
+  if (sameRoom && a.target.entity === b.target.entity) return
+  // In the letter script, inspecting it away from either recipient redraws
+  // before showing its contents. Do not exempt any further operation.
+  const miss = second.miss
+  const clear = miss[0]
+  const lines =
+    sameRoom && clear?.kind === 'clearDialog' && Object.keys(clear).length === 1
+      ? miss.slice(1)
+      : miss
+  if ((sameRoom && !lines.length) || !lines.every((c) => c.kind === 'dialog')) return
+  return [a, b].map((delivery) => ({ ...delivery, sameRoom }))
 }
 
 // A standalone second page in a two-stage greeting can drop the repeated
@@ -145,15 +160,24 @@ function restoreDeparturePause(actor: Actor, body: RuntimeCommand[], target: Ent
 // presentation edits. The selected action has no page entry and may
 // adopt 100 ms source ticks in place of 40 ms imported ticks. The normal
 // greeting may turn just its own speaker toward the party before a top line.
-export function sameRecipient(prior: unknown, actor: Actor, { selected, target }: Delivery) {
+export function sameRecipient(
+  prior: unknown,
+  actor: Actor,
+  { selected, target, sameRoom }: Delivery,
+) {
   if (actor.pages?.some((page) => page.trigger === selected)) return false
   const copy = structuredClone(actor)
   const actions = copy.behaviors?.trigger
   const stages = actions?.[selected]?.flow.stages
   const body = stages?.[0]?.body
-  if (!actions || !body || stages?.length !== 1) return false
+  if (!actions || !body || !stages) return false
   const original = targetDefinition(prior, true)
   if (!original) return false
+  if (sameRoom || stages.length !== 1) {
+    if (targetDefinition(copy, true) === original) return true
+    restoreRecipientDialogue(copy, target, selected)
+    return targetDefinition(copy, true) === original
+  }
   function matches() {
     if (targetDefinition(copy, true) === original) return true
     const greeting = structuredClone(copy)

@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2331",
+      "label": "宋氏家门口",
       "pos": {
         "col": 55,
         "row": 20,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开宋家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到京城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-91bb5a90",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2332",
+      "label": "古董商之妻宋氏",
       "pos": {
         "col": 49,
         "row": -4,
@@ -86,7 +89,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打听丈夫消息：扬州来客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -94,7 +97,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向来客打听远赴扬州的丈夫，担忧久无音讯",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s137",
+                        "entity": "e2332"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -105,7 +116,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.宋氏"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -128,7 +140,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.宋氏"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -138,7 +151,7 @@
             }
           },
           "c8-33211f0dd717": {
-            "label": "布包剧情方案",
+            "label": "归还布包：告知古董商死讯",
             "order": 1001,
             "flow": {
               "kind": "stages",
@@ -146,7 +159,15 @@
               "stages": [
                 {
                   "id": "stage-1",
+                  "label": "宋氏认出丈夫遗物，讲紫金葫芦来历，逍遥学得灵葫咒",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s137",
+                        "entity": "e2332"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -255,8 +276,11 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "setEntityFacing",
@@ -291,6 +315,9 @@
                         },
                         "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setEntityFacing",
@@ -501,6 +528,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -511,7 +542,8 @@
                             "text": "dlg.5783"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
@@ -564,6 +596,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -574,7 +610,8 @@
                             "text": "dlg.5790"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       }
                     },
                     {
@@ -587,7 +624,15 @@
                 },
                 {
                   "id": "stage-2",
+                  "label": "再问时宋氏悲叹身世",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s137",
+                        "entity": "e2332"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -599,7 +644,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.宋氏"
-                        }
+                        },
+                        "slot": "top"
                       }
                     }
                   ]
@@ -612,6 +658,7 @@
     },
     {
       "id": "e2333",
+      "label": "勤读的书生",
       "pos": {
         "col": 55,
         "row": -1,
@@ -635,7 +682,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "宋家闲谈：求取功名",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -643,6 +690,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说起母亲教导自己勤奋读书",
                   "body": [
                     {
                       "cue": {
@@ -689,7 +737,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "苦读求名：屋内踱步",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -697,7 +745,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿屋子来回踱步，在两头转身停下",
                   "body": [
                     {
                       "kind": "loop",
@@ -797,6 +845,7 @@
     },
     {
       "id": "e2335",
+      "label": "宋家藏着的银针",
       "pos": {
         "col": 50,
         "row": 4,
@@ -818,7 +867,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜寻宋家：拾取银针",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -826,6 +875,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "听见提示声，收下银针，清除拾取点",
                   "body": [
                     {
                       "asset": "sound.pal.078",
@@ -841,7 +891,8 @@
                             "text": "dlg.12507"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },

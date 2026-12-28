@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { passageSource } from './baihe-passage-compare.mjs'
 import { scenarios } from './boss-entrances/scenarios.mjs'
+import { rewardObserver, winRewardBattle } from './story-reward-battle.mjs'
 
 export const goldenToad = scenarios['golden-toad']
 export const toadRoster = [
@@ -87,215 +88,19 @@ export async function toadSource(spec) {
   return { ...source, spec }
 }
 
-function installToad(game, party, roster) {
-  const observation = globalThis.__defeat
-  const current = () => (game ? globalThis.__tpgs.battleState : globalThis.__rfBattle?.state)
-  const slots = (s) => s.enemies.filter((e) => (game ? e?.objectId : e?.def))
-  const hp = (e) => (game ? e.e.health : e.hp)
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  let request
-  function eligible(state) {
-    if (
-      !state ||
-      state !== current() ||
-      state.phase !== 'selectAction' ||
-      state.turn !== (game ? 0 : 1) ||
-      state.pendingActions.size
-    )
-      return false
-    const events = observation.trace().events
-    const one = (kind) => {
-      const all = events.filter((e) => e.kind === kind)
-      return all.length === 1 ? all[0] : null
-    }
-    const contact = one('trigger'),
-      prepared = one('prepared')
-    if (
-      !contact ||
-      !prepared ||
-      one('command-menu-drawn')?.turn !== 1 ||
-      prepared.boss !== true ||
-      prepared.auto !== false
-    )
-      return false
-    if (!same([contact.scene, contact.owner, contact.position], ['s103', 'e1908', [85, 28, 0]]))
-      return false
-    if (
-      !same(
-        prepared.players.map((p) => p.id ?? p.roleId),
-        party,
-      )
-    )
-      return false
-    if (
-      events.some((e) =>
-        ['command', 'action', 'battle-finished', 'defeated-script-start'].includes(e.kind),
-      )
-    )
-      return false
-    const foes = slots(state)
-    if (
-      !same(
-        foes.map((e) => [game ? e.objectId : Number(e.def.id.slice(6)), hp(e)]),
-        roster,
-      )
-    )
-      return false
-    if (game) {
-      const gs = globalThis.__tpgs,
-        caller = one('battle-caller')
-      return (
-        contact.ip === 21515 &&
-        caller?.enemyTeamId === 36 &&
-        caller.battleFieldId === 36 &&
-        caller.isBoss === true &&
-        prepared.music === 45 &&
-        gs.wNumScene === 104 &&
-        gs.mode === 'battle' &&
-        gs.postBattleResume?.wonIp === 21550 &&
-        state.selectionStartedForTurn === 0 &&
-        state.selectingPlayerIdx === 0 &&
-        !gs.dialogBox &&
-        !gs.paletteFadeState &&
-        !state.battleAnim &&
-        !state.battleFade &&
-        !state.battleDialogQueue?.length &&
-        same(
-          foes.map((e) => [e.scriptOnReady, e.scriptOnTurnStart, e.scriptOnBattleEnd]),
-          [
-            [42642, 0, 0],
-            [0, 0, 42828],
-          ],
-        )
-      )
-    }
-    const host = globalThis.__rfBattle
-    return (
-      one('field')?.fieldId === 36 &&
-      prepared.team === 'team-36' &&
-      prepared.music === 'music.pal.045' &&
-      host.selectionStartedForTurn === 1 &&
-      !host.opts.encounterChoreo?.length &&
-      !state.lastAction &&
-      !state.enemyFled &&
-      foes.every((e) => !e.rewardCounted && e.def.id === e.scriptOwnerDef?.id) &&
-      !foes[0].scriptOwnerDef.onDefeated?.length &&
-      foes[1].scriptOwnerDef.onDefeated?.[0].itemId === '152'
-    )
-  }
-  globalThis.__innVictory = Object.freeze({
-    request() {
-      const state = current()
-      if (request || !eligible(state)) return false
-      request = { state, requestedAtMs: performance.now() }
-      observation.event('story-victory-requested', {
-        team: 36,
-        turn: 1,
-        requestedAtMs: request.requestedAtMs,
-      })
-      return true
-    },
-    apply(state, resolve) {
-      if (!request || request.state !== state || request.receipt || !eligible(state)) return false
-      const actors = slots(state),
-        beforeHp = actors.map(hp)
-      for (const e of actors) {
-        if (game) e.e.health = 0
-        else e.hp = 0
-      }
-      if (game) {
-        state.uiState = 'hidden'
-        state.selectingPlayerIdx = undefined
-      }
-      resolve()
-      request.receipt = {
-        team: 36,
-        turn: 1,
-        requestedAtMs: request.requestedAtMs,
-        appliedAtMs: performance.now(),
-        beforeHp,
-        afterHp: actors.map(hp),
-      }
-      observation.event('story-victory-applied', request.receipt)
-      return true
-    },
-    receipt: () => request?.receipt ?? null,
-  })
+const encounter = {
+  party: toadRoles,
+  roster: toadRoster,
+  contact: ['s103', 'e1908', [85, 28, 0]],
+  entry: 21515,
+  team: 36,
+  field: 36,
+  music: 45,
+  won: 21550,
+  hooks: [
+    [42642, 0, 0],
+    [0, 0, 42828],
+  ],
 }
-export const toadObserver = (engine) =>
-  `(${installToad})(${engine === 'game'},${JSON.stringify(toadRoles)},${JSON.stringify(toadRoster)})`
-
-function progress(game) {
-  const { ended, outcome, overflow } = globalThis.__defeat.read()
-  const events = globalThis.__defeat.trace().events
-  const host = game ? globalThis.__tpgs.battleState : globalThis.__rfBattle
-  const s = game ? host : host?.state
-  const settlement = game ? s?.settlement : host?.settlementPresentation
-  const screen = game ? settlement?.screens[settlement.index] : settlement?.currentScreen
-  const visible =
-    screen &&
-    (game ? settlement.shownMs >= 240 : settlement.pageDrawn && settlement.elapsedMs >= 240)
-  return {
-    ended,
-    outcome,
-    overflow,
-    prepared: events.filter((e) => e.kind === 'prepared').length,
-    menu: s?.phase === 'selectAction' && events.some((e) => e.kind === 'command-menu-drawn'),
-    note: events.some((e) => e.kind === 'defeated-note-drawn'),
-    released: events.some((e) => e.kind === 'defeated-script-end'),
-    settlement: visible
-      ? {
-          index: game ? settlement.index : settlement.screenIndex,
-          screen,
-          kind: screen.kind,
-          atMs: performance.now(),
-        }
-      : null,
-  }
-}
-export async function winToad({ page, engine, press, until, health }) {
-  const game = engine === 'game'
-  const read = async () => {
-    health()
-    const sample = await page.evaluate(progress, game)
-    assert.deepEqual([sample.overflow, sample.prepared], [false, 1])
-    return sample
-  }
-  await until(read, (q) => q.menu, 'team-36 first command menu', 30000)
-  const requests = await page.evaluate(() => [
-    window.__innVictory.request(),
-    window.__innVictory.request(),
-  ])
-  assert.deepEqual(requests, [true, false])
-  const settlement = []
-  await until(
-    async () => {
-      const sample = await read()
-      const displayed = sample.settlement
-      if (displayed?.index === settlement.length) {
-        settlement.push(displayed)
-        await press(game ? 'Space' : 'Enter', 'confirm drawn boss settlement')
-      }
-      return sample
-    },
-    (v) => v.ended && v.outcome === (game ? 'won' : 'victory') && v.note && v.released,
-    'team-36 native victory and L42828 death script',
-    35000,
-  )
-  const receipt = await page.evaluate(() => window.__innVictory.receipt())
-  assert.deepEqual(
-    [receipt.beforeHp, receipt.afterHp],
-    [
-      [2000, 3800],
-      [0, 0],
-    ],
-  )
-  assert.equal(settlement[0]?.kind, 'exp-cash')
-  return {
-    team: 'team-36',
-    field: 36,
-    victory: { mode: 'quick-victory', requests, ...receipt },
-    result: 'victory',
-    settlement,
-  }
-}
+export const toadObserver = (engine) => rewardObserver(engine, encounter)
+export const winToad = (ctx) => winRewardBattle(ctx, encounter)

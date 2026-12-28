@@ -23,7 +23,7 @@ export const escorts = (w) =>
   w.gs
     ? (w.gs.followers ?? [])
     : (w.world.script.followers ?? []).map((id) => Number(id.split('-')[1]))
-export function travel(ctx, amount = 0, extra) {
+export function travel(ctx, amount = 0, extra, yueruFirst = false) {
   const { r, story, fresh, save, original } = ctx
   const start = JSON.parse(original)
   const inventory = stock(start)
@@ -36,14 +36,14 @@ export function travel(ctx, amount = 0, extra) {
   assert.deepEqual(stock(save), inventory)
   assert.deepEqual([money(save), story.final.money], [money(start) + amount, money(start) + amount])
   if (fresh) assert.equal(fresh.final.money, money(save))
-  const roles = ['li-xiaoyao', 'lin-yueru']
+  const roles = yueruFirst ? ['lin-yueru', 'li-xiaoyao'] : ['li-xiaoyao', 'lin-yueru']
   for (const [w, k] of [
     [start, r.before],
     [save, r.after],
   ]) {
     assert.deepEqual(
       w.gs ? w.gs.partyMembers : w.world.party.map((p) => p.id),
-      w.gs ? [0, 2] : roles,
+      w.gs ? (yueruFirst ? [2, 0] : [0, 2]) : roles,
     )
     if (k) {
       assert.deepEqual(
@@ -64,7 +64,7 @@ export function travel(ctx, amount = 0, extra) {
           skills,
           w.gs
             ? String(w.gs.PlayerRolesRuntime.rgwEquipment[3][0])
-            : w.world.party[0].equipment.weapon,
+            : w.world.party[yueruFirst ? 1 : 0].equipment.weapon,
         ],
       )
     }

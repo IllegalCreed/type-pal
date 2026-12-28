@@ -194,10 +194,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "47-54",
+      "lines": "48-57",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+      "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
     }
   ],
   "publicCallers": [
@@ -343,6 +343,22 @@
           "anchor": "const finalControl =",
           "role": "split",
           "sha256": "a70057036cbc51c9aaf3fcc367d45b0fe68a6620ee51557af1bd25cd6f68905d"
+        }
+      ]
+    },
+    {
+      "action": "capital-chapter-source-rebinding",
+      "base": "7133fee50e91d9476cde4db2c207a376757b7191",
+      "date": "2026-12-28",
+      "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "scope": "复核分屏终点的章节选择，第四章仍在扬州城外还权，保留原录制和结论。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "47-54",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
         }
       ]
     }

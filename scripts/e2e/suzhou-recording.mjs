@@ -190,7 +190,7 @@ export async function readContinuousSuzhouRecording(input, engine, source, findi
       context.story,
       input.prior?.side.handoff,
       source,
-      options.projectEntryFrames,
+      options.projectEntryFrames ?? input.projectEntryFrames,
     ),
   )
   return result
@@ -386,5 +386,5 @@ export function restoreMusicEvents(report, track) {
           ['music-stop', 4],
         ]
       : []
-  return [...title, ['music-start', track]]
+  return track === 0 ? title : [...title, ['music-start', track]]
 }

@@ -52,7 +52,9 @@ function hunter(config, scene, actor, id, wall) {
   const native = game
     ? trace.causes.filter((c) => c.phase === 'auto-step' && c.actor === actor.id)
     : []
-  const size = actor.nSpriteFrames === 3 ? 4 : actor.nSpriteFrames || 11
+  const strip = config.stripFrames?.get(actor.spriteNum)
+  if (game && strip && state.nSpriteFramesAuto) assert.equal(state.nSpriteFramesAuto, strip)
+  const size = actor.nSpriteFrames === 3 ? 4 : actor.nSpriteFrames || strip || 11
   let dir = state?.facing ? directions.indexOf(state.facing) : actor.direction
   let pos = game ? [state.x, state.y] : point ? foot([point.col, point.row]) : [actor.x, actor.y]
   const beat = state?.motion?.gait?.phase ?? 0

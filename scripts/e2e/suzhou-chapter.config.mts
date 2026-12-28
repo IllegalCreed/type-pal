@@ -29,8 +29,11 @@ function unique(plugins: Plugin[], name: string) {
   assert.equal(selected.length, 1, name)
   return selected[0]
 }
-const extra =
-  process.env.CONTINUOUS_CHAPTER === '5'
+const flight = process.env.CONTINUOUS_CHAPTER === '7'
+const film = flight || process.env.CONTINUOUS_CHAPTER === '3'
+const extra = flight
+  ? [100, 107, 108, 111, 112, ...Array.from({ length: 30 }, (_, i) => 114 + i), 155]
+  : process.env.CONTINUOUS_CHAPTER === '5'
     ? Array.from({ length: 35 }, (_, i) => i + 79)
     : process.env.CONTINUOUS_CHAPTER === '4'
       ? [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 83]
@@ -60,13 +63,13 @@ const config = withPalacePresentation(
       castOverlay,
       unique(serpent.plugins, 'story-serpent-flight'),
       travelMenuObservation,
-      ...(process.env.CONTINUOUS_CHAPTER === '5' ? [sideStoryUiDraws()] : []),
+      ...(flight || process.env.CONTINUOUS_CHAPTER === '5' ? [sideStoryUiDraws()] : []),
       ambientPlayback,
-      ...(process.env.CONTINUOUS_CHAPTER === '3' ? [teachingFilmPlugin()] : []),
+      ...(film ? [teachingFilmPlugin()] : []),
     ],
   },
   { auditAmbience: true, auditParty: true },
 )
-if (process.env.CONTINUOUS_CHAPTER === '3') config.plugins.push(fieldMotion, teachingFilmBinding)
+if (film) config.plugins.push(fieldMotion, teachingFilmBinding)
 config.plugins.push(liveMapIdentity)
 export default config

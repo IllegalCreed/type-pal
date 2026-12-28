@@ -45,7 +45,33 @@ export async function caveSource(
     )
   }
   for (const [name, path] of Object.entries(caveInputs)) source[name] = await read(path)
+  for (const scene of new Set(groups.map((g) => g.scene))) {
+    const selected = groups.filter((g) => g.scene === scene && g.speaker)
+    if (selected.length) bindActorTitles(source, scene, selected)
+  }
   return { ...source, commands, groups, atlas: new Map() }
+}
+
+// Actor-bound cues publish an actor name key (or an explicit override).
+// Anchor each one to its authored scene and message, while preserving the
+// original title text and the exact observed key as separate assertions.
+function bindActorTitles(source, scene, groups) {
+  function visit(value) {
+    if (!value || typeof value !== 'object') return
+    if (value.kind === 'dialog' && value.cue.identity.kind === 'actor') {
+      const { identity, rows } = value.cue
+      for (const g of groups) {
+        if (g.rows[0].id !== rows[0].text) continue
+        const actor = source.actors.find((a) => a.id === identity.actor)
+        assert(actor, `unknown speaker ${identity.actor}`)
+        const key = identity.speakerOverride ?? actor.name
+        assert.equal(source.locale[key], g.speaker)
+        if (g.speakerKey) assert.equal(g.speakerKey, key)
+        g.speakerKey = key
+      }
+    } else for (const child of Object.values(value)) visit(child)
+  }
+  visit(source.definitions[scene])
 }
 export function inspectCaveEvidence(ctx, source) {
   const { r, story, side, steps } = ctx

@@ -100,6 +100,23 @@ function originalOpening(binding: (typeof repairReceipt.bindings)[number], body:
   }
   const trader = binding.scene === 's097' && binding.entity === 'e1782'
   const inn = binding.scene === 's093' && binding.entity === 'e1740'
+  const guard = binding.scene === 's100' && binding.entity === 'e1812'
+  const hostess = binding.scene === 's132' && binding.entity === 'e2313'
+  if ((guard || hostess) && binding.behavior === 'legacy-001') {
+    expect(binding.sourceEntry).toBe(guard ? 19865 : 20013)
+    if (guard) {
+      expect(historicalBody.shift()).toEqual({ kind: 'takeEntity', target })
+      expect(historicalBody.splice(-2)).toEqual([
+        { kind: 'clearDialog' },
+        { kind: 'releaseEntity', target },
+      ])
+    }
+    expect(historicalBody.splice(0, 2)).toEqual([facing, idle])
+    const first = historicalBody[0]
+    if (first?.kind !== 'dialog') throw new Error('missing capital greeting')
+    expect(first.cue.slot).toBe('top')
+    delete first.cue.slot
+  }
   if ((trader || inn) && binding.behavior === 'legacy-001') {
     expect(binding.sourceEntry).toBe(trader ? 14055 : 14331)
     if (trader) expect(historicalBody.shift()).toEqual(facing)

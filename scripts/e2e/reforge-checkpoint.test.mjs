@@ -3,11 +3,16 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { tsImport } from 'tsx/esm/api'
 import { sha256 } from './browser-journey.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { checkpointSource, rememberLibrary, rememberScenes } from './reforge-checkpoint.mjs'
 import { checkReleasedInput, verifyProducerChange } from './suzhou-releases.mjs'
+
+// Each tsImport installs a resolver. Reuse the same runtime for all of these proofs.
+const { projectProgramDigest, verifyCheckpointSource, loadCurrentProjectFrom, loadAllScenes } =
+  await tsImport('./reforge-checkpoint-runtime.mts', import.meta.url)
 
 async function scratch(t) {
   const dir = await mkdtemp(resolve(tmpdir(), 'reforge-source-'))
@@ -17,10 +22,6 @@ async function scratch(t) {
 
 test('sparse scene proof reconstructs the old program and refuses a changed shared input, altered owner or missing archive', async (t) => {
   const dir = await scratch(t)
-  const { projectProgramDigest, verifyCheckpointSource } = await tsImport(
-    './reforge-checkpoint-runtime.mts',
-    import.meta.url,
-  )
   const weather = (ms) => ({ name: 'Wind', self: 'none', body: [{ kind: 'wait', ms }] })
   const program = {
     manifest: { id: 'test' },
@@ -221,10 +222,6 @@ test('unreviewed producer edits, additions and removals cannot inherit a verdict
 })
 
 test('a facing guard isolates only inert captions and removal of an inactive interaction in an unvisited scene', async () => {
-  const { projectProgramDigest, verifyCheckpointSource } = await tsImport(
-    './reforge-checkpoint-runtime.mts',
-    import.meta.url,
-  )
   const item = JSON.parse(await readFile('projects/pal/content/items.json', 'utf8')).find(
     (v) => v.id === '289',
   )
@@ -307,10 +304,6 @@ test('a facing guard isolates only inert captions and removal of an inactive int
 })
 
 test('scene-local placement requires the original target at its original index and no prior visit', async () => {
-  const { projectProgramDigest, verifyCheckpointSource } = await tsImport(
-    './reforge-checkpoint-runtime.mts',
-    import.meta.url,
-  )
   const item = JSON.parse(await readFile('projects/pal/content/items.json', 'utf8')).find(
     (i) => i.id === '285',
   )
@@ -338,4 +331,209 @@ test('scene-local placement requires the original target at its original index a
   await assert.rejects(() => check([trap, updated], true), /dependency changed: s048/u)
   for (const set of [[updated, trap], [updated], [{ ...trap, label: 'Updated trap' }, updated]])
     await assert.rejects(() => check(set), /dependency changed: s048/u)
+})
+
+test('guarded item pairs isolate each unvisited addressee, including multi-stage deliveries', async () => {
+  const items = JSON.parse(await readFile('projects/pal/content/items.json', 'utf8'))
+  for (const [id, room, actors] of [
+    ['288', 's100', ['e1817', 'e1814']],
+    ['287', 's118', ['e2165', 'e2167']],
+    ['271', 's137', ['e2332']],
+    ['271', 's097', ['e1782']],
+  ]) {
+    const item = items.find((v) => v.id === id)
+    const prior = JSON.parse(await readFile(`projects/pal/content/scenes/${room}.json`, 'utf8'))
+    const check = async (mutate) => {
+      const scene = structuredClone(prior)
+      const targets = actors.map((key) => scene.entities.find((e) => e.id === key))
+      for (const actor of targets) actor.label = `Recipient ${actor.id}`
+      const project = {
+        manifest: { id: 'test' },
+        items: { [id]: structuredClone(item) },
+        sharedScripts: {},
+      }
+      const cursor = { resume: { frames: [{ index: 0 }] } }
+      const save = {
+        world: { script: { behaviors: { entities: { home: { npc: { auto: { cursor } } } } } } },
+        sceneRuntime: {},
+      }
+      const body = project.items[id].use.effects[0].script.body
+      mutate?.({ body, targets, project, save })
+      cursor.resume.digest = await projectProgramDigest(project, [prior])
+      return verifyCheckpointSource(project, [scene], save, [prior])
+    }
+    assert.ok((await check()).preflight)
+    const reject = (mutate) =>
+      assert.rejects(check(mutate), { message: `checkpoint dependency changed: ${room}` })
+    await reject(({ save }) => {
+      save.sceneRuntime[room] = {}
+    })
+    for (const key of actors) {
+      await reject(({ targets }) => {
+        const actor = targets.find((e) => e.id === key)
+        actor.pos.col++
+      })
+    }
+    if (room === 's137') {
+      await reject(({ body, targets }) => {
+        const action = targets[0].behaviors.trigger[body[0].then[1].selection.value]
+        action.flow.stages[0].body.find((cmd) => cmd.kind === 'wait').ms += 100
+      })
+    }
+    if (id !== '288') continue
+    await reject(({ save }) => {
+      save.world.script.entityState = { [room]: { e1814: 2 } }
+    })
+    await reject(({ project }) => {
+      project.sharedScripts.remote = {
+        self: 'none',
+        body: [{ kind: 'runEntityTrigger', target: { scene: room, entity: 'e1814' } }],
+      }
+    })
+    await reject(({ body }) => {
+      body[0].then.pop()
+    })
+    await reject(({ body }) => {
+      body[0].then[2].count = 2
+    })
+    await reject(({ body }) => {
+      body[0].then[3].target.entity = 'e1817'
+    })
+    await reject(({ body }) => {
+      body[0].then[0].then.unshift({ kind: 'giveMoney', delta: 100 })
+    })
+    await reject(({ body }) => {
+      const first = body[0].cond.cond.target
+      body[0].then[0].cond.cond.target = structuredClone(first)
+      body[0].then[1] = structuredClone(body[1])
+      body[0].then[3] = structuredClone(body[2])
+    })
+    await reject(({ body, targets }) => {
+      const action = targets[0].behaviors.trigger[body[1].selection.value]
+      action.flow.stages[1].body.find((cmd) => cmd.kind === 'dialog').cue.rows[0].text = 'dlg.3360'
+    })
+  }
+})
+
+test('guarded recipients restore only self-facing greetings, the request and the paired reward notices', async () => {
+  const read = (path) =>
+    readFile(resolve('projects/pal', path)).catch((error) => {
+      if (error.code === 'ENOENT') throw new DOMException(path, 'NotFoundError')
+      throw error
+    })
+  const pal = await loadCurrentProjectFrom({
+    readText: async (path) => (await read(path)).toString(),
+    readJson: async (path) => JSON.parse(await read(path)),
+    readBytes: async (path) => Uint8Array.from(await read(path)).buffer,
+    urlFor: async (path) => pathToFileURL(resolve('projects/pal', path)).href,
+  })
+  const [gate, house, home] = await loadAllScenes({ ...pal, sceneIds: ['s100', 's118', 's137'] })
+  // Use runtime commands, not the authoring representation with nested speaker identities.
+  async function check(scene, id, key, restore) {
+    const item = pal.items[id]
+    const body = item.use.effects[0].script.body
+    const select = body[1].target.entity === key ? body[1] : body[0].then[1]
+    const project = { manifest: { id: 'test' }, items: { [id]: item }, sharedScripts: {} }
+    function parts(room) {
+      const actor = room.entities.find((e) => e.id === key)
+      const primary = actor.behaviors.trigger.default.flow.stages
+      const chosen = actor.behaviors.trigger[select.selection.value].flow.stages
+      return {
+        actor,
+        ask: primary[0].body,
+        repeat: primary[1]?.body,
+        give: chosen[0].body,
+        after: chosen[1].body,
+      }
+    }
+    const prior = structuredClone(scene)
+    restore(parts(prior))
+    const digest = await projectProgramDigest(project, [prior])
+    const cursor = { resume: { digest, frames: [{ index: 0 }] } }
+    const save = {
+      world: { script: { behaviors: { entities: { home: { npc: { auto: { cursor } } } } } } },
+      sceneRuntime: {},
+    }
+    const verify = (room) => verifyCheckpointSource(project, [room], save, [prior])
+    const snapshot = structuredClone(scene)
+    assert.ok((await verify(scene)).preflight)
+    assert.deepEqual(scene, snapshot)
+    return async (change) => {
+      const room = structuredClone(scene)
+      change(parts(room))
+      await assert.rejects(verify(room), { message: `checkpoint dependency changed: ${scene.id}` })
+    }
+  }
+  function originalGreeting(body) {
+    body.shift()
+    for (const command of body) if (command.kind === 'dialog') delete command.cue.slot
+  }
+  const rejectMaid = await check(house, '287', 'e2165', ({ ask, give }) => {
+    originalGreeting(ask)
+    delete give[4].cue.autoAdvance
+  })
+  await rejectMaid(({ give }) => {
+    give[4].cue.autoAdvance = 10
+  })
+  await rejectMaid(({ ask }) => {
+    ask[0].target.entity = 'e2167'
+  })
+  await rejectMaid(({ ask }) => {
+    ask.shift()
+  })
+  const rejectGuard = await check(gate, '288', 'e1817', ({ ask, repeat, after }) => {
+    originalGreeting(repeat)
+    originalGreeting(after)
+    delete ask[1].cue.autoAdvance
+    delete ask[1].cue.slot
+    delete ask[2].onNo[1].cue.slot
+    delete ask[4].cue.slot
+    delete ask[8].cue.autoAdvance
+    ask.splice(6, 1)
+    ask.shift()
+  })
+  await rejectGuard(({ ask }) => {
+    ask[2].onNo[1].cue.rows[0].text = ask[1].cue.rows[0].text
+  })
+  await rejectGuard(({ ask }) => {
+    ask[6].ms = 200
+  })
+  await rejectGuard(({ ask }) => {
+    ask[8].cue.autoAdvance = 1300
+  })
+  await rejectGuard(({ after }) => {
+    after[0].target.scene = 's118'
+  })
+  await rejectGuard(({ repeat }) => {
+    repeat[1].cue.slot = 'bottom'
+  })
+  const rejectParcel = await check(home, '271', 'e2332', ({ ask, give, after }) => {
+    originalGreeting(ask)
+    originalGreeting(after)
+    give[10].ms = 80
+    delete give[43].cue.autoAdvance
+    delete give[36].cue.autoAdvance
+    for (const i of [42, 35, 15, 9, 0]) give.splice(i, 1)
+  })
+  await rejectParcel(({ give }) => {
+    give[10].ms = 300
+  })
+  await rejectParcel(({ give }) => {
+    give[35].ms = 200
+  })
+  await rejectParcel(({ give }) => {
+    give[43].cue.autoAdvance = 1200
+  })
+  await rejectParcel(({ give }) => {
+    give.splice(14, 0, ...give.splice(15, 1))
+  })
+  await rejectParcel(({ give }) => {
+    give[37].itemId = '271'
+  })
+  await rejectParcel(({ give }) => {
+    give.shift()
+  })
+  await rejectParcel(({ actor }) => {
+    actor.pages[0].trigger = Object.keys(actor.behaviors.trigger).find((key) => key !== 'default')
+  })
 })

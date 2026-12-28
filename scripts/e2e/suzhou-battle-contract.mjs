@@ -21,6 +21,28 @@ export function battleEvents({ events, engine, seed, errors, overflow }, expecte
   return { of, one }
 }
 
+// Before 53de83a15 the Game recorder reused the continuation label for
+// a defeated enemy's reward. Bind that spelling to its exact producer.
+// A field reward after the battle never substitutes for the enemy drop.
+export function defeatedNotices(report, of, finished) {
+  const game = report.engine === 'game'
+  const legacy =
+    game &&
+    report.hashes['scripts/e2e/boss-entrances/observe.mjs'] ===
+      'd65970e375ee20e82a92deed3bb839259bcee68bd6b6997b065c3f6001d683f2'
+  const notes = of(legacy ? 'reward-note-drawn' : 'defeated-note-drawn')
+  assert.deepEqual(of(legacy ? 'defeated-note-drawn' : 'reward-note-drawn'), [])
+  for (const note of notes) {
+    const start = of('defeated-script-start').findLast((q) => q.order < note.order)
+    assert(start, 'drop without an enemy script')
+    const end = of('defeated-script-end').find((q) => q.order > start.order)
+    assert(end && end.id === start.id && end.slot === start.slot, 'drop owner')
+    if (game) assert(end.order < note.order && note.order < finished.order, 'Game drop phase')
+    else assert(finished.order < start.order && note.order < end.order, 'Reforge drop phase')
+  }
+  return notes
+}
+
 export function verifyEntryClear(causes, source, path, slots, precedingClear, hold) {
   const commands = causes.filter(
     (t) => t.phase === 'command' && t.occurrence?.command?.kind === 'startBattle',

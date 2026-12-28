@@ -1,5 +1,6 @@
 import {
   type AuthorSceneDef,
+  type AuthorStagesFlow,
   emptyWorldScriptState,
   type FadeColor,
   resolveAuthorDialogueTree,
@@ -718,4 +719,123 @@ test.each([
   p.stop()
   expect(p.view.entity.has('npc')).toBe(false)
   expect(target).toEqual(originalTarget)
+})
+
+test('preview entry progress seeds a transfer once, without replacing the selected starting flow', async () => {
+  const source = room('outside'),
+    target = room('inside')
+  arrival(target, [say('first')])
+  const channel = target.hooks!.onEnter!
+  channel.variants.rain = {
+    label: '下雨',
+    order: 1,
+    flow: {
+      kind: 'stages',
+      initial: 'rain',
+      stages: [
+        { id: 'rain', body: [say('rain')], next: 'wet' },
+        { id: 'wet', body: [say('coat')], next: { kind: 'complete' } },
+      ],
+    },
+  }
+  const state: ScriptPreviewState = {
+    id: 'arrival',
+    name: '门前',
+    scenes: [{ sceneId: target.id, entities: [] }],
+  }
+  const launch = () => {
+    const p = new Playback(
+      runtimeSceneView(
+        resolveAuthorDialogueTree(source, {}, 'test.scene'),
+        emptyWorldScriptState(),
+      ),
+      { initialState: state },
+    )
+    live.push(p)
+    start(p, source, [source, target], [{ kind: 'loadScene', scene: target.id }])
+    return p
+  }
+  const slice = state.scenes[0]!
+  slice.onEnter = { hook: 'arrival', at: { kind: 'completed' } }
+  const returned = launch()
+  await advanceTo(returned, () => returned.mode === 'done')
+  expect(returned.view.dialog).toBeNull()
+  slice.onEnter = { hook: 'rain', at: { kind: 'stage', stage: 'wet' } }
+  const later = launch()
+  await advanceTo(later, () => !!later.view.dialog)
+  expect(later.view.dialog?.cue.rows[0]).toMatchObject({ text: 'coat' })
+  expect(slice.onEnter).toEqual({ hook: 'rain', at: { kind: 'stage', stage: 'wet' } })
+  slice.onEnter = { hook: 'rain', at: { kind: 'stage', stage: 'missing' } }
+  const broken = launch()
+  await settle()
+  expect(broken.error).toContain('inside / rain / missing')
+})
+
+test('a selected entry advances its own stage before a return trip within the preview', async () => {
+  const clearing = room('clearing')
+  const memory = room('memory')
+  arrival(clearing, [say('ordinary visit')])
+  arrival(memory, [{ kind: 'loadScene', scene: clearing.id }])
+  const flow: AuthorStagesFlow = {
+    kind: 'stages',
+    initial: 'before',
+    stages: [
+      { id: 'before', body: [say('earlier')], next: 'leave' },
+      { id: 'leave', body: [{ kind: 'loadScene', scene: memory.id }], next: 'return' },
+      { id: 'return', body: [say('returned')], next: { kind: 'complete' } },
+    ],
+  }
+  clearing.hooks!.onEnter!.variants.recall = { label: 'Recollection', order: 1, flow }
+  const p = new Playback(
+    runtimeSceneView(
+      resolveAuthorDialogueTree(clearing, {}, 'test.scene'),
+      emptyWorldScriptState(),
+    ),
+  )
+  live.push(p)
+  p.playCanonical('leave', flow, {
+    scene: clearing,
+    scenes: [clearing, memory],
+    sharedScripts: {},
+    actorsById: {},
+    cursor: { kind: 'stage', stage: 'leave' },
+    onEnterHook: 'recall',
+    allowSceneEntry: true,
+    runSceneEntry: true,
+  })
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.view.dialog?.cue.rows[0]).toMatchObject({ text: 'returned' })
+  expect(p.activePath).toContain('scene:clearing/return/')
+  expect(clearing.hooks!.onEnter!.initial).toBe('arrival')
+  expect(flow.initial).toBe('before')
+})
+
+test('a pan returning to the party keeps the dialogue framed while an actor departs', async () => {
+  const scene = room('gate')
+  const p = playback(scene)
+  const target = { scene: scene.id, entity: 'npc' }
+  start(
+    p,
+    scene,
+    [scene],
+    [
+      { kind: 'cameraPan', dx: 4, dy: 2, frames: 10, startImmediately: true },
+      { kind: 'cameraPan', dx: -2, dy: 0, frames: 20 },
+      say('still panned vertically'),
+      { kind: 'cameraPan', dx: 0, dy: -1, frames: 20 },
+      { kind: 'nudgeEntity', target, dx: 6, dy: 3 },
+      say('back at the party'),
+      { kind: 'cameraSnap' },
+      say('free preview'),
+    ],
+  )
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+  p.confirmDialog()
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.poi).toEqual({ kind: 'entity', id: target.entity })
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+  p.confirmDialog()
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
 })

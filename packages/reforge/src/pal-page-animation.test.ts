@@ -11,8 +11,22 @@ const sprites = new Map(validateSprites(spritesJson).map((sprite) => [sprite.id,
 
 function page(key: string) {
   const [sceneId, entityId, pageId] = key.split('/')
-  const entity = palScene(expectDefined(sceneId)).entities.find((item) => item.id === entityId)
-  const animation = entity?.pages?.find((candidate) => candidate.id === pageId)?.animation
+  const scene = palScene(expectDefined(sceneId))
+  const entity = scene.entities.find((item) => item.id === entityId)
+  const { animation } = expectDefined(entity?.pages?.find((candidate) => candidate.id === pageId))
+  // L17104 的三个原页与 L17140 的三人改为同拍启动。原页地址仍按冻结样本逐帧核对。
+  if (['s130/e2275/default', 's130/e2277/default', 's130/e2279/default'].includes(key)) {
+    expect(animation, key).toBeUndefined()
+    const flow = scene.entities.find((item) => item.id === 'e2275')?.behaviors?.auto?.default?.flow
+    const command = flow?.stages
+      .find((stage) => stage.id === flow.initial)
+      ?.body.find((c) => c.kind === 'playEntityAction' && c.target.entity === entityId)
+    if (command?.kind !== 'playEntityAction') throw new Error(`missing hall action ${key}`)
+    const { target, sprite, action, loop, startAtMs, wait } = command
+    expect(target).toEqual({ scene: sceneId, entity: entityId })
+    expect(wait).toBe(false)
+    return { sprite, action, loop, ...(startAtMs === undefined ? {} : { startAtMs }) }
+  }
   if (!animation) throw new Error(`missing animation ${key}`)
   return animation
 }

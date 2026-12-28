@@ -111,6 +111,27 @@ describe('PAL item scheme author labels', () => {
     ]
     const retiredPaths = new Set(retiredSchemes.map(([path]) => path))
     const authoredNames = new Map([
+      ['scenes.s137.entities.e2332.behaviors.trigger.c8-33211f0dd717', '归还布包：告知古董商死讯'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-f0eb9cfbf43b', '接到失而复得的布包'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-adc3f9a19936', '清点失物后质问二人'],
+      ['scenes.s097.entities.e1782.behaviors.auto.c8-aa132f81f20b', '怀疑二人私藏葫芦'],
+      ['scenes.s097.entities.e1782.behaviors.trigger.c8-4ddfec39e30e', '归还布包时清点失物'],
+      ['scenes.s051.entities.e876.behaviors.trigger.c8-c79ffa02dfec', '钓获鲤鱼：归还钓竿'],
+      ['scenes.s049.entities.e830.behaviors.trigger.c8-399fa4daabe1', '使用钓竿：在桥上钓鱼'],
+      ['scenes.s049.hooks.onEnter.variants.c8-9d186873b205', '灵儿康复后回村'],
+      ['scenes.s049.entities.e813.behaviors.trigger.c8-d175236a94ed', '让路后为三人指路'],
+      ['scenes.s053.entities.e904.behaviors.trigger.c8-a962aeca50ea', '服下六神丹：灵儿苏醒归队'],
+      ['scenes.s118.entities.e2167.behaviors.trigger.c8-a8371e99d252', '误递情书：夫人疑问'],
+      [
+        'scenes.s118.entities.e2165.behaviors.trigger.c8-b88cfe32b808',
+        '递交阿辉情书：阿香托还玉佩',
+      ],
+      [
+        'scenes.s118.entities.e2165.behaviors.trigger.c8-52f500a4f853',
+        '说明玉佩来源：阿香拒绝两人',
+      ],
+      ['scenes.s100.entities.e1814.behaviors.trigger.c8-111ec5fb644a', '玉佩归属：阿德承认赠佩'],
+      ['scenes.s100.entities.e1817.behaviors.trigger.c8-bbe7bfb24978', '追问玉佩：阿辉否认赠佩'],
       ['scenes.s001.entities.e19.behaviors.trigger.c8-74bc98f07f8e', '赠酒后：给钱托逍遥买鲜虾'],
       ['scenes.s003.entities.e62.behaviors.trigger.c8-321c0a7d7de1', '赠桂花酒：约定山神庙学剑'],
       ['scenes.s047.entities.e757.behaviors.trigger.c8-602d89c238c1', '石钥匙解锁并打开石门'],
@@ -124,7 +145,7 @@ describe('PAL item scheme author labels', () => {
         .filter(({ path }) => retiredPaths.has(path))
         .map(({ path, itemId, label }) => [path, itemId, label]),
     ).toEqual(retiredSchemes)
-    expect(labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(4)
+    expect(labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(19)
     expect(project.labels).toEqual(
       labels
         .filter(({ path }) => !retiredPaths.has(path))

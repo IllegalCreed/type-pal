@@ -75,12 +75,49 @@ const beforeYangzhou = fixedPublicationTree(
   documentLocationAdmission.testingCatalogYangzhouBaseRevision,
 ).read(contract)
 
-test('Yangzhou binds the joint run and the parcel rule to the complete 065 publication', () => {
+const beforeCapital = fixedPublicationTree(
+  documentLocationAdmission.testingCatalogCapitalBaseRevision,
+).read(contract)
+
+test('Capital adds its 096 handoff without rewriting the joint city and mountain run', () => {
   const beforeBaihe = readSnapshot(
     documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
     contract,
   )
   const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const published = suzhouSource(contract)
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      beforeBaihe,
+      beforeGuiyin,
+      beforeYangzhou,
+      beforeCapital,
+    )
+  assert.equal(restore(text), published)
+
+  assert.throws(
+    () => restore(text.replace('--capital --headless', '--capital --stop-at 119')),
+    /Capital replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('Last reviewed: 2026-12-28', 'Last reviewed: 2026-12-27')),
+    /Capital editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--yangzhou --headless', '--yangzhou --stop-at 081')),
+    /096 predecessor/,
+  )
+})
+
+test('Yangzhou binds the joint run and the parcel rule to the complete 065 publication', () => {
+  const beforeBaihe = readSnapshot(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+    contract,
+  )
+  const text = beforeCapital.toString('utf8')
   const published = suzhouSource(contract)
   const restore = (body) =>
     restoreTestingE2EChapterOneContinuousContract(

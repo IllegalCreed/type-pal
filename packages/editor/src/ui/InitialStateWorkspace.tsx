@@ -39,6 +39,7 @@ import { PanelResizeHandle, useStoredPanelNumber } from './PanelResizeHandle.js'
 import { clampPanelSize } from './panel-layout.js'
 import { SceneCanvas } from './SceneCanvas.js'
 import {
+  PreviewArrivalInspector,
   PreviewPlayerStartInspector,
   SceneInitialStateInspector,
 } from './SceneInitialStateEditor.js'
@@ -590,6 +591,16 @@ export function InitialStateWorkspace(props: {
                       onChange={(player) => {
                         const { player: _previous, ...entitiesAndScene } = slice
                         updateSlice(player ? { ...entitiesAndScene, player } : entitiesAndScene)
+                      }}
+                    />
+                  ) : null}
+                  {scene && slice ? (
+                    <PreviewArrivalInspector
+                      channel={props.authorScenes.find((s) => s.id === scene.id)?.hooks?.onEnter}
+                      value={slice.onEnter}
+                      onChange={(onEnter) => {
+                        const { onEnter: _previous, ...rest } = slice
+                        updateSlice(onEnter ? { ...rest, onEnter } : rest)
                       }}
                     />
                   ) : null}

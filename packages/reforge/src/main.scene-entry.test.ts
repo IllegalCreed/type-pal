@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { key, paintedText } from './__tests__/runtime-shell/driver.js'
+import { drain, key, paintedText } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands } from './__tests__/runtime-shell/project.js'
 import { advance, bootScenario, state } from './__tests__/runtime-shell/scenarios.js'
 import { interactiveWalker, sceneWithEntry } from './__tests__/runtime-shell/scene-entry.js'
@@ -35,6 +35,60 @@ test('脚本切场景进入带 fade 入场契约的目标：入场事务显式 f
   })
   expect(revealing).toBe(true)
   expect(state().renderDebug.fadeBlack).toBe(0)
+  run.assertInputUnchanged()
+})
+
+test.each([100, 16])('并行淡入的首个可见帧保留入场站位，每帧 %i 毫秒', async (step) => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const assemble = WorldScenePresentation.prototype.sprites
+  const samples: number[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'sprites').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const sprites = assemble.call(this, input)
+    const { sceneId, renderDebug } = state()
+    if (sceneId === 'b' && renderDebug.fadeBlack < 1) samples.push(input.player.pos.col)
+    return sprites
+  })
+  const first = sceneWithCommands('a', [
+    { kind: 'wait', ms: 200 },
+    { kind: 'loadScene', scene: 'b' },
+  ])
+  const reveal = { kind: 'fade' as const, outMs: 200, inMs: 600, withBody: true as const }
+  const second = sceneWithEntry(
+    'b',
+    reveal,
+    [
+      {
+        kind: 'sceneTimeline',
+        label: '出门',
+        tracks: [
+          {
+            id: 'hero',
+            label: '主角',
+            cues: [
+              { atMs: 100, body: [{ kind: 'nudgeParty', dx: 16, dy: 8 }] },
+              { atMs: 300, body: [{ kind: 'nudgeParty', dx: 16, dy: 8 }] },
+            ],
+          },
+        ],
+      },
+    ],
+    [
+      { kind: 'teleportParty', pos: { col: 3, row: 3, height: 0 } },
+      { kind: 'nudgeParty', dx: 16, dy: 8 },
+    ],
+  )
+  const run = await bootScenario(host, { first, second })
+  for (let i = 0; i < 120 && (state().sceneId !== 'b' || state().script.running); i++) {
+    await host.frame(step)
+    await drain()
+    await host.settleIO()
+  }
+  expect(state().script.running).toBe(false)
+  expect(samples.filter((v, i) => v !== samples[i - 1])).toEqual([4, 5, 6])
   run.assertInputUnchanged()
 })
 

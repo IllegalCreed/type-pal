@@ -13,6 +13,7 @@
   "entities": [
     {
       "id": "e2295",
+      "label": "炫富客人的房间出口",
       "pos": {
         "col": 62,
         "row": 37,
@@ -34,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开炫富客人的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -42,6 +43,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "kind": "loadScene",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2296",
+      "label": "左列空房出口",
       "pos": {
         "col": 85,
         "row": 59,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开左列空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-1dc8d50a",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e2297",
+      "label": "惊呼有人偷看的房间出口",
       "pos": {
         "col": 111,
         "row": 72,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开惊呼有人偷看的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-dbdf0ed8",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e2298",
+      "label": "左列尽头的房间出口",
       "pos": {
         "col": 133,
         "row": 97,
@@ -189,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开左列尽头的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-917b0020",
@@ -220,6 +228,7 @@
     },
     {
       "id": "e2299",
+      "label": "右列上方的空房出口",
       "pos": {
         "col": 61,
         "row": -13,
@@ -241,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开右列上方的空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -249,6 +258,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-4e9bc662",
@@ -272,6 +282,7 @@
     },
     {
       "id": "e2300",
+      "label": "右列近门的房间出口",
       "pos": {
         "col": 74,
         "row": 15,
@@ -293,7 +304,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开右列近门的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -301,6 +312,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-894eb95c",
@@ -324,6 +336,7 @@
     },
     {
       "id": "e2301",
+      "label": "小雪的房间出口",
       "pos": {
         "col": 107,
         "row": 35,
@@ -345,7 +358,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开小雪的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -353,6 +366,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-35a4f904",
@@ -376,6 +390,7 @@
     },
     {
       "id": "e2302",
+      "label": "右列下方的空房出口",
       "pos": {
         "col": 126,
         "row": 58,
@@ -397,7 +412,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开右列下方的空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -405,6 +420,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-364f4b55",
@@ -428,6 +444,7 @@
     },
     {
       "id": "e2303",
+      "label": "小莲儿的房间出口",
       "pos": {
         "col": 146,
         "row": 80,
@@ -449,7 +466,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开小莲儿的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -457,6 +474,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "出门回到客房走廊",
                   "body": [
                     {
                       "entryId": "pal-entry-4dd21bf2",
@@ -480,6 +498,7 @@
     },
     {
       "id": "e2304",
+      "label": "惊呼有人偷看的姑娘",
       "pos": {
         "col": 100,
         "row": 67,
@@ -502,7 +521,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入：惊呼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -510,6 +529,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "喊出有人跑进来偷看",
                   "body": [
                     {
                       "cue": {
@@ -534,6 +554,7 @@
     },
     {
       "id": "e2305",
+      "label": "质问闯入者的客人",
       "pos": {
         "col": 103,
         "row": 68,
@@ -558,7 +579,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入：质问",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -566,6 +587,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "责问来人为何擅自进屋",
                   "body": [
                     {
                       "cue": {
@@ -588,7 +610,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "客房内：在姑娘身旁停留",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -596,7 +618,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝右方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -638,6 +660,7 @@
     },
     {
       "id": "e2306",
+      "label": "炫富的客人",
       "pos": {
         "col": 58,
         "row": 27,
@@ -665,7 +688,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客房闲谈：夸耀身家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -673,6 +696,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "自夸有钱，受到皇帝般的款待",
                   "body": [
                     {
                       "cue": {
@@ -696,6 +720,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "笑说有钱就该这样花",
                   "body": [
                     {
                       "cue": {
@@ -721,6 +746,7 @@
     },
     {
       "id": "e2307",
+      "label": "招呼客人的姑娘（炫富客人身旁）",
       "pos": {
         "col": 57,
         "row": 27,
@@ -744,7 +770,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客房迎客：打招呼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -752,6 +778,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向来访的公子问好",
                   "body": [
                     {
                       "cue": {
@@ -777,6 +804,7 @@
     },
     {
       "id": "e2308",
+      "label": "招呼客人的姑娘（左列尽头）",
       "pos": {
         "col": 130,
         "row": 89,
@@ -800,7 +828,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客房迎客：打招呼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -808,6 +836,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向来访的公子问好",
                   "body": [
                     {
                       "cue": {
@@ -833,6 +862,7 @@
     },
     {
       "id": "e2309",
+      "label": "赶人的客人（左列尽头）",
       "pos": {
         "col": 130,
         "row": 91,
@@ -857,7 +887,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入：赶人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -865,6 +895,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "警告别看，叫来人出去",
                   "body": [
                     {
                       "cue": {
@@ -888,7 +919,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "客房内：在姑娘身旁停留",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -896,7 +927,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -938,6 +969,7 @@
     },
     {
       "id": "e2310",
+      "label": "招呼客人的姑娘（右列近门）",
       "pos": {
         "col": 78,
         "row": 5,
@@ -960,7 +992,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客房迎客：打招呼",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -968,6 +1000,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "向来访的公子问好",
                   "body": [
                     {
                       "cue": {
@@ -993,6 +1026,7 @@
     },
     {
       "id": "e2311",
+      "label": "赶人的客人（右列近门）",
       "pos": {
         "col": 74,
         "row": 5,
@@ -1020,7 +1054,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "有人闯入：赶人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1028,6 +1062,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "警告别看，叫来人出去",
                   "body": [
                     {
                       "cue": {
@@ -1053,6 +1088,7 @@
     },
     {
       "id": "e2312",
+      "label": "小雪（独自在房里）",
       "pos": {
         "col": 101,
         "row": 25,
@@ -1076,7 +1112,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "客房闲谈：自我怀疑",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1084,6 +1120,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "苦恼为何客人总不喜欢自己",
                   "body": [
                     {
                       "cue": {
@@ -1135,7 +1172,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "小莲儿招揽客人：自报身价",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1143,7 +1180,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "问公子是否需要自己，声称收费最低",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1157,7 +1210,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.胖妓女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -1177,6 +1231,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1189,7 +1258,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.胖妓女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1258,6 +1328,21 @@
                   "id": "ordinary-greeting",
                   "label": "恢复日常招呼",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s132",
+                        "entity": "e2313"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -1364,7 +1449,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "走进怡红院客房：室内奏乐",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1372,6 +1457,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "播放客房乐曲",
                 "body": [
                   {
                     "asset": "music.pal.066",

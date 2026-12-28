@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { checkPassageChase } from './baihe-passage-hunt.mjs'
-import { pursuitFoot } from './suzhou-cave-ground.mjs'
+import { projectedWall, pursuitFoot } from './suzhou-cave-ground.mjs'
 import { caveBeats } from './suzhou-cave-party.mjs'
 
 export function batches(trace, game) {
@@ -71,11 +71,12 @@ export function tombSidestep(id) {
   function options(wall, point, dir, chase) {
     const primary = pursuitFoot(wall, false, point, dir, chase)
     if (primary === point) return []
+    if (projectedWall(wall, point, dir, chase)) return [primary]
     const signs = remaining ? [side] : [preferred, -preferred]
     return [
       primary,
       ...signs
-        .map((n) => pursuitFoot(wall, false, point, (dir + n + 4) % 4, chase))
+        .map((n) => pursuitFoot(wall, false, point, (dir + n + 4) % 4, chase, 'side'))
         .map((p) => (p === point ? null : p)),
     ]
   }
@@ -86,9 +87,11 @@ export function tombSidestep(id) {
       reset()
       return [primary, dir]
     }
+    // A wall recovery never spends a second choice to evade a body.
+    if (projectedWall(wall, point, dir, chase)) return [point, dir]
     for (const sign of remaining ? [side] : [preferred, -preferred]) {
       const turn = (dir + sign + 4) % 4
-      const candidate = pursuitFoot(wall, false, point, turn, chase)
+      const candidate = pursuitFoot(wall, false, point, turn, chase, 'side')
       if (candidate === point || wall(...candidate, true)) continue
       side = sign
       remaining = remaining ? remaining - 1 : 3

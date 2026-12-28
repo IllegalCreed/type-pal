@@ -728,6 +728,7 @@ async function bootWorld(
   }
   const ditherTransition = new DitherTransitionController<ImageData>()
   const sceneEntrySession = new SceneEntrySession<ImageData>()
+  let lastRevealedEntry = 0
   const frameSequenceReader = new FrameSequenceReader(project.assetResolver)
   const frameAnimationPresentation = new FrameAnimationPresentationState()
   let frameAnimationPlaybackAbort: AbortController | null = null
@@ -986,6 +987,9 @@ async function bootWorld(
     clearArrivalPose()
     worldPresentation.clearPartyPoses()
     delete canonicalScript.vars['sys:partyLayer']
+    // 常驻屏幕波仅属于当前场景。目标入场脚本可重设，读档则恢复原场景的值。
+    delete canonicalScript.vars['sys:screenWave']
+    delete canonicalScript.vars['sys:waveProgression']
     walking = false
     stepFrame = inheritedStride
     // 定点落位按朝向铺满新轨迹。原地切场沿用来源队形和之前的脚迹。
@@ -1087,7 +1091,7 @@ async function bootWorld(
   let autoRunnersPendingForEntry = false
   // Retain restored auto poses while the authored no-entry fade is pending.
   // A restored auto gait is already a valid projected pose during that interval.
-  let autoRunnersGatePending = false
+  let autoRunnersGatePending: 'source' | 'modern' | undefined
   const fadeDriver = new SupersedingFadeDriver(0) // 0 透明 → 1 全黑；新事务连续接管并兑现旧 Promise
   let fadeCurtain: FadeColor = 'black'
   let fadeDirection: 'in' | 'out' = 'out'
@@ -1805,6 +1809,9 @@ async function bootWorld(
     } finally {
       sceneEntrySession.complete(entry.token)
     }
+    // A parallel reveal commits while the foreground script is still playing.
+    // Release the ambient clock here. Script-owned actors keep their authority.
+    if (reveal.kind === 'fade' && reveal.withBody) finishEntryAutoActivation(entry.targetSceneId)
   }
 
   // ══ E6a 实体定位权威(设计:docs/phase2/archive/designs/e6-position-authority-design.md)══
@@ -2630,6 +2637,21 @@ async function bootWorld(
         await frames.waitForWorldPaint(signal, true)
       }
       await presentation.waitPassive(ms, signal ?? new AbortController().signal)
+      // A slow first frame can consume a whole movement interval while the
+      // prepared scene is still black. Submit the initial position before
+      // consuming the next cue, without resetting the timeline's clock.
+      const entry = sceneEntrySession.active
+      if (
+        ms > 0 &&
+        signal &&
+        signal === scriptAbort?.signal &&
+        entry?.phase === 'revealing' &&
+        entry.reveal.kind === 'fade' &&
+        entry.reveal.withBody
+      ) {
+        while (sceneEntrySession.active?.token === entry.token && lastRevealedEntry !== entry.token)
+          await frames.waitForWorldPaint(signal)
+      }
     },
     teleportParty: (pos, fc) => {
       takeByScript('party')
@@ -2788,14 +2810,19 @@ async function bootWorld(
             followState,
             sourceLanding?.stride ?? battleStride ?? (displaced ? stepFrame : undefined),
           )
-          if (displaced?.gesture) presentArrivalPose(displaced.gesture)
+          // Retain the final stair stride until the destination has painted.
+          // An empty arrival can release control before even the first RAF.
+          if (displaced && currentPosition && cut) {
+            walking = true
+            scriptedPartyLandingNeedsPaint = true
+          } else if (displaced?.gesture) presentArrivalPose(displaced.gesture)
           const arrival = signal && teleportArrivals.get(signal)
           if (arrival) applyTeleportArrival(arrival)
           startMusic?.()
         },
         shouldCleanup: () => sceneSwitchIntent.isCurrent(sceneToken),
         cleanup: () => {
-          autoRunnersGatePending = false
+          autoRunnersGatePending = undefined
           preserveClosedDialogFrame = false
           ditherTransition.cancelOwned(visualOwner)
           sceneEntrySession.cancel()
@@ -2812,15 +2839,15 @@ async function bootWorld(
       pendingOnEnter = plan.onEnterBinding ? sceneId : null
       sceneChangedByScript = 'arrival' // X1:演出链全部收尾后写 auto 档
       autoRunnersPendingForEntry = Boolean(entry)
-      autoRunnersGatePending = false
+      autoRunnersGatePending = undefined
       if (!entry) {
         if (!cut || fadeDriver.value > 0) {
-          autoRunnersGatePending = true
+          autoRunnersGatePending = transition?.kind === 'source' ? 'source' : 'modern'
           markSceneLoad(fromSceneId, sceneId, 'fade-in')
           const fadeInMs = transition?.inMs ?? 260
           await hostFade('in', fadeInMs, 'black', signal, visualOwner)
           assertRequestCurrent()
-          autoRunnersGatePending = false
+          autoRunnersGatePending = undefined
         }
         markSceneLoad(fromSceneId, sceneId, 'done')
         startAutoRunners()
@@ -3251,6 +3278,12 @@ async function bootWorld(
             false,
           ).then(() => undefined),
         commit: (candidate) => {
+          // Swapping the same actors changes the occupants of the
+          // slots. Static offsets and standing turns are part of that
+          // formation and can differ from the last walking trail.
+          const reordering =
+            world.party.length === candidate.party.length &&
+            world.party.every((old) => candidate.party.some((next) => next.id === old.id))
           if (world.party[0]?.id !== candidate.party[0]?.id) {
             authoredPartyFacing = null
             clearArrivalPose()
@@ -3258,12 +3291,6 @@ async function bootWorld(
             // Rejoining a solo walker reuses the actual path, including
             // fractional strides. OP_SET_PARTY does not teleport the group.
             const regrouping = world.party.length === 1 && candidate.party.length > 1
-            // Swapping the same actors changes the occupants of the
-            // slots, not the path. In particular a stationary turn does
-            // not move the new follower to the other side of the leader.
-            const reordering =
-              world.party.length === candidate.party.length &&
-              world.party.every((old) => candidate.party.some((next) => next.id === old.id))
             if (
               !regrouping &&
               !reordering &&
@@ -3277,7 +3304,7 @@ async function bootWorld(
           world.party = candidate.party
           world.reserve = candidate.reserve
           world.learnedSkills = candidate.learnedSkills
-          followerFrozen.length = 0
+          if (!reordering) followerFrozen.length = 0
           followerPos.length = 0
           followerAuth.clear()
           // setParty changes the follower index set but must not leave an active party mount in a
@@ -4752,6 +4779,7 @@ async function bootWorld(
       !hostileBusy &&
       !motion.partyMove &&
       !inputDirection &&
+      !scriptedPartyLandingNeedsPaint &&
       ((!playerInputStride && !releasedTouch) || !partyControlsOpen || playerInputBlockedByEdge)
     )
       walking = false
@@ -4796,7 +4824,13 @@ async function bootWorld(
       (!hostileMotionGateOpen() || !hostileAtContact('pre-step'))
     )
       facing = inputDirection
-    if (partyControlsOpen && !motion.partyMove && !authority.has('party') && !heldDirection) {
+    if (
+      partyControlsOpen &&
+      !motion.partyMove &&
+      !authority.has('party') &&
+      !heldDirection &&
+      !scriptedPartyLandingNeedsPaint
+    ) {
       const settled = settleWalkAnimation({ walking, stepFrame })
       walking = settled.walking
       stepFrame = settled.stepFrame
@@ -5985,7 +6019,7 @@ async function bootWorld(
     }
   }
   function stopAutoRunners(rememberScene = true): void {
-    autoRunnersGatePending = false
+    autoRunnersGatePending = undefined
     if (rememberScene) sceneRuntimeStates[activeScene.scene.id] = captureSceneRuntime(world)
     // AbortSignal 只会在 host Promise 返回后被 runner 检查；先失效 host 的提交 token，
     // 保证旧场景 auto 已经卡进资源 await 时也不能在新场景提交后反写。
@@ -6146,9 +6180,10 @@ async function bootWorld(
       triggerEntity?.pages?.[0]?.trigger?.on === 'touch' &&
       activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout.kind !== 'directional'
     // A touch without directional sprite frames keeps the contact step visible.
-    // An entry hook can run while the newly materialized party is already standing.
-    // It does not consume an additional idle stride beat in that scene.
-    if (!stationaryTouch && (walking || source.kind !== 'entry')) {
+    // Entry starts on the pose committed by the scene switch. This can be
+    // the last stair stride on a continuous crossing. The hook itself is
+    // neither an idle beat nor a new touch, even when its body is empty.
+    if (!stationaryTouch && source.kind !== 'entry') {
       const settledWalk = settleWalkAnimation({ walking, stepFrame })
       walking = settledWalk.walking
       stepFrame = settledWalk.stepFrame
@@ -6920,13 +6955,17 @@ async function bootWorld(
     sceneRuntimeStates = structuredClone(payload.sceneRuntime)
     enter?.(world, sceneRuntimeStates)
     screenShake.start(0, 4)
-    const restoredPartyLayer = canonicalScript.vars['sys:partyLayer']
+    const restored = ['sys:partyLayer', 'sys:screenWave', 'sys:waveProgression'].map((key) => ({
+      key,
+      value: canonicalScript.vars[key],
+    }))
     const arrival = canonicalScript.vars['sys:arrivalGesture']
     commitSceneSwitch(plan, world, false, restoreActions, structuredClone(payload.formation))
     if (typeof arrival === 'number' && Number.isInteger(arrival) && arrival > 0)
       presentArrivalPose(arrival)
-    if (restoredPartyLayer !== undefined)
-      canonicalScript.vars['sys:partyLayer'] = restoredPartyLayer
+    for (const { key, value } of restored) {
+      if (value !== undefined) canonicalScript.vars[key] = value
+    }
     syncRuntimeScriptScratch(activeScene.scene.id)
     refreshCurrentCanonicalBindings()
     syncAmbience() // W6:读档瞬时还原氛围(夜档回夜;旧档缺省昼),不播过渡
@@ -7644,7 +7683,8 @@ async function bootWorld(
     advanceLifecycle: advanceLifecycleWorldStepIfEligible,
     advanceEntityActions: (dt) => {
       const sourceExitHeld = sourceExitFadeOwner !== undefined
-      // The target keeps its projected ambient phase until the entry stops owning the reveal.
+      // Native contact and source reveal hold actions owned by automatic runners. Base page
+      // animations, authored gestures and modern fades keep their normal timing.
       const entryHeld =
         autoRunnersPendingForEntry &&
         sceneEntrySession.active?.targetSceneId === activeScene.scene.id
@@ -7663,7 +7703,9 @@ async function bootWorld(
           motion.hasGait(id) ||
           motion.hasExplicitAnimation(id) ||
           (source === 'automatic' &&
-            (entryHeld ||
+            ((owner !== undefined &&
+              (autoRunnersGatePending === 'source' || touchOwnsAutoSafePoint())) ||
+              entryHeld ||
               (authority.get(id)?.kind === 'script' && !transporting) ||
               (owner !== undefined && authority.get(owner)?.kind === 'script')))
         )
@@ -7695,6 +7737,9 @@ async function bootWorld(
       motion.clearScriptGaitHandoffs()
       const canExposeWorld = canPaintUncoveredWorld()
       runWithPresentationFinalizer(() => render(frameAt), abortScript)
+      const entry = sceneEntrySession.active
+      if (worldOutputComposed && fadeDriver.value < 1 && entry?.phase === 'revealing')
+        lastRevealedEntry = entry.token
       if (canExposeWorld && worldOutputComposed) {
         const launch = nativeTouchLaunch
         if (

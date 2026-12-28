@@ -6,7 +6,7 @@ import { automatic, bootAutomaticScene, target } from './__tests__/runtime-shell
 import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellScene } from './__tests__/runtime-shell/project.js'
 import { advance, state } from './__tests__/runtime-shell/scenarios.js'
-import { landingZone } from './__tests__/runtime-shell/scene-entry.js'
+import { landingZone, sceneWithEntry } from './__tests__/runtime-shell/scene-entry.js'
 
 import { expectDefined } from './defined.js'
 
@@ -53,6 +53,102 @@ test('a scene without an entry starts its automatic behavior when its declared f
   expect(targetFadeCompleted).toBe(true)
   expect(state().sceneId).toBe('b')
   expect(state().world.money).toBe(59)
+  unchanged()
+})
+
+test('source return holds restored automatic actions, keeps page animations live and resumes at control', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic('target', [
+      {
+        kind: 'playEntityAction',
+        target,
+        sprite: 'walker',
+        action: 'gesture',
+        loop: true,
+        wait: false,
+      },
+    ]),
+    {
+      id: 'neighbor',
+      sprite: 'walker',
+      pos: { col: 6, row: 4, height: 0 },
+      initialPage: 'normal',
+      pages: [
+        {
+          id: 'normal',
+          label: 'Normal',
+          animation: { sprite: 'walker', action: 'gesture', loop: true },
+        },
+      ],
+    },
+    landingZone('switch', 3, 2, [
+      {
+        kind: 'loadScene',
+        scene: 'b',
+        transition: {
+          kind: 'source',
+          outMs: 600,
+          inMs: 600,
+          color: 'black',
+          evidenceId: 'pal-load-scene-1650',
+        },
+      },
+    ]),
+  ]
+  const second = sceneWithCommands('b', [
+    {
+      kind: 'loadScene',
+      scene: 'a',
+      transition: {
+        kind: 'source',
+        outMs: 600,
+        inMs: 600,
+        color: 'black',
+        evidenceId: 'pal-load-scene-1650',
+      },
+    },
+  ])
+  const { h, unchanged } = await bootAutomaticScene(first, { second })
+  const { EntityActionPlayer } = await import('./entity-action-player.js')
+  const frames = vi.spyOn(EntityActionPlayer.prototype, 'frame')
+  await h.frame(100)
+  await drain()
+  await key(h, 'ArrowRight')
+  const player = frames.mock.contexts.at(-1)
+  if (!(player instanceof EntityActionPlayer)) throw new Error('missing action player')
+  const phase = () => player.capture().find((v) => v.entity === 'target')?.override
+  const background = () => player.capture().find((v) => v.entity === 'neighbor')?.base
+  const saved = phase()
+  expect(saved).toMatchObject({ source: 'automatic', binding: { loop: true } })
+  expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+  for (const dt of [16, 84, 100]) {
+    await h.frame(dt)
+    await drain()
+    expect(phase()).toEqual(saved)
+  }
+  await advance(h, () => state().sceneId === 'b')
+  await advance(h, () => state().sceneId === 'a')
+  expect(phase()).toEqual(saved)
+  const ambient = background()
+  expect(ambient).toBeDefined()
+  for (let tick = 0; tick < 6; tick++) {
+    expect(state().script.running).toBe(true)
+    await h.frame(100)
+    await drain()
+    expect(phase()).toEqual(saved)
+  }
+  expect(background()).toEqual({ ...ambient, stepIndex: 1 - expectDefined(ambient).stepIndex })
+  expect(state().script.running).toBe(false)
+  await h.frame(100)
+  await drain()
+  const active = expectDefined(saved)
+  const elapsed = active.elapsedInStepMs + 100
+  expect(phase()).toEqual({
+    ...saved,
+    stepIndex: (active.stepIndex + Math.floor(elapsed / 600)) % 2,
+    elapsedInStepMs: elapsed % 600,
+  })
   unchanged()
 })
 
@@ -275,4 +371,41 @@ test.each([
   } finally {
     readGate.resolve()
   }
+})
+
+test.each([
+  false,
+  true,
+])('parallel reveal resumes ambient work during the entry body only when withBody=%s', async (parallel) => {
+  const first = sceneWithCommands('a', [
+    { kind: 'wait', ms: 300 },
+    { kind: 'loadScene', scene: 'b' },
+  ])
+  const reveal = {
+    kind: 'fade' as const,
+    outMs: 200,
+    inMs: 500,
+    ...(parallel && { withBody: true }),
+  }
+  const second = sceneWithEntry('b', reveal, [
+    { kind: 'wait', ms: 1600 },
+    { kind: 'giveMoney', delta: 20 },
+  ])
+  second.entities = [automatic('target', [{ kind: 'giveMoney', delta: 9 }])]
+  const { h, unchanged } = await bootAutomaticScene(first, { second })
+  await advance(h, () => state().sceneId === 'b')
+  expect(state().sceneId).toBe('b')
+  for (let i = 0; i < 3; i++) {
+    await h.frame(100)
+    await drain()
+  }
+  expect(state().world.money).toBe(50)
+  for (let i = 0; i < 6; i++) {
+    await h.frame(100)
+    await drain()
+  }
+  expect(state().world.money).toBe(parallel ? 59 : 50)
+  await advance(h, () => !state().script.running)
+  expect(state().world.money).toBe(79)
+  unchanged()
 })

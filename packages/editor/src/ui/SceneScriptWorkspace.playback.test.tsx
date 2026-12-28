@@ -79,6 +79,7 @@ test('卸载工作区会停下正在等待的那次画布预览', async () => {
     })
     const instance = start.mock.contexts[0]
     if (!(instance instanceof Playback)) throw new Error('preview did not start')
+    expect(start.mock.calls[0]?.[2].onEnterHook).toBe('arrival')
     expect(instance.mode).toBe('running')
     expect(instance.onUi).toBeTypeOf('function')
     expect(instance.activePath).toBe('main/0')

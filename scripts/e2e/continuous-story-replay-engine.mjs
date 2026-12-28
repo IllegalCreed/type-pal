@@ -43,6 +43,7 @@ const { values } = parseArgs({
     baihe: { type: 'boolean' },
     guiyin: { type: 'boolean' },
     yangzhou: { type: 'boolean' },
+    capital: { type: 'boolean' },
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -52,7 +53,7 @@ const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const fromDock = Boolean(values.from)
 assert(
-  !(values.baihe || values.guiyin || values.yangzhou) || fromDock,
+  !(values.baihe || values.guiyin || values.yangzhou || values.capital) || fromDock,
   'chapter checkpoint required',
 )
 const chapter = requestedChapter(values)

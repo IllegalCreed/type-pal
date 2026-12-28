@@ -2743,8 +2743,7 @@
                     "identity": {
                       "kind": "unbound",
                       "speaker": "spk.蜘蛛精"
-                    },
-                    "slot": "bottom"
+                    }
                   }
                 }
               ],
@@ -2773,8 +2772,7 @@
                     "identity": {
                       "kind": "unbound",
                       "speaker": "spk.蜘蛛精"
-                    },
-                    "slot": "bottom"
+                    }
                   }
                 },
                 {
@@ -2816,8 +2814,7 @@
                     "identity": {
                       "kind": "unbound",
                       "speaker": "spk.蜘蛛精"
-                    },
-                    "slot": "bottom"
+                    }
                   }
                 },
                 {
@@ -2856,8 +2853,7 @@
                     "identity": {
                       "kind": "unbound",
                       "speaker": "spk.蜘蛛精"
-                    },
-                    "slot": "bottom"
+                    }
                   }
                 },
                 {
@@ -4616,52 +4612,42 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.048",
+                        "side": "left"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13121"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13122"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 },
                 {
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.023",
+                        "side": "right"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13123"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13124"
                       }
-                    ]
+                    ],
+                    "slot": "bottom"
                   }
                 },
                 {
@@ -4685,39 +4671,39 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.048",
+                        "side": "left"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13125"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13126"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 },
                 {
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.023",
+                        "side": "right"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13127"
                       }
-                    ]
+                    ],
+                    "slot": "bottom"
                   }
                 }
               ],
@@ -4732,26 +4718,21 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.048",
+                        "side": "left"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13128"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13129"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 },
                 {

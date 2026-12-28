@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2071",
+      "label": "渡口船夫",
       "pos": {
         "col": 99,
         "row": 18,
@@ -35,7 +36,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "暂时不渡客：请客人稍候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -43,6 +44,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "告诉客人过会儿再来搭船",
                   "body": [
                     {
                       "cue": {
@@ -63,7 +65,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "月如问船：遇见上香归来的云姨",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -71,6 +73,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "云姨说明晋元患病，邀月如同船回城探望",
                   "body": [
                     {
                       "cue": {
@@ -139,6 +142,10 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog",
+                      "settleParty": true
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 2,
                       "target": {
@@ -163,8 +170,121 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 1440
+                      "kind": "sceneTimeline",
+                      "label": "云姨与两名侍女下船",
+                      "tracks": [
+                        {
+                          "id": "actor-2074",
+                          "label": "尚书夫人（云姨）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2074"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 16,
+                                "intervalMs": 200
+                              }
+                            },
+                            {
+                              "atMs": 3300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2075",
+                          "label": "云姨的随行侍女（前）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2075"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 18,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2076",
+                          "label": "云姨的随行侍女（后）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2076"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 18,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -181,16 +301,139 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 160
+                      "kind": "clearDialog"
                     },
                     {
-                      "facing": "left",
-                      "kind": "setPartyFacing"
+                      "kind": "sceneTimeline",
+                      "label": "云姨走近，侍女转身候命",
+                      "tracks": [
+                        {
+                          "id": "actor-2074",
+                          "label": "尚书夫人（云姨）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2074"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 3,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2075",
+                          "label": "云姨的随行侍女（前）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2075"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 2,
+                                "intervalMs": 200
+                              }
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "actor-2076",
+                          "label": "云姨的随行侍女（后）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2076"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 2,
+                                "intervalMs": 200
+                              }
+                            },
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "party",
+                          "label": "月如带逍遥",
+                          "cues": [
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "facing": "left",
+                                  "kind": "setPartyFacing"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -211,13 +454,16 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "down",
                       "kind": "setPartyFacing",
                       "member": 1
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "facing": "left",
@@ -233,21 +479,61 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 40
+                      "kind": "sceneTimeline",
+                      "label": "月如迎向云姨，逍遥随行",
+                      "tracks": [
+                        {
+                          "id": "actor-2074",
+                          "label": "尚书夫人（云姨）",
+                          "target": {
+                            "scene": "s111",
+                            "entity": "e2074"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 3,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "party",
+                          "label": "月如带逍遥",
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -8,
+                                  "dy": -4
+                                }
+                              ],
+                              "repeat": {
+                                "count": 4,
+                                "intervalMs": 100
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
-                      "kind": "moveParty",
-                      "speed": "fast",
-                      "to": {
-                        "col": 95,
-                        "height": 0,
-                        "row": 17
-                      }
-                    },
-                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -370,11 +656,6 @@
                       "kind": "dialog"
                     },
                     {
-                      "dir": "out",
-                      "kind": "fade",
-                      "ms": 600
-                    },
-                    {
                       "kind": "loadScene",
                       "scene": "s100"
                     }
@@ -388,6 +669,7 @@
     },
     {
       "id": "e2072",
+      "label": "渡口停泊的木船",
       "pos": {
         "col": 101,
         "row": 20,
@@ -410,6 +692,7 @@
     },
     {
       "id": "e2073",
+      "label": "渡船上的撑篙人",
       "pos": {
         "col": 99,
         "row": 22,
@@ -421,6 +704,7 @@
     },
     {
       "id": "e2074",
+      "label": "尚书夫人（云姨）",
       "pos": {
         "col": 92,
         "row": 21,
@@ -432,77 +716,14 @@
       "pages": [
         {
           "id": "default",
-          "label": "默认模式",
-          "auto": "default"
+          "label": "默认模式"
         }
       ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 92,
-                        "height": 0,
-                        "row": 17
-                      },
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2074"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 94,
-                        "height": 0,
-                        "row": 17
-                      },
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2074"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "initialPage": "default"
     },
     {
       "id": "e2075",
+      "label": "云姨的随行侍女（前）",
       "pos": {
         "col": 92,
         "row": 22,
@@ -514,84 +735,14 @@
       "pages": [
         {
           "id": "default",
-          "label": "默认模式",
-          "auto": "default"
+          "label": "默认模式"
         }
       ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 92,
-                        "height": 0,
-                        "row": 17
-                      },
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2075"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2075"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2075"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "initialPage": "default"
     },
     {
       "id": "e2076",
+      "label": "云姨的随行侍女（后）",
       "pos": {
         "col": 92,
         "row": 23,
@@ -603,84 +754,14 @@
       "pages": [
         {
           "id": "default",
-          "label": "默认模式",
-          "auto": "default"
+          "label": "默认模式"
         }
       ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 92,
-                        "height": 0,
-                        "row": 18
-                      },
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2076"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2076"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s111",
-                        "entity": "e2076"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "initialPage": "default"
     },
     {
       "id": "e2077",
+      "label": "守卫上香处的官兵（左侧）",
       "pos": {
         "col": 83,
         "row": 29,
@@ -704,7 +785,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：询问守卫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -712,6 +793,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "拦住来人，告诫闲杂人等不得入内",
                   "body": [
                     {
                       "cue": {
@@ -735,7 +817,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：在旁值守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -743,7 +825,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -785,6 +867,7 @@
     },
     {
       "id": "e2078",
+      "label": "守卫上香处的官兵（中间）",
       "pos": {
         "col": 85,
         "row": 29,
@@ -808,7 +891,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：询问守卫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -816,6 +899,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "拦住来人，告诫闲杂人等不得入内",
                   "body": [
                     {
                       "cue": {
@@ -839,7 +923,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：在旁值守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -847,7 +931,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -889,6 +973,7 @@
     },
     {
       "id": "e2079",
+      "label": "守卫上香处的官兵（右侧）",
       "pos": {
         "col": 87,
         "row": 29,
@@ -912,7 +997,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：询问守卫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -920,6 +1005,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "催促来人离开禁入处",
                   "body": [
                     {
                       "cue": {
@@ -943,7 +1029,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：在旁值守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -951,7 +1037,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -993,6 +1079,7 @@
     },
     {
       "id": "e2080",
+      "label": "守卫上香处的官兵（说明夫人在场）",
       "pos": {
         "col": 85,
         "row": 32,
@@ -1017,7 +1104,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：询问守卫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1025,6 +1112,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明尚书夫人在此，请来人离开",
                   "body": [
                     {
                       "cue": {
@@ -1051,7 +1139,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：在旁值守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1059,7 +1147,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1101,6 +1189,7 @@
     },
     {
       "id": "e2081",
+      "label": "守卫上香处的官兵（感念夫人）",
       "pos": {
         "col": 87,
         "row": 32,
@@ -1125,7 +1214,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：询问守卫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1133,6 +1222,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感叹夫人疼爱少爷",
                   "body": [
                     {
                       "cue": {
@@ -1155,7 +1245,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：在旁值守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1163,7 +1253,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1205,6 +1295,7 @@
     },
     {
       "id": "e2082",
+      "label": "婢女阿萍",
       "pos": {
         "col": 84,
         "row": 30,
@@ -1229,7 +1320,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：阿萍解释来意",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1237,6 +1328,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说明夫人为身染怪病的少爷祈福",
                   "body": [
                     {
                       "cue": {
@@ -1263,7 +1355,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：婢女在旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1271,7 +1363,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1313,6 +1405,7 @@
     },
     {
       "id": "e2083",
+      "label": "婢女阿香",
       "pos": {
         "col": 84,
         "row": 31,
@@ -1337,7 +1430,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夫人上香：阿香为少爷担忧",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1345,6 +1438,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "盼少爷早日康复，让夫人安心",
                   "body": [
                     {
                       "cue": {
@@ -1371,7 +1465,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "夫人上香：婢女在旁等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1379,7 +1473,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1421,6 +1515,7 @@
     },
     {
       "id": "e2084",
+      "label": "渡口回程路口",
       "pos": {
         "col": 101,
         "row": 73,
@@ -1442,7 +1537,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开渡口：原路折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1450,10 +1545,19 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到京城外的戏台一带",
                   "body": [
                     {
                       "kind": "loadScene",
-                      "scene": "s112"
+                      "scene": "s112",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-15695"
+                      }
                     }
                   ]
                 }
@@ -1498,6 +1602,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s111",
+                        "entity": "e2085"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s111",
+                        "entity": "e2085"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -1508,7 +1627,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小贩"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -1547,7 +1668,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.小贩"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {

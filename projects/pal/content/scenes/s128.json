@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2231",
+      "label": "酒馆下楼处",
       "pos": {
         "col": 104,
         "row": 61,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开雅座",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "下楼回到酒馆大堂",
                   "body": [
                     {
                       "facing": "down",
@@ -58,7 +60,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -67,7 +69,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -93,6 +95,7 @@
     },
     {
       "id": "e2232",
+      "label": "巨鲸帮少帮主赵海",
       "pos": {
         "col": 104,
         "row": 64,
@@ -115,7 +118,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：争京城的买卖",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -123,6 +126,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "巨鲸帮与飞鹰帮各自搬出朝廷靠山",
                   "body": [
                     {
                       "kind": "wait",
@@ -328,6 +332,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "谈不拢，双方叫嚷着要比划",
                   "body": [
                     {
                       "kind": "wait",
@@ -374,6 +379,7 @@
     },
     {
       "id": "e2233",
+      "label": "巨鲸帮众（楼梯旁前排）",
       "pos": {
         "col": 107,
         "row": 64,
@@ -397,7 +403,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：巨鲸帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -405,6 +411,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "喝令围观者走开",
                   "body": [
                     {
                       "cue": {
@@ -428,7 +435,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：陪同少帮主",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -436,7 +443,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -478,6 +485,7 @@
     },
     {
       "id": "e2234",
+      "label": "巨鲸帮众（楼梯旁后排）",
       "pos": {
         "col": 108,
         "row": 65,
@@ -502,7 +510,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：巨鲸帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -510,6 +518,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "喝令围观者走开",
                   "body": [
                     {
                       "cue": {
@@ -533,7 +542,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：陪同少帮主",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -541,7 +550,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝左方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -583,6 +592,7 @@
     },
     {
       "id": "e2235",
+      "label": "巨鲸帮众（少帮主身边）",
       "pos": {
         "col": 103,
         "row": 64,
@@ -606,7 +616,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：巨鲸帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -614,6 +624,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "喝令围观者走开",
                   "body": [
                     {
                       "cue": {
@@ -637,7 +648,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：陪同少帮主",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -645,7 +656,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -687,6 +698,7 @@
     },
     {
       "id": "e2236",
+      "label": "巨鲸帮众（队尾）",
       "pos": {
         "col": 101,
         "row": 65,
@@ -709,7 +721,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：巨鲸帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -717,6 +729,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "喝令围观者走开",
                   "body": [
                     {
                       "cue": {
@@ -742,6 +755,7 @@
     },
     {
       "id": "e2237",
+      "label": "飞鹰帮谈判者",
       "pos": {
         "col": 104,
         "row": 68,
@@ -765,7 +779,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：争京城的买卖",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -773,6 +787,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "巨鲸帮与飞鹰帮各自搬出朝廷靠山",
                   "body": [
                     {
                       "kind": "wait",
@@ -978,6 +993,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "谈不拢，双方叫嚷着要比划",
                   "body": [
                     {
                       "kind": "wait",
@@ -1024,6 +1040,7 @@
     },
     {
       "id": "e2238",
+      "label": "飞鹰帮众（左侧前排）",
       "pos": {
         "col": 102,
         "row": 69,
@@ -1048,7 +1065,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：飞鹰帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1056,6 +1073,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叫旁人离黑道谈判远点",
                   "body": [
                     {
                       "cue": {
@@ -1082,7 +1100,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：在旁戒备",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1090,7 +1108,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1132,6 +1150,7 @@
     },
     {
       "id": "e2239",
+      "label": "飞鹰帮众（左侧后排）",
       "pos": {
         "col": 101,
         "row": 68,
@@ -1156,7 +1175,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：飞鹰帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1164,6 +1183,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叫旁人离黑道谈判远点",
                   "body": [
                     {
                       "cue": {
@@ -1190,7 +1210,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：在旁戒备",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1198,7 +1218,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1240,6 +1260,7 @@
     },
     {
       "id": "e2240",
+      "label": "飞鹰帮众（右侧）",
       "pos": {
         "col": 106,
         "row": 68,
@@ -1264,7 +1285,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "两帮谈判：飞鹰帮众拦人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1272,6 +1293,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叫旁人离黑道谈判远点",
                   "body": [
                     {
                       "cue": {
@@ -1298,7 +1320,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "两帮谈判：在旁戒备",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1306,7 +1328,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -1348,6 +1370,7 @@
     },
     {
       "id": "e2241",
+      "label": "害怕两帮的小妹",
       "pos": {
         "col": 101,
         "row": 58,
@@ -1371,7 +1394,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "雅座闲谈：两帮聚集",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1379,6 +1402,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说那边都是黑道的人，很可怕",
                   "body": [
                     {
                       "cue": {
@@ -1404,6 +1428,7 @@
     },
     {
       "id": "e2242",
+      "label": "独酌的酒客",
       "pos": {
         "col": 116,
         "row": 59,
@@ -1427,7 +1452,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "雅座闲谈：今朝有酒今朝醉",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1435,6 +1460,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "表示家事国事天下事一概不管",
                   "body": [
                     {
                       "cue": {
@@ -1464,7 +1490,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "雅座饮酒：酒客独酌",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1472,7 +1498,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在原地停顿，反复举杯喝酒",
                   "body": [
                     {
                       "kind": "loop",
@@ -1848,6 +1874,7 @@
     },
     {
       "id": "e2243",
+      "label": "独酌酒客身旁的兵器",
       "pos": {
         "col": 117,
         "row": 60,
@@ -1858,6 +1885,7 @@
     },
     {
       "id": "e2244",
+      "label": "提醒小心的酒客",
       "pos": {
         "col": 116,
         "row": 71,
@@ -1879,7 +1907,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "雅座闲谈：京城龙蛇混杂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1887,6 +1915,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "提醒在城中行事要小心",
                   "body": [
                     {
                       "cue": {
@@ -1915,6 +1944,7 @@
     },
     {
       "id": "e2245",
+      "label": "茅山道士（酒馆）",
       "pos": {
         "col": 120,
         "row": 65,
@@ -1938,7 +1968,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "酒馆兜售灵符：招揽法事",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1946,7 +1976,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "叫卖张天师灵符，售后招揽捉妖看风水的生意",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s128",
+                        "entity": "e2245"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s128",
+                        "entity": "e2245"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1966,7 +2012,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2000,7 +2047,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -2010,7 +2058,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "受邀去刘府：商谈作法酬金",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -2018,8 +2066,15 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "初次交互",
+                  "label": "月如请道士为晋元收惊，议价后决定是否付钱回府",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s128",
+                        "entity": "e2245"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -2034,7 +2089,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -2060,7 +2116,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -2083,7 +2140,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -2221,7 +2279,8 @@
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
                         },
-                        "slot": "top"
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -2305,6 +2364,9 @@
                               }
                             },
                             {
+                              "kind": "stopMusic"
+                            },
+                            {
                               "kind": "loadScene",
                               "scene": "s119",
                               "transition": {
@@ -2314,13 +2376,6 @@
                                 "color": "black",
                                 "evidenceId": "pal-load-scene-19359"
                               }
-                            },
-                            {
-                              "kind": "stopMusic"
-                            },
-                            {
-                              "kind": "playMusic",
-                              "asset": "music.pal.032"
                             },
                             {
                               "kind": "finishStep",
@@ -2345,8 +2400,15 @@
                 },
                 {
                   "id": "decision-001",
-                  "label": "交互后续 1",
+                  "label": "道士坚持一万五千文，付清后前往尚书府",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s128",
+                        "entity": "e2245"
+                      }
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -2359,7 +2421,8 @@
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
                         },
-                        "slot": "top"
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -2442,6 +2505,9 @@
                               }
                             },
                             {
+                              "kind": "stopMusic"
+                            },
+                            {
                               "kind": "loadScene",
                               "scene": "s119",
                               "transition": {
@@ -2451,13 +2517,6 @@
                                 "color": "black",
                                 "evidenceId": "pal-load-scene-19359"
                               }
-                            },
-                            {
-                              "kind": "stopMusic"
-                            },
-                            {
-                              "kind": "playMusic",
-                              "asset": "music.pal.032"
                             },
                             {
                               "kind": "finishStep",

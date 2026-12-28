@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2205",
+      "label": "晋元卧房出口",
       "pos": {
         "col": 72,
         "row": 19,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开卧房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走到卧房外的套间",
                   "body": [
                     {
                       "entryId": "pal-entry-a8203079",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2206",
+      "label": "彩依（进屋送药）",
       "pos": {
         "col": 70,
         "row": 18,
@@ -75,118 +78,14 @@
       "pages": [
         {
           "id": "default",
-          "label": "默认模式",
-          "auto": "default"
+          "label": "默认模式"
         }
       ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "fast",
-                      "to": {
-                        "col": 66,
-                        "height": 0,
-                        "row": 18
-                      },
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2206"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2206"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2206"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "run",
-                      "to": {
-                        "col": 66,
-                        "height": 0,
-                        "row": 8
-                      },
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2206"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "run",
-                      "to": {
-                        "col": 64,
-                        "height": 0,
-                        "row": 8
-                      },
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2206"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "initialPage": "default"
     },
     {
       "id": "e2207",
+      "label": "彩依（守在床边）",
       "pos": {
         "col": 64,
         "row": 7,
@@ -210,7 +109,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晋元入睡：彩依送客",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -218,6 +117,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "说相公已经入睡，请二人明日再来",
                   "body": [
                     {
                       "cue": {
@@ -246,6 +146,7 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "再问时询问客人是否还有事",
                   "body": [
                     {
                       "cue": {
@@ -268,50 +169,8 @@
           }
         },
         "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 63,
-                        "height": 0,
-                        "row": 7
-                      },
-                      "target": {
-                        "scene": "s124",
-                        "entity": "e2207"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "晋元入睡：彩依留守",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -319,7 +178,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "转向左方，留在床旁照看晋元",
                   "body": [
                     {
                       "kind": "loop",
@@ -361,6 +220,7 @@
     },
     {
       "id": "e2208",
+      "label": "刘晋元（发病倒地）",
       "pos": {
         "col": 63,
         "row": 8,
@@ -383,7 +243,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "初访卧房：彩依喂药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -391,6 +251,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "晋元痛苦呼唤彩依，彩依赶到服侍用药，二人探望问候",
                   "body": [
                     {
                       "cue": {
@@ -405,7 +266,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.刘晋元"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -431,6 +293,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 1,
                       "target": {
@@ -439,8 +304,99 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 3100
+                      "kind": "sceneTimeline",
+                      "label": "彩依送药，进门转身后赶到床前",
+                      "tracks": [
+                        {
+                          "id": "actor-2206",
+                          "label": "彩依（进屋送药）",
+                          "target": {
+                            "scene": "s124",
+                            "entity": "e2206"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 8,
+                                "intervalMs": 200
+                              }
+                            },
+                            {
+                              "atMs": 1600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2000,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 16,
+                                  "dy": -8
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 10,
+                                "intervalMs": 100
+                              }
+                            },
+                            {
+                              "atMs": 3000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -16,
+                                  "dy": -8
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -16,
+                                  "dy": -8
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -467,8 +423,16 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
                       "ms": 100
+                    },
+                    {
+                      "dir": "out",
+                      "kind": "fade",
+                      "ms": 600
                     },
                     {
                       "kind": "setEntityState",
@@ -493,6 +457,14 @@
                         "scene": "s124",
                         "entity": "e2209"
                       }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2209"
+                      },
+                      "frame": 2
                     },
                     {
                       "kind": "setEntityState",
@@ -527,11 +499,6 @@
                       "members": [
                         "lin-yueru"
                       ]
-                    },
-                    {
-                      "dir": "out",
-                      "kind": "fade",
-                      "ms": 600
                     },
                     {
                       "kind": "fade",
@@ -931,6 +898,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "setEntityState",
                       "state": 0,
                       "target": {
@@ -1268,6 +1238,7 @@
     },
     {
       "id": "e2209",
+      "label": "刘晋元（卧房床上）",
       "pos": {
         "col": 63,
         "row": 6,
@@ -1291,7 +1262,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "晋元服药后：查看睡意",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1299,6 +1270,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现晋元已入睡",
                   "body": [
                     {
                       "cue": {
@@ -1320,7 +1292,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "晋元昏睡：唤醒询问",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1328,6 +1300,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "二人叫醒晋元，转入醒后的谈话",
                   "body": [
                     {
                       "cue": {
@@ -1372,6 +1345,7 @@
     },
     {
       "id": "e2210",
+      "label": "彩依（床前喂药）",
       "pos": {
         "col": 65,
         "row": 8,
@@ -1383,6 +1357,7 @@
     },
     {
       "id": "e2211",
+      "label": "李逍遥（探病）",
       "pos": {
         "col": 62,
         "row": 8,
@@ -1394,6 +1369,7 @@
     },
     {
       "id": "e2212",
+      "label": "卧房床旁的透明占位",
       "pos": {
         "col": 64,
         "row": 4,
@@ -1416,7 +1392,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "再次探病：晋元拒服汤药",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -1424,59 +1400,42 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "目睹晋元质疑彩依，彩依让他昏睡，转入叫醒晋元的情境",
                 "body": [
                   {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s124",
-                      "entity": "e2210"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "月如悄悄靠近卧房",
+                    "tracks": [
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -4,
+                                "dy": -2,
+                                "facing": "left"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 6,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
-                    "facing": "down",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s124",
-                      "entity": "e2210"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s124",
-                      "entity": "e2210"
-                    }
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s124",
-                      "entity": "e2209"
-                    }
-                  },
-                  {
-                    "frame": 3,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s124",
-                      "entity": "e2209"
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "slow",
-                    "to": {
-                      "col": 67,
-                      "height": 0,
-                      "row": 19
-                    }
+                    "kind": "setPartyFacing",
+                    "facing": "left"
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "up",
@@ -1493,7 +1452,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -1513,7 +1472,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -1536,6 +1495,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -1553,7 +1515,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -1589,7 +1551,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -1609,6 +1571,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "asset": "sound.pal.262",
@@ -1642,6 +1608,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -1661,6 +1631,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -1694,6 +1668,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "facing": "down",
@@ -1715,6 +1693,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -1727,6 +1709,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "facing": "down",
@@ -1746,7 +1731,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -1766,7 +1751,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "down",
@@ -1786,7 +1771,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "facing": "down",
@@ -1806,7 +1791,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -1826,7 +1811,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -1846,7 +1831,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -1870,6 +1855,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -1887,7 +1875,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -2278,6 +2266,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "dx": 0,
                     "dy": -3,
                     "kind": "nudgeEntity",
@@ -2285,6 +2277,10 @@
                       "scene": "s124",
                       "entity": "e2210"
                     }
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "kind": "repeat",
@@ -2301,6 +2297,10 @@
                           "scene": "s124",
                           "entity": "e2210"
                         }
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
                       }
                     ]
                   },
@@ -2315,6 +2315,10 @@
                       "scene": "s124",
                       "entity": "e2210"
                     }
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "kind": "clearDialog"
@@ -2371,7 +2375,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "asset": "sound.pal.141",
@@ -2395,7 +2399,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -2415,7 +2419,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -2435,7 +2439,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -2455,7 +2459,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -2475,7 +2479,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "down",
@@ -2536,7 +2540,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "down",
@@ -2590,6 +2594,17 @@
                     }
                   },
                   {
+                    "kind": "selectEntityBehavior",
+                    "target": {
+                      "scene": "s124",
+                      "entity": "e2207"
+                    },
+                    "channel": "auto",
+                    "selection": {
+                      "kind": "disabled"
+                    }
+                  },
+                  {
                     "kind": "setEntityState",
                     "state": 1,
                     "target": {
@@ -2598,20 +2613,236 @@
                     }
                   },
                   {
-                    "kind": "selectEntityBehavior",
+                    "kind": "setEntityFacing",
                     "target": {
                       "scene": "s124",
                       "entity": "e2207"
                     },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "facing": "left"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 2400
+                    "kind": "setEntityFrame",
+                    "target": {
+                      "scene": "s124",
+                      "entity": "e2207"
+                    },
+                    "frame": 0
+                  },
+                  {
+                    "kind": "sceneTimeline",
+                    "label": "彩依守候晋元入睡，转身离开床边",
+                    "tracks": [
+                      {
+                        "id": "actor-2207",
+                        "label": "彩依（守在床边）",
+                        "target": {
+                          "scene": "s124",
+                          "entity": "e2207"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": -2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 200
+                            }
+                          },
+                          {
+                            "atMs": 900,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1800,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 2
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 1900,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 2
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2000,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 4
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 4
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 2
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2300,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 0,
+                                "dy": 2
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2800,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2900,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "down"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 3000,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 25,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 5500,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -10,
+                                "dy": 5
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 5600,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 5700,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "actor-2209",
+                        "label": "刘晋元（卧房床上）",
+                        "target": {
+                          "scene": "s124",
+                          "entity": "e2209"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 1100,
+                            "body": [
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "teleportParty",
@@ -2625,8 +2856,67 @@
                     "kind": "cameraSnap"
                   },
                   {
+                    "kind": "sceneTimeline",
+                    "label": "月如和逍遥目送彩依离开",
+                    "tracks": [
+                      {
+                        "id": "actor-2207",
+                        "label": "彩依（守在床边）",
+                        "target": {
+                          "scene": "s124",
+                          "entity": "e2207"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 15,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 1600,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": 4
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 1120
+                    "ms": 100
+                  },
+                  {
+                    "kind": "setEntityState",
+                    "target": {
+                      "scene": "s124",
+                      "entity": "e2207"
+                    },
+                    "state": 0
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 1100
                   },
                   {
                     "cue": {
@@ -2644,31 +2934,94 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "moveParty",
-                    "speed": "fast",
-                    "to": {
-                      "col": 58,
-                      "height": 0,
-                      "row": 15
-                    }
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "moveParty",
-                    "speed": "fast",
-                    "to": {
-                      "col": 58,
-                      "height": 0,
-                      "row": 13
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "fast",
-                    "to": {
-                      "col": 63,
-                      "height": 0,
-                      "row": 13
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "两人走近床前叫醒晋元",
+                    "tracks": [
+                      {
+                        "id": "party",
+                        "label": "月如带逍遥",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 2,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 500,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": -4,
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": 4,
+                                "facing": "right"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 8,
+                                "dy": 4,
+                                "facing": "right"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 9,
+                              "intervalMs": 100
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "facing": "down",
@@ -2681,7 +3034,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "up",
@@ -2724,13 +3077,79 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2210"
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2210"
+                      }
+                    },
+                    {
+                      "frame": 0,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2210"
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2209"
+                      }
+                    },
+                    {
+                      "frame": 3,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s124",
+                        "entity": "e2209"
+                      }
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -4,
+                      "dy": -2,
+                      "facing": "left"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -4,
+                      "dy": -2,
+                      "facing": "left"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black",
+                    "withBody": true
+                  }
                 }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "晋元卧房：异象笼罩",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -2738,23 +3157,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-003": {
-          "label": "进场行为 3",
+          "label": "晋元卧房：延续异象时的曲调",
           "order": 3,
           "flow": {
             "kind": "stages",
@@ -2762,6 +3191,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

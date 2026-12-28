@@ -13,18 +13,19 @@ const files = [
   'projects/pal/content/shops.json',
   'projects/pal/content/items.json',
 ]
-export async function yangzhouShopSource() {
+export async function yangzhouShopSource(spec = shops) {
   const source = await sideSource(
-    shops,
-    shops.visits.map(({ first, last, at }) => [first, last, at.scene]),
+    spec,
+    spec.visits.map(({ first, last, at }) => [first, last, at.scene]),
   )
   const bytes = await Promise.all(files.map((f) => readFile(resolve(repoRoot, f))))
   const hashes = new Map(files.map((name, i) => [name, sha256(bytes[i])]))
   const [original, items, stores, prices] = bytes.map((v) => JSON.parse(v))
   const stock = new Map()
-  for (const { shop, mode, select, price, last } of shops.visits) {
+  for (const { shop, mode, select, price, first, last, menu = last - 1 } of spec.visits) {
     const buy = mode === 'buy'
-    assert.deepEqual(source.commands[last - 1], {
+    assert.deepEqual(source.commands[menu], {
+      ...(menu === first ? { label: `L_${menu}` } : {}),
       op: 'raw',
       opcode: buy ? 38 : 39,
       operands: [shop, 0, 0],

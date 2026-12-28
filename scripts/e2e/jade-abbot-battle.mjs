@@ -3,7 +3,12 @@ import { ABBOT_PARTY } from './jade-abbot-route.mjs'
 import { verifyEntryBands } from './story-battle-entry.mjs'
 import { bindBattleMenu } from './story-battle-menu.mjs'
 import { asset, compact, hasInk } from './story-world-frames.mjs'
-import { battleEvents, bindBattleSounds, stock } from './suzhou-battle-contract.mjs'
+import {
+  battleEvents,
+  bindBattleSounds,
+  defeatedNotices,
+  stock,
+} from './suzhou-battle-contract.mjs'
 
 import { restoreMusicEvents } from './suzhou-recording.mjs'
 
@@ -308,7 +313,9 @@ export function verifyAbbotBattle(ctx) {
       Object.assign(stage, spells(of, game))
       const grant = required('defeated-script-start'),
         end = required('defeated-script-end')
-      const notice = required(game ? 'reward-note-drawn' : 'defeated-note-drawn')
+      const notices = defeatedNotices(r, of, won)
+      assert.equal(notices.length, 1)
+      const [notice] = notices
       assert.deepEqual(
         [grant.slot, grant.id, end.slot, end.id, notice.text],
         [game ? 1 : 0, 'enemy-524', game ? 1 : 0, 'enemy-524', '得到罗汉袍'],

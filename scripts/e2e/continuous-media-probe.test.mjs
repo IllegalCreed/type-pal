@@ -89,7 +89,7 @@ test('the parked world and a later canvas read must both be backed by native med
   assert.throws(() => terminalPark(report, media, 2000), assert.AssertionError)
 })
 
-test('晚读画布须由末帧覆盖，音画共同截止前须有独立送录的停稳画面', () => {
+test('晚读画布须有原始帧覆盖，音画共同截止前须有独立送录的停稳画面', () => {
   const fragment = '096'
   const terminal = { fragment, seconds: 7, observedSeconds: 7.52, pausedMs: 2000 }
   const timing = {
@@ -121,6 +121,18 @@ test('晚读画布须由末帧覆盖，音画共同截止前须有独立送录�
   }
   const cut = (overrides = {}, sample = film) =>
     sharedParkTail(terminal, { ...timing, ...overrides }, media, report, sample)
+  const stop = {
+    previousVideoSeconds: 7.506,
+    previousVideoThrough: 7.522,
+    lastSeconds: 7.521,
+    videoThrough: 7.537,
+    lastAudioSeconds: 7.458,
+    audioThrough: 7.518,
+  }
+  const early = cut(stop)
+  assert.deepEqual([early.end, early.readStart, early.readEnd], [7.506, 7.506, 7.522])
+  for (const previousVideoThrough of [undefined, 7.52, 7.524])
+    assert.throws(() => cut({ ...stop, previousVideoThrough }), /last native picture/)
   assert.equal(cut().end, 7.495)
   assert.equal(cut({ audioThrough: 7.518 }).end, 7.511)
   assert.throws(() => cut({ videoThrough: 7.519 }), /last native picture/)

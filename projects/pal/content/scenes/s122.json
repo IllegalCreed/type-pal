@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2199",
+      "label": "过道通往花园的门",
       "pos": {
         "col": 69,
         "row": 16,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "由过道折返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到尚书府后花园",
                   "body": [
                     {
                       "entryId": "pal-entry-d6da1d48",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2200",
+      "label": "过道左侧通道",
       "pos": {
         "col": 58,
         "row": 6,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从左侧换到过道另一边",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿通道移至右侧出口",
                   "body": [
                     {
                       "entryId": "pal-entry-63cadda8",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e2201",
+      "label": "过道右侧通道",
       "pos": {
         "col": 78,
         "row": -9,
@@ -137,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从右侧换到过道另一边",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -145,6 +150,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "沿通道移至左侧出口",
                   "body": [
                     {
                       "entryId": "pal-entry-6171ccf4",
@@ -168,6 +174,7 @@
     },
     {
       "id": "e2202",
+      "label": "过道内门",
       "pos": {
         "col": 54,
         "row": 13,
@@ -189,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前往晋元卧房外",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -197,6 +204,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进卧房外的套间",
                   "body": [
                     {
                       "kind": "teleportParty",
@@ -221,7 +229,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -230,7 +238,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 10,
@@ -239,7 +247,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": 6,
@@ -248,13 +256,21 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s123"
+                      "scene": "s123",
+                      "pos": "current",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 0,
+                        "inMs": 0,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-15671"
+                      }
                     }
                   ]
                 }
@@ -296,7 +312,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "探病途中：说起晋元婚事",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -304,6 +320,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "逍遥猜测病因，月如坚持只把晋元当哥哥",
                 "body": [
                   {
                     "facing": "left",
@@ -480,7 +497,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "通往晋元住处的过道：异象笼罩",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -488,23 +505,33 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
-                    "asset": "music.pal.032",
-                    "kind": "playMusic"
+                "label": "进入时开启画面波动并奏乐",
+                "body": [],
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.032",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
                   }
-                ]
+                }
               }
             ]
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "通往晋元住处的过道：延续异象时的曲调",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -512,6 +539,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "进场时只播放乐曲",
                 "body": [
                   {
                     "asset": "music.pal.032",

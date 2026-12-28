@@ -59,7 +59,12 @@ function inspectInk(row, active, groups, engine, locale, issue) {
   })
   const actual = row.marks
     .filter(([kind]) => kind === 'title' || kind === 'text')
-    .map(([kind, value, x, y]) => [kind, normalized(locale[value] ?? value), x, y])
+    .map(([kind, value, x, y]) => {
+      const text = locale[value] ?? value
+      // Full-width spacing inside a name (彩　依) is painted. Preserve
+      // it on both sides and compare the complete title, including punctuation.
+      return [kind, kind === 'title' ? text.replace(/[∶:]$/u, '：') : normalized(text), x, y]
+    })
   const portraits = row.marks.filter(([kind]) => kind === 'portrait')
   const selected = groups.filter(({ portrait }) => portrait !== null)
   const positioned = selected.every(({ slot, portrait }) =>

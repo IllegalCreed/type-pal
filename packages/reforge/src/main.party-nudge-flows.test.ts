@@ -343,3 +343,21 @@ test('the last scripted standing turn survives a quick save at the same follower
   })
   run.assertInputUnchanged()
 })
+
+test('exchanging the same actors preserves the standing slot through the next draw', async () => {
+  const run = await bootNudge([
+    { kind: 'teleportParty', pos: { col: 6, row: 3, height: 0 } },
+    { kind: 'setParty', members: ['hero', 'friend'] },
+    { kind: 'moveParty', speed: 'run', to: { col: 4, row: 3, height: 0 } },
+    { kind: 'wait', ms: 200 },
+    { kind: 'setPartyFacing', member: 1, facing: 'down' },
+    { kind: 'setParty', members: ['friend', 'hero'] },
+  ])
+  await advance(run.h, () => state().player.pos.col === 4 && !state().script.running)
+  await run.h.frame()
+  expect(run.sprites.mock.lastCall?.[0].followers[1]).toEqual({
+    pos: { col: 5, row: 3, height: 0 },
+    facing: 'down',
+  })
+  run.assertInputUnchanged()
+})

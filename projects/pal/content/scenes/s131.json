@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2281",
+      "label": "怡红院下楼处",
       "pos": {
         "col": 83,
         "row": 34,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开客房走廊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "下楼回到怡红院大堂",
                   "body": [
                     {
                       "kind": "repeat",
@@ -57,7 +59,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -66,7 +68,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -10,
@@ -75,7 +77,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -84,7 +86,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -104,7 +106,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "dx": -6,
@@ -113,7 +115,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -126,7 +128,8 @@
                         "inMs": 600,
                         "color": "black",
                         "evidenceId": "pal-load-scene-15748"
-                      }
+                      },
+                      "pos": "current"
                     }
                   ]
                 }
@@ -138,6 +141,7 @@
     },
     {
       "id": "e2282",
+      "label": "莺莺房门",
       "pos": {
         "col": 56,
         "row": 40,
@@ -159,7 +163,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走廊尽头：拜访莺莺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -167,6 +171,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走进莺莺的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-4a893dc5",
@@ -190,6 +195,7 @@
     },
     {
       "id": "e2283",
+      "label": "炫富客人的房间房门",
       "pos": {
         "col": 63,
         "row": 37,
@@ -211,7 +217,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入炫富客人的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -219,6 +225,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到炫富客人的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-8d1cc779",
@@ -242,6 +249,7 @@
     },
     {
       "id": "e2284",
+      "label": "左列空房房门",
       "pos": {
         "col": 70,
         "row": 37,
@@ -263,7 +271,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入左列空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -271,6 +279,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到左列空房",
                   "body": [
                     {
                       "entryId": "pal-entry-51ac3d32",
@@ -294,6 +303,7 @@
     },
     {
       "id": "e2285",
+      "label": "惊呼有人偷看的房间房门",
       "pos": {
         "col": 75,
         "row": 32,
@@ -315,7 +325,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入惊呼有人偷看的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -323,6 +333,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到惊呼有人偷看的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-8a04baa2",
@@ -346,6 +357,7 @@
     },
     {
       "id": "e2286",
+      "label": "左列尽头的房间房门",
       "pos": {
         "col": 75,
         "row": 25,
@@ -367,7 +379,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入左列尽头的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -375,6 +387,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到左列尽头的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-c83b933a",
@@ -398,6 +411,7 @@
     },
     {
       "id": "e2287",
+      "label": "右列上方的空房房门",
       "pos": {
         "col": 79,
         "row": 17,
@@ -419,7 +433,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入右列上方的空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -427,6 +441,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到右列上方的空房",
                   "body": [
                     {
                       "entryId": "pal-entry-c583a3cc",
@@ -450,6 +465,7 @@
     },
     {
       "id": "e2288",
+      "label": "右列近门的房间房门",
       "pos": {
         "col": 84,
         "row": 14,
@@ -471,7 +487,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入右列近门的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -479,6 +495,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到右列近门的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-56487046",
@@ -502,6 +519,7 @@
     },
     {
       "id": "e2289",
+      "label": "小雪的房间房门",
       "pos": {
         "col": 87,
         "row": 8,
@@ -523,7 +541,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入小雪的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -531,6 +549,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到小雪的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-e9ff002d",
@@ -554,6 +573,7 @@
     },
     {
       "id": "e2290",
+      "label": "右列下方的空房房门",
       "pos": {
         "col": 94,
         "row": 5,
@@ -575,7 +595,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入右列下方的空房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -583,6 +603,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到右列下方的空房",
                   "body": [
                     {
                       "entryId": "pal-entry-d2ea2613",
@@ -606,6 +627,7 @@
     },
     {
       "id": "e2291",
+      "label": "小莲儿的房间房门",
       "pos": {
         "col": 101,
         "row": 5,
@@ -627,7 +649,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从走廊进入小莲儿的房间",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -635,6 +657,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经房门来到小莲儿的房间",
                   "body": [
                     {
                       "entryId": "pal-entry-89f65cbd",
@@ -692,6 +715,21 @@
                   "label": "确认二千文入房",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -708,7 +746,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老鸨"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -741,7 +781,8 @@
                                 "identity": {
                                   "kind": "unbound",
                                   "speaker": "spk.老鸨"
-                                }
+                                },
+                                "slot": "top"
                               }
                             },
                             {
@@ -770,7 +811,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -790,7 +832,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -825,7 +868,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -851,7 +895,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -874,7 +919,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -889,8 +935,23 @@
                 },
                 {
                   "id": "legacy-002",
-                  "label": "交互后续 1",
+                  "label": "询问是否满意，提出亲自作陪",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -905,7 +966,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老鸨"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -928,7 +991,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -953,7 +1017,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -976,7 +1041,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.老鸨"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -1079,8 +1145,23 @@
                 },
                 {
                   "id": "recovered-001",
-                  "label": "交互后续 2",
+                  "label": "再问时抱怨免费也没人要",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2292"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -1100,12 +1181,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.老鸨",
-                          "portrait": {
-                            "asset": "portrait.pal.005",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.老鸨"
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -1149,7 +1227,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "向茶水小妹搭话：认错人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1157,7 +1235,30 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "解释自己只负责倒茶，不接客",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1171,9 +1272,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茶水小妹"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
                     }
                   ]
                 }
@@ -1191,6 +1303,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -1202,7 +1336,8 @@
                           {
                             "text": "dlg.6169"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1217,6 +1352,16 @@
                         "kind": "use",
                         "value": "legacy-001"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
                     }
                   ],
                   "label": "指引莺莺房间",
@@ -1226,6 +1371,28 @@
                   "id": "room-warning",
                   "label": "提醒不要闯入其他房间",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "dialog",
                       "cue": {
@@ -1242,6 +1409,16 @@
                         ],
                         "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2293"
+                      }
                     }
                   ],
                   "next": "initial"
@@ -1252,7 +1429,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "楼上送茶：沿走廊往返",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1260,7 +1437,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在房门外的走廊上来回走动",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1396,7 +1573,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 560
+                      "ms": 1100
                     },
                     {
                       "kind": "moveEntity",
@@ -1413,7 +1590,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 700
                     },
                     {
                       "kind": "moveEntity",
@@ -1481,7 +1658,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 400
                     },
                     {
                       "kind": "loop",
@@ -1587,7 +1764,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 560
+                          "ms": 1100
                         },
                         {
                           "kind": "moveEntity",
@@ -1604,7 +1781,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 400
+                          "ms": 700
                         },
                         {
                           "kind": "moveEntity",
@@ -1672,7 +1849,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 320
+                          "ms": 400
                         }
                       ]
                     }
@@ -1687,6 +1864,7 @@
     },
     {
       "id": "e2294",
+      "label": "莺莺（走廊谈话）",
       "pos": {
         "col": 56,
         "row": 40,
@@ -1700,7 +1878,6 @@
           "id": "default",
           "label": "默认模式",
           "trigger": "default",
-          "auto": "default",
           "triggerActivation": {
             "on": "interact",
             "range": 2
@@ -1711,7 +1888,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "莺莺诉苦后：请求手下留情",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1719,7 +1896,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "追问逍遥打算，央求不要伤害丈夫",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2294"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s131",
+                        "entity": "e2294"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -1743,74 +1936,6 @@
                       "kind": "dialog"
                     }
                   ]
-                }
-              ]
-            }
-          }
-        },
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "fast",
-                      "to": {
-                        "col": 59,
-                        "height": 0,
-                        "row": 40
-                      },
-                      "target": {
-                        "scene": "s131",
-                        "entity": "e2294"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s131",
-                        "entity": "e2294"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s131",
-                        "entity": "e2294"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
                 }
               ]
             }
@@ -1897,7 +2022,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "莺莺出门：说明家中变故",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -1905,6 +2030,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "莺莺讲述丈夫所为，逍遥答应讨回公道",
                 "body": [
                   {
                     "kind": "setEntityState",
@@ -1915,26 +2041,63 @@
                     }
                   },
                   {
-                    "kind": "moveParty",
-                    "speed": "slow",
-                    "to": {
-                      "col": 59,
-                      "height": 0,
-                      "row": 40
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "slow",
-                    "to": {
-                      "col": 59,
-                      "height": 0,
-                      "row": 42
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "沿走廊让出房门",
+                    "tracks": [
+                      {
+                        "id": "party",
+                        "label": "逍遥走出房间后靠墙等候",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 4,
+                                "dy": 2,
+                                "facing": "right"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 4,
+                                "dy": 2,
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -4,
+                                "dy": 2,
+                                "facing": "down"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "repeat": {
+                              "count": 7,
+                              "intervalMs": 100
+                            },
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -4,
+                                "dy": 2,
+                                "facing": "down"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "right",
@@ -1942,7 +2105,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "up",
@@ -1950,7 +2113,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "kind": "setEntityState",
@@ -1961,8 +2124,41 @@
                     }
                   },
                   {
+                    "kind": "moveEntity",
+                    "speed": "fast",
+                    "to": {
+                      "col": 59,
+                      "height": 0,
+                      "row": 40
+                    },
+                    "target": {
+                      "scene": "s131",
+                      "entity": "e2294"
+                    }
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 560
+                    "ms": 100
+                  },
+                  {
+                    "facing": "down",
+                    "kind": "setEntityFacing",
+                    "target": {
+                      "scene": "s131",
+                      "entity": "e2294"
+                    }
+                  },
+                  {
+                    "frame": 0,
+                    "kind": "setEntityFrame",
+                    "target": {
+                      "scene": "s131",
+                      "entity": "e2294"
+                    }
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -2154,6 +2350,32 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 4,
+                      "dy": 2,
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 4,
+                      "dy": 2,
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black",
+                    "withBody": true
+                  }
                 }
               }
             ]

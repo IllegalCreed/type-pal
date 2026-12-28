@@ -14,9 +14,14 @@ import {
   type RuntimeScriptLibrary,
   resolveAuthorDialogueTree,
   type SpriteLayout,
+  type WorldSceneHookState,
   type WorldState,
 } from '@type-pal/content'
-import { previewScriptEntityStates, type ScriptPreviewState } from './script-preview-library.js'
+import {
+  previewArrivalExists,
+  previewScriptEntityStates,
+  type ScriptPreviewState,
+} from './script-preview-library.js'
 
 export interface CanonicalPlaybackOptions {
   scene: AuthorSceneDef
@@ -29,6 +34,8 @@ export interface CanonicalPlaybackOptions {
   timing?: 'auto' | 'interactive'
   allowSceneEntry?: boolean
   runSceneEntry?: boolean
+  /** 正在预览的进场方案，仅在本次播放的临时世界里推进。 */
+  onEnterHook?: string
   paused?: boolean
   ownerId?: string
   cursor?: FlowCursor
@@ -40,7 +47,14 @@ export function preparePlaybackProject(
   flow: AuthorScriptFlow,
   options: Pick<
     CanonicalPlaybackOptions,
-    'scene' | 'scenes' | 'items' | 'sharedScripts' | 'actorsById' | 'self'
+    | 'scene'
+    | 'scenes'
+    | 'items'
+    | 'sharedScripts'
+    | 'actorsById'
+    | 'self'
+    | 'onEnterHook'
+    | 'cursor'
   >,
   initialState: ScriptPreviewState | undefined,
 ) {
@@ -65,19 +79,42 @@ export function preparePlaybackProject(
     'preview.sharedScripts',
     { items: options.items },
   )
+  const sceneDefinitions = new Map((options.scenes ?? []).map((scene) => [scene.id, scene]))
+  sceneDefinitions.set(options.scene.id, options.scene)
+  const script = emptyWorldScriptState()
+  script.entityState = previewScriptEntityStates(initialState)
+  const arrivals = new Map<string, WorldSceneHookState>()
+  function prepareArrival(sceneId: string, onEnter: { hook: string; at: FlowCursor }) {
+    if (!previewArrivalExists(sceneDefinitions.get(sceneId), onEnter)) {
+      const step = onEnter.at.kind === 'completed' ? '已完成' : onEnter.at.stage
+      throw new Error(`初始状态引用了失效的入场方案或步骤 ${sceneId} / ${onEnter.hook} / ${step}`)
+    }
+    arrivals.set(sceneId, {
+      onEnter: {
+        selection: { kind: 'use', value: onEnter.hook },
+        cursor: structuredClone(onEnter),
+      },
+    })
+  }
+  for (const { sceneId, onEnter } of initialState?.scenes ?? []) {
+    if (onEnter) prepareArrival(sceneId, onEnter)
+  }
+  // 手选步骤优先于预设。之后重访这个场景时，沿用真实入口写回的进度。
+  if (options.onEnterHook !== undefined) {
+    prepareArrival(options.scene.id, {
+      hook: options.onEnterHook,
+      at: options.cursor ?? { kind: 'stage', stage: runtimeFlow.initial },
+    })
+  }
+  if (arrivals.size) script.behaviors.scenes = Object.fromEntries(arrivals)
   const scratch = {
     party: [],
     money: 0,
     learnedSkills: {},
     inventory: [],
     entityLifecycles: {},
-    script: {
-      ...emptyWorldScriptState(),
-      entityState: previewScriptEntityStates(initialState),
-    },
+    script,
   } satisfies WorldState
-  const sceneDefinitions = new Map((options.scenes ?? []).map((scene) => [scene.id, scene]))
-  sceneDefinitions.set(options.scene.id, options.scene)
   const resolvedScenes = new Map([[runtimeScene.id, runtimeScene]])
   const sourceScene = (sceneId: string): AuthorSceneDef => {
     const source = sceneDefinitions.get(sceneId)

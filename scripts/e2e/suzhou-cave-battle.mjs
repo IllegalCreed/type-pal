@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import { verifyEntryBands } from './story-battle-entry.mjs'
-import { bindBattleSounds } from './suzhou-battle-contract.mjs'
+import { bindBattleSounds, defeatedNotices } from './suzhou-battle-contract.mjs'
 
 // Indexed enemy sprites used by this route. Width, height and idle count.
 const poses = {
+  411: [34, 49, 2],
+  412: [56, 68, 2],
+  508: [90, 79, 1],
+  514: [54, 131, 2],
   516: [77, 61, 2],
   517: [83, 56, 2],
   518: [134, 113, 5],
@@ -284,7 +288,7 @@ export function verifyCaveBattles({ r, recording, steps, rows }, source, spec = 
       assert(row, `missing settlement paint ${fight.id} ${index}`)
       witnesses.push({ id: `cave-reward-${fight.id}-${index}`, frame: row.id })
     }
-    const loot = of(game ? 'reward-note-drawn' : 'defeated-note-drawn')
+    const loot = defeatedNotices(r, of, finished)
     // A later field conversation starts a different dialogue owner.
     const nextTalk = events.find(
       (e) =>

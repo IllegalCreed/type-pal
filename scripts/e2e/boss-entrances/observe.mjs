@@ -582,10 +582,15 @@ function installBossFrameObserver(engine) {
     fighterDrawn(draw, frame) {
       const identity = seen.get(draw)
       if (identity?.side !== 'enemy' || identity.fading) return
+      // Enemy escape and other script-owned timelines use the same
+      // player as a cast. Only a turn-owned timeline has a lastAction.
+      const playback = globalThis.__rfBattle?.actionPresentation
+      if (engine === 'reforge' && playback?.active && typeof playback.scripted !== 'boolean')
+        throw new Error('battle playback owner missing')
       const active =
         engine === 'game'
           ? globalThis.__tpgs.battleState?.battleAnim && actor
-          : globalThis.__rfBattle?.actionPresentation.active && lastAction
+          : playback?.active && !playback.scripted && lastAction
       const { x, y } = draw
       const recorded = {
         slot: identity.slot,

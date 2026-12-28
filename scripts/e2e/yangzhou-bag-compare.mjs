@@ -8,6 +8,7 @@ import { asset, compact, hasInk, sprite } from './story-world-frames.mjs'
 import { stock } from './suzhou-battle-contract.mjs'
 import { checkTyping } from './suzhou-dialogue-ink.mjs'
 import { interactiveRuns } from './suzhou-fixed-walk.mjs'
+import { verifyItemGrid } from './suzhou-item-grid.mjs'
 import { bagDialogue, bagReturned, useBag } from './yangzhou-bag.mjs'
 
 const target = { scene: 's097', entity: 'e1782' }
@@ -95,112 +96,15 @@ export function merchantSource(source, r) {
   return { groups, original }
 }
 
-// Game displays even zero-count slots. The Reforge use panel presents only
-// eligible inventory entries. Equipped items that can be used follow the grid.
-function inventoryGrid(start, source, original) {
-  const list = (start.gs ?? start.world).inventory
-  if (start.gs) {
-    const { partyMembers, PlayerRolesRuntime: roles } = start.gs
-    const worn = partyMembers.flatMap((i) =>
-      roles.rgwEquipment
-        .slice(0, 6)
-        .map((v) => v[i])
-        .filter((id) => original.find((t) => t.id === id)?.flags.usable),
-    )
-    return [...list.map((q) => q.itemId), ...worn].map(String)
-  }
-  const allowed = (id) => {
-    const effect = source.items.find((t) => t.id === id)?.use
-    return effect && !effect.battleOnly && effect.effects.length > 0
-  }
-  const available = list
-    .filter((q) => q.count > 0)
-    .map((q) => q.itemId)
-    .filter(allowed)
-  const worn = start.world.party.flatMap((p) => Object.values(p.equipment)).filter(allowed)
-  return [...new Set([...available, ...worn])]
-}
-
 function menu(ctx, source, original, start) {
   const { r, steps, rows } = ctx
-  const game = r.engine === 'game'
-  const { inputs, selected, marker, closed } = r.bag
   const menu = [...steps.delivered].filter(([a]) => a.reason === navigation || a.reason === useBag)
-  const keys = menu.map(([action]) => action.key)
-  const list = inventoryGrid(start, source, original)
-  const cursor = list.indexOf('271')
-  assert(cursor >= 0)
-  const [last, confirm] = menu.at(-1)
-  assert.deepEqual([last.key, last.reason, inputs.length], ['Enter', useBag, menu.length - 1])
+  const [last] = menu.at(-1)
   assert.equal(
     menu.length,
     [...steps.delivered.keys()].filter((a) => a.phase === last.phase).length,
   )
-  assert.equal(inputs[0].before.active, false)
-  for (const [i, x] of inputs.entries()) {
-    const [key, down] = menu[i]
-    assert.deepEqual(
-      [key.reason, key.phase, x.panel, x.item, x.key],
-      [navigation, last.phase, 'use', '271', key.key],
-    )
-    assert(x.dispatchedAtMs <= down.atMs && down.atMs < menu[i + 1][1].atMs)
-    if (i) assert.deepEqual(x.before, inputs[i - 1].after)
-    assert(x.after.active)
-    if (x.after.panel === 'use') assert.deepEqual([x.after.items, x.after.phase], [list, 'list'])
-    if (i === 0) {
-      assert.equal(x.key, 'Escape')
-      continue
-    }
-    if (x.before.panel === 'use') {
-      const distance = cursor - x.before.cursor
-      assert.notEqual(distance, 0)
-      const shift = Math.sign(distance) * (Math.abs(distance) >= 3 ? 3 : 1)
-      const code =
-        shift === 3
-          ? 'ArrowDown'
-          : shift === -3
-            ? 'ArrowUp'
-            : shift === 1
-              ? 'ArrowRight'
-              : 'ArrowLeft'
-      assert.deepEqual([x.key, x.after.cursor], [code, x.before.cursor + shift])
-      continue
-    }
-    const levels = x.before.levels
-    assert(levels.length === 1 || levels.length === 2)
-    const { ids, cursor: position } = levels.at(-1)
-    const category = levels.length === 1
-    const main = game ? ['3', '4', '5', '6'] : ['status', 'magic', 'item', 'system']
-    const sub = game ? ['22', '23'] : ['equip', 'use']
-    assert.deepEqual(ids, category ? main : sub)
-    const selected = category ? 2 : 1
-    if (position === selected) {
-      assert.equal(x.key, 'Enter')
-      if (category) assert.equal(x.after.levels.length, 2)
-      else assert.equal(x.after.panel, 'use')
-    } else
-      assert.deepEqual(
-        [x.key, x.after.levels.at(-1).cursor],
-        ['ArrowDown', (position + 1) % ids.length],
-      )
-  }
-  assert.deepEqual(selected, inputs.at(-1).after)
-  assert.deepEqual([selected.cursor, selected.items[cursor], closed.active], [cursor, '271', false])
-  const line = Math.floor(cursor / 3)
-  const draw = [40 + 100 * (cursor % 3), 22 + 18 * (game ? Math.min(4, line) : line)]
-  const { atMs, ...visible } = marker
-  assert.deepEqual(visible, {
-    source: game ? 'Game:drawInventoryMenu' : 'Reforge:drawItemGridList',
-    panel: 'use',
-    phase: 'list',
-    marker: draw,
-    cursor,
-    item: '271',
-  })
-  assert(atMs >= menu.at(-2)[1].atMs && atMs <= confirm.atMs)
-  if (r.profile === 'capture') assert(confirm.atMs - atMs >= 400)
-  const frame = rows.find((t) => t.atMs >= atMs)
-  assert(frame && frame.atMs <= confirm.atMs && !frame.black)
+  const result = verifyItemGrid(ctx, source, original, start, r.bag, menu, '271', useBag)
   const before = rows.findLast((t) => t.atMs < menu[0][1].atMs && t.world?.scene === 's097')
   const leader = sprite(before),
     merchant = sprite(before, 'e1782')
@@ -208,7 +112,7 @@ function menu(ctx, source, original, start) {
     [leader.position, leader.facing, merchant.position, merchant.asset],
     [[1392, 408], 'up', [1408, 400], 105],
   )
-  return { keys, draw, cursor, frame: frame.id, confirm, open: menu[0][1] }
+  return result
 }
 
 function caller({ r, story, steps, fresh }, open, confirm) {

@@ -33,7 +33,7 @@ export const innVictory: Plugin = {
       return { code: `${code}\nexport { updateBattleOutcome as resolveInnVictory }\n`, map: null }
     }
     if (file === 'packages/reforge/src/battle/battle-session.ts') {
-      const select = '      if (this.pumpScriptExecution(dtMs, pressed)) return\n'
+      const select = '      if (scripted) return\n'
       const next = '      const sel = this.nextSelecting()'
       return {
         code: `import { resolveInnVictory } from './battle-core.js'\n${withVictoryHook(

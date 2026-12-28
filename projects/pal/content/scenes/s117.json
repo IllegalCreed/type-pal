@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2151",
+      "label": "黑蜘蛛森林入口",
       "pos": {
         "col": 122,
         "row": 86,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "蛛网解除后：深入树林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "通过入口进入黑蜘蛛森林",
                   "body": [
                     {
                       "entryId": "pal-entry-0792b1db",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2152",
+      "label": "林外返回花园的路口",
       "pos": {
         "col": 125,
         "row": 115,
@@ -85,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开树林入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -93,6 +96,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走回尚书府后花园",
                   "body": [
                     {
                       "entryId": "pal-entry-1e00b122",
@@ -116,6 +120,7 @@
     },
     {
       "id": "e2153",
+      "label": "林天南（林中比试）",
       "pos": {
         "col": 122,
         "row": 96,
@@ -127,6 +132,7 @@
     },
     {
       "id": "e2154",
+      "label": "林月如（赶来劝父）",
       "pos": {
         "col": 121,
         "row": 107,
@@ -145,6 +151,7 @@
     },
     {
       "id": "e2155",
+      "label": "彩依（林中采花）",
       "pos": {
         "col": 117,
         "row": 87,
@@ -162,6 +169,7 @@
     },
     {
       "id": "e2156",
+      "label": "堵住林口的蜘蛛网",
       "pos": {
         "col": 122,
         "row": 89,
@@ -185,7 +193,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "林口受阻：查看蛛网",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -193,6 +201,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "发现一张巨网封住了树林入口",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -235,6 +244,7 @@
     },
     {
       "id": "e2159",
+      "label": "林口蜘蛛网（替换用）",
       "pos": {
         "col": 122,
         "row": 89,
@@ -246,6 +256,7 @@
     },
     {
       "id": "e2157",
+      "label": "蜘蛛网挡路处（左）",
       "pos": {
         "col": 121,
         "row": 89,
@@ -256,6 +267,7 @@
     },
     {
       "id": "e2158",
+      "label": "蜘蛛网挡路处（右）",
       "pos": {
         "col": 123,
         "row": 89,
@@ -287,7 +299,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "林中谈心：林天南试探逍遥",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -295,6 +307,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "林天南与逍遥交手，月如赶到，二人又遇见采花的彩依",
                 "body": [
                   {
                     "kind": "wait",
@@ -311,7 +324,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "right",
@@ -331,6 +344,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "facing": "down",
@@ -1244,12 +1261,11 @@
                     }
                   },
                   {
-                    "kind": "setEntityState",
+                    "kind": "animEntity",
                     "target": {
                       "scene": "s117",
                       "entity": "e2153"
-                    },
-                    "state": 0
+                    }
                   },
                   {
                     "kind": "wait",
@@ -1324,8 +1340,19 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "setEntityState",
+                    "target": {
+                      "scene": "s117",
+                      "entity": "e2153"
+                    },
+                    "state": 0
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "up",
@@ -1607,7 +1634,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "dx": 4,
@@ -1627,7 +1654,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "up",
@@ -1656,7 +1683,7 @@
                       },
                       {
                         "kind": "wait",
-                        "ms": 80
+                        "ms": 200
                       }
                     ]
                   },
@@ -1857,7 +1884,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "dx": -8,
@@ -1877,7 +1904,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "up",
@@ -1885,7 +1912,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "down",
@@ -1905,7 +1932,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2011,6 +2038,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "facing": "up",
@@ -2687,7 +2718,7 @@
                   ],
                   "reveal": {
                     "kind": "fade",
-                    "outMs": 0,
+                    "outMs": 600,
                     "inMs": 600,
                     "withBody": true
                   }

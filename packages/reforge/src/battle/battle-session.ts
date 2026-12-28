@@ -255,6 +255,10 @@ export class BattleSession {
   private selectionStartedForTurn: number | null = null
   private floats: FloatNum[] = []
   private nowMs = 0
+  // Count only live gesture time. A script or dialogue can hold an enemy
+  // between two idle frames for arbitrarily long.
+  private enemyIdleMs = 0
+  private enemyActing = false
   private roundEndFeedbackUntilMs = 0
   private enemyCastRecoveryPending = false
   private enemyCastRecoveryUntilMs = 0
@@ -560,6 +564,8 @@ export class BattleSession {
    *  队员姿势 = playerRestFrame(死→傀儡0/死2;睡/濒死→1;防→3;站0 —— 一夜三刀簇,
    *  曾一律 frame0 丢死/濒死/防御姿,演出审计 §2-8)。 */
   private resetVisual(): void {
+    this.enemyIdleMs = 0
+    this.enemyActing = false
     this.resetPlayersVisual()
     this.visual.enemies = this.state.enemies.map((_, index) => this.enemyRestVisual(index))
     this.overlays = null
@@ -1044,6 +1050,9 @@ export class BattleSession {
   private pumpCasualtyDialogue(pressed: ReadonlySet<string>): boolean {
     const casualty = this.state.casualtyDialogue
     if (!casualty || this.actionPresentation.active) return false
+    // Ten gesture beats before the reaction. Hold that pose through its pages.
+    this.enemyIdleMs =
+      CASUALTY_DIALOGUE_DELAY_MS - Math.max(0, this.casualtyDialogueReadyAtMs - this.nowMs)
     if (this.nowMs < this.casualtyDialogueReadyAtMs) return true
     const box = this.assets.dialogBox
     if (!this.casualtyDialogueShown && casualty.lines.length) {
@@ -1051,6 +1060,7 @@ export class BattleSession {
         box.open(
           startDialogue({ id: '__casualty', cues: battleCasualtyCues(casualty.lines) }),
           this.nowMs,
+          'casualty',
         )
       } else {
         this.choreoBanner = {
@@ -1225,7 +1235,10 @@ export class BattleSession {
         this.cancel(this.readiness.error ?? undefined)
       return
     }
-    if (this.nowMs < this.enemyCastRecoveryUntilMs) return
+    if (this.nowMs < this.enemyCastRecoveryUntilMs) {
+      this.enemyIdleMs += dtMs
+      return
+    }
     const feedback = this.actionFeedback
     if (feedback) {
       const dismissed =
@@ -1256,7 +1269,10 @@ export class BattleSession {
         return
       }
     }
-    if (this.nowMs < this.roundEndFeedbackUntilMs) return
+    if (this.nowMs < this.roundEndFeedbackUntilMs) {
+      this.enemyIdleMs += dtMs
+      return
+    }
     if (this.roundEndFeedbackUntilMs !== 0) {
       this.roundEndFeedbackUntilMs = 0
       this.resetPlayersVisual()
@@ -1304,7 +1320,11 @@ export class BattleSession {
         this.collectChoreo()
         this.queueTurnStartHooks()
       }
-      if (this.pumpScriptExecution(dtMs, pressed)) return
+      const scripted = this.pumpScriptExecution(dtMs, pressed)
+      // Encounter choreography masks the current pose until clearDialog.
+      // Enemy hooks instead pause the battle until their script yields.
+      if (!scripted || this.choreoQueue !== null) this.enemyIdleMs += dtMs
+      if (scripted) return
       const sel = this.nextSelecting()
       if (sel === undefined) {
         this.beginTurnPreparation(dtMs)
@@ -1332,6 +1352,7 @@ export class BattleSession {
     if (s.phase === 'performAction') {
       this.sessionUi = 'acting'
       if (this.pumpScriptExecution(dtMs, pressed)) return
+      if (!this.enemyActing) this.enemyIdleMs += dtMs
       // M4d-2:动画回放中 → 只推进;播完收尾(复位/死亡淡出/死音)
       const actionPlayback = this.actionPresentation.advancePlayback(dtMs)
       if (actionPlayback === 'playing') return
@@ -1433,6 +1454,7 @@ export class BattleSession {
           if (enemy && (eConfused[index] ?? 0) <= 0 && enemy.status.confused > 0)
             this.pendingConfusedReveal.add(index)
         })
+        this.enemyActing = la?.side === 'enemy'
         this.startTimeline(timeline)
         return
       }
@@ -1533,7 +1555,7 @@ export class BattleSession {
           pos: s.enemies[d.target.idx]?.basePos ?? { x: 160, y: 100 },
         }))
       // 召唤背景染色量 = summon 效果自己的 tint(原召唤 magic 的 wEffectTimes SHORT,
-      // fight.c:3145;⚠ animation.effectTimes 是二次法术循环数,与染色无关 —— 曾混淆)
+      // fight.c:3145;! animation.effectTimes 是二次法术循环数,与染色无关 —— 曾混淆)
       this.summonTintShift = !la.fizzled && summonEff?.kind === 'summon' ? (summonEff.tint ?? 0) : 0
       const fireFrames = la.fizzled ? 0 : (fire?.frames.length ?? 0)
       let allyTargets: NonNullable<Parameters<typeof buildPlayerCast>[0]['allyTargets']> = []
@@ -2497,7 +2519,7 @@ export class BattleSession {
       return visual.frame
     const summonTicks = this.hookSummonIdleTicks.get(enemy)
     if (summonTicks !== undefined) return enemySummonIdleFrame(profile, summonTicks)
-    const idleStep = Math.floor(this.nowMs / (profile.idleTicksPerFrame * BATTLE_FRAME_MS))
+    const idleStep = Math.floor(this.enemyIdleMs / (profile.idleTicksPerFrame * BATTLE_FRAME_MS))
     return profile.idle.start + (idleStep % profile.idle.count)
   }
 

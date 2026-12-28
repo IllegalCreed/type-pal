@@ -12,6 +12,7 @@
   "entities": [
     {
       "id": "e2322",
+      "label": "兵器铺出口",
       "pos": {
         "col": 42,
         "row": 20,
@@ -33,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开兵器铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +42,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "回到京城街道",
                   "body": [
                     {
                       "entryId": "pal-entry-3049e2f4",
@@ -64,6 +66,7 @@
     },
     {
       "id": "e2323",
+      "label": "兵器铺老板",
       "pos": {
         "col": 35,
         "row": 11,
@@ -87,7 +90,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "上门买兵器：招待客人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -95,6 +98,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "夸赞打铁师傅的手艺，供客人挑选装备",
                   "body": [
                     {
                       "cue": {
@@ -112,7 +116,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -137,7 +142,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -151,6 +157,7 @@
     },
     {
       "id": "e2324",
+      "label": "质疑兵器的顾客",
       "pos": {
         "col": 40,
         "row": 8,
@@ -175,7 +182,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "铺内闲谈：名贵兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -183,6 +190,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "担心兵器有名无实",
                   "body": [
                     {
                       "cue": {
@@ -209,7 +217,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "铺内挑选：驻足看兵器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -217,7 +225,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝上方，保持站姿",
                   "body": [
                     {
                       "kind": "loop",
@@ -259,6 +267,7 @@
     },
     {
       "id": "e2325",
+      "label": "嫌贵的顾客",
       "pos": {
         "col": 46,
         "row": 13,
@@ -282,7 +291,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "铺内闲谈：兵器价钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -290,6 +299,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "感叹京城的东西好贵",
                   "body": [
                     {
                       "cue": {
@@ -318,6 +328,7 @@
     },
     {
       "id": "e2326",
+      "label": "茅山道士（兵器铺）",
       "pos": {
         "col": 37,
         "row": 16,
@@ -341,7 +352,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "法事失败后：追问退钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -349,7 +360,23 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "抱怨法器毁坏、头发被烧，不肯退酬金",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s135",
+                        "entity": "e2326"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s135",
+                        "entity": "e2326"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -363,7 +390,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -386,7 +414,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -406,7 +435,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -415,7 +445,23 @@
                 },
                 {
                   "id": "legacy-002",
+                  "label": "反驳说没找人索赔就不错了",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s135",
+                        "entity": "e2326"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s135",
+                        "entity": "e2326"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -429,7 +475,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.茅山道士"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }

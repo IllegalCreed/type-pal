@@ -229,10 +229,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "346-353",
+      "lines": "366-373",
       "anchor": "function section(side, chapter)",
       "role": "split",
-      "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+      "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
     }
   ],
   "publicCallers": [
@@ -366,6 +366,22 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH5-1-yangzhou-20261227.md",
       "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+    },
+    {
+      "action": "capital-chapter-source-rebinding",
+      "base": "7133fee50e91d9476cde4db2c207a376757b7191",
+      "date": "2026-12-28",
+      "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "scope": "复核第五章从同页录制中按出城边界分片。保留原扬州段及结论。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "346-353",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "79b461ab74f232d8b10ba53b87da4910660e81bd99d2b840fde6df426eb63fd7"
+        }
+      ]
     }
   ],
   "_governance": {

@@ -172,7 +172,16 @@ export async function inspectDraws(
     )
     if (new Set(cast.map(({ id }) => id)).size !== cast.length)
       issue('duplicate-visible-actor', row)
-    for (const pose of cast) {
+    const clipped = (world.clippedCompanions ?? []).map((p) => ({ ...p, asset: asset(p.asset) }))
+    const [cx, cy] = world.camera
+    const ids = new Set(cast.map((p) => p.id))
+    for (const p of clipped) {
+      const [x, y, w, h] = p.rect
+      assert(!ids.has(p.id) && /^party-member-[1-9][0-9]*$/u.test(p.id))
+      assert(w > 0 && h > 0 && (x + w <= cx || y + h <= cy || x >= cx + 320 || y >= cy + 200))
+      ids.add(p.id)
+    }
+    for (const pose of clipped.length ? [...cast, ...clipped] : cast) {
       const { id, position, rect, facing, asset, frame, drawOrder, frameResourceId } = pose
       const actual = resources.get(frameResourceId)
       if (

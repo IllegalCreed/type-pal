@@ -1,49 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { repoRoot } from './browser-journey.mjs'
+import { nativeFilm } from './native-film.mjs'
 import { compact, hasInk } from './story-world-frames.mjs'
 
-const manifest = 'data/extracted/data/rng-frames.json'
-function contract(r, film) {
-  for (const path of [
-    manifest,
-    'data/extracted/data/animation/rng-00.rle',
-    'projects/pal/assets/migrated/frame-animations/000.tpfs',
-    'packages/game/src/shell/rng-player.ts',
-    'packages/reforge/src/frame-animation-player.ts',
-  ])
-    assert(r.dependencies.definition.declared.includes(path) && r.hashes[path], path)
-  const { chunkIndex, frameCount, frames } = JSON.parse(
-    readFileSync(resolve(repoRoot, manifest), 'utf8'),
-  ).chunks[0]
-  const order = frames.map((f) => f.index)
-  assert.deepEqual(
-    [chunkIndex, frameCount, order],
-    [0, 64, Array.from({ length: 64 }, (_, i) => i)],
-  )
-  const game = r.engine === 'game'
-  const asset = game ? 0 : 'frame-animation.pal.000'
-  const { segments, paints } = film
-  assert.equal(segments.length, 1)
-  const { startAtMs, endAtMs, ...spec } = segments[0]
-  assert.deepEqual(spec, { asset, start: 0, end: game ? -1 : null, speed: 14 })
-  assert.deepEqual(
-    paints.map((p) => p.frame),
-    order,
-  )
-  assert(startAtMs <= paints[0].atMs && paints.at(-1).atMs <= endAtMs)
-  // 14 fps uses native timers. Decoder delivery is sampled on a separate
-  // display clock; verify its whole span in addition to strict frame order.
-  const span = paints.at(-1).atMs - paints[0].atMs
-  assert(span >= 4400 && span < 4900, 'incorrect RNG playback rate')
-  for (const [i, p] of paints.entries()) {
-    assert.equal(p.asset, asset)
-    if (i) assert(p.atMs > paints[i - 1].atMs)
-  }
-  return { game, asset, order, paints, startAtMs, endAtMs }
-}
 function checkTail(q, prior, game, head) {
   if (game) {
     assert(!q.painted && !q.world && !q.cinematic && q.effects.held && !q.effects.film)
@@ -71,7 +30,12 @@ function checkTail(q, prior, game, head) {
   )
 }
 export function checkGeneralFilm(r, presentation, rows) {
-  const { game, asset, order, paints, startAtMs, endAtMs } = contract(r, presentation.film)
+  const { game, asset, order, paints, startAtMs, endAtMs } = nativeFilm(r, presentation.film, {
+    index: 0,
+    count: 64,
+    speed: 14,
+    overhead: 400,
+  })
   const begin = rows.findIndex((q) => q.cinematic || q.effects.film)
   const end = rows.findIndex((q) => q.world?.scene === 's059')
   assert(begin > 0 && end > begin && rows[begin - 1].world?.scene === 's066')

@@ -182,6 +182,18 @@ export async function unlockCaveAudio(page, engine, track = 78) {
       )
     })
     await page.mouse.click(1, 1)
+    // Some scripts stop the BGM and return control in silence. Prove
+    // that we reached a trusted pointer event without starting a track.
+    if (track === 0) {
+      const receipt = await page.evaluate(() =>
+        window.__defeat
+          .trace()
+          .events.filter((e) => e.kind === 'cave-audio-gesture' || e.kind.startsWith('music-'))
+          .map((e) => [e.kind, e.trusted]),
+      )
+      assert.deepEqual(receipt, [['cave-audio-gesture', true]])
+      return
+    }
     await page.waitForFunction(
       (id) =>
         window.__defeat

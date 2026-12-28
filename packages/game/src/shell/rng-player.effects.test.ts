@@ -104,6 +104,35 @@ describe('RNG shake on rendered frames', () => {
 })
 
 describe('RNG first-frame palette fade', () => {
+  it('淡入完成的首帧至少经过一次屏幕刷新才让位给第二帧', async () => {
+    const ctx = realCanvasContext()
+    vi.useFakeTimers()
+    const palette: Palette = {
+      colors: Array.from({ length: 256 }, (_, i) => [i === 1 ? 180 : 0, i === 2 ? 120 : 0, 0]),
+      cycles: [],
+    }
+    const pending = playRng({
+      chunkIdx: 6,
+      frameDelayMs: 125,
+      initialFadeInMs: 20,
+      fb: createFramebuffer(),
+      canvasCtx: ctx,
+      palette,
+      startFrame: 0,
+      endFrame: 1,
+      fetchManifest: fetchThreeFrameManifest,
+      fetchFrame: fetchSequentialFrame,
+    })
+    const pixel = () => [...ctx.getImageData(0, 0, 1, 1).data]
+    // The 20 ms ramp crosses the second display refresh at 32 ms.
+    await vi.advanceTimersByTimeAsync(32)
+    expect(pixel()).toEqual([180, 0, 0, 255])
+    await vi.advanceTimersByTimeAsync(16)
+    expect(pixel()).toEqual([0, 120, 0, 255])
+    await vi.runAllTimersAsync()
+    await pending
+  })
+
   it('initialFadeInMs:第一帧先按黑 palette 显示,再恢复目标 palette', async () => {
     const fb = createFramebuffer()
     vi.useFakeTimers()

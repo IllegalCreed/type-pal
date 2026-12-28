@@ -83,7 +83,7 @@
       "lines": "357",
       "anchor": "supplySupplementalSceneObjects(gs",
       "role": "saved-game-caller",
-      "sha256": "7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b"
+      "sha256": "b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83"
     },
     {
       "path": "packages/pal-extract/src/resources/scene.ts",
@@ -518,6 +518,22 @@
           "anchor": "supplySupplementalSceneObjects(gs",
           "role": "saved-game-caller",
           "sha256": "7ae2c5b919d1c1fa975ff344017a3f552b051d0f2e91021f9ef28468cad33fc3"
+        }
+      ]
+    },
+    {
+      "action": "capital-chapter-source-rebinding",
+      "base": "7133fee50e91d9476cde4db2c207a376757b7191",
+      "date": "2026-12-28",
+      "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
+      "scope": "复核补充场景对象的调用点。读档保留下次入场才消费的游标覆盖，沿用原脚本纠错结论。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/game/src/shell/bootstrap.ts",
+          "lines": "357",
+          "anchor": "supplySupplementalSceneObjects(gs",
+          "role": "saved-game-caller",
+          "sha256": "7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b"
         }
       ]
     }
