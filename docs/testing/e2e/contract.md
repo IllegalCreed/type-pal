@@ -12,7 +12,7 @@ evidence: e2e/evidence/e2e-contract.json
 
 Owner: Codex
 Status: current（验收合同；不表示片段或完整链已通过）
-Last reviewed: 2026-12-28
+Last reviewed: 2026-12-29
 Template: test-contract-v1 / 1.0.0
 
 ## Contract question
@@ -562,7 +562,7 @@ NPC预览初始状态。由Codex随E2E推进配置并复验，不把逐脚本手
 #### NPC与场景脚本的逐步骤进度（用户，2026-11-04）
 
 [脚本进度台账](cross-stage/script-progress.md)是逐入口审查、初态和优化记录的唯一可维护源；
-台账沿用`plan-status-v1`，仅其唯一`json script-progress-ledger`命名围栏保存机器事件；
+台账沿用`plan-status-v1`，唯一的 `json script-progress-ledger` 围栏列出有序分卷。按[批次追加](cross-stage/script-progress.md#批次追加与复验)，跨卷连续核对全部事件。
 工具拒绝缺失、重复或非法围栏内容，不读取其它JSON示例。任务卡和阶段报告引用具体事件，
 不另复制一份当前状态。清单从当前canonical场景索引枚举
 `sceneId / entityId或scene / channel / schemeId / stageId`，包括空步骤和未走到的复读步骤。

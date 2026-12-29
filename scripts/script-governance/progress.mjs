@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { tsImport } from 'tsx/esm/api'
 import { acquisitionPreviewStages } from '../../packages/content/src/acquisition-preview-stages.ts'
-import { withoutFences } from '../docs/markdown.mjs'
+import { byteHash, expandProgress, readProgressBlock } from './progress-storage.mjs'
+
+export { byteHash, PROGRESS_PATH } from './progress-storage.mjs'
 
 const { parseScriptPreviewLibrary, resolveScriptPreviewBinding, scriptPreviewEntryKey } =
   await tsImport('../../packages/editor/src/core/script-preview-library.ts', import.meta.url)
 
-export const PROGRESS_PATH = 'docs/testing/e2e/cross-stage/script-progress.md'
 export const AXES = {
   review: ['unreviewed', 'in-review', 'verified', 'needs-review'],
   initialState: [
@@ -41,7 +42,6 @@ export const fingerprint = (value) =>
   createHash('sha256')
     .update(JSON.stringify(stable(value)))
     .digest('hex')
-export const byteHash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 function keys(value, allowed, where) {
   assert(value && typeof value === 'object' && !Array.isArray(value), `${where}: expected object`)
@@ -49,20 +49,15 @@ function keys(value, allowed, where) {
     assert(allowed.includes(key), `${where}: unknown field ${key}`)
 }
 
-/** Only the named ledger block is machine input; examples elsewhere never become state. */
-export function parseProgressDocument(text) {
-  assert(typeof text === 'string', 'progress document must be text')
-  const lines = text.split(/\r?\n/)
-  const starts = []
-  withoutFences(lines.join('\n'), (index) => {
-    if (lines[index] === '```json script-progress-ledger') starts.push(index)
-  })
-  assert.equal(starts.length, 1, 'progress document requires exactly one named ledger block')
-  const end = lines.indexOf('```', starts[0] + 1)
-  assert(end > starts[0], 'progress ledger block is not closed')
-  const ledger = JSON.parse(lines.slice(starts[0] + 1, end).join('\n'))
+export function parseProgressDocument(text, readPart) {
+  return readProgressSnapshot(text, readPart).ledger
+}
+
+export function readProgressSnapshot(text, readPart) {
+  const block = readProgressBlock(text)
+  const ledger = expandProgress(block.data, readPart)
   validateLedger(ledger)
-  return ledger
+  return { block, ledger }
 }
 
 export function entryKey(entry) {
@@ -312,9 +307,12 @@ export async function reportProgress({ scenes, library, ledger, readReference })
   const cache = new Map()
   const check = async (ref) => {
     const key = JSON.stringify([ref.revision ?? null, ref.path])
-    if (!cache.has(key)) cache.set(key, Promise.resolve(readReference(ref)))
-    const actual = await cache.get(key)
-    return actual === null ? 'missing' : byteHash(actual) === ref.sha256 ? null : 'changed'
+    if (!cache.has(key)) {
+      const bytes = await readReference(ref)
+      cache.set(key, bytes === null ? null : byteHash(bytes))
+    }
+    const actual = cache.get(key)
+    return actual === null ? 'missing' : actual === ref.sha256 ? null : 'changed'
   }
   const rows = []
   for (const [key, item] of inventory) {

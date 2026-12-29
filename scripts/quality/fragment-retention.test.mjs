@@ -19,6 +19,11 @@ import test from 'node:test'
 import { checkoutFiles, isTaskDocument, repoRoot, taskInfo } from '../docs/check.mjs'
 import { readRetentionLine, runRetention } from '../e2e/fragment-retention.mjs'
 import { storyComparators } from '../e2e/story-comparison-registry.mjs'
+import {
+  PART_DIRECTORY,
+  PROGRESS_PATH,
+  packProgress,
+} from '../script-governance/progress-storage.mjs'
 
 const baseline = '1d4ed1ff2a3cfe8022fecb6a3b8403b1042f9c8f'
 
@@ -157,7 +162,43 @@ function fixture(t) {
     })),
     formalAcceptance: engines.map((engine, i) => ({ engine, report: formal[i].report })),
   }
-  const receipt = put(resolve(root, 'review/split.json'), split).path
+  const source = put(resolve(root, 'review/split.json'), split)
+  const receipt = source.path
+  const parts = []
+  function appendProgress(note) {
+    const visit = `visit-${parts.length + 1}`
+    const ref = { path: 'build/e2e/review/split.json', sha256: source.sha256 }
+    const event = {
+      id: visit,
+      at: '2026-12-16T02:00:00Z',
+      actor: 'reviewer',
+      entry: { sceneId: 's037', channel: 'onEnter', schemeId: 'default', stageId: 'initial' },
+      context: { id: visit, description: `Forest arrival ${visit}` },
+      axis: 'review',
+      from: 'unreviewed',
+      to: 'in-review',
+      sourceFingerprint: source.sha256,
+      dependencies: [ref],
+      evidence: [ref],
+      note,
+    }
+    const batch = packProgress([event], parts.length)
+    parts.push(...batch.parts)
+    mkdirSync(resolve(repo, PART_DIRECTORY), { recursive: true })
+    for (const [path, bytes] of batch.files) writeFileSync(resolve(repo, path), bytes)
+    const index = {
+      kind: 'type-pal-script-progress',
+      version: 2,
+      project: 'pal',
+      scope: 'scene-hooks-and-entity-behavior-steps',
+      eventCount: parts.length,
+      parts,
+    }
+    const lines = ['```json script-progress-ledger', JSON.stringify(index), '```', '']
+    put(resolve(repo, PROGRESS_PATH), lines.join('\n'))
+    return resolve(repo, PART_DIRECTORY, parts.at(-1).file)
+  }
+  appendProgress('Inspect the split recording.')
   return {
     repo,
     a,
@@ -166,6 +207,7 @@ function fixture(t) {
     formal,
     take,
     put,
+    appendProgress,
     run: (action, ...args) => runRetention(repo, [action, receipt, ...args]),
   }
 }
@@ -229,6 +271,30 @@ test('changes to the last source, registered inputs or split verdict stop the wh
   assert.throws(() => run('apply', id))
   assert(existsSync(a[0].media.video.path) && !existsSync(`${receipt}.retention.json`))
 })
+
+for (const field of ['path', 'sha256']) {
+  test(`a ${field} in a later compressed ledger part stops deletion before the first file`, (t) => {
+    const { a, appendProgress, receipt, run } = fixture(t)
+    const { id } = JSON.parse(run('plan'))
+    const last = a[1].media.frames.at(-1)
+    const path = `build/e2e/${basename(a[1].dir)}/${basename(last.path)}`
+    appendProgress(`Keep this frame for review: ${field === 'path' ? path : last.sha256}`)
+    assert.throws(() => run('apply', id), /check references.*script-progress\.md/u)
+    assert(existsSync(a[0].media.video.path) && existsSync(last.path))
+    assert(!existsSync(`${receipt}.retention.json`))
+  })
+}
+
+for (const file of ['index', 'part']) {
+  test(`a missing ledger ${file} blocks cleanup before the plan is recorded`, (t) => {
+    const { a, appendProgress, receipt, repo, run } = fixture(t)
+    const { id } = JSON.parse(run('plan'))
+    const part = appendProgress('Inspect the second visit.')
+    unlinkSync(file === 'index' ? resolve(repo, PROGRESS_PATH) : part)
+    assert.throws(() => run('apply', id), file === 'index' ? /ENOENT/u : /missing ledger parts/u)
+    assert(existsSync(a[0].media.video.path) && !existsSync(`${receipt}.retention.json`))
+  })
+}
 
 test('external receipts, links and tracked evidence are outside the cleanup boundary', (t) => {
   const { repo, a, run, receipt } = fixture(t)

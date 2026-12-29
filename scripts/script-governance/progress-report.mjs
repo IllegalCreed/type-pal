@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  assertAppendOnly,
-  filterProgress,
-  PROGRESS_PATH,
-  parseProgressDocument,
-  reportProgress,
-} from './progress.mjs'
+import { filterProgress, reportProgress } from './progress.mjs'
+import { checkHistory, currentSnapshot, readGitFile } from './progress-history.mjs'
+import { root } from './progress-storage.mjs'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const json = async (path) => JSON.parse(await readFile(join(root, path), 'utf8'))
 
 export function parseArguments(args) {
@@ -42,35 +36,10 @@ async function readReference(ref) {
   }
 }
 
-function readGitFile(revision, path) {
-  return execFileSync('git', ['show', `${revision}:${path}`], {
-    cwd: root,
-    maxBuffer: 600 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-}
-
-function previousLedger(against) {
-  const revision = execFileSync(
-    'git',
-    ['rev-parse', '--verify', '--end-of-options', `${against}^{commit}`],
-    { cwd: root, encoding: 'utf8' },
-  ).trim()
-  assert(/^[a-f0-9]{40}$/.test(revision), 'against must resolve to a fixed Git commit')
-  // A first ledger has no predecessor. An unreadable existing blob must fail the check.
-  const predecessor = execFileSync('git', ['ls-tree', '-z', revision, '--', PROGRESS_PATH], {
-    cwd: root,
-  })
-  return predecessor.length
-    ? parseProgressDocument(readGitFile(revision, PROGRESS_PATH).toString('utf8'))
-    : { events: [] }
-}
-
 export async function runProgressReport(args = process.argv.slice(2)) {
   const options = parseArguments(args)
-  const [index, ledger, library] = await Promise.all([
+  const [index, library] = await Promise.all([
     json('projects/pal/content/scenes/index.json'),
-    readFile(join(root, PROGRESS_PATH), 'utf8').then(parseProgressDocument),
     json('projects/pal/editor/script-preview.json'),
   ])
   const paths = new Set()
@@ -89,7 +58,9 @@ export async function runProgressReport(args = process.argv.slice(2)) {
       return scene
     }),
   )
-  if (options.against) assertAppendOnly(previousLedger(options.against), ledger)
+  const snapshot = currentSnapshot()
+  if (options.against) checkHistory(snapshot, options.against)
+  const { ledger } = snapshot
   const report = await reportProgress({ scenes, library, ledger, readReference })
   const rows = filterProgress(report, options)
   const counts = {}

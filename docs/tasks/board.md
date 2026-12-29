@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-28
+Last reviewed: 2026-12-29
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -170,6 +170,8 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 第五章[扬州擒贼](../testing/e2e/stages/066-081-yangzhou/report.md)在出北门后结束。第六章[蛤蟆山惊变](../testing/e2e/stages/082-096-mountain/report.md)同页接到京城门外。31 段主线、18 路分支及[两章联跑](evidence/E2E-CH5-1-yangzhou-20261227.md)已复验。
 
 第七章[京城蝶恋](../testing/e2e/stages/097-120-capital/report.md)从 096 终档入京，24 段主线、12 路分支及[同页联跑](evidence/E2E-CH7-1-capital-20261228.md)均已复验。下一段从 120 主线终档接续，队伍在蜀山山门 `s155 [132,68]` 朝左还权，尚未进前院。
+
+脚本逐步骤台账已按原顺序分卷，原验收记录和 120 交接保持不变。后续分片按[批次追加与复验](../testing/e2e/cross-stage/script-progress.md#批次追加与复验)。
 
 ### 当前执行任务
 

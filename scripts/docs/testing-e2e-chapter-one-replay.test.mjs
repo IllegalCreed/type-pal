@@ -103,7 +103,11 @@ test('Capital adds its 096 handoff without rewriting the joint city and mountain
     /Capital replay instructions changed/,
   )
   assert.throws(
-    () => restore(text.replace('Last reviewed: 2026-12-28', 'Last reviewed: 2026-12-27')),
+    () => restore(text.replace('Last reviewed: 2026-12-29', 'Last reviewed: 2026-12-27')),
+    /Capital editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('跨卷连续核对全部事件', '仅检查末卷')),
     /Capital editorial changes/,
   )
   assert.throws(
