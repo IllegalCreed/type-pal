@@ -521,7 +521,13 @@ const capitalContract = {
   heading: '[第七章京城蝶恋](',
   sha256: 'a1052abb5c8a3281441a406e79414a97c9de303fc39a86a3c7f9fdfc47d39cb8',
   predecessor: '096',
-  edits: [['Last reviewed: 2026-12-28', 'Last reviewed: 2026-12-27']],
+  edits: [
+    ['Last reviewed: 2026-12-29', 'Last reviewed: 2026-12-27'],
+    [
+      '台账沿用`plan-status-v1`，唯一的 `json script-progress-ledger` 围栏列出有序分卷。按[批次追加](cross-stage/script-progress.md#批次追加与复验)，跨卷连续核对全部事件。',
+      '台账沿用`plan-status-v1`，仅其唯一`json script-progress-ledger`命名围栏保存机器事件；',
+    ],
+  ],
 }
 
 function restoreChapterContract(body, prior, { name, heading, sha256, predecessor, edits }) {

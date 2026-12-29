@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "02c0e5ef5fb2f69c291181b226ab7613991a6d16ba1b3a669e2428b29a60bb80",
+      "afterSha256": "0d2e37f061511bf3b660b07b41a4322720e09b35fb262873031d675292e8fc36",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "新增的 131 份 E2E 文件与 4 份 Reforge 文件均计入待核。跟踪数为 4914，闭合数保持 4263。",
-        "reviewedLines": 4541,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "按现行清单范围独立比对基点树和 Git 索引，4,914 增至 4,916，恰新增 progress-history.mjs 与 progress-storage.mjs。逐行核登记表路径及状态，4,070 已验证、193 保留、0 待审，合计 4,263 闭合，余 653 待核。分卷属于文档载体，未计入代码库存，原有逐文件证据不变，新工具未获专项关闭信用。",
+        "reviewedLines": 4543,
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "950321c83f1284d2305ce67f8e83d242762f6a22fd8b2f40f8c7229d7a984ee4",
+      "afterSha256": "b3308c895c8066da5a0bc40d42bba08715b894d0b0d3b9a386e884bfeb93dd07",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "第七章已从活动分工退出。看板保留前两章实测来源并把后续起点移至 120 的山门还权。",
-        "reviewedLines": 215,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "复核最终看板第 172–174 行及工作树与暂存字节。相对上一候选只去除指向终态 E2E-LEDGER-1 的链接，符合 scripts/docs/check.mjs 第 249 行。后续分片直接到 script-progress.md 第 66 行唯一的“批次追加与复验”锚点。第七章交接与原始双端终档、restore.json 和 paired-endpoint.json 一致，仍由 120 主线在蜀山山门 s155 [132,68] 朝左还权后接续，未扩至前院。",
+        "reviewedLines": 217,
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "953af6a78a83327ae7bbbe578732bf74c2419f97e7c643032cfca623c8d63e80",
+      "afterSha256": "e038fef6cd6e2fee29987571bda97c0aa17d69ac18089ee79904c8f3d1e37241",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "任务索引中京城蝶恋的稳定编号、链接和完成状态与卡面一致，未改动旧卡的状态。",
-        "reviewedLines": 765,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "以 node scripts/docs/check.mjs --print-task-index 输出与全文逐字节比较一致。相对基点只在已完成区新增 E2E-LEDGER-1，标题、路径和 done 与原卡顶部相符，未改旧卡状态或授予后续剧情准入。",
+        "reviewedLines": 766,
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       }
     },
     {
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "5c27ba27b7e72ffecd5dc256562f1fe70af90d00763e43bc210dfa66a9a56d26",
+      "afterSha256": "b146e3224a8e9ef803322251742a40550dc441aff03950f1781dd1c30c90575b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "同端 096 前驱、同页操控、支线分离和山门停止条件与实际入口一致。末帧取样与音视频共同覆盖要求对应现行检查。",
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "与基点全文比对仅第 15 行复核日期和第 565 行命名围栏的有序分卷、跨卷核验及追加入口改变。testing-meta、三轴状态、现场标识、同引擎交接和旧章验收条件保持原文。独立核第七章合同片段 SHA-256 为 a1052abb5c8a3281441a406e79414a97c9de303fc39a86a3c7f9fdfc47d39cb8，逆转两项文字更新并取出该章节后与 7133fee50e91d9476cde4db2c207a376757b7191 的整份合同字节一致。replay.log 的历史复原用例覆盖把跨卷核对改为仅检查末卷的反例。",
         "reviewedLines": 915,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       },
       "templateId": "test-contract-v1"
     },
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "9eb98594a642d315d808992b17a5a361352bcccc9528312784bc8468341ac0d5",
+      "afterSha256": "76f56b4f92f6a5b671365067538c035fba0a62fa7f7d77625953dee397bfe6b8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "7092 条追加事件只更换回执摘要，反向还原后与原台账逐字相符。4283 条旧结论承接和 2809 条新记录的证据指针均已复核。",
-        "reviewedLines": 297771,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "原 plan-status-v1 路径、里程碑锚点和三轴判据保留。独立从基点 Git 的唯一命名围栏提取旧事件，逐卷核文件集合、首序号、压缩 SHA-256、行数和解压字节。30 卷 26,836 行逐条等于旧事件按原顺序紧凑序列化的结果，单卷最多 1,024 行、最大 4,193,494 字节。进度工具的 export、append、verify 及 --check --against 语义与正文相符，批量导入由 parseTerminalJson 执行无 BOM UTF-8、无重复字段和 64 MiB、200 万个值的限制。校验历史不授剧情、初态或优化通过。",
+        "reviewedLines": 280,
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       }
     },
     {
@@ -9010,6 +9010,19 @@
         "conclusion": "36 路操控文件、前驱和验收目标逐条对应分段原件。归还布包和送信留在主线，莺莺母女独立接续。",
         "reviewedLines": 80,
         "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-LEDGER-1-sharding.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "9288724e50a38d145ce67d8e6e683de4087469c80ae3e06e39a4bb68b6a558d5",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ledger_docs_review",
+        "date": "2026-12-29",
+        "conclusion": "基点原件 blob 4761c06403e649dcd602350563a9580bd638f9b6 可读，入口及 30 卷合计 3,411,705 字节，较 89,879,010 减少 86,467,305。独立比对前驱 19,744 条，按新导入规则解析第七章后缀 7,092 条，核 strict-roundtrip.log 和有序导出摘要 0eb94173…52b524d6。实跑 progress-report.mjs --json 与 before.json 逐字节相等，5,354 入口、7,998 现场、506 待复核、44 条孤立事件，前后检查回执及退出 1 一致。capital.log 记录 1,195 项工具、154 项运行时测试和 24 段共 28,372 步。已核分卷引用清理反例、脚本治理与质量工具结果，卡内区分离线复验、章节实录和待 PR 确认的全仓门。",
+        "reviewedLines": 43,
+        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
       }
     }
   ],

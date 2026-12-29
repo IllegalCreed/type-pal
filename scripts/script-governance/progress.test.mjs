@@ -12,6 +12,7 @@ import {
   reportProgress,
   validateLedger,
 } from './progress.mjs'
+import { packProgress } from './progress-storage.mjs'
 
 const { validateAuthorScenes } = await tsImport(
   '../../packages/content/src/validate-author.ts',
@@ -161,6 +162,62 @@ test('document parser rejects missing, repeated, unclosed, malformed or invalid 
     () => parseProgressDocument('```json script-progress-ledger\n{}\n```'),
     /ERR_ASSERTION/,
   )
+})
+
+test('indexed parts reject damage, discontinuities and substituted paths before granting any progress', () => {
+  const first = event()
+  const last = event({ id: 'revisit', from: first.to, to: 'needs-review' })
+  const a = packProgress([first], 0)
+  const b = packProgress([last], 1)
+  const parts = [...a.parts, ...b.parts]
+  const files = new Map([...a.files, ...b.files])
+  const { kind, project, scope } = ledger()
+  const parse = (change, read = (path) => files.get(path)) => {
+    const data = { kind, project, scope, version: 2, parts, eventCount: 2, ...change }
+    return parseProgressDocument(
+      `\`\`\`json script-progress-ledger\n${JSON.stringify(data)}\n\`\`\``,
+      read,
+    )
+  }
+  assert.deepEqual(parse(), ledger(first, last))
+  assert.throws(() => parse({ events: [] }), /cannot mix/)
+  assert.throws(() => parse({ parts: a.parts }), /event count mismatch/)
+  assert.throws(() => parse({ parts: [parts[1], parts[0]] }), /name or order/)
+  assert.throws(() => parse({ parts: [parts[0], parts[0]] }), /name or order/)
+  assert.throws(
+    () => parse({ parts: [{ ...parts[0], file: '../x' }] }, () => assert.fail('read unsafe path')),
+    /name or order/,
+  )
+  assert.throws(() => parse({ parts: [{ ...parts[0], count: 2 }] }), /part count mismatch/)
+  assert.throws(() => parse({}, (path) => files.get(path).subarray(1)), /digest mismatch/)
+})
+
+test('packing respects both size limits without changing the order at a split', () => {
+  const records = Array.from({ length: 1025 }, (_, index) =>
+    event({ id: String(index), context: { id: String(index), description: `visit ${index}` } }),
+  )
+  const { parts, files } = packProgress(records, 0)
+  assert.deepEqual(
+    parts.map((p) => p.count),
+    [1024, 1],
+  )
+  const large = '文'.repeat(750000)
+  const batch = packProgress(
+    [event({ note: large }), event({ note: large, id: 'next' })],
+    records.length,
+  )
+  assert.deepEqual(
+    batch.parts.map((p) => p.count),
+    [1, 1],
+  )
+  assert.equal(batch.parts[0].file, '00001026.jsonl.gz')
+  const { kind, project, scope } = ledger()
+  const data = { kind, project, scope, version: 2, parts, eventCount: records.length }
+  const parsed = parseProgressDocument(
+    `\`\`\`json script-progress-ledger\n${JSON.stringify(data)}\n\`\`\``,
+    (path) => files.get(path),
+  )
+  assert.deepEqual(parsed.events, records)
 })
 
 test('inventory includes unvisited and empty steps in both entity and scene channels', async () => {

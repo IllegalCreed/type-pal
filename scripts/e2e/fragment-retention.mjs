@@ -10,6 +10,13 @@ import {
 } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  assertPartDirectory,
+  PROGRESS_PATH,
+  parseProgressLine,
+  progressPartLines,
+  readProgressBlock,
+} from '../script-governance/progress-storage.mjs'
 import { digest, fingerprint, inspectFragment, ordinary } from './fragment-retention-plan.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -57,7 +64,7 @@ export function readRetentionLine(line) {
 }
 
 // A matching literal in documentation or code needs a human disposition.
-// Indirect consumers and compressed records still need inspection at review.
+// Indirect consumers and archives other than the script ledger still need review.
 function checkReferences(repo, rows) {
   if (!rows.length) return
   const search = rows.flatMap((row) => [row.sha256, row.path.split(sep).join('/')])
@@ -75,6 +82,26 @@ function checkReferences(repo, rows) {
     result.status === 1 && !result.stderr,
     `check references and protect affected takes: ${result.stderr}${result.stdout}`,
   )
+
+  // Git grep cannot see compressed events. Read each part once from the checkout being cleaned.
+  function readLocal(path) {
+    const file = resolve(repo, path)
+    ordinary(repo, file)
+    return readFileSync(file)
+  }
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(readLocal(PROGRESS_PATH))
+  const { data } = readProgressBlock(text)
+  assertPartDirectory(repo, data)
+  for (const lines of progressPartLines(data, readLocal)) {
+    for (const line of lines) {
+      const event = parseProgressLine(line)
+      const match = search.find((term) => line.includes(term))
+      if (match)
+        assert.fail(
+          `check references and protect affected takes: ${PROGRESS_PATH} (${event.id}) ${match}`,
+        )
+    }
+  }
 }
 
 function protectedTakes(entries) {

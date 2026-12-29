@@ -35,6 +35,12 @@ jobs:
             pnpm-lock.yaml
             .github/workflows/*.yml
       - run: pnpm install --frozen-lockfile
+      - name: Verify append-only script history and the progress tools
+        env:
+          LEDGER_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          node scripts/script-governance/progress-history.mjs verify "$LEDGER_BASE"
+          pnpm test:script-governance
       - name: Restore the pinned retained evidence and run the complete assigned gates
         run: python3 -B scripts/docs/restore-e2e-evidence.py --ci-stage all
         env:
