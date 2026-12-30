@@ -15,10 +15,11 @@ export function projectProgramDigest(
   { manifest, items, sharedScripts }: Program,
   scenes: readonly unknown[],
   originalLibrary: unknown = sharedScripts,
+  originalItems: unknown = items,
 ) {
   return sha256Bytes(
     new TextEncoder().encode(
-      JSON.stringify({ manifest, items, sharedScripts: originalLibrary, scenes }),
+      JSON.stringify({ manifest, items: originalItems, sharedScripts: originalLibrary, scenes }),
     ),
   )
 }
@@ -299,6 +300,7 @@ function verifyDetachedLibrary(
   scenes: readonly RuntimeSceneDef[],
   payload: StoredSavePayload,
   prior: unknown,
+  oldItems: unknown,
 ) {
   const current = project.sharedScripts
   if (!record(prior) || JSON.stringify(Object.keys(prior)) !== JSON.stringify(Object.keys(current)))
@@ -309,6 +311,7 @@ function verifyDetachedLibrary(
   if (!changed.size) throw new Error('redundant shared checkpoint proof')
   assertDetached(payload, changed)
   assertDetached(project.items, changed)
+  if (oldItems) assertDetached(oldItems, changed)
   for (const [id, entry] of Object.entries(current))
     if (!changed.has(id)) assertDetached(entry, changed)
   for (const scene of scenes) {
@@ -317,8 +320,64 @@ function verifyDetachedLibrary(
   }
 }
 
+// A numeric item ID can also occur as an array offset. Only map keys and
+// stored values identify items. Do not infer absence from the current bag:
+// a previously visited map may have given and taken the item already.
+function verifyUnusedMenu(
+  project: Program,
+  library: unknown,
+  scenes: readonly RuntimeSceneDef[],
+  payload: StoredSavePayload,
+  prior: unknown,
+) {
+  const current = project.items
+  if (!record(prior) || JSON.stringify(Object.keys(current)) !== JSON.stringify(Object.keys(prior)))
+    throw new Error('checkpoint item catalogue changed')
+  const edits = Object.entries(current).filter(
+    ([id, item]) => JSON.stringify(item) !== JSON.stringify(prior[id]),
+  )
+  if (edits.length !== 1 || !edits[0]) throw new Error('expected a single checkpoint menu edit')
+  const [id, item] = edits[0]
+  const { use } = item
+  if (
+    item.id !== id ||
+    !use ||
+    use.menuAfterUse !== 'close' ||
+    use.consuming ||
+    use.target !== 'scene' ||
+    use.effects.length !== 1 ||
+    use.effects[0]?.kind !== 'itemPrivateScript'
+  ) {
+    throw new Error('checkpoint use is not a reusable scripted item')
+  }
+  const previous = { ...use }
+  delete previous.menuAfterUse
+  if (JSON.stringify({ ...item, use: previous }) !== JSON.stringify(prior[id]))
+    throw new Error('checkpoint item changed beyond its menu')
+  function rejectReference(value: unknown) {
+    if (value === id) throw new Error(`checkpoint item dependency changed: ${id}`)
+    if (!value || typeof value !== 'object') return
+    if (!Array.isArray(value) && Object.hasOwn(value, id))
+      throw new Error(`checkpoint item dependency changed: ${id}`)
+    for (const child of Object.values(value)) rejectReference(child)
+  }
+  rejectReference(payload)
+  rejectReference(project.manifest)
+  rejectReference(project.sharedScripts)
+  rejectReference(library)
+  for (const [key, entry] of Object.entries(current)) if (key !== id) rejectReference(entry)
+  for (const scene of scenes) {
+    if (
+      scene.id === payload.position.sceneId ||
+      payload.sceneRuntime[scene.id] ||
+      payload.world.script?.behaviors.entities?.[scene.id]
+    )
+      rejectReference(scene)
+  }
+}
+
 /** Reconstruct the exact earlier program from unused scene definitions
- * and, when supplied, a library with identical keys and unused edits.
+ * and, when supplied, an unused library or menu edit with identical keys.
  * A missing definition, reordered catalogue or unrelated change fails closed. */
 export async function verifyCheckpointSource(
   project: Program,
@@ -330,7 +389,12 @@ export async function verifyCheckpointSource(
   const sourceScenes = bundle ? bundle.scenes : originals
   if (!Array.isArray(sourceScenes) || (!sourceScenes.length && !bundle))
     throw new Error('checkpoint requires source evidence')
-  if (bundle) verifyDetachedLibrary(project, scenes, payload, bundle.sharedScripts)
+  if (bundle) {
+    if (Object.hasOwn(bundle, 'items'))
+      verifyUnusedMenu(project, bundle.sharedScripts, scenes, payload, bundle.items)
+    if (!Object.hasOwn(bundle, 'items') || Object.hasOwn(bundle, 'sharedScripts'))
+      verifyDetachedLibrary(project, scenes, payload, bundle.sharedScripts, bundle.items)
+  }
   const byId = new Map(scenes.map((s) => [s.id, s]))
   const changed = new Map<string, unknown>()
   for (const entry of sourceScenes) {
@@ -376,6 +440,7 @@ export async function verifyCheckpointSource(
     project,
     scenes.map((scene) => changed.get(scene.id) ?? scene),
     bundle?.sharedScripts,
+    bundle?.items,
   )
   let count = 0
   for (const actors of Object.values(payload.world.script?.behaviors.entities ?? {}))

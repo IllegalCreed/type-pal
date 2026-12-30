@@ -192,8 +192,14 @@ describe('actor casualty dialogue', () => {
     )
   })
 
+  test('清屏标记只允许在新页显式开启', () => {
+    expect(() => validateActors(withLines([opening, { ...opening, clearBefore: false }]))).toThrow(
+      'clearBefore: 期望 true 或省略',
+    )
+  })
   test.each([
     ['首行没有上一段', [], continuation],
+    ['清屏后续行', [opening], { ...continuation, clearBefore: true }],
     ['续接标记为 false', [opening], { ...continuation, sameCue: false }],
     ['续行换到另一处对白槽', [opening], { ...continuation, style: 'bottom' }],
     ['上一行已经设定自动结束', [{ ...opening, autoAdvance: 685 }], continuation],

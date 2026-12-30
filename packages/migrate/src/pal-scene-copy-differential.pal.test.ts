@@ -84,13 +84,19 @@ describe('PAL full-tree scene copy differential', () => {
     }
 
     const withSelf = selfCounts.filter(({ count }) => count > 0)
-    expect(withSelf).toHaveLength(245)
+    expect(withSelf).toHaveLength(246)
+    // s199 prepares the embrace before the first visible frame. The tower's
+    // water animation in s168 now sets frames without reissuing every facing.
+    expect(withSelf.filter(({ id }) => id === 's168' || id === 's199')).toEqual([
+      { id: 's168', count: 361 },
+      { id: 's199', count: 1 },
+    ])
     expect([...selfCounts].sort((left, right) => right.count - left.count).slice(0, 5)).toEqual([
       { id: 's019', count: 1339 },
-      { id: 's108', count: 1234 },
+      { id: 's108', count: 1194 },
       { id: 's176', count: 883 },
-      { id: 's168', count: 710 },
       { id: 's186', count: 549 },
+      { id: 's244', count: 438 },
     ])
   })
 })

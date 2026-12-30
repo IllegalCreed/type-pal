@@ -1,4 +1,6 @@
 import { isDeepStrictEqual as equal } from 'node:util'
+import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
+import { suzhouEntry } from './suzhou-stage-entry.mjs'
 
 const facingOrder = ['down', 'left', 'up', 'right']
 const isParty = (id) => id === 'party' || /^party-member-\d+$/u.test(id)
@@ -172,6 +174,55 @@ function settledTouch(trace, claim, move, draw) {
   )
 }
 
+// PAL uses four world phases for both layouts. The transformed leader has
+// four distinct poses. Bind that layout to the committed sprite and its
+// physical draw, before inspecting the frame index or accepting a touch.
+const transformed = sprites.filter((s) => ['sprite-512', 'sprite-534'].includes(s.id))
+function stepLayout({ engine, trace }, move, draw, pose) {
+  const game = engine === 'game'
+  const variant = [512, 534].find(
+    (n) =>
+      move.state?.sprite === (game ? n : `sprite-${n}`) ||
+      pose.asset === (game ? n : `sprite.pal.${n}`),
+  )
+  if (!variant) return 3
+  const sprite = game ? variant : `sprite-${variant}`
+  const asset = game ? variant : `sprite.pal.${variant}`
+  const def = transformed.find((s) => s.id === `sprite-${variant}`)
+  if (
+    move.state?.sprite !== sprite ||
+    pose.asset !== asset ||
+    def?.asset !== `sprite.pal.${variant}` ||
+    def.layout?.kind !== 'directional' ||
+    def.layout.framesPerDir !== 4
+  )
+    return null
+  // Continuous fragments have a bound handoff. Use its current party,
+  // including any costume change, instead of the chapter's initial save.
+  const { payload, order } = suzhouEntry(trace, game)
+  if (order >= move.order) return null
+  if (game) {
+    const { partyMembers, PlayerRolesRuntime: roles } = payload.gs
+    const lead = partyMembers[0]
+    if (lead !== 1 || roles.rgwSpriteNum[lead] !== sprite || roles.rgwWalkFrames[lead] !== 4)
+      return null
+  } else {
+    const lead = payload.world.party[0]
+    if (lead?.id !== 'zhao-linger' || lead.appearance?.spriteId !== sprite) return null
+  }
+  const receipts = trace.events.filter(
+    (e) =>
+      e.kind === 'actor-render' &&
+      e.id === 'party' &&
+      e.sceneVisit === move.sceneVisit &&
+      e.renderId <= draw.renderId &&
+      draw.renderId <= (e.throughRenderId ?? e.renderId),
+  )
+  if (receipts.length !== 1 || receipts[0].state.assetId !== move.state.sprite) return null
+  const resources = new Map(trace.resources.map((r) => [r.order, r]))
+  return actualSprite(receipts[0], pose, resources, engine) ? 4 : null
+}
+
 function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
   const { moves, paints, triggerClaims, battleEntries, engine } = evidence
   const step = replay.steps[index]
@@ -213,7 +264,10 @@ function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
     return { pose: null }
   }
   const { draw, frame, pose } = composited
-  const stand = facingOrder.indexOf(move.state?.facing) * 3
+  const framesPerDir = stepLayout(evidence, move, draw, pose)
+  if (!framesPerDir)
+    return { finding: { issue: 'unbound-leader-frame-layout', phase, index, order: step.order } }
+  const stand = facingOrder.indexOf(move.state?.facing) * framesPerDir
   const dialogue = inputPlan.completion.mode === 'dialogue'
   const standingClaim =
     lastStep && stand >= 0
@@ -247,6 +301,7 @@ function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
       position,
       facing: pose.facing,
       frame: pose.frame,
+      ...(framesPerDir === 4 && { framesPerDir }),
       paint: frame.id,
       tick: move.tick,
       sceneVisit: move.sceneVisit,
@@ -289,9 +344,8 @@ export function inspectRouteLeaderPaints(
   return { route, findings }
 }
 
-/** Validate the original three-poses-per-direction cycle on consecutive movement ticks. */
+/** Validate the native walk phases on consecutive movement ticks. */
 export function walkCycleFinding(poses, standingPhase) {
-  const cycle = [0, 1, 0, 2]
   let phases = []
   let previous
   for (const [index, pose] of poses.entries()) {
@@ -299,6 +353,8 @@ export function walkCycleFinding(poses, standingPhase) {
       previous = undefined
       continue
     }
+    const framesPerDir = pose.framesPerDir ?? 3
+    const cycle = framesPerDir === 4 ? [0, 1, 2, 3] : [0, 1, 0, 2]
     const direction = facingOrder.indexOf(pose.facing)
     const adjacent =
       previous && previous.sceneVisit === pose.sceneVisit && previous.tick + 1 === pose.tick
@@ -309,7 +365,9 @@ export function walkCycleFinding(poses, standingPhase) {
       possible = phases.map((step) => (((step & 2) ^ 2) + 1) % cycle.length)
     if (index === 0 && Number.isInteger(standingPhase))
       possible = [(standingPhase + 1) % cycle.length]
-    phases = possible.filter((step) => direction >= 0 && direction * 3 + cycle[step] === pose.frame)
+    phases = possible.filter(
+      (step) => direction >= 0 && direction * framesPerDir + cycle[step] === pose.frame,
+    )
     if (!phases.length)
       return {
         issue: 'walk-pose-outside-native-cycle',
@@ -317,7 +375,9 @@ export function walkCycleFinding(poses, standingPhase) {
         tick: pose.tick,
         facing: pose.facing,
         frame: pose.frame,
-        expectedFrames: [...new Set(possible.map((step) => direction * 3 + cycle[step]))],
+        expectedFrames: [
+          ...new Set(possible.map((step) => direction * framesPerDir + cycle[step])),
+        ],
       }
     previous = pose
   }

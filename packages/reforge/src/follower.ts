@@ -69,7 +69,17 @@ export function pushTrail(
 ): void {
   const head = trail[0]
   if (head && head.pos.col === pos.col && head.pos.row === pos.row) return
-  const departure = departingFacing ?? facing
+  recordDeparture(trail, pos, facing, departingFacing)
+}
+
+/** A scripted step records its departure even when only the party's layer changes. */
+export function recordDeparture(
+  trail: TrailEntry[],
+  pos: GridPos,
+  facing: Facing,
+  departure = facing,
+): void {
+  const head = trail[0]
   if (head?.formationSeed) {
     trail.unshift({ pos: { ...head.pos }, dir: departure })
   } else if (head) {

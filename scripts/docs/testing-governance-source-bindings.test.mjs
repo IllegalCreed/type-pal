@@ -11,6 +11,7 @@ import {
   loadGovernanceSourceBindings,
   loadGuiyinSourceBindings,
   loadJadeGateSourceBindings,
+  loadShushanSourceBindings,
   loadYangzhouSourceBindings,
 } from './testing-governance-source-bindings.mjs'
 import { readFixed } from './testing-publication.test-support.mjs'
@@ -24,6 +25,7 @@ import {
   assertJadeGateStagePublication,
   assertPrescriptionStagePublication,
   assertRecoveryStagePublication,
+  assertShushanStagePublication,
   assertYangzhouStagePublication,
 } from './testing-source-bridge.mjs'
 
@@ -35,6 +37,8 @@ const sceneTest = 'packages/reforge/src/active-scene.test.ts'
 const villageRevision = documentLocationAdmission.testingCatalogIngredientsBaseRevision
 const gateRevision = documentLocationAdmission.testingCatalogJadeGateBaseRevision
 const returnRevision = documentLocationAdmission.testingCatalogBaiheReturnBaseRevision
+const shushanRevision = documentLocationAdmission.testingCatalogShushanBaseRevision
+const shushanBase = (path) => readFixed(shushanRevision, path)
 const capitalRevision = documentLocationAdmission.testingCatalogCapitalBaseRevision
 const capitalBase = (path) => readFixed(capitalRevision, path)
 const yangzhouRevision = documentLocationAdmission.testingCatalogYangzhouBaseRevision
@@ -46,11 +50,13 @@ const gateBase = (path) => readFixed(gateRevision, path)
 const villageBase = (path) => readFixed(villageRevision, path)
 
 function latestChapters() {
-  const capital = loadCapitalSourceBindings(capitalRevision, capitalBase, read)
+  const shushan = loadShushanSourceBindings(shushanRevision, shushanBase, read)
+  const capital = loadCapitalSourceBindings(capitalRevision, capitalBase, shushan.readPrevious)
   const yangzhou = loadYangzhouSourceBindings(yangzhouRevision, yangzhouBase, capital.readPrevious)
   const guiyin = loadGuiyinSourceBindings(guiyinRevision, guiyinBase, yangzhou.readPrevious)
-  const restore = (path) => yangzhou.restore(path, capital.restore(path, read(path)))
-  return { capital, yangzhou, guiyin, restore }
+  const restore = (path) =>
+    yangzhou.restore(path, capital.restore(path, shushan.restore(path, read(path))))
+  return { shushan, capital, yangzhou, guiyin, restore }
 }
 
 test('replays the catalog and each affected report and evidence pair and preserves the previous reader only for unchanged sources', () => {
@@ -72,7 +78,7 @@ test('replays the catalog and each affected report and evidence pair and preserv
   )
   const prescription = villageBase(testingCatalogPath)
   const additions = new Map(locations.additions.map((row) => [row.path, row]))
-  const { capital, yangzhou, guiyin, restore } = latestChapters()
+  const { shushan, capital, yangzhou, guiyin, restore } = latestChapters()
   const chapter = loadBaiheReturnSourceBindings(returnRevision, returnBase, guiyin.readPrevious)
   const gate = loadJadeGateSourceBindings(gateRevision, gateBase, chapter.readPrevious)
   const bindings = loadBaiheSourceBindings(villageRevision, villageBase, gate.readPrevious)
@@ -86,10 +92,24 @@ test('replays the catalog and each affected report and evidence pair and preserv
   )
   const gateCatalog = returnBase(testingCatalogPath)
   const returnCatalog = guiyinBase(testingCatalogPath)
+  const beforeTower = shushanBase(testingCatalogPath)
+  assertShushanStagePublication(shushan.publicationBase, current, additions)
+  assert.deepEqual(shushan.restore(testingCatalogPath, shushan.publicationBase), beforeTower)
+  const skipped = JSON.parse(current)
+  skipped.entries.at(-1).dependsOn = ['e2e-contract', 'e2e-082-096']
+  assert.throws(
+    () =>
+      assertShushanStagePublication(
+        shushan.publicationBase,
+        Buffer.from(JSON.stringify(skipped)),
+        additions,
+      ),
+    /Shushan predecessor differs/,
+  )
   const priorCapital = capitalBase(testingCatalogPath)
-  assertCapitalStagePublication(capital.publicationBase, current, additions)
+  assertCapitalStagePublication(capital.publicationBase, beforeTower, additions)
   assert.deepEqual(capital.restore(testingCatalogPath, capital.publicationBase), priorCapital)
-  const diverted = JSON.parse(current)
+  const diverted = JSON.parse(beforeTower)
   diverted.entries.at(-1).dependsOn = ['e2e-contract', 'e2e-066-081']
   assert.throws(
     () =>
@@ -295,7 +315,7 @@ test('the reward binding retains the original run and the last published half-re
   const file = 'docs/testing/domains/cross-phase/battle-foundation/evidence.json'
   const revision = '41335ebc9236463c2bfaabc03d41a739d1beecb1'
   const prior = JSON.parse(readFixed(revision, file))
-  const current = JSON.parse(read(file))
+  const current = JSON.parse(latestChapters().shushan.restore(file, read(file)))
   const oldRef = prior.sourceRefs.find((ref) => ref.path === source)
   const ref = current.sourceRefs.find((row) => row.path === source)
   assert.equal(ref.lines, '304-309')
@@ -589,11 +609,11 @@ test('Capital keeps every prior caller and rejects a later duplicate bootstrap c
     ],
   ])
   const prior = JSON.parse(capitalBase(testingCatalogPath))
-  const current = JSON.parse(read(testingCatalogPath))
-  let bytes = read(bootstrap)
+  const current = JSON.parse(shushanBase(testingCatalogPath))
+  let bytes = shushanBase(bootstrap)
   const load = () =>
     loadCapitalSourceBindings(capitalRevision, capitalBase, (p) =>
-      p === bootstrap ? bytes : read(p),
+      p === bootstrap ? bytes : shushanBase(p),
     )
   const replay = load()
   for (const [id, paths] of history) {
@@ -617,11 +637,11 @@ test('Capital keeps every prior caller and rejects a later duplicate bootstrap c
     assert.equal(replay.publishedEntry(changed, other), changed)
     for (const carrier of [old.canonical, old.evidence]) {
       const path = `docs/testing/${carrier}`
-      assert.deepEqual(replay.restore(path, read(path)), capitalBase(path))
+      assert.deepEqual(replay.restore(path, shushanBase(path)), capitalBase(path))
     }
   }
   const path = 'docs/testing/e2e/evidence/e2e-082-096.json'
-  const priorRun = JSON.parse(read(path))
+  const priorRun = JSON.parse(shushanBase(path))
   priorRun.history.at(-1).previousSourceRefs.reverse()
   assert.throws(
     () => replay.restore(path, Buffer.from(JSON.stringify(priorRun))),
@@ -646,4 +666,73 @@ test('Capital keeps every prior caller and rejects a later duplicate bootstrap c
   bytes = capitalBase(bootstrap)
   assert.throws(load, /hash mismatch.*bootstrap/)
   assert.throws(() => replay.assertUnchanged(), /source changed during read.*bootstrap/)
+})
+
+test('Shushan binds the original battle queue and every inherited chapter caller', () => {
+  const split = 'scripts/e2e/continuous-story-split.mjs'
+  const ending = 'scripts/e2e/capital-sacrifice.mjs'
+  const menu = 'scripts/e2e/capital-split.mjs'
+  const queue = 'packages/game/src/core/battle/battle-system.ts'
+  const history = new Map([
+    ['game-script-corrections', ['packages/game/src/shell/bootstrap.ts']],
+    ['q2-battle-foundation', [queue]],
+    ['e2e-042-052', [split]],
+    ['e2e-053-065', [split]],
+    ['e2e-066-081', [split]],
+    ['e2e-082-096', [split]],
+    ['e2e-097-120', [ending, 'scripts/e2e/suzhou-encounter-handoff.mjs', menu, split]],
+  ])
+  const prior = JSON.parse(shushanBase(testingCatalogPath))
+  const current = JSON.parse(read(testingCatalogPath))
+  let bytes = read(split)
+  const load = () =>
+    loadShushanSourceBindings(shushanRevision, shushanBase, (p) => (p === split ? bytes : read(p)))
+  const replay = load()
+  for (const [id, paths] of history) {
+    const old = prior.entries.find((x) => x.id === id)
+    const entry = current.entries.find((x) => x.id === id)
+    const event = entry.revision.history.at(-1)
+    assert.equal(event.base, shushanRevision)
+    assert.deepEqual(entry.revision.history.slice(0, -1), old.revision.history)
+    const previous = old.sourceRefs.filter((r) => paths.includes(r.path))
+    assert.deepEqual(
+      previous.map((r) => r.path),
+      paths,
+    )
+    assert.deepEqual(event.previousSourceRefs, previous)
+    for (const path of paths) {
+      assert.equal(replay.publishedEntry(entry, path), entry)
+      assert.deepEqual(replay.readPrevious(path), shushanBase(path))
+    }
+    const other = old.sourceRefs.find((r) => !paths.includes(r.path)).path
+    assert.deepEqual(replay.publishedEntry(entry, other), old)
+    for (const carrier of [entry.canonical, entry.evidence]) {
+      const p = `docs/testing/${carrier}`
+      assert.deepEqual(replay.restore(p, read(p)), shushanBase(p))
+    }
+  }
+  const capital = current.entries.find((e) => e.id === 'e2e-097-120')
+  assert.equal(capital.sourceRefs.find((r) => r.path === split).anchor, 'const finalControl =')
+  const path = 'docs/testing/e2e/evidence/e2e-097-120.json'
+  const altered = JSON.parse(read(path))
+  altered.history.at(-1).previousSourceRefs.reverse()
+  assert.throws(
+    () => replay.restore(path, Buffer.from(JSON.stringify(altered))),
+    /evidence changed outside/,
+  )
+  const incorrect = JSON.parse(replay.publicationBase)
+  incorrect.entries
+    .find((e) => e.id === 'e2e-042-052')
+    .sourceRefs.find((r) => r.path === split).lines = '49-57'
+  assert.throws(
+    () => replay.restore(testingCatalogPath, Buffer.from(JSON.stringify(incorrect))),
+    /catalog changed outside/,
+  )
+  replay.assertUnchanged()
+  bytes = shushanBase(split)
+  assert.throws(load, /hash mismatch.*continuous-story-split/)
+  assert.throws(
+    () => replay.assertUnchanged(),
+    /source changed during read.*continuous-story-split/,
+  )
 })

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：前往下一层迷宫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22413"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前往下一层迷宫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "前往下一层迷宫的通道"
     },
     {
       "id": "e2710",
@@ -85,7 +87,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-183"
-      }
+      },
+      "label": "猪头人、肥肥"
     },
     {
       "id": "e2711",
@@ -110,7 +113,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-185"
-      }
+      },
+      "label": "猪头人（第1处）"
     },
     {
       "id": "e2712",
@@ -139,7 +143,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-172"
-      }
+      },
+      "label": "公背婆（第1处）"
     },
     {
       "id": "e2713",
@@ -160,7 +165,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-175"
-      }
+      },
+      "label": "大手"
     },
     {
       "id": "e2714",
@@ -291,7 +297,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：扫把、大手待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -299,7 +305,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放扫把、大手的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -335,7 +341,8 @@
             }
           }
         }
-      }
+      },
+      "label": "扫把、大手"
     },
     {
       "id": "e2715",
@@ -360,7 +367,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-184"
-      }
+      },
+      "label": "肥肥"
     },
     {
       "id": "e2716",
@@ -491,7 +499,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：狐狸精待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -499,7 +507,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放狐狸精的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -524,7 +532,8 @@
             }
           }
         }
-      }
+      },
+      "label": "狐狸精"
     },
     {
       "id": "e2717",
@@ -553,7 +562,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-171"
-      }
+      },
+      "label": "公背婆（第2处）"
     },
     {
       "id": "e2718",
@@ -578,7 +588,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-174"
-      }
+      },
+      "label": "扫把、大手"
     },
     {
       "id": "e2719",
@@ -603,7 +614,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-185"
-      }
+      },
+      "label": "猪头人（第2处）"
     },
     {
       "id": "e2720",
@@ -734,7 +746,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：怪老子（第一处）待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -742,7 +754,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放怪老子（第一处）的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -778,7 +790,8 @@
             }
           }
         }
-      }
+      },
+      "label": "怪老子（第一处）"
     },
     {
       "id": "e2721",
@@ -909,7 +922,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：怪老子（第二处）待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -917,7 +930,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放怪老子（第二处）的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -942,7 +955,8 @@
             }
           }
         }
-      }
+      },
+      "label": "怪老子（第二处）"
     },
     {
       "id": "e2722",
@@ -971,7 +985,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-171"
-      }
+      },
+      "label": "公背婆（第3处）"
     },
     {
       "id": "e2723",
@@ -996,7 +1011,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-81"
-      }
+      },
+      "label": "白无常、灯笼"
     },
     {
       "id": "e2724",
@@ -1021,7 +1037,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-95"
-      }
+      },
+      "label": "小土鬼"
     },
     {
       "id": "e2725",
@@ -1047,7 +1064,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查舍利子宝箱（左）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1089,7 +1106,8 @@
                             "text": "dlg.12369"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1098,7 +1116,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得舍利子"
                 },
                 {
                   "id": "legacy-002",
@@ -1117,13 +1136,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "舍利子宝箱（左）"
     },
     {
       "id": "e2726",
@@ -1149,7 +1170,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查雷灵符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1191,7 +1212,8 @@
                             "text": "dlg.12394"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1200,7 +1222,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得雷灵符"
                 },
                 {
                   "id": "legacy-002",
@@ -1219,13 +1242,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "雷灵符宝箱"
     },
     {
       "id": "e2727",
@@ -1251,7 +1276,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查观音符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1293,7 +1318,8 @@
                             "text": "dlg.12343"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1302,7 +1328,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得观音符"
                 },
                 {
                   "id": "legacy-002",
@@ -1321,13 +1348,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "观音符宝箱"
     },
     {
       "id": "e2728",
@@ -1353,7 +1382,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查火灵符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1395,7 +1424,8 @@
                             "text": "dlg.12396"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1404,7 +1434,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得火灵符"
                 },
                 {
                   "id": "legacy-002",
@@ -1423,13 +1454,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火灵符宝箱"
     },
     {
       "id": "e2729",
@@ -1455,7 +1488,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查土灵符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1497,7 +1530,8 @@
                             "text": "dlg.12397"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1506,7 +1540,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得土灵符"
                 },
                 {
                   "id": "legacy-002",
@@ -1525,13 +1560,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "土灵符宝箱"
     },
     {
       "id": "e2730",
@@ -1557,7 +1594,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查舍利子宝箱（右）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1599,7 +1636,8 @@
                             "text": "dlg.12369"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1608,7 +1646,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得舍利子"
                 },
                 {
                   "id": "legacy-002",
@@ -1627,13 +1666,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "舍利子宝箱（右）"
     },
     {
       "id": "e2731",
@@ -1659,7 +1700,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查金刚符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1701,7 +1742,8 @@
                             "text": "dlg.12367"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1710,7 +1752,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得金刚符"
                 },
                 {
                   "id": "legacy-002",
@@ -1729,13 +1772,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "金刚符宝箱"
     },
     {
       "id": "e2732",
@@ -1761,7 +1806,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查水灵符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1803,7 +1848,8 @@
                             "text": "dlg.12395"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1812,7 +1858,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得水灵符"
                 },
                 {
                   "id": "legacy-002",
@@ -1831,13 +1878,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "水灵符宝箱"
     },
     {
       "id": "e2733",
@@ -1863,7 +1912,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查银杏子宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1905,7 +1954,8 @@
                             "text": "dlg.12368"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1914,7 +1964,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得银杏子"
                 },
                 {
                   "id": "legacy-002",
@@ -1933,13 +1984,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "银杏子宝箱"
     },
     {
       "id": "e2734",
@@ -1965,7 +2018,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查金创药宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2007,7 +2060,8 @@
                             "text": "dlg.12344"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2016,7 +2070,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得金创药"
                 },
                 {
                   "id": "legacy-002",
@@ -2035,13 +2090,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "金创药宝箱"
     },
     {
       "id": "e2735",
@@ -2067,7 +2124,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查还魂香宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2109,7 +2166,8 @@
                             "text": "dlg.12362"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2118,7 +2176,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得还魂香"
                 },
                 {
                   "id": "legacy-002",
@@ -2137,13 +2196,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "还魂香宝箱"
     },
     {
       "id": "e2736",
@@ -2169,7 +2230,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查风灵符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2211,7 +2272,8 @@
                             "text": "dlg.12393"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2220,7 +2282,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得风灵符"
                 },
                 {
                   "id": "legacy-002",
@@ -2239,13 +2302,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "风灵符宝箱"
     },
     {
       "id": "e2737",
@@ -2271,7 +2336,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查天师符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2313,7 +2378,8 @@
                             "text": "dlg.12392"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2322,7 +2388,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得天师符"
                 },
                 {
                   "id": "legacy-002",
@@ -2341,13 +2408,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "天师符宝箱"
     },
     {
       "id": "e2738",
@@ -2373,7 +2442,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查试炼果宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2415,7 +2484,8 @@
                             "text": "dlg.12371"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2424,7 +2494,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得试炼果"
                 },
                 {
                   "id": "legacy-002",
@@ -2443,13 +2514,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "试炼果宝箱"
     }
   ],
   "battleFieldId": 40,

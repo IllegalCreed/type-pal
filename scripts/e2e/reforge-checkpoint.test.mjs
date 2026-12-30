@@ -7,7 +7,12 @@ import { pathToFileURL } from 'node:url'
 import { tsImport } from 'tsx/esm/api'
 import { sha256 } from './browser-journey.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { checkpointSource, rememberLibrary, rememberScenes } from './reforge-checkpoint.mjs'
+import {
+  checkpointSource,
+  rememberItems,
+  rememberLibrary,
+  rememberScenes,
+} from './reforge-checkpoint.mjs'
 import { checkReleasedInput, verifyProducerChange } from './suzhou-releases.mjs'
 
 // Each tsImport installs a resolver. Reuse the same runtime for all of these proofs.
@@ -536,4 +541,94 @@ test('guarded recipients restore only self-facing greetings, the request and the
   await rejectParcel(({ actor }) => {
     actor.pages[0].trigger = Object.keys(actor.behaviors.trigger).find((key) => key !== 'default')
   })
+})
+
+test('a reusable script menu can resume a detached checkpoint only with both historical catalogues', async (t) => {
+  const directory = await scratch(t)
+  const title = 'book'
+  const use = {
+    target: 'scene',
+    consuming: false,
+    effects: [
+      {
+        kind: 'itemPrivateScript',
+        script: { id: 'read', label: 'Read', body: [{ kind: 'clearDialog' }] },
+      },
+    ],
+  }
+  const book = { id: title, name: 'Book', use }
+  const weather = (ms) => ({ name: 'Wind', self: 'none', body: [{ kind: 'wait', ms }] })
+  const project = {
+    manifest: { id: 'test' },
+    items: { [title]: { ...book, use: { ...use, menuAfterUse: 'close' } } },
+    sharedScripts: { wind: weather(300) },
+  }
+  const old = { ...project, items: { [title]: book }, sharedScripts: { wind: weather(200) } }
+  const stage = { id: 'idle', body: [{ kind: 'wait', ms: 1000 }], next: { kind: 'complete' } }
+  const idle = {
+    order: 0,
+    label: 'Rest',
+    flow: { kind: 'stages', initial: 'idle', stages: [stage] },
+  }
+  const actor = {
+    id: 'npc',
+    pages: [{ id: 'present', label: 'Present', auto: 'rest' }],
+    initialPage: 'present',
+    behaviors: { trigger: {}, auto: { rest: idle } },
+  }
+  const scenes = [{ id: 'yard', entities: [actor] }]
+  const digest = await projectProgramDigest(old, scenes)
+  const cursor = {
+    behavior: 'rest',
+    at: { kind: 'stage', stage: 'idle' },
+    resume: { digest, frames: [{ index: 1 }] },
+  }
+  const input = {
+    position: { sceneId: 'yard' },
+    world: {
+      inventory: [],
+      script: { behaviors: { entities: { yard: { npc: { auto: { cursor } } } } } },
+    },
+    sceneRuntime: {
+      yard: { entities: {}, actions: [], automatic: { npc: { cursor } }, chaseClaims: [] },
+    },
+  }
+  const current = {
+    project,
+    scenes,
+    normalize: structuredClone,
+    digest: await projectProgramDigest(project, scenes),
+    verifyCheckpointSource,
+    projectProgramDigest,
+  }
+  const check = () => checkpointSource(input, current, directory)
+  await rememberScenes(directory, digest, scenes)
+  await rememberLibrary(directory, old.sharedScripts)
+  await assert.rejects(check, /shared dependencies/u)
+  await rememberItems(directory, old.items)
+  const proof = await check()
+  assert.deepEqual(
+    [proof.receipt.items, proof.receipt.shared, proof.receipt.origin],
+    [[title], ['wind'], digest],
+  )
+  assert.equal(cursor.resume.digest, digest)
+  const bag = structuredClone(input)
+  bag.world.inventory.push({ itemId: title, count: 1 })
+  await assert.rejects(() => checkpointSource(bag, current, directory), /item dependency changed/u)
+  const referenced = structuredClone(scenes)
+  referenced[0].entities[0].behaviors.auto.rest.flow.stages[0].body.push({
+    kind: 'giveItem',
+    itemId: title,
+    count: 1,
+  })
+  await assert.rejects(
+    () => verifyCheckpointSource(project, referenced, input, proof.evidence),
+    /item dependency changed/u,
+  )
+  const tampered = structuredClone(proof.evidence)
+  tampered.items[title].use.effects[0].script.body = [{ kind: 'wait', ms: 200 }]
+  await assert.rejects(
+    () => verifyCheckpointSource(project, scenes, input, tampered),
+    /beyond its menu/u,
+  )
 })

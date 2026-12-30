@@ -137,6 +137,7 @@ test('actual fade/dither drivers and successful output callers prove explicit ef
     'dither',
     'step',
     'pr',
+    'elapsedStep',
     'isZeroFrame',
     'performance',
     transpile(statements),
@@ -144,7 +145,7 @@ test('actual fade/dither drivers and successful output callers prove explicit ef
   for (const step of [0, 36, 72]) {
     Object.assign(dither.active, { lastStep: step, output: { data: step }, startedAt: 0 })
     const draw = (putImageData) =>
-      output(hooks, { putImageData }, dither.active, step, step / 72, step === 0, {
+      output(hooks, { putImageData }, dither.active, step, step / 72, step, step === 0, {
         now: () => step * 10,
       })
     if (step === 36) {

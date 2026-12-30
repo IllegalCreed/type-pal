@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { nextBeatContact } from './hostile-entry-beat.mjs'
 import { asset, cameraAt, foot } from './story-world-frames.mjs'
 import { exposure, nightField } from './suzhou-cave-stage.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
@@ -249,9 +250,25 @@ export function caveBattles(config, rows, events, sources) {
     assert(Math.abs(x - px) + 2 * Math.abs(y - py) < (actor.triggerMode - 4) * 32 + 16, key)
     const visit = pass.sceneVisit
     const lock = controls.findLast((e) => e.order < pass.order)
-    assert(lock?.sceneVisit === visit && !lock.state, key)
     let clock = { preempt: false }
-    if (!game) {
+    // A preempting hostile can reserve the next world beat before a
+    // further field pass. In that case only accept the untouched prior
+    // image and attribute preemption to the lock, never the move.
+    if (!game && lock?.state && actor.nSpriteFrames === 0) {
+      clock = nextBeatContact({
+        story,
+        events,
+        before,
+        next: rows[entry],
+        pass,
+        request,
+        actor,
+        prior: lock,
+      })
+    } else {
+      assert(lock?.sceneVisit === visit && !lock.state, key)
+    }
+    if (!game && !lock.state) {
       const contact = contacts.find((e) => e.id === id)
       assert(contact?.atMs <= before.atMs, key)
       assert.deepEqual([contact.scene, contact.position], [scene, position], key)
@@ -266,8 +283,8 @@ export function caveBattles(config, rows, events, sources) {
       actor,
       visit,
       tick: pass.tick,
-      ...clock,
       turn: pass.order,
+      ...clock,
       before: before.id,
       entry: rows[entry].id,
       closing: rows[closing].id,

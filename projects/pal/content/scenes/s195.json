@@ -30,7 +30,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "月如踱步等待消息",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -38,7 +38,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "月如踱步等待消息",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -66,10 +66,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
@@ -90,10 +86,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 12,
                       "kind": "setEntityFrame",
                       "target": {
@@ -103,7 +95,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 400
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -119,7 +111,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 680
+                      "ms": 1300
                     },
                     {
                       "facing": "right",
@@ -128,10 +120,6 @@
                         "scene": "s195",
                         "entity": "e3337"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -143,7 +131,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 400
                     },
                     {
                       "kind": "moveEntity",
@@ -188,10 +176,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
@@ -218,7 +202,8 @@
             }
           }
         }
-      }
+      },
+      "label": "林月如（寻人回忆）"
     },
     {
       "id": "e3338",
@@ -240,7 +225,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "丫鬟赶来禀报",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -248,7 +233,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "丫鬟赶来禀报",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -282,7 +267,8 @@
             }
           }
         }
-      }
+      },
+      "label": "丫鬟（寻人回忆）"
     },
     {
       "id": "e3339",
@@ -291,7 +277,8 @@
         "row": 10,
         "height": 0
       },
-      "sprite": "sprite-397"
+      "sprite": "sprite-397",
+      "label": "李逍遥（等候灵儿的消息）"
     },
     {
       "id": "e3340",
@@ -305,7 +292,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "点亮油灯",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -313,7 +300,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "灯火摇曳",
                   "body": [
                     {
                       "kind": "loop",
@@ -326,10 +313,6 @@
                             "scene": "s195",
                             "entity": "e3340"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "frame": 1,
@@ -352,10 +335,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 2,
                           "kind": "setEntityFrame",
                           "target": {
@@ -376,10 +355,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 3,
                           "kind": "setEntityFrame",
                           "target": {
@@ -389,7 +364,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
                     }
@@ -399,7 +374,8 @@
             }
           }
         }
-      }
+      },
+      "label": "寻人时的油灯"
     }
   ],
   "hooks": {
@@ -407,7 +383,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如吩咐众人寻找灵儿",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -417,23 +393,6 @@
                 "id": "initial",
                 "body": [
                   {
-                    "ambience": "night",
-                    "kind": "setAmbience"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 76,
-                      "height": 0,
-                      "row": 10
-                    }
-                  },
-                  {
-                    "dir": "in",
-                    "kind": "fade",
-                    "ms": 1600
-                  },
-                  {
                     "kind": "setEntityState",
                     "state": 1,
                     "target": {
@@ -442,12 +401,24 @@
                     }
                   },
                   {
-                    "kind": "toggleDayNight",
-                    "ms": 3200
+                    "kind": "setAmbience",
+                    "ambience": "warm",
+                    "fadeMs": 3200
                   },
                   {
                     "kind": "wait",
                     "ms": 600
+                  },
+                  {
+                    "kind": "selectEntityBehavior",
+                    "channel": "auto",
+                    "target": {
+                      "scene": "s195",
+                      "entity": "e3340"
+                    },
+                    "selection": {
+                      "kind": "inherit"
+                    }
                   },
                   {
                     "cue": {
@@ -474,6 +445,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "facing": "up",
                     "kind": "setEntityFacing",
                     "target": {
@@ -491,6 +466,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -520,7 +499,41 @@
                     "kind": "loadScene",
                     "scene": "s196"
                   }
-                ]
+                ],
+                "label": "回忆月如吩咐众人寻找灵儿",
+                "entry": {
+                  "prepare": [
+                    {
+                      "ambience": "night",
+                      "kind": "setAmbience"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 76,
+                        "height": 0,
+                        "row": 10
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s195",
+                        "entity": "e3337"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "default"
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 1800,
+                    "inMs": 1600
+                  }
+                }
               }
             ]
           }

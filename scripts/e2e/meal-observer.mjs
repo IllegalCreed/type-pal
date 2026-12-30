@@ -315,18 +315,21 @@ export function installMealObserver(createCausalObserver, createRecorder) {
     })
   globalThis.__mealDither = (value) => {
     try {
+      const previous = dithers.at(-1)
+      const last = previous?.value.startedAt === value.startedAt ? previous.value.step : -1
+      const elapsed = Math.floor(value.pr * 72)
+      const expected = value.durationMs >= 1200 ? Math.min(elapsed, last + 1) : elapsed
       if (
         !Number.isFinite(value.pr) ||
         value.pr < 0 ||
         value.pr > 1 ||
-        value.step !== Math.floor(value.pr * 72) ||
+        value.step !== expected ||
         !Number.isFinite(value.prepareMs) ||
         value.prepareMs < 0 ||
         !Number.isFinite(value.startedAt) ||
         !Number.isFinite(value.durationMs)
       )
         throw new Error('invalid actual dither output')
-      const previous = dithers.at(-1)
       if (
         !previous ||
         previous.value.startedAt !== value.startedAt ||

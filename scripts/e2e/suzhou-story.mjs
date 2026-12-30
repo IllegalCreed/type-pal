@@ -52,6 +52,49 @@ export function observeSuzhouBattle(
   })
 }
 
+// A long scripted pan can outlast the normal landing guard. Require an
+// actual painted waypoint after the last committed move before arming it.
+// A late poll can still see a one-frame turn, never an earlier visit.
+export function paintedWaypoint({ after, scene, x, y }) {
+  const { frames, worlds, overflow } = globalThis.__palacePresentation.read()
+  if (overflow) throw new Error('incomplete camera recording')
+  for (let i = frames.length - 1; i >= 0 && frames[i].atMs > after; i--) {
+    const { world, painted } = frames[i]
+    const view = worlds[world]
+    if (painted && view?.scene === scene && view.camera[0] === x && view.camera[1] === y)
+      return true
+  }
+  return false
+}
+
+function beforeLanding(page, leg, plan, game) {
+  if (leg.cameraCheckpoint) {
+    assert(!leg.pressurePlate && plan.steps.length)
+    return async (afterOrder) => {
+      const after = await page.evaluate(
+        (n) => window.__readErrandRouteInterval(n).events.at(-1).atMs,
+        afterOrder,
+      )
+      const reached = await page.waitForFunction(
+        paintedWaypoint,
+        { ...leg.cameraCheckpoint, after },
+        { polling: 100, timeout: 15_000 },
+      )
+      await reached.dispose()
+    }
+  }
+  if (game && leg.pressurePlate)
+    return async (afterOrder) => {
+      const { scene, position } = plan.completion
+      const released = await page.waitForFunction(
+        plateReleased,
+        { afterOrder, scene, position },
+        { timeout: 2500 },
+      )
+      await released.dispose()
+    }
+}
+
 // A same-map pressure plate runs one world beat after Game commits
 // the landing. Do not arm the final ready guard during that free beat.
 // The ordinary completion and the independent snapshot still run after it.
@@ -209,9 +252,10 @@ export async function runSuzhouStory({
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
         const battleTrace = () => page.evaluate(() => window.__defeat.trace())
-        const press = (key, reason) =>
+        const press = (key, reason, { beforeRelease } = {}) =>
           pressRecordedKey({
             keyboard: page.keyboard,
+            beforeRelease,
             action: { phase, key, reason, scene },
             record: (entry) => report.actions.push(entry),
           })
@@ -251,18 +295,7 @@ export async function runSuzhouStory({
               engine,
               plan,
               beforeFirstInput,
-              beforeEnd:
-                game && leg.pressurePlate
-                  ? async (afterOrder) => {
-                      const { scene, position } = fixedRoutePlan(engine, leg).completion
-                      const released = await page.waitForFunction(
-                        plateReleased,
-                        { afterOrder, scene, position },
-                        { timeout: 2500 },
-                      )
-                      await released.dispose()
-                    }
-                  : undefined,
+              beforeEnd: beforeLanding(page, leg, plan, game),
               scene,
               phase,
               id: leg.id,

@@ -246,9 +246,15 @@ function checkBattleIntro(flow: Interaction) {
   const body = flow.stages[0]?.body
   const opening = body?.[0]
   const response = body?.[2]
-  const challenge = body?.[16]
-  const battle = body?.[17]
-  const narration = body?.[43]
+  // L23524 redraws after the fade and before Tian Gui Huang speaks.
+  expect(body?.slice(10, 13)).toStrictEqual([
+    { kind: 'fade', dir: 'in', ms: 600 },
+    { kind: 'clearDialog' },
+    { kind: 'wait', ms: 60 },
+  ])
+  const challenge = body?.[17]
+  const battle = body?.[18]
+  const narration = body?.[44]
   if (
     opening?.kind !== 'dialog' ||
     response?.kind !== 'dialog' ||
@@ -430,6 +436,12 @@ async function expectHistory(key: keyof typeof traces, author: Interaction) {
   expect(traces[key].length).toBeGreaterThan(0)
   for (const sample of traces[key]) {
     const visits = await traceVisits(flow, sample)
+    if (key === 's148/e2433/default' && sample.answers[0]) {
+      // Both battle outcomes execute this hold only on the first visit.
+      // Compare the original four cursors and every other event unchanged.
+      const first = expectDefined(visits[0])
+      expect(first.events.splice(12, 1)).toStrictEqual([['command', { kind: 'wait', ms: 60 }]])
+    }
     const hash = await sha256Bytes(new TextEncoder().encode(JSON.stringify(visits)))
     expect(hash, JSON.stringify({ answers: sample.answers, condition: sample.condition })).toBe(
       sample.sha256,

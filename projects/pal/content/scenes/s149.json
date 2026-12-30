@@ -25,7 +25,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "廊中群妖（第一位）"
     },
     {
       "id": "e2457",
@@ -42,7 +43,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "廊中群妖（第二位）"
     },
     {
       "id": "e2458",
@@ -60,7 +62,8 @@
         }
       ],
       "initialPage": "default",
-      "facing": "down"
+      "facing": "down",
+      "label": "廊中群妖（第三位）"
     },
     {
       "id": "e2459",
@@ -77,7 +80,8 @@
         }
       ],
       "initialPage": "default",
-      "facing": "down"
+      "facing": "down",
+      "label": "廊中群妖（第四位）"
     },
     {
       "id": "e2460",
@@ -94,7 +98,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "廊中群妖（第五位）"
     },
     {
       "id": "e2461",
@@ -112,7 +117,8 @@
         }
       ],
       "initialPage": "default",
-      "facing": "down"
+      "facing": "down",
+      "label": "廊中群妖（第六位）"
     },
     {
       "id": "e2462",
@@ -129,7 +135,8 @@
           "label": "默认模式"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "廊中群妖（第七位）"
     },
     {
       "id": "e2463",
@@ -146,7 +153,8 @@
         }
       ],
       "initialPage": "default",
-      "facing": "down"
+      "facing": "down",
+      "label": "廊中群妖（第八位）"
     }
   ],
   "hooks": {

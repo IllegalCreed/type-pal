@@ -17,7 +17,8 @@
         "row": -16,
         "height": 0
       },
-      "sprite": "sprite-438"
+      "sprite": "sprite-438",
+      "label": "林月如（换上新衣）"
     },
     {
       "id": "e3334",
@@ -27,7 +28,8 @@
         "height": 0
       },
       "sprite": "sprite-146",
-      "facing": "left"
+      "facing": "left",
+      "label": "林家侍女（第一位）"
     },
     {
       "id": "e3335",
@@ -37,7 +39,8 @@
         "height": 0
       },
       "sprite": "sprite-147",
-      "facing": "left"
+      "facing": "left",
+      "label": "林家侍女（第二位）"
     },
     {
       "id": "e3336",
@@ -47,7 +50,8 @@
         "height": 0
       },
       "sprite": "sprite-397",
-      "facing": "right"
+      "facing": "right",
+      "label": "李逍遥（与月如谈婚事）"
     }
   ],
   "hooks": {
@@ -55,7 +59,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如换上新衣，向逍遥发问",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -64,14 +68,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 73,
-                      "height": 0,
-                      "row": -17
-                    }
-                  },
                   {
                     "kind": "clearDialog"
                   },
@@ -97,7 +93,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "cue": {
@@ -121,6 +117,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -147,6 +147,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -164,6 +168,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -193,6 +201,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 685,
                       "identity": {
@@ -218,8 +230,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "left",
@@ -239,7 +254,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -263,6 +278,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -320,7 +339,25 @@
                       "evidenceId": "pal-load-scene-28700"
                     }
                   }
-                ]
+                ],
+                "label": "回忆月如换上新衣，向逍遥发问",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 73,
+                        "height": 0,
+                        "row": -17
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                }
               }
             ]
           }

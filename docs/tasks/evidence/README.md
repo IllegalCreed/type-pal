@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（导航维护）；各任务Owner维护原件与caller
-Last reviewed: 2026-12-28
+Last reviewed: 2026-12-30
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -54,6 +54,7 @@ node scripts/docs/read-retained-artifact.mjs "docs/tasks/evidence/$file" --cat >
 | 第四章收尾 | [鬼阴山、鬼阴坛至扬州城外的分片、支线、预览和连续执行](E2E-CH4-1-guiyin-20261227.md) |
 | 第五、六章收尾 | [扬州擒贼与蛤蟆山惊变的分片、商店、预览和同页联跑](E2E-CH5-1-yangzhou-20261227.md) |
 | 第七章收尾 | [京城蝶恋的双端实跑、支线、编辑器预览和主线联跑](E2E-CH7-1-capital-20261228.md) |
+| 第八章收尾 | [蜀山与锁妖塔的双端实跑、支线、预览和主线联跑](E2E-CH8-1-shushan-20261230.md) |
 | 第二章府邸与石钥匙 | [035 逃跑、剧情战和石钥匙交接](E2E-035-1-suzhou-fox-20261222.md) |
 | 第二章蛇妖男守洞 | [034 剧情战、定时对白与还权](E2E-034-1-suzhou-guardian-20261222.md) |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |

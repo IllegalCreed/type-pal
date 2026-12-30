@@ -883,6 +883,7 @@
                   {
                     "text": "dlg.13487",
                     "style": "top",
+                    "clearBefore": true,
                     "portrait": {
                       "asset": "portrait.pal.022",
                       "side": "left"

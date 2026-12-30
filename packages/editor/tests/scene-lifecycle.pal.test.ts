@@ -61,8 +61,8 @@ test('s108 的结构化自引用由删除范围排除，只保留外部阻断项
     }
   })
   // e2012–e2033 的自动行为压缩后，13 组各有 40 个目标，9 组各有 65 个。
-  // 其余 129 个场内引用不变。
-  expect(selfReferences).toHaveLength(1_234)
+  // 以 e2000 至 e2009 为目标的引用净减 40 处，巡逻之外共 89 处。
+  expect(selfReferences).toHaveLength(1_194)
 
   const index = collectCurrentProjectReferenceIndex(shell, canonical)
   const target = { kind: 'scene' as const, id: 's108' }

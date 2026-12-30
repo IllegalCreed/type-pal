@@ -189,3 +189,21 @@ test('palette preparation cost is excluded from the existing 720ms dither budget
   expect(state().world.money).toBe(57)
   r.fixture.assertInputUnchanged()
 })
+
+test('a long world dissolve catches up one real output at a time after stalled draws', async () => {
+  const r = await runPresentation([{ kind: 'ditherScreen', ms: 2160 }, tail])
+  await r.start()
+  await r.frame(0)
+  // The wall clock reaches phase 3 before the second output. Spare frames
+  // recover the cadence. The last two phases also need distinct submissions.
+  for (const dt of [92, 12, 12, 4]) await r.frame(dt)
+  for (let i = 5; i <= 70; i++) await r.frame(30)
+  await r.frame(60)
+  expect(dither()).toMatchObject({ active: true, step: 71 })
+  expect(state().world.money).toBe(50)
+  await r.frame(16)
+  expect(r.steps.mock.calls.map((call) => call[3])).toEqual(Array.from({ length: 73 }, (_, i) => i))
+  expect(dither().active).toBe(false)
+  expect(state().world.money).toBe(57)
+  r.fixture.assertInputUnchanged()
+})

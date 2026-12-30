@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "88c2caa74f0ad64a2ac9c5aa6bf4fee94ed49d87d7b6ad1fa8f3fc90e406a669",
+      "afterSha256": "0a8c3a965947b0910362046998eee593fb270a1fb80740ec1bb2fe40b3e6f004",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "097 至 120 的主线、支线和山门停点符合实录。109 已按对白区分月如劝慰与逍遥追喊，120 的标题锚点可达。",
-        "reviewedLines": 1259,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "37 段编号、标题、锚点和场景、位置、方向逐项对上当前独立回执及同页双端视图。131 按新入口复核，旧预览与新入口均还权于同一位置。135 保留正面调查与绕路区别。旧末柱专项和历史引文未改写。",
+        "reviewedLines": 1474,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "0d2e37f061511bf3b660b07b41a4322720e09b35fb262873031d675292e8fc36",
+      "afterSha256": "3ab0460beeb881f70223b8697a78f26836e6ec360143ef43e515d97e9b91c591",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/ledger_docs_review",
-        "date": "2026-12-29",
-        "conclusion": "按现行清单范围独立比对基点树和 Git 索引，4,914 增至 4,916，恰新增 progress-history.mjs 与 progress-storage.mjs。逐行核登记表路径及状态，4,070 已验证、193 保留、0 待审，合计 4,263 闭合，余 653 待核。分卷属于文档载体，未计入代码库存，原有逐文件证据不变，新工具未获专项关闭信用。",
-        "reviewedLines": 4543,
-        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "独立重算 Git index 4,988 份，已闭合 4,263，余 725。新增 70 份 E2E 脚本和两份 Reforge 辅助均在待核集合，原逐文件表逐字节不变。",
+        "reviewedLines": 4545,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "b3308c895c8066da5a0bc40d42bba08715b894d0b0d3b9a386e884bfeb93dd07",
+      "afterSha256": "4a07e40848d93db9474cfae8e2df507d98dbed27ca07d2239b0c3865dea9e180",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/ledger_docs_review",
-        "date": "2026-12-29",
-        "conclusion": "复核最终看板第 172–174 行及工作树与暂存字节。相对上一候选只去除指向终态 E2E-LEDGER-1 的链接，符合 scripts/docs/check.mjs 第 249 行。后续分片直接到 script-progress.md 第 66 行唯一的“批次追加与复验”锚点。第七章交接与原始双端终档、restore.json 和 paired-endpoint.json 一致，仍由 120 主线在蜀山山门 s155 [132,68] 朝左还权后接续，未扩至前院。",
-        "reviewedLines": 217,
-        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "对照第八章 37 段、54 分支及 157 屋内终点。第七章仍保留，旧版三处转向和九段等待仍是单独草案。",
+        "reviewedLines": 220,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "5d0fc1c8d8642f344afff2953b64e8fd38040b98de795e932b8e6ab965a97d2b",
+      "afterSha256": "2d1ed2a39c6e45060413b6cb5ff944ca795b7cd15e524faa2797ec0ac72bf7a8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "新增第七章收尾入口指向唯一验收回执，覆盖逐段执行、编辑器限制和连续主线。",
-        "reviewedLines": 185,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "新增一处第八章章节证据入口，报告、任务和时间线均可追溯。",
+        "reviewedLines": 186,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "e038fef6cd6e2fee29987571bda97c0aa17d69ac18089ee79904c8f3d1e37241",
+      "afterSha256": "2947b23096f2fb67fbd790c9d1376b38d924abc9033128096b38933009e2fd3e",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/ledger_docs_review",
-        "date": "2026-12-29",
-        "conclusion": "以 node scripts/docs/check.mjs --print-task-index 输出与全文逐字节比较一致。相对基点只在已完成区新增 E2E-LEDGER-1，标题、路径和 done 与原卡顶部相符，未改旧卡状态或授予后续剧情准入。",
-        "reviewedLines": 766,
-        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "按两份任务卡头核对新增索引，旧章专项为 draft，第八章为 done，两处均只有一个入口。",
+        "reviewedLines": 768,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -3206,14 +3206,14 @@
     {
       "path": "docs/phase1/game-mechanics.md",
       "mode": "reviewed",
-      "afterSha256": "076e981ed2822aae05310abd2c637af50d0e645b22d65c16d66f8a179ca2d71d",
+      "afterSha256": "1a773ef731ab26ef493eca3125e3ac52a823d31b1808d28ad92989d73394e558",
       "review": {
         "author": "/root",
-        "reviewer": "/root/q2_sources",
-        "date": "2026-12-23",
-        "conclusion": "第 33 行火麒麟条目的原盘事件取证改指固定提交中的同一包。麒麟洞事件号、两段渐变、归队及历史记录的适用范围均保留。",
-        "reviewedLines": 2022,
-        "acceptanceScope": "核全文 684 处链接，仅火麒麟一处迁移。按原文相对路径解析并对照完整提交、原件索引和 SHA-256，读取 fire-qilin-20261120 的 89 个文件目录项，含双端采集、输入和实绘对白。反向替换后与原文逐字节一致。本次未重新裁定原盘机制。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "对照 sdlpal 的重绘分支、逐拍等待、点名转身、六组渐变与调色板指令。末柱 L24820、24822、24825 的槽位和回忆 L28624、28850 的色表号吻合。原历史段与证据边界保留。新增 0x80 复核了首操作数与场景更新、32 拍和非零时 800 毫秒两路，含旧档剩余步数缺省处理。L28719 至 L28723 实录 16+32+6 拍，旧片多一拍可检出。",
+        "reviewedLines": 2032,
+        "acceptanceScope": "Game 0x80 换色步数、旧档兼容与边界实测"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "11e49ea145ded27dd94204365db51e70743b0e587eb4d09b27b431fe14e1d80d",
+      "afterSha256": "ac6d7ac44e1826bd4b28c5286a84421cccab5f77b71c7d0473fa5619126f5a9b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "前景等待与首次实绘、地面追逐探格和楼梯转场落脚按各自触发条件分开描述，符合移动判定与运行帧处理。",
-        "reviewedLines": 455,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "核入战副本、首句接续、触发交还、自身自动行为、脚本改层和光照等待。对照 60 Hz 下的 72 步提交、重绘停留与条件分支，未把短渐变的选步方式扩大到长渐变。",
+        "reviewedLines": 466,
+        "acceptanceScope": "本轮改动和相关规范定向复核，新增历史窗口卡全文核对"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "cd0c39fac0156c48bd36327089893730e0c4e8176f693b6c13eb5d15947e661d",
+      "afterSha256": "0d4b95123f57ad766e2e43edca166a9143ac4e57bc16bec5c629e20f0c3559a0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "同场双收件人、异场单阶段及多阶段交接的反推边界清晰。托付与带头像提问的计时例外已补齐，仍须比对完整定义。",
-        "reviewedLines": 196,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "核 verifyUnusedMenu、verifyDetachedLibrary 与原程序摘要。修订后明确检查当前场景、保留运行现场的场景及保有实体行为的场景，符合实际依赖边界。普通槽位读档规则保留。",
+        "reviewedLines": 198,
+        "acceptanceScope": "本轮改动和相关规范定向复核，新增历史窗口卡全文核对"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "6a882ba4667db89322fc0c936b84aa3766bed656adcc682b0137a4ff22e032b3",
+      "afterSha256": "b0392eccdd67aa23aa36fc2535c732edf52ec582eabfa46b7a67193fc0360055",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "新摘要对应读档时保留下一次入场覆盖的调用来源。仅现行测试元数据变化，历史保全区及正文未改。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "与旧正文逐字节比对。仅更新启动程序摘要并保留前一绑定。逻辑修改发生在场景换色，未改读取存档后的对象补全。",
         "reviewedLines": 111,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "b146e3224a8e9ef803322251742a40550dc441aff03950f1781dd1c30c90575b",
+      "afterSha256": "f500ff6c7d885e7055f8d334c892d935435eb7f43cabb176780f1759c003e494",
       "review": {
         "author": "/root",
-        "reviewer": "/root/ledger_docs_review",
-        "date": "2026-12-29",
-        "conclusion": "与基点全文比对仅第 15 行复核日期和第 565 行命名围栏的有序分卷、跨卷核验及追加入口改变。testing-meta、三轴状态、现场标识、同引擎交接和旧章验收条件保持原文。独立核第七章合同片段 SHA-256 为 a1052abb5c8a3281441a406e79414a97c9de303fc39a86a3c7f9fdfc47d39cb8，逆转两项文字更新并取出该章节后与 7133fee50e91d9476cde4db2c207a376757b7191 的整份合同字节一致。replay.log 的历史复原用例覆盖把跨卷核对改为仅检查末卷的反例。",
-        "reviewedLines": 915,
-        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第 263、267 行与录制和交接实现相符。逐一核对 37 种主线截点、容量上限与首个超限字节、原件分块长度及发布前摘要。132 追兵的换帧有原生时钟和贴图依据。137 在 82 号提交收脚，124、127 两次提交分别对应自动等待完成与动画，前后状态逐项相同。保留两次提交和全部绘制，收脚只计一次。",
+        "reviewedLines": 943,
+        "acceptanceScope": "第八章同页交接与录制容量，复核首键前提交、按计划分配的容量、超限反例和原件导出"
       },
       "templateId": "test-contract-v1"
     },
@@ -4072,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "c6293635eed51578379e9453c6f51d9f80ed323427330c51b213964f5f5297af",
+      "afterSha256": "cd12c9fd3a04ecd03bf0c09344ff69697f83f823fb0092ae2270135f7dda57bb",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "阶段导航已延至 120，新增链接分别进入京城阶段页和正式报告，原先的分段登记范围仍清楚。",
-        "reviewedLines": 110,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "导航从 120 延至 157，新增阶段页与报告入口，旧阶段和保留范围未扩写为连续全覆盖。",
+        "reviewedLines": 111,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "fa51d6c18226dbebc90ee12ab539b2846e97a29291efdf688a6ed8399878ae82",
+      "afterSha256": "857dab6275eb899aa92714c7067192f717322e99856b7c2cabda181762e7dd14",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "六条历史记录仅更新八处来源及其历史。新阶段和阅读说明各追加一次，48 处来源及 41 个调用入口与报告和机器回执相符。",
-        "reviewedLines": 15847,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "37 个唯一条目及其阅读结论一一对应。新章的依赖、执行版本、适用范围和机器证据相符。7 套旧出处可经实际治理读取器还原成基点 14 份原件，7 次替换旧候选均被拒绝。",
+        "reviewedLines": 16208,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "ea5aeefcab0bd79a8ee1011da5497450f3da13c6ac77739a5bf1fe9843fcccb4",
+      "afterSha256": "4156b46bd51ace583f9fdbba296abe8ae5d6e32d8efd811a4ec133ef0611a77c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "补充场景对象的读档调用仍在原位置。原有五项结论、运行边界和 28 份附件均能从固定版本复核。",
-        "reviewedLines": 704,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "18 处现行引用均有实物。唯一变更的启动程序前 693 行与固定基点一致，357 行仍调用 supplySupplementalSceneObjects。原候选、版本、运行与未运行结论保留。",
+        "reviewedLines": 720,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     },
     {
@@ -4534,105 +4534,105 @@
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "eb0c80063ad4da1c74a1c32c04812afaa985ce06fdcb9f27f42d0a5e4da3c5de",
+      "afterSha256": "4ecc76b4afe9f23e8aaff1ad248cb67cb5893249344258829e6f90b12f90cab3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "六个工程域与目录逐项一致。京城蝶恋只在 E2E 域登记一次，该域共 24 项。",
-        "reviewedLines": 104,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "6 个工程域、37 个唯一条目，新增项目只归 e2e，组内由 24 增至 25。旧行、链接、状态和责任人未变。",
+        "reviewedLines": 105,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "bbd03d0757fbc4380b0411407e32dee0a5e9154c71bbd93db2486e7dddda9e9f",
+      "afterSha256": "9539eb8ae7644b0714ba99c510799e9daf381e58024d4d7c603248fbb2b26088",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "京城蝶恋各列入 Game 与 Reforge 一次。67 个引擎成员关系对应 36 个唯一条目。",
-        "reviewedLines": 129,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "5 个引擎组的 69 条归属逐项一致。新章分别归入 Game 与 Reforge，跨端只计 1 个文档 ID。",
+        "reviewedLines": 131,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "618cce026af2fd43a619bbcb61210dd94e88fe18abeef8a62b1a78de034b98dc",
+      "afterSha256": "ae2582d6b2588674df1206bf5bdf4150af0f8d973639cdd79179127aa62061a7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "新增京城模块仅包含本章报告。35 个模块的成员与目录中各条目的域和模块匹配。",
-        "reviewedLines": 278,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "36 个模块组。仅新增 e2e/shushan 分组，组内只有正式阶段报告，其余 35 个分组投影保持原样。",
+        "reviewedLines": 285,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "0d4124f4356446f62a7dc51ca441154f901c509b170a4704c6105a5b77047c4f",
+      "afterSha256": "d53120c1fa23490d8f3079717232b0117ba34adc3be0effcadc6dd05547bb1e2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "京城条目归属 Codex，所有 36 条登记的负责人及报告路径与目录一致。",
-        "reviewedLines": 72,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "37 份文档的维护责任均归 Codex。仅新增一行，未重写旧责任或历史验收。",
+        "reviewedLines": 73,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "674c3ab83ab9c73fa8cb5f1916a694e10096495d1121d2fd47805203b7c3c712",
+      "afterSha256": "295e0ab7010c0c24d7bce0ac2abb0bd935df067ad7d07bb4fa6ae4b7acb12871",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "第七章在两个阶段均指向同一份报告。共 64 个阶段成员关系，未重复计算唯一条目。",
-        "reviewedLines": 114,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "3 个阶段组共 66 条归属。新章同时列入 phase1 与 phase2，两处均链接同一份正式报告。",
+        "reviewedLines": 116,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "46d7818c2a5c122ec134b92e7790ca21829e6816baf8c3b33f397a2e98fd6baf",
+      "afterSha256": "65639cd40f45df9d7df0d78dea20aa6efcbc9afdee89898fb1278175d842a0f2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "21 个阶段中 20 个已核实，原有一项返工保留。第七章的基点、内容版本、存档版本和 48 处来源均匹配。",
-        "reviewedLines": 87,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "22 个正式阶段、21 个 verified，006 仍为 rework。全部版本行与对应报告和机器回执一致，旧 21 行逐字保留。121–157 为 227854998 基点、内容 23、最低存档 12、23 项源码定位，实测日 2026-12-30。",
+        "reviewedLines": 89,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "2eb4469344f05171a9e80ad9fea859ecb72a4bd55b007991fb5721a043629e0e",
+      "afterSha256": "adc751262d97091e01ce4d0294f2fbd2c5218fb85a2fa8f951c3f7746cc5b7d4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "第七章仅进入已核实组。36 个唯一条目中 22 个已核实，原返工状态未被覆盖。",
-        "reviewedLines": 100,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "5 个状态组，verified 由 22 增至 23，其余组未变。新章状态来自正式登记，旧返工项未转为通过。",
+        "reviewedLines": 101,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "aa3af977ca4187ff6f8a8c850a82b8c2fadcc2a57e482acfd1ed92ca69469fe8",
+      "afterSha256": "552d95c708a96ad892edc42224afe7734b6719dbdde6961c68bae8fe8b5477f5",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "剧情、角色、检查点及视觉四项标签均指向同一京城报告。45 组共 141 个成员关系与目录一致。",
-        "reviewedLines": 309,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "45 个标签组共 145 条归属。只新增 story、npc、checkpoint、visual 四项且均指向同一个稳定 ID。",
+        "reviewedLines": 313,
+        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
       }
     },
     {
@@ -4682,14 +4682,14 @@
       "path": "docs/phase2/specs/content-schema.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "e5d1518aff6728c5f8ba2202b6ec422212b7223927ff1faa021c56f19b20e39b",
+      "afterSha256": "1bd95cc03eaa3b614a0eb1d9f1ace16d18e891fb6659b98394427a53dfd9679e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/steps",
-        "date": "2026-12-27",
-        "conclusion": "核类型、validate.ts、资源引用、BattleLaunchPreparation 与 s041、s070。正式 055 终档离线执行首访、步行及土灵珠返回，两端 040／037／037，12 项反控通过。符合 D24 局部选曲，固定引文可逆至 0d531107。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "核角色类型、校验、PAL 台词迁移及战斗伤亡对白消费。clearBefore 仅能置真或省略，不能同用 sameCue，完成各组后再结算伤亡效果。",
         "reviewedLines": 300,
-        "acceptanceScope": "第四章选曲、既有调用、导航与同页执行合同"
+        "acceptanceScope": "本轮改动和相关规范定向复核，新增历史窗口卡全文核对"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "76f56b4f92f6a5b671365067538c035fba0a62fa7f7d77625953dee397bfe6b8",
+      "afterSha256": "ece2880c3567fbf06e91a268849d3b88489f2612c3d3ffcea391990e9891d7d7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/ledger_docs_review",
-        "date": "2026-12-29",
-        "conclusion": "原 plan-status-v1 路径、里程碑锚点和三轴判据保留。独立从基点 Git 的唯一命名围栏提取旧事件，逐卷核文件集合、首序号、压缩 SHA-256、行数和解压字节。30 卷 26,836 行逐条等于旧事件按原顺序紧凑序列化的结果，单卷最多 1,024 行、最大 4,193,494 字节。进度工具的 export、append、verify 及 --check --against 语义与正文相符，批量导入由 parseTerminalJson 执行无 BOM UTF-8、无重复字段和 64 MiB、200 万个值的限制。校验历史不授剧情、初态或优化通过。",
-        "reviewedLines": 280,
-        "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "核对基点 26,836 条、30 个旧分卷与 Git 索引，原记录和顺序未变。新增 6 卷逐行对应签发批次 5,241 条，全部绑定正式章节回执及唯一审查条目，重打包字节相同。2,218 项沿用历史判定，3,023 条新章事件对应 1,358 次调用，16 次保留审查中且没有优化结论。",
+        "reviewedLines": 312,
+        "acceptanceScope": "逐卷核对第八章增量、基点旧卷、事件顺序和证据指针。"
       }
     },
     {
@@ -5565,27 +5565,27 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "eea4644623b2c6889975a62d30da4ddb7c7ec185c44bf28c66991cd1a38be0e7",
+      "afterSha256": "a6171c53a2846d65453d0de521ef8dcf4a4301d16d91d0489b30aa2b571f7c9a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-20",
-        "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 15909,
-        "acceptanceScope": "接受：证据仅更新同一来源并追加事件，旧引用、执行、状态与其余字段保全"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "行动队列耗尽仍由 tickPostAction 收尾，第 2846 行起的实现与基点相同。三处 Reforge 历史来源按发布版本核对。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 15925,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "fbe6c6ed01399cd928fd16dc87d3a598b1780bc69c39061678930a8143e7196a",
+      "afterSha256": "b833cd92b70b12b907f4208472da791d992f94b77d8c9f9207d882d13d5b082f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/q2_sources",
-        "date": "2026-12-23",
-        "conclusion": "覆盖报告的 235 处原件链接对应 188 份归档。出版身份、配对机器回执、80 条主张、28 条失败记录、87 条沿革及执行范围全部保留。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "行动队列耗尽仍由 tickPostAction 收尾，第 2846 行起的实现与基点相同。三处 Reforge 历史来源按发布版本核对。报告正文逐字节不变，机器元数据与目录及证据一致，325 处本地链接均可定位。",
         "reviewedLines": 1955,
-        "acceptanceScope": "按原位置核全文 603 处链接。用仓库链接解析器逐条比对同名 Git 对象和旧索引，核 28 个运行原件的摘要。归档模块还原报告后与固定提交逐字节相同，改动一处版本号或在正文末追加空格均被拒绝。另核 catalog.json、evidence.json 和脚本进度台账与原版逐字节相同。未放宽出版合同，本次不重评战斗表现。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8703,27 +8703,27 @@
     {
       "path": "docs/testing/e2e/stages/042-052-baihe-return/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "fb4d878bfd1b04a2f4f7ade8eb6669f998c20dac246b1fb39db4f913d9f63d79",
+      "afterSha256": "d70dfb50a14260eef99969b2470ddf71f41718df6dc0c27e4ed01b58c8f7e566",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "白河村还权仍由原分支确定。报告仅更新分屏来源和追溯记录，赤鬼王结算及回村实测正文不变。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第三章同页终点仍取 RETURN_END，白河村 s049 [69,9] 朝右还权。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
         "reviewedLines": 56,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-042-052.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "ef9d227c98e952d9c564a0d25c5b3d717c2879402b1c2c7ca89979b1cf9e61b2",
+      "afterSha256": "52aa9e2d19a116be349adb6ffa4d7b52f061ad63c8e4d9da3c23f0084eb5b7fd",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "分屏工具增加第七章后仍选用白河村终点。旧来源在历史中可恢复，原执行和结算证据未改。",
-        "reviewedLines": 404,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第三章同页终点仍取 RETURN_END，白河村 s049 [69,9] 朝右还权。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 420,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8794,14 +8794,14 @@
     {
       "path": "docs/testing/e2e/stages/053-065-guiyin/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "71de960c8fc51cca69af9d1dc471d5486d28c2dc9c5a129dcb60e8f45e9f1fe9",
+      "afterSha256": "fd4a99d924d22aa93bfbf5785191d51e58c27267309c6c5b7b954d65dcd25004",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "新增蜀山终点未改变第四章分屏选择。报告正文和鬼阴山至扬州城外的原观察保持一致。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第四章同页终点仍取 guiyinGoal.end，扬州城外 s083 [101,-7] 朝上还权。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
         "reviewedLines": 62,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8820,14 +8820,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-053-065.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "975a2d87c778f74bd67f5d93335889023ed6248fa20a7ae33f24a7690e27cb91",
+      "afterSha256": "b47f83e075e55b8c98561d0893f8c7966f4f8a846a4bf9ccd8ebc3864157fda0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "第四章分屏终点仍由鬼阴山路线确定，原扬州城外还权、分支及读回证据完整。",
-        "reviewedLines": 408,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第四章同页终点仍取 guiyinGoal.end，扬州城外 s083 [101,-7] 朝上还权。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 424,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8872,27 +8872,27 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-066-081.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "effe218c8a4916239b47832beed88d352ffec836f6bf82e3dd90a4d57075098c",
+      "afterSha256": "6ea94c2a71f21ad02f203ef591ac810b496c20a4ae9b281583a2ddc12eafcd93",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "同页分章入口移至 366 至 373 行。旧分屏与出城结论保留在原执行身份下。",
-        "reviewedLines": 429,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第五章在 081 的暂停时间切分，保留扬州侧末帧，前后源码中分片函数相同。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 445,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-082-096.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "0729c77f259228fd86efe4642104e99600732aa7d191d44e6869dca7d51caee7",
+      "afterSha256": "681e4a0c3ea9fc42a85cba581a62e842fec332a8e635b6e5fac5489e3f319b16",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "核过领队步相、尾帧覆盖和分章三处来源。第六章原录像、读回和京城外停止条件未改。",
-        "reviewedLines": 451,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第六章仍从 081 边界切至 082–096 山路段，共用扬州联跑的 065 前驱和原录制。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 467,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8911,14 +8911,14 @@
     {
       "path": "docs/testing/e2e/stages/066-081-yangzhou/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "00ad54cedba4e89944b8cfdff5a1ade8dc876defffe7a3af28351f001eacfa8c",
+      "afterSha256": "1dff78aa142170e81130ee7ba3b7cb145f84fff4d9fd268f99f9598912f85476",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "扬州出城边界仍按同页分段函数核定。元数据与目录同步，商店、支线及公堂原判定未动。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第五章在 081 的暂停时间切分，保留扬州侧末帧，前后源码中分片函数相同。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
         "reviewedLines": 70,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8937,14 +8937,14 @@
     {
       "path": "docs/testing/e2e/stages/082-096-mountain/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "10899b89c2a28531717830d76c6c8d28a59c6efd6f8adb6a8e03e02229197d12",
+      "afterSha256": "02939d7371c22f2249327bd360c5daf82113e2933175fa1170908203f1204ac9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "第六章报告同步三处调用来源。月如领队在京城外还权及未进城的结论与原版本一致。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第六章仍从 081 边界切至 082–096 山路段，共用扬州联跑的 065 前驱和原录制。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
         "reviewedLines": 67,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -8976,14 +8976,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-097-120.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "ca870eac3823504507bb1863dabbef3850384586a2e7f7215fe4395b1aeaee0d",
+      "afterSha256": "6c7fe8e56611ba8760cdef37d1457400ee5f8b4c9205c95465d91832a2a0bf50",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "断言和预览步骤的两处锚点都能定位到业务判据。三处回执摘要、原文对象和 48 项来源复核一致，原执行与结果未变。",
-        "reviewedLines": 545,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第七章改指实际经过的 finalControl 山门分支。verifySuzhouHandoff 在 176 行，新增灯火场景未进入这 36 条路线。直接调用与分屏选项均可追溯。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
+        "reviewedLines": 582,
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -9002,14 +9002,14 @@
     {
       "path": "docs/testing/e2e/stages/097-120-capital/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "cbdbd2b2b8ae753299ba30c88aa902d91c658c337cc28e36724221884f2bd005",
+      "afterSha256": "c503ca35ae9d98d14f46d9941d0cdc6b88a78af55c583e223fcb1effb6a53a89",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "36 路操控文件、前驱和验收目标逐条对应分段原件。归还布包和送信留在主线，莺莺母女独立接续。",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "第七章改指实际经过的 finalControl 山门分支。verifySuzhouHandoff 在 176 行，新增灯火场景未进入这 36 条路线。直接调用与分屏选项均可追溯。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
         "reviewedLines": 80,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
       }
     },
     {
@@ -9023,6 +9023,84 @@
         "conclusion": "基点原件 blob 4761c06403e649dcd602350563a9580bd638f9b6 可读，入口及 30 卷合计 3,411,705 字节，较 89,879,010 减少 86,467,305。独立比对前驱 19,744 条，按新导入规则解析第七章后缀 7,092 条，核 strict-roundtrip.log 和有序导出摘要 0eb94173…52b524d6。实跑 progress-report.mjs --json 与 before.json 逐字节相等，5,354 入口、7,998 现场、506 待复核、44 条孤立事件，前后检查回执及退出 1 一致。capital.log 记录 1,195 项工具、154 项运行时测试和 24 段共 28,372 步。已核分卷引用清理反例、脚本治理与质量工具结果，卡内区分离线复验、章节实录和待 PR 确认的全仓门。",
         "reviewedLines": 43,
         "acceptanceScope": "E2E-LEDGER-1 脚本台账分卷与历史复验，核追加、清理保护和第七章交接。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-TURNS-1-early-facing.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "1a6f0d6af6d66272d045f6bcfecb1c9f2c2d697cf3e02a5a6880002333154fc6",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "核全文、四份历史前驱及实绘证据、withdraw 和 retiring 的 15 个报告与轨迹配对。三处点名转向及九个等待窗口与复核入口相符。031 两处时序差分别保留，原始像素定位和调度器复算均未宣称完成新版本双轨复验。保留草案和用户裁定。",
+        "reviewedLines": 52,
+        "acceptanceScope": "第八章梦境画面逐帧校验、原盘演出后续核对"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH8-1-shushan.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "9b86419831b0e92ff7be00e634fca5f071e6cf8d227be73d5cb52c8627526b97",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "按实际读取器逐条解析 91 个清理签名，对应 91 个计划、留存摘要和双端存档，核 910 个删除路径。另核六次退役和磁盘分配差。149 的 489.978 秒对应早期录制，已按交接记录用 490.15 秒重录版收口。",
+        "reviewedLines": 290,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "1fdc436c8a22742f9085f337e8ba9df69222da5b5ecc957bd2067a895f9f0b70",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "142 个原件定位逐件核摘要，91 行逐段核四份子回执，37 次连续交接重核终点、步数及对白。两端 4,358 步，结尾还权和独立读回、终档增量、16 批预览、清理汇总一致。步骤指针核至 hold-book/review.json 的 5,241 个事件，16 次未获优化结论。",
+        "reviewedLines": 376,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-121-157.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "ecf82d75897d3b99d8466dc8a25a00e7995b945c1e56e7b352153d68da588ae9",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "严格解析并核对 23 个现行来源位置、双端合同、步骤与主张。章节证据 Git 对象和 SHA-256、步骤指针、91 项、同页及成片摘要一致。分屏进入 finalControl 的第八章分支。",
+        "reviewedLines": 311,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/121-157-shushan/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "2a908fbc3ea446fc91f20a40c840a924828d03417b847b69d6d5bb0e8be3249d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "前置 120 山门朝左，终点 157 屋内朝右。状态、合同依赖、报告、章节证据和机器回执互相对应。",
+        "reviewedLines": 36,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/121-157-shushan/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "00f78213399233e3a25e4b55d137604a99154c4baeb80d4be87c165cbfe230bf",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/bronze_audit",
+        "date": "2026-12-30",
+        "conclusion": "逐项解析 91 行入口与实参，调用已登记选取器复核 37 段主线和 54 路分支的身份、父段、起止现场。元数据、正文版本、独立读回与同页边界一致。",
+        "reviewedLines": 135,
+        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
       }
     }
   ],

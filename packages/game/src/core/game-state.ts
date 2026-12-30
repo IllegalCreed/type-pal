@@ -785,7 +785,7 @@ export interface GameState {
    * 特效 A(2026-05-29):**稳定**的场景调色板(= sdlpal `PAL_GetPalette(wNumPalette, fNight)` 等价)。
    * fade 引擎**不动它**:`gs.palette` 是可变工作副本(每帧被 ramp),`basePalette` 是 fade 的 target /
    * snapshot 参照(FadeIn 终点、ColorFade 场景端、FadeToRed 基色)。
-   * 写入点:bootstrap 初始 palette、loadScene(场景调色板)、0x8B setPalette(fetch 回的新调色板)。
+   * 写入点:bootstrap 初始 palette、读档还原、0x8B setPalette，切场沿用当前选择。
    * **pristine 不可变**:始终与 `gs.palette` 是不同对象(后者可被 fade mutate),不被 fade 改写。
    * undefined = 未初始化(bootstrap 后恒有值);fade handler 兜底回退 gs.palette / 全黑。
    */
@@ -1261,7 +1261,7 @@ export interface GameState {
   /**
    * 场景像素索引渐变状态：参考 SDLPal VIDEO_FadeScreen 的72步 nibble-dither。
    * 脚本入口设总时长和起点；present 捕获上一帧到 backupPixels，并按 elapsedMs
-   * 补跑尚未应用的步骤。backupPixels 是累积工作缓冲，每帧显示其当前结果。
+   * 补跑尚未应用的步骤。中间帧显示累积缓冲 backupPixels，末步交付起手捕获的完整目标。
    * 此处不是黑色 alpha 覆盖，也不保证每次 rAF 只推进一步；色表 ramp 另归 paletteFadeState。
    *
    * undefined = 无 fade(常态)

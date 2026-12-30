@@ -17,7 +17,8 @@
         "row": 56,
         "height": 0
       },
-      "sprite": "sprite-339"
+      "sprite": "sprite-339",
+      "label": "赵灵儿（寻找衣裳）"
     }
   ],
   "hooks": {
@@ -25,7 +26,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "逍遥在水潭边听见灵儿找衣服",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -274,7 +275,8 @@
                     "ms": 5040,
                     "source": "previousPresentedFrame"
                   }
-                }
+                },
+                "label": "逍遥在水潭边听见灵儿找衣服"
               }
             ]
           }

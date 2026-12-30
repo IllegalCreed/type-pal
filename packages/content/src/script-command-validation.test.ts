@@ -5,6 +5,18 @@ import { type Command, checkCommands, checkEntityPages, checkStages } from './sc
 const checkProjected = (commands: unknown) => checkCommands(commands, 'script')
 
 describe('projected timing and presentation fields', () => {
+  it('preserves an optional ambience wait and rejects an explicit zero or unbounded wait', () => {
+    const change = { kind: 'setAmbience', ambience: 'dusk' }
+    expectAcceptsUnchanged(checkProjected, [change, { ...change, fadeMs: 3200 }])
+    for (const fadeMs of [0, -1, Number.POSITIVE_INFINITY]) {
+      expectRejectUnchanged(
+        checkProjected,
+        [change, { ...change, fadeMs }],
+        'script[1].fadeMs: 氛围渐变需要正的有限毫秒数',
+      )
+    }
+  })
+
   it('distinguishes an ordinary clear from an explicit stop at a dialogue boundary', () => {
     const clear = { kind: 'clearDialog' }
     expectAcceptsUnchanged(checkProjected, [clear, { ...clear, settleParty: true }])

@@ -119,6 +119,48 @@ test('a control handoff requires an idle film layer on either side of the movie 
   assert.throws(() => read({ shake: 2, film: null }, old), /chapter handoff/)
 })
 
+test('the hall handoff follows each lamp through every update before the first paint', async () => {
+  const { verifySuzhouHandoff } = await import('./suzhou-encounter-handoff.mjs')
+  const scene = 's159'
+  const position = [880, 1160]
+  const lamp = { id: 'e2656', asset: 8, position, facing: 'down', rect: [873, 1146, 14, 21] }
+  const report = {
+    fragment: '123',
+    engine: 'game',
+    markers: { start: { frameId: 0 }, end: { frameId: 0 } },
+  }
+  const state = (frame) => ({ position, frame, facing: 'down', ip: 35650 + frame })
+  const causes = [3, 1].map((frame, i) => ({
+    order: i + 1,
+    phase: 'auto-step',
+    actor: 2656,
+    scene,
+    sceneVisit: 1,
+    before: state(frame),
+    after: state(i + 1),
+  }))
+  const read = (pose, actions, prior) => {
+    const cast = [{ id: 'party' }, { ...lamp, ...pose }]
+    const row = {
+      id: 0,
+      atMs: 20,
+      world: { scene },
+      effects: {},
+      slots: [],
+      marks: [],
+      lit: true,
+      cast,
+    }
+    const worldRenders = [{ scene, sceneVisit: 1, order: 3, atMs: 19 }]
+    return verifySuzhouHandoff([row], report, { worldRenders, causes: actions }, prior, {}).handoff
+  }
+  const prior = read({ frame: 3 }, [])
+  assert.equal(read({ frame: 2 }, causes, prior).cast[1][4], 2)
+  assert.throws(() => read({ frame: 2 }, causes.slice(1), prior), /e2656/)
+  assert.throws(() => read({ frame: 1 }, causes, prior), /chapter handoff/)
+  assert.throws(() => read({ frame: 2, position: [880, 1192] }, causes, prior), /chapter handoff/)
+})
+
 test('Guiyin uses the real checkpoint drivers and keeps optional visits off the live route', async () => {
   const { chapterStorySources, dockPlan, wholeChapter, requestedChapter } = await import(
     './suzhou-chapter.mjs'

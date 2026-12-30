@@ -324,6 +324,35 @@ const storyEntityLabels = new Map([
   ['s080/e1515', '后山的止血草'],
   ['s080/e1516', '后山的鼠儿果'],
   ['s083/e1572', '盖罗娇（扬州城外）'],
+  ['s145/e2398', '赵灵儿（困在塔底）'],
+  ['s151/e2467', '天鬼皇（逃出锁妖塔）'],
+  ['s152/e2475', '入水处的水流'],
+  ['s153/e2476', '林月如（面对群妖）'],
+  ['s153/e2489', '书中仙（指点破塔之法）'],
+  ['s169/e2849', '姥姥（仙灵岛回忆）'],
+  ['s169/e2850', '赵灵儿（为逍遥求情）'],
+  ['s169/e2851', '赵灵儿（清晨告别）'],
+  ['s170/e2852', '赵灵儿（寻找衣裳）'],
+  ['s171/e2853', '立誓时的剑'],
+  ['s173/e2866', '林月如（梦中离去）'],
+  ['s173/e2867', '李逍遥（昏睡中）'],
+  ['s174/e2871', '李逍遥（醒来时）'],
+  ['s174/e2873', '圣姑（守在逍遥床前）'],
+  ['s193/e3330', '擂台挑战者'],
+  ['s193/e3331', '擂台上的交手动作'],
+  ['s194/e3333', '林月如（换上新衣）'],
+  ['s194/e3334', '林家侍女（第一位）'],
+  ['s194/e3335', '林家侍女（第二位）'],
+  ['s194/e3336', '李逍遥（与月如谈婚事）'],
+  ['s195/e3339', '李逍遥（等候灵儿的消息）'],
+  ['s195/e3340', '寻人时的油灯'],
+  ['s196/e3341', '林月如（拔剑）'],
+  ['s196/e3342', '赵灵儿（拔剑回忆）'],
+  ['s197/e3345', '林月如（独自叹息）'],
+  ['s198/e3346', '李逍遥（相约游山玩水）'],
+  ['s198/e3347', '林月如（相约吃到老、玩到老）'],
+  ['s199/e3349', '逍遥与灵儿（塔底相拥）'],
+  ['s199/e3350', '林月如（约定永不分开）'],
 ])
 
 function sectionNumber(value: number) {
@@ -370,6 +399,17 @@ for (const [label, platforms, blockers, plate] of [
 }
 for (let i = 1; i <= 38; i++) {
   storyEntityLabels.set(`s059/e${1078 + i}`, `血池第${sectionNumber(i)}处气泡`)
+}
+
+// L24891, L24931 and L28624 use separate groups of consecutive event objects.
+for (const [scene, first, count, title] of [
+  ['s149', 2456, 8, '廊中群妖'],
+  ['s151', 2468, 5, '逃出塔的小妖'],
+  ['s193', 3318, 12, '擂台看客'],
+] as const) {
+  for (let i = 0; i < count; i++) {
+    storyEntityLabels.set(`${scene}/e${first + i}`, `${title}（第${sectionNumber(i + 1)}位）`)
+  }
 }
 
 type Scene = (typeof scenes)[number]
@@ -493,12 +533,22 @@ function historicalEntity(
     if (address === 's064/e1219') entity.label = '玉佛珠门禁'
     else delete entity.label
   }
+  // L28639 alternates frames 2 and 3, then stops on 4. The auto script
+  // now owns this sequence. Reconstruct only its former one-shot page.
+  if (address === 's193/e3331') {
+    const page = { id: 'default', label: '默认模式' }
+    expect(entity.pages, address).toStrictEqual([{ ...page, auto: 'default' }])
+    const animation = { sprite: 'sprite-242', action: 'pal-auto-v1-0cea4891241e76a8', loop: false }
+    return { ...entity, pages: [{ ...page, animation }] }
+  }
   const start = stripStart.get(`${address}/default`)
   if (start !== undefined) {
     // Verify each phase before projecting the old uniform 100 ms offset.
     const page = entity.pages?.[0]
     if (!page?.animation || entity.pages?.length !== 1) throw new Error(`missing strip ${address}`)
-    expect(page.animation.startAtMs, address).toBe(start ? start * 100 : undefined)
+    // The bridge wheels retain an explicit zero. Earlier strips omit the zero offset.
+    const offset = start === 0 && scene.id !== 's156' ? undefined : start * 100
+    expect(page.animation.startAtMs, address).toBe(offset)
     return { ...entity, pages: [{ ...page, animation: { ...page.animation, startAtMs: 100 } }] }
   }
   const moveTicks = periodicChases.get(address)
@@ -522,6 +572,11 @@ function historicalEntity(
     ])
     const animation = { sprite: 'sprite-439', action: 'pal-auto-v1-dc0f05226493868f', loop: true }
     return { ...entity, pages: [{ ...page, animation }] }
+  }
+  // L23503 first turns Wan'er up. Until then the event object faces right.
+  if (address === 's147/e2409') {
+    expect(entity.facing).toBe('right')
+    entity.facing = 'up'
   }
   // L22538 starts facing up before turning right. L22445 now directs the entrance.
   if (address === 's155/e2517') {
@@ -570,6 +625,8 @@ function historicalEntity(
       's141/e2380',
       's142/e2382',
       's142/e2384',
+      's147/e2409',
+      's148/e2434',
       's155/e2517',
     ].includes(address)
   ) {
@@ -911,7 +968,34 @@ const chapterCaptions = new Map([
   ['s141', 'c52dd9583da01fba61a8feaa7338abf2b785027779ff48099ad9f3cc9a36d5b1'],
   ['s142', '943d145f49611f5f0e0f29d65592513c37a9257e4ac364bc13f3a680af7ee748'],
   ['s143', '3094d3388461e7ca3651e5bfbf557c2e16373ea03702943c3bfcfa687a87d181'],
+  ['s144', 'ffa109a5d7cd4fb1394550e7f24be03bada652142364cdf75871872faca656f8'],
+  ['s145', '18f10fe9387473cba3c075056e757c306551ed620bb1e238b9994299c42ba605'],
+  ['s146', '6d592f65842e25299b535b603c70c4a915337c73e22262c725c06d1971f2b64b'],
+  ['s147', 'a792a696343255c008234de6d29bed61c4365cefd54627037fa4af8f878c49c2'],
+  ['s148', '881e12941300fcc3bd797732c3192d4c2e8b51da2029a9c42a00d706914f8dc3'],
+  ['s150', '8dc74a4fa55eafc944ad74d6831671c0ef9a0dd8d4aa6c10d3a5363f34f7d1bf'],
+  ['s152', '9a9984b8955561bb0285060463caf261b13e1526c9557eb55ea6ce78cc29aeff'],
+  ['s153', '1accda3bb5ab70b7635f9de3729073baec8c0663ecbf6487ab4d62ee4e58880b'],
+  ['s154', '6b63164f45e9e5f502eb9270b9cc14af6fd9555a4d7e46badfca64c01602d3c0'],
   ['s155', '4da89473672baab2dbd25f2aaf4d6c16dcdd038d8c98dc130b652aa01cab8996'],
+  ['s156', '44191fb629c6780cc8716b6e5db1a7f57c599d1253430c19dc23b2a8b6802b6e'],
+  ['s157', 'a9eb03b03819e32c77dfb051851ecafae0abefadd0605ad85f99d646bfe2f133'],
+  ['s158', '16eba5d16165da29527f740fe371ca0e0f37fdb5ac67483e3eab5c8d4dd85e25'],
+  ['s159', 'a35d2ac103aa9add86cb3c20d692f2aab0ee8d2406f0eaec4de4c5c355f34673'],
+  ['s160', 'cf265f527136bded8b1391329f519af4ad62a42fe2c0246c4b81f56795f755b5'],
+  ['s161', 'dac3789c85044a3a8ab5b38f5c2bacfa5abaaa0b240dfea90ba0846754cf3f2b'],
+  ['s162', 'a15e6f537d9ef8072d9ea575e35c5c8d73c999d725c0cc2685879a312be7bb79'],
+  ['s163', '7975b56ca736ee576a842d02c8ae12ab433750e5e9c535460bba9c90dfecb1e6'],
+  ['s165', 'e8c9ec1f04269f77b05e8d5a69f67a470c2af58bfe0dab1957d88efefa955d12'],
+  ['s166', '6cb314f8a4cc88041c677a4e9230f918db5e0d00b599ff26dd92abac837fe7be'],
+  ['s167', '5670d0e561dcd6ca95b677aa0be335a0cb18d18ecf36b14f6864f2799d42b162'],
+  ['s168', '8223f37d20ef430227e0a9068a0fa192a638877a19b0e4d6970c809dab793fd5'],
+  ['s174', '27eccc38f9b78a1380c127617b4700e5fc8051d4bfcbc76d05e4d5a5235e77fb'],
+  ['s177', '4f3d4ad11ed266ef224ee18bb4787d95d86f4a08964bce5498577a5ef47a5a25'],
+  ['s193', '1d2afedbfc62a001ff8c2a656d563b3922eec8d90380e6d8dae1ba901932b959'],
+  ['s195', 'f83771a6b109dd12ba7a8176bd428e33b2604795982f4f566608f2f9980d03ec'],
+  ['s196', '8db481b4b2bb54a48fc6e40f5ab25a53987d16240ec0c956b4f49b70ee00e2ad'],
+  ['s198', '550500db4ade280649d41c81ac73be3a118ef7ab975c8e8bbb393b2455d71664'],
 ])
 const earlierNames = new Set([
   'e1518-desk',
@@ -944,6 +1028,9 @@ const earlierNames = new Set([
   'e2293',
   'e2313',
   'e2319',
+  'e2464',
+  'e2465',
+  'e2875',
 ])
 async function checkChapterMetadata(projected: ReturnType<typeof projectScene>) {
   const { id, entities } = projected
@@ -1033,6 +1120,16 @@ test.each(
     })
     delete projected.battleMusic
     delete projected.battleMusicStage
+  }
+  if (scene.id === 's156') {
+    // L22391 selects battlefield 53 on entry to the bridge floor.
+    expect(projected.battleFieldId).toBe(53)
+    projected.battleFieldId = 40
+  }
+  if (['s161', 's162', 's163'].includes(scene.id)) {
+    expect(projected.battleFieldId).toBe(33)
+    expect(projected.battleMusic).toBe('music.pal.038')
+    delete projected.battleMusic
   }
   if (scene.id === 's080') {
     // L12935 sets field 13 only. Ordinary encounters keep the exit track.

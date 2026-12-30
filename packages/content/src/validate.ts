@@ -353,10 +353,13 @@ function validateCasualtyBranch(json: unknown, path: string): void {
       (typeof lo.autoAdvance !== 'number' || !Number.isFinite(lo.autoAdvance) || lo.autoAdvance < 0)
     )
       throw new Error(`${linePath}.autoAdvance: 期望非负有限数`)
+    if (lo.clearBefore !== undefined && lo.clearBefore !== true)
+      throw new Error(`${linePath}.clearBefore: 期望 true 或省略`)
     if (lo.sameCue !== undefined) {
       const previous = lines[li - 1] as Record<string, unknown> | undefined
       if (
         lo.sameCue !== true ||
+        lo.clearBefore === true ||
         !previous ||
         previous.style !== lo.style ||
         previous.autoAdvance !== undefined ||

@@ -129,7 +129,9 @@ export function createRecordedHold({ keyboard, key, onInput = () => {}, metadata
   }
 }
 
-export async function pressRecordedKey({ keyboard, action, record }) {
+// A directional tap can fit between two field ticks. Optionally wait for
+// its observable effect while the real key is down, retaining both edges.
+export async function pressRecordedKey({ keyboard, action, record, beforeRelease }) {
   const input = canonicalInput({ ...action, kind: 'press', atMs: Date.now() })
   input.execution = { status: 'pending', dispatches: [] }
   record(input)
@@ -137,6 +139,7 @@ export async function pressRecordedKey({ keyboard, action, record }) {
     await withRecordedKey({
       keyboard,
       key: input.key,
+      body: beforeRelease,
       onInput: (event) => input.execution.dispatches.push(event),
     })
     input.execution.status = 'completed'

@@ -163,6 +163,11 @@ function getSeamCoverage(width: number, height: number): Uint8Array {
   return seamCoverageBuf
 }
 
+// PAL_MakeScene supplies VIDEO_FadeScreen with a single destination.
+// Keep the indexed image with this presentation only. Repaints may have
+// newer wave phases, and the next transition must take its own snapshot.
+const fadeTargets = new WeakMap<NonNullable<GameState['fadeState']>, Uint8Array>()
+
 export function presentFrame(
   fb: Framebuffer,
   gs: GameState,
@@ -632,13 +637,15 @@ export function presentFrame(
   //    ```
   //
   //    每次呈现可执行多个步骤或不推进；不保证每个 rAF 对应一个可见步骤。
-  //    backupPixels 在 fadeState 启动时快照,然后每帧被 mutate(累积逼近 current)。
-  //
-  //    backupPixels 从旧画面快照，随后逐步向本次重绘的目标索引更新。
-  //    步骤计数和首尾像素不能单独证明整段剧情中间帧的视觉效果。
+  //    backupPixels 从上一画面快照，按六组像素逐步靠近首次绘制的目标。
   if (gs.fadeState?.backupPixels) {
     const { totalMs, startTimeMs, appliedSteps, backupPixels } = gs.fadeState
     const current = fb.indices
+    let target = fadeTargets.get(gs.fadeState)
+    if (!target) {
+      target = current.slice()
+      fadeTargets.set(gs.fadeState, target)
+    }
 
     // time-based:elapsedMs / totalMs * 72 = target step。raf 慢就一帧多跑几步追上。
     const elapsedMs = performance.now() - startTimeMs
@@ -646,7 +653,7 @@ export function presentFrame(
     const targetSteps = Math.max(appliedSteps, Math.floor(progress * DITHER_TOTAL_STEPS))
 
     // 推进场景 nibble-dither 的 [appliedSteps, targetSteps) 步；backupPixels 由 fadeState 持有。
-    applyDitherSteps(current, backupPixels, appliedSteps, targetSteps)
+    applyDitherSteps(target, backupPixels, appliedSteps, targetSteps)
     gs.fadeState.appliedSteps = targetSteps
 
     // VIDEO_FadeScreen consumes one shake phase per dither step.
@@ -656,8 +663,9 @@ export function presentFrame(
       gs.shakeTime = Math.max(0, gs.shakeTime - newSteps)
     }
 
-    // 显示累积的 backupPixels，而非直接切到目标画面 current。
-    current.set(backupPixels)
+    // VIDEO_UpdateScreen publishes the full destination after pass 12.
+    // Eleven low-nibble increments cannot span every pair of colors.
+    current.set(targetSteps === DITHER_TOTAL_STEPS ? target : backupPixels)
   }
 
   // 注:特效 A 调色板 ramp(palette.c FadeOut/FadeIn/SceneFade/...)已在函数开头(sceneLoading 判断前)

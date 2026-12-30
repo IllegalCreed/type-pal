@@ -83,7 +83,7 @@
       "lines": "357",
       "anchor": "supplySupplementalSceneObjects(gs",
       "role": "saved-game-caller",
-      "sha256": "b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83"
+      "sha256": "d4754ea7552679b2604fafaf23ec6ee432efcf03d2951872fc01e1984609045b"
     },
     {
       "path": "packages/pal-extract/src/resources/scene.ts",
@@ -534,6 +534,22 @@
           "anchor": "supplySupplementalSceneObjects(gs",
           "role": "saved-game-caller",
           "sha256": "7a9ef2e80fe2dff89d6c12d6aa7cf70581d6362a161356e7da81aabd9d8e392b"
+        }
+      ]
+    },
+    {
+      "action": "shushan-chapter-source-rebinding",
+      "base": "227854998c932aa322b023358724381a98f51eb4",
+      "date": "2026-12-30",
+      "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "scope": "启动时仍补全当前地图的静态对象。换图沿用已选调色板，未改变该处的对象补全。保留原验证及版本。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/game/src/shell/bootstrap.ts",
+          "lines": "357",
+          "anchor": "supplySupplementalSceneObjects(gs",
+          "role": "saved-game-caller",
+          "sha256": "b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83"
         }
       ]
     }

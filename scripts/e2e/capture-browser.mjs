@@ -287,7 +287,9 @@ export function installLocalCapture() {
     recordedStream.addTrack(mixed.stream.getAudioTracks()[0])
     recorder = new MediaRecorder(recordedStream, {
       mimeType,
-      videoBitsPerSecond: 6_000_000,
+      // Rapid cuts to full-screen battle menus need room for a new VP9
+      // frame. Scale the budget with the actual capture surface.
+      videoBitsPerSecond: output.width * output.height * 14,
       audioBitsPerSecond: 192_000,
     })
     stopped = new Promise((resolve) => {

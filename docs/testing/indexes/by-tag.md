@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 45 个标签组、141 个成员关系、36 个唯一 ID；标签成员数不是测试数。
+当前 45 个标签组、145 个成员关系、37 个唯一 ID；标签成员数不是测试数。
 
 ## 当前状态
 
@@ -66,6 +66,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
 - e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 - e2e-097-120 — [京城蝶恋](../e2e/stages/097-120-capital/report.md)（verified）
+- e2e-121-157 — [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md)（verified）
 - e2e-route — [双阶段快速通关路线方案](../e2e/route-proposal.md)（proposal）
 
 ### chest
@@ -197,6 +198,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
 - e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 - e2e-097-120 — [京城蝶恋](../e2e/stages/097-120-capital/report.md)（verified）
+- e2e-121-157 — [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md)（verified）
 
 ### opening
 
@@ -277,6 +279,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
 - e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 - e2e-097-120 — [京城蝶恋](../e2e/stages/097-120-capital/report.md)（verified）
+- e2e-121-157 — [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md)（verified）
 
 ### visual
 
@@ -296,6 +299,7 @@ Template: governance-index-v1 / 1.0.0
 - e2e-066-081 — [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md)（verified）
 - e2e-082-096 — [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md)（verified）
 - e2e-097-120 — [京城蝶恋](../e2e/stages/097-120-capital/report.md)（verified）
+- e2e-121-157 — [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md)（verified）
 
 ### world
 

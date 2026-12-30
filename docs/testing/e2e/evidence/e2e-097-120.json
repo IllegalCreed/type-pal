@@ -260,7 +260,7 @@
       "lines": "80-80",
       "anchor": "if (directStoryCommand(import.meta.url)) await runSacrifice(",
       "role": "caller",
-      "sha256": "5e79e44839aca6a0617dd7def3d80abe08c3bac5c04e2da240ebb940bb14a5f8"
+      "sha256": "5ab0a18e7062daf5fc35efbeea3ab1c49c22eb91a8b3f1156bcb82dc6042443f"
     },
     {
       "path": "scripts/e2e/capital-chapter.mjs",
@@ -292,10 +292,10 @@
     },
     {
       "path": "scripts/e2e/suzhou-encounter-handoff.mjs",
-      "lines": "155-162",
+      "lines": "176-183",
       "anchor": "export function verifySuzhouHandoff(",
       "role": "comparison",
-      "sha256": "6f2d9327ac4f568dba64ab89620c3277e8582c4d38b275d9a3d4b392ca25aff3"
+      "sha256": "cefb376859611a1a51a457c2c26fd2488d0a5c3021c012bf16771b8ba809000f"
     },
     {
       "path": "scripts/e2e/suzhou-cave-ground.mjs",
@@ -334,17 +334,17 @@
     },
     {
       "path": "scripts/e2e/capital-split.mjs",
-      "lines": "36-37",
+      "lines": "15-16",
       "anchor": "await publishStoryBattleSplit(",
       "role": "split",
-      "sha256": "b9ab9adf43ed78ee055864010497a9ca491a63fcf34d9f31725866d0e3644b3d"
+      "sha256": "53da6996bfb4c3a7562e2be61df71de0238f685d015a83e3749e53fde0a230ab"
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "366-373",
-      "anchor": "function section(side, chapter)",
+      "lines": "49-60",
+      "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+      "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
     }
   ],
   "publicCallers": [
@@ -498,6 +498,43 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH7-1-capital-20261228.md",
       "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+    },
+    {
+      "action": "shushan-chapter-source-rebinding",
+      "base": "227854998c932aa322b023358724381a98f51eb4",
+      "date": "2026-12-30",
+      "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "scope": "复核蝶恋结局的直接入口、跨段交接、单段分屏选项和同页山门还权终点。保留原录制和判定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/capital-sacrifice.mjs",
+          "lines": "80-80",
+          "anchor": "if (directStoryCommand(import.meta.url)) await runSacrifice(",
+          "role": "caller",
+          "sha256": "5e79e44839aca6a0617dd7def3d80abe08c3bac5c04e2da240ebb940bb14a5f8"
+        },
+        {
+          "path": "scripts/e2e/suzhou-encounter-handoff.mjs",
+          "lines": "155-162",
+          "anchor": "export function verifySuzhouHandoff(",
+          "role": "comparison",
+          "sha256": "6f2d9327ac4f568dba64ab89620c3277e8582c4d38b275d9a3d4b392ca25aff3"
+        },
+        {
+          "path": "scripts/e2e/capital-split.mjs",
+          "lines": "36-37",
+          "anchor": "await publishStoryBattleSplit(",
+          "role": "split",
+          "sha256": "b9ab9adf43ed78ee055864010497a9ca491a63fcf34d9f31725866d0e3644b3d"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "366-373",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+        }
+      ]
     }
   ],
   "_governance": {

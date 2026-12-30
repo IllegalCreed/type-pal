@@ -23,6 +23,7 @@ import { assertInputLedger } from './input-ledger.mjs'
 import { runAbbot } from './jade-abbot.mjs'
 import { runCourtyard } from './jade-courtyard.mjs'
 import { runJadeGate } from './jade-gate.mjs'
+import { bedsideGoal, shushanDrivers, shushanEntry, shushanPlan } from './shushan-chapter.mjs'
 import { runSuzhouAlarm } from './suzhou-alarm.mjs'
 import { runSuzhouArena } from './suzhou-arena.mjs'
 import { runSuzhouCave } from './suzhou-cave.mjs'
@@ -83,11 +84,12 @@ export function baihePlan(last = BAIHE_TERMINAL) {
   )
   return plan
 }
-export function requestedChapter({ suzhou, baihe, guiyin, yangzhou, capital, from }) {
+export function requestedChapter({ suzhou, baihe, guiyin, yangzhou, capital, shushan, from }) {
   assert(
-    [suzhou, baihe, guiyin, yangzhou, capital].filter(Boolean).length <= 1,
+    [suzhou, baihe, guiyin, yangzhou, capital, shushan].filter(Boolean).length <= 1,
     'choose one chapter',
   )
+  if (shushan) return 8
   if (capital) return 7
   if (yangzhou) return 5
   if (guiyin) return 4
@@ -95,6 +97,7 @@ export function requestedChapter({ suzhou, baihe, guiyin, yangzhou, capital, fro
 }
 
 export function wholeChapter(chapter, terminal) {
+  if (chapter === 8) return terminal === bedsideGoal.fragment
   if (chapter === 7) return terminal === summitGoal.fragment
   const goal = [undefined, '024', '036', BAIHE_TERMINAL, guiyinGoal.fragment, capitalGoal.fragment][
     chapter
@@ -103,6 +106,7 @@ export function wholeChapter(chapter, terminal) {
 }
 
 export function dockPlan(chapter) {
+  if (chapter === 8) return shushanPlan
   if (chapter === 7) return capitalPlan
   if (chapter === 5) return yangzhouPlan
   if (chapter === 4) return guiyinPlan
@@ -199,15 +203,17 @@ async function resume(page, previous, recording, until) {
 
 function chapterDrivers(plan) {
   const [route, drivers, readStart] =
-    plan[0] === capitalEntry.fragment
-      ? [capitalPlan, capitalDrivers, capitalEntry.readStart]
-      : plan[0] === yangzhouEntry.fragment
-        ? [yangzhouPlan, yangzhouDrivers, yangzhouEntry.readStart]
-        : plan[0] === guiyinEntry.fragment
-          ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
-          : plan[0] === '037'
-            ? [baihePlan, baihe, readBaiheStart]
-            : [suzhouPlan, handlers, readSuzhouStart]
+    plan[0] === shushanEntry.fragment
+      ? [shushanPlan, shushanDrivers, shushanEntry.readStart]
+      : plan[0] === capitalEntry.fragment
+        ? [capitalPlan, capitalDrivers, capitalEntry.readStart]
+        : plan[0] === yangzhouEntry.fragment
+          ? [yangzhouPlan, yangzhouDrivers, yangzhouEntry.readStart]
+          : plan[0] === guiyinEntry.fragment
+            ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
+            : plan[0] === '037'
+              ? [baihePlan, baihe, readBaiheStart]
+              : [suzhouPlan, handlers, readSuzhouStart]
   assert.deepEqual(plan, route(plan.at(-1)))
   return { drivers, readStart }
 }

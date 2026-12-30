@@ -198,6 +198,12 @@ export async function continuousSuzhouContext(input, engine, options) {
       prior.r.framePark.native.native.tick,
     )
   }
+  if (input.towerBoundary) {
+    assert(prior && /^14[3-8]$/u.test(fragment))
+    // readSide supplies a fresh set of options per engine. Keep its native
+    // release check and add the water clocks only for this live window.
+    options.projectEntryFrames = input.towerBoundary(options.projectEntryFrames)
+  }
   return {
     r,
     file,

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { validateEnemyTeams } from '@type-pal/content'
+import { applyActorConditionSeed, validateEnemyTeams } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
 import { battleHostFixture } from '../__tests__/battle-host-fixture.js'
 import { SfxReadinessCollectionError } from '../audio/sfx.js'
 import { trialAbortError } from '../battle-trial-assets.js'
+import { createBattleState, needsManualSelect } from './battle-core.js'
 import { type BattleLaunchOptions, isBattleAbort } from './battle-launch-preparation.js'
 
 let f: Awaited<ReturnType<typeof battleHostFixture>> | undefined
@@ -17,6 +18,36 @@ const prepare = (options?: BattleLaunchOptions, team = 'encounter') => {
     .prepare(team, options, new AbortController().signal, () => {}, vi.fn())
     .then((prepared) => ({ ...prepared, ...prepared.commit() }))
 }
+
+test('world battle entry gives a fallen party member one HP without changing the world', async () => {
+  f = await battleHostFixture({
+    scenario: {
+      party: ['hero', 'friend'],
+      seedStats: { friend: { hp: 0, mp: 13 } },
+    },
+  })
+  const world = f.world()
+  const friend = world.party.find((member) => member.id === 'friend')
+  if (!friend) throw new Error('missing friend')
+  applyActorConditionSeed(friend, { statuses: [{ status: 'silence', turns: 3 }] }, {})
+  const before = structuredClone(world)
+  const { players, enemySlots } = await prepare()
+  const battle = createBattleState({ players, enemySlots })
+  expect(battle.players).toMatchObject([
+    { roleId: 'hero', hp: 80 },
+    {
+      roleId: 'friend',
+      hp: 1,
+      prevHp: 1,
+      maxHp: 100,
+      mp: 13,
+      status: { puppet: 0, silence: 3 },
+    },
+  ])
+  expect(battle.players.filter(needsManualSelect).map((p) => p.roleId)).toEqual(['hero', 'friend'])
+  expect(world).toEqual(before)
+  f.assertInputs()
+})
 
 test('preparation retains all five canonical slots and snapshots inventory independently without publishing', async () => {
   f = await battleHostFixture()

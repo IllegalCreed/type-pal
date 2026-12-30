@@ -218,6 +218,11 @@ describe('作者指令的行摘要', () => {
       { command: { kind: 'playMusic', asset: 'theme' }, icon: '🎵', label: '播放音乐 主题曲' },
       { command: { kind: 'stopMusic' }, icon: '⏹', label: '停止音乐' },
       { command: { kind: 'setAmbience', ambience: 'night' }, icon: '🌗', label: '切氛围 夜晚' },
+      {
+        command: { kind: 'setAmbience', ambience: 'night', fadeMs: 3200 },
+        icon: '🌗',
+        label: '切氛围 夜晚，等待 3200 毫秒',
+      },
     ])
   })
 

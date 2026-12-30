@@ -167,7 +167,8 @@ export type Command =
   | { kind: 'playSound'; asset: AssetId }
   | { kind: 'playMusic'; asset: AssetId }
   | { kind: 'stopMusic' }
-  | { kind: 'setAmbience'; ambience: string }
+  // 显式过渡会等待渐变完成。省略时沿用默认的非阻塞切换。
+  | { kind: 'setAmbience'; ambience: string; fadeMs?: number }
   // 走位与演出
   | { kind: 'moveEntity'; entity: string; to: GridPos; speed: WalkSpeed } // 阻塞:直线走到(原版 walkTo)
   | { kind: 'stepEntity'; entity: string; dir: Facing } // 单步(0x0B-0E:设向+走一步)

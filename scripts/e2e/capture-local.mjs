@@ -4,7 +4,14 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { installLocalCapture } from './capture-browser.mjs'
-import { inspectFragment, sampleFragmentFrames, transcodeFragment } from './capture-transcode.mjs'
+import {
+  checkQuietStart,
+  inspectFragment,
+  inspectSilence,
+  sampleFragmentFrames,
+  scriptedSilence,
+  transcodeFragment,
+} from './capture-transcode.mjs'
 import { probeTitleFrames, writeNativeRecording } from './capture-webm.mjs'
 
 export const CAPTURE_SOURCES = ['scripts/e2e/capture-browser.mjs', 'scripts/e2e/capture-local.mjs']
@@ -153,7 +160,7 @@ export async function readCaptureWorld(
   )
 }
 
-export function assertCaptureMedia(info, pcm, stats) {
+export function assertCaptureMedia(info, pcm, stats, report) {
   const video = info.streams.filter((stream) => stream.codec_type === 'video')
   const audio = info.streams.filter((stream) => stream.codec_type === 'audio')
   assert.equal(video.length, 1, 'capture needs one video stream')
@@ -167,7 +174,11 @@ export function assertCaptureMedia(info, pcm, stats) {
   assert(Number.isFinite(duration) && duration > 0.25, 'empty capture duration')
   assert(Math.abs(duration * 1000 - stats.durationMs) < 1500, 'capture duration drift/truncation')
   assert(stats.canvasFrames > 0 && stats.renderedFrames > 0, 'missing actual canvas frames')
-  assert(stats.audioContexts > 0, 'no application audio context was observed')
+  const quiet = scriptedSilence(report?.fragment)
+  if (quiet) {
+    checkQuietStart(report, report.media.semanticStart)
+    assert.equal(stats.audioContexts, report.engine === 'game' ? 1 : 0)
+  } else assert(stats.audioContexts > 0, 'no application audio context was observed')
   assert.equal(stats.phase, 'stopped')
   assert.deepEqual(stats.failures, [])
   assert(captureCleanupComplete(stats.cleanup), 'capture cleanup incomplete')
@@ -181,7 +192,8 @@ export function assertCaptureMedia(info, pcm, stats) {
     peak = Math.max(peak, Math.abs(value))
   }
   const rms = Math.sqrt(sum / (pcm.length / 4))
-  assert(rms > 0.00001 && peak > 0.0001, 'recorded original audio is silent')
+  if (quiet) assert.deepEqual([rms, peak], [0, 0], 'sound during silent scene')
+  else assert(rms > 0.00001 && peak > 0.0001, 'recorded original audio is silent')
   return { duration, rms, peak, video: video[0], audio: audio[0] }
 }
 
@@ -238,6 +250,17 @@ export function createLocalCapture({ enabled, report, out, health }) {
       start = semantic
       report.profile = 'capture'
       report.media = { status: 'running', kind: 'local-fragment-capture', semanticStart: semantic }
+      if (scriptedSilence(report.fragment)) {
+        checkQuietStart(report, semantic)
+        // Let the title synth's release decay after restoring the silent room.
+        // This is before the first recorded frame and before any route inputs.
+        if (report.engine === 'game') {
+          const startTick = await page.evaluate(() => window.__tpgs.frameNum)
+          await page.waitForFunction((tick) => window.__tpgs.frameNum >= tick + 40, startTick, {
+            timeout: 10000,
+          })
+        }
+      }
       await page.evaluate((value) => window.__localCapture.arm(value), { videoPath, startOnVideo })
       if (startOnVideo) {
         const bytes = Buffer.from(
@@ -292,7 +315,14 @@ export function createLocalCapture({ enabled, report, out, health }) {
                 ...stats,
                 durationMs: stats.durationMs - cutSeconds * 1000,
               },
+          report,
         )
+        if (scriptedSilence(report.fragment)) {
+          measured.silence = {
+            raw: await inspectSilence(native, measured.duration),
+            encoded: await inspectSilence(target, measured.duration),
+          }
+        }
         const frames = await sampleFragmentFrames(out, target, measured.duration)
         const receipt = {
           status: 'running',

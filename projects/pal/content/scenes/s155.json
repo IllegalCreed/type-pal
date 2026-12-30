@@ -47,7 +47,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "初到蜀山：酒剑仙嘱咐逍遥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -68,7 +68,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -123,6 +123,13 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s155",
@@ -136,9 +143,10 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 300
                     }
-                  ]
+                  ],
+                  "label": "叮嘱暂勿相认，先行走向前院"
                 }
               ]
             }
@@ -146,7 +154,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "先行进院：边走边还权",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -154,7 +162,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "向前院走完余程后退场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -234,7 +242,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "山门：进入前院",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -255,7 +263,8 @@
                         "evidenceId": "pal-load-scene-22607"
                       }
                     }
-                  ]
+                  ],
+                  "label": "穿过山门进入蜀山前院"
                 }
               ]
             }

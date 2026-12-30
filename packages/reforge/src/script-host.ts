@@ -85,7 +85,7 @@ export interface ScriptHost {
   playMusic(asset: AssetId, signal?: AbortSignal): void | Promise<void>
   stopMusic(): void
   /** 氛围(昼夜):切全局氛围(全帧乘法滤镜;原版 0x53/0x54 全局调色板 flag)。 */
-  setAmbience(ambience: string): void
+  setAmbience(ambience: string, fadeMs?: number): void
   /** 显式定位权威:接管/归还(缺省全部)。 */
   takeEntity(entityId: string): void
   releaseEntity(entityId?: string): void

@@ -217,6 +217,9 @@ test.each(cases)('$scene/$entity/$stage 位置与朝向随切场请求一起提�
         { kind: 'setActorSprite', actor: 'li-xiaoyao', sprite: 'sprite-193' },
         { kind: 'setPartyFacing', facing: 'down', gesture: 12 },
         { kind: 'teleportParty', pos: { col: 111, height: 0, row: 75 } },
+        // Original event-object frames at the first s169 redraw (L24714).
+        { kind: 'setEntityFrame', target: { scene: 's169', entity: 'e2849' }, frame: 12 },
+        { kind: 'setEntityFrame', target: { scene: 's169', entity: 'e2850' }, frame: 13 },
       ],
       reveal: { kind: 'fade', outMs: 1200, inMs: 600, color: 'black' },
     })

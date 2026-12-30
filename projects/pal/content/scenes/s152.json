@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：由池边返回回廊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22595"
                       }
                     }
-                  ]
+                  ],
+                  "label": "由池边返回回廊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "由池边返回回廊的通道"
     },
     {
       "id": "e2474",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：进入盘龙柱水下迷宫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-24766"
                       }
                     }
-                  ]
+                  ],
+                  "label": "进入盘龙柱水下迷宫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "进入盘龙柱水下迷宫的通道"
     },
     {
       "id": "e2475",
@@ -134,7 +138,8 @@
           }
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "入水处的水流"
     }
   ],
   "entries": {
@@ -152,7 +157,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "灵儿带队来到化妖池边",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -160,38 +165,45 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 78,
-                      "height": 0,
-                      "row": -27
-                    }
-                  },
-                  {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s168",
-                      "entity": "e2804"
-                    },
-                    "channel": "trigger",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "zhao-linger",
-                      "li-xiaoyao",
-                      "lin-yueru"
-                    ]
-                  }
-                ],
+                "body": [],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "灵儿带队来到化妖池边",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 78,
+                        "height": 0,
+                        "row": -27
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s168",
+                        "entity": "e2804"
+                      },
+                      "channel": "trigger",
+                      "selection": {
+                        "kind": "use",
+                        "value": "legacy-001"
+                      }
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "zhao-linger",
+                        "li-xiaoyao",
+                        "lin-yueru"
+                      ]
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "cut"
+                  }
                 }
               }
             ]

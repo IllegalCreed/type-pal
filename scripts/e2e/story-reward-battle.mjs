@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 
-// Both fixed encounters use the same L42828 death script. Verify the
-// real caller and menu twice, retaining the engine's native settlement.
+// Verify the actual reward owner and the first command menu before
+// requesting victory. The native defeat hook still awards the item.
 function installReward(
   game,
-  { party, roster, contact: touch, entry, team, field, music, won, hooks },
+  { party, roster, contact: touch, entry, team, field, music, won, hooks, rewardItem = '152' },
 ) {
   const observation = globalThis.__defeat
   const current = () => (game ? globalThis.__tpgs.battleState : globalThis.__rfBattle?.state)
@@ -94,7 +94,7 @@ function installReward(
       !state.enemyFled &&
       foes.every((e) => !e.rewardCounted && e.def.id === e.scriptOwnerDef?.id) &&
       foes.slice(0, -1).every((e) => !e.scriptOwnerDef.onDefeated?.length) &&
-      foes.at(-1).scriptOwnerDef.onDefeated?.[0].itemId === '152'
+      foes.at(-1).scriptOwnerDef.onDefeated?.[0].itemId === rewardItem
     )
   }
   globalThis.__innVictory = Object.freeze({
@@ -195,7 +195,7 @@ export async function winRewardBattle(
       return sample
     },
     (v) => v.ended && v.outcome === (game ? 'won' : 'victory') && v.note && v.released,
-    `team-${team} native victory and L42828 death script`,
+    `team-${team} native victory and defeat reward`,
     35000,
   )
   const receipt = await page.evaluate(() => window.__innVictory.receipt())

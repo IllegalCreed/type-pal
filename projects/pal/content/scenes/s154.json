@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：原路返回铜门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22433"
                       }
                     }
-                  ]
+                  ],
+                  "label": "原路返回铜门"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "原路返回铜门的通道"
     },
     {
       "id": "e2491",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：前往机关桥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-22437"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前往机关桥"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "前往机关桥的通道"
     },
     {
       "id": "e2492",
@@ -121,7 +125,8 @@
         "height": 0
       },
       "sprite": "sprite-491",
-      "zBias": -2
+      "zBias": -2,
+      "label": "铜门（回望一侧）"
     },
     {
       "id": "e2493",
@@ -147,7 +152,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "打扰书中仙读书",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -214,7 +219,8 @@
                       }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初次打扰书中仙读书"
                 },
                 {
                   "id": "legacy-002",
@@ -276,7 +282,8 @@
                       }
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "再次询问，书中仙仍在读书"
                 },
                 {
                   "id": "legacy-003",
@@ -295,13 +302,14 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "书中仙不再理会二人"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "请书中仙出山，取得天书",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -725,6 +733,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -742,7 +753,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "kind": "setEntityState",
@@ -791,7 +802,8 @@
                             "text": "dlg.8903.v-7df59dc5"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -807,13 +819,15 @@
                         "value": "legacy-001"
                       }
                     }
-                  ]
+                  ],
+                  "label": "请书中仙出山，取得天书"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "书中仙"
     },
     {
       "id": "e2495",
@@ -840,7 +854,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沉思鬼拦路追问",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -849,6 +863,24 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      }
+                    },
                     {
                       "kind": "selectEntityBehavior",
                       "target": {
@@ -889,10 +921,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.005",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -902,7 +930,8 @@
                           {
                             "text": "dlg.8784"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -937,17 +966,14 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
                           {
                             "text": "dlg.8789"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -979,10 +1005,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -995,7 +1017,8 @@
                           {
                             "text": "dlg.8795"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -1030,10 +1053,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.010",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1046,7 +1065,8 @@
                           {
                             "text": "dlg.8802"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -1084,10 +1104,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.005",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1100,7 +1116,8 @@
                           {
                             "text": "dlg.8810"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -1132,10 +1149,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.007",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1148,7 +1161,8 @@
                           {
                             "text": "dlg.8816"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -1183,10 +1197,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.022",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1199,9 +1209,13 @@
                           {
                             "text": "dlg.8823"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -1251,10 +1265,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.023",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1267,13 +1277,36 @@
                           {
                             "text": "dlg.8830"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
                       "ms": 200
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "facing": "down",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "inherit"
+                      }
                     },
                     {
                       "cue": {
@@ -1325,11 +1358,30 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "沉思鬼挡路，请二人解惑"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1340,17 +1392,33 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.沉思鬼"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "inherit"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "沉思鬼追问答案"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "书中仙解开先迈哪只脚的难题",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1359,6 +1427,24 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2495"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1375,7 +1461,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.沉思鬼"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1409,10 +1496,6 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.069",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
@@ -1422,7 +1505,8 @@
                           {
                             "text": "dlg.8847"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -1456,19 +1540,19 @@
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.069",
-                            "side": "right"
-                          },
                           "speaker": "spk.沉思鬼"
                         },
                         "rows": [
                           {
                             "text": "dlg.8851"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setEntityState",
@@ -1482,7 +1566,8 @@
                       "kind": "ditherScreen",
                       "ms": 720
                     }
-                  ]
+                  ],
+                  "label": "书中仙解开先迈哪只脚的难题"
                 }
               ]
             }
@@ -1490,7 +1575,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "拦路期间：沉思鬼守在原地",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1498,7 +1583,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面朝下方，保持沉思姿态",
                   "body": [
                     {
                       "kind": "loop",
@@ -1536,7 +1621,8 @@
             }
           }
         }
-      }
+      },
+      "label": "沉思鬼"
     },
     {
       "id": "e2496",
@@ -1561,7 +1647,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-181"
-      }
+      },
+      "label": "白无常、刑天、铁叉牛头（第1处）"
     },
     {
       "id": "e2497",
@@ -1586,7 +1673,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-294"
-      }
+      },
+      "label": "镰刀鼬（第1处）"
     },
     {
       "id": "e2498",
@@ -1615,7 +1703,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-170"
-      }
+      },
+      "label": "怪老子（第1处）"
     },
     {
       "id": "e2499",
@@ -1640,7 +1729,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-294"
-      }
+      },
+      "label": "镰刀鼬（第2处）"
     },
     {
       "id": "e2500",
@@ -1665,7 +1755,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-294"
-      }
+      },
+      "label": "镰刀鼬（第3处）"
     },
     {
       "id": "e2501",
@@ -1690,7 +1781,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-181"
-      }
+      },
+      "label": "白无常、刑天、铁叉牛头（第2处）"
     },
     {
       "id": "e2502",
@@ -1821,7 +1913,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：紫兽人、铁叉牛头待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1829,7 +1921,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放紫兽人、铁叉牛头的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1865,7 +1957,8 @@
             }
           }
         }
-      }
+      },
+      "label": "紫兽人、铁叉牛头"
     },
     {
       "id": "e2503",
@@ -1996,7 +2089,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：铁叉牛头待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2004,7 +2097,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放铁叉牛头的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -2040,7 +2133,8 @@
             }
           }
         }
-      }
+      },
+      "label": "铁叉牛头"
     },
     {
       "id": "e2504",
@@ -2171,7 +2265,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：镰刀鼬待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2179,7 +2273,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放镰刀鼬的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -2215,7 +2309,8 @@
             }
           }
         }
-      }
+      },
+      "label": "镰刀鼬"
     },
     {
       "id": "e2505",
@@ -2244,7 +2339,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-171"
-      }
+      },
+      "label": "公背婆"
     },
     {
       "id": "e2506",
@@ -2269,7 +2365,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-294"
-      }
+      },
+      "label": "镰刀鼬（第4处）"
     },
     {
       "id": "e2507",
@@ -2294,7 +2391,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-164"
-      }
+      },
+      "label": "土蛟龙"
     },
     {
       "id": "e2508",
@@ -2315,7 +2413,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-181"
-      }
+      },
+      "label": "白无常、刑天、铁叉牛头（第3处）"
     },
     {
       "id": "e2509",
@@ -2340,7 +2439,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-294"
-      }
+      },
+      "label": "镰刀鼬（第5处）"
     },
     {
       "id": "e2510",
@@ -2369,7 +2469,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-180"
-      }
+      },
+      "label": "铁叉牛头"
     },
     {
       "id": "e2511",
@@ -2390,7 +2491,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-176"
-      }
+      },
+      "label": "怪老子（第2处）"
     },
     {
       "id": "e2512",
@@ -2416,7 +2518,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查蟠果宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2458,7 +2560,8 @@
                             "text": "dlg.12345"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2467,7 +2570,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得蟠果"
                 },
                 {
                   "id": "legacy-002",
@@ -2486,13 +2590,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蟠果宝箱"
     },
     {
       "id": "e2513",
@@ -2518,7 +2624,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查凤鸣刀宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2560,7 +2666,8 @@
                             "text": "dlg.12261"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2569,7 +2676,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得凤鸣刀"
                 },
                 {
                   "id": "legacy-002",
@@ -2588,13 +2696,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "凤鸣刀宝箱"
     },
     {
       "id": "e2514",
@@ -2620,7 +2730,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查忘魂花宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2662,7 +2772,8 @@
                             "text": "dlg.12410"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2671,7 +2782,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得忘魂花"
                 },
                 {
                   "id": "legacy-002",
@@ -2690,13 +2802,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "忘魂花宝箱"
     },
     {
       "id": "e2515",
@@ -2722,7 +2836,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查十里香宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2764,7 +2878,8 @@
                             "text": "dlg.12376"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2773,7 +2888,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得十里香"
                 },
                 {
                   "id": "legacy-002",
@@ -2792,13 +2908,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "十里香宝箱"
     },
     {
       "id": "e2516",
@@ -2824,7 +2942,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查灵葫仙丹宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2866,7 +2984,8 @@
                             "text": "dlg.12361"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2875,7 +2994,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得灵葫仙丹"
                 },
                 {
                   "id": "legacy-002",
@@ -2894,13 +3014,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵葫仙丹宝箱"
     },
     {
       "id": "e2494",
@@ -2910,7 +3032,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "取书前的障碍"
     }
   ],
   "battleFieldId": 40,
@@ -2920,7 +3043,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "穿过铜门：安置队伍",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2928,18 +3051,44 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 132,
-                      "height": 0,
-                      "row": 41
-                    }
-                  }
-                ],
+                "body": [],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "安置已开铜门、凤鸣刀宝箱和队伍",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2492"
+                      },
+                      "frame": 6
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s154",
+                        "entity": "e2513"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 132,
+                        "height": 0,
+                        "row": 41
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "color": "black",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
                 }
               }
             ]

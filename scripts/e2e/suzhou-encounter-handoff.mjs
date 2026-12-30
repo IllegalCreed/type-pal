@@ -16,6 +16,7 @@ const moving = {
   s044: ['e715', 'e716', 'e719'],
   s052: ['e897'],
   s058: ['e946', 'e947', 'e948', 'e949', 'e950', 'e951', 'e952'],
+  s159: Array.from({ length: 18 }, (_, i) => `e${2656 + i}`),
 }
 
 function handoff(row) {
@@ -63,6 +64,11 @@ function project(pose, scene, actions, game) {
         id,
       )
       assert.equal(c.after.facing, facing)
+      if (scene === 's159') {
+        const next = (index % 3) + 1
+        assert.equal(c.before.ip, 35650 + index)
+        assert.deepEqual([c.after.ip, c.after.frame], [35650 + next, next])
+      }
       xy = c.after.position
       index = c.after.frame
     } else if (scene === 's052') {
@@ -81,13 +87,17 @@ function project(pose, scene, actions, game) {
       if (cmd.kind === 'setEntityFrame') index = cmd.frame
       else if (cmd.kind === 'nudgeEntity') xy = [xy[0] + cmd.dx, xy[1] + cmd.dy]
       else if (cmd.kind === 'setEntityFacing') assert.equal(cmd.facing, facing)
+    } else if (scene === 's159' && c.phase === 'action-advance-start' && c.entity === id) {
+      // The scene check verifies every start/end pair and its elapsed
+      // time. Also bind its incoming phase to the last submitted pose.
+      assert.equal(c.state.stepIndex, index, id)
     } else if (c.phase === 'action-advance-end' && c.entity === id) {
       assert.deepEqual(
         [c.state.source, c.state.binding.sprite, c.failed],
         ['automatic', `sprite-${sprite}`, false],
       )
       const step = c.state.stepIndex
-      if (scene === 's058') {
+      if (scene === 's058' || scene === 's159') {
         assert.equal(c.state.binding.action, 'pal-auto-v1-06f5a00e1f6d5d04')
         assert([1, 2, 3].includes(step))
       }
@@ -132,6 +142,17 @@ function compare(before, after, row, actions, game, actors, hashes, entry, inter
   }
   const animated = moving[now.scene]
   if (!animated) return assert.deepEqual(cast, prior, key)
+  if (now.scene === 's159') {
+    // The lamps can advance before the first resumed composite. Their
+    // positions, footprints and draw slots must remain exactly fixed.
+    const expected = prior.map((pose) => {
+      if (!animated.includes(pose[0])) return pose
+      const next = project(pose, now.scene, actions, game)
+      assert.deepEqual(next.slice(0, 4), pose.slice(0, 4), key)
+      return pose.with(4, next[4])
+    })
+    return assert.deepEqual(cast, expected, key)
+  }
   // A challenger can move through the queue. Verify the actual new depth
   // order and foot placement, preserving identity across a changed index.
   inspectLayers(row, actors, game, hashes)

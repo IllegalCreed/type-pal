@@ -54,8 +54,8 @@ function observeGame(source: string, file: string): string | null {
     case 'present/battle/present-battle.ts':
       return after(
         source,
-        'const completedRounds = Math.floor((total > 0 ? step / total : 1) * 6)',
-        '      globalThis.__defeat?.readingEntryBand(completedRounds)',
+        'if (SWITCH_POS[k % 6]! >= completedRounds) buf[k] = old[k]!\n      }',
+        '      globalThis.__defeat?.readingEntryBand(completedRounds, gs.dialogBox ? old : undefined, buf)',
       )
     case 'present/battle/draw-battle-ui.ts':
       return after(

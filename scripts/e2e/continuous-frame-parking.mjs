@@ -7,7 +7,7 @@ export function chapterFrameParkingScript(chapter, plan) {
 
 /** Installed only on an owned continuous E2E document. All rAF samples remain native. */
 export function installChapterFrameParking(chapter = 1, plan = []) {
-  const fromDock = chapter === 2 || chapter === 3 || chapter === 4 || chapter === 5 || chapter === 7
+  const fromDock = [2, 3, 4, 5, 7, 8].includes(chapter)
   const keys = new Set()
   const inputBindings = new WeakMap()
   let frameNumber = 0

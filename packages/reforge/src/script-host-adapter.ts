@@ -243,7 +243,11 @@ export async function executeScriptHostEffect(
       host.stopMusic()
       return
     case 'setAmbience':
-      host.setAmbience(command.ambience)
+      if (command.fadeMs === undefined) host.setAmbience(command.ambience)
+      else {
+        host.setAmbience(command.ambience, command.fadeMs)
+        await host.wait(command.fadeMs, signal)
+      }
       return
     case 'takeEntity': {
       const entity = activeEntity(command.target, options)

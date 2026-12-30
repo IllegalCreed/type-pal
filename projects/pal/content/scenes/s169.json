@@ -17,7 +17,8 @@
         "row": 80,
         "height": 0
       },
-      "sprite": "sprite-18-f0"
+      "sprite": "sprite-18-f0",
+      "label": "姥姥（仙灵岛回忆）"
     },
     {
       "id": "e2850",
@@ -26,7 +27,8 @@
         "row": 78,
         "height": 0
       },
-      "sprite": "sprite-365-f0"
+      "sprite": "sprite-365-f0",
+      "label": "赵灵儿（为逍遥求情）"
     },
     {
       "id": "e2851",
@@ -35,7 +37,8 @@
         "row": 34,
         "height": 0
       },
-      "sprite": "sprite-364"
+      "sprite": "sprite-364",
+      "label": "赵灵儿（清晨告别）"
     }
   ],
   "battleFieldId": 53,
@@ -45,7 +48,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "灵儿替求药的逍遥说情",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -109,6 +112,22 @@
                         "height": 0,
                         "row": 75
                       }
+                    },
+                    {
+                      "frame": 12,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s169",
+                        "entity": "e2849"
+                      }
+                    },
+                    {
+                      "frame": 13,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s169",
+                        "entity": "e2850"
+                      }
                     }
                   ],
                   "reveal": {
@@ -117,7 +136,8 @@
                     "inMs": 600,
                     "color": "black"
                   }
-                }
+                },
+                "label": "灵儿替求药的逍遥说情"
               },
               {
                 "id": "legacy-002",
@@ -140,7 +160,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 1000
                   },
                   {
                     "facing": "right",
@@ -148,7 +168,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "cue": {
@@ -204,7 +224,8 @@
                     "ms": 5040,
                     "source": "previousPresentedFrame"
                   }
-                }
+                },
+                "label": "天亮时逍遥向灵儿告别"
               }
             ]
           }

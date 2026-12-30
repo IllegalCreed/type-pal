@@ -530,6 +530,32 @@ const capitalContract = {
   ],
 }
 
+const shushanContract = {
+  name: 'Shushan',
+  heading: '联跑前按实际主线计划核对每端录像容量。',
+  sha256: '5e8be9a7e96ff95939bd0cba30d1f8757ec60453f50b2709a34163f101296f5c',
+  predecessor: '120',
+  edits: [
+    ['Last reviewed: 2026-12-30', 'Last reviewed: 2026-12-29'],
+    [
+      '追击可能挡路时，按先后顺序核怪物走位、队伍下一落点和交权。平轴会随机选向时，两侧都要验证。任一方向可能挡步，须先调整路线或验证恢复动作再放行。',
+      '',
+    ],
+    [
+      '- 同一份共享脚本或道具目录按规范载入后的内容摘要压缩留存一次。共享库与道具可能分别变化，先试当前定义，再核归档原件和组合后的整份旧程序摘要。脚本依赖和道具依赖各自单独核准。仅[同版读档边界](../../phase2/specs/save-system.md#当前读档边界)列出的孤立菜单修正可附旧道具目录。任何已接触该道具的终档回退到接触前，原始作者数据哈希与装载后目录哈希分开核。\n\n',
+      '',
+    ],
+    [
+      '- 遇到场景到战斗的对白接续，按[首句合同](../../phase2/specs/script-system.md)核对同一页。逐带查换场底图、实绘叠字和唯一确认。角色伤重等战中自动台词按触发行动、逐字绘制、持续时间和无输入清除单独核验。确认框紧接渐隐时，从选定画面逐帧检查文字、头像及选项一同暗下，核第一亮的场景坐标和人物朝向。只有合成画面而无活跃文字槽的帧仍须验画面。\n',
+      '',
+    ],
+    [
+      '\n浏览器录制按实际画布像素数设置 VP9 目标码率，每像素每秒 14 位。分片与连续录制共用同一公式。战斗切入等高变化画面的验收仍逐帧绑定原始绘制与解码帧。因编码失真重新取证时，保留原失败帧及其执行身份。已有下游继续引用实际读取的前驱，另录片段须保留自己配套的验证原件。\n\n剧情战分屏按两次实际缩放核对视频。原始画布以关闭平滑的浏览器采样为准。1280×800 到 64×40 时，偶数边长格取中心四点的左上点，即每格从零数第 9 列、第 9 行。分屏每侧为 640×400，先按发布时的 2×2 面积均值投影源片，在该图与解码后的分屏各取每格第 4 列、第 4 行。两次解码源片须逐帧同时间戳。原始绘制、关键画面与停帧仍分别核验，不能按误差逐帧挑选采样点。\n',
+      '',
+    ],
+  ],
+}
+
 function restoreChapterContract(body, prior, { name, heading, sha256, predecessor, edits }) {
   const start = body.indexOf(heading)
   const end = body.indexOf('#### 路人推挤和交接', start)
@@ -563,13 +589,17 @@ export function restoreTestingE2EChapterOneContinuousContract(
   guiyinBase,
   yangzhouBase,
   capitalBase,
+  shushanBase,
 ) {
   const digest = createHash('sha256').update(current).digest('hex')
   assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
   const text = decodeTerminalUtf8(current)
-  const beforeCapital = capitalBase
-    ? restoreChapterContract(text, capitalBase, capitalContract)
+  const beforeShushan = shushanBase
+    ? restoreChapterContract(text, shushanBase, shushanContract)
     : text
+  const beforeCapital = capitalBase
+    ? restoreChapterContract(beforeShushan, capitalBase, capitalContract)
+    : beforeShushan
   const beforeYangzhou = yangzhouBase
     ? restoreChapterContract(beforeCapital, yangzhouBase, yangzhouContract)
     : beforeCapital

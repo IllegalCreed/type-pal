@@ -10,6 +10,7 @@ import {
   realpathSync,
 } from 'node:fs'
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { assertSplitSound } from './capture-transcode.mjs'
 
 export const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const hashPattern = /^[0-9a-f]{64}$/u
@@ -58,6 +59,38 @@ function reference(root, base, ref) {
   return pin
 }
 
+// A continuous readback stores the final save as a JSON evidence file with
+// one trailing LF. The browser consumes the exact native payload without
+// that LF. Bind both byte streams to the original controller and last stage.
+function readbackInput(root, prior, save, engine) {
+  assert.deepEqual([prior.status, prior.profile, prior.errors], ['passed', 'verify', []])
+  const { source } = prior
+  const file = reference(root, root, { path: source.path, sha256: source.controller })
+  const batch = JSON.parse(readFileSync(resolve(root, file.path)))
+  assert.deepEqual(
+    [batch.kind, batch.status, batch.wholeChapter],
+    ['continuous-story-replay', 'passed', true],
+  )
+  const { terminal } = batch
+  assert.equal(prior.save.path, `${terminal}.end.save.json`)
+  assert.equal(source.endpoint.path, `continuous-${terminal}-live.json`)
+  const stage = reference(root, dirname(batch.engineReports[engine]), source.endpoint)
+  const end = JSON.parse(readFileSync(resolve(root, stage.path)))
+  assert.deepEqual(
+    [end.engine, end.fragment, end.status, end.endWorld.controlReturned],
+    [engine, terminal, 'passed', true],
+  )
+  if (engine === 'reforge') assert.equal(end.diagnosticHandoff.status, 'captured')
+  const payload = engine === 'game' ? end.world : end.diagnosticHandoff.payload
+  const native = JSON.stringify(payload)
+  assert.equal(
+    save.sha256,
+    createHash('sha256').update(`${native}\n`).digest('hex'),
+    'readback payload mismatch',
+  )
+  assert.equal(digest(payload), source.terminal, 'readback terminal mismatch')
+}
+
 // The predecessor is part of the recording report's digest. Check the live
 // artifacts too, including native handoffs that have no checkpoint file.
 function predecessor(root, engine, link) {
@@ -84,6 +117,10 @@ function predecessor(root, engine, link) {
       'formal predecessor required',
     )
   const save = reference(root, directory, prior.checkpoint ?? prior.save)
+  if (!prior.checkpoint && prior.source?.terminal === link.sha256) {
+    readbackInput(root, prior, save, engine)
+    return
+  }
   assert.equal(save.sha256, link.sha256, 'predecessor save mismatch')
 }
 
@@ -138,11 +175,8 @@ function acceptedPair(root, split) {
     [split.status, split.kind, split.speed, split.channels],
     ['passed', 'capture', 1, { left: 'game', right: 'reforge' }],
   )
-  assert(
-    split.peaks?.length === 2 &&
-      split.peaks.every((n) => Number.isFinite(n) && n > 0) &&
-      split.duration > 0,
-  )
+  assert(split.duration > 0)
+  assertSplitSound(split)
   assert.deepEqual(split.findings ?? [], [])
   assert.deepEqual(split.comparison.findings, [])
   assert.deepEqual(split.sourceChanges, [])

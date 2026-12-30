@@ -378,6 +378,114 @@ const capitalBindings = new Map([
   ],
 ])
 
+// The same split source selects the terminal state and cuts the previous chapter recordings.
+const shushanSplit = (lines) => [
+  'scripts/e2e/continuous-story-split.mjs',
+  lines,
+  '6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2',
+]
+const shushanExit = shushanSplit('49-60')
+const shushanCut = shushanSplit('369-376')
+const shushanBindings = new Map([
+  [
+    'game-script-corrections',
+    {
+      date: '2026-12-30',
+      scope:
+        '启动时仍补全当前地图的静态对象。换图沿用已选调色板，未改变该处的对象补全。保留原验证及版本。',
+      callers: [
+        [
+          'packages/game/src/shell/bootstrap.ts',
+          '357',
+          'd4754ea7552679b2604fafaf23ec6ee432efcf03d2951872fc01e1984609045b',
+        ],
+      ],
+    },
+  ],
+  [
+    'q2-battle-foundation',
+    {
+      date: '2026-12-30',
+      scope: '复核敌方脚本恢复后行动队列耗尽时的收尾入口。原战斗试验、版本和判定保持不变。',
+      callers: [
+        [
+          'packages/game/src/core/battle/battle-system.ts',
+          '2846',
+          '3e805f65b46eb991214c9ca063dccab24b646ef3a66a38f33e3b3a2a98afb7db',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-042-052',
+    {
+      date: '2026-12-30',
+      scope: '复核白河村还权的分屏终点。第三章仍取原回村终档，保留原录制和判定。',
+      callers: [shushanExit],
+    },
+  ],
+  [
+    'e2e-053-065',
+    {
+      date: '2026-12-30',
+      scope: '复核扬州城外还权的分屏终点。第四章仍取原城外终档，保留原录制和判定。',
+      callers: [shushanExit],
+    },
+  ],
+  [
+    'e2e-066-081',
+    {
+      date: '2026-12-30',
+      scope: '核对同页录制的分片边界。第五章仍使用原扬州段，保留原录制和判定。',
+      callers: [shushanCut],
+    },
+  ],
+  [
+    'e2e-082-096',
+    {
+      date: '2026-12-30',
+      scope: '核对同页录制的分片边界。第六章仍使用原山道段，保留原录制和判定。',
+      callers: [shushanCut],
+    },
+  ],
+  [
+    'e2e-097-120',
+    {
+      date: '2026-12-30',
+      scope: '复核蝶恋结局的直接入口、跨段交接、单段分屏选项和同页山门还权终点。保留原录制和判定。',
+      callers: [
+        [
+          'scripts/e2e/capital-sacrifice.mjs',
+          '80-80',
+          '5ab0a18e7062daf5fc35efbeea3ab1c49c22eb91a8b3f1156bcb82dc6042443f',
+        ],
+        [
+          'scripts/e2e/suzhou-encounter-handoff.mjs',
+          '176-183',
+          'cefb376859611a1a51a457c2c26fd2488d0a5c3021c012bf16771b8ba809000f',
+        ],
+        [
+          'scripts/e2e/capital-split.mjs',
+          '15-16',
+          '53da6996bfb4c3a7562e2be61df71de0238f685d015a83e3749e53fde0a230ab',
+        ],
+        [...shushanExit, 'const finalControl ='],
+      ],
+    },
+  ],
+])
+
+export function loadShushanSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    shushanBindings,
+    'docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md',
+    'shushan-chapter-source-rebinding',
+  )
+}
+
 export function loadCapitalSourceBindings(base, readBase, readCurrent) {
   return loadVillageBindings(
     base,
@@ -468,8 +576,8 @@ function loadVillageBindings(base, readBase, readCurrent, bindings, evidence, ac
     const sourceRefs = entry.sourceRefs.map((ref) => {
       const index = previousSourceRefs.indexOf(ref)
       if (index === -1) return ref
-      const [, lines, sha256] = callers[index]
-      const current = { ...ref, lines, sha256 }
+      const [, lines, sha256, anchor = ref.anchor] = callers[index]
+      const current = { ...ref, lines, sha256, anchor }
       assertTestingBridgeReference(ref, before)
       assertTestingBridgeReference(current, sources)
       reboundSources.add(ref.path)

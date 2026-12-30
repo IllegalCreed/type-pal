@@ -196,6 +196,29 @@ test('either free starting foot is valid and successive moving feet still altern
   })
 })
 
+test('a swimming leader carries the four-frame phase through a turn', () => {
+  // First six real steps of the 150 approach. The two clocks start on
+  // different feet. The turn changes groups without resetting the phase.
+  const approach = (frames) =>
+    frames.map((frame, tick) => ({
+      sceneVisit: 1,
+      framesPerDir: 4,
+      facing: tick < 2 ? 'left' : 'down',
+      frame,
+      tick,
+    }))
+  assert.equal(walkCycleFinding(approach([5, 6, 3, 0, 1, 2]), 0), null)
+  assert.equal(walkCycleFinding(approach([7, 4, 1, 2, 3, 0]), 2), null)
+  assert.deepEqual(walkCycleFinding(approach([5, 6, 1, 2, 3, 0]), 0), {
+    issue: 'walk-pose-outside-native-cycle',
+    step: 3,
+    tick: 2,
+    facing: 'down',
+    frame: 1,
+    expectedFrames: [3],
+  })
+})
+
 test('a directional contact settles exactly once before the next walking tick', () => {
   const sequence = [10, 11, 9, 10].map((frame, tick) => ({
     sceneVisit: 1,

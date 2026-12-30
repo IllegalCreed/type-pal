@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：后院返回大殿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22627"
                       }
                     }
-                  ]
+                  ],
+                  "label": "后院返回大殿"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "后院返回大殿"
     },
     {
       "id": "e2645",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "尚未获准：阻止擅闯后山",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -107,9 +109,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "facing": "down",
@@ -130,13 +136,14 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "label": "告知后山禁令，让二人退回"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "准入后：放行前往后山",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -159,7 +166,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -179,7 +187,8 @@
                       }
                     }
                   ],
-                  "next": "after-checkpoint"
+                  "next": "after-checkpoint",
+                  "label": "初次放行：祝二人平安归来"
                 },
                 {
                   "id": "after-checkpoint",
@@ -191,15 +200,24 @@
                         "col": 123,
                         "row": 94,
                         "height": 0
+                      },
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 600,
+                        "inMs": 600,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-22651"
                       }
                     }
-                  ]
+                  ],
+                  "label": "再过关口：直接进入后山"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜀山禁地关口"
     },
     {
       "id": "e2646",
@@ -227,7 +245,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "后院值守：谈锁妖塔",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -236,6 +254,20 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -255,7 +287,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -281,16 +314,39 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：讲述塔中妖魔和化妖水"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -310,11 +366,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2646"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再问：说起塔高百丈"
                 }
               ]
             }
@@ -322,7 +387,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "值守时：保持站姿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -330,7 +395,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向右方值守",
                   "body": [
                     {
                       "kind": "loop",
@@ -368,7 +433,8 @@
             }
           }
         }
-      }
+      },
+      "label": "青衣弟子（讲述锁妖塔）"
     },
     {
       "id": "e2647",
@@ -396,7 +462,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "后院值守：追述掌门降妖",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -405,6 +471,20 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -421,7 +501,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -441,7 +522,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -464,7 +546,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -484,16 +567,39 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：提到掌门捉回蛇妖女"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -510,11 +616,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2647"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再问：向往掌门的本事"
                 }
               ]
             }
@@ -522,7 +637,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "值守时：保持站姿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -530,7 +645,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方值守",
                   "body": [
                     {
                       "kind": "loop",
@@ -568,7 +683,8 @@
             }
           }
         }
-      }
+      },
+      "label": "青衣弟子（讲述掌门降妖）"
     },
     {
       "id": "e2648",
@@ -595,7 +711,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "授艺后：临行嘱咐",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -604,6 +720,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2648"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -614,103 +737,20 @@
                         "identity": {
                           "kind": "actor",
                           "actor": "jiu-jianxian"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
-                }
-              ]
-            }
-          }
-        },
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 116,
-                        "height": 0,
-                        "row": 63
-                      },
-                      "target": {
-                        "scene": "s158",
-                        "entity": "e2648"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
                   ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
-          "legacy-002": {
-            "label": "自动行为 2",
-            "order": 2,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 113,
-                        "height": 0,
-                        "row": 63
-                      },
-                      "target": {
-                        "scene": "s158",
-                        "entity": "e2648"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
+                  "label": "叮咛逍遥好自为之"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒剑仙（后院送行）"
     },
     {
       "id": "e2649",
@@ -722,52 +762,7 @@
       "sprite": "sprite-400",
       "facing": "right",
       "hidden": true,
-      "behaviors": {
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "normal",
-                      "to": {
-                        "col": 115,
-                        "height": 0,
-                        "row": 64
-                      },
-                      "target": {
-                        "scene": "s158",
-                        "entity": "e2649"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "label": "林月如（后院追上逍遥）"
     }
   ],
   "entries": {
@@ -792,7 +787,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "获准进入后山：传艺与送行",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -802,42 +797,8 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "setParty",
-                    "members": [
-                      "li-xiaoyao"
-                    ]
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 116,
-                      "height": 0,
-                      "row": 64
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s158",
-                      "entity": "e2648"
-                    }
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 2,
-                    "target": {
-                      "scene": "s158",
-                      "entity": "e2649"
-                    }
-                  },
-                  {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "cue": {
@@ -877,8 +838,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "right",
@@ -898,7 +862,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -918,7 +882,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "cue": {
@@ -939,20 +903,44 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s158",
-                      "entity": "e2648"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "sceneTimeline",
+                    "label": "酒剑仙走到逍遥面前",
+                    "tracks": [
+                      {
+                        "id": "master",
+                        "label": "上前传授绝学",
+                        "target": {
+                          "scene": "s158",
+                          "entity": "e2648"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": 2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 12,
+                              "intervalMs": 200
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 1000
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -1152,20 +1140,65 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s158",
-                      "entity": "e2648"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-002"
-                    }
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "sceneTimeline",
+                    "label": "酒剑仙背过身去",
+                    "tracks": [
+                      {
+                        "id": "master",
+                        "label": "缓步离开",
+                        "target": {
+                          "scene": "s158",
+                          "entity": "e2648"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "setEntityFacing",
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setEntityFrame",
+                                "frame": 0
+                              },
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": -2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": -2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 7,
+                              "intervalMs": 200
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 640
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -1217,24 +1250,78 @@
                     "kind": "dialog"
                   },
                   {
-                    "kind": "wait",
-                    "ms": 80
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "selectEntityBehavior",
-                    "target": {
-                      "scene": "s158",
-                      "entity": "e2649"
-                    },
-                    "channel": "auto",
-                    "selection": {
-                      "kind": "use",
-                      "value": "legacy-001"
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "月如赶来与逍遥并肩",
+                    "tracks": [
+                      {
+                        "id": "master",
+                        "label": "转身走完最后几步",
+                        "target": {
+                          "scene": "s158",
+                          "entity": "e2648"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 200,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": -4,
+                                "dy": -2
+                              },
+                              {
+                                "kind": "animEntity"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 200
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "yueru",
+                        "label": "月如上前",
+                        "target": {
+                          "scene": "s158",
+                          "entity": "e2649"
+                        },
+                        "cues": [
+                          {
+                            "atMs": 300,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 6,
+                                "dy": 3
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "nudgeEntity",
+                                "dx": 8,
+                                "dy": 4
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 320
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -1262,6 +1349,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -1350,10 +1441,60 @@
                       "li-xiaoyao",
                       "lin-yueru"
                     ]
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "up",
+                    "member": 1
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "酒剑仙传功赠酒，林月如决定同赴锁妖塔",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 116,
+                        "height": 0,
+                        "row": 64
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2648"
+                      }
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 2,
+                      "target": {
+                        "scene": "s158",
+                        "entity": "e2649"
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black"
+                  }
                 }
               }
             ]

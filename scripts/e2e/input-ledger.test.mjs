@@ -129,6 +129,35 @@ test('real key executor retains down/up outcomes and releases partial down/up fa
   }
 })
 
+test('a sampled turn holds the native key until observed, and releases even on a failed observation', async () => {
+  for (const interrupted of [false, true]) {
+    const actions = []
+    const events = []
+    const input = pressRecordedKey({
+      keyboard: {
+        down: async (key) => events.push(['down', key]),
+        up: async (key) => events.push(['up', key]),
+      },
+      action: { phase: 'spur', key: 'ArrowRight' },
+      record: (entry) => actions.push(entry),
+      beforeRelease: async () => {
+        await Promise.resolve()
+        assert.equal(actions[0].execution.status, 'pending')
+        events.push(['observed'])
+        if (interrupted) throw new Error('missed turn')
+      },
+    })
+    if (interrupted) {
+      await assert.rejects(input, /missed turn/)
+      assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
+    } else {
+      await input
+      assertInputLedger(actions, { requireReceipts: true })
+    }
+    assert.deepEqual(events, [['down', 'ArrowRight'], ['observed'], ['up', 'ArrowRight']])
+  }
+})
+
 test('a failed input recorder blocks down, never blocks release and cannot turn into success', async () => {
   for (const failedEdge of ['down', 'up']) {
     const calls = [],

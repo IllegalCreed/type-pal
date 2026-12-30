@@ -19,6 +19,9 @@ import { kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { restoreTempleSave, verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
+import { bedsideGoal, shushanPlan } from './shushan-chapter.mjs'
+import { verifyBedside, verifyBedsideSave } from './shushan-continuous.mjs'
+import { observePillars } from './shushan-pillars.mjs'
 import { storyEvidenceReader } from './story-failure-evidence.mjs'
 import { directStoryCommand } from './story-journey.mjs'
 import { stock } from './suzhou-battle-contract.mjs'
@@ -29,6 +32,20 @@ import { watchRoad } from './yangzhou-capital.mjs'
 import { capitalGoal, verifyCapitalRoad, yangzhouPlan } from './yangzhou-chapter.mjs'
 
 function endpoint(chapter) {
+  if (chapter === 8) {
+    const { fragment, end, freshStep, freshFacing, maps } = bedsideGoal
+    return {
+      name: 'bedside',
+      terminal: fragment,
+      previous: shushanPlan().at(-2),
+      end,
+      step: freshStep,
+      freshFacing,
+      map: maps[end.scene],
+      config: 'shushan-pool',
+      observation: (engine) => observePillars(bedsideGoal, engine),
+    }
+  }
   if (chapter === 7) {
     const { fragment, end, freshStep, freshFacing, maps } = summitGoal
     return {
@@ -112,6 +129,10 @@ export async function restoreSuzhouEndpoint({
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
   const { name, terminal, end, step, freshFacing, map, config, observation } = endpoint(chapter)
+  if (chapter === 8) {
+    verifyBedside(story, game)
+    verifyBedsideSave(JSON.parse(original), save, game)
+  }
   if (chapter === 7) verifySummit(story, game)
   if (chapter === 5) verifyCapitalRoad(story, game)
   if (chapter === 4) verifyOutskirts(story, game)
@@ -175,7 +196,11 @@ export async function restoreSuzhouEndpoint({
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
       assert.equal((await snapshot()).facing, freshFacing)
       report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
-      if (chapter === 7) {
+      if (chapter === 8) {
+        verifyBedside(fresh, game, true)
+        assert(ready(await snapshot()))
+        report.bedside = { ...end, controlReturned: true }
+      } else if (chapter === 7) {
         verifySummit(fresh, game)
         assert(ready(await snapshot()))
         assert.deepEqual(stock(restored), stock(JSON.parse(original)))

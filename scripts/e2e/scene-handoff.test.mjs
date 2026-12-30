@@ -3,11 +3,28 @@ import test from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import {
   bindSceneHandoffVideo,
+  canvasPanelSample,
   compareSceneHandoff,
   HANDOFF_SAMPLE_HEIGHT,
   HANDOFF_SAMPLE_WIDTH,
   requireSceneTransferCoverage,
 } from './scene-handoff.mjs'
+
+test('a moving vertical or horizontal edge uses the same centre pixel as the canvas', () => {
+  const panel = Buffer.alloc(640 * 400)
+  // These edges straddle the two centre pixels of every cell. A one-pixel
+  // shift changes the sample, even when the scene and PTS both match.
+  for (let y = 0; y < 400; y++)
+    for (let x = 0; x < 640; x++)
+      panel[y * 640 + x] = (x % 10 >= 5 ? 64 : 0) + (y % 10 >= 5 ? 128 : 0)
+  panel[4 * 640 + 4] = 17
+  panel[394 * 640 + 634] = 31
+  const expected = Buffer.alloc(64 * 40)
+  expected[0] = 17
+  expected[expected.length - 1] = 31
+  assert.deepEqual(canvasPanelSample(panel).luma, expected)
+  assert.throws(() => canvasPanelSample(panel.subarray(1)), /incomplete/)
+})
 
 const source = { scene: 's002', map: 'map-012', camera: [1216, 592] }
 const target = {

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：返回蜀山山门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22611"
                       }
                     }
-                  ]
+                  ],
+                  "label": "返回蜀山山门"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "返回蜀山山门"
     },
     {
       "id": "e2641",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：前院通往大殿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-22615"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前院通往大殿"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "前院通往大殿"
     },
     {
       "id": "e2642",
@@ -140,7 +144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前院值守：介绍蜀山与异常天气",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -149,6 +153,20 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -159,16 +177,39 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：告知此处是蜀山仙剑派"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -182,7 +223,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -205,11 +247,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2642"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再问：说起大雪与西南旱情"
                 }
               ]
             }
@@ -217,7 +268,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "值守时：保持站姿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -225,7 +276,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向右方值守",
                   "body": [
                     {
                       "kind": "loop",
@@ -263,7 +314,8 @@
             }
           }
         }
-      }
+      },
+      "label": "青衣弟子（前院谈异象）"
     },
     {
       "id": "e2643",
@@ -291,7 +343,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "前院值守：畏寒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -300,6 +352,20 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2643"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2643"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -310,11 +376,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.青衣弟子"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s157",
+                        "entity": "e2643"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "感叹山中严寒"
                 }
               ]
             }
@@ -322,7 +397,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "值守时：保持站姿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -330,7 +405,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "面向左方值守",
                   "body": [
                     {
                       "kind": "loop",
@@ -368,7 +443,8 @@
             }
           }
         }
-      }
+      },
+      "label": "青衣弟子（前院畏寒）"
     }
   ],
   "entries": {

@@ -2084,16 +2084,18 @@ describe('opcode 0x0015 setPartyDirectionAndFrame(sdlpal script.c:732-739)— fi
     expect(gs.partyScriptedFrame).toEqual({ 0: 8, 1: 0 })
   })
 
-  it('member index 非 0 → 写到对应槽位', () => {
-    const gs = createInitialGameState({ x: 0, y: 0, facing: 'down' })
-    gs.partyMembers = [0, 1, 2]
+  it('静止的四帧队长不跟着另外两名队员转向，队员各自保留三帧制的指定姿势', () => {
+    const gs = createInitialGameState({ x: 0, y: 0, facing: 'up' })
+    gs.partyMembers = [1, 0, 2]
+    gs.PlayerRolesRuntime.rgwWalkFrames[1] = 4
     loadEvent(gs, [
+      { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [3, 0, 1] },
       { op: 'raw', opcode: OP_SET_PARTY_DIRECTION, operands: [1, 2, 2] },
       { op: 'end' },
     ])
     tickEventSystem(gs, snap())
-    expect(gs.partyScriptedFrame[2]).toBe(1 * 3 + 2) // dir=1 (left) * 3 + 2 = 5
-    expect(gs.partyScriptedFrame[0]).toBeUndefined()
+    expect(gs.party.facing).toBe('left')
+    expect(gs.partyScriptedFrame).toEqual({ 0: 8, 1: 9, 2: 5 })
   })
 })
 
@@ -5141,7 +5143,7 @@ describe('特效 A 调色板淡入淡出引擎(2026-05-29 — sdlpal palette.c F
     gs.sceneLoading = true // loadScene 后未清
     const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
     loadEvent(gs, [
-      { op: 'raw', opcode: OP_REDRAW_SCREEN, operands: [0, 0, 0] }, // 0x05 redraw(无 dialog)
+      { op: 'raw', opcode: OP_REDRAW_SCREEN, operands: [0, 2, 0] }, // 0x05 redraw(无 dialog)
       { op: 'end' },
     ])
     tickEventSystem(gs, snap())
@@ -5152,10 +5154,22 @@ describe('特效 A 调色板淡入淡出引擎(2026-05-29 — sdlpal palette.c F
     expect(gs.paletteFadeState?.startColors[0]).toEqual([0, 0, 0])
     expect(gs.paletteFadeState?.targetColors[0]).toEqual([180, 120, 60])
     expect(gs.paletteFadeState?.totalMs).toBe(600)
-    // 淡完 → ip++ 到 end → explore(cursor 清)
+    // 淡完后须重新显示完整目标，按 0x05 第二操作数停留两份 60ms。
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1100)
     expireFade(gs)
     tickEventSystem(gs, snap())
+    expect(gs.eventCursor?.waiting).toBe('delay')
+    const until = cursorOf(gs).delayUntilMs
+    expect(until).toBeDefined()
+    if (until === undefined) throw new Error('missing redraw deadline')
+    expect(until).toBe(1220)
+    clock.mockReturnValue(until - 1)
+    tickEventSystem(gs, snap())
+    expect(gs.eventCursor?.waiting).toBe('delay')
+    clock.mockReturnValue(until)
+    tickEventSystem(gs, snap())
     expect(gs.eventCursor).toBeUndefined()
+    clock.mockRestore()
     debugSpy.mockRestore()
   })
 
@@ -5275,14 +5289,16 @@ describe('特效 A 调色板淡入淡出引擎(2026-05-29 — sdlpal palette.c F
   })
 
   it.each([
-    [0xfffc, 16, -0.5],
-    [0xfffc, 16, 0.5],
-    [3, 22, 500],
-  ])('0x93 步长 %i 只更新 %i 拍，墙钟偏差 %f ms 不增减场景拍', (step, ticks, drift) => {
+    [OP_SCENE_FADE, 0xfffc, 16, -0.5],
+    [OP_SCENE_FADE, 0xfffc, 16, 0.5],
+    [OP_SCENE_FADE, 3, 22, 500],
+    [OP_PALETTE_FADE, 0, 32, -0.5],
+    [OP_PALETTE_FADE, 0, 32, 500],
+  ])('调色指令 %i 参数 %i 只更新 %i 拍，墙钟偏差 %f ms 不增减场景拍', (opcode, step, ticks, drift) => {
     const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
     try {
       const gs = gsWithPalette([100, 0, 0], [80, 80, 80])
-      loadEvent(gs, [{ op: 'raw', opcode: OP_SCENE_FADE, operands: [step, 0, 0] }, { op: 'end' }])
+      loadEvent(gs, [{ op: 'raw', opcode, operands: [step, 0, 0] }, { op: 'end' }])
       tickEventSystem(gs, snap())
       for (let i = 1; i <= ticks; i++) {
         expect(gs.eventCursor?.waiting).toBe('scene-fade')

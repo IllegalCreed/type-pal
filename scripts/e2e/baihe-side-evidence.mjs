@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { basename, dirname, resolve } from 'node:path'
+import { withEncounterStride } from './encounter-stride.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { dialogueCursorIssue } from './rendered-dialogue-comparison.mjs'
@@ -19,15 +20,17 @@ export async function readSide(file, engine, source, findings) {
   const inspect = () =>
     readSuzhouRecording(typeof file === 'string' ? resolve(file) : file, engine, source, findings, {
       ...spec,
-      verifyWalk: (r, story, fresh) =>
-        verifySuzhouWalk(
+      verifyWalk: (r, story, fresh) => {
+        const steps = verifySuzhouWalk(
           r,
           story,
           fresh,
           spec.walks,
           spec.freshStep,
           fieldBoundary(spec.freshStep, spec.freshFacing),
-        ),
+        )
+        return withEncounterStride(r, story, source, steps)
+      },
     })
   if (typeof file !== 'string' || engine !== 'reforge') return inspect()
   // The terminal becomes an input to the offline comparison. A later edit

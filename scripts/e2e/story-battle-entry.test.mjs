@@ -29,3 +29,37 @@ test('each of the six reveal bands belongs to the transition before the command 
   assert.throws(() => check(rows, { ...end, pixels: [...end.pixels, 26] }), /six lanes/)
   assert.throws(() => check(rows.with(2, { ...rows[2], pixels: rows[1].pixels })), /reveal band 2/)
 })
+
+test('a pending page cannot hide a broken underlying lane or skip a visible band', () => {
+  const lane = [0, 3, 1, 5, 2, 4]
+  const frame = (order, pixels) => ({ order, atMs: 10 * order, pixels })
+  const source = frame(1, [10, 11, 12, 13, 14, 15])
+  const end = frame(25, [20, 21, 22, 23, 24, 25])
+  const draw = (band, first, offset) => ({
+    band,
+    ...frame(
+      2 + 3 * band + offset,
+      lane.map((_, i) => (lane.indexOf(i) < band ? 20 : 10 + first) + i),
+    ),
+  })
+  const layers = lane.concat(6).map((_, i) => ({ ...draw(i, 0, 0), backup: source.pixels }))
+  const visible = layers.map(({ band }) => draw(band, 50, 1))
+  const check = (underlay, paints) => {
+    const log = {
+      'entry-underlay': underlay,
+      'entry-band': paints,
+      'entry-ink': [{ order: 4, atMs: 40, changed: [250] }],
+    }
+    const one = (kind) => ({ 'entry-source': source, 'entry-complete': end })[kind]
+    return verifyEntryBands((kind) => log[kind], one, frame(26, []), true)
+  }
+  assert.equal(check(layers, visible), source)
+  assert.throws(
+    () => check(layers.with(2, { ...layers[2], pixels: layers[1].pixels }), visible),
+    /wrong reveal band 2/,
+  )
+  assert.throws(
+    () => check(layers, visible.with(4, { ...visible[4], pixels: visible[3].pixels })),
+    /wrong reveal band 4/,
+  )
+})

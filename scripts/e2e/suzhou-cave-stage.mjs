@@ -53,6 +53,17 @@ export const nightField = (scene) =>
     's108',
     's117',
     's139',
+    's147',
+    's148',
+    's154',
+    's156',
+    's161',
+    's162',
+    's163',
+    's165',
+    's166',
+    's167',
+    's168',
   ].includes(scene)
 
 // Reforge retires an explicit dissolve immediately after putting step 72

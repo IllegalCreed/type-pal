@@ -201,12 +201,16 @@ const originals = source.filter((scene) => ['s100', 's118', 's137'].includes(sce
 
 // Both checkpoints retain the same loop / branch / wait on s003/e63. Keep both
 // serialized owners independent and bind the cursor to this reduced project.
-async function checkpoint(id: keyof typeof archives = '096', project = program) {
+async function checkpoint(
+  id: keyof typeof archives = '096',
+  project = program,
+  scenes = archives[id],
+) {
   const yangzhou = id === '065'
   const party = yangzhou ? ['li-xiaoyao', 'lin-yueru'] : ['lin-yueru', 'li-xiaoyao']
   const world = buildWorld({ party, inventory: [], money: 0 }, actors)
   const script = expectDefined(world.script)
-  const digest = await projectProgramDigest(project, archives[id])
+  const digest = await projectProgramDigest(project, scenes)
   const cursor: BehaviorCursor = {
     behavior: 'default',
     at: { kind: 'stage', stage: 'initial' },
@@ -262,6 +266,17 @@ test.each([
       : originals
   const archive = structuredClone(priorScenes)
   const proof = await verifyCheckpointSource(program, current, saved, archive)
+  await checkInnResume(proof, saved, snapshot, await projectProgramDigest(program, current))
+  expect(current).toEqual(rooms)
+  expect(archive).toEqual(priorScenes)
+})
+
+async function checkInnResume(
+  proof: Awaited<ReturnType<typeof verifyCheckpointSource>>,
+  saved: Awaited<ReturnType<typeof checkpoint>>,
+  snapshot: typeof saved,
+  digest: string,
+) {
   const signal = new AbortController().signal
   const mirror = expectDefined(saved.sceneRuntime.s003)
   await proof.preflight.validateAutomaticContinuations(
@@ -278,15 +293,80 @@ test.each([
   )
   await proof.preflight.validateSceneRuntimeContinuations(saved.world, signal, 's003', mirror)
   expect(saved).toEqual(snapshot)
-  expect(current).toEqual(rooms)
-  expect(archive).toEqual(priorScenes)
-  const digest = await projectProgramDigest(program, current)
   const prior = expectDefined(snapshot.sceneRuntime.s003?.automatic.e63?.cursor.resume)
   expect(digest).not.toBe(prior.digest)
   proof.enter(saved.world, saved.sceneRuntime)
   const active = saved.world.script?.behaviors.entities?.s003?.e63?.auto?.cursor?.resume
   expect(active).toEqual({ digest, frames: prior.frames })
   expect(mirror.automatic.e63?.cursor.resume).toEqual(active)
+}
+
+function bookPrograms() {
+  const book = expectDefined(authorItems.find((item) => item.id === '290'))
+  const oldBook = structuredClone(book)
+  delete expectDefined(oldBook.use).menuAfterUse
+  const previous = project(validateAuthorItems([...deliveryItems, oldBook]))
+  const current = project([...deliveryItems, book])
+  return { current, previous, archive: { scenes: originals, items: previous.items } }
+}
+
+test('未取得天书时可同时核验旧物品菜单和交付场景，再恢复客栈的两个游标', async () => {
+  const { current, previous, archive } = bookPrograms()
+  const saved = await checkpoint('096', previous)
+  const snapshot = structuredClone(saved)
+  const proof = await verifyCheckpointSource(current, rooms, saved, archive)
+  await checkInnResume(proof, saved, snapshot, await projectProgramDigest(current, rooms))
+})
+
+test('背包已持有天书时拒绝沿用旧菜单的存档，原有游标保持不变', async () => {
+  const { current, previous, archive } = bookPrograms()
+  const saved = await checkpoint('096', previous)
+  saved.world.inventory.push({ itemId: '290', count: 1 })
+  const snapshot = structuredClone(saved)
+  await expect(verifyCheckpointSource(current, rooms, saved, archive)).rejects.toThrow(
+    'checkpoint item dependency changed: 290',
+  )
+  expect(saved).toEqual(snapshot)
+})
+
+test.each([
+  'e44',
+  'e1991',
+])('旧档所涉场景的 %s 能发放天书时，空背包也不能证明未使用', async (id) => {
+  const { current, previous, archive } = bookPrograms()
+  const before = structuredClone(source)
+  const after = structuredClone(rooms)
+  for (const scenes of [before, after]) {
+    body(scenes, id).unshift({ kind: 'giveItem', itemId: '290' })
+    validateRuntimeScenes(scenes)
+  }
+  const saved = await checkpoint('096', previous, before)
+  await expect(verifyCheckpointSource(current, after, saved, archive)).rejects.toThrow(
+    'checkpoint item dependency changed: 290',
+  )
+})
+
+test('天书菜单证明拒绝目录缺项、无变更和夹带的改名', async () => {
+  const { current, previous, archive } = bookPrograms()
+  const saved = await checkpoint('096', previous)
+  const verify = (items: typeof archive.items) =>
+    verifyCheckpointSource(current, rooms, saved, { ...archive, items })
+  await expect(verify(program.items)).rejects.toThrow('checkpoint item catalogue changed')
+  await expect(verify(current.items)).rejects.toThrow('expected a single checkpoint menu edit')
+  const edited = structuredClone(archive.items)
+  expectDefined(edited['290']).name = '旧天书'
+  await expect(verify(edited)).rejects.toThrow('checkpoint item changed beyond its menu')
+})
+
+test('天书关闭菜单的兼容证明只允许从旧版升级', async () => {
+  const { current, previous } = bookPrograms()
+  const saved = await checkpoint('096', current)
+  await expect(
+    verifyCheckpointSource(previous, rooms, saved, {
+      scenes: originals,
+      items: current.items,
+    }),
+  ).rejects.toThrow('checkpoint use is not a reusable scripted item')
 })
 
 test('a stale archive cannot be made authoritative by harmless changes to old editor captions', async () => {

@@ -106,7 +106,7 @@ const expectedIndependentDitherScenes = [
   's278',
   's281',
 ]
-const expectedNonEarlyOnEnterScenes = ['s164', 's173', 's203', 's230', 's233', 's251']
+const expectedNonEarlyOnEnterScenes = ['s203', 's230', 's233', 's251']
 
 describe('PAL 作者工程的显式入场分类', () => {
   test('精确核对作者 onEnter 的显式入场位置与呈现类型', () => {
@@ -193,23 +193,40 @@ describe('PAL 作者工程的显式入场分类', () => {
       's141/onEnter/default/initial fade',
       's142/onEnter/default/initial fade',
       's143/onEnter/default/initial fade',
+      's144/onEnter/default/initial fade',
       's145/onEnter/legacy-001/initial fade',
+      's146/onEnter/default/initial fade',
       's149/onEnter/default/initial cut',
       's150/onEnter/default/initial fade',
-      's151/onEnter/default/initial dither',
+      's151/onEnter/default/initial fade',
+      's152/onEnter/default/initial cut',
       's153/onEnter/default/initial cut',
+      's154/onEnter/default/initial fade',
       's155/onEnter/default/initial fade',
+      's156/onEnter/default/initial fade',
+      's158/onEnter/legacy-001/initial fade',
+      's159/onEnter/default/initial fade',
+      's164/onEnter/default/initial fade',
+      's168/onEnter/default/initial fade',
       's169/onEnter/default/initial fade',
       's169/onEnter/default/legacy-002 dither',
       's170/onEnter/default/initial dither',
       's171/onEnter/default/initial dither',
+      's173/onEnter/default/initial fade',
+      's174/onEnter/default/initial cut',
+      's174/onEnter/default/legacy-002 fade',
+      's174/onEnter/default/legacy-003 fade',
       's180/onEnter/default/initial dither',
       's182/onEnter/legacy-001/initial dither',
       's183/onEnter/default/initial fade',
       's188/onEnter/default/initial fade',
+      's193/onEnter/default/initial fade',
+      's194/onEnter/default/initial fade',
+      's195/onEnter/default/initial fade',
       's196/onEnter/default/initial dither',
       's197/onEnter/default/initial dither',
       's198/onEnter/default/initial dither',
+      's199/onEnter/default/initial fade',
       's200/onEnter/default/initial dither',
       's227/onEnter/default/initial fade',
       's227/onEnter/default/legacy-002 fade',
@@ -301,6 +318,22 @@ describe('PAL 作者工程的显式入场分类', () => {
       ).toEqual(['playMusic'])
       expect(afterCheckpoint?.entry, `${sceneId}/after-checkpoint.entry`).toBeUndefined()
       expect(afterCheckpoint?.next, `${sceneId}/after-checkpoint.next`).toBeUndefined()
+    }
+  })
+
+  test('塔内与回忆场景先淡入，随后的逐像素过渡仍在正文原位', () => {
+    const sites = collectEntrySites()
+    for (const [id, positions] of [
+      ['s151', [2, 6, 20]],
+      ['s164', [14]],
+      ['s173', [11]],
+    ] as const) {
+      const site = sites.find(({ ownerPath }) => ownerPath === `${id}/onEnter/default/initial`)
+      expect(site?.entry.reveal.kind, id).toBe('fade')
+      expect(
+        site?.body.flatMap((cmd, index) => (cmd.kind === 'ditherScreen' ? [[index, cmd.ms]] : [])),
+        id,
+      ).toEqual(positions.map((index) => [index, 720]))
     }
   })
 

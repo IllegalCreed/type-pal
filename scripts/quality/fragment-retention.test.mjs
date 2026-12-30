@@ -144,7 +144,7 @@ function fixture(t) {
     case: 'story',
     speed: 1,
     channels: { left: 'game', right: 'reforge' },
-    peaks: [1, 1],
+    peaks: [16, 640],
     duration: 3,
     target: target.path,
     sha256: target.sha256,
@@ -254,6 +254,14 @@ test('plan, apply and recheck preserve the formal pair, failures, exceptions and
   assert.throws(() => run('verify', id), /changed evidence/u)
 })
 
+test('a quiet channel in a normal split prevents retirement of either recording', (t) => {
+  const { a, put, receipt, run, split } = fixture(t)
+  put(receipt, { ...split, peaks: [640, 15] })
+  assert.throws(() => run('plan'), /both engines’ original audio/u)
+  assert(!existsSync(`${receipt}.retention.json`))
+  for (const { media } of a) assert(existsSync(media.native.path) && existsSync(media.video.path))
+})
+
 test('changes to the last source, registered inputs or split verdict stop the whole deletion', (t) => {
   const { run, a, split, receipt, repo, put } = fixture(t)
   const { id } = JSON.parse(run('plan'))
@@ -336,4 +344,56 @@ test('a second capture cannot stand in for verification or lose protected media'
   assert.throws(() => run('plan'), /formal predecessor required/u)
   unlinkSync(pred.report)
   assert.throws(() => run('plan'), /ENOENT/u)
+})
+
+test('a chapter readback binds the terminal payload separately from the evidence newline', (t) => {
+  const { a, formal, put, receipt, run, split } = fixture(t)
+  const side = split.recordings[0]
+  const link = side.predecessor
+  const directory = dirname(link.report)
+  const world = { gs: { sceneId: 146 } }
+  const bytes = JSON.stringify(world)
+  const endpoint = put(resolve(directory, 'continuous-036-live.json'), {
+    engine: 'game',
+    fragment: '036',
+    status: 'passed',
+    endWorld: { controlReturned: true },
+    world,
+  })
+  const controller = put(resolve(directory, 'continuous-both.json'), {
+    kind: 'continuous-story-replay',
+    status: 'passed',
+    wholeChapter: true,
+    terminal: '036',
+    engineReports: { game: resolve(directory, 'report.json') },
+  })
+  function bind(content, payload) {
+    const save = put(resolve(directory, '036.end.save.json'), content)
+    link.sha256 = createHash('sha256').update(payload).digest('hex')
+    link.reportSha256 = put(link.report, {
+      status: 'passed',
+      profile: 'verify',
+      engine: 'game',
+      errors: [],
+      save: { ...save, path: basename(save.path) },
+      source: {
+        path: controller.path,
+        controller: controller.sha256,
+        terminal: link.sha256,
+        endpoint: { ...endpoint, path: basename(endpoint.path) },
+      },
+    }).sha256
+    function attach({ path }) {
+      return put(path, { ...JSON.parse(readFileSync(path)), predecessor: link })
+    }
+    side.reportSha256 = attach(a[0].report).sha256
+    split.formalAcceptance[0].report = attach(formal[0].report)
+    put(receipt, split)
+  }
+  bind(`${bytes}\n`, bytes)
+  assert(JSON.parse(run('plan')).id)
+  bind(`${bytes} \n`, bytes)
+  assert.throws(() => run('plan'), /readback payload mismatch/u)
+  bind(`${bytes}\n`, JSON.stringify({ gs: { sceneId: 147 } }))
+  assert.throws(() => run('plan'), /readback terminal mismatch/u)
 })

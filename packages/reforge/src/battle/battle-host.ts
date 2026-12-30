@@ -1,4 +1,10 @@
-import { type AssetId, type EnemyDef, lookupText, type WorldState } from '@type-pal/content'
+import {
+  type AssetId,
+  type DialogueCue,
+  type EnemyDef,
+  lookupText,
+  type WorldState,
+} from '@type-pal/content'
 import { AsyncIntentController, asyncIntentAbortError } from '../async-intent.js'
 import { BATTLE_MUSIC_TRANSITION_MS, type BgmPlayer } from '../audio/bgm.js'
 import {
@@ -26,7 +32,11 @@ export interface BattleHostPorts {
   commitEnemyFlight?(owner: AbortSignal): void
   /** 仅原生大世界战败流程持有该回调，用于接续最后一帧。 */
   worldDefeatFrameCapture?(signal: AbortSignal): (() => void) | undefined
-  worldPresentation?(signal: AbortSignal, scripted?: true): WorldBattlePresentation | undefined
+  worldPresentation?(
+    signal: AbortSignal,
+    scripted?: true,
+    opening?: DialogueCue,
+  ): WorldBattlePresentation | undefined
   presentVictory?(
     owner: AbortSignal,
     signal: AbortSignal,
@@ -92,7 +102,13 @@ export class BattleHost {
       if (this.ports.readWorld() !== world)
         throw asyncIntentAbortError(`${team} 战斗启动所属世界已失效`)
     }
-    const worldPresentation = this.ports.worldPresentation?.(signal, options?.scripted)
+    const first = options?.choreography?.[0]
+    const opening = first?.at === 'battleStart' && !first.when ? first.body[0] : undefined
+    const worldPresentation = this.ports.worldPresentation?.(
+      signal,
+      options?.scripted,
+      opening?.kind === 'dialog' ? opening.cue : undefined,
+    )
     if (worldPresentation) {
       this.#entryPresentation = worldPresentation
       this.music.bgm.stop()

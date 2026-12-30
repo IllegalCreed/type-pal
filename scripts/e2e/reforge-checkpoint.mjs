@@ -38,6 +38,7 @@ export async function openCheckpointProject() {
   const digest = await projectProgramDigest(project, scenes)
   await rememberScenes(archive, digest, scenes)
   await rememberLibrary(archive, project.sharedScripts)
+  await rememberItems(archive, project.items)
   const references = buildEntityLifecycleReferenceIndex(scenes)
   async function normalize(payload) {
     const resolver = await preflightCurrentSave({ manifest: project.manifest, payload })
@@ -75,8 +76,12 @@ export async function rememberScenes(directory, digest, scenes) {
 export async function rememberLibrary(directory, scripts) {
   return rememberScenes(resolve(directory, 'libraries'), sha256(JSON.stringify(scripts)), scripts)
 }
-async function archivedLibrary(directory, current, old, origin) {
-  const root = resolve(directory, 'libraries')
+export async function rememberItems(directory, items) {
+  return rememberScenes(resolve(directory, 'items'), sha256(JSON.stringify(items)), items)
+}
+async function* previousCatalogues(root, current) {
+  yield undefined
+  const active = sha256(JSON.stringify(current))
   const names = await readdir(root).catch((error) => {
     if (error.code === 'ENOENT') return []
     throw error
@@ -85,9 +90,22 @@ async function archivedLibrary(directory, current, old, origin) {
     if (!/^[0-9a-f]{64}\.json\.gz$/u.test(name)) continue
     const raw = gunzipSync(await readFile(resolve(root, name)))
     assert.equal(sha256(raw), name.slice(0, 64), 'checkpoint library damaged')
-    const scripts = JSON.parse(raw)
-    if ((await current.projectProgramDigest(current.project, old, scripts)) === origin)
-      return scripts
+    if (name.slice(0, 64) !== active) yield JSON.parse(raw)
+  }
+}
+async function sourceEvidence(directory, current, old, originals, origin) {
+  const { project, projectProgramDigest } = current
+  // Always try live definitions first. Both archives are content-addressed
+  // and the complete old program must match a single saved continuation ID.
+  for await (const items of previousCatalogues(resolve(directory, 'items'), project.items)) {
+    for await (const sharedScripts of previousCatalogues(
+      resolve(directory, 'libraries'),
+      project.sharedScripts,
+    )) {
+      if ((await projectProgramDigest(project, old, sharedScripts, items)) !== origin) continue
+      if (!items && !sharedScripts) return originals
+      return { scenes: originals, ...(items && { items }), ...(sharedScripts && { sharedScripts }) }
+    }
   }
   throw new Error('checkpoint archive or shared dependencies changed')
 }
@@ -124,11 +142,8 @@ export async function checkpointSource(input, current, directory = archive) {
     'scene catalogue changed',
   )
   const originals = old.filter((s, i) => JSON.stringify(s) !== JSON.stringify(scenes[i]))
-  const sharedScripts =
-    (await current.projectProgramDigest(project, old)) === origin
-      ? undefined
-      : await archivedLibrary(directory, current, old, origin)
-  const evidence = sharedScripts ? { scenes: originals, sharedScripts } : originals
+  const evidence = await sourceEvidence(directory, current, old, originals, origin)
+  const { sharedScripts, items } = evidence
   const { preflight } = await verifyCheckpointSource(project, scenes, payload, evidence)
   const signal = new AbortController().signal
   for (const [id, saved] of Object.entries(payload.sceneRuntime)) {
@@ -145,6 +160,11 @@ export async function checkpointSource(input, current, directory = archive) {
       ...(sharedScripts && {
         shared: Object.keys(sharedScripts).filter(
           (id) => JSON.stringify(project.sharedScripts[id]) !== JSON.stringify(sharedScripts[id]),
+        ),
+      }),
+      ...(items && {
+        items: Object.keys(items).filter(
+          (id) => JSON.stringify(project.items[id]) !== JSON.stringify(items[id]),
         ),
       }),
       proofSha256: sha256(JSON.stringify(evidence)),

@@ -1,6 +1,7 @@
+import { gzipSync } from 'node:zlib'
 import { IDBFactory } from 'fake-indexeddb'
 import { expect, onTestFinished, test, vi } from 'vitest'
-import { legalLoadedAssets } from '../__tests__/asset-fixtures.js'
+import { legalLoadedAssets, legalPalette, twoFrameChunk } from '../__tests__/asset-fixtures.js'
 import { setSceneLoader, tickEventSystem } from '../core/event-system.js'
 import { createInitialGameState, type GameState } from '../core/game-state.js'
 import { _resetLoadGameHandlerForTest } from '../core/menu/menu-driver.js'
@@ -101,6 +102,8 @@ async function openLoadMenu(prepare: (saved: GameState) => Promise<void>) {
       case '/extracted/data/scene/1.json':
       case '/extracted/data/scene/0.json':
         return Response.json({ mapNum: 1, eventObjects: [] })
+      case '/extracted/data/tileset/1.rle':
+        return new Response(gzipSync(twoFrameChunk()))
       case '/extracted/data/tilemap/1.json':
         return Response.json(assets.tilemap)
       default:
@@ -160,6 +163,30 @@ test('the native load menu rejects corrupt cash and can still load the next slot
   expect([gs.currentSaveSlot, gs.dwCash, gs.wNumMusic]).toEqual([2, 22, 16])
   expect(gs.party).toMatchObject({ x: 16, y: 8, facing: 'left' })
   expect(sceneRequests()).toEqual(['/extracted/data/scene/0.json'])
+})
+
+test('a new map keeps the restored fade target until the next setPalette', async () => {
+  const memory = legalPalette((colors) => {
+    colors[1] = [132, 86, 17]
+  })
+  const { gs, press } = await openLoadMenu(async (saved) => {
+    saved.numPalette = 5
+    saved.basePalette = memory
+    await Save.saveSlot(1, saved)
+  })
+  press('Enter')
+  await vi.waitFor(() => expect(gs).toMatchObject({ mode: 'explore', sceneLoading: false }))
+  expect(gs.basePalette?.colors[1]).toEqual(memory.colors[1])
+  gs.mode = 'event'
+  gs.eventCursor = {
+    ip: 0,
+    commands: [{ op: 'loadScene', sceneId: 2 }, { op: 'end' }],
+    labelMap: {},
+  }
+  tickEventSystem(gs, { pressed: new Set(), held: new Set(), frameNum: gs.frameNum })
+  await vi.waitFor(() => expect(gs).toMatchObject({ wNumScene: 2, sceneLoading: false }))
+  expect(gs.numPalette).toBe(5)
+  expect(gs.basePalette?.colors[1]).toEqual(memory.colors[1])
 })
 
 test('a pending 0x6D clear survives loading and leaving, and is consumed on re-entry', async () => {

@@ -188,7 +188,11 @@ export async function checkReleasedInput(file, pins) {
       assert.equal(sha256(text.replace(delta, '')), r.hashes[name])
       continue
     }
-    if (name === 'projects/pal/content/shared-scripts.json' && current[name] !== r.hashes[name]) {
+    if (
+      (name === 'projects/pal/content/shared-scripts.json' ||
+        name === 'projects/pal/content/items.json') &&
+      current[name] !== r.hashes[name]
+    ) {
       // Match the complete historical program to the actual retained save.
       // The producer check separately binds both raw source hashes.
       const { checkpointSource, openCheckpointProject } = await import('./reforge-checkpoint.mjs')
@@ -196,7 +200,16 @@ export async function checkReleasedInput(file, pins) {
       if (scope) scope.project ??= openCheckpointProject()
       const project = await (scope?.project ?? openCheckpointProject())
       const proof = await checkpointSource(JSON.parse(await readFile(saved.path)), project)
-      assert.deepEqual(proof?.receipt.shared, ['environment-sound-three-stage'])
+      if (name === 'projects/pal/content/items.json') {
+        assert.deepEqual(proof?.receipt.items, ['290'])
+        const raw = await readFile(resolve(repoRoot, name), 'utf8')
+        assert.equal(sha256(raw), current[name])
+        const items = JSON.parse(raw)
+        const book = items.find((item) => item.id === '290')
+        assert.equal(book.use.menuAfterUse, 'close')
+        delete book.use.menuAfterUse
+        assert.equal(sha256(`${JSON.stringify(items, null, 2)}\n`), r.hashes[name])
+      } else assert.deepEqual(proof?.receipt.shared, ['environment-sound-three-stage'])
       continue
     }
     assert.equal(current[name], r.hashes[name], `checkpoint input changed: ${name}`)
@@ -432,7 +445,11 @@ async function verifiedAncestorProject(live, terminal, checkpointSource) {
   const scenes = live.scenes.map((scene) => old.get(scene.id) ?? scene)
   const project = Array.isArray(compatible.evidence)
     ? live.project
-    : { ...live.project, sharedScripts: compatible.evidence.sharedScripts }
+    : {
+        ...live.project,
+        sharedScripts: compatible.evidence.sharedScripts ?? live.project.sharedScripts,
+        items: compatible.evidence.items ?? live.project.items,
+      }
   const digest = await live.projectProgramDigest(project, scenes)
   assert.equal(digest, compatible.receipt.origin)
   return { ...live, project, scenes, digest }

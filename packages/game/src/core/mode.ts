@@ -7,9 +7,11 @@ import type { InputSnapshot } from '@type-pal/shared'
 import { isBattleContact } from './battle/battle-entry.js'
 import { tickBattle } from './battle/battle-system.js'
 import type { CommandBus } from './command-bus.js'
+import { resolveTargetNpc } from './event-object-scope.js'
 import {
   OP_FADE_OUT,
   OP_HIDE_OBJECT,
+  OP_SET_SCENE_OBJECT_STATE,
   tickAutoScripts,
   tickChaseTimer,
   tickEventSystem,
@@ -72,6 +74,18 @@ export function resumeEncounterAfterFadeOut(gs: GameState): void {
   tickSceneAutoFadeIn(gs)
 }
 
+// The final PAL_GameUpdate of 0x09 must submit an actor's new pose to
+// VIDEO_UpdateScreen before the foreground script can remove it (script.c:3343–3370).
+function retiringActor(gs: GameState, cursor: EventCursor | undefined) {
+  if (cursor?.waiting !== 'frame-wait' || cursor.waitFramesRemaining !== 1) return
+  const next = getCmds(cursor)[cursor.ip + 1]
+  if (next?.op !== 'raw' || next.opcode !== OP_SET_SCENE_OBJECT_STATE) return
+  const [id, state] = next.operands
+  if (!id || state !== 0) return
+  const npc = resolveTargetNpc(gs, id, cursor.currentEventObjectId, 'setSceneObjectState')
+  if (npc && (npc.sState ?? 1) > 0 && npc.spriteNum && gs.npcs.includes(npc)) return npc
+}
+
 export function tickByMode(
   gs: GameState,
   input: InputSnapshot,
@@ -108,8 +122,15 @@ export function tickByMode(
     !(waiting === 'frame-wait' && (paletteWasFading || cursor?.waitFramesRemaining === 0)) &&
     (waiting === undefined || waiting === 'frame-wait' || waiting === 'scene-fade')
   if (shouldRunAutoScripts) {
+    const retiring = retiringActor(gs, cursor)
+    const frame = retiring?.scriptedFrame
     tickAutoScripts(gs)
     tickChaseTimer(gs)
+    if (cursor && retiring && frame !== retiring.scriptedFrame && !beganAutoFade) {
+      // Resume without a second world update or another chase tick.
+      cursor.waitFramesRemaining = 0
+      return
+    }
   }
 
   if (firstTrigger) return

@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 36 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 22。每个 ID 仅落入自己的原状态组。
+当前 37 个唯一 ID、5 个状态组：active 1；current 11；proposal 1；rework 1；verified 23。每个 ID 仅落入自己的原状态组。
 
 ## 当前状态
 
@@ -89,6 +89,7 @@ Template: governance-index-v1 / 1.0.0
 | e2e-066-081 | [扬州擒贼](../e2e/stages/066-081-yangzhou/report.md) | verified | Codex |
 | e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
 | e2e-097-120 | [京城蝶恋](../e2e/stages/097-120-capital/report.md) | verified | Codex |
+| e2e-121-157 | [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md) | verified | Codex |
 | game-input-rotation | [第一阶段可选45°方向控制回归](../domains/phase1-runtime/control-rotation/report.md) | verified | Codex |
 | q2-battle-foundation | [Q2 首批正常战斗入口与对照闭环](../domains/cross-phase/battle-foundation/report.md) | verified | Codex |
 

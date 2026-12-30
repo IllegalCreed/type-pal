@@ -19,6 +19,7 @@ import {
 } from './continuous-story-recording.mjs'
 import { readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, withRecordedInputSession } from './input-ledger.mjs'
+import { shushanJourneyBudget } from './shushan-continuous.mjs'
 import { installContinuousPersistence } from './story-journey.mjs'
 import {
   chapterStorySources,
@@ -44,6 +45,7 @@ const { values } = parseArgs({
     guiyin: { type: 'boolean' },
     yangzhou: { type: 'boolean' },
     capital: { type: 'boolean' },
+    shushan: { type: 'boolean' },
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -53,7 +55,8 @@ const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const fromDock = Boolean(values.from)
 assert(
-  !(values.baihe || values.guiyin || values.yangzhou || values.capital) || fromDock,
+  !(values.baihe || values.guiyin || values.yangzhou || values.capital || values.shushan) ||
+    fromDock,
   'chapter checkpoint required',
 )
 const chapter = requestedChapter(values)
@@ -186,9 +189,11 @@ await runBrowserJourney({
   ],
   viewport: { width: record ? 1360 : 756, height: 900 },
   journeyTimeoutMs:
-    chapter === 5
-      ? yangzhouJourneyBudget(plan, hold || values['review-hold'])
-      : continuousJourneyBudget(plan.length, hold || values['review-hold']),
+    chapter === 8
+      ? shushanJourneyBudget(plan, hold || values['review-hold'])
+      : chapter === 5
+        ? yangzhouJourneyBudget(plan, hold || values['review-hold'])
+        : continuousJourneyBudget(plan.length, hold || values['review-hold']),
   traceConfig: fromDock
     ? 'scripts/e2e/suzhou-chapter.config.mts'
     : 'scripts/e2e/continuous-chapter.config.mts',

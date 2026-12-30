@@ -17,7 +17,8 @@
         "row": 36,
         "height": 0
       },
-      "sprite": "sprite-229"
+      "sprite": "sprite-229",
+      "label": "林月如（拔剑）"
     },
     {
       "id": "e3342",
@@ -27,7 +28,8 @@
         "height": 0
       },
       "sprite": "sprite-398",
-      "facing": "right"
+      "facing": "right",
+      "label": "赵灵儿（拔剑回忆）"
     },
     {
       "id": "e3343",
@@ -49,7 +51,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "逍遥上前一步",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -57,7 +59,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "逍遥上前一步",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -91,7 +93,8 @@
             }
           }
         }
-      }
+      },
+      "label": "李逍遥（拔剑回忆）"
     },
     {
       "id": "e3344",
@@ -113,7 +116,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "月如拔剑，逍遥变换姿势",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -121,7 +124,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "月如拔剑，逍遥变换姿势",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -135,6 +138,14 @@
                         "scene": "s196",
                         "entity": "e3344"
                       }
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s196",
+                        "entity": "e3344"
+                      },
+                      "facing": "right"
                     },
                     {
                       "kind": "wait",
@@ -155,7 +166,8 @@
             }
           }
         }
-      }
+      },
+      "label": "逍遥受招（拔剑回忆）"
     }
   ],
   "hooks": {
@@ -163,7 +175,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如拔剑回应逍遥",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -180,6 +192,14 @@
                         "row": 36,
                         "height": 0
                       }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s196",
+                        "entity": "e3341"
+                      },
+                      "frame": 6
                     }
                   ],
                   "reveal": {
@@ -205,6 +225,21 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "selectEntityBehavior",
+                    "target": {
+                      "scene": "s196",
+                      "entity": "e3343"
+                    },
+                    "channel": "auto",
+                    "selection": {
+                      "kind": "use",
+                      "value": "default"
+                    }
                   },
                   {
                     "kind": "wait",
@@ -247,6 +282,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
                     "ms": 100
                   },
@@ -268,6 +306,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "setEntityState",
@@ -361,7 +403,8 @@
                     "kind": "loadScene",
                     "scene": "s197"
                   }
-                ]
+                ],
+                "label": "回忆月如拔剑回应逍遥"
               }
             ]
           }

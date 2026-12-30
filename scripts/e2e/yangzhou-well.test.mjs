@@ -260,3 +260,74 @@ test('the thief faces the visitor until her first released idle turn is drawn', 
   assert.throws(() => check(true, true), /e1681 release 2986/)
   assert.throws(() => check(false, false), /e1681 release 2987/)
 })
+
+test('an interaction resolved after draw releases the following step before control is drawn', () => {
+  const scene = 's165',
+    sceneVisit = 4,
+    id = 'e2716'
+  const event = (order, tick, fields) => ({ scene, sceneVisit, order, tick, ...fields })
+  const control = (order, tick, state) =>
+    event(order, tick, { kind: 'control', state, source: 'before:render' })
+  const events = [
+    control(1, 103, false),
+    event(2, 103, {
+      kind: 'actor',
+      id,
+      before: { visible: true },
+      state: { visible: false },
+      atMs: 16592,
+    }),
+    control(3, 115, true),
+    control(5, 273, false),
+    control(14, 288, true),
+  ]
+  const prior = { frameId: 1878 },
+    next = { frameId: 1879 }
+  const run = { runId: 19 }
+  const close = event(10, 287, {
+    ...run,
+    phase: 'run-ended',
+    clock: prior,
+    aborted: false,
+    resolved: true,
+  })
+  const causes = [
+    event(4, 273, { ...run, phase: 'run-started', timing: 'interactive' }),
+    event(6, 287, { phase: 'clock', clock: prior }),
+    event(7, 287, { phase: 'dialogue-presentation', clock: prior, slots: [] }),
+    event(8, 287, { ...run, phase: 'work-io-end', clock: prior }),
+    close,
+    event(11, 287, { phase: 'clock', clock: next, frozen: false, stepping: false }),
+    event(12, 287, {
+      phase: 'cadence',
+      clock: next,
+      before: { tick: 287 },
+      after: { tick: 288 },
+      frozen: false,
+    }),
+    event(16, 288, {
+      phase: 'cadence',
+      clock: { frameId: 1885 },
+      before: { tick: 288 },
+      after: { tick: 289 },
+      frozen: false,
+    }),
+  ]
+  const state = (actor) => ({ world: { entityLifecycles: { [scene]: { [id]: actor } } } })
+  const check = (ticks) =>
+    hikeRetirements(
+      {
+        r: { engine: 'reforge', encounters: [{ id, menu: 13885 }] },
+        story: { events, causes },
+        save: state({ phase: 'despawned', remainingTicks: ticks }),
+      },
+      state(undefined),
+      { encounters: [[165, 2716]] },
+    )
+  assert.equal(check(798)[0].count, 2)
+  assert.throws(() => check(799), /hide clock/)
+  causes.splice(causes.indexOf(close), 1)
+  causes.splice(-1, 0, { ...close, order: 13, tick: 288, clock: next })
+  assert.equal(check(799)[0].count, 1)
+  assert.throws(() => check(798), /hide clock/)
+})

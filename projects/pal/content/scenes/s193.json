@@ -18,7 +18,8 @@
         "height": 0
       },
       "sprite": "sprite-90",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第一位）"
     },
     {
       "id": "e3319",
@@ -27,7 +28,8 @@
         "row": 8,
         "height": 0
       },
-      "sprite": "sprite-102"
+      "sprite": "sprite-102",
+      "label": "擂台看客（第二位）"
     },
     {
       "id": "e3320",
@@ -36,7 +38,8 @@
         "row": 9,
         "height": 0
       },
-      "sprite": "sprite-51"
+      "sprite": "sprite-51",
+      "label": "擂台看客（第三位）"
     },
     {
       "id": "e3321",
@@ -46,7 +49,8 @@
         "height": 0
       },
       "sprite": "sprite-125",
-      "facing": "up"
+      "facing": "up",
+      "label": "擂台看客（第四位）"
     },
     {
       "id": "e3322",
@@ -56,7 +60,8 @@
         "height": 0
       },
       "sprite": "sprite-342",
-      "facing": "up"
+      "facing": "up",
+      "label": "擂台看客（第五位）"
     },
     {
       "id": "e3323",
@@ -66,7 +71,8 @@
         "height": 0
       },
       "sprite": "sprite-113",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第六位）"
     },
     {
       "id": "e3324",
@@ -76,7 +82,8 @@
         "height": 0
       },
       "sprite": "sprite-104",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第七位）"
     },
     {
       "id": "e3325",
@@ -86,7 +93,8 @@
         "height": 0
       },
       "sprite": "sprite-51",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第八位）"
     },
     {
       "id": "e3326",
@@ -96,7 +104,8 @@
         "height": 0
       },
       "sprite": "sprite-142",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第九位）"
     },
     {
       "id": "e3327",
@@ -106,7 +115,8 @@
         "height": 0
       },
       "sprite": "sprite-342",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第十位）"
     },
     {
       "id": "e3328",
@@ -116,7 +126,8 @@
         "height": 0
       },
       "sprite": "sprite-102",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第十一位）"
     },
     {
       "id": "e3329",
@@ -126,7 +137,8 @@
         "height": 0
       },
       "sprite": "sprite-140",
-      "facing": "left"
+      "facing": "left",
+      "label": "擂台看客（第十二位）"
     },
     {
       "id": "e3330",
@@ -135,7 +147,8 @@
         "row": 10,
         "height": 0
       },
-      "sprite": "sprite-241"
+      "sprite": "sprite-241",
+      "label": "擂台挑战者"
     },
     {
       "id": "e3331",
@@ -149,14 +162,172 @@
         {
           "id": "default",
           "label": "默认模式",
-          "animation": {
-            "sprite": "sprite-242",
-            "action": "pal-auto-v1-0cea4891241e76a8",
-            "loop": false
-          }
+          "auto": "default"
         }
       ],
-      "initialPage": "default"
+      "initialPage": "default",
+      "label": "擂台上的交手动作",
+      "behaviors": {
+        "auto": {
+          "default": {
+            "label": "擂台交手",
+            "order": 0,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "label": "交手后收招",
+                  "body": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 400
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 3
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 3
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 3
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 3
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 400
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 3
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 600
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "frame": 4
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
+                    }
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
     },
     {
       "id": "e3332",
@@ -178,7 +349,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "月如走近逍遥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -186,7 +357,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "月如走近逍遥",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -220,7 +391,8 @@
             }
           }
         }
-      }
+      },
+      "label": "林月如（重逢回忆）"
     }
   ],
   "hooks": {
@@ -228,7 +400,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如与逍遥重逢时斗嘴",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -237,34 +409,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "kind": "setAmbience",
-                    "ambience": "warm"
-                  },
-                  {
-                    "actor": "li-xiaoyao",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-232"
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "li-xiaoyao"
-                    ]
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 81,
-                      "height": 0,
-                      "row": 10
-                    }
-                  },
-                  {
-                    "dir": "in",
-                    "kind": "fade",
-                    "ms": 3200
-                  },
                   {
                     "kind": "wait",
                     "ms": 900
@@ -319,7 +463,72 @@
                     "kind": "loadScene",
                     "scene": "s194"
                   }
-                ]
+                ],
+                "label": "回忆月如与逍遥重逢时斗嘴",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setAmbience",
+                      "ambience": "warm"
+                    },
+                    {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-232"
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 81,
+                        "height": 0,
+                        "row": 10
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3331"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "default"
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3332"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "default"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s193",
+                        "entity": "e3330"
+                      },
+                      "frame": 6
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 3200
+                  }
+                }
               }
             ]
           }

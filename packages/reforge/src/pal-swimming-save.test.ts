@@ -28,9 +28,10 @@ const actors = ['li-xiaoyao', 'zhao-linger', 'lin-yueru', 'wu-hou'].map((id): Ac
 function canonicalMutations(json: unknown): AuthorCommand[] {
   const definition = validateAuthorScenes([json])[0]
   const flow = definition?.hooks?.onEnter?.variants.default?.flow
-  const body = flow?.stages.find((step) => step.id === flow.initial)?.body
-  if (!body) throw new Error('missing canonical swim hook')
-  return body.filter(
+  const stage = flow?.stages.find((step) => step.id === flow.initial)
+  if (!stage) throw new Error('missing canonical swim hook')
+  // s144 reorders the party before reveal and persists the sprites in the body.
+  return [...(stage.entry?.prepare ?? []), ...stage.body].filter(
     (command) =>
       command.kind === 'setActorSprite' ||
       command.kind === 'setActorAppearance' ||

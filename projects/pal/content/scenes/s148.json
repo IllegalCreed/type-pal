@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：穿过铜门去往沉思鬼所在的塔层",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22429"
                       }
                     }
-                  ]
+                  ],
+                  "label": "穿过铜门去往沉思鬼所在的塔层"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "穿过铜门去往沉思鬼所在的塔层的通道"
     },
     {
       "id": "e2428",
@@ -70,7 +72,8 @@
         "height": 0
       },
       "sprite": "sprite-491",
-      "zBias": -2
+      "zBias": -2,
+      "label": "铜门（天鬼皇破门处）"
     },
     {
       "id": "e2429",
@@ -96,7 +99,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "查看紧闭的铜门",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -119,13 +122,14 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "查看紧闭的铜门"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "天鬼皇替二人击破铜门",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -165,34 +169,80 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "天鬼皇上前，逍遥和月如退到门旁",
+                      "tracks": [
+                        {
+                          "id": "king",
+                          "label": "沿台阶走近铜门",
+                          "target": {
+                            "scene": "s148",
+                            "entity": "e2434"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 7,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "party",
+                          "label": "逍遥让路，回望铜门",
+                          "cues": [
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 8,
+                                  "dy": 4,
+                                  "facing": "right"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 7,
+                                "intervalMs": 100
+                              }
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 8,
+                                  "dy": 4,
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setPartyFacing",
+                                  "facing": "left"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 240
-                    },
-                    {
-                      "kind": "moveParty",
-                      "speed": "run",
-                      "to": {
-                        "col": 49,
-                        "height": 0,
-                        "row": 26
-                      }
-                    },
-                    {
-                      "kind": "moveParty",
-                      "speed": "fast",
-                      "to": {
-                        "col": 53,
-                        "height": 0,
-                        "row": 26
-                      }
-                    },
-                    {
-                      "facing": "left",
-                      "kind": "setPartyFacing"
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 80
+                      "ms": 100
                     },
                     {
                       "facing": "left",
@@ -200,8 +250,67 @@
                       "member": 1
                     },
                     {
+                      "kind": "sceneTimeline",
+                      "label": "天鬼皇转向铜门，上前运功",
+                      "tracks": [
+                        {
+                          "id": "king",
+                          "label": "转身迈到门心",
+                          "target": {
+                            "scene": "s148",
+                            "entity": "e2434"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 2,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 640
+                      "ms": 700
                     },
                     {
                       "kind": "setEntityState",
@@ -229,7 +338,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "facing": "down",
@@ -249,7 +358,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "cue": {
@@ -269,7 +378,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "asset": "sound.pal.132",
@@ -293,7 +402,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "facing": "down",
@@ -313,7 +422,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "facing": "down",
@@ -333,7 +442,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 800
                     },
                     {
                       "facing": "down",
@@ -361,7 +470,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "facing": "down",
@@ -381,7 +490,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 120
+                      "ms": 300
                     },
                     {
                       "facing": "right",
@@ -401,7 +510,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 120
+                      "ms": 300
                     },
                     {
                       "cue": {
@@ -458,13 +567,15 @@
                         "entity": "e2431"
                       }
                     }
-                  ]
+                  ],
+                  "label": "天鬼皇替二人击破铜门"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "天鬼皇等候的铜门"
     },
     {
       "id": "e2432",
@@ -475,7 +586,8 @@
       },
       "sprite": "sprite-12",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "天鬼皇（开坛后现身）"
     },
     {
       "id": "e2433",
@@ -501,7 +613,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开坛与再访",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -607,6 +719,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "kind": "dialog",
@@ -1108,7 +1224,8 @@
                       }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "应声开坛，迎战天鬼皇"
                 },
                 {
                   "id": "legacy-002",
@@ -1127,13 +1244,15 @@
                         "slot": "center"
                       }
                     }
-                  ]
+                  ],
+                  "label": "查看天鬼皇离开后的空坛"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "封住天鬼皇的坛子"
     },
     {
       "id": "e2434",
@@ -1144,98 +1263,7 @@
       },
       "sprite": "sprite-12",
       "hidden": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "持续自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "fast",
-                      "to": {
-                        "col": 50,
-                        "height": 0,
-                        "row": 26
-                      },
-                      "target": {
-                        "scene": "s148",
-                        "entity": "e2434"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "facing": "left",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s148",
-                            "entity": "e2434"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s148",
-                            "entity": "e2434"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 320
-                        },
-                        {
-                          "kind": "moveEntity",
-                          "speed": "fast",
-                          "to": {
-                            "col": 49,
-                            "height": 0,
-                            "row": 26
-                          },
-                          "target": {
-                            "scene": "s148",
-                            "entity": "e2434"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "label": "天鬼皇（铜门前）"
     },
     {
       "id": "e2435",
@@ -1260,7 +1288,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-166"
-      }
+      },
+      "label": "刑天"
     },
     {
       "id": "e2436",
@@ -1391,7 +1420,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：狐狸精待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1399,7 +1428,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放狐狸精的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1424,7 +1453,8 @@
             }
           }
         }
-      }
+      },
+      "label": "狐狸精"
     },
     {
       "id": "e2437",
@@ -1449,7 +1479,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-178"
-      }
+      },
+      "label": "紫兽人、刑天"
     },
     {
       "id": "e2438",
@@ -1474,7 +1505,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-182"
-      }
+      },
+      "label": "紫兽人、铁叉牛头"
     },
     {
       "id": "e2439",
@@ -1504,7 +1536,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-167"
-      }
+      },
+      "label": "狐狸精、刑天（第1处）"
     },
     {
       "id": "e2440",
@@ -1529,7 +1562,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-143"
-      }
+      },
+      "label": "小树妖"
     },
     {
       "id": "e2441",
@@ -1660,7 +1694,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：土蛟龙待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1668,7 +1702,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放土蛟龙的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1693,7 +1727,8 @@
             }
           }
         }
-      }
+      },
+      "label": "土蛟龙"
     },
     {
       "id": "e2442",
@@ -1718,7 +1753,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-180"
-      }
+      },
+      "label": "铁叉牛头（第1处）"
     },
     {
       "id": "e2443",
@@ -1743,7 +1779,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-167"
-      }
+      },
+      "label": "狐狸精、刑天（第2处）"
     },
     {
       "id": "e2444",
@@ -1874,7 +1911,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：紫兽人、刑天待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1882,7 +1919,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放紫兽人、刑天的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1918,7 +1955,8 @@
             }
           }
         }
-      }
+      },
+      "label": "紫兽人、刑天"
     },
     {
       "id": "e2445",
@@ -1943,7 +1981,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-167"
-      }
+      },
+      "label": "狐狸精、刑天（第3处）"
     },
     {
       "id": "e2446",
@@ -1968,7 +2007,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-164"
-      }
+      },
+      "label": "土蛟龙（第1处）"
     },
     {
       "id": "e2447",
@@ -1993,7 +2033,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-180"
-      }
+      },
+      "label": "铁叉牛头（第2处）"
     },
     {
       "id": "e2448",
@@ -2018,7 +2059,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-164"
-      }
+      },
+      "label": "土蛟龙（第2处）"
     },
     {
       "id": "e2449",
@@ -2043,7 +2085,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-181"
-      }
+      },
+      "label": "白无常、刑天、铁叉牛头"
     },
     {
       "id": "e2450",
@@ -2174,7 +2217,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：酒瓮、灯笼待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2182,7 +2225,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放酒瓮、灯笼的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -2218,7 +2261,8 @@
             }
           }
         }
-      }
+      },
+      "label": "酒瓮、灯笼"
     },
     {
       "id": "e2451",
@@ -2244,7 +2288,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查九节菖蒲宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2286,7 +2330,8 @@
                             "text": "dlg.12446"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2295,7 +2340,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得九节菖蒲"
                 },
                 {
                   "id": "legacy-002",
@@ -2314,13 +2360,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "九节菖蒲宝箱"
     },
     {
       "id": "e2452",
@@ -2346,7 +2394,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查天师帽宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2388,7 +2436,8 @@
                             "text": "dlg.12283"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2397,7 +2446,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得天师帽"
                 },
                 {
                   "id": "legacy-002",
@@ -2416,13 +2466,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "天师帽宝箱"
     },
     {
       "id": "e2453",
@@ -2448,7 +2500,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查舍利子宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2490,7 +2542,8 @@
                             "text": "dlg.12369"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2499,7 +2552,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得舍利子"
                 },
                 {
                   "id": "legacy-002",
@@ -2518,13 +2572,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "舍利子宝箱"
     },
     {
       "id": "e2454",
@@ -2550,7 +2606,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查灵心符宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2592,7 +2648,8 @@
                             "text": "dlg.12444"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2601,7 +2658,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得灵心符"
                 },
                 {
                   "id": "legacy-002",
@@ -2620,13 +2678,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵心符宝箱"
     },
     {
       "id": "e2455",
@@ -2652,7 +2712,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查灵山仙芝宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2694,7 +2754,8 @@
                             "text": "dlg.12352"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2703,7 +2764,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得灵山仙芝"
                 },
                 {
                   "id": "legacy-002",
@@ -2722,13 +2784,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山仙芝宝箱"
     },
     {
       "id": "e2430",
@@ -2738,7 +2802,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "封闭铜门的障碍（南侧）"
     },
     {
       "id": "e2431",
@@ -2748,7 +2813,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "封闭铜门的障碍（北侧）"
     }
   ],
   "battleMusic": "music.pal.037",
@@ -2776,7 +2842,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "抵达封坛处：播放场景乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2789,7 +2855,8 @@
                     "asset": "music.pal.079",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "奏响封坛处的乐曲"
               }
             ]
           }

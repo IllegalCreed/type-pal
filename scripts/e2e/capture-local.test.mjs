@@ -230,3 +230,43 @@ for (const [name, mutate, pattern] of [
     mutate(input)
     assert.throws(() => assertCaptureMedia(input.info, input.pcm, input.stats), pattern)
   })
+
+test('圣姑家两条回访要求真实静音，主线无声、错起点或单个非零样本都拒绝', async () => {
+  const { assertSplitSound } = await import('./capture-transcode.mjs')
+  const { info, pcm, stats } = recordedMediaSample()
+  pcm.fill(0)
+  const semanticStart = { event: 'first-control-at-healers-home', scene: 's174', grid: [47, 14] }
+  const report = {
+    case: 'story',
+    fragment: '157-bedside',
+    engine: 'reforge',
+    predecessor: { reportSha256: 'b'.repeat(64) },
+    media: { semanticStart },
+  }
+  stats.audioContexts = 0
+  const measure = () => assertCaptureMedia(info, pcm, stats, report)
+  assert.equal(measure().peak, 0)
+  report.fragment = '157'
+  assert.throws(measure, /no application audio context/)
+  report.fragment = '157-medicine'
+  semanticStart.grid[0]++
+  assert.throws(measure, assert.AssertionError)
+  semanticStart.grid[0]--
+  pcm.writeFloatLE(1e-8, pcm.length - 4)
+  assert.throws(measure, /sound during silent scene/)
+  const split = {
+    fragment: report.fragment,
+    peaks: [0, 0],
+    decoded: ['game', 'reforge'].map((engine) => ({
+      engine,
+      sceneChecks: [
+        { id: 'original-audio-channel', status: 'passed', silence: 'scripted', samples: 96000 },
+      ],
+    })),
+  }
+  assertSplitSound(split)
+  assert.throws(() => assertSplitSound({ ...split, fragment: '157' }), /original audio/)
+  assert.throws(() => assertSplitSound({ ...split, peaks: [0, 1] }), assert.AssertionError)
+  split.decoded[1].sceneChecks[0].samples = 0
+  assert.throws(() => assertSplitSound(split), assert.AssertionError)
+})

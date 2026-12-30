@@ -18,7 +18,8 @@
         "height": 0
       },
       "sprite": "sprite-379",
-      "zBias": 5
+      "zBias": 5,
+      "label": "林月如（独自叹息）"
     }
   ],
   "hooks": {
@@ -26,7 +27,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如追问自己在逍遥心中的分量",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -43,6 +44,14 @@
                         "row": 14,
                         "height": 0
                       }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s197",
+                        "entity": "e3345"
+                      },
+                      "frame": 1
                     }
                   ],
                   "reveal": {
@@ -129,7 +138,8 @@
                     "kind": "loadScene",
                     "scene": "s198"
                   }
-                ]
+                ],
+                "label": "回忆月如追问自己在逍遥心中的分量"
               }
             ]
           }

@@ -12,24 +12,37 @@ const cues = [
   [22282, 's142', 3, 70],
 ]
 
+// Select by the authenticated capture, never the current checkout. The
+// older renderer submitted the last blended buffer (including two residual
+// samples at L21763). The newer one publishes the whole fixed destination.
+function publishesTarget(report) {
+  if (report.engine !== 'game') return true
+  const source = report.hashes?.['packages/game/src/present/present.ts']
+  if (source === '6e65cdf847a8a8acb34c2256ddb3d6a0cad4cffc24832f6e50e20a7c988bb749') return false
+  assert.equal(
+    source,
+    'cbcf0c5053ee69330ccf77f9319c271d1749175a889c2f4844d1d96f63d458c8',
+    'unknown Game dissolve renderer',
+  )
+  return true
+}
+
 // Game keeps phase 72 tagged until the next script update. Compare the
 // first draw of each phase so a slow script tick cannot stretch the clock.
-function original(layer, caller, step, starts) {
+function original(layer, caller, step, starts, complete) {
   const first = layer[0]
   for (const [i, q] of starts.entries()) {
     assert(Math.abs(q.atMs - first.atMs - i * step) < step, `L_${caller} phase ${i} at ${q.id}`)
   }
   for (const q of layer) assert.equal(q.effects.caller, caller)
-  // The original palette dither changes the low nibble only on passes
-  // 1–11. Two sampled colors of the transformed spider still differ
-  // from the untouched target on phase 72. Pin both values from Game.
+  if (complete) assert.equal(starts[72].pixels, first.backdrop)
   const last = layer.at(-1).image.luma
   const residual = Array.from(last, (v, i) => [i, v, first.backdropImage.luma[i]]).filter(
     ([, a, b]) => a !== b,
   )
   assert.deepEqual(
     residual,
-    caller === 21763
+    !complete && caller === 21763
       ? [
           [658, 36, 27],
           [850, 44, 34],
@@ -48,16 +61,16 @@ function original(layer, caller, step, starts) {
 
 // The recorder takes the centre of every 5 x 5 block in the 320 x 200
 // field. Each pass can change samples of just one of the six interleaves.
-// Reforge restores the complete RGBA target on step 72.
+// A complete-target handoff may also change other lanes on step 72.
 const sweep = [0, 3, 1, 5, 2, 4]
-function phases(layer, game, caller) {
+function phases(layer, complete, caller) {
   const starts = changeRows(layer, (q) => q.effects.dither)
   assert.equal(starts.length, 73, `L_${caller} missing phase`)
   for (const [step, frame] of starts.entries()) {
     assert.equal(frame.effects.dither, step)
     const pixels = frame.image.luma
     assert.equal(pixels.length, 64 * 40)
-    if (!step || (!game && step === 72)) continue
+    if (!step || (complete && step === 72)) continue
     const last = starts[step - 1].image.luma
     for (let i = 0; i < pixels.length; i++) {
       if (last[i] === pixels[i]) continue
@@ -187,6 +200,7 @@ function projected({ story, rows }, layers, heads) {
 
 export function memoryDissolves(ctx, source) {
   const game = ctx.r.engine === 'game'
+  const complete = publishesTarget(ctx.r)
   const heads = []
   const layers = []
   for (const q of ctx.rows) {
@@ -215,9 +229,9 @@ export function memoryDissolves(ctx, source) {
       assert.deepEqual(q.world.camera, prior.world.camera)
       assert.equal(q.backdrop, first.backdrop)
     }
-    const starts = phases(layer, game, caller)
+    const starts = phases(layer, complete, caller)
     heads.push(starts)
-    if (game) original(layer, caller, (speed + 1) * 10, starts)
+    if (game) original(layer, caller, (speed + 1) * 10, starts, complete)
   }
   if (!game) projected(ctx, layers, heads)
   return layers
