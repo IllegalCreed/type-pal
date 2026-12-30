@@ -714,7 +714,7 @@ function commandHeading(
     case 'setAmbience':
       return {
         icon: '🌗',
-        label: `切氛围 ${label('ambience', command.ambience)}`,
+        label: `切氛围 ${label('ambience', command.ambience)}${command.fadeMs === undefined ? '' : `，等待 ${command.fadeMs} 毫秒`}`,
       }
     case 'nudgeParty':
       return {

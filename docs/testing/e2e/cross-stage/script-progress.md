@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-12-29
+Last reviewed: 2026-12-30
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -80,6 +80,8 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
 
 ## 当前状态
 
+2026-12-30，[第八章蜀山与锁妖塔](../../../tasks/evidence/E2E-CH8-1-shushan-20261230.md)核对 38 个场景的 400 个入口和 323 个编辑器预览，追加 5241 条事件。1358 次调用中，1342 次完成审查，10 次后台动作只执行一步便离场，6 次忆如隐藏且未执行动画，后两类保留 `in-review`。
+
 普通箱定向核验另建调用现场，保留原 E2E 路线的运行身份及已保存初态。整文件依赖变动的历史记录仍按工具提示待复核。
 
 2026-11-19，末柱红廊、两片之间群演及雪崖首句改按[剧情分片](../../../tasks/cards/E2E-PILLAR-CINEMATIC-1.md)验收；Q2 战斗记录沿用原范围。同局双端与编辑器证据见分片卡。
@@ -112,7 +114,7 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
   "version": 2,
   "project": "pal",
   "scope": "scene-hooks-and-entity-behavior-steps",
-  "eventCount": 26836,
+  "eventCount": 32077,
   "parts": [
     {
       "file": "00000001.jsonl.gz",
@@ -263,6 +265,36 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
       "file": "00026734.jsonl.gz",
       "count": 103,
       "sha256": "356cff4187b128130bc06916ca7afb3ba58819947d9f6d8a122098ac957ad375"
+    },
+    {
+      "file": "00026837.jsonl.gz",
+      "count": 978,
+      "sha256": "c174fc16184dda67af7ff2b30760c86d0d083c72291a3a74770073b565f42bec"
+    },
+    {
+      "file": "00027815.jsonl.gz",
+      "count": 1024,
+      "sha256": "848ce29d3f267fc75b7dcc38867d45dfa4d68926b3a638601550e29e23b10e64"
+    },
+    {
+      "file": "00028839.jsonl.gz",
+      "count": 973,
+      "sha256": "0485d3ae765e7e97f64c04c1b99ecacd9918dfbfbb9c1d3ab61e0a2385395494"
+    },
+    {
+      "file": "00029812.jsonl.gz",
+      "count": 1024,
+      "sha256": "3c713056bd73f1ed163db3ed1a02b6eb5bca0c1fdf289f6b0d10f9cbea9d1d1f"
+    },
+    {
+      "file": "00030836.jsonl.gz",
+      "count": 1024,
+      "sha256": "b2b5da81f4697a4d509f1feec9d09ae270c7491557931c6a3c3037624d3be441"
+    },
+    {
+      "file": "00031860.jsonl.gz",
+      "count": 218,
+      "sha256": "56081c5f75df68dbe7a551a620f73baa73065db5a62db1e4f4c7c5751ca2eb1e"
     }
   ]
 }

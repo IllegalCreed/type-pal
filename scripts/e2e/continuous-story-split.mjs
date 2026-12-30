@@ -19,6 +19,7 @@ import {
 import { bindChapterRecordingPause } from './continuous-story-evidence.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { guiyinGoal } from './guiyin-chapter.mjs'
+import { bedsideGoal } from './shushan-chapter.mjs'
 import { dockPlan } from './suzhou-chapter.mjs'
 import { recompareSuzhouChapter } from './suzhou-chapter-parity.mjs'
 import { bindSuzhouPauses } from './suzhou-chapter-pauses.mjs'
@@ -46,15 +47,17 @@ if (summary.chapter === 5) {
 if (summary.chapter === 4)
   assert(guiyinGoal && guiyinGoal.fragment === summary.terminal, 'outskirts required')
 const finalControl =
-  summary.chapter === 7
-    ? summitGoal.end
-    : summary.chapter === 5
-      ? capitalGoal.end
-      : summary.chapter === 4
-        ? guiyinGoal.end
-        : summary.chapter === 3
-          ? RETURN_END
-          : GATE_END
+  summary.chapter === 8
+    ? bedsideGoal.end
+    : summary.chapter === 7
+      ? summitGoal.end
+      : summary.chapter === 5
+        ? capitalGoal.end
+        : summary.chapter === 4
+          ? guiyinGoal.end
+          : summary.chapter === 3
+            ? RETURN_END
+            : GATE_END
 const fragments = fromDock
   ? dockPlan(summary.chapter)()
   : Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))

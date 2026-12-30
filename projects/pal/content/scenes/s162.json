@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：返回第一段山道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22397"
                       }
                     }
-                  ]
+                  ],
+                  "label": "返回第一段山道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "返回第一段山道的通道"
     },
     {
       "id": "e2698",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：前往御剑处",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-22401"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前往御剑处"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "前往御剑处的通道"
     },
     {
       "id": "e2699",
@@ -139,7 +143,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-157"
-      }
+      },
+      "label": "醉罗汉"
     },
     {
       "id": "e2700",
@@ -166,7 +171,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-156"
-      }
+      },
+      "label": "小雷公"
     },
     {
       "id": "e2701",
@@ -193,7 +199,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-160"
-      }
+      },
+      "label": "哈将、小雷公"
     },
     {
       "id": "e2702",
@@ -220,7 +227,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-151"
-      }
+      },
+      "label": "金锤武士"
     },
     {
       "id": "e2703",
@@ -247,10 +255,12 @@
           "ticks": 15
         },
         "enemyTeamId": "team-154"
-      }
+      },
+      "label": "巨斧武士、金锤武士、角力士"
     }
   ],
   "battleFieldId": 33,
+  "battleMusic": "music.pal.038",
   "entries": {
     "pal-entry-68813cfb": {
       "label": "原版落点 (24, -3, 0)",
@@ -274,7 +284,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "后山使用土灵珠：离开山道",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -295,7 +305,8 @@
                       "evidenceId": "pal-load-scene-22655"
                     }
                   }
-                ]
+                ],
+                "label": "送回蜀山后院"
               }
             ]
           }

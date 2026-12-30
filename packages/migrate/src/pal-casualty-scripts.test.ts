@@ -98,6 +98,7 @@ test('a timed continuation ends its cue before redraw and a new portrait', () =>
       {
         text: 'dlg.4',
         style: 'top',
+        clearBefore: true,
         portrait: { asset: 'portrait.pal.022', side: 'left' },
         autoAdvance: 80,
       },

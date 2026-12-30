@@ -83,15 +83,21 @@ test('real Game scene loader emits readiness only after awaited resources and re
       points = []
     const resources = Promise.withResolvers()
     const entered = Promise.withResolvers()
+    const palette = (red) => ({
+      colors: Array.from({ length: 256 }, () => [red, 0, 0]),
+      cycles: [],
+    })
+    const restoredPalette = palette(255)
     const scope = {
-      gs: { wNumScene: 4, npcs: [], sceneOnEnterOverride: {} },
+      gs: { wNumScene: 4, npcs: [], sceneOnEnterOverride: {}, numPalette: 1 },
+      paletteCache: new Map([[1, restoredPalette]]),
       sceneAssetsCache: {
         loadScene: async () => ({
           mapNum: 12,
           eventCommands: [],
           labelMap: {},
           eventObjects: [],
-          palette: {},
+          palette: palette(0),
         }),
       },
       setCurrentMapNum() {},
@@ -129,6 +135,7 @@ test('real Game scene loader emits readiness only after awaited resources and re
     )
     assert.equal(points[1].scene, 2)
     assert.equal(points[1].actors, boundActors)
+    assert.equal(scope.gs.basePalette, restoredPalette)
     points.length = 0
     const failure = new Error('sprite resources failed')
     scope.ensurePlayerSpritesLoaded = async () => {

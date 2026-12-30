@@ -4,6 +4,7 @@ import {
   type FollowerPosState,
   guestTrailEntry,
   pushTrail,
+  recordDeparture,
   seedFormationTrail,
   type TrailEntry,
 } from './follower.js'
@@ -145,6 +146,18 @@ describe('seedFormationTrail —— 0x46 / 场景出生立即铺开队形', () =
       expect(first?.pos).not.toEqual(s.party)
     })
   }
+
+  test('落点后的原地脚本步推进队形，普通转身不推进，下一步沿用真实离开点', () => {
+    const pos = g(117, 97)
+    const trail = seedFormationTrail(pos, 'right')
+    pushTrail(trail, pos, 'up')
+    expect(computeFollowerPos(state(trail, false), 1, walkable)?.pos).toEqual(g(116, 97))
+    recordDeparture(trail, pos, 'right')
+    expect(computeFollowerPos(state(trail, false), 1, walkable)).toEqual({ pos, dir: 'right' })
+    expect(computeFollowerPos(state(trail, false), 2, walkable)?.pos).toEqual(g(116, 97))
+    pushTrail(trail, g(118, 97), 'right')
+    expect(computeFollowerPos(state(trail, false), 2, walkable)?.pos).toEqual(pos)
+  })
 
   test('进场后第一次自由转向走动沿用落点处的旧朝向和两名队友站位', () => {
     const trail = seedFormationTrail(g(72, -2), 'right')

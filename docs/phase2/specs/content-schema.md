@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（规格维护）
-Last reviewed: 2026-12-27
+Last reviewed: 2026-12-30
 Template: design-spec-v1 / 1.0.0
 
 ## 问题与目标
@@ -60,7 +60,7 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 
 ### 战斗伤亡对白与死亡曲
 
-角色 `battler.casualty` 的有序台词行支持显式 `portrait`、`sameCue` 和毫秒 `autoAdvance`。首行可指向肖像，紧随的 `sameCue: true` 把台词接入同一段，实际仍按长度分页。`autoAdvance` 是文字全显后的停留毫秒，PAL 发布器由旧台词末尾的 `~数字` 生成该值。伤亡分支的回满或临时属性效果在对应对白关闭后消费。 [角色字段](../../../packages/content/src/actor.ts#L36) · [PAL 发布器](../../../packages/migrate/src/pal-casualty-scripts.ts)
+角色 `battler.casualty` 的有序台词行支持显式 `portrait`、`sameCue`、`clearBefore` 和毫秒 `autoAdvance`。首行可指向肖像，紧随的 `sameCue: true` 把台词接入同一段，实际仍按长度分页。新段的 `clearBefore: true` 保留原盘 0x05 重绘的清屏边界，先收起上下两栏，再开始这段，不能与续行同用。`autoAdvance` 是文字全显后的停留毫秒，PAL 发布器由旧台词末尾的 `~数字` 生成该值。伤亡分支的回满或临时属性效果在对应对白关闭后消费。 [角色字段](../../../packages/content/src/actor.ts#L36) · [PAL 发布器](../../../packages/migrate/src/pal-casualty-scripts.ts)
 
 工程资源 `assets.roles['audio.defeatMusic']` 是可选音乐角色，编辑器将它显示在「战斗音乐」。配置时必须解析为存在的 music 资源。PAL 正式工程绑定 `music.pal.001`，普通全灭渐红开始时播放一次。 [资产角色校验](../../../packages/content/src/asset.ts) · [全灭复验](../../testing/domains/cross-phase/battle-foundation/report.md)
 

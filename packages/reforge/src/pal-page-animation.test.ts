@@ -1,6 +1,7 @@
 import { validateSprites } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import spritesJson from '../../../projects/pal/content/sprites.json' with { type: 'json' }
+import { autos, observe } from './__tests__/pal-auto-trace.js'
 import samples from './__tests__/pal-page-animation.json' with { type: 'json' }
 import { worldStrips } from './__tests__/pal-world-strips.js'
 import { expectDefined } from './defined.js'
@@ -33,13 +34,24 @@ function page(key: string) {
 
 // 99 页中有相同的动作与起始相位。共用原盘采样序列，每个地址仍从工程取自己的绑定。
 // 另有 19 个洞内页、38 个血池气泡、50 个鬼阴坛动画和 24 个牢房与井底动画按 L_35627 逐拍核对。
-// 其余 155 页冻结绑定。
+// 锁妖塔另有 55 处水波按同一指令核原始起始相位。
 test('每个原页面地址都有独立的精灵、动作、循环与起始相位', () => {
   const seen = new Set<string>()
   for (const group of [...samples.traces, ...samples.bindings]) {
     for (const key of group.pages) {
       expect(seen.has(key), key).toBe(false)
       seen.add(key)
+      if (key === 's193/e3331/default') {
+        const actor = expectDefined(palScene('s193').entities.find((item) => item.id === 'e3331'))
+        expect(actor).toMatchObject({
+          sprite: group.binding.sprite,
+          initialPage: 'default',
+          pages: [{ id: 'default', auto: 'default' }],
+        })
+        expect(actor.pages?.[0]?.animation).toBeUndefined()
+        expect(group.binding.loop).toBe(false)
+        continue
+      }
       const strip = worldStrips.find((q) => q.key === key)
       if (strip) {
         const { sprite, action } = group.binding
@@ -48,14 +60,14 @@ test('每个原页面地址都有独立的精灵、动作、循环与起始相�
           sprite,
           action,
           loop: true,
-          ...(strip.start && { startAtMs: strip.start * 100 }),
+          ...(strip.start || key.startsWith('s156/') ? { startAtMs: strip.start * 100 } : {}),
         })
       } else expect(page(key), key).toEqual(group.binding)
     }
   }
   expect(seen.size).toBe(385)
-  expect(new Set(worldStrips.map(({ key }) => key)).size).toBe(131)
-  expect(worldStrips).toHaveLength(131)
+  expect(new Set(worldStrips.map(({ key }) => key)).size).toBe(186)
+  expect(worldStrips).toHaveLength(186)
   expect(samples.traces.flatMap((group) => group.pages)).toHaveLength(99)
 })
 
@@ -79,7 +91,23 @@ test.each(worldStrips)('$key enters on frame $start and wraps after $size live t
   }
 })
 
-test.each(samples.traces)('$binding.sprite $source 逐拍核对循环或最终停帧', (row) => {
+test.each(samples.traces)('$binding.sprite $source 逐拍核对循环或最终停帧', async (row) => {
+  if (row.source === 'L_28639') {
+    // The arena memory uses automatic commands on world beats. The frozen
+    // page sample remains the oracle for every change and the final hold.
+    expect(row.pages).toEqual(['s193/e3331/default'])
+    const flow = expectDefined(autos.get('s193/e3331/auto/default'))
+    const actual = await observe(flow, { seed: 1, environment: false, milliseconds: row.horizon })
+    expect(actual.trace).toStrictEqual(
+      row.frames.map(([at, frame]) => ({
+        at,
+        command: { kind: 'setEntityFrame', target: { scene: 's193', entity: 'e3331' }, frame },
+      })),
+    )
+    expect(actual.now).toBe(3600)
+    expect(actual.cursor?.kind).toBe('completed')
+    return
+  }
   const sprite = expectDefined(sprites.get(row.binding.sprite))
   const tracks = row.pages.map((entity) => ({
     entity,

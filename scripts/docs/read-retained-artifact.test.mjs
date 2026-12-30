@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import { loadQ2EvidenceArchive } from './q2-evidence-archive.mjs'
+import { readFixed } from './testing-publication.test-support.mjs'
 
 test('the retained-artifact command validates arguments when launched through a linked directory', (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'type-pal-retained-artifact-'))
@@ -42,14 +43,18 @@ test('the fixed Q2 inventory resolves historical bytes only and preserves the pu
   const bytes = archive.read(first)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), row.sha256)
   const report = 'docs/testing/domains/cross-phase/battle-foundation/report.md'
+  // The governance replay test covers today's report through the chapter
+  // source bindings. This archive handles only the preceding link migration.
+  const migrated = readFixed(documentLocationAdmission.testingCatalogShushanBaseRevision, report)
   const current = readFileSync(join(root, report))
   const original = execFileSync('git', ['--no-replace-objects', 'show', `${revision}:${report}`], {
     cwd: root,
   })
-  assert.deepEqual(archive.restoreReport(report, current), original)
+  assert.deepEqual(archive.restoreReport(report, migrated), original)
+  assert.throws(() => archive.restoreReport(report, current), /unexpected report or link change/u)
   assert.throws(() => archive.restoreReport(report, original), /unexpected report or link change/u)
   assert.throws(
-    () => archive.restoreReport(report, Buffer.concat([current, Buffer.from('!')])),
+    () => archive.restoreReport(report, Buffer.concat([migrated, Buffer.from('!')])),
     /unexpected report or link change/u,
   )
   assert.throws(

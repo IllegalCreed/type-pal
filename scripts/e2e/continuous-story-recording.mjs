@@ -10,6 +10,7 @@ import {
   isAudioResource,
 } from './capture-local.mjs'
 import { probeTitleFrames, writeNativeRecording } from './capture-webm.mjs'
+import { continuousJourneyBudget } from './continuous-action-policy.mjs'
 
 const panelWidth = 640
 const panelHeight = 400
@@ -54,13 +55,26 @@ export function installFrameTiming() {
   }
 }
 
+// MediaRecorder keeps one WebM across every park. Reserve the panel's
+// configured VP9 + Opus rate for each planned active interval. Review time
+// never earns extra bytes. Keep the fragment allowance as the floor and
+// bound each browser's whole recording to 2 GiB, including a stalled run.
+function panelByteLimit(count) {
+  const bitsPerSecond = panelWidth * panelHeight * 14 + 192_000
+  const activeMs = count * continuousJourneyBudget(1)
+  return Math.min(
+    2 * 1024 ** 3,
+    Math.max(512 * 1024 ** 2, Math.ceil((bitsPerSecond * activeMs) / 8000)),
+  )
+}
+
 /** Reuse the fragment recorder at panel size without changing frozen producer inputs. */
 export function continuousRecordingScript(chapter = 1, plan) {
   let source = installLocalCapture.toString()
   for (const [before, after] of [
     ['output.width = 1280', `output.width = ${panelWidth}`],
     ['output.height = 800', `output.height = ${panelHeight}`],
-    ['videoBitsPerSecond: 6_000_000', 'videoBitsPerSecond: 1_350_000'],
+    ['512 * 1024 * 1024', String(panelByteLimit(plan?.length ?? 1))],
   ]) {
     assert.equal(source.split(before).length, 2, `continuous recording anchor changed: ${before}`)
     source = source.replace(before, after)

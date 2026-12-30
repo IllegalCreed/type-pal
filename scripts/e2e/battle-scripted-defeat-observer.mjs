@@ -58,6 +58,7 @@ function install(
     previousFrame,
     entryStarted = false,
     entryPendingBand,
+    entryBackground,
     entryLastBand,
     entryWorldPixels,
     worldGeometry,
@@ -108,6 +109,7 @@ function install(
     pendingAction = undefined
     entryStarted = false
     entryPendingBand = undefined
+    entryBackground = undefined
     entryLastBand = undefined
     rng = makeRng(seed)
   }
@@ -192,6 +194,8 @@ function install(
       exp: gs.Exp.rgPrimaryExp[id].wExp,
       weapon: String(gs.PlayerRolesRuntime.rgwEquipment[3][id]),
     }))
+  // A battle owns a live copy of the roles. The world is synchronized only on return.
+  const battleRoles = new WeakMap()
   const liveGameParty = (state, roles) =>
     state.players.map(({ roleId, defending, currentFrame, pos }) => {
       const { hp, mp } = roles.roles[roleId]
@@ -359,6 +363,11 @@ function install(
     seed,
     event,
     eventOnce: once,
+    gameVitals(state) {
+      const roles = battleRoles.get(state)
+      if (!roles) throw new Error('unobserved battle at command selection')
+      return liveGameParty(state, roles).map(({ id, hp, mp }, slot) => ({ id, slot, hp, mp }))
+    },
     rng: () => {
       const value = rng.next()
       event('rng', { value })
@@ -499,11 +508,25 @@ function install(
       if (ended) return
       if (renderedBattle && band !== undefined && band !== entryLastBand)
         observeBand(band, indexDigests(indices))
+      if (entryBackground && band === 0) {
+        const changed = []
+        for (const [i, color] of entryBackground.entries())
+          if (color !== indices[i]) changed.push(i)
+        event('entry-ink', { changed })
+        entryBackground = undefined
+      }
       if (renderedBattle && entryLastBand === 6 && !gs.battleState.introFade)
         once('entry-complete', { pixels: indexDigests(indices), size: indices.length })
     },
-    readingEntryBand(band) {
-      if (!ended) entryPendingBand = band
+    readingEntryBand(band, backup, mixed) {
+      if (ended || !contact || !entryStarted || band === entryLastBand) return
+      entryPendingBand = band
+      // Capture the field/battle mix before the pending dialog draws over it.
+      // The overlay can type its last glyphs between world and battle paints.
+      if (backup) {
+        event('entry-underlay', { band, backup: indexDigests(backup), pixels: indexDigests(mixed) })
+        if (band === 0) entryBackground = mixed.slice()
+      }
     },
     reforgeEntrySource(ctx) {
       if (!contact || ended) return
@@ -672,6 +695,7 @@ function install(
   globalThis.__battleGameStarted = (gs, roles) => {
     if (!battleAt(gs.wNumScene) || !contact) return
     const battle = gs.battleState
+    battleRoles.set(battle, roles)
     started = event('prepared', {
       field: gs.wNumBattleField,
       boss: battle.isBoss,

@@ -79,12 +79,62 @@ const beforeCapital = fixedPublicationTree(
   documentLocationAdmission.testingCatalogCapitalBaseRevision,
 ).read(contract)
 
-test('Capital adds its 096 handoff without rewriting the joint city and mountain run', () => {
+const beforeShushan = fixedPublicationTree(
+  documentLocationAdmission.testingCatalogShushanBaseRevision,
+).read(contract)
+
+test('Shushan restores the 120 handoff and the published chapter instructions', () => {
   const beforeBaihe = readSnapshot(
     documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
     contract,
   )
   const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const published = suzhouSource(contract)
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      beforeBaihe,
+      beforeGuiyin,
+      beforeYangzhou,
+      beforeCapital,
+      beforeShushan,
+    )
+  assert.equal(restore(text), published)
+
+  assert.throws(
+    () => restore(text.replace('每段 240 秒', '每段 120 秒')),
+    /Shushan replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('两侧都要验证', '只核一侧')),
+    /Shushan editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--shushan --headless', '--shushan --stop-at 156')),
+    /Shushan replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('Last reviewed: 2026-12-30', 'Last reviewed: 2026-12-29')),
+    /Shushan editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('每像素每秒 14 位', '每像素每秒 12 位')),
+    /Shushan editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--capital --headless', '--capital --stop-at 119')),
+    /120 predecessor/,
+  )
+})
+
+test('Capital adds its 096 handoff without rewriting the joint city and mountain run', () => {
+  const beforeBaihe = readSnapshot(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+    contract,
+  )
+  const text = beforeShushan.toString('utf8')
   const published = suzhouSource(contract)
   const restore = (body) =>
     restoreTestingE2EChapterOneContinuousContract(

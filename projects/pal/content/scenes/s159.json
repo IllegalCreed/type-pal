@@ -35,7 +35,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "找到玉佛珠前：向剑圣打听灵儿",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -44,6 +44,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s159",
+                        "entity": "e2650"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -155,11 +162,19 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：剑圣否认救过姑娘"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s159",
+                        "entity": "e2650"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -178,13 +193,14 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再问：提醒后山是禁地"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "得知灵儿去向后：向剑圣讨人",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -220,6 +236,15 @@
                       }
                     },
                     {
+                      "facing": "up",
+                      "kind": "setPartyFacing",
+                      "member": 1
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "teleportParty",
                       "pos": {
                         "col": 112,
@@ -250,6 +275,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -532,6 +561,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -682,6 +715,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -706,80 +743,110 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2650"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 800
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 480
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2651"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 320
+                      "kind": "sceneTimeline",
+                      "label": "剑圣拂袖离开，酒剑仙环顾大殿",
+                      "tracks": [
+                        {
+                          "id": "exit",
+                          "label": "剑圣转向书房",
+                          "target": {
+                            "scene": "s159",
+                            "entity": "e2650"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 21,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "look",
+                          "label": "酒剑仙回望剑圣，转回逍遥",
+                          "target": {
+                            "scene": "s159",
+                            "entity": "e2651"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 2000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -806,6 +873,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1034,8 +1105,44 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "剑圣继续走出视野",
+                      "tracks": [
+                        {
+                          "id": "exit",
+                          "label": "向书房走去",
+                          "target": {
+                            "scene": "s159",
+                            "entity": "e2650"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 4,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1050,6 +1157,59 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "剑圣回到书房",
+                      "tracks": [
+                        {
+                          "id": "exit",
+                          "label": "离开大殿",
+                          "target": {
+                            "scene": "s159",
+                            "entity": "e2650"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -8,
+                                  "dy": -4
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 2,
+                                "intervalMs": 200
+                              }
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "setEntityState",
+                                  "state": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s160",
+                        "entity": "e2678"
+                      },
+                      "state": 2
                     },
                     {
                       "kind": "wait",
@@ -1073,6 +1233,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1142,77 +1306,15 @@
                         "evidenceId": "pal-load-scene-23186"
                       }
                     }
-                  ]
-                }
-              ]
-            }
-          }
-        },
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "fast",
-                      "to": {
-                        "col": 98,
-                        "height": 0,
-                        "row": 44
-                      },
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2650"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 2,
-                      "target": {
-                        "scene": "s160",
-                        "entity": "e2678"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s159",
-                        "entity": "e2650"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
                   ],
-                  "next": {
-                    "kind": "complete"
-                  }
+                  "label": "据理力争，剑圣离去后听酒剑仙指点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "剑圣（大殿）"
     },
     {
       "id": "e2651",
@@ -1239,7 +1341,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "找到玉佛珠前：询问逍遥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1248,6 +1350,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s159",
+                        "entity": "e2651"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1258,17 +1367,19 @@
                         "identity": {
                           "kind": "actor",
                           "actor": "jiu-jianxian"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "问逍遥考虑得如何"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "找到玉佛珠后：察觉逍遥焦急",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1277,6 +1388,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s159",
+                        "entity": "e2651"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1290,17 +1408,20 @@
                         "identity": {
                           "kind": "actor",
                           "actor": "jiu-jianxian"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "追问逍遥为何气急败坏"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒剑仙（大殿）"
     },
     {
       "id": "e2652",
@@ -1325,7 +1446,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：大殿返回前院",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1346,13 +1467,15 @@
                         "evidenceId": "pal-load-scene-22619"
                       }
                     }
-                  ]
+                  ],
+                  "label": "大殿返回前院"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大殿返回前院"
     },
     {
       "id": "e2653",
@@ -1377,7 +1500,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：大殿通往后院",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1398,13 +1521,15 @@
                         "evidenceId": "pal-load-scene-22623"
                       }
                     }
-                  ]
+                  ],
+                  "label": "大殿通往后院"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大殿通往后院"
     },
     {
       "id": "e2654",
@@ -1429,7 +1554,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：大殿通往炼丹房",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1450,13 +1575,15 @@
                         "evidenceId": "pal-load-scene-22631"
                       }
                     }
-                  ]
+                  ],
+                  "label": "大殿通往炼丹房"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大殿通往炼丹房"
     },
     {
       "id": "e2655",
@@ -1481,7 +1608,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "出入蜀山：大殿通往剑圣居室",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1502,13 +1629,15 @@
                         "evidenceId": "pal-load-scene-22639"
                       }
                     }
-                  ]
+                  ],
+                  "label": "大殿通往剑圣居室"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大殿通往剑圣居室"
     },
     {
       "id": "e2656",
@@ -1957,7 +2086,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "初入大殿：拜见剑圣",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1967,40 +2096,112 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 112,
-                      "height": 0,
-                      "row": 67
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 114,
-                      "height": 0,
-                      "row": 67
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 114,
-                      "height": 0,
-                      "row": 47
-                    }
-                  },
-                  {
-                    "kind": "moveParty",
-                    "speed": "run",
-                    "to": {
-                      "col": 112,
-                      "height": 0,
-                      "row": 47
-                    }
+                    "kind": "sceneTimeline",
+                    "label": "二人走进大殿，在剑圣面前停步",
+                    "tracks": [
+                      {
+                        "id": "approach",
+                        "label": "从中间绕右，折回剑圣正前方",
+                        "cues": [
+                          {
+                            "atMs": 100,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 4,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 500,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": 8,
+                                "facing": "right"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 600,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": 8,
+                                "facing": "right"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 700,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              }
+                            ],
+                            "repeat": {
+                              "count": 18,
+                              "intervalMs": 100
+                            }
+                          },
+                          {
+                            "atMs": 2500,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": 16,
+                                "dy": -8,
+                                "facing": "up"
+                              },
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -16,
+                                "dy": -8,
+                                "facing": "left"
+                              }
+                            ]
+                          },
+                          {
+                            "atMs": 2600,
+                            "body": [
+                              {
+                                "kind": "nudgeParty",
+                                "dx": -16,
+                                "dy": -8,
+                                "facing": "left"
+                              },
+                              {
+                                "kind": "setPartyFacing",
+                                "facing": "left"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "kind": "wait",
@@ -2023,6 +2224,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -2039,6 +2244,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -2129,6 +2337,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
                     "ms": 400
                   },
@@ -2150,6 +2361,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2241,6 +2456,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2350,6 +2569,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -2373,6 +2596,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2425,6 +2652,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -2448,6 +2679,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "facing": "right",
@@ -2567,6 +2802,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -2615,6 +2854,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -2798,6 +3041,33 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "逍遥与月如绕过殿中立柱，向剑圣打听灵儿",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 16,
+                      "dy": -8,
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 16,
+                      "dy": -8,
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "cameraSnap"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "color": "black",
+                    "withBody": true
+                  }
                 }
               }
             ]

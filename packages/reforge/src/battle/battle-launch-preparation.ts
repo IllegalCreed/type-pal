@@ -146,6 +146,11 @@ export class BattleLaunchPreparation {
       selected === undefined ? assets.reader.assetForRole('audio.defaultBattleMusic') : selected
     if (battleTrack !== null) onBattleTrack?.(battleTrack)
     const players = createBattlePlayers(ports.readWorld(), content, ports.debugLeaders())
+    // 大世界开战时扶起倒地队员（PAL_StartBattle）。仅改战斗副本，保留毒和携带状态。
+    // 傀儡只在战斗中生效，不能从大世界带入。独立试打保留作者指定的起始 HP。
+    for (const player of players) {
+      if (player.hp === 0 && player.maxHp >= 1) player.hp = 1
+    }
     const playerSounds = ports
       .readWorld()
       .party.map((c) => content.actorsById[c.template]?.battler?.sounds)

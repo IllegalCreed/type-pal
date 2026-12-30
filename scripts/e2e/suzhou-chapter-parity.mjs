@@ -14,6 +14,7 @@ import { compareCrypt, compareTomb } from './baihe-tomb-compare.mjs'
 import { capitalBoundary } from './capital-boundary.mjs'
 import { summitGoal, verifySummit } from './capital-chapter.mjs'
 import { capitalComparators } from './capital-chapter-checks.mjs'
+import { mobileBoundary } from './capital-garden-boundary.mjs'
 import {
   continuousRecordingSources,
   continuousStageInputs,
@@ -25,6 +26,9 @@ import { guiyinComparators } from './guiyin-chapter-checks.mjs'
 import { compareAbbot } from './jade-abbot-compare.mjs'
 import { compareCourtyard } from './jade-courtyard-compare.mjs'
 import { compareJadeGate } from './jade-gate-compare.mjs'
+import { bedsideGoal } from './shushan-chapter.mjs'
+import { shushanComparators } from './shushan-chapter-checks.mjs'
+import { verifyBedside } from './shushan-continuous.mjs'
 import { compareSuzhouAlarm } from './suzhou-alarm-compare.mjs'
 import { compareContinuousSuzhouArena } from './suzhou-arena-compare.mjs'
 import { compareSuzhouCave } from './suzhou-cave-compare.mjs'
@@ -39,6 +43,7 @@ import { compareContinuousSuzhouRescue } from './suzhou-rescue-compare.mjs'
 import { compareSuzhouSerpent } from './suzhou-serpent-compare.mjs'
 import { compareSuzhouTournament } from './suzhou-tournament-compare.mjs'
 import { compareSuzhouXiaohui } from './suzhou-xiaohui-compare.mjs'
+import { towerHandoff } from './tower-handoff.mjs'
 import { carryAmbience } from './yangzhou-ambient.mjs'
 import { capitalGoal, verifyCapitalRoad } from './yangzhou-chapter.mjs'
 import { yangzhouComparators } from './yangzhou-chapter-checks.mjs'
@@ -76,18 +81,32 @@ const baiheChecks = [
   compareRedKing,
   compareReturn,
 ]
+// Each pillar returns the party to the same submerged scene. The live
+// renderer keeps the wave clock through the park, including advances
+// before the first captured composite. Keep cast and camera checks intact.
+export function shushanPoolBoundary(head, report, story, _source, _pool, tail) {
+  const project = (rows) => {
+    if (rows[0].world.scene !== 's144') return []
+    assert(rows.every((q) => q.world.scene === 's144'))
+    return mobileBoundary(rows, report, story, null, [], true)
+  }
+  return new Map([...project(head), ...project(tail)])
+}
+
 export function createSuzhouChapterComparison(chapter = 2) {
   const plan = dockPlan(chapter)()
   const checks =
-    chapter === 7
-      ? plan.map((id) => capitalComparators.get(id))
-      : chapter === 5
-        ? plan.map((id) => yangzhouComparators.get(id))
-        : chapter === 4
-          ? plan.map((id) => guiyinComparators.get(id))
-          : chapter === 3
-            ? baiheChecks
-            : suzhouChecks
+    chapter === 8
+      ? plan.map((id) => shushanComparators.get(id))
+      : chapter === 7
+        ? plan.map((id) => capitalComparators.get(id))
+        : chapter === 5
+          ? plan.map((id) => yangzhouComparators.get(id))
+          : chapter === 4
+            ? plan.map((id) => guiyinComparators.get(id))
+            : chapter === 3
+              ? baiheChecks
+              : suzhouChecks
   assert(checks.every((fn) => typeof fn === 'function'))
   assert.equal(checks.length, plan.length)
   let index = 0,
@@ -96,26 +115,34 @@ export function createSuzhouChapterComparison(chapter = 2) {
     assert.equal(fragment, plan[index])
     try {
       const entryProjection =
-        (chapter === 4 || chapter === 5 || chapter === 7) && !previous
+        (chapter === 4 || chapter === 5 || chapter === 7 || chapter === 8) && !previous
           ? {
               fragment: plan[0],
               project: expectedLiveEntry,
             }
           : undefined
       const verifyEndpoint =
-        chapter === 7 && fragment === summitGoal.fragment
-          ? verifySummit
-          : chapter === 5 && fragment === capitalGoal.fragment
-            ? verifyCapitalRoad
-            : chapter === 4 && guiyinMain[index][0].end.scene === 's083'
-              ? verifyOutskirts
-              : undefined
+        chapter === 8 && fragment === bedsideGoal.fragment
+          ? verifyBedside
+          : chapter === 7 && fragment === summitGoal.fragment
+            ? verifySummit
+            : chapter === 5 && fragment === capitalGoal.fragment
+              ? verifyCapitalRoad
+              : chapter === 4 && guiyinMain[index][0].end.scene === 's083'
+                ? verifyOutskirts
+                : undefined
       const entries = inputs.map((input, i) => ({
         ...input,
         prior: previous?.[i],
         entryProjection,
         verifyEndpoint,
-        projectEntryFrames: chapter === 7 && Number(fragment) <= 115 ? capitalBoundary : undefined,
+        towerBoundary: chapter === 8 && /^14[3-8]$/u.test(fragment) ? towerHandoff : undefined,
+        projectEntryFrames:
+          chapter === 8 && Number(fragment) >= 150
+            ? shushanPoolBoundary
+            : chapter === 7 && Number(fragment) <= 115
+              ? capitalBoundary
+              : undefined,
       }))
       const detail = await checks[index](...entries)
       assert.equal(detail.fragment, fragment)
@@ -133,7 +160,7 @@ export function createSuzhouChapterComparison(chapter = 2) {
             // The Reforge modal queue lives for the document. Carry only accepted
             // requests, not the observed token of the next (unverified) dialog.
             let handoff = ambientRuns ? { ...side, ambientRuns } : side
-            if (chapter === 7 && r.engine === 'reforge') {
+            if ((chapter === 7 || chapter === 8) && r.engine === 'reforge') {
               const confirmed = prior ? prior.side.confirmRequests : 0
               handoff = { ...side, confirmRequests: confirmed + (r.choices?.length ?? 0) }
             }

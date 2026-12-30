@@ -15,7 +15,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "镜头掠过锁妖塔，御剑抵达塔内",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -25,30 +25,37 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 152,
-                      "height": 0,
-                      "row": 86
-                    }
-                  },
-                  {
                     "dx": 0,
                     "dy": -16,
-                    "frames": 100,
-                    "kind": "cameraPan"
+                    "frames": 99,
+                    "kind": "cameraPan",
+                    "startImmediately": true
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "dx": 0,
                     "dy": -8,
                     "frames": 20,
-                    "kind": "cameraPan"
+                    "kind": "cameraPan",
+                    "startImmediately": true
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "dx": 0,
                     "dy": 4,
                     "frames": 40,
-                    "kind": "cameraPan"
+                    "kind": "cameraPan",
+                    "startImmediately": true
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "kind": "teleportParty",
@@ -63,6 +70,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "actor": "li-xiaoyao",
@@ -100,7 +111,38 @@
                       "evidenceId": "pal-load-scene-22678"
                     }
                   }
-                ]
+                ],
+                "label": "镜头掠过锁妖塔，御剑抵达塔内",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 152,
+                        "height": 0,
+                        "row": 86
+                      }
+                    },
+                    {
+                      "kind": "cameraSnap",
+                      "to": {
+                        "col": 151,
+                        "row": 85,
+                        "height": 0
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600,
+                    "withBody": true
+                  }
+                }
               }
             ]
           }

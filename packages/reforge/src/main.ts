@@ -77,6 +77,7 @@ import {
   buildDitherPalettePlan,
   DITHER_TOTAL_STEPS,
   DitherTransitionController,
+  ditherStepForDraw,
 } from './dither-transition.js'
 import { assertEngineChromeComplete, loadEngineChromeImage } from './engine-chrome/registry.js'
 import { type EntityActionSeed, resolveSpriteActionBinding } from './entity-action-player.js'
@@ -113,6 +114,7 @@ import {
   type FollowerFrozen,
   guestTrailEntry,
   pushTrail,
+  recordDeparture,
   seedFormationTrail,
   type TrailEntry,
 } from './follower.js'
@@ -1369,7 +1371,7 @@ async function bootWorld(
       },
       worldDefeatFrameCapture: (signal) =>
         ordinaryDefeatSignal === signal ? () => gameOverPresentation.hold(ctx, signal) : undefined,
-      worldPresentation: (signal, scripted) => {
+      worldPresentation: (signal, scripted, opening) => {
         const encounter = hostileEncounter?.signal === signal ? hostileEncounter : undefined
         const entry =
           encounter?.entry ??
@@ -1382,15 +1384,14 @@ async function bootWorld(
               )
             : undefined)
         if (!entry) return undefined
-        // The source already owns the last field image. A confirmed script
-        // page can still occupy the shared slots when no clearDialog follows.
-        // Release it before the session renders the destination of the wipe.
-        if (scripted && !dialogBox.active && dialogBox.visible) {
+        const releasePage = scripted && dialogBox.retainBattleEntry(opening)
+        if (scripted && !dialogBox.active && dialogBox.visible && !releasePage) {
           dialogBox.close()
         }
         worldBattleEntry = entry
         syncAutomaticWaits()
         const clearEntry = () => {
+          releasePage?.()
           signal.removeEventListener('abort', clearEntry)
           if (worldBattleEntry === entry) {
             worldBattleEntry = undefined
@@ -3133,8 +3134,8 @@ async function bootWorld(
       world.audio.currentMusic = null
       bgm.stop()
     },
-    // W6 氛围(0x53 昼/0x54 夜):world.ambience 权威(随存档),显示态播 300ms 过渡
-    setAmbience: (id) => {
+    // W6 氛围(0x53 昼/0x54 夜):world.ambience 权威(随存档),默认以 300ms 过渡
+    setAmbience: (id, fadeMs = AMBIENCE_FADE_MS) => {
       if (id !== 'day' && !project.ambiences.some((a) => a.id === id)) {
         console.warn(`[reforge] setAmbience: 氛围 "${id}" 不在 ambiences 表,忽略`)
         return
@@ -3150,7 +3151,7 @@ async function bootWorld(
         (entry?.phase === 'preparing' && entry.targetSceneId === activeScene.scene.id)
       )
         syncAmbience()
-      else ambienceFx = { from: ambienceShown, start: frames.now }
+      else ambienceFx = { from: ambienceShown, start: frames.now, durMs: fadeMs }
     },
     // 0x80 昼夜切换(扬州夜转昼等):day↔night 翻转,fadeMs 渐变
     // (原版 PaletteFade 真值 3200ms;此前 setAmbience 固定 300ms 过快)
@@ -3413,7 +3414,7 @@ async function bootWorld(
       }
       const d = pixelDeltaToGridDelta(dx, dy) // 同 nudgeEntity:增量制保碎步小数
       player.pos = { ...player.pos, col: player.pos.col + d.dcol, row: player.pos.row + d.drow }
-      pushTrail(trail, player.pos, facing, departure)
+      recordDeparture(trail, player.pos, facing, departure)
       if (dx !== 0 || dy !== 0) {
         if (runner && displacedParty?.owner !== runner) {
           displacedParty = {
@@ -3951,7 +3952,14 @@ async function bootWorld(
             command.selection.kind === 'use' &&
             owner !== undefined &&
             targetIndex < entities.findIndex(({ id }) => id === owner.entityId)
-          restartAutoRunner(entity, motion.worldTick + Number(afterEarlierSlot))
+          // Returning control to a speaker's own automatic behaviour
+          // must leave its last directed pose on the handoff frame.
+          const returningSpeaker =
+            command.kind === 'selectEntityBehavior' &&
+            command.selection.kind === 'inherit' &&
+            owner === undefined &&
+            (entity.id === runnerTriggerOwnerId || inlineTriggerOwners.has(entity.id))
+          restartAutoRunner(entity, motion.worldTick + Number(afterEarlierSlot || returningSpeaker))
         }
       }
     }
@@ -7371,7 +7379,8 @@ async function bootWorld(
                 ),
               )
       }
-      const step = Math.floor(pr * DITHER_TOTAL_STEPS)
+      const elapsedStep = Math.floor(pr * DITHER_TOTAL_STEPS)
+      const step = ditherStepForDraw(elapsedStep, dither.durationMs, dither.lastStep)
       if (dither.plan && dither.output && dither.lastStep !== step) {
         const newSteps = step - Math.max(0, dither.lastStep)
         applyDitherPaletteTransition(
@@ -7381,7 +7390,7 @@ async function bootWorld(
           step,
           canvas.width * canvas.height,
           dither.plan,
-          { width: canvas.width, pixelScale: WORLD_SCALE },
+          { width: canvas.width, pixelScale: WORLD_SCALE, previousStep: dither.lastStep },
         )
         if (newSteps > 0) screenShake.advance(newSteps)
         dither.lastStep = step

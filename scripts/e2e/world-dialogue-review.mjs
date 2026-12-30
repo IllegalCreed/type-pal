@@ -4,6 +4,7 @@ import { link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { tsImport } from 'tsx/esm/api'
+import { assertSplitSound, inspectSilence, scriptedSilence } from './capture-transcode.mjs'
 import { ffmpegOutput } from './ffmpeg-output.mjs'
 import { checkWorldDialoguePixels, decodeWorldDialoguePixels } from './world-dialogue-pixels.mjs'
 
@@ -207,10 +208,8 @@ export async function publishWorldDialogueSplit(
       const channel = (i / 2) % 2
       peaks[channel] = Math.max(peaks[channel], Math.abs(stdout.readInt16LE(i)))
     }
-    assert(
-      peaks.every((peak) => peak >= 16),
-      'the split needs both engines’ original audio',
-    )
+    assertSplitSound({ fragment: comparison.fragment, peaks, decoded })
+    if (scriptedSilence(comparison.fragment)) await inspectSilence(clip, duration)
     const receipt = join(temporary, 'receipt.json')
     await writeFile(
       receipt,

@@ -17,7 +17,8 @@
         "row": 97,
         "height": 0
       },
-      "sprite": "li-xiaoyao"
+      "sprite": "li-xiaoyao",
+      "label": "李逍遥（相约游山玩水）"
     },
     {
       "id": "e3347",
@@ -26,7 +27,8 @@
         "row": 99,
         "height": 0
       },
-      "sprite": "lin-yueru"
+      "sprite": "lin-yueru",
+      "label": "林月如（相约吃到老、玩到老）"
     },
     {
       "id": "e3348",
@@ -48,7 +50,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "彩依赶来见逍遥和月如",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -56,7 +58,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "彩依赶来见逍遥和月如",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -124,7 +126,8 @@
             }
           }
         }
-      }
+      },
+      "label": "彩依（相约回忆）"
     }
   ],
   "hooks": {
@@ -132,7 +135,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆两人相约吃到老、玩到老",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -207,6 +210,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 628,
                       "identity": {
@@ -232,6 +239,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -306,6 +317,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 685,
                       "identity": {
@@ -324,6 +339,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -431,6 +449,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 800,
                       "rows": [
@@ -446,6 +468,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "setEntityState",
@@ -475,6 +500,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "dx": 8,
@@ -581,7 +609,8 @@
                     "kind": "loadScene",
                     "scene": "s199"
                   }
-                ]
+                ],
+                "label": "回忆两人相约吃到老、玩到老"
               }
             ]
           }

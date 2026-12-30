@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：前往坛前迷宫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22421"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前往坛前迷宫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "前往坛前迷宫的通道"
     },
     {
       "id": "e2407",
@@ -86,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "拾剑、再访姜清骸骨",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -132,7 +134,8 @@
                             "text": "dlg.8606.v-c9dbdc5d"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -495,21 +498,86 @@
                       "ms": 720
                     },
                     {
-                      "kind": "wait",
-                      "ms": 1000
-                    },
-                    {
-                      "kind": "moveParty",
-                      "speed": "slow",
-                      "to": {
-                        "col": 120,
-                        "height": 0,
-                        "row": 26
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 600
+                      "kind": "sceneTimeline",
+                      "label": "姜婉儿现身后走近，逍遥与月如上前询问",
+                      "tracks": [
+                        {
+                          "id": "waner",
+                          "label": "看向二人，缓步走近",
+                          "target": {
+                            "scene": "s147",
+                            "entity": "e2409"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 7,
+                                "intervalMs": 200
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "approach",
+                          "label": "二人看清来者后上前一步，停步等她靠近",
+                          "cues": [
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -4,
+                                  "dy": -2,
+                                  "facing": "left"
+                                }
+                              ],
+                              "repeat": {
+                                "count": 3,
+                                "intervalMs": 100
+                              }
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": -4,
+                                  "dy": -2,
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "setPartyFacing",
+                                  "facing": "left"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -1064,7 +1132,8 @@
                       "kind": "playMusic"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "取剑后迎战死灵，姜婉儿道谢"
                 },
                 {
                   "id": "legacy-002",
@@ -1083,13 +1152,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再访骸骨，愿前辈安息"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "七星剑与骸骨"
     },
     {
       "id": "e2408",
@@ -1100,7 +1171,8 @@
       },
       "sprite": "sprite-109",
       "hidden": true,
-      "zBias": 9
+      "zBias": 9,
+      "label": "姜清（拾剑后现身）"
     },
     {
       "id": "e2409",
@@ -1110,90 +1182,9 @@
         "height": 0
       },
       "sprite": "sprite-25",
-      "facing": "up",
+      "facing": "right",
       "hidden": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 180
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s147",
-                        "entity": "e2409"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s147",
-                        "entity": "e2409"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 280
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 117,
-                        "height": 0,
-                        "row": 26
-                      },
-                      "target": {
-                        "scene": "s147",
-                        "entity": "e2409"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "label": "姜婉儿"
     },
     {
       "id": "e2411",
@@ -1324,7 +1315,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：铁叉牛头待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1332,7 +1323,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放铁叉牛头的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1368,7 +1359,8 @@
             }
           }
         }
-      }
+      },
+      "label": "铁叉牛头"
     },
     {
       "id": "e2412",
@@ -1397,7 +1389,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-175"
-      }
+      },
+      "label": "大手"
     },
     {
       "id": "e2413",
@@ -1528,7 +1521,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：猪头人、肥肥待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1536,7 +1529,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放猪头人、肥肥的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1561,7 +1554,8 @@
             }
           }
         }
-      }
+      },
+      "label": "猪头人、肥肥"
     },
     {
       "id": "e2414",
@@ -1586,7 +1580,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-179"
-      }
+      },
+      "label": "铁叉牛头（第1处）"
     },
     {
       "id": "e2415",
@@ -1611,7 +1606,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-174"
-      }
+      },
+      "label": "扫把、大手（第1处）"
     },
     {
       "id": "e2416",
@@ -1636,7 +1632,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-177"
-      }
+      },
+      "label": "紫兽人（第1处）"
     },
     {
       "id": "e2417",
@@ -1767,7 +1764,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "遇敌前：猪头人待机",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1775,7 +1772,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "循环播放猪头人的待机动作",
                   "body": [
                     {
                       "kind": "loop",
@@ -1811,7 +1808,8 @@
             }
           }
         }
-      }
+      },
+      "label": "猪头人"
     },
     {
       "id": "e2418",
@@ -1840,7 +1838,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-179"
-      }
+      },
+      "label": "铁叉牛头（第2处）"
     },
     {
       "id": "e2419",
@@ -1865,7 +1864,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-174"
-      }
+      },
+      "label": "扫把、大手（第2处）"
     },
     {
       "id": "e2420",
@@ -1894,7 +1894,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-177"
-      }
+      },
+      "label": "紫兽人（第2处）"
     },
     {
       "id": "e2421",
@@ -1920,7 +1921,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查蜂王蜜宝箱（左）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1962,7 +1963,8 @@
                             "text": "dlg.12359"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1971,7 +1973,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得蜂王蜜"
                 },
                 {
                   "id": "legacy-002",
@@ -1990,13 +1993,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜宝箱（左）"
     },
     {
       "id": "e2422",
@@ -2022,7 +2027,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查孟婆汤宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2064,7 +2069,8 @@
                             "text": "dlg.12364"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2073,7 +2079,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得孟婆汤"
                 },
                 {
                   "id": "legacy-002",
@@ -2092,13 +2099,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "孟婆汤宝箱"
     },
     {
       "id": "e2423",
@@ -2124,7 +2133,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查蜂王蜜宝箱（中）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2166,7 +2175,8 @@
                             "text": "dlg.12359"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2175,7 +2185,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得蜂王蜜"
                 },
                 {
                   "id": "legacy-002",
@@ -2194,13 +2205,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜宝箱（中）"
     },
     {
       "id": "e2424",
@@ -2226,7 +2239,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查蜂王蜜宝箱（右）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2268,7 +2281,8 @@
                             "text": "dlg.12359"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2277,7 +2291,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得蜂王蜜"
                 },
                 {
                   "id": "legacy-002",
@@ -2296,13 +2311,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜宝箱（右）"
     },
     {
       "id": "e2425",
@@ -2328,7 +2345,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查十里香宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2370,7 +2387,8 @@
                             "text": "dlg.12376"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2379,7 +2397,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得十里香"
                 },
                 {
                   "id": "legacy-002",
@@ -2398,13 +2417,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "十里香宝箱"
     },
     {
       "id": "e2426",
@@ -2430,7 +2451,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "检查灵葫仙丹宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2472,7 +2493,8 @@
                             "text": "dlg.12361"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2481,7 +2503,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱获得灵葫仙丹"
                 },
                 {
                   "id": "legacy-002",
@@ -2500,13 +2523,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查空箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵葫仙丹宝箱"
     },
     {
       "id": "e2410",
@@ -2516,7 +2541,8 @@
         "height": 0
       },
       "zone": true,
-      "hidden": true
+      "hidden": true,
+      "label": "已调查姜清遗骨的标记"
     }
   ],
   "battleMusic": "music.pal.039",

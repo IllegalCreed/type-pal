@@ -88,7 +88,7 @@ export function instrumentPresentationEvidence(code, file) {
         add(
           'dither-output',
           node.end,
-          '\nglobalThis.__openingCausePresentationDraw?.(dither.output?dither:null,{step,pr,ms:dither.durationMs,startedAt:dither.startedAt,isZeroFrame,sampledAt:performance.now()});\n',
+          '\nglobalThis.__openingCausePresentationDraw?.(dither.output?dither:null,{step,pr,elapsedStep,ms:dither.durationMs,startedAt:dither.startedAt,isZeroFrame,sampledAt:performance.now()});\n',
         )
       }
     }

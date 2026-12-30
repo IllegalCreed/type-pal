@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-29
+Last reviewed: 2026-12-30
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -169,14 +169,17 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 
 第五章[扬州擒贼](../testing/e2e/stages/066-081-yangzhou/report.md)在出北门后结束。第六章[蛤蟆山惊变](../testing/e2e/stages/082-096-mountain/report.md)同页接到京城门外。31 段主线、18 路分支及[两章联跑](evidence/E2E-CH5-1-yangzhou-20261227.md)已复验。
 
-第七章[京城蝶恋](../testing/e2e/stages/097-120-capital/report.md)从 096 终档入京，24 段主线、12 路分支及[同页联跑](evidence/E2E-CH7-1-capital-20261228.md)均已复验。下一段从 120 主线终档接续，队伍在蜀山山门 `s155 [132,68]` 朝左还权，尚未进前院。
+第七章[京城蝶恋](../testing/e2e/stages/097-120-capital/report.md)从 096 终档入京，24 段主线、12 路分支及[同页联跑](evidence/E2E-CH7-1-capital-20261228.md)均已复验。
 
 脚本逐步骤台账已按原顺序分卷，原验收记录和 120 交接保持不变。后续分片按[批次追加与复验](../testing/e2e/cross-stage/script-progress.md#批次追加与复验)。
+
+第八章[蜀山与锁妖塔](../testing/e2e/stages/121-157-shushan/report.md)从 120 山门终档出发，37 段主线、54 路分支及[同页联跑](evidence/E2E-CH8-1-shushan-20261230.md)均已复验。下一段从 157 圣姑家 `s174 [47,14]` 朝右接续，尚未出门寻药。
 
 ### 当前执行任务
 
 | ID | 原任务入口 | 卡面状态 | 阶段 | 依赖 / 当前范围 | Owner / 下一步 |
 |---|---|---|---|---|---|
+| E2E-TURNS-1 | [旧章节转向、退场末步和换色复验](cards/E2E-TURNS-1-early-facing.md) | draft | 双端演出复查 | 三处点名转向和九段等待复验 | Codex / 编排意图与受影响接续 |
 | E2E-PILLAR-CINEMATIC-1 | [末柱至雪崖首句](cards/E2E-PILLAR-CINEMATIC-1.md) | review | 双端分片 E2E | 同局双端逐帧、交付拦截、编辑器预览和带声分屏已复验 | Codex / 原速分屏交作者查看 |
 | PAL-ENTRY-FADE-1 | [场景淡入与前景正文](cards/PAL-ENTRY-FADE-1.md) | review | Reforge 入场编排 | 同局双端、脚本权属及编辑器初态已复验到首句 | Codex / 原速分屏交作者查看 |
 | E2E-018-1 | [客栈守门与卧房救人](cards/E2E-018-1-inn-bedroom-rescue.md) | review | 双端分片 E2E | 从各自 017 终档验证楼梯守卫、柴房密道、麻袋、战斗与还权 | Codex / 速胜、原生结算与战后还权已双端复验，新版分屏供作者验收 |

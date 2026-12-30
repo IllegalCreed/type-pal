@@ -3,7 +3,7 @@
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
   q2EvidenceRevision: '165c8764b55c629ba9e185ce13de76cf6c3bbed3',
-  manifestSha256: 'df5e53f161a3bd04fe1e9457a2df3b7ed0b37de26256b94ef06580a837d8508d',
+  manifestSha256: '3cb51394fbd929b746ef29e5f067abb0fa2f742f0eced8f01f9cb4302c568caa',
   testingGovernanceBindings: Object.freeze({
     baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
     date: '2026-12-13',
@@ -110,6 +110,7 @@ export const documentLocationAdmission = Object.freeze({
   testingCatalogRecoveryBaseRevision: 'd7f318ba9767dca9fa5e78d88f0bf99d3013957f',
   testingCatalogJadeGateBaseRevision: '0e6e19b9245aede1da7410170e0f7fe75ad7ccb2',
   testingCatalogBaiheReturnBaseRevision: '6c2b43cb427d660b1e4e4ce94211d431192dda85',
+  testingCatalogShushanBaseRevision: '227854998c932aa322b023358724381a98f51eb4',
   testingCatalogCapitalBaseRevision: '7133fee50e91d9476cde4db2c207a376757b7191',
   testingCatalogYangzhouBaseRevision: 'b52616fe5fda91753ede1353c35c39848857e47b',
   testingCatalogGuiyinBaseRevision: '9c76482d50642aa1fe8314640aa472fdf0487268',

@@ -95,6 +95,8 @@ export const yangzhouStageEvidencePaths = new Set(
 )
 const capitalStage = stagePublication('097-120', 'capital')
 export const capitalStageEvidencePath = `docs/testing/${capitalStage.evidence}`
+const shushanStage = stagePublication('121-157', 'shushan')
+export const shushanStageEvidencePath = `docs/testing/${shushanStage.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -109,6 +111,7 @@ const stageEvidenceIds = new Map(
     yangzhouStage,
     mountainStage,
     capitalStage,
+    shushanStage,
     guiyinStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
@@ -261,6 +264,23 @@ export function assertCapitalStagePublication(previousBytes, currentBytes, addit
     stage.dependsOn,
     ['e2e-contract', mountainStage.id],
     'Capital predecessor differs',
+  )
+}
+
+export function assertShushanStagePublication(previousBytes, currentBytes, additions) {
+  const [stage] = assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [shushanStage],
+    'only the 121-157 chapter may be appended',
+  )
+  assert.equal(stage.module, 'shushan')
+  assert.equal(stage.title, '蜀山与锁妖塔')
+  assert.deepEqual(
+    stage.dependsOn,
+    ['e2e-contract', capitalStage.id],
+    'Shushan predecessor differs',
   )
 }
 

@@ -17,7 +17,8 @@
         "row": 36,
         "height": 0
       },
-      "sprite": "sprite-230"
+      "sprite": "sprite-230",
+      "label": "立誓时的剑"
     }
   ],
   "hooks": {
@@ -25,7 +26,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "逍遥发誓不让灵儿孤苦伶仃",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -117,7 +118,8 @@
                     "ms": 5040,
                     "source": "previousPresentedFrame"
                   }
-                }
+                },
+                "label": "逍遥发誓不让灵儿孤苦伶仃"
               }
             ]
           }

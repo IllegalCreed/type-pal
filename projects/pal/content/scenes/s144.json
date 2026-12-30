@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战毒神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -107,7 +107,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2390"
@@ -191,6 +191,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2390"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -207,10 +219,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2390"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -225,6 +249,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -324,13 +351,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战毒神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "毒神龙守护的龙柱"
     },
     {
       "id": "e2391",
@@ -356,7 +385,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战金神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -429,7 +458,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2391"
@@ -513,6 +542,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2391"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -529,10 +570,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2391"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -547,6 +600,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -646,13 +702,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战金神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "金神龙守护的龙柱"
     },
     {
       "id": "e2392",
@@ -678,7 +736,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战土神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -751,7 +809,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2392"
@@ -835,6 +893,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2392"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -851,10 +921,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2392"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -869,6 +951,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -968,13 +1053,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战土神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "土神龙守护的龙柱"
     },
     {
       "id": "e2393",
@@ -1000,7 +1087,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战火神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1073,7 +1160,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2393"
@@ -1157,6 +1244,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2393"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -1173,10 +1272,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2393"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1191,6 +1302,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -1290,13 +1404,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战火神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火神龙守护的龙柱"
     },
     {
       "id": "e2394",
@@ -1322,7 +1438,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战冰神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1395,7 +1511,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2394"
@@ -1479,6 +1595,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2394"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -1495,10 +1623,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2394"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1513,6 +1653,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -1612,13 +1755,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战冰神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "冰神龙守护的龙柱"
     },
     {
       "id": "e2395",
@@ -1644,7 +1789,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战风神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1717,7 +1862,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2395"
@@ -1801,6 +1946,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2395"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -1817,10 +1974,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2395"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1835,6 +2004,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -1934,13 +2106,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战风神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "风神龙守护的龙柱"
     },
     {
       "id": "e2396",
@@ -1966,7 +2140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "迎战雷神龙，击破龙柱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2039,7 +2213,7 @@
                     },
                     {
                       "kind": "setEntityState",
-                      "state": 0,
+                      "state": 1,
                       "target": {
                         "scene": "s144",
                         "entity": "e2396"
@@ -2123,6 +2297,18 @@
                           "kind": "clearDialog"
                         },
                         {
+                          "kind": "wait",
+                          "ms": 60
+                        },
+                        {
+                          "kind": "setEntityState",
+                          "state": 0,
+                          "target": {
+                            "scene": "s144",
+                            "entity": "e2396"
+                          }
+                        },
+                        {
                           "asset": "sound.pal.262",
                           "kind": "playSound"
                         },
@@ -2139,10 +2325,22 @@
                       ]
                     },
                     {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s144",
+                        "entity": "e2396"
+                      }
+                    },
+                    {
                       "kind": "stopMusic"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2157,6 +2355,9 @@
                         "slot": "center"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "asset": "music.pal.023",
@@ -2256,13 +2457,15 @@
                       "kind": "loadScene",
                       "scene": "s149"
                     }
-                  ]
+                  ],
+                  "label": "迎战雷神龙，击破龙柱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "雷神龙守护的龙柱"
     }
   ],
   "battleFieldId": 32,
@@ -2272,7 +2475,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "三人潜入化妖池，发现七星磐龙柱",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2281,29 +2484,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "actor": "li-xiaoyao",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-532"
-                  },
-                  {
-                    "actor": "zhao-linger",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-534"
-                  },
-                  {
-                    "actor": "lin-yueru",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-533"
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "zhao-linger",
-                      "li-xiaoyao",
-                      "lin-yueru"
-                    ]
-                  },
                   {
                     "kind": "setActorAppearance",
                     "actor": "li-xiaoyao",
@@ -2320,24 +2500,11 @@
                     "spriteId": "sprite-533"
                   },
                   {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 54,
-                      "height": 0,
-                      "row": -20
-                    }
-                  },
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
-                  },
-                  {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -2349,13 +2516,64 @@
                           "text": "dlg.9191"
                         }
                       ],
-                      "slot": "narration"
+                      "slot": "narration",
+                      "autoAdvance": 1400
                     },
                     "kind": "dialog"
                   }
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "三人潜入化妖池，发现七星磐龙柱",
+                "entry": {
+                  "prepare": [
+                    {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-532"
+                    },
+                    {
+                      "actor": "zhao-linger",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-534"
+                    },
+                    {
+                      "actor": "lin-yueru",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-533"
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "zhao-linger",
+                        "li-xiaoyao",
+                        "lin-yueru"
+                      ]
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 54,
+                        "height": 0,
+                        "row": -20
+                      }
+                    },
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
                 }
               }
             ]

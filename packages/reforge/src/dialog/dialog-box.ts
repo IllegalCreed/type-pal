@@ -94,6 +94,23 @@ export interface DialogueSlotObservation extends Omit<DialogueObservation, 'phas
   readonly portraitLayout: boolean
 }
 
+function continuesPage(field: DialogueCue, opening: DialogueCue): boolean {
+  return (
+    field.autoAdvance === 0 &&
+    opening.autoAdvance === undefined &&
+    (field.slot ?? 'bottom') === (opening.slot ?? 'top') &&
+    field.speaker === opening.speaker &&
+    field.portraitLayout === opening.portraitLayout &&
+    field.portrait?.asset === opening.portrait?.asset &&
+    field.portrait?.side === opening.portrait?.side &&
+    field.rows.length === opening.rows.length &&
+    field.rows.every((row, i) => {
+      const next = opening.rows[i]
+      return next?.speed === 0 && 'text' in row && 'text' in next && row.text === next.text
+    })
+  )
+}
+
 export class DialogBox {
   private state: DialogueState | null = null
   private activeSlot: SlotId = 'bottom'
@@ -129,6 +146,32 @@ export class DialogBox {
 
   get visible(): boolean {
     return Object.keys(this.renders).length > 0
+  }
+
+  // A world script can finish typing a page without a prompt and let the
+  // encounter own its only confirmation. Keep that page in the destination
+  // of the wipe. All other retained slots belong to the source image only.
+  retainBattleEntry(opening?: DialogueCue): (() => void) | undefined {
+    if (this.active || !this.visible) return
+    const slot = this.activeSlot
+    const page = this.renders[slot]
+    if (
+      !page ||
+      !opening ||
+      !this.retainSlots ||
+      this.battleChoreography ||
+      this.battleVictory ||
+      page.visibleText === null ||
+      (slot !== 'top' && slot !== 'bottom') ||
+      page.pageStart !== 0 ||
+      hasFollowingPage(page) ||
+      !continuesPage(page.cue, opening)
+    )
+      return
+    this.renders = { [slot]: page }
+    return () => {
+      if (this.renders[slot] === page && !this.active) this.close()
+    }
   }
 
   get battleChoreographyVisible(): boolean {

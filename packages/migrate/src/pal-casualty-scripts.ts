@@ -48,6 +48,7 @@ function parseBranch(
   let style: DialogStyle = 'bottom'
   let portrait: CasualtyLine['portrait']
   let continuesCue = false
+  let clearBefore = false
   for (let ip = from; ip < commands.length; ip++) {
     const command = commands[ip]
     if (!command) throw new Error(`B11-1 casualty: branch @${from} 越界`)
@@ -84,9 +85,11 @@ function parseBranch(
         lines.push({
           text: key,
           style,
+          ...(clearBefore ? { clearBefore: true } : {}),
           ...(continuesCue ? { sameCue: true } : portrait ? { portrait } : {}),
           ...(autoAdvance === undefined ? {} : { autoAdvance }),
         })
+        clearBefore = false
         continuesCue = style !== 'narration' && autoAdvance === undefined
         locale[key] = tail ? command.text.slice(0, -tail[0].length) : command.text
         break
@@ -118,11 +121,13 @@ function parseBranch(
             break
           }
           case 0x05:
-            // 月如濒死脚本的这条重绘后立即设置新对白样式，结构化演出由下一段对白接管。
+            // 重绘会同时清空上下栏。切换说话人后仍须保留这条边界。
             if ((operands[1] ?? 0) !== 0 || (operands[2] ?? 0) !== 0)
               throw new Error(
                 `B11-1 casualty: branch @${from} 0x05 参数非空 ${JSON.stringify(operands)}`,
               )
+            continuesCue = false
+            clearBefore = true
             break
           default:
             throw new Error(

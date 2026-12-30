@@ -596,7 +596,10 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     icon: '🌗',
     name: '切氛围(昼夜)',
     group: '音频/战斗配置',
-    params: [['ambience', '氛围 id(day 昼/night 夜/自定义)']],
+    params: [
+      ['ambience', '氛围 id(day 昼/night 夜/自定义)'],
+      ['fadeMs', '等待渐变完成（毫秒，可选）'],
+    ],
     desc: '切换全局氛围，跨场景持续并随存档保存。',
     origin: '0x53(昼)/0x54(夜)',
   },

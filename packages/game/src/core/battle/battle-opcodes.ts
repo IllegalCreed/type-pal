@@ -333,7 +333,7 @@ const OP_BUFF_PLAYER_STAT_PCT = 0x0030
 const OP_CHANGE_BATTLE_SPRITE = 0x0031
 
 /** sdlpal `script.c case 0x0092` 0x0092:show magic-casting anim。 */
-const OP_SHOW_MAGIC_ANIM = 0x0092
+export const OP_SHOW_MAGIC_ANIM = 0x0092
 
 /** sdlpal `script.c case 0x006A` 0x006A:PAL_BattleStealFromEnemy(target, op0=stealRate)。 */
 const OP_STEAL_FROM_ENEMY = 0x006a
@@ -395,7 +395,7 @@ interface DispatchResult {
   consumed: boolean
   /** 若 opcode 改了 ip,返回新 ip;否则 undefined caller ip++ */
   newIp?: number
-  /** The enemy trigger resumes after this summon animation, including a failed gesture. */
+  /** Resume the enemy trigger after its scripted cast, transform or summon presentation. */
   waitForEnemySceneFade?: true
 }
 
@@ -985,6 +985,7 @@ export function dispatchBattleOpcode(
             }),
             ctx.bus,
           )
+          return { consumed: true, waitForEnemySceneFade: true }
         }
       }
       return { consumed: true }

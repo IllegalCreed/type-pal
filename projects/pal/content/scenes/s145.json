@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：从囚禁灵儿处退回回廊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22595"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从囚禁灵儿处退回回廊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "从囚禁灵儿处退回回廊的通道"
     },
     {
       "id": "e2398",
@@ -70,7 +72,8 @@
         "height": 0
       },
       "sprite": "sprite-500",
-      "zBias": 11
+      "zBias": 11,
+      "label": "赵灵儿（困在塔底）"
     },
     {
       "id": "e2399",
@@ -95,7 +98,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "逍遥认出灵儿，想起仙灵岛往事",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -156,6 +159,9 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setEntityState",
@@ -242,12 +248,19 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "cameraSnap",
                       "to": {
                         "col": 63,
                         "height": 0,
                         "row": -41
                       }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -283,6 +296,9 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "cameraSnap"
@@ -324,6 +340,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "autoAdvance": 685,
                         "identity": {
@@ -348,13 +368,15 @@
                       "asset": "music.pal.022",
                       "kind": "playMusic"
                     }
-                  ]
+                  ],
+                  "label": "逍遥认出灵儿，想起仙灵岛往事"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵儿受困处"
     },
     {
       "id": "e2400",
@@ -365,7 +387,8 @@
       },
       "sprite": "lin-yueru",
       "facing": "up",
-      "hidden": true
+      "hidden": true,
+      "label": "林月如（灵儿身旁）"
     },
     {
       "id": "e2401",
@@ -376,7 +399,8 @@
       },
       "sprite": "lin-yueru",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "林月如（战前站位）"
     },
     {
       "id": "e2402",
@@ -386,7 +410,8 @@
         "height": 0
       },
       "sprite": "sprite-484",
-      "hidden": true
+      "hidden": true,
+      "label": "镇狱明王（塔底现身）"
     }
   ],
   "hooks": {
@@ -394,7 +419,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "抵达囚禁灵儿处：播放场景乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -407,13 +432,14 @@
                     "asset": "music.pal.081",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "奏响囚禁灵儿处的乐曲"
               }
             ]
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "三人重逢，迎战镇狱明王",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -486,6 +512,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "right",
                     "kind": "setEntityFacing",
                     "target": {
@@ -503,7 +532,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "moveParty",
@@ -516,7 +545,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "cue": {
@@ -543,12 +572,19 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "cameraSnap",
                     "to": {
                       "col": 63,
                       "height": 0,
                       "row": -41
                     }
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -865,6 +901,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -884,8 +924,11 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "cue": {
@@ -908,6 +951,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -966,6 +1013,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -983,6 +1034,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "moveEntity",
@@ -1066,6 +1120,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "stopMusic"
@@ -1202,6 +1259,9 @@
                       }
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "actor": "zhao-linger",
@@ -1348,7 +1408,8 @@
                     "inMs": 600,
                     "color": "black"
                   }
-                }
+                },
+                "label": "三人重逢，迎战镇狱明王"
               }
             ]
           }

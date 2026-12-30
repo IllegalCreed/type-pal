@@ -4,6 +4,8 @@ import { committedRouteReceipt } from './committed-route.mjs'
 import { assertConsecutiveRouteSteps } from './fixed-route-plan.mjs'
 import { bindFixedInputs } from './fixed-route-receipts.mjs'
 
+import { standingInputFinding } from './standing-input-comparison.mjs'
+
 const party = (event) => event.kind === 'actor' && event.id === 'party'
 
 // A field dialogue must be visible before the next key. A battle prompt
@@ -127,6 +129,15 @@ export function verifySuzhouLegs({
     inputs,
     restoredInputs,
   })
+  for (const [index, spec] of routeSpecs.entries()) {
+    if (spec.standingPhase === undefined) continue
+    const leg = report.route.legs[index]
+    assert.equal(leg.phase, spec.id)
+    assert.deepEqual(
+      standingInputFinding(leg, story.inputs, report.standingInputs?.[spec.id], spec.standingPhase),
+      null,
+    )
+  }
   const walks = (fresh ? [...routeSpecs, restore] : routeSpecs).map((spec, i) =>
     verifyLeg(
       report.engine,

@@ -36,7 +36,7 @@ test('a dialogue clear guard must still own the close call after tracing', () =>
   const file = 'packages/reforge/src/main.ts'
   const body = source(file)
   // An equivalent unbraced if would guard only the inserted hook, leaving close unconditional.
-  const condition = 'if (scripted && !dialogBox.active && dialogBox.visible)'
+  const condition = 'if (scripted && !dialogBox.active && dialogBox.visible && !releasePage)'
   const unbraced = body.replace(
     `${condition} {\n          dialogBox.close()\n        }`,
     `${condition} dialogBox.close()`,
@@ -68,10 +68,19 @@ for (const [file, site, extra] of [
 test('Game automatic observation stays inside the actual scheduler branch', () => {
   const file = 'packages/game/src/core/mode.ts'
   const raw = source(file)
-  const branch =
-    /if \(shouldRunAutoScripts\) \{\s*tickAutoScripts\(gs\)\s*tickChaseTimer\(gs\)\s*\}/
-  assert.match(raw, branch)
-  const naked = raw.replace(branch, 'if (shouldRunAutoScripts) tickAutoScripts(gs)')
+  const ast = ts.createSourceFile(file, raw, ts.ScriptTarget.Latest, true)
+  const caller = ast.statements.find(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'tickByMode',
+  )
+  const branch = caller?.body?.statements.find(
+    (node) => ts.isIfStatement(node) && node.expression.getText(ast) === 'shouldRunAutoScripts',
+  )
+  assert(branch && ts.isBlock(branch.thenStatement))
+  const statements = branch.thenStatement.statements.map((node) => node.getText(ast))
+  const update = statements.indexOf('tickAutoScripts(gs)')
+  assert(update >= 0)
+  assert.equal(statements[update + 1], 'tickChaseTimer(gs)')
+  const naked = raw.replace(branch.thenStatement.getText(ast), 'tickAutoScripts(gs)')
   assert.throws(
     () => instrumentOpeningTrace(naked, file),
     /automatic caller must stay in its block/,

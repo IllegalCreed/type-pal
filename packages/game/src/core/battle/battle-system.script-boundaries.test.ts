@@ -12,6 +12,96 @@ const IDLE_INPUT: InputSnapshot = { held: new Set(), pressed: new Set(), frameNu
 const CONFIRM_INPUT: InputSnapshot = { held: new Set(), pressed: new Set(['Confirm']), frameNum: 0 }
 
 describe('Turn-start dialogue clear boundaries', () => {
+  it('先放完回合对白，再提升上限、复活、回满并白闪，最后显示结果', () => {
+    // L42305–23 的顺序。两句压短，保留 ~70 的自动停留与 0x43 的队列边界。
+    const { state, gs, playerRoles, bus } = createBattleLifecycleFixture({
+      partyMembers: [0, 1],
+      role: { hp: 300, maxHP: 312, mp: 10, maxMP: 294 },
+      scriptOnTurnStart: 1,
+      commands: [
+        { op: 'end' },
+        { op: 'setDialogStyleBottom', arg0: 91 },
+        { op: 'showDialog', messageIndex: 13321, text: '道归道' },
+        { op: 'showDialog', messageIndex: 13322, text: '而我是我~70' },
+        { op: 'raw', opcode: 0x43, operands: [18, 0, 0] },
+        { op: 'raw', opcode: 0x19, operands: [7, 170, 2] },
+        { op: 'raw', opcode: 0x19, operands: [8, 190, 2] },
+        { op: 'raw', opcode: 0x22, operands: [1, 10, 0] },
+        { op: 'raw', opcode: 0x1d, operands: [1, 9999, 9999] },
+        { op: 'raw', opcode: 0x92, operands: [2, 0, 0] },
+        { op: 'raw', opcode: 0x05, operands: [0, 0, 0] },
+        { op: 'setDialogStyleCenter' },
+        { op: 'showDialog', messageIndex: 13323, text: '力量觉醒~45' },
+        { op: 'end', advance: true },
+      ],
+    })
+    tickBattle(gs, IDLE_INPUT, bus)
+    // 上轮灵儿已倒地，另一人仍在场。后续每一步均通过正式的回合入口推进。
+    const caster = playerRoles.roles[1]!
+    caster.hp = 0
+    const shifts: number[] = []
+    let spoken = 0
+    let result = false
+    for (let tick = 0; tick < 120; tick++) {
+      tickBattle(gs, IDLE_INPUT, bus)
+      if (gs.dialogBox?.style === 'center') {
+        expect(gs.dialogBox.currentLineText).toBe('力量觉醒')
+        result = true
+        break
+      }
+      if (gs.dialogBox?.currentLineText === '而我是我') spoken++
+      if (gs.dialogBox || spoken === 0) {
+        expect(caster).toMatchObject({ hp: 0, mp: 10, maxHP: 312, maxMP: 294 })
+        expect(gs.PlayerRolesRuntime.rgwMaxHP[1]).toBe(312)
+        expect(state.battleAnim).toBeUndefined()
+      }
+      if (!state.battleAnim) continue
+      expect(gs.dialogBox).toBeUndefined()
+      expect(gs.wNumMusic).toBe(18)
+      expect(caster).toMatchObject({ hp: 482, mp: 484, maxHP: 482, maxMP: 484 })
+      expect(playerRoles.roles[0]).toMatchObject({ hp: 312, mp: 294 })
+      const shift = state.players[1]!.iColorShift ?? 0
+      if (shift !== shifts.at(-1)) shifts.push(shift)
+      if (shift > 0) {
+        expect(state.players[1]!.currentFrame).toBe(6)
+        expect(state.players[0]!.iColorShift).toBe(shift)
+      }
+    }
+    expect(spoken).toBeGreaterThanOrEqual(20)
+    expect(shifts).toEqual([0, 2, 4, 6, 8, 0])
+    expect(result).toBe(true)
+    expect(state.enemies[0]!.scriptOnTurnStart).toBe(14)
+  })
+
+  it('无属性变化时，单独的 0x92 仍等待上一页确认，并在播完后继续脚本', () => {
+    const { state, gs, bus } = createBattleLifecycleFixture({
+      scriptOnTurnStart: 1,
+      commands: [
+        { op: 'end' },
+        { op: 'showDialog', messageIndex: 0, text: '准备' },
+        { op: 'raw', opcode: 0x92, operands: [1, 0, 0] },
+        { op: 'raw', opcode: 0x43, operands: [18, 0, 0] },
+        { op: 'end', advance: true },
+      ],
+    })
+    tickBattle(gs, IDLE_INPUT, bus)
+    tickBattle(gs, IDLE_INPUT, bus)
+    for (let i = 0; i < 10; i++) tickBattle(gs, IDLE_INPUT, bus)
+    expect(gs.dialogBox?.currentLineText).toBe('准备')
+    expect(state.battleAnim).toBeUndefined()
+    tickBattle(gs, CONFIRM_INPUT, bus)
+    tickBattle(gs, IDLE_INPUT, bus)
+    expect(gs.dialogBox).toBeUndefined()
+    expect(state.battleAnim).toBeDefined()
+    for (let i = 0; i < 100 && state.battleAnim; i++) {
+      expect(gs.wNumMusic).not.toBe(18)
+      tickBattle(gs, IDLE_INPUT, bus)
+    }
+    expect(state.battleAnim).toBeUndefined()
+    expect(gs.wNumMusic).toBe(18)
+    expect(state.enemies[0]!.scriptOnTurnStart).toBe(5)
+  })
+
   it('turnStart 脚本内 0x05 → 首句对话带 clearBefore;脚本结束标记复位(不跨脚本泄漏)', () => {
     const { gs, bus } = createBattleLifecycleFixture({
       commands: [

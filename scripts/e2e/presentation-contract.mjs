@@ -100,11 +100,18 @@ function checkDither({ command, spec, draws, end }) {
       'computed progress between consecutive successful output clocks',
       d,
     )
+    const elapsed = Math.floor(d.pr * 72)
+    // Pre-clock recordings have only pr and the direct wall-time projection.
+    // Require one policy throughout a transition, including its last draw.
+    const measured = Object.hasOwn(draws[0].presentation, 'elapsedStep')
+    const expected = measured && command.ms >= 1200 ? Math.min(elapsed, previous + 1) : elapsed
     requireTrace(
       Number.isFinite(d.pr) &&
         d.pr >= 0 &&
         d.pr <= 1 &&
-        d.step === Math.floor(d.pr * 72) &&
+        Object.hasOwn(d, 'elapsedStep') === measured &&
+        (!measured || d.elapsedStep === elapsed) &&
+        d.step === expected &&
         d.step >= previous &&
         d.ms === command.ms,
       'dither-output-trajectory',

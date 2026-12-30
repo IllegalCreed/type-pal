@@ -152,11 +152,9 @@ function readNativeEncounter(game) {
         ? { index: settlementIndex, kind: screen.kind }
         : null,
       snapshot: {
-        players: state.players.map((p, slot) => ({
-          id: game ? names[p.roleId] : p.roleId,
-          slot,
-          hp: game ? gs.PlayerRolesRuntime.rgwHP[p.roleId] : p.hp,
-        })),
+        players: game
+          ? window.__defeat.gameVitals(state)
+          : state.players.map(({ roleId: id, hp, mp }, slot) => ({ id, slot, hp, mp })),
         enemies: state.enemies.flatMap((e, slot) => {
           if (!e || !(game ? e.objectId : e.def)) return []
           const species = game ? `enemy-${e.objectId}` : e.def.id

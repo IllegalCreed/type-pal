@@ -247,6 +247,56 @@ function lifecycleBeat(beat, events, causes, visit, delivered) {
   return false
 }
 
+// A script can finish between renders (e.g. asynchronous inventory I/O).
+// The lifecycle then advances before the first draw that publishes control.
+// Credit exactly that world step only if the interactive owner had already
+// released the script before its clock. A completion on the step is too late.
+function lifecycleBeats(story) {
+  const beats = caveBeats(story, false, [])
+  const control = story.events.filter((e) => e.kind === 'control')
+  for (const [i, resume] of control.entries()) {
+    if (!resume.state || resume.source !== 'before:render' || !i) continue
+    const prior = control[i - 1]
+    if (prior.state || prior.sceneVisit !== resume.sceneVisit) continue
+    const { sceneVisit: visit, tick, order } = resume
+    const events = story.causes
+    const at = events.findLastIndex((q) => q.order < order && q.phase === 'clock')
+    if (at < 1) continue
+    const clock = events[at]
+    if (clock.sceneVisit !== visit || clock.frozen || clock.stepping) continue
+    const step = events.find(
+      (q) => q.order > clock.order && q.order < order && q.phase === 'cadence',
+    )
+    if (!step || step.frozen || step.before.tick + 1 !== tick || step.after.tick !== tick) continue
+    const previous = events.findLast((q) => q.order < clock.order && q.phase === 'clock')
+    const release = events.findLast((q) => q.order < clock.order && q.phase === 'run-ended')
+    if (
+      !previous ||
+      !release?.resolved ||
+      release.aborted ||
+      release.order <= Math.max(previous.order, prior.order) ||
+      release.sceneVisit !== visit
+    )
+      continue
+    const owner = events.find((q) => q.phase === 'run-started' && q.runId === release.runId)
+    if (owner?.timing !== 'interactive' || owner.sceneVisit !== visit || owner.order >= prior.order)
+      continue
+    const draw = events.findLast(
+      (q) => q.order < release.order && q.phase === 'dialogue-presentation',
+    )
+    if (!draw || draw.order <= previous.order || draw.slots.length) continue
+    assert.equal(clock.tick, tick - 1)
+    assert.equal(step.clock.frameId, clock.clock.frameId)
+    assert.equal(release.clock.frameId, previous.clock.frameId)
+    assert.equal(release.tick, clock.tick)
+    const eligible = beats.get(visit) ?? []
+    assert(!eligible.some((q) => q.tick === tick))
+    eligible.push({ tick, order: step.order })
+    beats.set(visit, eligible)
+  }
+  return beats
+}
+
 export function hikeRetirements(ctx, start, fights, encounters = ctx.r.encounters) {
   const { r, save, story } = ctx
   const game = r.engine === 'game'
@@ -258,7 +308,7 @@ export function hikeRetirements(ctx, start, fights, encounters = ctx.r.encounter
         story.causes.filter((e) => e.phase === 'auto-explore-triggered'),
         (e) => e.sceneVisit,
       )
-    : caveBeats(story, false, [])
+    : lifecycleBeats(story)
   // The recorder remains live through storage and the subsequent archive.
   // On a parked chapter boundary there is no save and the full cut applies.
   const limit = game ? story.saveCaptures?.at(-1)?.order : story.snapshotOrder

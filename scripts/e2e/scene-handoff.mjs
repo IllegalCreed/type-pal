@@ -15,6 +15,35 @@ export function decodeSceneHandoff(path, panel) {
   })
 }
 
+const panelWidth = 640
+const panelHeight = 400
+
+// The 64×40 canvas sample uses unsmoothed drawImage. On an even
+// reduction Chromium resolves centre ties to the upper-left pixel.
+// From a 1280×800 recording, neighbour at 640×400 selects 2n+1,
+// so offset 4 in a ten-pixel cell selects 9 in the original twenty.
+export function canvasPanelSample(pixels) {
+  assert.equal(pixels.length, panelWidth * panelHeight, 'incomplete 640×400 panel')
+  const luma = Buffer.alloc(frameSize)
+  let i = 0
+  for (let y = 4; y < panelHeight; y += 10)
+    for (let x = 4; x < panelWidth; x += 10) luma[i++] = pixels[y * panelWidth + x]
+  assert.equal(i, frameSize)
+  return { luma }
+}
+
+// The reference for a split panel must also model its 2×2 area filter.
+export function decodeCanvasHandoff(path, { panel, projectArea = false } = {}) {
+  assert(panel === undefined || panel === 0 || panel === 1)
+  assert(!projectArea || panel === undefined, 'project only a full recording')
+  return decodeGrayFrames(path, panel, {
+    width: panelWidth,
+    height: panelHeight,
+    scale: projectArea ? 'area' : 'neighbor',
+    inspect: canvasPanelSample,
+  })
+}
+
 const cueOnScreen = (row, cue) => row.dialogue?.includes(cue)
 const isBlack = ({ luma }) => luma.every((value) => value <= 7)
 const grid = (index) => [index % HANDOFF_SAMPLE_WIDTH, Math.floor(index / HANDOFF_SAMPLE_WIDTH)]

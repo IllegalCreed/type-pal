@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 2,
+  "id": "e2e-121-157",
+  "kind": "runtime-execution",
+  "status": "verified",
+  "candidateSha": "227854998c932aa322b023358724381a98f51eb4",
+  "versions": {
+    "content": 23,
+    "minimumSave": 12,
+    "gameSave": 1
+  },
+  "sourceRefs": [
+    {
+      "path": "scripts/e2e/shushan-detours.mjs",
+      "lines": "389-393",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "953d45c65e6b548da828eb3adebd4a461824ec0a3e0aa83d667addc02fcbc990"
+    },
+    {
+      "path": "scripts/e2e/shushan-gate.mjs",
+      "lines": "98-98",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "7db7227ece9d4e554fd03570e333c2a140ff6f6f01c780f7efc1bcb1b01dad2a"
+    },
+    {
+      "path": "scripts/e2e/shushan-halls.mjs",
+      "lines": "357-361",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "a7e8a6ac2d5ce1d43506fc0f1dcbfafa20efa070743e9bb2abca25f06f850615"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillar-visits.mjs",
+      "lines": "169-172",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "6f84cdaa1a954bf159e838fefd61dc7c57e5a8874febd97ee4c6e997baecd060"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillars.mjs",
+      "lines": "298-301",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "11751a29a9a090d441059fb9c7ba5837864b89b9504aaeca87d17b93004d80af"
+    },
+    {
+      "path": "scripts/e2e/shushan-tower.mjs",
+      "lines": "335-339",
+      "anchor": "if (directStoryCommand(import.meta.url))",
+      "role": "caller",
+      "sha256": "7f109176dbed5fa56bd1d09bc1b84eb6bc098158815a7ea569aadb6ad22181f2"
+    },
+    {
+      "path": "scripts/e2e/shushan-chapter.mjs",
+      "lines": "33-37",
+      "anchor": "export function shushanPlan(",
+      "role": "comparison",
+      "sha256": "3afa8ac2bb47848828db71fcafe8238be85dc54ef39255dc5ce2a0e080e32a7f"
+    },
+    {
+      "path": "scripts/e2e/shushan-chapter-checks.mjs",
+      "lines": "8-15",
+      "anchor": "export const shushanComparators =",
+      "role": "comparison",
+      "sha256": "e31145c2854519f6554e5e91ea486a0c37842dbac74b794923dff6680eb2830f"
+    },
+    {
+      "path": "scripts/e2e/shushan-halls-compare.mjs",
+      "lines": "205-212",
+      "anchor": "export function inspectHalls(",
+      "role": "comparison",
+      "sha256": "a50c633d4cca3bd7d3f7046e3ec1463ef6ca6cbc680e8b544a70ebdd6d852f5c"
+    },
+    {
+      "path": "scripts/e2e/shushan-tower-compare.mjs",
+      "lines": "86-93",
+      "anchor": "export async function inspectTower(",
+      "role": "comparison",
+      "sha256": "ffd6c060e9185ea1b295a301980c8a997dc9fc75be70927c4a4f749315d12b70"
+    },
+    {
+      "path": "scripts/e2e/tower-handoff.mjs",
+      "lines": "263-270",
+      "anchor": "export function towerEntry(",
+      "role": "comparison",
+      "sha256": "a171df56516f58a5fa27401cd9c3029d649bc64463214471fe0c779c7ac5463d"
+    },
+    {
+      "path": "scripts/e2e/shushan-detours-compare.mjs",
+      "lines": "180-187",
+      "anchor": "export async function inspectDetour(",
+      "role": "comparison",
+      "sha256": "19ddf8975cda164eea0c03005fcf467fd531036bef9a0d05c89a764e40e8f5fb"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillars-compare.mjs",
+      "lines": "127-134",
+      "anchor": "export function inspectPillar(",
+      "role": "comparison",
+      "sha256": "5c7ca287c5608b1e964a60b23f8c078932806c795fb6aa61c815f10325445423"
+    },
+    {
+      "path": "scripts/e2e/shushan-memory-cast.mjs",
+      "lines": "27-34",
+      "anchor": "export function memoryCast(",
+      "role": "draws",
+      "sha256": "c7356907e046279927f17b661211140887b787daa4c2e54c4602decf619690ae"
+    },
+    {
+      "path": "scripts/e2e/shushan-ruins.mjs",
+      "lines": "664-671",
+      "anchor": "export function inspectRuins(",
+      "role": "draws",
+      "sha256": "e7f70fa163d4b31cc58c72eb64ad0029050937764f9c01515b6cbb960e688716"
+    },
+    {
+      "path": "scripts/e2e/shushan-slow-walk.mjs",
+      "lines": "57-64",
+      "anchor": "export function inspectSlowWalk(",
+      "role": "draws",
+      "sha256": "6b5564830119538e8008139a382f0c09c83fbcc19b4e53647f5ee4be50e24e14"
+    },
+    {
+      "path": "scripts/e2e/shushan-ruins-light.mjs",
+      "lines": "61-68",
+      "anchor": "export function filmBoundaries(",
+      "role": "draws",
+      "sha256": "577bb3a1a266ae7d11c3dcf9296ae0eb97350cc15f3a1099ed20cbb144b5acfd"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillar-stage.mjs",
+      "lines": "475-482",
+      "anchor": "function finalControl(",
+      "role": "comparison",
+      "sha256": "47ae8ad8ae0e3c041b6105d07769d30de60797c59addb24a32d7936c23c1091b"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillar-visits-compare.mjs",
+      "lines": "162-169",
+      "anchor": "function sickroomDraws(",
+      "role": "draws",
+      "sha256": "9e1138d93ab1cc91dd2354c44cb667b27d8e8db06f655bc9d8d63ec9eeeebca2"
+    },
+    {
+      "path": "scripts/e2e/shushan-pillar-waits.mjs",
+      "lines": "220-227",
+      "anchor": "export function inspectWaits(",
+      "role": "comparison",
+      "sha256": "97b9e291194b177045a89120b94e84449667bbabc7b3b8871ad9bc0254bd97db"
+    },
+    {
+      "path": "scripts/e2e/shushan-ming-assembly.mjs",
+      "lines": "197-204",
+      "anchor": "export function mingAssembly(",
+      "role": "draws",
+      "sha256": "b5e03db3274d7ffa8925b7f5b29bc09c7c1936de048039f3660ae79a1197baa0"
+    },
+    {
+      "path": "scripts/e2e/shushan-split.mjs",
+      "lines": "115-116",
+      "anchor": "await publishStoryBattleSplit(",
+      "role": "split",
+      "sha256": "7a9810a737107e91aa0630659893ee44d492c01d2e824fe6ea75e4e7486f4683"
+    },
+    {
+      "path": "scripts/e2e/continuous-story-split.mjs",
+      "lines": "49-60",
+      "anchor": "const finalControl =",
+      "role": "split",
+      "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+    }
+  ],
+  "publicCallers": [
+    "scripts/e2e/shushan-detours.mjs",
+    "scripts/e2e/shushan-gate.mjs",
+    "scripts/e2e/shushan-halls.mjs",
+    "scripts/e2e/shushan-pillar-visits.mjs",
+    "scripts/e2e/shushan-pillars.mjs",
+    "scripts/e2e/shushan-tower.mjs",
+    "scripts/e2e/recompare-recording.mjs",
+    "scripts/e2e/shushan-split.mjs",
+    "scripts/e2e/continuous-story-replay-both.mjs --shushan",
+    "scripts/e2e/suzhou-chapter-readback.mjs",
+    "scripts/e2e/continuous-story-split.mjs"
+  ],
+  "legalInputs": [
+    "独立分片读同端前驱验证报告，支线另起，不接入主线。",
+    "主线从同端 120 还权处恢复一次。121 至 157 每端各用一个页面，中间不进行手动存读档。"
+  ],
+  "businessOracle": {
+    "type": "native-story-replay-and-presentation",
+    "assertions": [
+      "逐步核输入、落点、推挤、转身、遮挡、切场首亮和收尾。同页交接按原生节拍核脚帧，队伍等值刷新须能回溯到对应自动指令。对白核身份、文本、位置、残留和清屏，核实际画面与双声道。",
+      "从蜀山寻人、玉佛珠报信、酒剑仙授艺到锁妖塔重逢，打断七根盘龙柱，经塔崩和月如回忆到圣姑家。接受寻药之托，看完屋外告别。回屋首次还权停在 s174 [47,14] 朝右，尚未出门。",
+      "核门禁变化、山道退路、塔中谜题、宝箱、桥板、水波及各柱状态。核镜头、群像动作、播放边界及还权，床边核交谈前后、读回时的逐帧朝向与造型，另验药柜取物。"
+    ]
+  },
+  "dedupe": {
+    "result": "独立验证和同页执行复用相同操控和原始日志比较。分支各有独立前驱与终档。",
+    "against": ["e2e-contract", "e2e-097-120"]
+  },
+  "execution": {
+    "cwd": ".",
+    "commands": [
+      "scripts/e2e/shushan-detours.mjs",
+      "scripts/e2e/shushan-gate.mjs",
+      "scripts/e2e/shushan-halls.mjs",
+      "scripts/e2e/shushan-pillar-visits.mjs",
+      "scripts/e2e/shushan-pillars.mjs",
+      "scripts/e2e/shushan-tower.mjs",
+      "scripts/e2e/recompare-recording.mjs",
+      "scripts/e2e/shushan-split.mjs",
+      "scripts/e2e/continuous-story-replay-both.mjs --shushan",
+      "scripts/e2e/suzhou-chapter-readback.mjs",
+      "scripts/e2e/continuous-story-split.mjs"
+    ],
+    "producerRevision": "227854998c932aa322b023358724381a98f51eb4",
+    "sourceSnapshot": "基点加实测工作树。独立分片与同页控制器分别绑定输入。",
+    "resultSource": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md"
+  },
+  "runtimeExecution": {
+    "performed": true,
+    "date": "2026-12-30",
+    "engines": ["game", "reforge"],
+    "producerRevision": "227854998c932aa322b023358724381a98f51eb4",
+    "technicalResult": "passed",
+    "continuous": true,
+    "userReviewCurrent": "delegated-to-codex"
+  },
+  "artifacts": [
+    {
+      "path": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "sha256": "1fdc436c8a22742f9085f337e8ba9df69222da5b5ecc957bd2067a895f9f0b70",
+      "role": "双端原件、台账、预览与同页记录"
+    }
+  ],
+  "claims": [
+    {
+      "id": "e2e-121-157-route-and-restore",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md#结果"]
+    },
+    {
+      "id": "e2e-121-157-actors-and-preview",
+      "result": "runtime-backed",
+      "evidence": ["docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md#断言与业务-oracle"]
+    }
+  ],
+  "failures": [
+    "切场首亮、对白清除与同帧自动动作交接曾不一致。",
+    "灵儿转身和换色节拍偏差，末柱过场持帧与实际遮罩需要逐帧核对。",
+    "连续录制容量曾在 149 耗尽，该轮中止后从同端起点重录。",
+    "回屋后调查时圣姑未面向队伍。"
+  ],
+  "cleanup": {
+    "verified": "逐项验证留存回执和每段分屏，保留续测存档和原件。"
+  },
+  "history": [
+    {
+      "revision": "227854998c932aa322b023358724381a98f51eb4",
+      "date": "2026-12-30",
+      "action": "dual-run-working-tree",
+      "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+    }
+  ],
+  "_governance": {
+    "templateId": "test-machine-evidence-v1",
+    "templateVersion": "1.5.0",
+    "variant": "execution",
+    "lastReviewed": "2026-12-30",
+    "owner": "Codex",
+    "provenance": [
+      "121-157 主线与独立支线双端实测。",
+      "各从 120 恢复一次，连续验到圣姑屋内，解码核对左右画面和声道。"
+    ],
+    "sourceSha256": "1fdc436c8a22742f9085f337e8ba9df69222da5b5ecc957bd2067a895f9f0b70",
+    "sourceGitObject": "02ba79e4a78786b3e3c1b6e9a526a335a6efe23f",
+    "scope": "蜀山寻人、后山送行、锁妖塔、救灵儿、镇狱明王、七根盘龙柱、崩塌和圣姑家。",
+    "beforeAfter": "按同一局面定位并修复。详见回执中本章的差异与修复、独立验证与同页结果。",
+    "stopLine": "圣姑屋内 s174 [47,14] 朝右首次还权，尚未出门。",
+    "nextStep": "从第八章同端连续执行终档出发寻药。"
+  },
+  "steps": [
+    {
+      "name": "核父档与同局面操控",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md#来源与输入"]
+    },
+    {
+      "name": "核事件、支线、商人和初态",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md#断言与业务-oracle"]
+    },
+    {
+      "name": "核分片、同页接续、读回和分屏",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md#结果"]
+    }
+  ],
+  "hashes": {
+    "nativeReceipt": "1fdc436c8a22742f9085f337e8ba9df69222da5b5ecc957bd2067a895f9f0b70",
+    "stepLedger": "af30bfb64f0d43314f4b4eb9b59e78fe49b62aa42f5b14249831f8633446dff7",
+    "segments": "12a7aa3c6e07601c2198cbd7506855f047dfb31b5c05e2977a0de62f79f377ff",
+    "chapter": "e1cb4dadd9594be351e9f24f4cf81f68a26da836e780794e2561fd89b13b6e5e",
+    "split": "e547ee18c97e9a7912532ad2e6cfe4e374f25329b3ab77ec4cbe7797a39b940e"
+  }
+}

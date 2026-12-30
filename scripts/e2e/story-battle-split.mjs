@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
+import { checkQuietStart, inspectSilence, scriptedSilence } from './capture-transcode.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { inspectCaptureHolds, returnCaptureCadence } from './return-to-inn-capture-cadence.mjs'
-import { decodeSceneHandoff, lumaDistance } from './scene-handoff.mjs'
+import { decodeCanvasHandoff, lumaDistance } from './scene-handoff.mjs'
 import {
   bindWindows,
   decodedPaints,
@@ -60,6 +61,17 @@ async function bindOriginalAudio(source, clip, trim, panel) {
     monoAudio(source.recording, nativeStart, duration, '0.5*c0+0.5*c1'),
     monoAudio(clip, nativeStart - trim, duration, `c${panel}`),
   ])
+  if (source.silence) {
+    assert(native.every((n) => n === 0) && encoded.every((n) => n === 0), 'silent channel changed')
+    assert(Math.abs(native.length - encoded.length) <= 24)
+    return {
+      id: 'original-audio-channel',
+      silence: 'scripted',
+      samples: source.silence,
+      sampleRate,
+      status: 'passed',
+    }
+  }
   const maximumShift = 24
   assert(
     Math.abs(native.length - encoded.length) <= maximumShift,
@@ -196,7 +208,22 @@ export async function publishStoryBattleSplit(
     const recording = resolve(dir, basename(report.media.video.path))
     const recordingSha256 = report.media.video.sha256
     assert.equal(sha256(await readFile(recording)), recordingSha256)
-    const decoded = await decodeSceneHandoff(recording)
+    if (scriptedSilence(fragment)) {
+      assert.equal(report.fragment, fragment)
+      checkQuietStart(report, report.media.semanticStart)
+      const { duration, silence, peak, rms } = report.media.measured
+      assert.deepEqual([peak, rms], [0, 0])
+      assert.equal(silence.encoded, await inspectSilence(recording, duration))
+      assert(Number.isSafeInteger(silence.raw) && silence.raw > 0)
+      side.silence = silence.encoded
+    }
+    const starts = report.media.browser.events.filter((e) => e.kind === 'recording-start')
+    assert.deepEqual(
+      starts.map(({ width, height }) => [width, height]),
+      [[1280, 800]],
+      'unexpected capture dimensions',
+    )
+    const decoded = await decodeCanvasHandoff(recording)
     const startedAt = report.media.browser.startedAt
     const seconds = (atMs) => (atMs - startedAt) / 1000
     const { startAtMs } = report.storyBounds
@@ -236,13 +263,19 @@ export async function publishStoryBattleSplit(
       nativeBindings.every(({ status }) => status === 'passed'),
       JSON.stringify(nativeBindings),
     )
+    // Bind every native frame first. Use the published area projection
+    // only for the second comparison, retaining the original witnesses.
+    const projected = await decodeCanvasHandoff(recording, { projectArea: true })
+    assert.equal(projected.length, decoded.length, 'area projection lost frames')
+    for (const [i, frame] of projected.entries())
+      assert.equal(frame.seconds, decoded[i].seconds, `area projection timestamp at frame ${i}`)
     originals.set(side.engine, {
       windows,
       witnesses,
       startedAt,
       wave,
       sourceEnd: decoded.at(-1).seconds,
-      samples: decodedPaints(decoded, startedAt),
+      samples: decodedPaints(projected, startedAt),
     })
     Object.assign(side, {
       recording,
@@ -276,7 +309,11 @@ export async function publishStoryBattleSplit(
     output,
     receipt,
     async (source, clip, trim, panel) => [
-      ...bindEncoded(await decodeSceneHandoff(clip, panel), originals.get(source.engine), trim),
+      ...bindEncoded(
+        await decodeCanvasHandoff(clip, { panel }),
+        originals.get(source.engine),
+        trim,
+      ),
       ...(checkMessagePixels ? await checkMessagePixels(clip, source.spans, { trim, panel }) : []),
       await bindOriginalAudio(source, clip, trim, panel),
     ],

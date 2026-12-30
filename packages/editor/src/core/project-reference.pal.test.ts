@@ -140,7 +140,15 @@ describe('ED-3 PAL project reference index', () => {
     // are added. Of the self-addresses, 1,894 come from the 22 patrols in s108.
     // The capital shifts one-off actions to the foreground and compacts authored loops.
     // Against the chapter-six project, 203 self-addresses retire and 62 external targets enter.
-    expect(diagnostics.entityAddressReferences).toHaveLength(19_020)
+    // The seventh-chapter tree has 19,016 addresses. Shushan retires 494 same-owner
+    // targets and adds 34 deletion blockers, including the embrace in Yueru's flashback.
+    expect(diagnostics.entityAddressReferences).toHaveLength(18_556)
+    expect(diagnostics.entityAddressReferences).toContainEqual({
+      sceneId: 's199',
+      entityId: 'e3349',
+      path: 'scenes[199].hooks.onEnter.variants.default.flow.stages[0].entry.prepare[1].target',
+      locator: { kind: 'scene', sceneId: 's199' },
+    })
     const delivery = diagnostics.entityAddressReferences.filter(
       ({ sceneId, entityId, locator, path }) =>
         sceneId === 's025' &&
@@ -354,19 +362,20 @@ describe('ED-3 PAL project reference index', () => {
     // The room hook drops two e616 targets and gains one e617 and two each for e618 and e619.
     // Of the 40 additional blockers, s053 and s064 add one each, s056 adds eight
     // and the blood pool in s059 adds thirty.
-    expect(actualEntityBlockers).toHaveLength(4_877)
+    expect(actualEntityBlockers).toHaveLength(4_910)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
     const { edges, index } = referenceContext()
 
-    // The stairs at s060/e1117 now name an entry in s064 instead of loading s065.
+    // The stairs at s060/e1117 name an entry in s064. The tower route removes
+    // one load of pal-entry-fb4b0ac1 from s156 to s168.
     expect(
       edges.filter(
         (edge) =>
           edge.relation.kind === 'command-target' && edge.relation.use === 'load-scene-entry',
       ),
-    ).toHaveLength(797)
+    ).toHaveLength(796)
     const shopEdges = edges.filter((edge) => edge.target.kind === 'shop')
     expect(shopEdges).toHaveLength(31)
     // SCRIPT-GOV-1 restores the doctor's post-gift shop branch. Pin its exact owner,
@@ -468,7 +477,7 @@ describe('ED-3 PAL project reference index', () => {
         relation: { kind: 'enemy-team-use', use: 'hostile' },
       },
     ])
-    expect(edges.filter((edge) => edge.relation.kind === 'ambience-use')).toHaveLength(42)
+    expect(edges.filter((edge) => edge.relation.kind === 'ambience-use')).toHaveLength(41)
     expect(index.referencesTo({ kind: 'map', id: 'map-164' })).toMatchObject([
       {
         source: {
@@ -720,9 +729,9 @@ describe('ED-3 PAL project reference index', () => {
     ])
     // The authored loss and grant are distinct navigation targets for the same item.
     const book = index.referencesTo({ kind: 'item', id: '290' })
-    const loss = 'scenes.s151.hooks.onEnter.variants.default.flow.stages.initial.body[60].itemId'
+    const loss = 'scenes.s151.hooks.onEnter.variants.default.flow.stages.initial.body[70].itemId'
     const grant =
-      'scenes.s154.entities.e2493.behaviors.trigger.legacy-001.flow.stages.initial.body[40].itemId'
+      'scenes.s154.entities.e2493.behaviors.trigger.legacy-001.flow.stages.initial.body[41].itemId'
     expect(book.filter((edge) => edge.where === loss)).toMatchObject([
       {
         relation: { kind: 'item-use', access: 'lose' },
@@ -731,7 +740,7 @@ describe('ED-3 PAL project reference index', () => {
           reference: {
             locator: {
               owner: { kind: 'scene-hook', sceneId: 's151', slot: 'onEnter', hookId: 'default' },
-              commandPath: '60',
+              commandPath: '70',
             },
           },
         },
@@ -751,7 +760,7 @@ describe('ED-3 PAL project reference index', () => {
                 channel: 'trigger',
                 behaviorId: 'legacy-001',
               },
-              commandPath: '40',
+              commandPath: '41',
             },
           },
         },
@@ -846,7 +855,8 @@ describe('ED-3 PAL project reference index', () => {
     ])
     // The inn's e69 and e72 open pages and the landed-grain idle page contribute action references.
     // Six s130 playEntityAction commands replace three page bindings for sprite-439.
-    expect(worldSpriteActionEdges).toHaveLength(406)
+    // The s193 entrance retires the last use of sprite-242's pal-auto-v1-0cea4891241e76a8.
+    expect(worldSpriteActionEdges).toHaveLength(405)
     expect(
       worldSpriteActionEdges
         .filter(
@@ -1016,11 +1026,10 @@ describe('ED-3 PAL project reference index', () => {
         (sum, id) => sum + index.referencesTo({ kind: 'world-sprite', id }).length,
         0,
       ),
-    ).toBe(4_248)
+    ).toBe(4_247)
     expect(new Set(oldBattleSpriteReferences.map((reference) => reference.battleSprite)).size).toBe(
       171,
     )
-    // The carrier reuses the existing s014/s100/s111 pair; distinct actions stay unchanged.
     expect(
       new Set(
         worldSpriteActionEdges.map((edge) =>
@@ -1029,7 +1038,7 @@ describe('ED-3 PAL project reference index', () => {
             : '',
         ),
       ).size,
-    ).toBe(38)
+    ).toBe(37)
     expect(
       index.referencesTo({
         kind: 'world-sprite-action',
@@ -1051,7 +1060,8 @@ describe('ED-3 PAL project reference index', () => {
     // The shared sound loop drops four sites and e939 loses two portrait references.
     // Three music changes across s049, s059 and s064 add one reference overall.
     // The capital retires 2 music and 6 portrait references.
-    expect(assetEdges).toHaveLength(5_914)
+    // Floors s161–s163 add music.pal.038 and s154 retires ten portrait uses.
+    expect(assetEdges).toHaveLength(5_907)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1221,7 +1231,8 @@ describe('ED-3 PAL project reference index', () => {
     // Four former auto selections give way to e624's two-step departure after control returns.
     // The broken room hook replaces four auto selections and three page bindings.
     // Changes in s048, s056, s058 and s064 remove eight selections and six page bindings.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_280)
+    // The tower adds ten behavior selections overall and loses one page binding.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_289)
     expect(
       index
         .referencesTo({
@@ -1488,11 +1499,10 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    // Chapter six had 25,494 rows. Capital adds 62 entity and three action rows,
-    // plus one scene target and one hook for s130. Removing 41 behavior and eight asset rows
-    // leaves 25,512 rows. Parent targets add 12 buckets overall.
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_512)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_486)
+    // Relative to the seventh-chapter snapshot, entity and behavior rows gain 34 and 9.
+    // Entry, ambience, action and asset rows lose 1, 1, 1 and 7. Nine parent edges also enter.
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_544)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_527)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

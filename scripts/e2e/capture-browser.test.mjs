@@ -6,6 +6,7 @@ import { assertIntroCapture } from './capture-local.mjs'
 
 import { chapterFrameParkingScript } from './continuous-frame-parking.mjs'
 import { continuousRecordingScript } from './continuous-story-recording.mjs'
+import { shushanPlan } from './shushan-chapter.mjs'
 import { dockPlan } from './suzhou-chapter.mjs'
 
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
@@ -140,7 +141,8 @@ function harness({
     }
   }
   class Recorder {
-    constructor() {
+    constructor(_stream, config) {
+      this.config = config
       recorders.push(this)
     }
     static isTypeSupported() {
@@ -590,6 +592,34 @@ test('005 recorder parking owns playheads and excludes only the native recorder 
   assert.equal(result.activeDurationMs, 232)
   assert.equal(result.boundaryPauses.length, 1)
   h.assertReleased(result)
+})
+
+test('a continuous panel budgets the actual plan and still stops on the first excess byte', async () => {
+  // Reuse the immutable chunk. Only Blob sizes cross the recorder callback.
+  const mib = 1024 ** 2
+  const part = new Blob([new Uint8Array(mib)])
+  for (const [plan, limit] of [
+    [null, 512 * mib],
+    [shushanPlan('121'), 512 * mib],
+    [shushanPlan('126'), 679_680_000],
+    [shushanPlan(), 2048 * mib],
+  ]) {
+    const h = harness({ script: plan ? continuousRecordingScript(8, plan) : undefined })
+    h.api.arm({ videoPath: null })
+    const [recorder] = h.recorders
+    if (plan) {
+      assert.equal(recorder.config.videoBitsPerSecond, 3_584_000)
+      assert.equal(recorder.config.audioBitsPerSecond, 192_000)
+    }
+    for (let i = 0; i < Math.floor(limit / mib); i++) recorder.ondataavailable({ data: part })
+    if (limit % mib) recorder.ondataavailable({ data: part.slice(0, limit % mib) })
+    assert.equal(h.api.state().phase, 'recording')
+    recorder.ondataavailable({ data: part.slice(0, 1) })
+    assert.equal(h.api.state().phase, 'failed')
+    assert.equal(recorder.state, 'inactive')
+    assert.equal(h.api.state().failures[0], 'capture byte budget exceeded')
+    h.assertReleased(await h.api.finish())
+  }
 })
 
 test('the installed native gate parks the entire plan, the recorder pauses only between fragments', async () => {

@@ -1,4 +1,4 @@
-import type { DitherPalettePlan } from './dither-palette-transition.js'
+import { DITHER_TOTAL_STEPS, type DitherPalettePlan } from './dither-palette-transition.js'
 import { scriptWorkWait } from './script-work-queue.js'
 
 export {
@@ -10,6 +10,20 @@ export {
   type DitherPixelGrid,
   ditherVisitsForPixel,
 } from './dither-palette-transition.js'
+
+// At a nominal 60 Hz only the longer transitions have a draw budget for
+// every phase. After a stall use spare draws to catch up to the original
+// clock, including the last visit before completing the script command.
+// Short effects (e.g. 720 ms) still interpolate on the wall clock.
+export function ditherStepForDraw(
+  elapsedStep: number,
+  durationMs: number,
+  previous: number,
+): number {
+  return durationMs * 60 >= DITHER_TOTAL_STEPS * 1000
+    ? Math.min(elapsedStep, previous + 1)
+    : elapsedStep
+}
 
 export type DitherBackupSource = 'entry' | 'snapshot'
 export type DitherOwner = object

@@ -1,6 +1,7 @@
 import type { AuthorCommand } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import { capitalReceiptBody } from './__tests__/pal-capital-waits.js'
+import { shushanReceiptBody } from './__tests__/pal-shushan-waits.js'
 import receipt from './__tests__/pal-world-waits.json' with { type: 'json' }
 import { yangzhouReceiptBody } from './__tests__/pal-yangzhou-waits.js'
 import { sha256Bytes } from './hash.js'
@@ -685,19 +686,20 @@ test('原盘等待来源按完整阶段和嵌套位置唯一登记，改写必�
 test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', async (stage) => {
   const selected = authorStage(stage.key)
   const current = selected.body
-  const capital = await capitalReceiptBody(stage.key, selected)
+  const projected =
+    (await capitalReceiptBody(stage.key, selected)) ?? shushanReceiptBody(stage.key, selected)
   const rewritten = receipt.rewritten.find((r) => r.key === stage.key)
   if (rewritten) {
     const rescue = stage.key === 's077/onEnter/default/initial'
     const original =
-      capital ??
+      projected ??
       (rescue
         ? guiyinReceiptBody(current)
         : stage.key === 's066/onEnter/default/initial'
           ? collapseReceiptBody(current)
           : current)
     expect(await hash(original)).toBe(rewritten.body)
-    const waits = (rescue || capital ? original : current).flatMap((command, index) =>
+    const waits = (rescue || projected ? original : current).flatMap((command, index) =>
       command &&
       typeof command === 'object' &&
       'kind' in command &&
@@ -710,7 +712,7 @@ test.each(receipt.stages)('$key 核对等待及同一阶段内的其它指令', 
     if (stage.key === envoyStage) checkEnvoy(current, stage)
     return
   }
-  const body = structuredClone(capital ?? migratedBody(stage, current))
+  const body = structuredClone(projected ?? migratedBody(stage, current))
   expect(await hash(body)).toBe(stage.after)
   for (const { at, source, beats } of stage.paths) {
     const command = waitAt(body, at, stage.key)

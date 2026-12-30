@@ -2,7 +2,7 @@ import type { Palette } from '@type-pal/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from '../core/game-state.js'
 import { buildFadeIn, buildSceneFade, makeWorkingPalette } from '../core/palette-fade.js'
-import { sceneContext, sceneMap } from './__tests__/scene-render-fixtures.js'
+import { sceneContext, sceneMap, sceneSprite } from './__tests__/scene-render-fixtures.js'
 import { createFramebuffer } from './framebuffer.js'
 import { presentFrame } from './present.js'
 import { resetScreenWavePhase } from './screen-wave.js'
@@ -82,10 +82,35 @@ describe('Scene fade presentation', () => {
   })
 
   describe('G8 SceneFade 72 帧 dither 集成(present 驱动 — sdlpal video.c:1130 VIDEO_FadeScreen)', () => {
-    // dither 数学(nibble blend)由 dither-fade.test.ts 覆盖;此处测 present 层**集成驱动**:
+    it('holds one target through all twelve passes and releases the complete target', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+      const gs = createInitialGameState({ x: 160, y: 112, facing: 'down' })
+      const fb = createFramebuffer()
+      const ctx = sceneContext(sceneMap(20, 20))
+      const pixel = 100 * 320 + 160
+      fb.indices.fill(0x0f)
+      gs.fadeState = { speed: 2, totalMs: 2160, startTimeMs: 0, appliedSteps: 0 }
+      const target = { ...ctx, partyFrames: [sceneSprite(0x20)] }
+      presentFrame(fb, gs, target)
+      expect(fb.indices[pixel]).toBe(0x0f)
+
+      // A later repaint can have a different map or sprite. It must not
+      // replace the destination chosen before the first palette pass.
+      now.mockReturnValue(1080)
+      presentFrame(fb, gs, ctx)
+      expect(fb.indices[pixel]).toBe(0x2a)
+      now.mockReturnValue(2160)
+      presentFrame(fb, gs, ctx)
+      expect(gs.fadeState.backupPixels?.[pixel]).toBe(0x24)
+      expect(fb.indices[pixel]).toBe(0x20)
+      gs.fadeState = undefined
+      presentFrame(fb, gs, ctx)
+      expect(fb.indices[pixel]).toBe(5)
+    })
+
     //   ① 首帧从 fb(clear 前)snapshot backupPixels ② 按 elapsedMs/totalMs 推进 appliedSteps 0→72
     //   ③ 首帧旧画面与最终目标画面像素；不据此声称中间每帧主角可见。
-    it('snapshot backupPixels(clear 前)+ 按 elapsed 推进 0→36→72 + 显示 backupPixels', () => {
+    it('snapshot backupPixels(clear 前)+ 按 elapsed 推进 0→36→72 并完整交付目标', () => {
       const nowSpy = vi.spyOn(performance, 'now')
       const gs = createInitialGameState({ x: 160, y: 112, facing: 'down' })
       const ctx = sceneContext(sceneMap(20, 20))

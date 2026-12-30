@@ -19,7 +19,8 @@
         "height": 0
       },
       "sprite": "sprite-12",
-      "hidden": true
+      "hidden": true,
+      "label": "天鬼皇（逃出锁妖塔）"
     },
     {
       "id": "e2468",
@@ -30,7 +31,8 @@
       },
       "sprite": "sprite-620",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "逃出塔的小妖（第一位）"
     },
     {
       "id": "e2469",
@@ -41,7 +43,8 @@
       },
       "sprite": "sprite-620",
       "facing": "up",
-      "hidden": true
+      "hidden": true,
+      "label": "逃出塔的小妖（第二位）"
     },
     {
       "id": "e2470",
@@ -52,7 +55,8 @@
       },
       "sprite": "sprite-492",
       "facing": "up",
-      "hidden": true
+      "hidden": true,
+      "label": "逃出塔的小妖（第三位）"
     },
     {
       "id": "e2471",
@@ -63,7 +67,8 @@
       },
       "sprite": "sprite-621",
       "facing": "up",
-      "hidden": true
+      "hidden": true,
+      "label": "逃出塔的小妖（第四位）"
     },
     {
       "id": "e2472",
@@ -74,7 +79,8 @@
       },
       "sprite": "sprite-492",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "逃出塔的小妖（第五位）"
     }
   ],
   "hooks": {
@@ -82,7 +88,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "群妖重见天日，天鬼皇寻找恩公",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -111,23 +117,31 @@
                     },
                     {
                       "kind": "clearDialog"
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 1,
-                      "target": {
-                        "scene": "s151",
-                        "entity": "e2467"
-                      }
                     }
                   ],
                   "reveal": {
-                    "kind": "dither",
-                    "ms": 720,
-                    "source": "previousPresentedFrame"
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
                   }
                 },
                 "body": [
+                  {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
+                    "kind": "setEntityState",
+                    "state": 1,
+                    "target": {
+                      "scene": "s151",
+                      "entity": "e2467"
+                    }
+                  },
+                  {
+                    "kind": "ditherScreen",
+                    "ms": 720
+                  },
                   {
                     "kind": "setEntityState",
                     "state": 1,
@@ -174,7 +188,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "right",
@@ -194,7 +208,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "right",
@@ -230,7 +244,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "kind": "setEntityState",
@@ -270,6 +284,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -328,6 +346,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 628,
                       "rows": [
@@ -345,6 +367,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -372,6 +398,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -389,7 +418,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "up",
@@ -409,7 +438,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "left",
@@ -429,7 +458,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "facing": "left",
@@ -449,7 +478,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "left",
@@ -469,6 +498,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -491,6 +524,9 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "down",
                     "kind": "setEntityFacing",
                     "target": {
@@ -508,7 +544,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "facing": "up",
@@ -528,7 +564,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "facing": "down",
@@ -548,7 +584,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -587,6 +623,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 685,
                       "identity": {
@@ -623,7 +663,8 @@
                     "kind": "loadScene",
                     "scene": "s173"
                   }
-                ]
+                ],
+                "label": "群妖重见天日，天鬼皇寻找恩公"
               }
             ]
           }

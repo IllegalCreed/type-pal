@@ -29,7 +29,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "圣姑上前与剑圣说话",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -37,7 +37,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "圣姑上前与剑圣说话",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -95,7 +95,8 @@
             }
           }
         }
-      }
+      },
+      "label": "圣姑（与剑圣交谈）"
     },
     {
       "id": "e2945",
@@ -109,7 +110,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "剑圣转身离开",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -117,7 +118,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "剑圣转身离开",
                   "body": [
                     {
                       "facing": "down",
@@ -175,7 +176,8 @@
             }
           }
         }
-      }
+      },
+      "label": "剑圣（圣姑住处）"
     },
     {
       "id": "e2946",
@@ -265,7 +267,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "剑圣向圣姑询问三人的伤势",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -306,6 +308,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -326,6 +332,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -382,6 +392,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -410,6 +424,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -434,6 +452,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -454,6 +476,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -480,6 +506,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -500,6 +530,9 @@
                       "slot": "top"
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "facing": "up",
@@ -541,6 +574,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -561,6 +598,9 @@
                       "slot": "top"
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "selectEntityBehavior",
@@ -626,7 +666,8 @@
                 ],
                 "next": {
                   "kind": "complete"
-                }
+                },
+                "label": "剑圣向圣姑询问三人的伤势"
               }
             ]
           }

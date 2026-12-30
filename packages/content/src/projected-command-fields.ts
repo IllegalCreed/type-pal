@@ -174,6 +174,10 @@ export function checkProjectedLeaf(
         path,
       )
       return
+    case 'setAmbience':
+      if (command.fadeMs !== undefined && (!nonNegative(command.fadeMs) || command.fadeMs === 0))
+        throw new Error(`${path}.fadeMs: 氛围渐变需要正的有限毫秒数`)
+      return
     case 'fade':
       checkFadeColor(command.color, `${path}.color`)
       return

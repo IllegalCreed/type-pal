@@ -358,3 +358,41 @@ describe('palette identity and pixel buffers', () => {
     expect(Array.from(output)).toEqual(expected)
   })
 })
+
+test('incremental lanes match independent full renders on an uneven scaled grid', () => {
+  const pixels = Array.from({ length: 19 * 9 + 13 }, (_, i) => i)
+  const source = frame(
+    pixels,
+    pixels.map((i) => i ^ 127),
+  )
+  const target = frame(
+    pixels.map((i) => 255 - i),
+    pixels,
+  )
+  const plan = buildDitherPalettePlan(source, target, paletteColors, pixels.length)
+  const reused = new Uint8ClampedArray(source.length)
+  const grid = { width: 19, pixelScale: 4 }
+  let previousStep = -1
+  for (const step of [...Array.from({ length: 73 }, (_, i) => i), 13, 15, 15, 20, 27, 0, 4]) {
+    const reference = new Uint8ClampedArray(source.length)
+    applyDitherPaletteTransition(source, target, reference, step, pixels.length, plan, grid)
+    applyDitherPaletteTransition(source, target, reused, step, pixels.length, plan, {
+      ...grid,
+      previousStep,
+    })
+    expect(reused).toEqual(reference)
+    previousStep = step
+  }
+})
+
+test('an unchanged blended foreground keeps its RGB even when it is between palette entries', () => {
+  const palette = uniformPalette([0, 0, 0])
+  const source = rgbaFrame([[120, 26, 19]], 255)
+  const target = rgbaFrame([[120, 26, 19]], 192)
+  const output = new Uint8ClampedArray(4)
+  const plan = buildDitherPalettePlan(source, target, palette, 1)
+  for (const step of [0, 1, 6, 71, 72]) {
+    applyDitherPaletteTransition(source, target, output, step, 1, plan)
+    expect(output).toEqual(step === 0 ? source : target)
+  }
+})

@@ -131,6 +131,14 @@ test('真实氛围目录允许按名称选择并提交稳定 ID', async () => {
   )
   expect(row('氛围').textContent).toContain('夜晚')
   await choose('氛围', '黄昏')
+  await input('渐变等待（毫秒）', 3200)
+  await form.finish({ kind: 'setAmbience', ambience: 'dusk', fadeMs: 3200 })
+})
+
+test('取消氛围渐变等待时保留目标并移除显式时长', async () => {
+  const form = await commandForm({ kind: 'setAmbience', ambience: 'dusk', fadeMs: 3200 })
+  expect(row('渐变等待（毫秒）').querySelector('input')?.value).toBe('3200')
+  await input('渐变等待（毫秒）', 0)
   await form.finish({ kind: 'setAmbience', ambience: 'dusk' })
 })
 

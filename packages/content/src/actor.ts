@@ -40,6 +40,8 @@ export interface CasualtyLine {
   portrait?: DialogueCue['portrait']
   /** Continue the previous page when the source emits adjacent dialogue rows. */
   sameCue?: true
+  /** Clear both slots before starting this cue, even if the preceding speaker used the other slot. */
+  clearBefore?: true
   /** Milliseconds to hold the complete page before automatically advancing. */
   autoAdvance?: number
 }

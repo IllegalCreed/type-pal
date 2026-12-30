@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "抵达路口：进入塔内迷宫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-22409"
                       }
                     }
-                  ]
+                  ],
+                  "label": "进入塔内迷宫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "进入塔内迷宫的通道"
     },
     {
       "id": "e2404",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "镇狱明王盘问二人的来意",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -133,7 +135,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.镇狱明王"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -455,13 +458,15 @@
                       "kind": "ditherScreen",
                       "ms": 720
                     }
-                  ]
+                  ],
+                  "label": "镇狱明王盘问二人的来意"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "镇狱明王问话处"
     },
     {
       "id": "e2405",
@@ -471,7 +476,8 @@
         "height": 0
       },
       "sprite": "sprite-484",
-      "hidden": true
+      "hidden": true,
+      "label": "镇狱明王（塔顶显身）"
     }
   ],
   "battleFieldId": 40,
@@ -481,7 +487,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "逍遥和月如在塔内落地",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -491,25 +497,36 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "setParty",
-                    "members": [
-                      "li-xiaoyao",
-                      "lin-yueru"
-                    ]
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 72,
-                      "height": 0,
-                      "row": -2
-                    }
-                  },
-                  {
                     "asset": "music.pal.080",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "逍遥和月如在塔内落地",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "li-xiaoyao",
+                        "lin-yueru"
+                      ]
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 72,
+                        "height": 0,
+                        "row": -2
+                      }
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 1800,
+                    "inMs": 600,
+                    "withBody": true
+                  }
+                }
               }
             ]
           }

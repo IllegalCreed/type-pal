@@ -452,6 +452,8 @@ export function tickBattle(gs: GameState, input: InputSnapshot, bus: CommandBus)
   // 对话结束再播反馈和复位。回合/敌方行动前的对话仍由原无动画入口立即消费。
   const animation = state.battleAnim
   if (!animation && tickBattleDialog(state, gs, input)) return
+  // A turn/ready script can resume only after the preceding page and its queued effects close.
+  if (!animation && resumeEnemySceneScript(state)) return
   if (animation && battleAnimationIsWaitingForDialogue(animation)) {
     tickBattleDialog(state, gs, input)
     if (!gs.dialogBox && !state.battleDialogQueue?.length) {
@@ -2104,7 +2106,7 @@ export function advanceBattleEnemyEscape(gs: GameState, dtMs: number): boolean {
   return true
 }
 
-// A waiting interpreter belongs to one live battle and is released after the enemy scene fade.
+// Each suspended enemy script belongs to one battle. Resume once at its presentation boundary.
 const pendingEnemySceneScripts = new WeakMap<BattleState, () => void>()
 
 function resumeEnemySceneScript(state: BattleState): boolean {
@@ -2149,7 +2151,7 @@ function runEnemyBattleTrigger(
         battleEffectIndex: res.battleEffectIndex,
         deferEnemySummon: true,
       },
-      suspendForEnemySceneFade(resume) {
+      suspendForEnemyPresentation(resume) {
         suspended = true
         pendingEnemySceneScripts.set(state, () => run(resume))
       },

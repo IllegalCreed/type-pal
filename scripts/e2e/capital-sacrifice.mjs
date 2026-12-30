@@ -50,7 +50,7 @@ export const sacrifice = {
   traceConfig: 'scripts/e2e/capital-flight.config.mts',
   observers: [installTeachingFilm, bindMovie],
 }
-async function perform({ page, walk, advance, battle }) {
+export async function performSacrifice({ page, walk, advance, battle }) {
   const arrive = (scene) =>
     page.waitForFunction((id) => window.__defeat.read().state?.scene === id, scene, {
       timeout: 52000,
@@ -71,10 +71,10 @@ async function perform({ page, walk, advance, battle }) {
   await arrive('s155')
   await advance('flight', 12, 's155')
 }
-function verify({ before, after, battlePages }) {
+export function verifySacrifice({ before, after, battlePages }) {
   assert.equal(battlePages.length, 4)
   assert.deepEqual(after, { ...before, party: ['li-xiaoyao', 'lin-yueru'] })
 }
 export const runSacrifice = (args = process.argv.slice(2), live) =>
-  playEncounter(sacrifice, args, live, perform, verify)
+  playEncounter(sacrifice, args, live, performSacrifice, verifySacrifice)
 if (directStoryCommand(import.meta.url)) await runSacrifice()

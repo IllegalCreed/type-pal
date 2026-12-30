@@ -193,19 +193,32 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
       )
     case 'setAmbience':
       return (
-        <Row label="氛围">
-          {ambiences?.length ? (
-            <NamedIdPicker
-              value={cmd.ambience}
-              choices={references.choices('ambience')}
-              kindLabel="氛围"
-              inputName="script-ambience"
-              onChange={(ambience) => onChange({ ...cmd, ambience })}
+        <>
+          <Row label="氛围">
+            {ambiences?.length ? (
+              <NamedIdPicker
+                value={cmd.ambience}
+                choices={references.choices('ambience')}
+                kindLabel="氛围"
+                inputName="script-ambience"
+                onChange={(ambience) => onChange({ ...cmd, ambience })}
+              />
+            ) : (
+              <Txt value={cmd.ambience} onChange={(s) => onChange({ ...cmd, ambience: s })} />
+            )}
+          </Row>
+          <Row label="渐变等待（毫秒）">
+            <Num
+              value={cmd.fadeMs ?? 0}
+              onChange={(ms) =>
+                onChange(
+                  ms > 0 ? { ...cmd, fadeMs: ms } : { kind: 'setAmbience', ambience: cmd.ambience },
+                )
+              }
             />
-          ) : (
-            <Txt value={cmd.ambience} onChange={(s) => onChange({ ...cmd, ambience: s })} />
-          )}
-        </Row>
+            <span>填 0 时按默认速度切换，剧情同时继续。</span>
+          </Row>
+        </>
       )
     case 'giveMoney':
       return (

@@ -60,6 +60,7 @@ import {
   templeTracks,
   tombDoors,
 } from './__tests__/pal-auto-return.js'
+import { shushanTrace } from './__tests__/pal-auto-shushan.js'
 import {
   autos,
   boundedAutoEffects,
@@ -76,6 +77,17 @@ import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'js
 import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
 import { entityAt, validatedBaseEntity } from './runtime-scene-bindings.js'
 import { resolveEntityBehavior, selectEntityBehavior } from './script-flow-bindings.js'
+
+// Each historical address still has its own parameterized case. A
+// foreground movement must have one owner and no residual auto cursor.
+const foregroundWalks = new Set([
+  's147/e2409/auto/default',
+  's148/e2434/auto/default',
+  's158/e2648/auto/legacy-001',
+  's158/e2648/auto/legacy-002',
+  's158/e2649/auto/legacy-001',
+  's159/e2650/auto/legacy-001',
+])
 
 test('all current scene scripts project to steps with one stage per automatic flow', () => {
   let flows = 0
@@ -111,7 +123,10 @@ test('all current scene scripts project to steps with one stage per automatic fl
   expect(capitalRoles.size).toBe(39)
   expect(autos.has('s130/e2275/auto/default')).toBe(true)
   expect(palScene('s130').hooks?.onEnter?.variants.revisit).toBeDefined()
-  expect(flows).toBe(previous - capitalRoles.size - hallTransitions.size + 2)
+  expect(foregroundWalks.size).toBe(6)
+  // L28639 now runs in the auto channel so the memory uses world beats.
+  expect(autos.has('s193/e3331/auto/default')).toBe(true)
+  expect(flows).toBe(previous - capitalRoles.size - hallTransitions.size + 3 - foregroundWalks.size)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -137,10 +152,12 @@ test('the historical address set accounts for every current registration', () =>
         !retiredQ2Autos.has(key) &&
         !governedAutoKeys.has(key) &&
         !capitalRoles.has(key) &&
+        !foregroundWalks.has(key) &&
         key !== yueruDeparture,
     ),
     ...retained,
     's130/e2275/auto/default',
+    's193/e3331/auto/default',
     resting,
     dingXiulanPatrol,
     's016/e218/auto/default',
@@ -155,7 +172,9 @@ test('the historical address set accounts for every current registration', () =>
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
   const previous = 1215 - templeForeground.length - guiyinForeground.length
-  expect(current.size).toBe(previous - capitalRoles.size - hallTransitions.size + 1)
+  expect(current.size).toBe(
+    previous - capitalRoles.size - hallTransitions.size + 2 - foregroundWalks.size,
+  )
   expect(new Set(autos.keys())).toEqual(current)
   const owners = [
     ...ordinaryRows.map((r) => r.key),
@@ -187,9 +206,16 @@ test('Migrated foreground scripts keep one-time choreography out of recurring be
   }
   expect(changedQ2Autos.size).toBe(oracle.q2.changed.length)
   for (const [key, binding] of changedQ2Autos) {
-    const flow = autos.get(key)
-    expect(flow, key).toBeDefined()
-    expect(await hash(flow), key).toBe(binding.flowSha256)
+    const flow = expectDefined(autos.get(key))
+    // Reconstruct the Q2 title only for the two renamed fox idle loops.
+    let recordedFlow = flow
+    if (key === 's148/e2436/auto/default' || key === 's165/e2716/auto/default') {
+      expect(flow.stages, key).toHaveLength(1)
+      const stage = expectDefined(flow.stages[0])
+      expect(stage.label, key).toBe('循环播放狐狸精的待机动作')
+      recordedFlow = { ...flow, stages: [{ ...stage, label: '持续自动动作' }] }
+    }
+    expect(await hash(recordedFlow), key).toBe(binding.flowSha256)
     expect(binding.hashes, key).toHaveLength(oracle.scenarios.length)
   }
 })
@@ -202,6 +228,11 @@ test('转入专门演出的自动动作逐项核旧采样与现行归属', async
   expect(await hash(capital)).toBe(
     'bb6d2e1b5226ac067381189152c4b702119c9cfe226e6a9070e49bd6e0ce8808',
   )
+  const originals = oracle.cases.filter(({ key }) => foregroundWalks.has(key))
+  expect(await hash(originals)).toBe(
+    'cb07ec58c9e596b37abec58fa11704b738c504236be876a0cb29073fd51db53d',
+  )
+  expect(ordinaryRows.filter(({ key }) => foregroundWalks.has(key))).toEqual(originals)
   const dancers = motionTransitions.filter(({ key }) => hallTransitions.has(key))
   expect(dancers).toHaveLength(3)
   expect(await hash(dancers)).toBe(
@@ -247,6 +278,28 @@ test.each(
     (row) => !governedAutoKeys.has(row.key) && !retiredQ2Autos.has(row.key),
   ),
 )('settles directly after self state 0 at the generated completion tail: $key', (row) => {
+  if (row.key === 's159/e2650/auto/legacy-001') {
+    // L23018–19. The two state writes share the last movement tick.
+    expect(row).toEqual({
+      key: 's159/e2650/auto/legacy-001',
+      stage: 'initial',
+      path: [4],
+      removedMilliseconds: 100,
+      sourceOccurrences: 1,
+    })
+    const body = palStageBody('s159', 'e2650', 'legacy-001', 'initial')
+    expect(body[76]?.kind).toBe('sceneTimeline')
+    expect(entityLanes(body, 's159', 'e2650').at(-1)?.at(-1)).toStrictEqual({
+      atMs: 600,
+      body: [{ kind: 'setEntityState', state: 0 }],
+    })
+    expect(body[77]).toStrictEqual({
+      kind: 'setEntityState',
+      target: { scene: 's160', entity: 'e2678' },
+      state: 2,
+    })
+    return
+  }
   const oldIndex = capitalHides.get(row.key)
   if (oldIndex !== undefined) {
     expect(row).toEqual({
@@ -796,6 +849,119 @@ test.each(templeForeground)('foreground owner and every scheduled beat replacing
   }
 })
 
+function checkForegroundWalk(key: string) {
+  const [scene, entity] = key.split('/')
+  if (!scene || !entity) throw new Error(key)
+  expect(autos.has(key)).toBe(false)
+  const target = { scene, entity }
+  const at = (tick: number, ...body: Record<string, unknown>[]) => ({ atMs: tick * 100, body })
+  const turn = (facing: string) => [
+    { kind: 'setEntityFacing', facing },
+    { kind: 'setEntityFrame', frame: 0 },
+  ]
+  const step = (dx: number, dy: number) => [{ kind: 'nudgeEntity', dx, dy }, { kind: 'animEntity' }]
+  const walk = (first: number, count: number, dx: number, dy: number) =>
+    Array.from({ length: count }, (_, i) => at(first + 2 * i, ...step(dx, dy)))
+  const clear = { kind: 'clearDialog' }
+  const wait = (ms: number) => ({ kind: 'wait', ms })
+  if (scene === 's147' || scene === 's148') {
+    const door = scene === 's148'
+    const body = door
+      ? palStageBody(scene, 'e2429', 'legacy-001', 'initial')
+      : palStageBody(scene, 'e2407', 'default', 'initial')
+    const index = door ? 4 : 35
+    const first = body[index]
+    if (first?.kind !== 'sceneTimeline') throw new Error(key)
+    expect(first.tracks.map((t) => t.target)).toEqual([target, undefined])
+    const nudge = door
+      ? { kind: 'nudgeParty', dx: 8, dy: 4, facing: 'right' }
+      : { kind: 'nudgeParty', dx: -4, dy: -2, facing: 'left' }
+    expect(first.tracks[1]?.cues).toStrictEqual([
+      { ...at(door ? 6 : 10, nudge), repeat: { count: door ? 7 : 3, intervalMs: 100 } },
+      at(13, nudge, { kind: 'setPartyFacing', facing: 'left' }),
+    ])
+    expect(body[door ? 0 : 33]).toStrictEqual({ kind: 'setEntityState', target, state: 1 })
+    const lanes = entityLanes(body, scene, entity)
+    if (!door) {
+      // L23503–07, the first pose holds for three ticks before the walk.
+      expect(body[34]).toStrictEqual({ kind: 'ditherScreen', ms: 720 })
+      expect(lanes).toStrictEqual([[at(3, ...turn('up')), ...walk(7, 7, 4, -2)]])
+      return
+    }
+    // L23617 selects L23297. L23288–93 only advance during the holds.
+    expect(palStageBody(scene, 'e2433', 'default', 'initial').at(-1)).toStrictEqual({
+      kind: 'selectEntityBehavior',
+      target: { scene, entity: 'e2429' },
+      channel: 'trigger',
+      selection: { kind: 'use', value: 'legacy-001' },
+    })
+    expect(body[3]).toStrictEqual(clear)
+    expect(body.slice(5, 7)).toStrictEqual([
+      wait(100),
+      { kind: 'setPartyFacing', member: 1, facing: 'left' },
+    ])
+    expect(body[7]?.kind).toBe('sceneTimeline')
+    expect(body.slice(8, 10)).toStrictEqual([
+      wait(700),
+      { kind: 'setEntityState', target, state: 0 },
+    ])
+    expect(lanes).toStrictEqual([
+      walk(2, 7, -8, 4),
+      [at(1, ...step(-8, 4)), at(3, ...turn('left')), ...walk(7, 2, -8, -4)],
+    ])
+    return
+  }
+  if (scene === 's159') {
+    // L23017 pauses across two conversations before the final hide.
+    const body = palStageBody(scene, entity, 'legacy-001', 'initial')
+    for (const i of [51, 72, 76]) {
+      expect(body[i - 1]).toStrictEqual(clear)
+      expect(body[i]?.kind).toBe('sceneTimeline')
+    }
+    expect(entityLanes(body, scene, entity)).toStrictEqual([
+      [at(2, ...turn('left'), ...step(-8, -4)), ...walk(4, 21, -8, -4)],
+      walk(1, 4, -8, -4),
+      [...walk(2, 2, -8, -4), at(6, { kind: 'setEntityState', state: 0 })],
+    ])
+    expect(entityLanes(body, scene, 'e2651')).toStrictEqual([
+      [at(20, ...turn('up')), at(24, ...turn('left')), at(36, ...turn('right'))],
+    ])
+    return
+  }
+  const body = palStageBody('s158', 'hook', 'legacy-001', 'initial')
+  const lanes = entityLanes(body, scene, entity)
+  if (entity === 'e2649') {
+    // L23257 activates L23286 alongside the last part of L23281.
+    const last = body[39]
+    if (last?.kind !== 'sceneTimeline') throw new Error(key)
+    expect(last.tracks.map((t) => t.target?.entity)).toEqual(['e2648', entity])
+    const move = (dx: number, dy: number) => ({ kind: 'nudgeEntity', dx, dy })
+    expect(lanes).toStrictEqual([
+      [3, 4, 5, 6, 7].map((tick) => at(tick, tick === 7 ? move(8, 4) : move(6, 3))),
+    ])
+    return
+  }
+  expect(lanes).toHaveLength(3)
+  if (key.endsWith('legacy-001')) {
+    expect(palStageBody('s159', 'e2650', 'legacy-001', 'initial').at(-2)).toStrictEqual({
+      kind: 'selectSceneHooks',
+      scene,
+      selection: { onEnter: { kind: 'use', value: 'legacy-001' } },
+    })
+    expect(lanes[0]).toStrictEqual(walk(2, 12, -4, 2))
+  } else {
+    expect(lanes.slice(1)).toStrictEqual([
+      [at(1, ...turn('left'), ...step(-4, -2)), ...walk(3, 7, -4, -2)],
+      walk(2, 4, -4, -2),
+    ])
+  }
+  for (const i of key.endsWith('legacy-001') ? [13] : [33, 39]) {
+    expect(body[i - 1]).toStrictEqual(clear)
+    expect(body[i]?.kind).toBe('sceneTimeline')
+    expect(body[i + 1]).toStrictEqual(wait(i === 39 ? 200 : 100))
+  }
+}
+
 // A trace depends on a seed only if the runner drew a random value and on
 // the environment only if it read a non-random condition. Check every stored
 // result, reusing an execution solely when its unused inputs differ.
@@ -803,6 +969,7 @@ test.each([
   ...ordinaryRows,
   { key: resting, hashes: [] },
 ])('bounded automatic effects, random decisions and time for $key', async ({ key, hashes }) => {
+  if (foregroundWalks.has(key)) return checkForegroundWalk(key)
   const role = capitalRoles.get(key)
   if (role) {
     expect(autos.has(key)).toBe(false)
@@ -825,7 +992,8 @@ test.each([
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
-    const local = capitalTrace(key) ?? yangzhouTrace(key, input.seed)
+    const local =
+      capitalTrace(key) ?? yangzhouTrace(key, input.seed) ?? shushanTrace(key, input.seed)
     if (local) {
       expect(actual.trace, JSON.stringify(input)).toStrictEqual(local.trace)
       if ('now' in local) {

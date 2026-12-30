@@ -16,6 +16,8 @@ export interface DitherPixelGrid {
   width: number
   /** 一个逻辑点阵像素对应的物理边长；reforge 世界层为 4。 */
   pixelScale: number
+  /** 仅当 output 仍是同一计划、网格和范围的上次结果时传入。 */
+  previousStep?: number
 }
 
 /** phase(0-5) 在 RG_INDEX={0,3,1,5,2,4} 中的次序。 */
@@ -177,17 +179,22 @@ export function applyDitherPaletteTransition(
     output.set(frame.subarray(0, safePixelCount * 4))
     return
   }
-  const logicalIndex = logicalPixelAt(grid, safePixelCount)
   const phaseVisits = PHASE_RANK.map((_, phase) => ditherVisitsForPixel(phase, normalizedStep))
-  for (let pixel = 0; pixel < safePixelCount; pixel++) {
+  function paint(pixel: number, visits: number) {
     const offset = pixel * 4
-    const visits = phaseVisits[logicalIndex(pixel) % PHASE_RANK.length] ?? phaseVisits[0] ?? 0
-    if (visits === 0) {
+    // A translucent cover can produce an RGB outside the indexed palette.
+    // Requantizing a stationary pixel would make it flash until step 72.
+    if (
+      visits === 0 ||
+      (source[offset] === target[offset] &&
+        source[offset + 1] === target[offset + 1] &&
+        source[offset + 2] === target[offset + 2])
+    ) {
       output[offset] = source[offset] ?? 0
       output[offset + 1] = source[offset + 1] ?? 0
       output[offset + 2] = source[offset + 2] ?? 0
-      output[offset + 3] = source[offset + 3] ?? 0
-      continue
+      output[offset + 3] = (visits === 0 ? source : target)[offset + 3] ?? 0
+      return
     }
 
     const targetIndex = plan.targetIndices[pixel] ?? 0
@@ -205,5 +212,41 @@ export function applyDitherPaletteTransition(
     output[offset + 2] = plan.colors[colorOffset + 2] ?? 0
     // 原索引帧无 alpha；访问后该像素已属于 target 画面，覆盖率直接取 target。
     output[offset + 3] = target[offset + 3] ?? 0
+  }
+  const previous = grid?.previousStep
+  if (
+    grid &&
+    previous !== undefined &&
+    Number.isInteger(previous) &&
+    previous >= 0 &&
+    previous <= normalizedStep &&
+    normalizedStep - previous < PHASE_RANK.length &&
+    Number.isSafeInteger(grid.width) &&
+    grid.width > 0 &&
+    Number.isSafeInteger(grid.pixelScale) &&
+    grid.pixelScale > 0
+  ) {
+    // Advance only the visited lanes. Every physical pixel is still
+    // evaluated from the endpoints, even within a nonuniform logical tile.
+    const { width, pixelScale } = grid
+    const columns = Math.ceil(width / pixelScale)
+    const stride = PHASE_RANK.length
+    for (const [phase, visits] of phaseVisits.entries()) {
+      if (visits === ditherVisitsForPixel(phase, previous)) continue
+      for (let row = 0, start = 0; start < safePixelCount; row++, start += width) {
+        const base = Math.floor(row / pixelScale) * columns
+        const first = (phase + stride - (base % stride)) % stride
+        const end = Math.min(start + width, safePixelCount)
+        for (let x = start + first * pixelScale; x < end; x += stride * pixelScale) {
+          const limit = Math.min(x + pixelScale, end)
+          for (let pixel = x; pixel < limit; pixel++) paint(pixel, visits)
+        }
+      }
+    }
+    return
+  }
+  const logicalIndex = logicalPixelAt(grid, safePixelCount)
+  for (let pixel = 0; pixel < safePixelCount; pixel++) {
+    paint(pixel, phaseVisits[logicalIndex(pixel) % PHASE_RANK.length] ?? phaseVisits[0] ?? 0)
   }
 }

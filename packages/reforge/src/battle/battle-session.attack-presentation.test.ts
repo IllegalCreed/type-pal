@@ -469,12 +469,17 @@ describe('物理命中、防御和伤亡演出', () => {
     expect(casualtySounds()).toEqual(['sound.pal.019', 'sound.pal.023'])
   })
 
-  test('队友阵亡对白在回位和十帧停拍后开始，旁白结束才结算回血和增益', () => {
+  function partyDeathSession(clearBeforeNarration = false) {
     const lantern = expectDefined(validateEnemies(palEnemies).find(({ id }) => id === 'enemy-399'))
-    const actors = validateActors(
+    const actors = structuredClone(
       palActors.filter(({ id }) => id === 'zhao-linger' || id === 'li-xiaoyao'),
     )
-    const h = makeWfSession({
+    if (clearBeforeNarration) {
+      const hero = actors.find(({ id }) => id === 'li-xiaoyao')
+      const narration = expectDefined(hero?.battler?.casualty?.friendDeath?.fallback.lines[1])
+      Object.assign(narration, { clearBefore: true })
+    }
+    return makeWfSession({
       players: [
         wfPlayer('zhao-linger', {
           hp: 3,
@@ -487,9 +492,32 @@ describe('物理命中、防御和伤亡演出', () => {
       ],
       enemies: [lantern],
       extraOpts: {
-        actorsById: Object.fromEntries(actors.map((actor) => [actor.id, actor])),
+        actorsById: Object.fromEntries(validateActors(actors).map((actor) => [actor.id, actor])),
       },
     })
+  }
+
+  test('无对白框时清屏分隔的两组提示各等一次确认，最后一组结束才回血', () => {
+    const h = partyDeathSession(true)
+    h.press(['d'])
+    h.press([' '])
+    h.press([' '])
+    for (let i = 0; i < 160 && h.session.debugPlayers()[0]?.hp !== 0; i++) h.idle(8)
+    expect(h.session.debugPlayers()[0]?.hp).toBe(0)
+    const heroHp = () => h.readParty().find(({ id }) => id === 'li-xiaoyao')?.hp
+    for (let i = 0; i < 60; i++) h.idle(40)
+    expect(heroHp()).toBe(100)
+    h.press(['Enter'])
+    h.idle()
+    h.idle(2000)
+    expect(heroHp()).toBe(100)
+    h.press([' '])
+    h.idle()
+    expect(heroHp()).toBe(150)
+  })
+
+  test('队友阵亡对白在回位和十帧停拍后开始，旁白结束才结算回血和增益', () => {
+    const h = partyDeathSession()
     const ctx = battleCanvas()
     const portrait = bitmap(8, 8, '#00ff00')
     const box = new DialogBox(ctx, stubGlyphs, [], new Map([['portrait.pal.005', portrait]]))

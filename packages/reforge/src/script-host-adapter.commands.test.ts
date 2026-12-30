@@ -64,6 +64,7 @@ test('audio and ambience use their resource IDs and runtime ownership', async ()
       { kind: 'playMusic', asset: 'music.street' },
       { kind: 'stopMusic' },
       { kind: 'setAmbience', ambience: 'night' },
+      { kind: 'setAmbience', ambience: 'warm', fadeMs: 3200 },
     ],
     { signal },
   )
@@ -72,6 +73,8 @@ test('audio and ambience use their resource IDs and runtime ownership', async ()
     { method: 'playMusic', args: ['music.street', signal] },
     { method: 'stopMusic', args: [] },
     { method: 'setAmbience', args: ['night'] },
+    { method: 'setAmbience', args: ['warm', 3200] },
+    { method: 'wait', args: [3200, signal] },
   ])
 })
 

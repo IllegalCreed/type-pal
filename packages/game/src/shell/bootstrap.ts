@@ -691,7 +691,7 @@ export async function bootstrap(canvas: HTMLCanvasElement, deps?: BootstrapDeps)
    *    tile bitmap map(sceneFetcher 已 fetch 进 tileImagesBySceneId)。
    * 3. setSceneContext 重置:scene-system tick 用新 tilemap.width/height 做 walkability + camera clamp
    * 4. npcSprites:closure 同一引用,sceneFetcher 里已补 fetch missing sprite,无需再动
-   * 5. 只发布探索地图；脚本由全局目录解析，basePalette由loadSceneCommon更新
+   * 5. 只发布探索地图；脚本由全局目录解析，basePalette 由 0x8B 与读档维护
    */
   function applySceneAssetsToPresent(sceneAssets: SceneAssets): void {
     mapReloadRevision++ // Any scene activation retires earlier map-only publications, including same-scene reloads.
@@ -774,10 +774,10 @@ export async function bootstrap(canvas: HTMLCanvasElement, deps?: BootstrapDeps)
     // 新 scene 的 commands + labelMap 写入 gs(autoScript runner 用)
     gs.sceneCommands = sceneAssets.eventCommands
     gs.sceneLabelMap = sceneAssets.labelMap
-    // 特效 A(2026-05-29):更新 basePalette = 场景调色板(fade target 参照;0x51 FadeIn / 0x93 SceneFade /
-    //   0x8C ColorFade / 0x4F FadeToRed 据此算目标色)。pristine 引用,fade 不动它(gs.palette 才是工作副本)。
-    //   gs.palette(屏幕)不在此重置 —— 仍由 onEnter 的 0x8B setPalette / fade opcode 管理(避免改既有行为)。
-    gs.basePalette = sceneAssets.palette
+    // PAL_MakeScene fades into the active PAT selection (scene.c:503).
+    // Map assets carry startup palette 0, even for scenes inside a 0x8B memory.
+    // Preserve the pristine target across travel and save restoration.
+    gs.basePalette ??= paletteCache.get(gs.numPalette ?? 0) ?? sceneAssets.palette
     // opcode 0x6D 设的 onEnter 全局 override → 解析为本 scene local ip,写入 sceneOnEnterIp(消耗 override)。
     // override===0(清)→ -1 哨兵(下方 onEnter setup 视作"无 onEnter")。
     const oeOverride = gs.sceneOnEnterOverride?.[newWNumScene]

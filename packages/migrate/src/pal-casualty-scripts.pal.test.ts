@@ -60,6 +60,7 @@ test('林月如濒死第二分支保留续行、左右肖像与计时，去除�
         },
         {
           text: 'dlg.13487',
+          clearBefore: true,
           style: 'top',
           portrait: { asset: 'portrait.pal.022', side: 'left' },
           autoAdvance: 685,

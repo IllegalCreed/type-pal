@@ -43,7 +43,7 @@ import {
 import { DITHER_TOTAL_STEPS } from '../present/dither-fade.js'
 import { computeFollowerWorldPos } from '../present/follower-pos.js'
 import { markScriptBattleEntry } from './battle/battle-entry.js'
-import { dispatchBattleOpcode } from './battle/battle-opcodes.js'
+import { dispatchBattleOpcode, OP_SHOW_MAGIC_ANIM } from './battle/battle-opcodes.js'
 import { recordBattleTriggerArgument } from './battle/battle-runtime-context.js'
 import type { BattleState } from './battle/battle-state.js'
 import type { CommandBus } from './command-bus.js'
@@ -57,8 +57,12 @@ import {
 } from './event-object-scope.js'
 import {
   applyPlayerOpcode,
+  OP_INCREASE_HP,
+  OP_INCREASE_HP_MP,
+  OP_INCREASE_MP,
   OP_INCREASE_PLAYER_ATTR,
   OP_INCREASE_PLAYER_LEVEL,
+  OP_REVIVE_PLAYER,
   OP_SET_PLAYER_STAT,
 } from './event-opcode-player.js'
 import type { DialogBoxState, EventCursor, GameState, NpcState } from './game-state.js'
@@ -522,7 +526,7 @@ export function setPaletteSource(fn: GetPaletteFn | null): void {
  *    保持冻结 → present 对冻帧染色淡黑(避免 setPartyPos 把主角瞬移到新场景坐标后在旧地图重绘 = 用户报的
  *    "人物淡出不对")。其余 fade(FadeIn/SceneFade/...)传 true 解冻 → 重绘目标 scene 供淡入。
  *  - cursor.waiting:sceneUpdating(0x93 / 0x80 fUpdateScene)→ 'scene-fade'(mode.ts 放行 autoScript),
- *    否则 'palette-fade'(冻全场)。调用方随后 `return`(不 ip++;waiting handler 淡完才 finalize + ip++)。
+ *    否则 'palette-fade'(冻全场)。调用方随后 `return`(不 ip++;淡完才 finalize 并继续所属指令)。
  */
 function startPaletteFade(
   gs: GameState,
@@ -978,8 +982,8 @@ export interface RunScriptOptions {
   battleTriggerArgument?: number
   /** The single-enemy HP branch of an all-target throw uses the PAL trigger argument. */
   allTargetThrow?: boolean
-  /** Only enemy ready and turn-start triggers can suspend during an animated 0x9E or 0x9F. */
-  suspendForEnemySceneFade?: (resume: () => number) => void
+  /** Enemy ready and turn-start triggers suspend for queued dialogue and scripted animations. */
+  suspendForEnemyPresentation?: (resume: () => number) => void
 }
 
 /** 上下位置互换(top↔bottom)—— 原版 PAL_StartDialog 切位置时不擦掉另一侧旧像素。 */
@@ -1443,6 +1447,13 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
     return
   }
 
+  // 0x05 calls UTIL_Delay after PAL_MakeScene, including its blocking automatic fade.
+  function holdRedraw(cursor: EventCursor, units: number | undefined): void {
+    const redrawDelayMs = (units || 1) * 60
+    cursor.delayUntilMs = performance.now() + redrawDelayMs
+    cursor.waiting = 'delay'
+  }
+
   // 1a) waiting 处理:frame-wait(opcode 0x0009 wait N frames,sdlpal script.c:3343-3370)
   //   每 tick 自减;归 0 时 ip++ + clear waiting,fall through 跑下条 opcode
   if (cursor.waiting === 'frame-wait') {
@@ -1497,7 +1508,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
   }
 
   // 1a'½) waiting 处理:palette-fade / scene-fade(特效 A 调色板 ramp,opcode 0x50/0x51/0x80/0x8C/0x4F/0x93)
-  //   0x93 按场景更新次数续行，其他色表渐变按 elapsed 到期。
+  //   需要更新场景的 0x93、0x80 按次数续行，其余渐变和未带计数的旧存档按经过时间到期。
   //   mode.ts autoScript gate:'scene-fade'(0x93 / 0x80 fUpdateScene)放行 NPC 动画,'palette-fade' 冻全场。
   //   present.ts `stepPaletteFade` 每帧按 elapsed 把 gs.palette.colors ramp 到 target。
   if (cursor.waiting === 'palette-fade' || cursor.waiting === 'scene-fade') {
@@ -1506,14 +1517,9 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
       delete cursor.waitFramesRemaining
       cursor.waiting = undefined
     } else {
-      // PAL_SceneFade executes exactly one PAL_GameUpdate per palette step.
-      // mode.ts has already advanced the actors on this tick. RAF wall time
-      // may straddle the deadline and must never introduce another update.
-      if (
-        cursor.waiting === 'scene-fade' &&
-        pf.fade63 &&
-        cursor.waitFramesRemaining !== undefined
-      ) {
+      // PAL_SceneFade and scene-updating PAL_PaletteFade advance the world
+      // once per palette step. The actors have already ticked in mode.ts.
+      if (cursor.waiting === 'scene-fade' && cursor.waitFramesRemaining !== undefined) {
         if (--cursor.waitFramesRemaining > 0) return
         delete cursor.waitFramesRemaining
       } else if (performance.now() - pf.startTimeMs < pf.totalMs) {
@@ -1529,6 +1535,11 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
         cursor.reloadSlotAfterFade = undefined
         gs.eventCursor = undefined // 停脚本(对齐 return 0;reload handler 会替换 gs 全字段)
         if (_loadLastSaveHandler) _loadLastSaveHandler(slot)
+        return
+      }
+      const owner = getCmds(cursor)[cursor.ip]
+      if (owner?.op === 'raw' && owner.opcode === OP_REDRAW_SCREEN) {
+        holdRedraw(cursor, owner.operands[1])
         return
       }
       cursor.ip++
@@ -2433,17 +2444,8 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
           gs.blackScreenHold = false
           gs.sceneLoading = false // PAL_MakeScene 重绘 = 解冻渲染(scene 已 load,setPartyPos 已定位 camera)
           if (startPendingSceneFadeIn(gs, cursor)) return
-          // 无 dialog 且无 pending 淡入 → sdlpal 0x05 真值(script.c:3290-3293,非 RNG/battle):
-          //   PAL_MakeScene + VIDEO_UpdateScreen + **UTIL_Delay((operand[1]==0)?60:operand[1]*60) ms**。
-          // ⚠ 旧码从未实现这段延时(只有注释提过)→ 触发脚本里 "0x0B-0x0E 走一步 + 0x05" 的逐步序列
-          //   (张四上船 走向船 1484-1499 共 8 步,每步后一条 0x05)会在主 while 循环里整段压进**一帧** →
-          //   张四"瞬移上船、无走路动画"(2026-06-06 user 报)。补回 time-based 延时(复用 'delay' 等待,
-          //   到时 handler 清 waiting + ip++)→ 每步停 60ms 逐帧显示,走路帧(scriptedFrame)随之循环。
-          // (与 e8a53ac/1833b16 无关:那两次只改 autoScript owner-skip / goto,本走路路径逐字节未变。)
-          const redrawDelayMs = (cmd.operands[1] ?? 0) === 0 ? 60 : (cmd.operands[1] ?? 0) * 60
-          cursor.delayUntilMs = performance.now() + redrawDelayMs
-          cursor.waiting = 'delay'
-          return // 等延时完('delay' 等待 handler 到时清 waiting + ip++)
+          holdRedraw(cursor, cmd.operands[1])
+          return
         }
 
         // 0x8E 的等键/正文清理由外层 pre-op 分支完成；在 trigger 层消费，
@@ -2522,7 +2524,8 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
             //   !(op0))。fUpdateScene = !op0。32 步 × (fUpdateScene ? FRAME_TIME : FRAME_TIME/4),FRAME_TIME=100。
             gs.nightPalette = !gs.nightPalette
             const fUpdateScene = op0 === 0
-            const totalMs = 32 * (fUpdateScene ? 100 : 25)
+            const steps = 32
+            const totalMs = steps * (fUpdateScene ? 100 : 25)
             // target = PAL_GetPalette(numPalette, **toggled** night)。在 toggle 之后重新按新 flag 选色
             //   (baseColors 是 toggle 前算的,不能直接用)。#0/#5 有夜间半 → 真切夜色。
             const targetColors = resolveNightColors(gs.basePalette ?? gs.palette, gs.nightPalette)
@@ -2532,6 +2535,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
               buildPaletteFade(curColors, targetColors, totalMs, now),
               fUpdateScene,
             )
+            if (fUpdateScene) cursor.waitFramesRemaining = steps
             return
           }
           if (cmd.opcode === OP_COLOR_FADE) {
@@ -2845,7 +2849,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
  * raw fallback 可改队伍、装备等共享状态，不能把未写 eventCursor 当成无副作用。
  * showDialog 只入队；显示、按键等待与恢复推进归战斗宿主所有。
  *
- * 即时指令同步推进。敌人召唤由选择等待的战斗 caller 接收后续游标。
+ * 即时指令同步推进。回合与敌方行动前脚本可在对白或动画边界交出游标。
  * 终止指令返回入口；越界告警后返回原入口；超过单次指令上限则抛错。
  */
 export function runScript(opts: RunScriptOptions): number {
@@ -2884,6 +2888,20 @@ function runScriptFrom(opts: RunScriptOptions, position: BattleScriptPosition): 
   const { commands, runtimeMode, battleCtx } = opts
   const { labelMap, callStack } = position
   let { ip, battleTriggerArgument, curEventObjId, stepCount } = position
+
+  function suspend(resumeLater: (resume: () => number) => void, completedSteps: number): number {
+    const next = {
+      ip,
+      labelMap,
+      callStack,
+      battleTriggerArgument,
+      curEventObjId,
+      stepCount: completedSteps,
+    }
+    resumeLater(() => runScriptFrom(opts, next))
+    return opts.ip
+  }
+
   const logPrefix = runtimeMode === 'battle' ? '[event-system battle]' : '[event-system explore]'
 
   // battle 模式统一解释器(对齐 sdlpal 单一 PAL_InterpretInstruction):未被 dispatchBattleOpcode
@@ -3026,6 +3044,21 @@ function runScriptFrom(opts: RunScriptOptions, position: BattleScriptPosition): 
             ip++
             break
           }
+          // PAL_RunTriggerScript finishes the visible line before updating the party or casting.
+          // Resume on this instruction. Only executed instructions count against the script limit.
+          const wait = opts.suspendForEnemyPresentation
+          if (
+            wait &&
+            hasPendingPresentation &&
+            (cmd.opcode === OP_INCREASE_PLAYER_ATTR ||
+              cmd.opcode === OP_INCREASE_HP ||
+              cmd.opcode === OP_INCREASE_MP ||
+              cmd.opcode === OP_INCREASE_HP_MP ||
+              cmd.opcode === OP_REVIVE_PLAYER ||
+              cmd.opcode === OP_SHOW_MAGIC_ANIM)
+          ) {
+            return suspend(wait, stepCount - 1)
+          }
           const r = dispatchBattleOpcode(
             cmd.opcode,
             cmd.operands,
@@ -3034,18 +3067,7 @@ function runScriptFrom(opts: RunScriptOptions, position: BattleScriptPosition): 
           )
           if (r.consumed) {
             ip = r.newIp !== undefined ? r.newIp : ip + 1
-            if (r.waitForEnemySceneFade && opts.suspendForEnemySceneFade) {
-              const next = {
-                ip,
-                labelMap,
-                callStack,
-                battleTriggerArgument,
-                curEventObjId,
-                stepCount,
-              }
-              opts.suspendForEnemySceneFade(() => runScriptFrom(opts, next))
-              return opts.ip
-            }
+            if (r.waitForEnemySceneFade && wait) return suspend(wait, stepCount)
             break
           }
           // dispatchBattleOpcode 未消费(非战斗特定 opcode)→ fall 到大世界统一解释器 applyRawOpcode
@@ -3594,15 +3616,17 @@ function applyRawOpcode(
       const memberIdx = operands[2] ?? 0
       const facing = SDLPAL_DIR_TO_FACING[dirCode] ?? 'down'
       // 0x15 writes the logical direction but only one member's picture.
-      // At a touch trigger, the last stride may still be on screen. Preserve
-      // the leader's actual step before the new direction replaces it.
-      if (memberIdx > 0 && memberIdx < gs.partyMembers.length && gs.walkingFrame.walking) {
+      // A standing leader without an explicit pose is drawn from the old
+      // direction. Preserve that image just as we preserve a pending stride.
+      const { walking, stepFrame } = gs.walkingFrame
+      const implicitTurn = gs.partyScriptedFrame[0] === undefined && gs.party.facing !== facing
+      if (memberIdx > 0 && memberIdx < gs.partyMembers.length && (walking || implicitTurn)) {
         const walkFrames = gs.PlayerRolesRuntime.rgwWalkFrames[gs.partyMembers[0] ?? 0] || 3
         gs.partyScriptedFrame[0] = partyFrameIndex(
           FACING_TO_DIRECTION[gs.party.facing],
           walkFrames,
-          true,
-          gs.walkingFrame.stepFrame,
+          walking,
+          stepFrame,
         )
         gs.walkingFrame.walking = false
       }

@@ -7,6 +7,7 @@ import { verifyBoundSourceCalls } from './automatic-language-receipts.mjs'
 import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { pageLifecycleRuntime } from './opening-runtime-fixture.mjs'
 import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
+import { actualFunction } from './trace-source-fixture.mjs'
 
 test('native automatic animation cycles and probabilistic control words obey the source transition relation', async (t) => {
   const { server, host } = await pageLifecycleRuntime(t)
@@ -374,14 +375,10 @@ test('actual Game automatic recursion records every dispatch and keeps its nativ
   }
   const modeFile = 'packages/game/src/core/mode.ts',
     modeSource = await readFile(new URL(`../../${modeFile}`, import.meta.url), 'utf8')
-  const modeAst = ts.createSourceFile(
-    modeFile,
-    instrumentOpeningTrace(modeSource, modeFile).code,
-    ts.ScriptTarget.Latest,
-    true,
-  )
-  const modeFn = modeAst.statements.find(
-    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'tickByMode',
+  const mode = instrumentOpeningTrace(modeSource, modeFile).code
+  const { getCmds } = await server.ssrLoadModule('/packages/game/src/core/script-catalog.ts')
+  const { resolveTargetNpc } = await server.ssrLoadModule(
+    '/packages/game/src/core/event-object-scope.ts',
   )
   const { isBattleContact } = await server.ssrLoadModule(
     '/packages/game/src/core/battle/battle-entry.ts',
@@ -389,6 +386,9 @@ test('actual Game automatic recursion records every dispatch and keeps its nativ
   const modeDeps = {
     globalThis: host,
     isBattleContact,
+    getCmds,
+    resolveTargetNpc,
+    OP_SET_SCENE_OBJECT_STATE: api.OP_SET_SCENE_OBJECT_STATE,
     tickSceneAutoFadeIn() {},
     tickAutoScripts: api.tickAutoScripts,
     tickChaseTimer() {},
@@ -399,10 +399,10 @@ test('actual Game automatic recursion records every dispatch and keeps its nativ
   }
   const tickMode = new Function(
     'deps',
-    ts.transpile(
-      `const {${Object.keys(modeDeps)}}=deps;${modeFn.getText(modeAst).replace('export ', '')};return tickByMode`,
-      { target: ts.ScriptTarget.ES2022 },
-    ),
+    `const {${Object.keys(modeDeps)}} = deps;
+     ${actualFunction(mode, 'retiringActor')}
+     ${actualFunction(mode, 'tickByMode')}
+     return tickByMode`,
   )(modeDeps)
   gs.mode = 'event'
   gs.eventCursor = { waiting: 'frame-wait', ip: 99 }

@@ -104,6 +104,40 @@ function waves(rows, previous, report, story) {
 export function releasedStride(previous, row, story, game) {
   const frames = new Map()
   const party = previous.cast.filter((a) => member(a.id))
+  // The submerged party is parked. The leader's four-frame resource
+  // includes directional stands at 4 and 8. Neither is a released step.
+  if (previous.world?.scene === 's144') {
+    const { previousTrace } = suzhouEntry(story, game)
+    const { scene, actors, control, routeReady, routeDialogue } = previousTrace.final
+    const leader = actors.party
+    assert.deepEqual(
+      [scene, row.world.scene, control, routeReady, routeDialogue, leader.walking, leader.sprite],
+      ['s144', 's144', true, true, false, false, game ? 534 : 'sprite-534'],
+    )
+    const assigned = game && leader.scriptedFrame != null
+    if (assigned) {
+      // L24776 explicitly assigns the party's first right pose at the dive.
+      assert.deepEqual(
+        [leader.scriptedFrame, leader.facing, leader.position],
+        [9, 'right', [1184, 272]],
+      )
+    }
+    const members = ['party', 'party-member-1', 'party-member-2']
+    for (const cast of [party, row.cast.filter((a) => member(a.id))]) {
+      assert.equal(cast.length, members.length)
+      for (const [i, id] of members.entries()) {
+        const a = cast.find((q) => q.id === id)
+        const d = directions.indexOf(leader.facing)
+        assert(a && d >= 0)
+        assert.deepEqual(
+          [a.asset, a.facing, a.frame],
+          [[534, 532, 533][i], leader.facing, (i || assigned ? 3 : 4) * d],
+        )
+        if (!i) assert.deepEqual(a.position, pixel(leader.position, game))
+      }
+    }
+    return frames
+  }
   if (!party.some((a) => a.frame % 3)) return frames
   const { startTick, stepFrame } = suzhouEntry(story, game)
   const foot = cycle[stepFrame]

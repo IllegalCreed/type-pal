@@ -52,7 +52,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "剑圣闻讯飞身离开",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -60,8 +60,12 @@
               "stages": [
                 {
                   "id": "routine",
-                  "label": "自动动作编排",
+                  "label": "剑圣闻讯飞身离开",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "nudgeEntity",
                       "target": {
@@ -142,7 +146,8 @@
             }
           }
         }
-      }
+      },
+      "label": "剑圣（离去）"
     }
   ],
   "hooks": {
@@ -249,6 +254,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 685,
                       "identity": {
@@ -267,6 +276,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -290,6 +302,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -319,6 +335,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "autoAdvance": 685,
                       "identity": {
@@ -337,6 +357,9 @@
                       ]
                     },
                     "kind": "dialog"
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "facing": "right",
@@ -365,6 +388,14 @@
                       "scene": "s150",
                       "entity": "e2465"
                     }
+                  },
+                  {
+                    "kind": "setEntityFrame",
+                    "target": {
+                      "scene": "s150",
+                      "entity": "e2466"
+                    },
+                    "frame": 1
                   },
                   {
                     "kind": "setEntityState",
@@ -432,7 +463,9 @@
                     "endFrame": 21,
                     "frameRate": 6,
                     "kind": "playFrameAnimation",
-                    "startFrame": 0
+                    "startFrame": 0,
+                    "initialFadeInMs": 600,
+                    "holdLastFrame": true
                   },
                   {
                     "frames": 0,
@@ -443,7 +476,8 @@
                     "asset": "frame-animation.pal.004",
                     "frameRate": 9,
                     "kind": "playFrameAnimation",
-                    "startFrame": 22
+                    "startFrame": 22,
+                    "holdLastFrame": true
                   },
                   {
                     "kind": "stopMusic"

@@ -342,7 +342,7 @@ export class BattleSession {
   /** 胜利结算前与败/逃共路均会尝试写回；一次性门防止奖励结算后被旧快照覆盖。 */
   private persistentEffectsWritten = false
   /** B11-1:当前伤亡对话是否已交给 dialogBox/横幅(防止同一 dialogue 反复重开)。 */
-  private casualtyDialogueShown = false
+  private casualtyLinesShown = 0
   private casualtyDialogueReadyAtMs = 0
 
   constructor(
@@ -659,11 +659,11 @@ export class BattleSession {
     this.hookSummonIdleTicks.clear()
     this.enemySummonFade = null
     this.sceneFade.reset()
-    if (this.casualtyDialogueShown || this.actionFeedback) this.assets.dialogBox?.close()
+    if (this.casualtyLinesShown > 0 || this.actionFeedback) this.assets.dialogBox?.close()
     this.actionFeedback = null
     this.pendingStealNotice = undefined
     this.state.casualtyDialogue = undefined
-    this.casualtyDialogueShown = false
+    this.casualtyLinesShown = 0
     const abortError = new Error('BattleSession 已取消')
     abortError.name = 'AbortError'
     this.rejectDone(reason ?? abortError)
@@ -880,7 +880,7 @@ export class BattleSession {
     if (result === 'enemyFled') this.state.enemyFled = true
     // B11-1 P5:终局不残留半段伤亡对话
     this.state.casualtyDialogue = undefined
-    this.casualtyDialogueShown = false
+    this.casualtyLinesShown = 0
     // 尚未激活的 hook 不属于当前 closure；terminal 后禁止新 activation。
     this.pendingHookActivations = []
   }
@@ -1055,35 +1055,38 @@ export class BattleSession {
       CASUALTY_DIALOGUE_DELAY_MS - Math.max(0, this.casualtyDialogueReadyAtMs - this.nowMs)
     if (this.nowMs < this.casualtyDialogueReadyAtMs) return true
     const box = this.assets.dialogBox
-    if (!this.casualtyDialogueShown && casualty.lines.length) {
+    if (this.casualtyLinesShown > 0 && box?.active) {
+      if (pressed.has(' ') || pressed.has('Enter')) box.advance(this.nowMs)
+      return true
+    }
+    if (this.casualtyLinesShown > 0 && this.choreoBanner) {
+      if (pressed.has(' ') || pressed.has('Enter')) this.choreoBanner = null
+      return true
+    }
+    const start = this.casualtyLinesShown
+    if (start < casualty.lines.length) {
+      // The dialogue host retains opposite slots within a group. Closing the
+      // group at a redraw clears both, without ending the casualty reaction.
+      const boundary = casualty.lines.findIndex((line, i) => i > start && line.clearBefore)
+      const lines = casualty.lines.slice(start, boundary < 0 ? undefined : boundary)
       if (box) {
         box.open(
-          startDialogue({ id: '__casualty', cues: battleCasualtyCues(casualty.lines) }),
+          startDialogue({ id: '__casualty', cues: battleCasualtyCues(lines) }),
           this.nowMs,
           'casualty',
         )
       } else {
         this.choreoBanner = {
           name: this.nameOf(casualty.speakerRoleId),
-          text: casualty.lines
-            .map((line) => lookupText(line.text, this.opts.locale ?? {}))
-            .join('\n'),
+          text: lines.map((line) => lookupText(line.text, this.opts.locale ?? {})).join('\n'),
         }
       }
-      this.casualtyDialogueShown = true
-      return true
-    }
-    if (box?.active) {
-      if (pressed.has(' ') || pressed.has('Enter')) box.advance(this.nowMs)
-      return true
-    }
-    if (this.choreoBanner) {
-      if (pressed.has(' ') || pressed.has('Enter')) this.choreoBanner = null
+      this.casualtyLinesShown += lines.length
       return true
     }
     completeCasualtyEffects(this.state)
     this.state.casualtyDialogue = undefined
-    this.casualtyDialogueShown = false
+    this.casualtyLinesShown = 0
     this.casualtyDialogueReadyAtMs = 0
     this.syncPlayerDisplayHp()
     this.beginEnemyCastRecovery()

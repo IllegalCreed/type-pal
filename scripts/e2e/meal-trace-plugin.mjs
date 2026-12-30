@@ -59,16 +59,22 @@ export function instrumentMealTrace(source, file) {
           !owner.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword),
         'meal dither synchronous render owner changed',
       )
-      const step = block.statements.filter(
-        (s) =>
-          ts.isVariableStatement(s) &&
-          s.declarationList.declarations.some(
-            (d) =>
-              d.name.getText(ast) === 'step' &&
-              d.initializer?.getText(ast) === 'Math.floor(pr * DITHER_TOTAL_STEPS)',
-          ),
+      const declaration = (name, expression) =>
+        block.statements.filter(
+          (s) =>
+            ts.isVariableStatement(s) &&
+            s.declarationList.declarations.some(
+              (d) => d.name.getText(ast) === name && d.initializer?.getText(ast) === expression,
+            ),
+        )
+      const elapsed = declaration('elapsedStep', 'Math.floor(pr * DITHER_TOTAL_STEPS)')
+      const step = declaration(
+        'step',
+        'ditherStepForDraw(elapsedStep, dither.durationMs, dither.lastStep)',
       )
+      assert.equal(elapsed.length, 1, 'meal dither step anchor changed')
       assert.equal(step.length, 1, 'meal dither step anchor changed')
+      assert(elapsed[0].end < step[0].getStart(ast), 'dither elapsed step follows output selection')
       assert(step[0].end < node.getStart(ast), 'dither sampled before output step')
       anchors.push('actualReforgeDitherOutput')
       edits.push({

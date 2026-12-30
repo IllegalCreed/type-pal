@@ -12,10 +12,12 @@ import type { Command, InputSnapshot, Palette } from '@type-pal/shared'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createCommandBus } from './command-bus.js'
 import {
+  OP_ANIMATE_OBJECT,
   OP_FADE_IN,
   OP_PARTY_WALK_TO,
   OP_SET_AUTO_SCRIPT,
   OP_SET_CAMERA,
+  OP_SET_SCENE_OBJECT_STATE,
   OP_SHOW_FBP,
   OP_WAIT_FRAMES,
   setGlobalEvents,
@@ -82,6 +84,36 @@ describe('tickByMode autoScript gate (P2#6a)', () => {
     }
     tickByMode(gs, snap(), createCommandBus())
     expect(gs.npcs[0]?.autoCursor?.ip).toBe(1)
+  })
+
+  it('submits the final automatic pose before immediate removal without advancing the actor twice', () => {
+    const gs = gsWithAutoNpc()
+    const actor = gs.npcs[0]
+    if (!actor) throw new Error('missing actor')
+    actor.nSpriteFramesAuto = 4
+    actor.scriptedFrame = 1
+    setGlobalEvents([
+      { op: 'raw', opcode: OP_ANIMATE_OBJECT, operands: [1, 0, 0] },
+      { op: 'end', advance: true },
+    ])
+    gs.mode = 'event'
+    gs.eventCursor = {
+      commands: [
+        { op: 'raw', opcode: OP_WAIT_FRAMES, operands: [1, 0, 0] },
+        { op: 'raw', opcode: OP_SET_SCENE_OBJECT_STATE, operands: [1, 0, 0] },
+        { op: 'end' },
+      ],
+      labelMap: {},
+      ip: 0,
+      waiting: 'frame-wait',
+      waitFramesRemaining: 1,
+    }
+    const bus = createCommandBus()
+    tickByMode(gs, snap(), bus)
+    expect([actor.sState, actor.scriptedFrame, actor.autoCursor?.ip]).toEqual([1, 2, 1])
+    tickByMode(gs, snap(), bus)
+    expect([actor.sState, actor.scriptedFrame, actor.autoCursor?.ip]).toEqual([0, 2, 1])
+    expect(gs.mode).toBe('explore')
   })
 
   it('M4:event 模式 + waiting=camera-pan(0x7F 相对 pan)→ autoScript 跑(script.c:2364)', () => {

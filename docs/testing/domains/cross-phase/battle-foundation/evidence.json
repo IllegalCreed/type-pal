@@ -286,8 +286,8 @@
       "path": "packages/game/src/core/battle/battle-system.ts",
       "anchor": "function tickPostAction(",
       "role": "first-game-exhausted-queue-tick",
-      "lines": "2844",
-      "sha256": "29cbb0366cc3f2673c449440b1d58ed100cabb04edc92cc678ea20e2adb499fd"
+      "lines": "2846",
+      "sha256": "3e805f65b46eb991214c9ca063dccab24b646ef3a66a38f33e3b3a2a98afb7db"
     },
     {
       "path": "projects/pal/content/shared-scripts.json",
@@ -14635,6 +14635,22 @@
           "role": "post-world-script-half-recovery",
           "lines": "271",
           "sha256": "9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62"
+        }
+      ]
+    },
+    {
+      "action": "shushan-chapter-source-rebinding",
+      "base": "227854998c932aa322b023358724381a98f51eb4",
+      "date": "2026-12-30",
+      "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+      "scope": "复核敌方脚本恢复后行动队列耗尽时的收尾入口。原战斗试验、版本和判定保持不变。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/game/src/core/battle/battle-system.ts",
+          "anchor": "function tickPostAction(",
+          "role": "first-game-exhausted-queue-tick",
+          "lines": "2844",
+          "sha256": "29cbb0366cc3f2673c449440b1d58ed100cabb04edc92cc678ea20e2adb499fd"
         }
       ]
     }

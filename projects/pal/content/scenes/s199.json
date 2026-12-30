@@ -17,7 +17,8 @@
         "row": -27,
         "height": 0
       },
-      "sprite": "sprite-511"
+      "sprite": "sprite-511",
+      "label": "逍遥与灵儿（塔底相拥）"
     },
     {
       "id": "e3350",
@@ -27,7 +28,8 @@
         "height": 0
       },
       "sprite": "lin-yueru",
-      "facing": "up"
+      "facing": "up",
+      "label": "林月如（约定永不分开）"
     }
   ],
   "hooks": {
@@ -35,7 +37,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "回忆月如盼着三人永不分开",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -44,14 +46,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 79,
-                      "height": 0,
-                      "row": -26
-                    }
-                  },
                   {
                     "kind": "clearDialog"
                   },
@@ -122,7 +116,33 @@
                     "kind": "loadScene",
                     "scene": "s174"
                   }
-                ]
+                ],
+                "label": "回忆月如盼着三人永不分开",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 79,
+                        "height": 0,
+                        "row": -26
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s199",
+                        "entity": "e3349"
+                      },
+                      "frame": 4
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                }
               }
             ]
           }
