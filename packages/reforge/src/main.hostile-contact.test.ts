@@ -335,3 +335,112 @@ test('offscreen respawn clears the contact frame and the next chase tick advance
   }
   fixture.assertInputUnchanged()
 })
+
+test('out-of-range chase keeps animating on story beats and freezes at a reading prompt', async () => {
+  const host = await installBattleShell()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const first = shellScene('a')
+  const pos = { col: 6, row: 2, height: 0 }
+  first.entities = [
+    {
+      id: 'distant',
+      sprite: 'walker',
+      pos,
+      hostile: {
+        enemyTeamId: 'encounter',
+        chase: { range: 2, speed: 2 },
+        onVictory: { kind: 'remain' },
+        onPlayerFlee: { kind: 'remain' },
+      },
+    },
+    landingZone('landing', 3, 2, [
+      { kind: 'giveMoney', delta: 1 },
+      { kind: 'wait', ms: 100, alignWorldCadence: true },
+      { kind: 'wait', ms: 80 },
+      { kind: 'nudgeParty', dx: 0, dy: 8 },
+      { kind: 'wait', ms: 100 },
+      { kind: 'nudgeParty', dx: 0, dy: -8 },
+      { kind: 'wait', ms: 100 },
+      { kind: 'cameraPan', dx: 0, dy: 2, frames: 3, startImmediately: true },
+      { kind: 'wait', ms: 100 },
+      {
+        kind: 'sceneTimeline',
+        label: 'Ride',
+        tracks: [
+          {
+            id: 'rider',
+            label: 'Rider',
+            cues: [
+              { atMs: 0, body: [{ kind: 'nudgeParty', dx: 0, dy: 4 }] },
+              {
+                atMs: 100,
+                body: [
+                  { kind: 'nudgeParty', dx: 0, dy: 4 },
+                  { kind: 'nudgeParty', dx: 0, dy: -4 },
+                ],
+              },
+              { atMs: 200, body: [{ kind: 'nudgeParty', dx: 0, dy: -4 }] },
+            ],
+          },
+        ],
+      },
+      {
+        kind: 'dialog',
+        cue: {
+          identity: { kind: 'narration' },
+          slot: 'top',
+          rows: [{ text: 'line.one', speed: 0 }],
+        },
+      },
+    ]),
+  ]
+  const fixture = await bootScenario(host, { first })
+  await key(host, 'ArrowRight')
+  await advance(host, () => state().world.money === 51)
+  const frame = () => {
+    const painter = sprites.mock.contexts.at(-1)
+    if (!(painter instanceof WorldScenePresentation))
+      throw new Error('world painter was not called')
+    expect(state().entities.find((e) => e.id === 'distant')?.pos).toEqual(pos)
+    expect(hostileEncounterClaimed()).toBe(false)
+    return painter.renderedEntityFrame('distant')
+  }
+  const beat = async (ms = 100) => {
+    await host.frame(ms)
+    await drain()
+    return frame()
+  }
+  const origin = frame()
+  expect(origin).toBeDefined()
+  const firstPose = await beat()
+  await beat(80)
+  // Two world boundaries within a single pose, then a compensated
+  // 70 ms hold with none. Each authored pose owns exactly one beat.
+  await beat(30)
+  await beat(60)
+  const secondPose = await beat(40)
+  // The first pan step coincides with the last pose deadline. Both
+  // advance the field gesture. The trailing hold only shows the last step.
+  const poses = [
+    firstPose,
+    secondPose,
+    await beat(70),
+    await beat(90),
+    await beat(20),
+    await beat(90),
+  ]
+  expect(poses).toEqual([1, 2, 4, 4, 5, 6].map((delta) => Number(origin) + delta))
+  // Boarding at time zero does not advance the field. A simultaneous
+  // pair of offsets and the final displacement own one beat each.
+  const landing = frame()
+  await beat(10)
+  expect(await beat(90)).toBe(landing)
+  expect(await beat(100)).toBe(Number(landing) + 1)
+  const held = await beat(100)
+  expect(held).toBe(Number(landing) + 2)
+  expect(state().dialogue).toBe(true)
+  expect(await beat()).toBe(held)
+  expect(await beat()).toBe(held)
+  fixture.assertInputUnchanged()
+})

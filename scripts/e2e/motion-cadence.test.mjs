@@ -150,7 +150,8 @@ test('the live party branch clears the authored pose on displacement and acknowl
     ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
   const branches = []
   function visit(node) {
-    if (ts.isIfStatement(node) && node.expression.getText(ast) === 'partyMove') branches.push(node)
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'advancePartyStep')
+      branches.push(node)
     ts.forEachChild(node, visit)
   }
   visit(ast)
@@ -193,9 +194,9 @@ test('the live party branch clears the authored pose on displacement and acknowl
         let walking = false, facing = 'down', stepFrame = 0
         let scriptedPartyLandingNeedsPaint = false
         let authoredPartyFacing = { owner: { running: true }, facing: 'left' }
+        ${branch.getText(ast)}
         return () => {
-          const partyMove = motion.partyMove
-          ${branch.getText(ast)}
+          if (motion.partyMove) advancePartyStep(motion.partyMove, false)
           return authoredPartyFacing
         }
       `,

@@ -18,6 +18,24 @@ export function fieldBoundary(restore, facing, battleLeg) {
       state: { position },
     } = trace.events.findLast((e) => party(e) && e.order <= leg.endOrder)
     assert.equal(scene, spec.completion.scene)
+    if (spec.completion.mode === 'blocked-world') {
+      const last = leg.replay.steps.at(-1)
+      const edge = trace.inputs.find((e) => e.order > last.order && e.type === 'keydown')
+      assert(edge && edge.order > leg.endOrder)
+      const control = trace.events.findLast((e) => e.kind === 'control' && e.order < edge.order)
+      assert.deepEqual([control.sceneVisit, control.state], [sceneVisit, false])
+      assert(
+        trace.worldRenders.some(
+          (p) =>
+            p.sceneVisit === sceneVisit &&
+            p.scene === scene &&
+            p.order > last.order &&
+            p.order < edge.order,
+        ),
+        'missing scene paint after contact',
+      )
+      return { scene, position, ready: false, dialogue: false }
+    }
     const dialogue = spec.completion.mode === 'dialogue'
     const last = leg.replay.steps.at(-1)
     if (spec === restore) {
@@ -32,11 +50,17 @@ export function fieldBoundary(restore, facing, battleLeg) {
         assert.deepEqual(actors.party.position, position)
         return { scene, position, ready: true, dialogue: false }
       }
+      if (spec.landingContact) {
+        assert(
+          !dialogue && edge.key === 'Enter',
+          'first key after landing must settle the encounter',
+        )
+      }
       const before = trace.events.findLast((e) => party(e) && e.order < edge.order)
       const control = trace.events.findLast((e) => e.kind === 'control' && e.order < edge.order)
       assert.deepEqual(
         [before.sceneVisit, before.state.position, control.sceneVisit, control.state],
-        [sceneVisit, position, sceneVisit, !dialogue],
+        [sceneVisit, position, sceneVisit, !dialogue && !spec.landingContact],
       )
       if (dialogue && spec !== battleLeg) {
         const prompt = trace.pages.find(
@@ -59,6 +83,7 @@ function verifyLeg(engine, leg, spec, trace, readBoundary, battles) {
     trace,
     scene: spec.scene,
     ready,
+    blockedWorld: spec.completion.mode === 'blocked-world',
     inputCount: spec.holds.length * 2,
     end: {
       scene: engine === 'game' ? Number(scene.slice(1)) + 1 : scene,
@@ -68,7 +93,13 @@ function verifyLeg(engine, leg, spec, trace, readBoundary, battles) {
     },
   })
   assert.deepEqual(replay, leg.replay)
-  assertConsecutiveRouteSteps(trace, replay.steps, battles)
+  if (spec.landingContact) {
+    assert.deepEqual(
+      battles.map((b) => [b.id, b.position]),
+      [[spec.landingContact, spec.completion.position]],
+    )
+    assertConsecutiveRouteSteps(trace, replay.steps)
+  } else assertConsecutiveRouteSteps(trace, replay.steps, battles)
   return replay.steps
 }
 

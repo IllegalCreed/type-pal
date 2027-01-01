@@ -32,6 +32,7 @@ import {
   type ScriptMovementPreview,
 } from '../core/script-movement-preview.js'
 import { DsButton, DsSelect, DsTag, DsToolbar } from './design-system/index.js'
+import { previewFrames } from './preview-frames.js'
 import {
   DEFAULT_PREVIEW_ZOOM,
   drawScriptMovementPreview,
@@ -315,8 +316,6 @@ export function PreviewCanvas(props: {
     const ctx = canvas?.getContext('2d')
     if (!loaded || !canvas || !ctx) return
     const { renderer, map, spritesByAsset } = loaded
-    let raf = 0
-    let last = performance.now()
     const leadDef = leaderSpriteId ? spriteById.get(leaderSpriteId) : undefined
     // 相机中心(世界像素):向兴趣点平滑趋近;首帧直达(免开场长飘)
     let cam: { x: number; y: number } | null = null
@@ -360,16 +359,9 @@ export function PreviewCanvas(props: {
       return gridToPixel(v.player.pos)
     }
 
-    const frame = (now: number): void => {
-      // 首帧时间戳可能早于 effect 采样，计时和镜头都只能向前推进。
-      const dt = Math.max(0, Math.min(100, now - last))
-      last = now
-      playback.tick(dt)
+    return previewFrames(playback, (now, dt) => {
       // The controller commits synchronously; React installs the matching map on its next render.
-      if (playback.presentation.scene !== scene) {
-        raf = requestAnimationFrame(frame)
-        return
-      }
+      if (playback.presentation.scene !== scene) return
       const v = playback.presentation.view
 
       const draws = previewSpriteDraws(
@@ -422,10 +414,7 @@ export function PreviewCanvas(props: {
       if (!presenting) drawScriptMovementPreview(ctx, movementPreview, camera, zoom)
       // 淡幕
       drawScriptFade(ctx, v.fadeBlack, v.fadeColor, v.fadeDirection)
-      raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
+    })
   }, [
     status,
     displayScene,

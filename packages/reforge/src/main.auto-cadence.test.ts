@@ -9,9 +9,10 @@ import {
   target,
 } from './__tests__/runtime-shell/automatic-scene.js'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { drain } from './__tests__/runtime-shell/driver.js'
+import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellScene } from './__tests__/runtime-shell/project.js'
 import { advance, state } from './__tests__/runtime-shell/scenarios.js'
+import { interactiveWalker } from './__tests__/runtime-shell/scene-entry.js'
 import { expectDefined } from './defined.js'
 
 test('foreground nudges keep the motion phase across a late frame but do not shorten a separate hold', async () => {
@@ -77,11 +78,14 @@ test('a late pose preserves its next beat without shortening the hold after a se
   unchanged()
 })
 
-test('a one-beat wait after an automatic step resumes on the next world tick under uneven frames', async () => {
+test.each([
+  { kind: 'stepEntity', target, dir: 'down' },
+  { kind: 'moveEntity', target, to: { col: 4, row: 4.25, height: 0 }, speed: 'slow' },
+] as const)('a one-beat wait after automatic $kind resumes on the next world tick under uneven frames', async (walk) => {
   const first = shellScene('a')
   first.entities = [
     automatic(target.entity, [
-      { kind: 'stepEntity', target, dir: 'down' },
+      walk,
       { kind: 'wait', ms: 100 },
       { kind: 'nudgeEntity', target, dx: 0, dy: 2 },
       { kind: 'animEntity', target },
@@ -349,5 +353,92 @@ test.each([
   expectStrides(samples)
   if (preWait > 0) expectAlignedWaits(samples, waitStarted, ambientFinishedAt)
   expect(state().script.running).toBe(false)
+  unchanged()
+})
+
+test('a moving trigger owner meets each scripted party step before takeover on uneven frames', async () => {
+  const scene = shellScene('a')
+  const owner = interactiveWalker('target', 1, [
+    {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'routine' },
+    },
+    { kind: 'moveParty', to: { col: 4, row: 2, height: 0 }, speed: 'fast' },
+    { kind: 'takeEntity', target },
+    { kind: 'wait', ms: 800 },
+  ])
+  const routine = automatic('target', [
+    {
+      kind: 'loop',
+      mode: 'forever',
+      body: [
+        { kind: 'wait', ms: 100 },
+        { kind: 'nudgeEntity', target, dx: 0, dy: -4 },
+        { kind: 'animEntity', target },
+      ],
+    },
+  ])
+  owner.behaviors = { ...owner.behaviors, auto: expectDefined(routine.behaviors?.auto) }
+  scene.entities = [owner]
+  const { h, unchanged } = await bootAutomaticScene(scene)
+  await key(h, 'Enter', 118)
+  const pose = () => [
+    state().player.pos.col,
+    state().entities.find((q) => q.id === target.entity)?.pos.col,
+  ]
+  expect(pose()).toEqual([2, 2])
+  const samples = []
+  for (const ms of [83, 117, 88, 94, 100, 100]) {
+    await h.frame(ms)
+    samples.push(pose())
+  }
+  expect(samples).toEqual([
+    [2, 2],
+    [2.5, 1.75],
+    [3, 1.5],
+    [3.5, 1.25],
+    [4, 1],
+    [4, 1],
+  ])
+  unchanged()
+})
+
+test('a trigger changes routine before a due automatic effect from its previous owner', async () => {
+  const scene = shellScene('a')
+  const owner = interactiveWalker('target', 1, [
+    { kind: 'setEntityTriggerActivation', target, selection: { kind: 'disabled' } },
+    {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'next' },
+    },
+    { kind: 'wait', ms: 400 },
+  ])
+  const old = automatic('target', [
+    { kind: 'wait', ms: 100 },
+    { kind: 'giveMoney', delta: 5 },
+  ])
+  const next = automatic('target', [{ kind: 'giveMoney', delta: 7 }])
+  owner.pos = { col: 4, row: 2, height: 0 }
+  const page = expectDefined(owner.pages?.[0])
+  page.auto = 'routine'
+  page.triggerActivation = { on: 'touch', range: 1 }
+  owner.behaviors = {
+    ...owner.behaviors,
+    auto: {
+      ...old.behaviors?.auto,
+      next: { ...expectDefined(next.behaviors?.auto?.routine), order: 1, label: 'Next' },
+    },
+  }
+  scene.entities = [owner]
+  const { h, unchanged } = await bootAutomaticScene(scene)
+  expect(state().world.money).toBe(50)
+  await key(h, 'ArrowRight', 100)
+  expect(state().world.money).toBe(57)
+  await h.frame(100)
+  expect(state().world.money).toBe(57)
   unchanged()
 })

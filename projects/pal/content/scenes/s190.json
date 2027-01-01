@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：前去解救被挟持的老村长",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-25116"
                       }
                     }
-                  ]
+                  ],
+                  "label": "前去解救被挟持的老村长"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "木道人所在的林间隘口"
     },
     {
       "id": "e3196",
@@ -84,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：从林中折返桃源村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-25112"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从林中折返桃源村"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "追寻木道人的回村路"
     },
     {
       "id": "e3197",
@@ -138,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "追寻木道人：林中遇见宋贺文",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -147,6 +151,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s190",
+                        "entity": "e3197"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -171,9 +182,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.宋贺文"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -201,6 +216,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -220,6 +239,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -254,6 +277,10 @@
                         },
                         {
                           "kind": "clearDialog"
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 60
                         }
                       ]
                     },
@@ -274,6 +301,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -303,6 +334,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -329,6 +364,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -350,6 +389,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -369,6 +412,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -396,6 +443,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -428,6 +479,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -450,6 +505,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -503,6 +562,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -524,11 +587,19 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初遇：问明带路原委，宋贺文让开"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s190",
+                        "entity": "e3197"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -545,17 +616,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.宋贺文"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再问：宋贺文提醒提防金铃"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "宋贺文（林中拦路）"
     },
     {
       "id": "e3198",
@@ -580,7 +654,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "追击的小树妖、半人树妖、尖头树妖（下方）"
     },
     {
       "id": "e3199",
@@ -605,7 +680,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-7"
-      }
+      },
+      "label": "追击的蛹、蜜蜂"
     },
     {
       "id": "e3200",
@@ -630,7 +706,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-376"
-      }
+      },
+      "label": "追击的凤梨小妖、牡丹精（下方）"
     },
     {
       "id": "e3201",
@@ -655,7 +732,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖（下方）"
     },
     {
       "id": "e3202",
@@ -680,7 +758,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-218"
-      }
+      },
+      "label": "追击的黑衣道众群"
     },
     {
       "id": "e3203",
@@ -705,7 +784,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-217"
-      }
+      },
+      "label": "追击的凤梨小妖"
     },
     {
       "id": "e3204",
@@ -730,7 +810,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖（上方）"
     },
     {
       "id": "e3205",
@@ -755,7 +836,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-220"
-      }
+      },
+      "label": "追击的黑衣道众"
     },
     {
       "id": "e3206",
@@ -780,7 +862,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-5"
-      }
+      },
+      "label": "追击的蜜蜂、蛹"
     },
     {
       "id": "e3207",
@@ -805,7 +888,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "追击的小树妖、半人树妖、尖头树妖（上方）"
     },
     {
       "id": "e3208",
@@ -830,7 +914,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-204"
-      }
+      },
+      "label": "追击的半人树妖"
     },
     {
       "id": "e3209",
@@ -856,7 +941,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-376"
-      }
+      },
+      "label": "追击的凤梨小妖、牡丹精（上方）"
     },
     {
       "id": "e3210",
@@ -882,7 +968,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：傀儡虫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -911,6 +997,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -924,7 +1014,8 @@
                             "text": "dlg.12379"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -933,7 +1024,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得傀儡虫"
                 },
                 {
                   "id": "legacy-002",
@@ -952,13 +1044,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "近村的傀儡虫宝箱"
     },
     {
       "id": "e3211",
@@ -984,7 +1078,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：蜂王蜜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1013,6 +1107,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1026,7 +1124,8 @@
                             "text": "dlg.12359"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1035,7 +1134,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得蜂王蜜"
                 },
                 {
                   "id": "legacy-002",
@@ -1054,13 +1154,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜宝箱"
     },
     {
       "id": "e3212",
@@ -1086,7 +1188,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：灵蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1115,6 +1217,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1128,7 +1234,8 @@
                             "text": "dlg.12351"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1137,7 +1244,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得灵蛊"
                 },
                 {
                   "id": "legacy-002",
@@ -1156,13 +1264,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵蛊宝箱"
     },
     {
       "id": "e3213",
@@ -1188,7 +1298,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：女娲石",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1217,6 +1327,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1230,7 +1344,8 @@
                             "text": "dlg.12372"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1239,7 +1354,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得女娲石"
                 },
                 {
                   "id": "legacy-002",
@@ -1258,13 +1374,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林中的女娲石宝箱"
     },
     {
       "id": "e3214",
@@ -1290,7 +1408,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：傀儡虫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1319,6 +1437,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1332,7 +1454,8 @@
                             "text": "dlg.12379"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1341,7 +1464,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得傀儡虫"
                 },
                 {
                   "id": "legacy-002",
@@ -1360,13 +1484,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "林中的傀儡虫宝箱"
     },
     {
       "id": "e3215",
@@ -1392,7 +1518,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：女娲石",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1421,6 +1547,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1434,7 +1564,8 @@
                             "text": "dlg.12372"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1443,7 +1574,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得女娲石"
                 },
                 {
                   "id": "legacy-002",
@@ -1462,13 +1594,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "深处的女娲石宝箱"
     },
     {
       "id": "e3216",
@@ -1494,7 +1628,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：神仙茶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1523,6 +1657,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1536,7 +1674,8 @@
                             "text": "dlg.12360"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1545,7 +1684,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得神仙茶"
                 },
                 {
                   "id": "legacy-002",
@@ -1564,19 +1704,21 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "神仙茶宝箱"
     }
   ],
   "battleMusic": "music.pal.037",
   "entries": {
     "pal-entry-56e53960": {
-      "label": "原版落点 (147, 88, 0)",
+      "label": "从村中进入追寻木道人的山林",
       "pos": {
         "col": 147,
         "row": 88,
@@ -1584,7 +1726,7 @@
       }
     },
     "pal-entry-f4eb2f86": {
-      "label": "原版落点 (104, -8, 0)",
+      "label": "从木道人所在处退回树林",
       "pos": {
         "col": 104,
         "row": -8,
@@ -1597,7 +1739,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "追寻木道人：进入林中",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1605,7 +1747,8 @@
             "stages": [
               {
                 "id": "initial",
-                "body": []
+                "body": [],
+                "label": "沿用此处的战斗乐曲"
               }
             ]
           }
@@ -1616,7 +1759,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "使用传送：退出追踪木道人的树林",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1637,12 +1780,14 @@
                       "evidenceId": "pal-load-scene-25112"
                     }
                   }
-                ]
+                ],
+                "label": "回到桃源村阿桃所在的路口"
               }
             ]
           }
         }
       }
     }
-  }
+  },
+  "battleFieldId": 47
 }

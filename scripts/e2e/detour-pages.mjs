@@ -27,7 +27,7 @@ export function detourText({ spec, groups, locale }, windows) {
   const questions = {}
   let offset = 0
   for (const v of windows) {
-    const n = v.pages + Number(Boolean(v.item || v.decline || v.first === 38780))
+    const n = v.pages + Number(Boolean(v.item || v.money || v.decline || v.first === 38780))
     const pages = groups.slice(offset, offset + n)
     assert.equal(pages.length, n)
     offset += n
@@ -38,7 +38,7 @@ export function detourText({ spec, groups, locale }, windows) {
       for (const p of g.rows)
         assert.equal(locale[p.id].replace(/<\/?yellow>/gu, ''), p.text, `L${p.ip}`)
       if (g.slot === 'narration') {
-        assert(v.item || v.first === 38780)
+        assert(v.item || v.money || v.first === 38780)
         timed.push(g)
       } else if (g.rows[0].ip === 23517) {
         assert(v.decline)
@@ -209,14 +209,19 @@ export async function detourPages(ctx, src, receipts) {
     // Repeated copies of the same herb have identical IDs and text.
     // Restrict the interval with the two separate native Search actions.
     const i = searches.findIndex((s) => s.id === g.visit)
-    const part = shown.filter((q) => q.atMs >= searches[i].at && q.atMs < searches[i + 1].at)
+    const next = searches[i + 1]
+    if (!next) assert(src.spec.visits[i].remove && i === src.spec.visits.length - 1)
+    const stop = next?.at ?? shown.at(-1).atMs
+    const part = shown.filter(
+      (q) => q.atMs >= searches[i].at && (next ? q.atMs < stop : q.atMs <= stop),
+    )
     const place = notice({ ...ctx, rows: part }, g)
     const end = part.find((q) => q.id === place.clear)
     assert(
       receipts[i].start <= place.atMs &&
         receipts[i].grant >= place.atMs &&
         receipts[i].grant <= end.atMs &&
-        end.atMs <= searches[i + 1].at,
+        end.atMs <= stop,
     )
     return { ...place, owner: receipts[i].owner }
   })

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：登上短坡，镜头上移",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,7 +55,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -69,6 +74,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -77,13 +88,15 @@
                         "row": 3
                       }
                     }
-                  ]
+                  ],
+                  "label": "登上短坡，镜头上移"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山短坡下端"
     },
     {
       "id": "e2950",
@@ -108,7 +121,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走下短坡，镜头下移",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -130,7 +143,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -144,6 +162,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -152,13 +176,15 @@
                         "row": 4
                       }
                     }
-                  ]
+                  ],
+                  "label": "走下短坡，镜头下移"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山短坡上端"
     },
     {
       "id": "e2951",
@@ -183,7 +209,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走下长坡，镜头下移",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -205,7 +231,12 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 48,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -219,6 +250,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -227,13 +264,15 @@
                         "row": 36
                       }
                     }
-                  ]
+                  ],
+                  "label": "走下长坡，镜头下移"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山长坡上端"
     },
     {
       "id": "e2952",
@@ -258,7 +297,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：登上长坡，镜头上移",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -280,7 +319,12 @@
                       "dx": 0,
                       "dy": -8,
                       "frames": 48,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -294,6 +338,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -302,13 +352,15 @@
                         "row": 12
                       }
                     }
-                  ]
+                  ],
+                  "label": "登上长坡，镜头上移"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山长坡下端"
     },
     {
       "id": "e2953",
@@ -333,7 +385,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开灵山，返回神木林入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -355,13 +407,15 @@
                       },
                       "facing": "right"
                     }
-                  ]
+                  ],
+                  "label": "离开灵山，返回神木林入口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "返回神木林的山路"
     },
     {
       "id": "e2954",
@@ -386,7 +440,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：越过灵山，前往大理城外",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -407,7 +461,8 @@
                         "evidenceId": "pal-load-scene-27713"
                       }
                     }
-                  ]
+                  ],
+                  "label": "越过灵山，前往大理城外"
                 }
               ]
             }
@@ -439,7 +494,8 @@
             }
           }
         }
-      }
+      },
+      "label": "通往大理的山路"
     },
     {
       "id": "e2955",
@@ -449,7 +505,8 @@
         "height": 0
       },
       "sprite": "sprite-592",
-      "collide": true
+      "collide": true,
+      "label": "灵山石碑"
     },
     {
       "id": "e2956",
@@ -490,7 +547,8 @@
             }
           }
         }
-      }
+      },
+      "label": "灵山环境声"
     },
     {
       "id": "e2957",
@@ -516,7 +574,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：摘取试炼果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -537,6 +595,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -550,7 +612,8 @@
                             "text": "dlg.12456"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -558,13 +621,15 @@
                       "itemId": "112",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "摘取试炼果"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "试炼果"
     },
     {
       "id": "e2958",
@@ -590,7 +655,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：摘取断肠草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -611,6 +676,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -624,7 +693,8 @@
                             "text": "dlg.12459"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -632,18 +702,20 @@
                       "itemId": "125",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "摘取断肠草"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "断肠草"
     }
   ],
   "entries": {
     "pal-entry-70245d91": {
-      "label": "原版落点 (142, 38, 0)",
+      "label": "从神木林登上灵山",
       "pos": {
         "col": 142,
         "row": 38,
@@ -651,7 +723,7 @@
       }
     },
     "pal-entry-a2dd3b1f": {
-      "label": "原版落点 (119, 10, 0)",
+      "label": "从城外返回灵山",
       "pos": {
         "col": 119,
         "row": 10,
@@ -664,7 +736,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "从灵山传送：回到圣姑家外",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -685,7 +757,8 @@
                       "evidenceId": "pal-load-scene-27709"
                     }
                   }
-                ]
+                ],
+                "label": "回到圣姑家外"
               }
             ]
           }

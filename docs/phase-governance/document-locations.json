@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "0a8c3a965947b0910362046998eee593fb270a1fb80740ec1bb2fe40b3e6f004",
+      "afterSha256": "20d4a807cd2209fba98b061922f6e6b25fc1ddd3b2a59ca745570108042726d7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "37 段编号、标题、锚点和场景、位置、方向逐项对上当前独立回执及同页双端视图。131 按新入口复核，旧预览与新入口均还权于同一位置。135 保留正面调查与绕路区别。旧末柱专项和历史引文未改写。",
-        "reviewedLines": 1474,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "85 段索引、叙事顺序和双端停点一致，208 对话已按阿桃先问、村民接话修正。",
+        "reviewedLines": 1903,
+        "acceptanceScope": "核 158–242 各段场景、坐标、朝向与还权，复查桃源村和未进殿边界。固定历史稿与 HEAD 一致。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "3ab0460beeb881f70223b8697a78f26836e6ec360143ef43e515d97e9b91c591",
+      "afterSha256": "f6597ee07c4eae375e9baba352f7475cdf74102bd288904c5ee9240bed6e98a4",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "独立重算 Git index 4,988 份，已闭合 4,263，余 725。新增 70 份 E2E 脚本和两份 Reforge 辅助均在待核集合，原逐文件表逐字节不变。",
-        "reviewedLines": 4545,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "候选清单新增 123 项均待核，5,111 项中已闭合 4,263 项、未闭合 848 项。",
+        "reviewedLines": 4547,
+        "acceptanceScope": "核第 20–23 行与 HEAD 差异，按候选路径调用 auditCodeQualityLedger。仅核汇总与分类，待提交时纳入 Git 清单。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "4a07e40848d93db9474cfae8e2df507d98dbed27ca07d2239b0c3865dea9e180",
+      "afterSha256": "c7f2f7dcc0b4ee275dcfac087b17fdd6e3f77658a6dbed7bfd69db0b16230ca6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "对照第八章 37 段、54 分支及 157 屋内终点。第七章仍保留，旧版三处转向和九段等待仍是单独草案。",
-        "reviewedLines": 220,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "第九章停在神殿外，后三章暂停。第 182 行改由回执「前八章依赖复核」追溯原卡，保留旧章待验范围。",
+        "reviewedLines": 227,
+        "acceptanceScope": "核第 176–188 行与卡面、时间线、章节回执。核对 85 段主线及 104 路分支，保留旧章待验边界。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "2d1ed2a39c6e45060413b6cb5ff944ca795b7cd15e524faa2797ec0ac72bf7a8",
+      "afterSha256": "5df0de5ecf690dccd0307cce79034d1155519d47947ad4371ea82de926d382bd",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "新增一处第八章章节证据入口，报告、任务和时间线均可追溯。",
-        "reviewedLines": 186,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "苗疆寻药的收尾入口直达本章双端证据，未提升历史材料的验收状态。",
+        "reviewedLines": 187,
+        "acceptanceScope": "核第 58 行、目标文件身份及其分支、预览、联跑栏目。只验入口路由。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "2947b23096f2fb67fbd790c9d1376b38d924abc9033128096b38933009e2fd3e",
+      "afterSha256": "10430c3d0e36c72718fcbfb4ba9243c84a16995c73e29f919b512d2a24be345b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "按两份任务卡头核对新增索引，旧章专项为 draft，第八章为 done，两处均只有一个入口。",
-        "reviewedLines": 768,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "第九章列入已完成，第十至十二章均列草案，标题与入口吻合。",
+        "reviewedLines": 772,
+        "acceptanceScope": "对照四张卡顶部核新增索引行和状态分区，仅接收本次确定性投影。"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "ac6d7ac44e1826bd4b28c5286a84421cccab5f77b71c7d0473fa5619126f5a9b",
+      "afterSha256": "c5e2a345e2b384d8231daf4c8b1bb70647527cdf35ec03030ee8b4dae5ae47de",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "核入战副本、首句接续、触发交还、自身自动行为、脚本改层和光照等待。对照 60 Hz 下的 72 步提交、重绘停留与条件分支，未把短渐变的选步方式扩大到长渐变。",
-        "reviewedLines": 466,
-        "acceptanceScope": "本轮改动和相关规范定向复核，新增历史窗口卡全文核对"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "定点换场、调查转向、自动等待与转角起步规则同运行时一致，固定原文已恢复。",
+        "reviewedLines": 470,
+        "acceptanceScope": "复核现行正文第 59、94–95、108–109、116、140 行，对照脚本调度、转向和队伍移动实现，反解保全段核固定 Git 原源。"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "0d4b95123f57ad766e2e43edca166a9143ac4e57bc16bec5c629e20f0c3559a0",
+      "afterSha256": "bf6239b1f84d39c7b41d2b9adbc085d57b70ddc2e79ce1f63fadd3230077ea69",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "核 verifyUnusedMenu、verifyDetachedLibrary 与原程序摘要。修订后明确检查当前场景、保留运行现场的场景及保有实体行为的场景，符合实际依赖边界。普通槽位读档规则保留。",
-        "reviewedLines": 198,
-        "acceptanceScope": "本轮改动和相关规范定向复核，新增历史窗口卡全文核对"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "只读状态、远程触发选择、道具条件及双猴交接各有独立证明，仍须原摘要与存档预检。",
+        "reviewedLines": 209,
+        "acceptanceScope": "复核第 124–129、145–149 行，对照 checkpoint-content、state-read、recipients 和 recipient-cadence，限开发态续点复用。"
       }
     },
     {
@@ -3806,14 +3806,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
-      "afterSha256": "b0392eccdd67aa23aa36fc2535c732edf52ec582eabfa46b7a67193fc0360055",
+      "afterSha256": "deceee94ba8d0e2e99076248c3bde6589b3a2c86f9cabc6088918e9df6d9d609",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "与旧正文逐字节比对。仅更新启动程序摘要并保留前一绑定。逻辑修改发生在场景换色，未改读取存档后的对象补全。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "鬼阴坛告别第 5 行入口和整段断言未变。桃花林阿奴退场与恢复检查引起同文件指纹变化。",
         "reviewedLines": 111,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "acceptanceScope": "对照前版测试及报告正文，复核告别只播一次的断言和原报告还原。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4031,14 +4031,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "f500ff6c7d885e7055f8d334c892d935435eb7f43cabb176780f1759c003e494",
+      "afterSha256": "9964ee5668ecca986172dcf482667fc959e6afca7ce4d26d28dd185545cb1ecf",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第 263、267 行与录制和交接实现相符。逐一核对 37 种主线截点、容量上限与首个超限字节、原件分块长度及发布前摘要。132 追兵的换帧有原生时钟和贴图依据。137 在 82 号提交收脚，124、127 两次提交分别对应自动等待完成与动画，前后状态逐项相同。保留两次提交和全部绘制，收脚只计一次。",
-        "reviewedLines": 943,
-        "acceptanceScope": "第八章同页交接与录制容量，复核首键前提交、按计划分配的容量、超限反例和原件导出"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "同端 157 各恢复一次，158–242 只串主线，另页试走，保留多次进场、对白与等待的实证要求。",
+        "reviewedLines": 957,
+        "acceptanceScope": "核第 149、284–297 行、章末必查项和续点边界。对照 miao 入口、联跑参数、读回与分屏调用，未重录。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4072,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "cd12c9fd3a04ecd03bf0c09344ff69697f83f823fb0092ae2270135f7dda57bb",
+      "afterSha256": "d838ed7b1f508dd3d1554df19fca8260f62eba1ecd6edba96cca786bbfe58714",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "导航从 120 延至 157，新增阶段页与报告入口，旧阶段和保留范围未扩写为连续全覆盖。",
-        "reviewedLines": 111,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "阶段标识 e2e-158-242 对应苗疆寻药正文与正式报告，历史原文摘要一致。",
+        "reviewedLines": 112,
+        "acceptanceScope": "核第 14、50 行、目录条目、阶段页与报告。189 条路线与清理身份逐一配对，仅评导航，生成索引由中央核验。"
       }
     },
     {
@@ -4359,14 +4359,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "b11a66b050a64f9509d63aef06155e7b8e978d8ce9359e40aaff14edf264c293",
+      "afterSha256": "23777a858f9681f86b25901af3834ae84705cf089e903c1e5b2221a62132b043",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "入场方案与步骤写入临时世界，手选优先、完成路径、删除撤销、队长造型及镜头回正均与预览实现一致。",
-        "reviewedLines": 442,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "初态队伍名单与画布造型分开，成员查询、切场、归队起步与重播规则一致。",
+        "reviewedLines": 446,
+        "acceptanceScope": "核第 102–109 行与侧车解析、Playback、画布推进和查询测试，反解保全段核固定 Git 原源。未另跑预览。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "857dab6275eb899aa92714c7067192f717322e99856b7c2cabda181762e7dd14",
+      "afterSha256": "1f4c8f9bdec89536bc77aafbc2c8fc01f1e5f00b7360cb6de880e7c415eac351",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "37 个唯一条目及其阅读结论一一对应。新章的依赖、执行版本、适用范围和机器证据相符。7 套旧出处可经实际治理读取器还原成基点 14 份原件，7 次替换旧候选均被拒绝。",
-        "reviewedLines": 16208,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "原 37 条中仅 8 条换绑 11 处，旧目录可完整还原。新增条目从 157 接续，未改写旧章。",
+        "reviewedLines": 16802,
+        "acceptanceScope": "按当前读取器核旧 465 处来源和新增 51 处来源，核新章后缀、实件模板与前驱。位置登记另验。"
       }
     },
     {
@@ -4427,14 +4427,14 @@
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "4156b46bd51ace583f9fdbba296abe8ae5d6e32d8efd811a4ec133ef0611a77c",
+      "afterSha256": "43cdc1002c14ae9c928b357114d16fc7f754c7926e9b9c7ea2aefb4527a78946",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "18 处现行引用均有实物。唯一变更的启动程序前 693 行与固定基点一致，357 行仍调用 supplySupplementalSceneObjects。原候选、版本、运行与未运行结论保留。",
-        "reviewedLines": 720,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "第 5 行仍指向原告别断言，旧指纹 1885f0b 已存档，现行 14a4dbf 与源码一致。",
+        "reviewedLines": 736,
+        "acceptanceScope": "核脚本修正来源、历史回放和 28 项附件保全，原内容版本 22 与最低存档版本 12 不变。"
       }
     },
     {
@@ -4534,105 +4534,105 @@
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "4ecc76b4afe9f23e8aaff1ad248cb67cb5893249344258829e6f90b12f90cab3",
+      "afterSha256": "38006c355de0ef7023bb804bdd5f97776ba1050c571464675f28c8608f22928c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "6 个工程域、37 个唯一条目，新增项目只归 e2e，组内由 24 增至 25。旧行、链接、状态和责任人未变。",
-        "reviewedLines": 105,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "38 个唯一条目分属 6 个工程域，苗疆寻药只列入 e2e，该域由 25 条增至 26 条。",
+        "reviewedLines": 106,
+        "acceptanceScope": "按目录工程域重算全表，核各域条目数、状态和正式报告链接。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "9539eb8ae7644b0714ba99c510799e9daf381e58024d4d7c603248fbb2b26088",
+      "afterSha256": "37396e5c6d62e6af1b656d3de5345320387f1268936c8d5593b01a8f20a0861c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "5 个引擎组的 69 条归属逐项一致。新章分别归入 Game 与 Reforge，跨端只计 1 个文档 ID。",
-        "reviewedLines": 131,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "5 个引擎组共 71 个成员关系，Game 为 31 条，Reforge 为 34 条，新增两行指向同一报告。",
+        "reviewedLines": 133,
+        "acceptanceScope": "按 engines 数组核 38 个唯一条目，检查跨引擎分组和重复链接的实际落点。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "ae2582d6b2588674df1206bf5bdf4150af0f8d973639cdd79179127aa62061a7",
+      "afterSha256": "897ece22b27c9223fc49a38c9a1839bac906fc98ecbb7e7bbc7c45c99ce1d682",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "36 个模块组。仅新增 e2e/shushan 分组，组内只有正式阶段报告，其余 35 个分组投影保持原样。",
-        "reviewedLines": 285,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "新增 e2e/miao 组仅含苗疆寻药，合计 37 个组合、38 个唯一条目。",
+        "reviewedLines": 292,
+        "acceptanceScope": "按工程域与模块组合核每个表头、成员、状态、责任人和报告路径。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "d53120c1fa23490d8f3079717232b0117ba34adc3be0effcadc6dd05547bb1e2",
+      "afterSha256": "39db9638a261ce5cd89e7bd2f5279ae49dbaca6f977e9c70489b5aece014105b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "37 份文档的维护责任均归 Codex。仅新增一行，未重写旧责任或历史验收。",
-        "reviewedLines": 73,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "38 个条目均归入 Codex，苗疆寻药只出现一次，状态为 verified。",
+        "reviewedLines": 74,
+        "acceptanceScope": "重算 Owner 归属及唯一条目数，核正文链接，不从责任人推定独立验收。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "295e0ab7010c0c24d7bce0ac2abb0bd935df067ad7d07bb4fa6ae4b7acb12871",
+      "afterSha256": "45870dcb6e0f05b949e19d678ec0b615d3a4c3fa21a42fd54d88e347e50f1746",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "3 个阶段组共 66 条归属。新章同时列入 phase1 与 phase2，两处均链接同一份正式报告。",
-        "reviewedLines": 116,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "3 个适用阶段组共 68 个成员关系，新增条目分别进入 phase1 和 phase2，未进入 ops。",
+        "reviewedLines": 118,
+        "acceptanceScope": "按 phase 数组核 31、36、1 条成员及其状态和正式报告链接。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "65639cd40f45df9d7df0d78dea20aa6efcbc9afdee89898fb1278175d842a0f2",
+      "afterSha256": "b6e4388abf3fee7a3bab1ff1d4476b3ae596d53f8e88f7f5b6419c681c506d3e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "22 个正式阶段、21 个 verified，006 仍为 rework。全部版本行与对应报告和机器回执一致，旧 21 行逐字保留。121–157 为 227854998 基点、内容 23、最低存档 12、23 项源码定位，实测日 2026-12-30。",
-        "reviewedLines": 89,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "23 个阶段中 22 个 verified，006 保留 rework。新章的版本 23、最低读档版本 12、51 处来源与目录一致。",
+        "reviewedLines": 91,
+        "acceptanceScope": "核阶段资格、两张表的 ID、候选指纹、核验日期和版本适用性链接。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "adc751262d97091e01ce4d0294f2fbd2c5218fb85a2fa8f951c3f7746cc5b7d4",
+      "afterSha256": "2ddd1a1c2a7fa6105ecbf935452aa52006faf9664957670960347e046a45cb12",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "5 个状态组，verified 由 22 增至 23，其余组未变。新章状态来自正式登记，旧返工项未转为通过。",
-        "reviewedLines": 101,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "38 条分为 5 组，verified 从 23 增至 24，唯一 rework 仍为 006。",
+        "reviewedLines": 102,
+        "acceptanceScope": "按原登记状态重算全部成员。反向改动新章状态可检出索引差异。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "552d95c708a96ad892edc42224afe7734b6719dbdde6961c68bae8fe8b5477f5",
+      "afterSha256": "0a1c9b6c8d5db27ee2f37ddd4a1ee613a7c90c7c49157836644040cdebe755e3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "45 个标签组共 145 条归属。只新增 story、npc、checkpoint、visual 四项且均指向同一个稳定 ID。",
-        "reviewedLines": 313,
-        "acceptanceScope": "逐项核对八份索引的成员、版本、归属、旧条目及其与测试目录的对应关系。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "45 个标签组共 149 个成员关系，苗疆寻药在 checkpoint、npc、story、visual 各出现一次。",
+        "reviewedLines": 317,
+        "acceptanceScope": "逐组核标签、稳定 ID 和报告链接，按唯一 ID 仍为 38 条。"
       }
     },
     {
@@ -5110,14 +5110,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "ece2880c3567fbf06e91a268849d3b88489f2612c3d3ffcea391990e9891d7d7",
+      "afterSha256": "b76b09af112cf58b1130e5a8d0e9a729cc1328c914c87bf55c0ca270d302841d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "核对基点 26,836 条、30 个旧分卷与 Git 索引，原记录和顺序未变。新增 6 卷逐行对应签发批次 5,241 条，全部绑定正式章节回执及唯一审查条目，重打包字节相同。2,218 项沿用历史判定，3,023 条新章事件对应 1,358 次调用，16 次保留审查中且没有优化结论。",
-        "reviewedLines": 312,
-        "acceptanceScope": "逐卷核对第八章增量、基点旧卷、事件顺序和证据指针。"
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "55 卷共 48537 条，旧 36 卷未改，新增 6617 条裁定和 9843 条历史复核逐条匹配签署批次。",
+        "reviewedLines": 409,
+        "acceptanceScope": "核分卷摘要、原件引用、543 个入口和 3277 个上下文。保留 151 个未调用入口及历史待复核、孤立记录。"
       }
     },
     {
@@ -8469,27 +8469,27 @@
     {
       "path": "docs/testing/e2e/stages/038-baihe-prescription/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "e624ad4d0551594753632f3e33456ed4ff709a7b92869f56cdbc4295a2316359",
+      "afterSha256": "1976ff30043e77e37b92ebc92e213b2d1b3276f329e65c0f23d9ae50b0bffb76",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "白河庭院的版本识别与现行脚本相符。仅更新元数据，原探病、煎药和分头找药的实测正文保留。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "菜园巡路入口移至第 393 至 400 行，仍验人物末步和院内单人还权，原正文可还原。",
         "reviewedLines": 51,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "acceptanceScope": "核 037 接续、s052 [84,28] 终点与巡路来源。只接收来源更新。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-038.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "5e9b6088fff29ed56d0e33ce1cfd6b2a785c572959dbf10b379f1f051a6a2b92",
+      "afterSha256": "8268c0ab9fe75ec4a2fdf9525e8c45259f56f37702f31047661a32708cd5739b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/capital_docs_review",
-        "date": "2026-12-28",
-        "conclusion": "庭院巡逻核验入口移至 391 至 398 行。原验证、录制、读回及用户接受记录均保留。",
-        "reviewedLines": 294,
-        "acceptanceScope": "第七章京城蝶恋。核对双端实录、同页连续执行、分支、编辑器预览、脚本台账及前章来源。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "菜园背景核验的原第 391 至 398 行及摘要完整保留，038 双端原回执摘要一致。",
+        "reviewedLines": 310,
+        "acceptanceScope": "核新旧巡路锚点、执行步骤及原始求医回执，验证逐字节还原。"
       }
     },
     {
@@ -8703,27 +8703,27 @@
     {
       "path": "docs/testing/e2e/stages/042-052-baihe-return/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "d70dfb50a14260eef99969b2470ddf71f41718df6dc0c27e4ed01b58c8f7e566",
+      "afterSha256": "4b16de1ad3e6abd70c3526b94cb5a64bcf6da7ad6a62fe0942e23906f94bb719",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第三章同页终点仍取 RETURN_END，白河村 s049 [69,9] 朝右还权。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "分屏改从章节登记读取终点，第三章仍在白河村 s049 [69,9] 朝右还权。",
         "reviewedLines": 56,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "acceptanceScope": "实读第三章终点，核第 45 行与前版分屏选择及正文保全。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-042-052.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "52aa9e2d19a116be349adb6ffa4d7b52f061ad63c8e4d9da3c23f0084eb5b7fd",
+      "afterSha256": "cb93d27be5b200b0fc2c4ca9c2f2336eeaba8c40295aa8910eb7ea14689165f4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第三章同页终点仍取 RETURN_END，白河村 s049 [69,9] 朝右还权。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
-        "reviewedLines": 420,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "终点来源换绑后仍对应第三章原录制，052 还权和另读一步的证据未改。",
+        "reviewedLines": 436,
+        "acceptanceScope": "核来源历史及第三章原始回执摘要，验证旧机器回执可精确还原。"
       }
     },
     {
@@ -8794,14 +8794,14 @@
     {
       "path": "docs/testing/e2e/stages/053-065-guiyin/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "fd4a99d924d22aa93bfbf5785191d51e58c27267309c6c5b7b954d65dcd25004",
+      "afterSha256": "34f7d0f166fa646578e2aa540ff0bad8b0367dce652b038d15a1699a858f6ea3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第四章同页终点仍取 guiyinGoal.end，扬州城外 s083 [101,-7] 朝上还权。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "鬼阴山动画入口移至第 133 至 140 行，章节终点仍为扬州城外 s083 [101,-7] 朝上。",
         "reviewedLines": 62,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "acceptanceScope": "对照动画帧序调用与第四章终点，核正文未改及旧报告还原。"
       }
     },
     {
@@ -8820,14 +8820,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-053-065.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "b47f83e075e55b8c98561d0893f8c7966f4f8a846a4bf9ccd8ebc3864157fda0",
+      "afterSha256": "2e5c43b3c079c5483dfc78a7be15901f47991bf05b12a2e48f813540ad67a8e4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第四章同页终点仍取 guiyinGoal.end，扬州城外 s083 [101,-7] 朝上还权。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
-        "reviewedLines": 424,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "动画和还权两处来源依次换绑，保留原动画锚点、章节切点及第四章原回执。",
+        "reviewedLines": 447,
+        "acceptanceScope": "核双来源顺序、拒绝旧帧序行号回填，回查原始回执摘要。"
       }
     },
     {
@@ -8872,27 +8872,27 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-066-081.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "6ea94c2a71f21ad02f203ef591ac810b496c20a4ae9b281583a2ddc12eafcd93",
+      "afterSha256": "fb4204da3c76fc47bd2dc0363a70fcb05c2989caa97931d4b3c59329edb6d938",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第五章在 081 的暂停时间切分，保留扬州侧末帧，前后源码中分片函数相同。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
-        "reviewedLines": 445,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "保留环境声与共用分屏的前版来源和原始回执摘要，081 边界未越入山道。",
+        "reviewedLines": 468,
+        "acceptanceScope": "核第 26 至 33 行和第 354 至 361 行，反转旧来源顺序时读取器拒绝。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-082-096.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "681e4a0c3ea9fc42a85cba581a62e842fec332a8e635b6e5fac5489e3f319b16",
+      "afterSha256": "db0f53115c9b0eadcbacfaf5b07962d68af0bc6e7582a51dad0517a15e51d9d2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第六章仍从 081 边界切至 082–096 山路段，共用扬州联跑的 065 前驱和原录制。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
-        "reviewedLines": 467,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "山道环境声和共用录像两处换绑可逆，与第五章共用的原始回执摘要一致。",
+        "reviewedLines": 490,
+        "acceptanceScope": "核两章共享来源及 082 之后的切分范围，验证第六章原回执还原。"
       }
     },
     {
@@ -8911,14 +8911,14 @@
     {
       "path": "docs/testing/e2e/stages/066-081-yangzhou/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "1dff78aa142170e81130ee7ba3b7cb145f84fff4d9fd268f99f9598912f85476",
+      "afterSha256": "9babc9b0e076c83a46e29402ba85c5f2c5a011b524a9408c75392d7f3965aadf",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第五章在 081 的暂停时间切分，保留扬州侧末帧，前后源码中分片函数相同。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "环境声按运行次序认领，081 仍在北门外 s105 [74,60] 朝上还权处分片。",
         "reviewedLines": 70,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "acceptanceScope": "核环境声归属、共享录像 081 暂停边界与第五章原正文。"
       }
     },
     {
@@ -8937,14 +8937,14 @@
     {
       "path": "docs/testing/e2e/stages/082-096-mountain/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "02939d7371c22f2249327bd360c5daf82113e2933175fa1170908203f1204ac9",
+      "afterSha256": "91938e4c143986ac30fca29213d9b0e7f9bf53b147d339a2704d890e54bd064d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第六章仍从 081 边界切至 082–096 山路段，共用扬州联跑的 065 前驱和原录制。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "第六章沿用 081 的同页切点，从 082 继续，仍在京城外 s107 [83,22] 朝上还权。",
         "reviewedLines": 67,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "acceptanceScope": "核山道环境声、共享录像后段和实际章节终点，复核原正文保全。"
       }
     },
     {
@@ -8976,14 +8976,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-097-120.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "6c7fe8e56611ba8760cdef37d1457400ee5f8b4c9205c95465d91832a2a0bf50",
+      "afterSha256": "ad26e4e5747f8077ab2d3438af063645691159391dd8f9aaa68f0577e2cac28f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第七章改指实际经过的 finalControl 山门分支。verifySuzhouHandoff 在 176 行，新增灯火场景未进入这 36 条路线。直接调用与分屏选项均可追溯。逐项复核新旧源码与前驱摘要，旧候选、版本、运行记录、失败事实和判定均未改写。",
-        "reviewedLines": 582,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "第 45 行现指向同一山门终点，前版第 49 至 60 行及原录制摘要完整保留。",
+        "reviewedLines": 598,
+        "acceptanceScope": "核第七章来源变更、原生回执摘要与历史执行保全。"
       }
     },
     {
@@ -9002,14 +9002,14 @@
     {
       "path": "docs/testing/e2e/stages/097-120-capital/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "c503ca35ae9d98d14f46d9941d0cdc6b88a78af55c583e223fcb1effb6a53a89",
+      "afterSha256": "122ecd16dca8499e8f2edd9c4fceee576c209abed42c27d39a1c8f0628416d8b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "第七章改指实际经过的 finalControl 山门分支。verifySuzhouHandoff 在 176 行，新增灯火场景未进入这 36 条路线。直接调用与分屏选项均可追溯。报告正文逐字节不变，机器元数据与目录及证据一致，4 处本地链接均可定位。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "第七章分屏按登记取蜀山山门 s155 [132,68] 朝左还权，未提前进入前院。",
         "reviewedLines": 80,
-        "acceptanceScope": "依据原始版本、当前调用与文档链接复核战斗队列及第三至第七章的分屏和交接引用。旧版裁定、原录制和旧版引用保留。"
+        "acceptanceScope": "核 120 终点选择、山门对白后的停止条件与正文还原。"
       }
     },
     {
@@ -9067,14 +9067,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-121-157.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "ecf82d75897d3b99d8466dc8a25a00e7995b945c1e56e7b352153d68da588ae9",
+      "afterSha256": "28d4abd82caf721b3753c964aef61080480eacb5e90951562bf9f62c6f39eed0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "严格解析并核对 23 个现行来源位置、双端合同、步骤与主张。章节证据 Git 对象和 SHA-256、步骤指针、91 项、同页及成片摘要一致。分屏进入 finalControl 的第八章分支。",
-        "reviewedLines": 311,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "第八章终点绑定与原回执一致，误用 081 共用录像切点时读取器拒绝。",
+        "reviewedLines": 327,
+        "acceptanceScope": "核 157 还权、原生回执摘要和旧机器回执逐字节还原。"
       }
     },
     {
@@ -9093,14 +9093,118 @@
     {
       "path": "docs/testing/e2e/stages/121-157-shushan/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "00f78213399233e3a25e4b55d137604a99154c4baeb80d4be87c165cbfe230bf",
+      "afterSha256": "cae3615e64cc9784d3050587db5e36b6c49b5b180ff7088581226820ea5c760d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/bronze_audit",
-        "date": "2026-12-30",
-        "conclusion": "逐项解析 91 行入口与实参，调用已登记选取器复核 37 段主线和 54 路分支的身份、父段、起止现场。元数据、正文版本、独立读回与同页边界一致。",
+        "reviewer": "/root/miao_native_window",
+        "date": "2027-01-01",
+        "conclusion": "圣姑家 s174 [47,14] 朝右仍为 157 终点，章节接续未改写塔崩与告别的原报告。",
         "reviewedLines": 135,
-        "acceptanceScope": "第八章主线、分支、编辑器与同页运行复验。按旧版、实际原件与正式入口核正文、来源及下游接续，保留部分访问和旧章待验。"
+        "acceptanceScope": "核第八章分屏终点与 158 前驱关系，验证旧正文可还原。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH10-1-dream.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "b822d4e065eebcd196c73f3d09aff0cafd75540fdb8cd45af398d8e6ebcf881c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "神殿内接续仍为草案，作者恢复前暂停，未授开发或实跑信用。",
+        "reviewedLines": 32,
+        "acceptanceScope": "仅核第 3、23、31 行与看板、索引的第九章停止边界，未执行第十章。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH11-1-trial.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6b427798055b3d0ec69209f69cff6acf4c8e3d772c93df3d179595c9aa8585a8",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "试炼窟与求雨仅保留隔离草案，未进入开发及运行验收。",
+        "reviewedLines": 32,
+        "acceptanceScope": "仅核第 3、23、31 行与看板、索引的第九章停止边界，未执行第十一章。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH12-1-finale.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "060fe02acea2d3c2215ca9d10ec6dd9cdf1cba2a59c79e44143c5b6eb17d4f57",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/miao_authored_window",
+        "date": "2027-01-01",
+        "conclusion": "南诏与结局仍为草案，未取得接续开发或验收准入。",
+        "reviewedLines": 32,
+        "acceptanceScope": "仅核第 3、23、31 行与看板、索引的第九章停止边界，未执行第十二章。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH9-1-miao.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "5998a8c594ecd1ce0812f7becf9b59747e6f464803205bf0a3545dff7e9ae123",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "189 份清理回执按最终签名复算一致，移除 1890 项共 15330505168 字节，另列透明压缩节省空间。",
+        "reviewedLines": 690,
+        "acceptanceScope": "核任务边界、八处多版回执、保留分屏及终档、已删路径和 5406 项压缩清单。不外推后续章节或仓库集成状态。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "8ede7fbf82048be205190f29c14a11dadfe9d5b0b046070e978a9d43e6f33b9b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "189 行实测表和 137 个留存文件摘要相符。85 段联跑的帧数、页数、读回与原速分屏声道回执一致。",
+        "reviewedLines": 513,
+        "acceptanceScope": "回读双端原始帧区间、原声相关及终点，核 35 批编辑器中有效的 390 次预览、780 次导航和 1643 份截图摘要。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-158-242.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "16a580ac822a073fdafe548ea76ee5117752dd4f2528ec5f067606b9f2cb5001",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "机器回执与阶段报告同版，51 个源码锚点和 5 项证据摘要均能回验。",
+        "reviewedLines": 549,
+        "acceptanceScope": "核 32 个调用入口、合法输入和业务判据，绑定任务原件、逐步核验表、分片、整章和成片。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/158-242-miao/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "acb36a217984a30a2dbb340f69bb6846133f1fc88eca9fc86c088a0b72533a4f",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "范围、入口和停止条件与实跑一致，报告及依赖链接有效。",
+        "reviewedLines": 36,
+        "acceptanceScope": "核两端各自 157 终档、主支线分界和 242 在女娲神殿外首次还权。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/stages/158-242-miao/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "84f0680bd5f47e28b268e2dfa5f4d681b688352c9491d39af3b07814ff828980",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/departure_inventory",
+        "date": "2027-01-01",
+        "conclusion": "189 个分片的前驱、执行入口与原件相符，85 段主线在两端各沿用同一页面。",
+        "reviewedLines": 233,
+        "acceptanceScope": "核 104 条独立分支、756 份验证和录制报告、逐段输入与联跑交接，复查菜单差异和终点读回。"
       }
     }
   ],

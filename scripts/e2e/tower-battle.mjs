@@ -5,6 +5,8 @@ import { sha256 } from './browser-journey.mjs'
 import { battleAudio } from './capital-defense.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { hikeRetirements } from './guiyin-hike-admission.mjs'
+import { forestDrops, forestStock } from './miao-drops.mjs'
+import { forestContract, forestHeroes, forestPlayers } from './miao-fights.mjs'
 import { money } from './mountain-dialogue.mjs'
 import { formation } from './shushan-tower.mjs'
 import { verifyEntryBands } from './story-battle-entry.mjs'
@@ -23,7 +25,11 @@ import { battles, bossRows, enemyImage, field, fightMusic } from './tower-fights
 const settlement = 'confirm the displayed cave victory settlement'
 const reward = 'confirm drawn boss settlement'
 const defend = 'select the planned action through the native menu'
-const indices = [0, 2]
+const towerParty = [0, 2]
+const towerPlayers = [
+  [0, 200, 176, 57, 66],
+  [6, 256, 152, 61, 61],
+]
 const raw = JSON.parse(readFileSync('data/extracted/data/enemies.json'))
 // Unlike a world-dialogue confirmation, the ordinary victory always uses
 // Enter, the native defense shortcut is KeyD, and a boss uses the story key.
@@ -44,7 +50,7 @@ function order(...events) {
 
 // The slot is physical, including empty places in teams 44/174/175/295.
 // Some idle poses (enemy 434) even change height between consecutive frames.
-function fighters(ctx, source, of, slots, menu, applied, summary, team) {
+export function fixedFighters(ctx, source, of, slots, menu, applied, summary, team, players) {
   const game = ctx.r.engine === 'game'
   const draws = of('fighter-drawn')
   const witnesses = []
@@ -55,10 +61,7 @@ function fighters(ctx, source, of, slots, menu, applied, summary, team) {
     accounted += seq.length
     return seq
   }
-  for (const [i, [n, x, y, w, h]] of [
-    [0, 200, 176, 57, 66],
-    [6, 256, 152, 61, 61],
-  ].entries()) {
+  for (const [i, [n, x, y, w, h]] of players.entries()) {
     // Use the party before this encounter. Recovery is applied after
     // settlement and can change the required pose for the next contact.
     const { hp, maxHP } = team[i]
@@ -138,7 +141,9 @@ function opening(of, menu, roster, commands) {
         ? 42840
         : first && id === 436
           ? 42836
-          : 0
+          : first && id === 513
+            ? 42832
+            : 0
     if (!ip) continue
     const line = ip === 42887 ? ip : ip + 1
     if (line !== ip)
@@ -307,11 +312,11 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
   const summary = one('victory-summary-drawn')
   order(menu, request, applied, summary, finished)
   assert.deepEqual([summary.cash, summary.exp], [cash, exp])
-  assert.deepEqual(
-    [of('action'), of('command'), of('effect-drawn'), of('drop-sample')],
-    [[], [], [], []],
-  )
-  const draws = fighters(ctx, source, of, slots, menu, applied, summary, team)
+  const { forest, players } = proof
+  const indices = forest ? source.spec.fights.gameParty : towerParty
+  assert.deepEqual([of('action'), of('command'), of('effect-drawn')], [[], [], []])
+  if (!forest) assert.deepEqual(of('drop-sample'), [])
+  const draws = fixedFighters(ctx, source, of, slots, menu, applied, summary, team, players)
   const dying = slots
     .filter(Boolean)
     .map((who) => asset(source.enemies.find((e) => e.id === who).sounds.death))
@@ -366,14 +371,18 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
       of('cave-settlement').map((s) => [s.id, s.index, s.screen]),
       screens.map((s) => [s.id, s.index, s.screen]),
     )
-    for (const k of ['defeated-script-start', 'defeated-script-end', 'defeated-note-drawn'])
-      assert.deepEqual(of(k), [])
+    if (!forest)
+      for (const k of ['defeated-script-start', 'defeated-script-end', 'defeated-note-drawn'])
+        assert.deepEqual(of(k), [])
   }
   opening(of, menu, roster, source.commands)
   const rng = of('rng').filter((e) => e.order > menu.order)
-  for (const draw of rng) order(applied, draw, finished)
   let i = 0
-  const roll = () => rng[i++].value
+  const roll = () => {
+    const draw = rng[i++]
+    order(applied, draw, finished)
+    return draw.value
+  }
   const learned = []
   const upgrades = team.flatMap((hero, j) =>
     applyExp(
@@ -388,7 +397,17 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
       indices,
     ),
   )
-  assert.equal(i, rng.length)
+  const drops = forest
+    ? forestDrops(
+        ctx,
+        source,
+        { ...proof, applied: rng[i - 1] ?? applied },
+        contacts,
+        rng.slice(i),
+        witnesses,
+      )
+    : undefined
+  if (!forest) assert.equal(i, rng.length)
   const first = game
     ? { kind: 'exp-cash', expGained: exp, cashGained: cash, isBoss: sword }
     : { kind: 'exp-cash', exp, cash }
@@ -416,7 +435,7 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
     witnesses.push({ id: `reward-${id}-${index}`, frame: draw.id })
   }
   const inventory = stock(JSON.parse(ctx.original))
-  if (!sword) {
+  if (!sword && !forest) {
     for (const v of source.spec.visits) {
       if (!v.item || v.leg >= proof.approach.index) continue
       const itemId = String(v.item)
@@ -434,7 +453,7 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
       else inventory.push({ itemId: String(itemId), count: 1 })
     }
   }
-  assert.deepEqual(finished.inventory, stock({ world: { inventory } }))
+  if (!forest) assert.deepEqual(finished.inventory, stock({ world: { inventory } }))
   if (!game) assert.deepEqual(finished.party, partyReceipt(team))
   for (const hero of team) {
     hero.hp += Math.floor((hero.maxHP - hero.hp) / 2)
@@ -443,7 +462,7 @@ function gains(ctx, source, view, proof, team, contacts, witnesses) {
   if (game) assert.deepEqual(finished.party, partyReceipt(team))
   contacts.cash += cash
   assert.deepEqual([finished.result, finished.cash], [game ? 'won' : 'victory', contacts.cash])
-  return { draws, learned }
+  return { draws, learned, ...(forest && { drops }) }
 }
 
 // A touch battle may be reserved before the actor actually turns. Check
@@ -473,7 +492,15 @@ export function inspectTowerBattles(ctx, source) {
   const { spec } = source
   const game = r.engine === 'game'
   const before = JSON.parse(ctx.original)
-  const team = heroes(before)
+  const forest = forestContract(source)
+  const catalogue = forest?.list ?? battles
+  const rosterOf = (save) => {
+    if (!forest) return heroes(save)
+    forestHeroes(save, spec.fights)
+    return heroes(save, spec.fights.roles, spec.fights.gameParty)
+  }
+  const team = rosterOf(before)
+  const players = forest ? forestPlayers(source, team) : towerPlayers
   const events = recording.events
   const starts = events.filter((e) => e.kind === 'trigger')
   const sword = spec.owner === 2407
@@ -497,7 +524,7 @@ export function inspectTowerBattles(ctx, source) {
     fights = [],
     contacts = [],
     native = []
-  const ledger = { cash: money(before), confirms: 0 }
+  const ledger = { cash: money(before), confirms: 0, items: [] }
   const sounds = bindBattleSounds(events)
   const fieldCues = new Set(sounds.requests.map((e) => e.cue))
   for (const [i, trigger] of starts.entries()) {
@@ -511,7 +538,7 @@ export function inspectTowerBattles(ctx, source) {
     const frame = bindBattleMenu(menu, rows).frame
     assert(frame.effects.battle && !frame.black && !frame.marks.length)
     const owner = Number(trigger.owner.slice(1))
-    const row = boss ? (sword ? bossRows[0] : bossRows[1]) : battles[owner].row
+    const row = boss ? (sword ? bossRows[0] : bossRows[1]) : catalogue[owner].row
     const [s, n, ip, teamId, roster] = row
     const view = observed[i]
     const position = boss ? spec.foot.position : view.position
@@ -520,8 +547,8 @@ export function inspectTowerBattles(ctx, source) {
       [trigger.scene, owner, trigger.position, menu.turn],
       [`s${s}`, n, [...position, 0], 1],
     )
-    const bg = field[s],
-      track = sword ? 48 : fightMusic[s]
+    const bg = forest ? spec.fights.field[s] : field[s],
+      track = forest ? spec.fights.fightTrack : sword ? 48 : fightMusic[s]
     assert.deepEqual([prepared.boss, prepared.auto, asset(prepared.music)], [boss, false, track])
     assert.deepEqual(
       prepared.players.map((q) => [q.id ?? q.roleId, q.hp, q.mp]),
@@ -529,7 +556,7 @@ export function inspectTowerBattles(ctx, source) {
     )
     assert.deepEqual(
       one('party-battle-sprites').sprites,
-      game ? [0, 6] : ['player-fighter-0', 'player-fighter-6'],
+      players.map(([num]) => (game ? num : `player-fighter-${num}`)),
     )
     if (game) {
       const caller = one('battle-caller')
@@ -563,7 +590,8 @@ export function inspectTowerBattles(ctx, source) {
       const j = walk.findLastIndex((q) => commits.get(q.step.order).atMs < view.menu)
       assert(j >= 0 && j + 1 < walk.length)
       approach = walk[j]
-      const at = continuousGrid(approach.step.to, r.engine)
+      const landing = steps.stride?.landings?.get(view.id)
+      const at = continuousGrid(landing?.state.position ?? approach.step.to, r.engine)
       assert.deepEqual(
         [view.id, view.scene, view.field, view.roster, view.team, view.position, view.cash],
         [trigger.owner, approach.leg.scene, bg, roster, teamId, at, ledger.cash],
@@ -575,13 +603,13 @@ export function inspectTowerBattles(ctx, source) {
       const [x, y] = foot(at)
       assert.deepEqual(sprite(last).position, [x, y])
       assert(Math.abs(x - enemy.position[0]) + 2 * Math.abs(y - enemy.position[1]) < 48)
-      if (battles[n].kind === 'touch') {
+      if (catalogue[n].kind === 'touch') {
         const actor = source.scenes[view.scene].eventObjects.find((q) => q.id === n)
         towerTouch(actor, enemy, [x, y])
       }
       contacts.push([n, j + 1])
     }
-    const proof = { of, one, menu, finished, row, sword, slots, approach }
+    const proof = { of, one, menu, finished, row, sword, slots, approach, forest, players }
     const details = king
       ? verifyKing(ctx, source, of, one, menu, finished, team)
       : gains(ctx, source, view, proof, team, ledger, witnesses)
@@ -597,7 +625,7 @@ export function inspectTowerBattles(ctx, source) {
       track,
     })
   }
-  if (spec.fights.encounters.length) {
+  if (forest || spec.fights.encounters.length) {
     const pinned = source.contacts[spec.fragment]
     if (!pinned)
       issue('tower-contacts-require-review', null, { fragment: spec.fragment, observed: contacts })
@@ -605,9 +633,22 @@ export function inspectTowerBattles(ctx, source) {
   }
   assert.equal(ledger.confirms, actionEdges(r, steps.delivered, sword ? reward : settlement).length)
   assert.equal(ledger.cash, money(ctx.save))
-  assert.deepEqual(heroes(ctx.save), team)
+  assert.deepEqual(rosterOf(ctx.save), team)
+  if (forest) {
+    assert.deepEqual(
+      stock(ctx.save),
+      stock({ world: { inventory: forestStock(ctx, spec, ledger) } }),
+    )
+    for (const cue of source.ambient) {
+      assert(fieldCues.delete(cue), 'ambient must belong to an unclaimed field request')
+      assert([63, 64, 65, 68, 69, 70, 84, 83].includes(sounds.requests[cue - 1].asset))
+    }
+  }
   const retired = contacts.length
-    ? hikeRetirements(ctx, before, { encounters: contacts.map(([n]) => battles[n].row) })
+    ? hikeRetirements(ctx, before, {
+        encounters: contacts.map(([n]) => catalogue[n].row),
+        passable: forest?.passable,
+      })
     : []
   const cues = (kind) => sounds[kind].filter((e) => fieldCues.has(e.cue)).map((e) => e.asset)
   const expected =

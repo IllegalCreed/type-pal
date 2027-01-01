@@ -101,7 +101,7 @@ function waves(rows, previous, report, story) {
 // Releasing a direction at the end marker leaves the party mid-stride.
 // A resumed page may submit draws both before and after the first update.
 // Derive both poses from the parked phase, never from the incoming image.
-export function releasedStride(previous, row, story, game) {
+export function releasedStride(previous, row, story, game, partySize = 2) {
   const frames = new Map()
   const party = previous.cast.filter((a) => member(a.id))
   // The submerged party is parked. The leader's four-frame resource
@@ -141,7 +141,7 @@ export function releasedStride(previous, row, story, game) {
   if (!party.some((a) => a.frame % 3)) return frames
   const { startTick, stepFrame } = suzhouEntry(story, game)
   const foot = cycle[stepFrame]
-  assert(foot && party.length === 2)
+  assert(foot && (partySize === 1 || partySize === 2) && party.length === partySize)
   for (const actor of party) {
     const dir = directions.indexOf(actor.facing)
     assert(dir >= 0 && actor.frame === 3 * dir + foot)
@@ -169,7 +169,7 @@ export function releasedStride(previous, row, story, game) {
   }
   // The native actor tap records the leader. The composite queue records
   // both sprites, including the companion, at every display submission.
-  for (const id of ['party', 'party-member-1']) {
+  for (const id of ['party', 'party-member-1'].slice(0, partySize)) {
     assert(frames.has(id))
     assert.equal(row.cast.find((a) => a.id === id)?.frame, frames.get(id))
   }

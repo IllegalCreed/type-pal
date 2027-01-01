@@ -47,9 +47,13 @@ test('桃源林演出阿奴默认不站场，选择剧情入口后在揭场前�
   expect(await run.hook()).toBe(true)
   expect(run.reveals).toHaveLength(1)
   expect(run.reveals[0]?.e2984).toBe(true)
-  expect(await run.hook()).toBe(true)
+  // The same entry now returns the party and retires its hook without reloading the map.
   expect(run.gates(anu).visible).toBe(false)
+  expect(await run.hook()).toBe(false)
+  expect(run.reveals).toHaveLength(1)
   const restored = await run.restore()
+  expect(await restored.hook()).toBe(false)
+  expect(restored.reveals).toHaveLength(0)
   expect(restored.gates(anu).visible).toBe(false)
 })
 

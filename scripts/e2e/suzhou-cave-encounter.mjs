@@ -105,11 +105,12 @@ function install(game, { encounters, field: fields, gameParty, roles }) {
     }
   }
   globalThis.__innVictory = Object.freeze({
-    read() {
+    read(menuOnly = false) {
       const s = current()
       if (!s) return null
       if (!used.has(s)) return identify(s) ?? null
-      if (s !== request?.s || !request.applied) return null
+      // Only the driver that observes a reward may timestamp its first page.
+      if (menuOnly || s !== request?.s || !request.applied) return null
       const st = game ? s.settlement : globalThis.__rfBattle.settlementPresentation
       const screen = game ? st?.screens[st.index] : st?.currentScreen
       if (!screen || !(game ? st.shownMs >= 120 : st.pageDrawn)) return null
@@ -211,7 +212,57 @@ export async function crossCave({ walk, page, report, press, capture, health }, 
   if (report.mode !== 'continuous') await unlockCaveAudio(page, report.engine)
   return crossEncounters({ walk, page, report, press, capture, health }, route)
 }
-export async function crossEncounters({ walk, page, report, press, capture, health }, route) {
+// Keep the first-menu request on the game's frame clock. Waiting for two
+// browser round trips here can outlive the first command window under load.
+// Only the native observer can authorise the request or apply a victory.
+function followMenus() {
+  const controller = globalThis.__innVictory
+  let pending, failure, frame
+  const inspect = (menuOnly = false) => {
+    if (failure) throw failure
+    if (pending) return pending
+    const view = controller.read(menuOnly)
+    if (!view || view.reward) return { view }
+    pending = { view, receipt: [controller.request(), controller.request()] }
+    return pending
+  }
+  function visit() {
+    try {
+      if (!pending) inspect(true)
+      frame = requestAnimationFrame(visit)
+    } catch (error) {
+      failure = error
+    }
+  }
+  frame = requestAnimationFrame(visit)
+  return {
+    take() {
+      const result = inspect()
+      pending = undefined
+      return result
+    },
+    stop() {
+      cancelAnimationFrame(frame)
+      if (failure) throw failure
+      if (pending) throw new Error('unconsumed first menu at route exit')
+    },
+  }
+}
+
+export async function crossEncounters(ctx, route) {
+  const monitor = await ctx.page.evaluateHandle(followMenus)
+  try {
+    await traverse(ctx, route, monitor)
+  } finally {
+    try {
+      await monitor.evaluate((watch) => watch.stop())
+    } finally {
+      await monitor.dispose()
+    }
+  }
+}
+
+async function traverse({ walk, page, report, press, capture, health }, route, monitor) {
   const seen = new Set()
   report.encounters = []
   for (const leg of route) {
@@ -224,17 +275,13 @@ export async function crossEncounters({ walk, page, report, press, capture, heal
     const settle = async () => {
       while (!done) {
         health()
-        const view = await page.evaluate(() => globalThis.__innVictory.read())
+        const { view, receipt } = await monitor.evaluate((watch) => watch.take())
         if (!view) {
           await page.waitForTimeout(45)
           continue
         }
         if (!view.reward) {
           console.log('[battle]', JSON.stringify(view))
-          const receipt = await page.evaluate(() => [
-            globalThis.__innVictory.request(),
-            globalThis.__innVictory.request(),
-          ])
           assert.deepEqual(receipt, [true, false])
           const encounter = { ...view, leg: leg.id, receipt, screens: [] }
           battles.push(encounter)

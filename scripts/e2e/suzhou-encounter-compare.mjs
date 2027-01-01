@@ -223,7 +223,7 @@ export function inspectSuzhouCast(rows, engine, issue) {
     checks,
   )
   const { boats, whip, servants, pairs, yueru } = inspectIntervention(approach, checks)
-  const { first, turns, exits } = inspectBattleReturn(release, game, checks)
+  const { first, turns, exits } = inspectBattleReturn(release, checks)
   return {
     boats,
     pairs,
@@ -240,8 +240,8 @@ export function inspectSuzhouCast(rows, engine, issue) {
       lead: relativeLead,
       escort: relativeEscort,
       yueru,
-      duet: exits.e401.path.slice(0, 17),
-      duet2: exits.e402.path.slice(0, 17),
+      duet: exits.e401.path,
+      duet2: exits.e402.path,
     },
   }
 }

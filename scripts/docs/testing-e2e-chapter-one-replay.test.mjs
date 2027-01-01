@@ -83,12 +83,51 @@ const beforeShushan = fixedPublicationTree(
   documentLocationAdmission.testingCatalogShushanBaseRevision,
 ).read(contract)
 
-test('Shushan restores the 120 handoff and the published chapter instructions', () => {
+const beforeMiao = fixedPublicationTree(
+  documentLocationAdmission.testingCatalogMiaoBaseRevision,
+).read(contract)
+
+test('Miao appends the 157 handoff without rewriting Shushan', () => {
   const beforeBaihe = readSnapshot(
     documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
     contract,
   )
   const text = readFileSync(new URL('../../docs/testing/e2e/contract.md', import.meta.url), 'utf8')
+  const published = suzhouSource(contract)
+  const restore = (body) =>
+    restoreTestingE2EChapterOneContinuousContract(
+      Buffer.from(body),
+      published,
+      createHash('sha256').update(body).digest('hex'),
+      beforeBaihe,
+      beforeGuiyin,
+      beforeYangzhou,
+      beforeCapital,
+      beforeShushan,
+      beforeMiao,
+    )
+  assert.equal(restore(text), published)
+
+  assert.throws(
+    () => restore(text.replace('--miao --headless', '--miao --stop-at 241')),
+    /Miao replay instructions changed/,
+  )
+  assert.throws(
+    () => restore(text.replace('只读实体状态条件引用的未来交谈对象、', '所有未来交谈对象、')),
+    /Miao editorial changes/,
+  )
+  assert.throws(
+    () => restore(text.replace('--shushan --headless', '--shushan --stop-at 156')),
+    /157 predecessor/,
+  )
+})
+
+test('Shushan restores the 120 handoff and the published chapter instructions', () => {
+  const beforeBaihe = readSnapshot(
+    documentLocationAdmission.testingCatalogBaiheReturnBaseRevision,
+    contract,
+  )
+  const text = beforeMiao.toString('utf8')
   const published = suzhouSource(contract)
   const restore = (body) =>
     restoreTestingE2EChapterOneContinuousContract(

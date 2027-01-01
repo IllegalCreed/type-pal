@@ -33,6 +33,7 @@ export function committedRouteReceipt({
   scene,
   end,
   ready,
+  blockedWorld = false,
   inputCount,
 }) {
   assert.equal(trace.overflow, false, 'route evidence overflow')
@@ -67,14 +68,33 @@ export function committedRouteReceipt({
     })
   if (!steps.length) assert.equal(inputCount, 0, 'route inputs have no player position commits')
   const dialogue = engine === 'game' ? !!end.dialog : !!end.runtime?.dialogue
-  assert(ready || dialogue, 'route ended without caller completion evidence')
+  if (blockedWorld) {
+    // A scripted encounter can take control on the last step, before
+    // either combat or a line of dialogue. Never accept a stalled walk.
+    assert(!ready && !dialogue && steps.length && scene === continuousScene(end, engine))
+    const last = steps.at(-1)
+    assert.deepEqual(last.to, end.position)
+    const touch = trace.events.find((e) => e.order === last.order)
+    const control = trace.events.findLast(
+      (e) => e.kind === 'control' && e.order > startOrder && e.order <= endOrder,
+    )
+    assert(
+      control &&
+        control.order >= last.order &&
+        control.scene === scene &&
+        Number.isInteger(touch.sceneVisit) &&
+        control.sceneVisit === touch.sceneVisit &&
+        control.state === false,
+      'missing control transfer on scripted landing',
+    )
+  } else assert(ready || dialogue, 'route ended without caller completion evidence')
   return {
     id,
     steps,
     completion: {
       scene: continuousScene(end, engine),
       position: end.position,
-      mode: dialogue ? 'dialogue' : 'ready',
+      mode: blockedWorld ? 'blocked-world' : dialogue ? 'dialogue' : 'ready',
     },
   }
 }

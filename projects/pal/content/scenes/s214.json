@@ -85,7 +85,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：返回大理城外",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,7 +106,8 @@
                         "evidenceId": "pal-load-scene-31114"
                       }
                     }
-                  ]
+                  ],
+                  "label": "返回大理城外"
                 }
               ]
             }
@@ -139,7 +140,8 @@
             }
           }
         }
-      }
+      },
+      "label": "返回大理城外的山路"
     },
     {
       "id": "e3647",
@@ -166,7 +168,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：说明围捕五毒兽，劝退来人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -175,6 +177,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -191,12 +215,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.白苗士兵"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -223,13 +252,13 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          },
                           "speaker": "spk.白苗士兵"
                         },
                         "rows": [
@@ -245,9 +274,13 @@
                           {
                             "text": "dlg.11021"
                           }
-                        ]
+                        ],
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "repeat",
@@ -263,13 +296,51 @@
                           "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      },
+                      "facing": "down"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "说明围捕五毒兽，劝退来人"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -283,9 +354,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.白苗士兵"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "repeat",
@@ -301,8 +376,24 @@
                           "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      },
+                      "facing": "down"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3647"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再次劝来人离开"
                 }
               ]
             }
@@ -310,7 +401,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "封谷的白苗士兵（右）：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -318,7 +409,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -333,10 +424,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -346,7 +433,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -356,7 +443,8 @@
             }
           }
         }
-      }
+      },
+      "label": "封谷的白苗士兵（右）"
     },
     {
       "id": "e3648",
@@ -383,7 +471,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：说明围捕五毒兽，劝退来人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -392,6 +480,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -416,6 +526,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -438,6 +552,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -467,6 +585,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "repeat",
                       "count": 2,
                       "body": [
@@ -480,13 +601,51 @@
                           "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      },
+                      "facing": "down"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "说明围捕五毒兽，劝退来人"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -505,6 +664,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "repeat",
                       "count": 2,
                       "body": [
@@ -515,11 +677,27 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      },
+                      "facing": "down"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s214",
+                        "entity": "e3648"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "再次劝来人离开"
                 }
               ]
             }
@@ -527,7 +705,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "封谷的白苗士兵（左）：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -535,7 +713,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -550,10 +728,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -563,7 +737,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -573,7 +747,8 @@
             }
           }
         }
-      }
+      },
+      "label": "封谷的白苗士兵（左）"
     },
     {
       "id": "e3649",
@@ -584,7 +759,8 @@
       },
       "sprite": "sprite-206",
       "facing": "left",
-      "collide": true
+      "collide": true,
+      "label": "山谷围捕者（右）"
     },
     {
       "id": "e3650",
@@ -595,7 +771,8 @@
       },
       "sprite": "sprite-443",
       "facing": "up",
-      "collide": true
+      "collide": true,
+      "label": "山谷围捕者（左）"
     },
     {
       "id": "e3651",
@@ -605,7 +782,8 @@
         "height": 0
       },
       "sprite": "sprite-633",
-      "collide": true
+      "collide": true,
+      "label": "围捕中的巨蝎（右）"
     },
     {
       "id": "e3652",
@@ -615,13 +793,14 @@
         "height": 0
       },
       "sprite": "sprite-633",
-      "collide": true
+      "collide": true,
+      "label": "围捕中的巨蝎（左）"
     }
   ],
   "battleFieldId": 20,
   "entries": {
     "pal-entry-522e5779": {
-      "label": "原版落点 (35, -12, 0)",
+      "label": "前往试炼窟外",
       "pos": {
         "col": 35,
         "row": -12,
@@ -642,7 +821,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "抵达试炼窟外：奏起山谷乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -655,7 +834,8 @@
                     "asset": "music.pal.070",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "奏起山谷乐曲"
               }
             ]
           }

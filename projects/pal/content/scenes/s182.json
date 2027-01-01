@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开村址，沿原路回到林中",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25104"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开村址，沿原路回到林中"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "桃林空地出口"
     },
     {
       "id": "e2984",
@@ -71,7 +73,8 @@
       },
       "sprite": "anu",
       "facing": "left",
-      "hidden": true
+      "hidden": true,
+      "label": "阿奴（桃源村消失后）"
     },
     {
       "id": "e2985",
@@ -81,7 +84,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（老村长原位）"
     },
     {
       "id": "e2986",
@@ -91,7 +95,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（阿桃原位）"
     },
     {
       "id": "e2987",
@@ -101,7 +106,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（宋贺文原位）"
     },
     {
       "id": "e2988",
@@ -111,7 +117,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（首批左侧村人原位）"
     },
     {
       "id": "e2989",
@@ -121,7 +128,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（首批中间村人原位）"
     },
     {
       "id": "e2990",
@@ -131,7 +139,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（首批右侧村人原位）"
     },
     {
       "id": "e2991",
@@ -141,7 +150,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（第二批右侧村人原位）"
     },
     {
       "id": "e2992",
@@ -151,12 +161,13 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "collide": true
+      "collide": true,
+      "label": "村址桃树（第二批左侧村人原位）"
     }
   ],
   "entries": {
     "pal-entry-243fccba": {
-      "label": "原版落点 (148, 59, 0)",
+      "label": "从村口重返桃林空地",
       "pos": {
         "col": 148,
         "row": 59,
@@ -168,7 +179,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "桃源村消失：逍遥与阿奴重聚",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -207,23 +218,12 @@
                 },
                 "body": [
                   {
-                    "entryId": "pal-entry-243fccba",
-                    "kind": "loadScene",
-                    "scene": "s182"
-                  }
-                ],
-                "next": "legacy-002"
-              },
-              {
-                "id": "legacy-002",
-                "body": [
-                  {
                     "facing": "right",
                     "kind": "setPartyFacing"
                   },
                   {
                     "kind": "wait",
-                    "ms": 280
+                    "ms": 700
                   },
                   {
                     "facing": "left",
@@ -231,7 +231,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
                   },
                   {
                     "facing": "up",
@@ -239,7 +239,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "cue": {
@@ -264,368 +264,23 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "branch",
                     "cond": {
-                      "kind": "entityState",
-                      "target": {
-                        "scene": "s273",
-                        "entity": "e4724"
-                      },
-                      "is": 0
-                    },
-                    "then": [
-                      {
-                        "kind": "setEntityState",
-                        "state": 0,
+                      "kind": "not",
+                      "cond": {
+                        "kind": "entityState",
                         "target": {
-                          "scene": "s182",
-                          "entity": "e2984"
-                        }
-                      },
-                      {
-                        "kind": "setParty",
-                        "members": [
-                          "anu",
-                          "li-xiaoyao"
-                        ]
+                          "scene": "s273",
+                          "entity": "e4724"
+                        },
+                        "is": 0
                       }
-                    ]
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s182",
-                      "entity": "e2984"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s182",
-                      "entity": "e2984"
-                    }
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.032",
-                          "side": "right"
-                        },
-                        "speaker": "spk.阿奴"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9738"
-                        },
-                        {
-                          "text": "dlg.9739"
-                        }
-                      ]
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.001",
-                          "side": "left"
-                        },
-                        "speaker": "spk.李逍遥"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9741"
-                        }
-                      ],
-                      "slot": "top"
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.027",
-                          "side": "right"
-                        },
-                        "speaker": "spk.阿奴"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9743"
-                        },
-                        {
-                          "text": "dlg.9744"
-                        },
-                        {
-                          "text": "dlg.9745"
-                        },
-                        {
-                          "text": "dlg.9746"
-                        }
-                      ]
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.003",
-                          "side": "left"
-                        },
-                        "speaker": "spk.李逍遥"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9748"
-                        },
-                        {
-                          "text": "dlg.9749"
-                        }
-                      ],
-                      "slot": "top"
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.028",
-                          "side": "right"
-                        },
-                        "speaker": "spk.阿奴"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9751"
-                        }
-                      ]
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.005",
-                          "side": "left"
-                        },
-                        "speaker": "spk.李逍遥"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9753"
-                        },
-                        {
-                          "text": "dlg.9754"
-                        }
-                      ],
-                      "slot": "top"
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setEntityFacing",
-                    "target": {
-                      "scene": "s182",
-                      "entity": "e2984"
-                    }
-                  },
-                  {
-                    "frame": 0,
-                    "kind": "setEntityFrame",
-                    "target": {
-                      "scene": "s182",
-                      "entity": "e2984"
-                    }
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.028",
-                          "side": "right"
-                        },
-                        "speaker": "spk.阿奴"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9756"
-                        },
-                        {
-                          "text": "dlg.9757"
-                        },
-                        {
-                          "text": "dlg.9758"
-                        },
-                        {
-                          "text": "dlg.9759"
-                        }
-                      ]
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "clearDialog"
-                  },
-                  {
-                    "cue": {
-                      "identity": {
-                        "kind": "unbound",
-                        "portrait": {
-                          "asset": "portrait.pal.001",
-                          "side": "left"
-                        },
-                        "speaker": "spk.李逍遥"
-                      },
-                      "rows": [
-                        {
-                          "text": "dlg.9761"
-                        }
-                      ],
-                      "slot": "top"
-                    },
-                    "kind": "dialog"
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "entityState",
-                      "target": {
-                        "scene": "s205",
-                        "entity": "e3456"
-                      },
-                      "is": 0
                     },
                     "then": [
-                      {
-                        "kind": "clearDialog"
-                      },
-                      {
-                        "cue": {
-                          "identity": {
-                            "kind": "unbound",
-                            "portrait": {
-                              "asset": "portrait.pal.027",
-                              "side": "right"
-                            },
-                            "speaker": "spk.阿奴"
-                          },
-                          "rows": [
-                            {
-                              "text": "dlg.9763"
-                            },
-                            {
-                              "text": "dlg.9764"
-                            }
-                          ]
-                        },
-                        "kind": "dialog"
-                      },
-                      {
-                        "kind": "clearDialog"
-                      },
-                      {
-                        "cue": {
-                          "identity": {
-                            "kind": "unbound",
-                            "portrait": {
-                              "asset": "portrait.pal.010",
-                              "side": "left"
-                            },
-                            "speaker": "spk.李逍遥"
-                          },
-                          "rows": [
-                            {
-                              "text": "dlg.9766"
-                            }
-                          ],
-                          "slot": "top"
-                        },
-                        "kind": "dialog"
-                      },
-                      {
-                        "kind": "clearDialog"
-                      },
-                      {
-                        "cue": {
-                          "identity": {
-                            "kind": "unbound",
-                            "portrait": {
-                              "asset": "portrait.pal.029",
-                              "side": "right"
-                            },
-                            "speaker": "spk.阿奴"
-                          },
-                          "rows": [
-                            {
-                              "text": "dlg.9768"
-                            },
-                            {
-                              "text": "dlg.9769"
-                            }
-                          ]
-                        },
-                        "kind": "dialog"
-                      },
-                      {
-                        "cue": {
-                          "identity": {
-                            "kind": "unbound",
-                            "portrait": {
-                              "asset": "portrait.pal.010",
-                              "side": "left"
-                            },
-                            "speaker": "spk.李逍遥"
-                          },
-                          "rows": [
-                            {
-                              "text": "dlg.9771"
-                            }
-                          ],
-                          "slot": "top"
-                        },
-                        "kind": "dialog"
-                      },
                       {
                         "facing": "right",
                         "kind": "setEntityFacing",
@@ -646,6 +301,68 @@
                         "kind": "clearDialog"
                       },
                       {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.032",
+                              "side": "right"
+                            },
+                            "speaker": "spk.阿奴"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9738"
+                            },
+                            {
+                              "text": "dlg.9739"
+                            }
+                          ]
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "facing": "down",
+                        "kind": "setPartyFacing"
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.001",
+                              "side": "left"
+                            },
+                            "speaker": "spk.李逍遥"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9741"
+                            }
+                          ],
+                          "slot": "top"
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
                         "cue": {
                           "identity": {
                             "kind": "unbound",
@@ -657,25 +374,336 @@
                           },
                           "rows": [
                             {
-                              "text": "dlg.9773"
+                              "text": "dlg.9743"
+                            },
+                            {
+                              "text": "dlg.9744"
+                            },
+                            {
+                              "text": "dlg.9745"
+                            },
+                            {
+                              "text": "dlg.9746"
                             }
                           ]
                         },
                         "kind": "dialog"
                       },
                       {
-                        "kind": "setEntityState",
-                        "state": 0,
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.003",
+                              "side": "left"
+                            },
+                            "speaker": "spk.李逍遥"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9748"
+                            },
+                            {
+                              "text": "dlg.9749"
+                            }
+                          ],
+                          "slot": "top"
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.028",
+                              "side": "right"
+                            },
+                            "speaker": "spk.阿奴"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9751"
+                            }
+                          ]
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.005",
+                              "side": "left"
+                            },
+                            "speaker": "spk.李逍遥"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9753"
+                            },
+                            {
+                              "text": "dlg.9754"
+                            }
+                          ],
+                          "slot": "top"
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "facing": "up",
+                        "kind": "setEntityFacing",
                         "target": {
                           "scene": "s182",
                           "entity": "e2984"
                         }
                       },
                       {
-                        "kind": "setParty",
-                        "members": [
-                          "anu",
-                          "li-xiaoyao"
+                        "frame": 0,
+                        "kind": "setEntityFrame",
+                        "target": {
+                          "scene": "s182",
+                          "entity": "e2984"
+                        }
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.028",
+                              "side": "right"
+                            },
+                            "speaker": "spk.阿奴"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9756"
+                            },
+                            {
+                              "text": "dlg.9757"
+                            },
+                            {
+                              "text": "dlg.9758"
+                            },
+                            {
+                              "text": "dlg.9759"
+                            }
+                          ]
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "kind": "clearDialog"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 60
+                      },
+                      {
+                        "cue": {
+                          "identity": {
+                            "kind": "unbound",
+                            "portrait": {
+                              "asset": "portrait.pal.001",
+                              "side": "left"
+                            },
+                            "speaker": "spk.李逍遥"
+                          },
+                          "rows": [
+                            {
+                              "text": "dlg.9761"
+                            }
+                          ],
+                          "slot": "top"
+                        },
+                        "kind": "dialog"
+                      },
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "not",
+                          "cond": {
+                            "kind": "entityState",
+                            "target": {
+                              "scene": "s205",
+                              "entity": "e3456"
+                            },
+                            "is": 2
+                          }
+                        },
+                        "then": [
+                          {
+                            "kind": "clearDialog"
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 60
+                          },
+                          {
+                            "cue": {
+                              "identity": {
+                                "kind": "unbound",
+                                "portrait": {
+                                  "asset": "portrait.pal.027",
+                                  "side": "right"
+                                },
+                                "speaker": "spk.阿奴"
+                              },
+                              "rows": [
+                                {
+                                  "text": "dlg.9763"
+                                },
+                                {
+                                  "text": "dlg.9764"
+                                }
+                              ]
+                            },
+                            "kind": "dialog"
+                          },
+                          {
+                            "kind": "clearDialog"
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 60
+                          },
+                          {
+                            "cue": {
+                              "identity": {
+                                "kind": "unbound",
+                                "portrait": {
+                                  "asset": "portrait.pal.010",
+                                  "side": "left"
+                                },
+                                "speaker": "spk.李逍遥"
+                              },
+                              "rows": [
+                                {
+                                  "text": "dlg.9766"
+                                }
+                              ],
+                              "slot": "top"
+                            },
+                            "kind": "dialog"
+                          },
+                          {
+                            "kind": "clearDialog"
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 60
+                          },
+                          {
+                            "cue": {
+                              "identity": {
+                                "kind": "unbound",
+                                "portrait": {
+                                  "asset": "portrait.pal.029",
+                                  "side": "right"
+                                },
+                                "speaker": "spk.阿奴"
+                              },
+                              "rows": [
+                                {
+                                  "text": "dlg.9768"
+                                },
+                                {
+                                  "text": "dlg.9769"
+                                }
+                              ]
+                            },
+                            "kind": "dialog"
+                          },
+                          {
+                            "cue": {
+                              "identity": {
+                                "kind": "unbound",
+                                "portrait": {
+                                  "asset": "portrait.pal.010",
+                                  "side": "left"
+                                },
+                                "speaker": "spk.李逍遥"
+                              },
+                              "rows": [
+                                {
+                                  "text": "dlg.9771"
+                                }
+                              ],
+                              "slot": "top"
+                            },
+                            "kind": "dialog"
+                          },
+                          {
+                            "facing": "right",
+                            "kind": "setEntityFacing",
+                            "target": {
+                              "scene": "s182",
+                              "entity": "e2984"
+                            }
+                          },
+                          {
+                            "frame": 0,
+                            "kind": "setEntityFrame",
+                            "target": {
+                              "scene": "s182",
+                              "entity": "e2984"
+                            }
+                          },
+                          {
+                            "kind": "clearDialog"
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 60
+                          },
+                          {
+                            "cue": {
+                              "identity": {
+                                "kind": "unbound",
+                                "portrait": {
+                                  "asset": "portrait.pal.027",
+                                  "side": "right"
+                                },
+                                "speaker": "spk.阿奴"
+                              },
+                              "rows": [
+                                {
+                                  "text": "dlg.9773"
+                                }
+                              ]
+                            },
+                            "kind": "dialog"
+                          }
                         ]
                       }
                     ]
@@ -694,12 +722,17 @@
                       "anu",
                       "li-xiaoyao"
                     ]
+                  },
+                  {
+                    "facing": "down",
+                    "kind": "setPartyFacing",
+                    "member": 1
                   }
-                ]
-              },
-              {
-                "id": "legacy-003",
-                "body": []
+                ],
+                "next": {
+                  "kind": "complete"
+                },
+                "label": "显出阿奴与遍地桃树，转入村址"
               }
             ]
           }
@@ -710,7 +743,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "使用传送：离开桃源村旧址",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -731,7 +764,8 @@
                       "evidenceId": "pal-load-scene-25176"
                     }
                   }
-                ]
+                ],
+                "label": "从桃树间回到神木林入口"
               }
             ]
           }

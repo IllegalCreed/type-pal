@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开仓库，返回族长大厅",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,18 +54,20 @@
                         "evidenceId": "pal-load-scene-29043"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开仓库，返回族长大厅"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "族长仓库出口"
     }
   ],
   "entries": {
     "pal-entry-91260980": {
-      "label": "原版落点 (53, -2, 0)",
+      "label": "进入族长仓库",
       "pos": {
         "col": 53,
         "row": -2,

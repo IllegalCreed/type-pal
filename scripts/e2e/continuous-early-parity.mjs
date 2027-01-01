@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertActorRecording } from './actor-recording-contract.mjs'
+import { bindMoveWaitProducer } from './automatic-move-wait.mjs'
 import { assertBoatReport } from './boat-contract.mjs'
 import { compareBoatStory } from './boat-observations.mjs'
 import {
@@ -68,6 +69,7 @@ function openingTrace(raw) {
 
 async function readStage(input, fragment, engine, prior) {
   const stage = await readContinuousStoryStage(input, fragment, engine, prior)
+  if (engine === 'reforge') bindMoveWaitProducer(input, stage.raw, stage.report.core?.sourceHashes)
   const { report, raw } = stage
   assertActorRecording(raw, engine)
   for (const name of ['worldRenders', 'causes', 'pages'])

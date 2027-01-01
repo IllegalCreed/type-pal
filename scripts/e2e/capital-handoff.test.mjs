@@ -187,6 +187,14 @@ test('a released stride must settle exactly on the first advancing update, even 
     assert.throws(verify, assert.AssertionError)
     native.frame = correct
   }
+  const solo = { ...row, cast: row.cast.slice(1) }
+  const leader = { cast: cast.slice(1) }
+  assert.throws(() => releasedStride(leader, solo, story, false), assert.AssertionError)
+  const checkSolo = () => releasedStride(leader, solo, story, false, 1)
+  assert.deepEqual([...checkSolo()], [['party', 9]])
+  story.events[2].tick++
+  assert.throws(checkSolo, assert.AssertionError)
+  story.events[2].tick--
   row.cast[0].frame = 10
   assert.throws(verify, assert.AssertionError)
 })

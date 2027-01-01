@@ -142,7 +142,8 @@ describe('ED-3 PAL project reference index', () => {
     // Against the chapter-six project, 203 self-addresses retire and 62 external targets enter.
     // The seventh-chapter tree has 19,016 addresses. Shushan retires 494 same-owner
     // targets and adds 34 deletion blockers, including the embrace in Yueru's flashback.
-    expect(diagnostics.entityAddressReferences).toHaveLength(18_556)
+    // Miao retires 62 self-addresses and adds 15 external targets overall.
+    expect(diagnostics.entityAddressReferences).toHaveLength(18_509)
     expect(diagnostics.entityAddressReferences).toContainEqual({
       sceneId: 's199',
       entityId: 'e3349',
@@ -362,7 +363,20 @@ describe('ED-3 PAL project reference index', () => {
     // The room hook drops two e616 targets and gains one e617 and two each for e618 and e619.
     // Of the 40 additional blockers, s053 and s064 add one each, s056 adds eight
     // and the blood pool in s059 adds thirty.
-    expect(actualEntityBlockers).toHaveLength(4_910)
+    // The Dali restart first clears the other child's automatic behavior,
+    // then selects the default. Both commands block deletion of e3475.
+    expect(actualEntityBlockers).toHaveLength(4_925)
+    expect(
+      diagnostics.entityAddressReferences
+        .filter(
+          ({ sceneId, entityId, locator }) =>
+            sceneId === 's206' &&
+            entityId === 'e3475' &&
+            locator.kind === 'scene-entity' &&
+            locator.entityId === 'e3476',
+        )
+        .map(({ path }) => path.split('.legacy-003.flow.').at(-1)),
+    ).toEqual(['stages[0].body[14].target', 'stages[0].body[15].target'])
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -452,7 +466,11 @@ describe('ED-3 PAL project reference index', () => {
         )
         .map((edge) => edge.target),
     ).toEqual(['009', '011', '001', '017'].map((n) => ({ kind: 'asset', id: `portrait.pal.${n}` })))
-    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(142)
+    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(143)
+    expect(edges.find((edge) => edge.where === 'scenes.s190.battleFieldId')).toMatchObject({
+      relation: { kind: 'battle-field-use', use: 'scene-default' },
+      target: { kind: 'battle-field', id: '47' },
+    })
     // The independent exit preserves the original s286/e4841 enemy, including its
     // team and world sprite. Pin the restored dependency as well as the census.
     const enemyTeamEdges = edges.filter((edge) => edge.relation.kind === 'enemy-team-use')
@@ -568,7 +586,9 @@ describe('ED-3 PAL project reference index', () => {
     const actorEdges = edges.filter((edge) => edge.relation.kind === 'actor-use')
     // Chapter-one sprite cues in s001 and s021 add actor uses. The shared s003 ambush
     // consolidates dialogue actor references from the three entrance scripts.
-    expect(actorEdges).toHaveLength(814)
+    // The s182 entry and e3441's dialogue each drop two redundant party
+    // rebuilds, removing four references apiece to Anu and Xiaoyao.
+    expect(actorEdges).toHaveLength(806)
     const oldActorReferences = collectActorReferences(state)
     const oldActorKeys = oldActorReferences
       .map((reference) => `${reference.actorId}\0${reference.kind}`)
@@ -610,7 +630,7 @@ describe('ED-3 PAL project reference index', () => {
         .map((reference) => `${reference.actorId}\0${reference.kind}\0${reference.where}`)
         .sort(),
     )
-    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(524)
+    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(516)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'script-owner')).toHaveLength(0)
     expect(
       actorEdges
@@ -632,7 +652,7 @@ describe('ED-3 PAL project reference index', () => {
           count + index.deletionImpact(target, index.deletionScopeFor([target])).blockers.length
         )
       }, 0),
-    ).toBe(810)
+    ).toBe(802)
     expect(
       Object.fromEntries(
         [
@@ -658,7 +678,7 @@ describe('ED-3 PAL project reference index', () => {
       'item-battle-sprite-by-actor': 7,
       'command-set-actor-sprite': 128,
       'command-set-actor-appearance': 21,
-      'command-set-party-member': 217,
+      'command-set-party-member': 209,
       'enemy-apply-actor-growth': 1,
       'enemy-play-actor-cast-effect': 1,
       'dialogue-actor': 153,
@@ -1061,7 +1081,14 @@ describe('ED-3 PAL project reference index', () => {
     // Three music changes across s049, s059 and s064 add one reference overall.
     // The capital retires 2 music and 6 portrait references.
     // Floors s161–s163 add music.pal.038 and s154 retires ten portrait uses.
-    expect(assetEdges).toHaveLength(5_907)
+    // e3441 and e3647 drop four portraits. s201 adds a fallback battle theme.
+    expect(assetEdges).toHaveLength(5_904)
+    expect(
+      assetEdges.find((edge) => edge.where === 'scenes[201].battleMusicStage.otherwise'),
+    ).toMatchObject({
+      relation: { kind: 'asset-use', expectedKind: 'music' },
+      target: { kind: 'asset', id: 'music.pal.038' },
+    })
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1232,7 +1259,26 @@ describe('ED-3 PAL project reference index', () => {
     // The broken room hook replaces four auto selections and three page bindings.
     // Changes in s048, s056, s058 and s064 remove eight selections and six page bindings.
     // The tower adds ten behavior selections overall and loses one page binding.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_289)
+    // e3441 no longer selects the guard or the s206 entry hook. L29277
+    // restarts e3475 once, with no dependency on the retired legacy address.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_288)
+    expect(
+      edges
+        .filter(
+          (edge) =>
+            edge.relation.kind === 'behavior-reference' &&
+            edge.where.startsWith('scenes.s206.entities.e3476.behaviors.auto.legacy-003.'),
+        )
+        .map((edge) => edge.target),
+    ).toEqual([
+      {
+        kind: 'entity-behavior',
+        sceneId: 's206',
+        entityId: 'e3475',
+        channel: 'auto',
+        behaviorId: 'default',
+      },
+    ])
     expect(
       index
         .referencesTo({
@@ -1397,7 +1443,7 @@ describe('ED-3 PAL project reference index', () => {
     )
     // Departure and ferry handoffs select entry variants. Three inn ambush entrances
     // each call the shared battle script.
-    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(300)
+    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(299)
     expect(edges.filter((edge) => edge.relation.kind === 'script-reference')).toHaveLength(17)
     // The s005 return and s130 revisit restore their inherited selection. The s172 hook
     // disables both s182 slots. All three commands reference the parent scene.
@@ -1501,7 +1547,9 @@ describe('ED-3 PAL project reference index', () => {
 
     // Relative to the seventh-chapter snapshot, entity and behavior rows gain 34 and 9.
     // Entry, ambience, action and asset rows lose 1, 1, 1 and 7. Nine parent edges also enter.
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_544)
+    // Miao adds 15 external addresses and a battlefield. Eight actor, three
+    // asset, two scene loads, one behavior and one hook reference go away.
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_545)
     expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_527)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)

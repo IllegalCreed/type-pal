@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { asset } from './story-world-frames.mjs'
-import { bindBattleSounds } from './suzhou-battle-contract.mjs'
+import { bindBattleSounds, resumeSound } from './suzhou-battle-contract.mjs'
 import { ambientTasks, eavesOwners as owners } from './yangzhou-ambient.mjs'
 
 const calls = new Map([
@@ -121,7 +121,7 @@ export function eavesAudio({ r, story, recording, priorSide }, source) {
     emitted.push({ scene: q.scene, id, asset: sound, atMs: q.atMs, order: q.order })
   }
   return bindAmbient(
-    recording,
+    { recording, r, priorSide },
     emitted,
     new Map([
       [52, 71906],
@@ -130,7 +130,7 @@ export function eavesAudio({ r, story, recording, priorSide }, source) {
   )
 }
 
-export function bindAmbient(recording, emitted, samples) {
+export function bindAmbient({ recording, r, priorSide }, emitted, samples) {
   const ambient = new Set()
   const { requests, sounds } = bindBattleSounds(recording.events)
   const cues = requests.filter((q) => samples.has(q.asset))
@@ -154,7 +154,8 @@ export function bindAmbient(recording, emitted, samples) {
     // buffer is still sounding. Check the original 48 kHz buffer duration.
     const frames = samples.get(q.asset)
     if (decision.kind === 'sfx-duplicate') {
-      const previous = sounds.findLast((t) => t.order < q.order)
+      const previous =
+        sounds.findLast((t) => t.order < q.order) ?? resumeSound(priorSide?.soundTail, r)
       assert(
         previous &&
           previous.asset === q.asset &&

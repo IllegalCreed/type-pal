@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开汉族区，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-28879"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开汉族区，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "汉族区回城通道"
     },
     {
       "id": "e3547",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走进汉族区装备店",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-28923"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进汉族区装备店"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "汉族区装备店入口"
     },
     {
       "id": "e3548",
@@ -137,7 +141,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走进当铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -158,13 +162,15 @@
                         "evidenceId": "pal-load-scene-28931"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进当铺"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "当铺入口"
     },
     {
       "id": "e3549",
@@ -189,7 +195,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走进药铺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -210,13 +216,15 @@
                         "evidenceId": "pal-load-scene-28939"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进药铺"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "药铺入口"
     },
     {
       "id": "e3550",
@@ -241,7 +249,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走进藏有灵葫仙丹的民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -262,13 +270,15 @@
                         "evidenceId": "pal-load-scene-28947"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进藏有灵葫仙丹的民居"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藏有灵葫仙丹的民居入口"
     },
     {
       "id": "e3551",
@@ -293,7 +303,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走进拌嘴夫妻家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -314,13 +324,15 @@
                         "evidenceId": "pal-load-scene-28955"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进拌嘴夫妻家"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "拌嘴夫妻家入口"
     },
     {
       "id": "e3552",
@@ -330,7 +342,8 @@
         "height": 0
       },
       "sprite": "sprite-513",
-      "collide": true
+      "collide": true,
+      "label": "阿蛮"
     },
     {
       "id": "e3553",
@@ -358,7 +371,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：向干涸的河流起誓",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -367,6 +380,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 300
@@ -381,12 +409,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.阿蛮"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -412,6 +445,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -428,6 +465,13 @@
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      }
                     },
                     {
                       "facing": "left",
@@ -449,6 +493,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -467,6 +515,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -503,7 +555,18 @@
                       }
                     },
                     {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      }
+                    },
+                    {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -520,14 +583,30 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "向干涸的河流起誓"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3553"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 120
+                      "ms": 300
                     },
                     {
                       "cue": {
@@ -546,7 +625,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再谈时向阿蛮求婚"
                 }
               ]
             }
@@ -554,7 +634,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "向阿蛮求婚的汉家郎：保持朝上站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -562,7 +642,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝上站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -577,10 +657,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -590,7 +666,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -600,7 +676,8 @@
             }
           }
         }
-      }
+      },
+      "label": "向阿蛮求婚的汉家郎"
     },
     {
       "id": "e3554",
@@ -631,7 +708,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：比试谁跳得多",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -653,17 +730,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "比试谁跳得多"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "炫耀跳绳的孩子"
     },
     {
       "id": "e3555",
@@ -694,7 +774,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：邀请大姊姊一起玩",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -716,17 +796,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "邀请大姊姊一起玩"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "邀请阿奴跳绳的孩子"
     },
     {
       "id": "e3556",
@@ -754,7 +837,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：问何时能轮到自己",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -763,6 +846,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3556"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3556"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3556"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -776,11 +881,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.苗族小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3556"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "问何时能轮到自己"
                 }
               ]
             }
@@ -788,7 +902,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "排队的苗族小孩：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -796,7 +910,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -811,10 +925,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -824,7 +934,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -834,7 +944,8 @@
             }
           }
         }
-      }
+      },
+      "label": "排队的苗族小孩"
     },
     {
       "id": "e3557",
@@ -862,7 +973,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：劝同伴耐心等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -872,8 +983,23 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3557"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3557"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -885,11 +1011,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "劝同伴耐心等候"
                 }
               ]
             }
@@ -897,7 +1025,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "安慰同伴的孩子：等候时转头张望",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -905,23 +1033,36 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "等候时转头张望",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "wait",
-                          "ms": 40
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 96
-                          },
-                          "then": []
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 96
+                              },
+                              "then": [
+                                {
+                                  "kind": "continueLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "breakLoop"
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -936,10 +1077,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -949,15 +1086,32 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 93
-                          },
-                          "then": []
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 93
+                              },
+                              "then": [
+                                {
+                                  "kind": "continueLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "breakLoop"
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -972,10 +1126,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -985,7 +1135,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -995,7 +1145,8 @@
             }
           }
         }
-      }
+      },
+      "label": "安慰同伴的孩子"
     },
     {
       "id": "e3558",
@@ -1021,7 +1172,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：盼望下雨",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1040,11 +1191,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "盼望下雨"
                 }
               ]
             }
@@ -1052,7 +1205,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "居民走近后：转向下方站定",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1060,7 +1213,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "转向下方站定",
                   "body": [
                     {
                       "kind": "loop",
@@ -1075,10 +1228,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1088,7 +1237,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1098,7 +1247,8 @@
             }
           }
         }
-      }
+      },
+      "label": "盼雨的汉人居民"
     },
     {
       "id": "e3559",
@@ -1126,7 +1276,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：担心水尽难以支撑",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1135,6 +1285,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3559"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3559"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3559"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1151,11 +1323,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3559"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "担心水尽难以支撑"
                 }
               ]
             }
@@ -1163,7 +1344,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "担心断水的汉人居民：保持朝右站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1171,7 +1352,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝右站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1186,10 +1367,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1199,7 +1376,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1209,7 +1386,8 @@
             }
           }
         }
-      }
+      },
+      "label": "担心断水的汉人居民"
     },
     {
       "id": "e3560",
@@ -1236,7 +1414,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：抱怨没水洗衣洗澡",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1245,6 +1423,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3560"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3560"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1258,17 +1451,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人妇女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "抱怨没水洗衣洗澡"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "苦于缺水的汉人妇女"
     },
     {
       "id": "e3561",
@@ -1295,7 +1491,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：感叹最后的水井也干了",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1304,6 +1500,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3561"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3561"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3561"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1317,11 +1535,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3561"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "感叹最后的水井也干了"
                 }
               ]
             }
@@ -1329,7 +1556,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "守着干井的汉人居民：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1337,7 +1564,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1352,10 +1579,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1365,7 +1588,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1375,7 +1598,8 @@
             }
           }
         }
-      }
+      },
+      "label": "守着干井的汉人居民"
     },
     {
       "id": "e3562",
@@ -1403,7 +1627,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：担心黑苗族再度进犯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1412,6 +1636,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1428,11 +1674,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "担心黑苗族再度进犯"
                 }
               ]
             }
@@ -1440,7 +1695,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "担心战火的汉人居民：走近盼雨的居民，然后离开",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1448,7 +1703,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "走近盼雨的居民，然后离开",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1476,10 +1731,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
@@ -1489,7 +1740,18 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 200
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3558"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
+                      }
                     },
                     {
                       "kind": "selectEntityBehavior",
@@ -1505,146 +1767,142 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 200
                     },
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "loop",
-                          "mode": "forever",
-                          "body": [
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 97
-                              },
-                              "then": [
-                                {
-                                  "kind": "wait",
-                                  "ms": 40
-                                },
-                                {
-                                  "kind": "continueLoop"
-                                }
-                              ]
-                            },
+                          "kind": "branch",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 97
+                          },
+                          "then": [
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "moveEntity",
-                              "speed": "slow",
-                              "to": {
-                                "col": 79,
-                                "height": 0,
-                                "row": 12
-                              },
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "moveEntity",
-                              "speed": "slow",
-                              "to": {
-                                "col": 79,
-                                "height": 0,
-                                "row": 14
-                              },
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "moveEntity",
-                              "speed": "slow",
-                              "to": {
-                                "col": 82,
-                                "height": 0,
-                                "row": 14
-                              },
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "moveEntity",
-                              "speed": "slow",
-                              "to": {
-                                "col": 82,
-                                "height": 0,
-                                "row": 17
-                              },
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "facing": "left",
-                              "kind": "setEntityFacing",
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "frame": 0,
-                              "kind": "setEntityFrame",
-                              "target": {
-                                "scene": "s208",
-                                "entity": "e3562"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "breakLoop"
+                              "kind": "continueLoop"
                             }
                           ]
                         },
                         {
-                          "kind": "wait",
-                          "ms": 40
+                          "kind": "breakLoop"
                         }
                       ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "speed": "slow",
+                      "to": {
+                        "col": 79,
+                        "height": 0,
+                        "row": 12
+                      },
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "speed": "slow",
+                      "to": {
+                        "col": 79,
+                        "height": 0,
+                        "row": 14
+                      },
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "speed": "slow",
+                      "to": {
+                        "col": 82,
+                        "height": 0,
+                        "row": 14
+                      },
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "speed": "slow",
+                      "to": {
+                        "col": 82,
+                        "height": 0,
+                        "row": 17
+                      },
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "facing": "left",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "frame": 0,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3562"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
                     }
-                  ]
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "担心战火的汉人居民"
     },
     {
       "id": "e3563",
@@ -1672,7 +1930,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：谈起汉人与黑白苗族的相处",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1681,6 +1939,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3563"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3563"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3563"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1694,7 +1974,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1717,11 +1998,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.汉人少女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s208",
+                        "entity": "e3563"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "谈起汉人与黑白苗族的相处"
                 }
               ]
             }
@@ -1729,7 +2019,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "谈汉苗相处的少女：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1737,7 +2027,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1752,10 +2042,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1765,7 +2051,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1775,12 +2061,13 @@
             }
           }
         }
-      }
+      },
+      "label": "谈汉苗相处的少女"
     }
   ],
   "entries": {
     "pal-entry-3852bf32": {
-      "label": "原版落点 (46, 13, 0)",
+      "label": "前往汉族区",
       "pos": {
         "col": 46,
         "row": 13,
@@ -1788,7 +2075,7 @@
       }
     },
     "pal-entry-11b22bec": {
-      "label": "原版落点 (66, 6, 0)",
+      "label": "当铺门外",
       "pos": {
         "col": 66,
         "row": 6,
@@ -1796,7 +2083,7 @@
       }
     },
     "pal-entry-12b15177": {
-      "label": "原版落点 (85, 39, 0)",
+      "label": "药铺门外",
       "pos": {
         "col": 85,
         "row": 39,
@@ -1804,7 +2091,7 @@
       }
     },
     "pal-entry-f61ede02": {
-      "label": "原版落点 (66, 24, 0)",
+      "label": "藏有灵葫仙丹的民居门外",
       "pos": {
         "col": 66,
         "row": 24,
@@ -1812,7 +2099,7 @@
       }
     },
     "pal-entry-7347061c": {
-      "label": "原版落点 (81, 21, 0)",
+      "label": "拌嘴夫妻家门外",
       "pos": {
         "col": 81,
         "row": 21,

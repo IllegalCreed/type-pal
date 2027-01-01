@@ -4,7 +4,7 @@ import { standingInputFinding } from './standing-input-comparison.mjs'
 import { asset, cameraAt } from './story-world-frames.mjs'
 import { caveTransfers } from './suzhou-cave-stage.mjs'
 import { interactiveRuns } from './suzhou-fixed-walk.mjs'
-import { changeRows, compact } from './suzhou-world-draws.mjs'
+import { changeRows, compact, renderPasses } from './suzhou-world-draws.mjs'
 import { eavesAudio } from './yangzhou-eaves.mjs'
 import { partyAt } from './yangzhou-field-cast.mjs'
 import { caseHandoff, mansionDay } from './yangzhou-mansion-compare.mjs'
@@ -12,22 +12,54 @@ import { changesFor } from './yangzhou-night-compare.mjs'
 import { pursuit } from './yangzhou-pursuit.mjs'
 import { pursuitCamera, pursuitMotion } from './yangzhou-pursuit-motion.mjs'
 
-function climb(config, rows, scenes, ports) {
+// L14025 is a redraw with a 60 ms hold after fade-in. The next 100 ms
+// world tick may carry the title, or it may already be on the first full
+// paint. Bind both paints to the actual dispatch, before checking dialogue.
+export function streetOpening(story, rows) {
+  const first = rows.findIndex((q) => q.world?.scene === 's084' && q.lit && !q.fading)
+  assert(first > 0 && rows[first - 1].effects.paletteFade === 'in')
+  const calls = story.causes.filter((q) => q.phase === 'command' && q.ip >= 14025 && q.ip <= 14027)
+  assert.deepEqual(
+    calls.map((q) => q.ip),
+    [14025, 14026, 14027],
+  )
+  const [redraw, style, title] = calls
+  assert.deepEqual(
+    [redraw.command.opcode, redraw.command.operands, style.command.arg0, title.command.text],
+    [5, [0, 0, 0], 2, '李逍遥∶'],
+  )
+  assert.deepEqual([style.runId, title.runId, style.tick], [redraw.runId, redraw.runId, title.tick])
+  const ink = [
+    [{ slot: 'top', speaker: '李逍遥∶', portrait: 2, lines: [], portraitLayout: true }],
+    [
+      ['portrait', 2, 9, 10, 78, 91],
+      ['title', '李逍遥∶', 80, 8],
+    ],
+  ]
+  const pass = renderPasses(story)
+  const full = pass(rows[first])
+  assert.equal(full.tick - redraw.tick, 7)
+  const delay = title.tick - full.tick
+  assert(delay === 0 || delay === 1)
+  if (delay) {
+    assert(full.order < style.order)
+    assert.deepEqual([rows[first].slots, rows[first].marks], [[], []])
+  }
+  const shown = rows[first + delay]
+  const submitted = delay ? pass(shown) : full
+  assert(submitted.order > title.order)
+  assert.deepEqual(
+    [submitted.tick, shown.world.scene, shown.world.camera, shown.slots, shown.marks],
+    [title.tick, 's084', [928, 352], ...ink],
+  )
+  return delay ? [[], []] : ink
+}
+function climb(story, config, rows, scenes, ports) {
   const i = rows.findIndex((q) => q.world?.scene === 's086')
   assert(i > 0)
-  // L14026–27 opens Li's top portrait on Game's very first uncovered
-  // street image. No trace of the next page is allowed during the ramp.
   const firstFullInk = (ip) => {
     assert.equal(ip, 13100)
-    return config.game
-      ? [
-          [{ slot: 'top', speaker: '李逍遥∶', portrait: 2, lines: [], portraitLayout: true }],
-          [
-            ['portrait', 2, 9, 10, 78, 91],
-            ['title', '李逍遥∶', 80, 8],
-          ],
-        ]
-      : [[], []]
+    return config.game ? streetOpening(story, rows) : [[], []]
   }
   const { masked, fades } = caveTransfers(
     { ...config, firstFullInk },
@@ -119,7 +151,7 @@ export function inspectPursuit(ctx, source) {
     ],
     ...scored(ctx, [54, 0, 11]),
     ports: [13099],
-    transitions: climb,
+    transitions: (...args) => climb(ctx.story, ...args),
     active: changesFor(
       ctx,
       { e1631: [true, false], e1632: [false, true, false], e1633: [false, true, false] },

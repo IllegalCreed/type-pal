@@ -7,7 +7,7 @@ import { assertIntroCapture } from './capture-local.mjs'
 import { chapterFrameParkingScript } from './continuous-frame-parking.mjs'
 import { continuousRecordingScript } from './continuous-story-recording.mjs'
 import { shushanPlan } from './shushan-chapter.mjs'
-import { dockPlan } from './suzhou-chapter.mjs'
+import { checkpointOptions, dockPlan, requestedChapter } from './suzhou-chapter.mjs'
 
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
 // The independent native Chrome sample supplies that evidence.
@@ -623,7 +623,8 @@ test('a continuous panel budgets the actual plan and still stops on the first ex
 })
 
 test('the installed native gate parks the entire plan, the recorder pauses only between fragments', async () => {
-  for (const chapter of [2, 3, 4]) {
+  for (const option of ['suzhou', ...Object.keys(checkpointOptions)]) {
+    const chapter = requestedChapter({ [option]: true })
     const full = dockPlan(chapter)()
     for (const plan of [full, dockPlan(chapter)(full[1]), dockPlan(chapter)(full[0])]) {
       const h = harness({ deterministic: true, script: continuousRecordingScript(chapter, plan) })

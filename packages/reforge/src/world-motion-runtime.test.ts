@@ -40,6 +40,42 @@ describe('WorldMotionRuntime ownership', () => {
     expect(issue(1237840, { ...wait, alignWorldCadence: true })).toBeUndefined()
   })
 
+  test('party turns following an aligned wait stay on its beats until ownership changes', () => {
+    const cadence = new ForegroundPoseCadence()
+    const screen = { battle: false, dialogVisible: false, heldDialog: false, uncovered: true }
+    const issue = (now: number, command: Parameters<typeof cadence.observe>[0], scene = 's206') =>
+      cadence.observeForeground(command, now, scene, screen)
+    const turn = { kind: 'setPartyFacing', facing: 'down' } as const
+    const aligned = { kind: 'wait', ms: 1600, alignWorldCadence: true } as const
+    const wait = { kind: 'wait', ms: 400 } as const
+
+    // At the guard post, waiting 400 ms from the first late wake submitted
+    // a frame of the guard's twentieth step with the follower still facing left.
+    const first = issue(31661.6, aligned)
+    expect(first?.ms).toBe(1600)
+    first?.settled(33278.2)
+    issue(33278.2, turn)
+    const second = issue(33278.2, wait)
+    expect(second?.ms).toBeCloseTo(383.4)
+    second?.settled(33678.3)
+    issue(33678.3, { ...turn, member: 1 })
+    const third = issue(33678.3, { ...wait, ms: 800 })
+    expect(third?.ms).toBeCloseTo(783.3)
+    third?.settled(34700)
+    issue(34700, turn)
+    expect(issue(34700, wait)?.ms).toBe(200)
+
+    issue(35000, aligned)?.settled(36601)
+    issue(36601, turn, 's207')
+    expect(issue(36601, wait, 's207')).toBeUndefined()
+    issue(40000, aligned)?.settled(41601)
+    cadence.observeForeground(turn, 41601, 's206', { ...screen, heldDialog: true })
+    expect(issue(41601, wait)).toBeUndefined()
+    issue(42000, aligned)?.settled(43601)
+    issue(43617, turn)
+    expect(issue(43617, wait)).toBeUndefined()
+  })
+
   test('a sound inside one throw keeps its deadline without borrowing time from the next actor', () => {
     const cadence = new ForegroundPoseCadence()
     const target = { scene: 's003', entity: 'e58' }

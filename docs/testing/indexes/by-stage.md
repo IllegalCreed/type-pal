@@ -11,11 +11,11 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前仅投影 kind=e2e-stage 的 22 个阶段、22 个稳定 ID。跨阶段合同、路线建议和共性审计不混入阶段表。
+当前仅投影 kind=e2e-stage 的 23 个阶段、23 个稳定 ID。跨阶段合同、路线建议和共性审计不混入阶段表。
 
 ## 当前状态
 
-阶段行状态来自 catalog：rework 1；verified 21。页面 current 不改变任何阶段的 rework、verified 或其它原状态，也不恢复旧运行授权。
+阶段行状态来自 catalog：rework 1；verified 22。页面 current 不改变任何阶段的 rework、verified 或其它原状态，也不恢复旧运行授权。
 
 页面 current 仅指导航投影有效；行的出版状态、历史验收与本轮深审分开。原视图没有文档级 Owner 或审查日期，上方责任是本次新增治理职责。
 2026-10-16 只记录当时索引规则、来源与导航语义的审查；重新生成不会续期日期，也不授予变化后的正文或下游报告新的审查、runtime/E2E/视觉/coverage 信用。
@@ -51,6 +51,7 @@ catalog 的 kind 决定是否入表；阶段报告负责合法输入、前驱和
 | e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
 | e2e-097-120 | [京城蝶恋](../e2e/stages/097-120-capital/report.md) | verified | Codex |
 | e2e-121-157 | [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md) | verified | Codex |
+| e2e-158-242 | [苗疆寻药](../e2e/stages/158-242-miao/report.md) | verified | Codex |
 
 ### 已记录版本
 
@@ -78,6 +79,7 @@ catalog 的 kind 决定是否入表；阶段报告负责合法输入、前驱和
 | e2e-082-096 | b52616fe5fda91753ede1353c35c39848857e47b | 23 | 12 | 34 | 2026-12-27 |
 | e2e-097-120 | 7133fee50e91d9476cde4db2c207a376757b7191 | 23 | 12 | 48 | 2026-12-28 |
 | e2e-121-157 | 227854998c932aa322b023358724381a98f51eb4 | 23 | 12 | 23 | 2026-12-30 |
+| e2e-158-242 | ceb8975bb5916a04b6288dd44a2da7ec48e0478a | 23 | 12 | 51 | 2027-01-01 |
 
 只读对比：在仓库根运行 `node scripts/docs/testing-revisions.mjs`。HEAD不同不单独判过时；matching/changed/unknown按[版本适用性](../governance.md#版本适用性)解释，不授新的E2E信用。
 

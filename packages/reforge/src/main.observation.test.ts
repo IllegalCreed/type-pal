@@ -438,6 +438,108 @@ function itemScene(extraInteraction: boolean, reward = 1) {
   return scene
 }
 
+test('a remote state condition can reuse a future speaker only across an isolated greeting', async () => {
+  const target = { scene: 'b', entity: 'resident' }
+  const first = shellScene('a')
+  first.entities = [
+    interactiveWalker('reader', 1, [
+      {
+        kind: 'branch',
+        cond: { kind: 'entityState', target, is: 2 },
+        then: [{ kind: 'giveMoney', delta: 1 }],
+      },
+    ]),
+    automatic('clock', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1800 },
+    ]),
+  ]
+  const turn: AuthorCommand[] = [
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ]
+  function room(opening: AuthorCommand[], line = 'Hello', closing: AuthorCommand[] = []) {
+    const second = shellScene('b')
+    second.entities = [
+      interactiveWalker('resident', 1, [
+        ...opening,
+        {
+          kind: 'dialog',
+          cue: { identity: { kind: 'narration' }, rows: [{ text: line }], slot: 'narration' },
+        },
+        ...closing,
+      ]),
+    ]
+    return second
+  }
+  const options = { first, money: 50 }
+  host = await installShellHost()
+  const { project } = await shellProject({ ...options, second: room([]) })
+  await (await import('./main.js')).bootGame(project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const source = expectDefined((await loadAllScenes(project)).find((s) => s.id === 'b'))
+  async function verify(second: ReturnType<typeof room>) {
+    const next = await shellProject({ ...options, second })
+    return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, [source])
+  }
+  await expect(verify(room(turn))).resolves.toHaveProperty('preflight')
+  const held: AuthorCommand[] = [{ kind: 'takeEntity', target }, ...turn]
+  const release: AuthorCommand[] = [{ kind: 'releaseEntity', target }]
+  await expect(verify(room(held, 'Hello', release))).resolves.toHaveProperty('preflight')
+  const hidden = room(turn)
+  expectDefined(hidden.entities[0]).hidden = true
+  for (const changed of [
+    hidden,
+    room(held),
+    room(held, 'Goodbye', release),
+    room(held, 'Hello', [{ kind: 'releaseEntity', target: { scene: 'a', entity: 'reader' } }]),
+    room(turn, 'Goodbye'),
+    room([...turn, { kind: 'giveMoney', delta: 1 }]),
+    room(turn.slice(1)),
+  ])
+    await expect(verify(changed)).rejects.toThrow('checkpoint dependency changed: b')
+})
+
+test('a remote trigger selection binds the unvisited door, not the other pickups in its room', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    interactiveWalker('switch', 1, [
+      {
+        kind: 'selectEntityBehavior',
+        channel: 'trigger',
+        target: { scene: 'b', entity: 'door' },
+        selection: { kind: 'use', value: 'go' },
+      },
+    ]),
+    automatic('clock', [
+      { kind: 'giveMoney', delta: 3 },
+      { kind: 'wait', ms: 1800 },
+    ]),
+  ]
+  const options = { first, money: 50 }
+  host = await installShellHost()
+  const { project } = await shellProject({ ...options, second: itemScene(false) })
+  await (await import('./main.js')).bootGame(project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const source = expectDefined((await loadAllScenes(project)).find((s) => s.id === 'b'))
+  async function verify(second: ReturnType<typeof itemScene>) {
+    const next = await shellProject({ ...options, second })
+    return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, [source])
+  }
+  const pickup = itemScene(false)
+  expectDefined(pickup.entities[1]).hidden = false
+  await expect(verify(pickup)).resolves.toHaveProperty('preflight')
+  await expect(verify(itemScene(false, 2))).rejects.toThrow('checkpoint dependency changed: b')
+})
+
 // Model the stone key's facing guard and the trap's placement in an unvisited
 // room. The original digest and continuation both come from a real save.
 async function itemCheckpoint(onMiss: AuthorCommand[], second = itemScene(true), cost?: string) {

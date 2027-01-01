@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：从深林折回外林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-27693"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从深林折回外林"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "深林通往外林的路口"
     },
     {
       "id": "e3161",
@@ -84,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：穿出深林，走向村口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-27701"
                       }
                     }
-                  ]
+                  ],
+                  "label": "穿出深林，走向村口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "深林通往近村林地的路口"
     },
     {
       "id": "e3162",
@@ -138,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "遭遇敌群与战后清场",
+            "label": "接触小树妖：林中交战",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -234,7 +238,7 @@
                       "ms": 600
                     }
                   ],
-                  "label": "战斗及结果收尾"
+                  "label": "战胜后隐去敌人，逃跑时暂缓再遇"
                 }
               ]
             }
@@ -242,7 +246,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "玩家尚未接触：小树妖守候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -250,7 +254,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地循环变换姿态",
                   "body": [
                     {
                       "kind": "loop",
@@ -265,7 +269,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -275,7 +279,8 @@
             }
           }
         }
-      }
+      },
+      "label": "原地守候的小树妖（下方）"
     },
     {
       "id": "e3163",
@@ -300,7 +305,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "追击的小树妖、半人树妖、尖头树妖"
     },
     {
       "id": "e3164",
@@ -321,7 +327,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-209"
-      }
+      },
+      "label": "守在林中的绿食火蟾、尖头树妖"
     },
     {
       "id": "e3165",
@@ -346,7 +353,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-211"
-      }
+      },
+      "label": "追击的半人树妖、尖头树妖（下方）"
     },
     {
       "id": "e3166",
@@ -375,7 +383,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-213"
-      }
+      },
+      "label": "追击的狐狸精、烂香菇（下方）"
     },
     {
       "id": "e3167",
@@ -400,7 +409,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-204"
-      }
+      },
+      "label": "追击的半人树妖（下方）"
     },
     {
       "id": "e3168",
@@ -429,7 +439,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-213"
-      }
+      },
+      "label": "追击的狐狸精、烂香菇（中段）"
     },
     {
       "id": "e3169",
@@ -456,7 +467,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-374"
-      }
+      },
+      "label": "追击的五彩蜘蛛、牡丹精（下方）"
     },
     {
       "id": "e3170",
@@ -483,7 +495,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-217"
-      }
+      },
+      "label": "追击的凤梨小妖（中段）"
     },
     {
       "id": "e3171",
@@ -508,7 +521,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-210"
-      }
+      },
+      "label": "追击的尖头树妖、绿食火蟾（下方）"
     },
     {
       "id": "e3172",
@@ -533,7 +547,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-214"
-      }
+      },
+      "label": "追击的狐狸精、小树妖"
     },
     {
       "id": "e3173",
@@ -560,7 +575,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-217"
-      }
+      },
+      "label": "追击的凤梨小妖（下方）"
     },
     {
       "id": "e3174",
@@ -585,7 +601,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-210"
-      }
+      },
+      "label": "追击的尖头树妖、绿食火蟾（上方）"
     },
     {
       "id": "e3175",
@@ -610,7 +627,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖（下方）"
     },
     {
       "id": "e3176",
@@ -639,7 +657,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-216"
-      }
+      },
+      "label": "追击的烂香菇群"
     },
     {
       "id": "e3177",
@@ -664,7 +683,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-211"
-      }
+      },
+      "label": "追击的半人树妖、尖头树妖（上方）"
     },
     {
       "id": "e3178",
@@ -691,7 +711,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-215"
-      }
+      },
+      "label": "追击的狐狸精群"
     },
     {
       "id": "e3179",
@@ -712,7 +733,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "守在林中的小树妖、半人树妖、尖头树妖"
     },
     {
       "id": "e3180",
@@ -737,7 +759,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-204"
-      }
+      },
+      "label": "追击的半人树妖（上方）"
     },
     {
       "id": "e3181",
@@ -764,7 +787,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-217"
-      }
+      },
+      "label": "追击的凤梨小妖（上方）"
     },
     {
       "id": "e3182",
@@ -789,7 +813,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖（上方）"
     },
     {
       "id": "e3183",
@@ -818,7 +843,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-213"
-      }
+      },
+      "label": "追击的狐狸精、烂香菇（上方）"
     },
     {
       "id": "e3184",
@@ -845,7 +871,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-374"
-      }
+      },
+      "label": "追击的五彩蜘蛛、牡丹精（上方）"
     },
     {
       "id": "e3185",
@@ -872,7 +899,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "遭遇敌群与战后清场",
+            "label": "接触小树妖：林中交战",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -968,7 +995,7 @@
                       "ms": 600
                     }
                   ],
-                  "label": "战斗及结果收尾"
+                  "label": "战胜后隐去敌人，逃跑时暂缓再遇"
                 }
               ]
             }
@@ -976,7 +1003,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "玩家尚未接触：小树妖守候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -984,7 +1011,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地循环变换姿态",
                   "body": [
                     {
                       "kind": "loop",
@@ -999,7 +1026,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1009,7 +1036,8 @@
             }
           }
         }
-      }
+      },
+      "label": "原地守候的小树妖（上方）"
     },
     {
       "id": "e3186",
@@ -1034,7 +1062,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖（中段）"
     },
     {
       "id": "e3187",
@@ -1060,7 +1089,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：冰蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1089,6 +1118,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1102,7 +1135,8 @@
                             "text": "dlg.12433"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1111,7 +1145,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得冰蚕蛊"
                 },
                 {
                   "id": "legacy-002",
@@ -1130,13 +1165,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "冰蚕蛊宝箱"
     },
     {
       "id": "e3188",
@@ -1162,7 +1199,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：引路蜂",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1191,6 +1228,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1204,7 +1245,8 @@
                             "text": "dlg.12378"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1213,7 +1255,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得引路蜂"
                 },
                 {
                   "id": "legacy-002",
@@ -1232,13 +1275,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "引路蜂宝箱"
     },
     {
       "id": "e3189",
@@ -1264,7 +1309,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：女娲石",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1293,6 +1338,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1306,7 +1355,8 @@
                             "text": "dlg.12372"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1315,7 +1365,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得女娲石"
                 },
                 {
                   "id": "legacy-002",
@@ -1334,13 +1385,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "女娲石宝箱"
     },
     {
       "id": "e3190",
@@ -1366,7 +1419,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：火蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1395,6 +1448,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1408,7 +1465,8 @@
                             "text": "dlg.12434"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1417,7 +1475,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得火蚕蛊"
                 },
                 {
                   "id": "legacy-002",
@@ -1436,13 +1495,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火蚕蛊宝箱"
     },
     {
       "id": "e3191",
@@ -1468,7 +1529,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：赎魂灯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1497,6 +1558,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1510,7 +1575,8 @@
                             "text": "dlg.12363"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1519,7 +1585,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得赎魂灯"
                 },
                 {
                   "id": "legacy-002",
@@ -1538,13 +1605,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "赎魂灯宝箱"
     },
     {
       "id": "e3192",
@@ -1570,7 +1639,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：爆烈蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1599,6 +1668,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1612,7 +1685,8 @@
                             "text": "dlg.12435"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1621,7 +1695,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得爆烈蛊"
                 },
                 {
                   "id": "legacy-002",
@@ -1640,13 +1715,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "爆烈蛊宝箱"
     },
     {
       "id": "e3193",
@@ -1672,7 +1749,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：傀儡虫",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1701,6 +1778,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1714,7 +1795,8 @@
                             "text": "dlg.12379"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1723,7 +1805,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得傀儡虫"
                 },
                 {
                   "id": "legacy-002",
@@ -1742,13 +1825,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "傀儡虫宝箱"
     },
     {
       "id": "e3194",
@@ -1774,7 +1859,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：银针",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1803,6 +1888,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1816,7 +1905,8 @@
                             "text": "dlg.12443"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1825,7 +1915,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得银针"
                 },
                 {
                   "id": "legacy-002",
@@ -1844,20 +1935,22 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "银针宝箱"
     }
   ],
   "battleFieldId": 47,
   "battleMusic": "music.pal.039",
   "entries": {
     "pal-entry-51998098": {
-      "label": "原版落点 (100, -11, 0)",
+      "label": "从近村林地折返深林",
       "pos": {
         "col": 100,
         "row": -11,
@@ -1870,7 +1963,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "使用传送：离开深林",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1891,7 +1984,8 @@
                       "evidenceId": "pal-load-scene-25176"
                     }
                   }
-                ]
+                ],
+                "label": "从深林返回神木林入口"
               }
             ]
           }

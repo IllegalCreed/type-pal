@@ -1,6 +1,8 @@
 import type { AuthorCondition } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { flowOf, preview, settle, target } from './__tests__/playback-canonical-fixtures.js'
+import { Playback } from './playback.js'
+import { emptyScriptPreviewLibrary, parseScriptPreviewLibrary } from './script-preview-library.js'
 
 describe('Canonical preview query and scratch boundaries', () => {
   test.each<{ name: string; cond: AuthorCondition; expected: number }>([
@@ -28,6 +30,53 @@ describe('Canonical preview query and scratch boundaries', () => {
       },
     ])
     expect(r.p.view.logs).toEqual([`💰 ${expected > 0 ? '+' : ''}${expected} 钱`])
+  })
+
+  test('party queries follow the preset and live replacements, including a replay', async () => {
+    const { scene, authorScene } = preview()
+    const actorsById = {
+      hero: { id: 'hero', name: 'name.hero', spriteId: 'same' },
+      guest: { id: 'guest', name: 'name.guest', spriteId: 'same' },
+    }
+    const preset = (party: string[]) =>
+      parseScriptPreviewLibrary({
+        ...emptyScriptPreviewLibrary(),
+        states: [
+          { id: 'city', name: '入城', scenes: [{ sceneId: scene.id, entities: [] }], party },
+        ],
+      }).states[0]!
+    const check = (actorId: string) => ({
+      kind: 'branch' as const,
+      cond: { kind: 'inParty' as const, actorId },
+      then: [{ kind: 'giveMoney' as const, delta: 1 }],
+      else: [{ kind: 'giveMoney' as const, delta: -1 }],
+    })
+    const initialState = preset(['hero', 'guest'])
+    const p = new Playback(scene, { initialState })
+    const flow = flowOf([
+      check('guest'),
+      { kind: 'setParty', members: ['hero'] },
+      check('guest'),
+      check('hero'),
+    ])
+    const options = { scene: authorScene, sharedScripts: {}, actorsById }
+    try {
+      for (let i = 0; i < 2; i++) {
+        p.playCanonical('gate', flow, options)
+        await settle()
+        expect(p.mode).toBe('done')
+        expect(p.view.logs.filter((log) => log.startsWith('💰'))).toEqual([
+          '💰 +1 钱',
+          '💰 -1 钱',
+          '💰 +1 钱',
+        ])
+        p.stop()
+      }
+      expect(initialState.party).toEqual(['hero', 'guest'])
+    } finally {
+      p.stop()
+    }
+    expect(() => preset(['hero', 'hero'])).toThrow('ID重复')
   })
 
   test('scratch flag and variable changes drive branches but are discarded on the next run', async () => {

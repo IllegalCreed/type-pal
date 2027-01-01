@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { moveWaitReceipts, verifyMoveWait } from './automatic-move-wait.mjs'
 import { expectedWorldCadence } from './world-cadence.mjs'
 
 export function verifyReforgeTimerRegistration(start, firstFrame) {
@@ -121,9 +122,72 @@ function remainingPollBeat(event, cadence, { loop, leaf }, timer) {
   return cadence.stepMs - accumulator
 }
 
-// Outside a poll only an actual self-step in this frame earns a partial first beat.
+// A trigger owner may keep moving until its approach hands off. Bind
+// a partial beat to the actual foreground party slot, never just a
+// concurrent automatic timer with a similar deadline.
+function pairedWaits(causes) {
+  const pairs = new Map()
+  let slot, movement
+  for (const q of causes) {
+    if (q.phase === 'party-motion-registered') slot = movement = q
+    if (q.phase === 'party-motion-step') movement = q
+    if (q.phase === 'party-motion-settled' || q.phase === 'runtime-loaded')
+      slot = movement = undefined
+    if (
+      q.phase === 'runtime-wait-consumed' &&
+      slot &&
+      slot.occurrence?.self?.entity === q.entity &&
+      q.stepElapsedMs > 0 &&
+      q.clock?.frameId === movement.clock?.frameId
+    )
+      pairs.set(q, { slot, movement })
+  }
+  return pairs
+}
+
+function remainingApproach(event, cadence, { slot, movement }, timer) {
+  const move = slot.occurrence
+  const wait = event.occurrence
+  assert.deepEqual(move.command.command, { kind: 'moveParty', speed: slot.speed, to: slot.to })
+  assert.deepEqual(wait.command.command, { kind: 'wait', ms: cadence.stepMs })
+  assert.deepEqual(wait.self, { scene: event.scene, entity: event.entity })
+  assert.deepEqual(move.self, wait.self)
+  assert.deepEqual(movement.occurrence, move)
+  assert.deepEqual(timer.occurrence, wait)
+  assert(
+    !event.origin &&
+      event.kind === 'command' &&
+      move.timing === 'interactive' &&
+      wait.timing === 'auto' &&
+      slot.slotId === movement.slotId &&
+      slot.runId === movement.runId &&
+      slot.runId !== event.runId &&
+      slot.order <= movement.order &&
+      cadence.order < movement.order &&
+      movement.order < timer.order &&
+      timer.order < event.order &&
+      [slot, movement, timer, cadence].every(
+        (q) => q.scene === event.scene && q.sceneVisit === event.sceneVisit,
+      ) &&
+      [movement, timer, cadence].every((q) => q.clock?.frameId === event.clock.frameId) &&
+      timer.runId === event.runId &&
+      movement.tick === event.tick &&
+      event.tick === cadence.after.tick &&
+      event.durationMs === cadence.stepMs &&
+      !cadence.frozen,
+    'unbound party approach timer',
+  )
+  const { step, accumulator } = expectedWorldCadence(cadence)
+  assert.deepEqual(cadence.after, { tick: cadence.before.tick + Number(step), accumulator })
+  assert((step || movement === slot) && accumulator > 0 && accumulator < cadence.stepMs)
+  assert.equal(event.stepElapsedMs, accumulator)
+  return cadence.stepMs - accumulator
+}
+
+// A self-step committed this frame also earns a partial first beat.
 // Derive the elapsed part from the two cadence samples, independently of the timer.
-function remainingStepBeat(event, cadence, step, timer) {
+function remainingStepBeat(event, cadence, step, timer, landing) {
+  if (landing) verifyMoveWait(landing, timer, event, step)
   const command = event.occurrence?.command?.command
   assert(
     !event.origin &&
@@ -134,7 +198,7 @@ function remainingStepBeat(event, cadence, step, timer) {
       event.durationMs === command.ms &&
       command.ms === cadence?.stepMs &&
       step?.entity === event.entity &&
-      step.slot.kind === 'step' &&
+      (step.slot.kind === 'step' || landing) &&
       step.slot.source === 'auto' &&
       step.slot.activationOwnerId === event.entity &&
       step.worldTick === cadence.after.tick &&
@@ -202,7 +266,8 @@ function remainingPoseBeat(event, cadence, prior, timer) {
 
 // Keep timer settlement distinct from capture. A settled handle can still be
 // read before the script's checkpoint closes, and a zero wait has no timer.
-export function runtimeWaitHistory(causes) {
+export function runtimeWaitHistory(causes, events = []) {
+  const moves = moveWaitReceipts(events)
   const waits = new Map(),
     remainingReads = new Map(),
     restored = new Map()
@@ -214,10 +279,12 @@ export function runtimeWaitHistory(causes) {
   const steps = new Map()
   const poses = new Map()
   const polls = new Map()
+  const pairs = pairedWaits(causes)
   let cadence
   const key = (snapshotId, entity) => `${snapshotId}/${entity}`
 
   function observe(event) {
+    moves.observe(event)
     if (event.phase === 'cadence') {
       cadence = event
       steps.clear()
@@ -315,10 +382,19 @@ export function runtimeWaitHistory(causes) {
   function consume(event) {
     let expected = event.durationMs
     const poll = polls.get(event.runId)
-    if (Object.hasOwn(event, 'stepElapsedMs'))
+    const landing = moves.consume(event, cadence)
+    if (landing || Object.hasOwn(event, 'stepElapsedMs'))
       expected = poll
         ? remainingPollBeat(event, cadence, poll, waits.get(event.waitId))
-        : remainingStepBeat(event, cadence, steps.get(event.runId), waits.get(event.waitId))
+        : pairs.has(event) && !steps.has(event.runId)
+          ? remainingApproach(event, cadence, pairs.get(event), waits.get(event.waitId))
+          : remainingStepBeat(
+              event,
+              cadence,
+              steps.get(event.runId),
+              waits.get(event.waitId),
+              landing,
+            )
     if (poll) delete poll.leaf
     if (Object.hasOwn(event, 'poseElapsedMs'))
       expected = remainingPoseBeat(event, cadence, poses.get(event.runId), waits.get(event.waitId))
@@ -419,5 +495,17 @@ export function runtimeWaitHistory(causes) {
       }
     }
   }
-  return { observe, restore, verifyCapture, consumed }
+  // A capture cut resets only the collector's visit ordinal. Keep the
+  // original event objects for command, movement and timer ownership.
+  function continuePose({ begin, used }, visit) {
+    const timer = waits.get(begin.waitId)
+    assert(timer && !timer.settled && timer.pausedRemaining === null)
+    assert.deepEqual(timer, { ...begin, settled: false, pausedRemaining: null })
+    assert.deepEqual(timerOwners.get(begin.waitId), used)
+    assert.equal(used.occurrence.timing, 'auto')
+    assert.equal(used.occurrence.command.command.kind, 'wait')
+    assert(Number.isSafeInteger(visit) && visit > 0)
+    timerOwners.set(begin.waitId, { ...used, sceneVisit: visit })
+  }
+  return { observe, restore, verifyCapture, consumed, continuePose }
 }

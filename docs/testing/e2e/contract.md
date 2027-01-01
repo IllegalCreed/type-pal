@@ -12,7 +12,7 @@ evidence: e2e/evidence/e2e-contract.json
 
 Owner: Codex
 Status: current（验收合同；不表示片段或完整链已通过）
-Last reviewed: 2026-12-30
+Last reviewed: 2027-01-01
 Template: test-contract-v1 / 1.0.0
 
 ## Contract question
@@ -146,7 +146,7 @@ node scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTP
 
 先读实际前驱和原生终档，核报告、原始字节、前驱链与已验收范围。Reforge 的[全工程摘要](../../../packages/reforge/src/checkpoint-content.ts)覆盖清单、道具、共享脚本和按固定次序加载的全部场景。摘要不同时先查[终档复用](../../tasks/cards/E2E-CHECKPOINT-REUSE-1.md)，不得直接回到 001。按同一工程、同一存档和内容版本核对原版与现版，禁止改写原档、回填摘要或拿排演档交接。
 
-- 保存本轮工程的规范场景集合。同一摘要共用一份压缩原件。只有完整重算旧摘要成功、改动局限于未访问且无远程依赖的场景，才可附上这些场景的旧定义。单纯指向未来场景的传送不等于已经执行目标脚本。已保存的场景、实体地址、共享脚本和道具依赖都要核。道具引用须核场景守卫、目标原位、可执行内容和后续引用。遇到布包这类两地交接，分别核两条面向条件、物品扣除、目标和返回边，不能把第一个未命中分支当成普通提示。编辑名称、未选页面撤销交互、目标内新增的自动旁白计时及道具选定的独立触发方案调时须分情形逐字段证明隔离，见[同版读档边界](../../phase2/specs/save-system.md#当前读档边界)。
+- 保存本轮工程的规范场景集合。同一摘要共用一份压缩原件。只有完整重算旧摘要成功、改动局限于未访问且无远程依赖的场景，才可附上这些场景的旧定义。单纯指向未来场景的传送不等于已经执行目标脚本。已保存的场景、实体地址、共享脚本和道具依赖都要核。道具引用须核场景守卫、目标原位、可执行内容和后续引用。遇到布包这类两地交接，分别核两条面向条件、物品扣除、目标和返回边，不能把第一个未命中分支当成普通提示。只读实体状态条件引用的未来交谈对象、编辑名称、未选页面撤销交互、目标内新增的自动旁白计时及道具选定的独立触发方案调时须分情形逐字段证明隔离，见[同版读档边界](../../phase2/specs/save-system.md#当前读档边界)。
 - 同一份共享脚本或道具目录按规范载入后的内容摘要压缩留存一次。共享库与道具可能分别变化，先试当前定义，再核归档原件和组合后的整份旧程序摘要。脚本依赖和道具依赖各自单独核准。仅[同版读档边界](../../phase2/specs/save-system.md#当前读档边界)列出的孤立菜单修正可附旧道具目录。任何已接触该道具的终档回退到接触前，原始作者数据哈希与装载后目录哈希分开核。
 
 - 开发态按旧身份核所有自动续点、双份游标、控制栈和追逐认领。提交时只给已验证的运行中游标绑定当前程序。逐个核实际恢复输入、世界与场景里的持有者、行为、阶段和执行帧。新终档必须在不带旧定义的新会话读回并试走。普通槽位仍执行[当前读档合同](../../phase2/specs/save-system.md#当前读档边界)。
@@ -280,6 +280,20 @@ node --experimental-strip-types scripts/e2e/continuous-story-split.mjs CONTINUOU
 重逢前后同一个梯口可能改道。以该次入口的行为选择、原指令、目标地址和实际入场共同判定。对战后暂时退场的敌人，核前后存档倒计时、本次可推进的世界拍和实际可见性。换装后先绑定交接队伍、精灵资源与提交帧，再核各方向帧数和连续步相。脚本指定姿势另核指令和原素材方向组。
 
 水池入场先核第一张可见画面再核卷轴，镜头、阵形、造型和水波均须到位。前六根龙柱的画面渐变分别核重绘、移除、音效和全部 72 步。第零步留住旧画面，从此刻底图取固定目标，按六组像素逐次验证调色板变化。相同步骤的额外提交必须保持画面，末步完整交付目标。后台仍推进的水波按实际相位另核。
+
+[第九章苗疆寻药](../../tasks/cards/E2E-CH9-1-miao.md) 从 157 圣姑家同端终档各恢复一次。同页依次执行 158–242 的分片操控，沿途先解桃源村之围，再入大理与火麒麟洞。取药后到女娲神殿外 `s211 [97,62]` 朝上还权即停。另页读回试走一步，保留进殿剧情给下一章。
+
+- 同一场景多次进出时，从上次离开时的游标、实体状态和本次入口准备逐一核对。追兵在镜头外仍按原盘推进。脚本移镜期间分别核世界拍、角色动作和实际可见坐标。
+- 桃源村要区分玩家主动问路、自动触发和拒绝后的再次交谈。逐页核说话者、上下位置、确认和清除。人群聚拢时，按每人被唤起的时刻和各自的步序核对等待、移动、转身、停姿。相差一拍须在两端各自的实际时钟与指令上解释完整，保留各拍送显检查。
+- 主线和分支共用首领或商人的场景，按本次触发实体和实际选中的入口核对白、战斗与交付。旁路的物品、商店交易和回访状态各自留在本次记录中。连续执行只接主线账本。
+
+```sh
+node --experimental-strip-types scripts/e2e/continuous-story-replay-both.mjs --miao --preflight
+node --experimental-strip-types scripts/e2e/continuous-story-replay-both.mjs --miao --headless --record --review-hold --game-from GAME_157_REPORT --reforge-from REFORGE_157_REPORT
+node --experimental-strip-types scripts/e2e/suzhou-chapter-readback.mjs CONTINUOUS_BOTH_JSON game
+node --experimental-strip-types scripts/e2e/suzhou-chapter-readback.mjs CONTINUOUS_BOTH_JSON reforge
+node --experimental-strip-types scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON CH09_MP4 CH09_JSON
+```
 
 #### 路人推挤和交接
 

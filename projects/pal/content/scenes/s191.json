@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开村西民居回到村里",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-25124"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开村西民居回到村里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村西民居出口"
     },
     {
       "id": "e3218",
@@ -84,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开村中民居回到村里",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-25132"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开村中民居回到村里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居出口"
     },
     {
       "id": "e3219",
@@ -136,7 +140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开丹丹家回到村里",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -157,13 +161,15 @@
                         "evidenceId": "pal-load-scene-25140"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开丹丹家回到村里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家出口"
     },
     {
       "id": "e3220",
@@ -188,7 +194,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开村北民居回到村里",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -209,13 +215,15 @@
                         "evidenceId": "pal-load-scene-25148"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开村北民居回到村里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居出口"
     },
     {
       "id": "e3221",
@@ -240,7 +248,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开大婶避入的民居回到村里",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -261,13 +269,15 @@
                         "evidenceId": "pal-load-scene-25156"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开大婶避入的民居回到村里"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居出口"
     },
     {
       "id": "e3222",
@@ -292,7 +302,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：天仙玉露",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -315,7 +325,8 @@
                             "text": "dlg.12494"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -331,13 +342,15 @@
                         "entity": "e3222"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走天仙玉露，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家的暗藏的天仙玉露"
     },
     {
       "id": "e3223",
@@ -362,7 +375,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：金创药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -385,7 +398,8 @@
                             "text": "dlg.12487"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -401,13 +415,15 @@
                         "entity": "e3223"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走金创药，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家的暗藏的金创药"
     },
     {
       "id": "e3224",
@@ -432,7 +448,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：还魂香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -455,7 +471,8 @@
                             "text": "dlg.12483"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -471,13 +488,15 @@
                         "entity": "e3224"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走还魂香，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家的暗藏的还魂香"
     },
     {
       "id": "e3225",
@@ -502,7 +521,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：铜镜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -525,7 +544,8 @@
                             "text": "dlg.12527"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -541,13 +561,15 @@
                         "entity": "e3225"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走铜镜，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家的暗藏的铜镜"
     },
     {
       "id": "e3226",
@@ -572,7 +594,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -595,7 +617,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -611,13 +634,15 @@
                         "entity": "e3226"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居中间的暗藏的酒"
     },
     {
       "id": "e3227",
@@ -642,7 +667,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -665,7 +690,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -681,13 +707,15 @@
                         "entity": "e3227"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居右侧的暗藏的酒"
     },
     {
       "id": "e3228",
@@ -712,7 +740,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -735,7 +763,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -751,13 +780,15 @@
                         "entity": "e3228"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居左侧的暗藏的酒"
     },
     {
       "id": "e3229",
@@ -782,7 +813,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：紫罂粟",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -805,7 +836,8 @@
                             "text": "dlg.12501"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -821,13 +853,15 @@
                         "entity": "e3229"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走紫罂粟，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居的暗藏的紫罂粟"
     },
     {
       "id": "e3230",
@@ -852,7 +886,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：蜂王蜜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -875,7 +909,8 @@
                             "text": "dlg.12495"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -891,13 +926,15 @@
                         "entity": "e3230"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走蜂王蜜，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居的暗藏的蜂王蜜"
     },
     {
       "id": "e3231",
@@ -922,7 +959,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：茶叶蛋",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -945,7 +982,8 @@
                             "text": "dlg.12474"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -961,13 +999,15 @@
                         "entity": "e3231"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走茶叶蛋，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居的暗藏的茶叶蛋"
     },
     {
       "id": "e3232",
@@ -992,7 +1032,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：灵葫仙丹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1015,7 +1055,8 @@
                             "text": "dlg.12496"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1031,13 +1072,15 @@
                         "entity": "e3232"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走灵葫仙丹，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居的暗藏的灵葫仙丹"
     },
     {
       "id": "e3233",
@@ -1062,7 +1105,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：雄黄酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1085,7 +1128,8 @@
                             "text": "dlg.12479"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1101,13 +1145,15 @@
                         "entity": "e3233"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走雄黄酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居右侧的暗藏的雄黄酒"
     },
     {
       "id": "e3234",
@@ -1132,7 +1178,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：雄黄酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1155,7 +1201,8 @@
                             "text": "dlg.12479"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1171,13 +1218,15 @@
                         "entity": "e3234"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走雄黄酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居左侧的暗藏的雄黄酒"
     },
     {
       "id": "e3235",
@@ -1202,7 +1251,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：赎魂灯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1225,7 +1274,8 @@
                             "text": "dlg.12484"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1241,13 +1291,15 @@
                         "entity": "e3235"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走赎魂灯，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居的暗藏的赎魂灯"
     },
     {
       "id": "e3236",
@@ -1272,7 +1324,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：雪莲子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1295,7 +1347,8 @@
                             "text": "dlg.12493"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1311,13 +1364,15 @@
                         "entity": "e3236"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走雪莲子，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居的暗藏的雪莲子"
     },
     {
       "id": "e3237",
@@ -1342,7 +1397,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1365,7 +1420,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1381,13 +1437,15 @@
                         "entity": "e3237"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居右侧的暗藏的酒"
     },
     {
       "id": "e3238",
@@ -1412,7 +1470,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1435,7 +1493,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1451,13 +1510,15 @@
                         "entity": "e3238"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走酒，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居左侧的暗藏的酒"
     },
     {
       "id": "e3239",
@@ -1482,7 +1543,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：龙涎草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1505,7 +1566,8 @@
                             "text": "dlg.12491"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1521,13 +1583,15 @@
                         "entity": "e3239"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走龙涎草，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居的暗藏的龙涎草"
     },
     {
       "id": "e3240",
@@ -1552,7 +1616,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：玉镯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1575,7 +1639,8 @@
                             "text": "dlg.12525"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1591,13 +1656,15 @@
                         "entity": "e3240"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走玉镯，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居的暗藏的玉镯"
     },
     {
       "id": "e3241",
@@ -1622,7 +1689,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：金创药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1645,7 +1712,8 @@
                             "text": "dlg.12487"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1661,13 +1729,15 @@
                         "entity": "e3241"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走金创药，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居的暗藏的金创药"
     },
     {
       "id": "e3242",
@@ -1692,7 +1762,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：神仙茶",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1715,7 +1785,8 @@
                             "text": "dlg.12497"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1731,13 +1802,15 @@
                         "entity": "e3242"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走神仙茶，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村西民居的暗藏的神仙茶"
     },
     {
       "id": "e3243",
@@ -1762,7 +1835,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：醍醐香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1785,7 +1858,8 @@
                             "text": "dlg.12499"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1801,18 +1875,20 @@
                         "entity": "e3243"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走醍醐香，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村西民居的暗藏的醍醐香"
     }
   ],
   "entries": {
     "pal-entry-640e2fac": {
-      "label": "原版落点 (126, 40, 0)",
+      "label": "进入村西民居",
       "pos": {
         "col": 126,
         "row": 40,
@@ -1820,7 +1896,7 @@
       }
     },
     "pal-entry-bb5692d2": {
-      "label": "原版落点 (90, 31, 0)",
+      "label": "进入村中民居",
       "pos": {
         "col": 90,
         "row": 31,
@@ -1828,7 +1904,7 @@
       }
     },
     "pal-entry-4e25f2c5": {
-      "label": "原版落点 (78, -15, 0)",
+      "label": "进入丹丹家",
       "pos": {
         "col": 78,
         "row": -15,
@@ -1836,7 +1912,7 @@
       }
     },
     "pal-entry-e729349d": {
-      "label": "原版落点 (41, 3, 0)",
+      "label": "进入村北民居",
       "pos": {
         "col": 41,
         "row": 3,
@@ -1844,7 +1920,7 @@
       }
     },
     "pal-entry-41649b24": {
-      "label": "原版落点 (109, 76, 0)",
+      "label": "进入大婶避入的民居",
       "pos": {
         "col": 109,
         "row": 76,

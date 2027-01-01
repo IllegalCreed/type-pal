@@ -361,198 +361,35 @@
     "body": [
       {
         "kind": "loop",
+        "id": "forest-sounds",
+        "label": "山林环境声轮换",
         "mode": "forever",
         "body": [
           {
-            "kind": "branch",
-            "cond": {
-              "kind": "chance",
-              "percent": 76
-            },
-            "then": [
+            "kind": "loop",
+            "mode": "forever",
+            "body": [
               {
-                "kind": "wait",
-                "ms": 40
-              },
-              {
-                "kind": "continueLoop"
-              }
-            ]
-          },
-          {
-            "kind": "wait",
-            "ms": 100
-          },
-          {
-            "kind": "breakLoop"
-          }
-        ]
-      },
-      {
-        "kind": "repeat",
-        "count": 1,
-        "body": [
-          {
-            "kind": "branch",
-            "cond": {
-              "kind": "chance",
-              "percent": 16
-            },
-            "then": [
-              {
-                "kind": "breakLoop"
-              }
-            ],
-            "else": []
-          },
-          {
-            "kind": "branch",
-            "cond": {
-              "kind": "chance",
-              "percent": 19
-            },
-            "then": [
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "body": [
+                "kind": "branch",
+                "cond": {
+                  "kind": "chance",
+                  "percent": 24
+                },
+                "then": [
                   {
-                    "asset": "sound.pal.064",
-                    "kind": "playSound"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 760
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 81
-                    },
-                    "then": [
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      },
-                      {
-                        "kind": "continueLoop"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 100
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 56
-                    },
-                    "then": [
-                      {
-                        "kind": "breakLoop"
-                      }
-                    ],
-                    "else": []
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 40
+                    "kind": "breakLoop"
                   }
                 ]
               },
               {
                 "kind": "wait",
                 "ms": 100
-              },
-              {
-                "kind": "breakLoop"
               }
-            ],
-            "else": []
+            ]
           },
           {
-            "kind": "branch",
-            "cond": {
-              "kind": "chance",
-              "percent": 21
-            },
-            "then": [
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "id": "sound-cycle-1",
-                "label": "重复当前动作片段",
-                "body": [
-                  {
-                    "kind": "loop",
-                    "mode": "forever",
-                    "body": [
-                      {
-                        "asset": "sound.pal.065",
-                        "kind": "playSound"
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 440
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 81
-                        },
-                        "then": [
-                          {
-                            "kind": "wait",
-                            "ms": 40
-                          },
-                          {
-                            "kind": "continueLoop",
-                            "loop": "sound-cycle-1"
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 100
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "not",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 31
-                          }
-                        },
-                        "then": [
-                          {
-                            "kind": "breakLoop"
-                          }
-                        ],
-                        "else": [
-                          {
-                            "kind": "wait",
-                            "ms": 100
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 140
-                  },
-                  {
-                    "kind": "continueLoop"
-                  }
-                ]
-              }
-            ],
-            "else": []
+            "kind": "wait",
+            "ms": 100
           },
           {
             "kind": "repeat",
@@ -562,47 +399,124 @@
                 "kind": "branch",
                 "cond": {
                   "kind": "chance",
+                  "percent": 16
+                },
+                "then": [
+                  {
+                    "kind": "playSound",
+                    "asset": "sound.pal.063"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 1300
+                  },
+                  {
+                    "kind": "loop",
+                    "mode": "forever",
+                    "body": [
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 19
+                        },
+                        "then": [
+                          {
+                            "kind": "breakLoop"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 31
+                    },
+                    "then": [],
+                    "else": [
+                      {
+                        "kind": "wait",
+                        "ms": 200
+                      },
+                      {
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "breakLoop"
+                  }
+                ]
+              },
+              {
+                "kind": "wait",
+                "ms": 100
+              },
+              {
+                "kind": "branch",
+                "cond": {
+                  "kind": "chance",
+                  "percent": 19
+                },
+                "then": [
+                  {
+                    "kind": "breakLoop"
+                  }
+                ]
+              },
+              {
+                "kind": "wait",
+                "ms": 100
+              },
+              {
+                "kind": "branch",
+                "cond": {
+                  "kind": "chance",
                   "percent": 21
                 },
                 "then": [
                   {
-                    "kind": "breakLoop"
-                  }
-                ],
-                "else": []
-              },
-              {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 26
-                },
-                "then": [
-                  {
                     "kind": "loop",
                     "mode": "forever",
                     "body": [
                       {
-                        "asset": "sound.pal.069",
-                        "kind": "playSound"
+                        "kind": "playSound",
+                        "asset": "sound.pal.065"
                       },
                       {
                         "kind": "wait",
-                        "ms": 440
+                        "ms": 700
                       },
                       {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 81
-                        },
-                        "then": [
+                        "kind": "loop",
+                        "mode": "forever",
+                        "body": [
                           {
-                            "kind": "wait",
-                            "ms": 40
+                            "kind": "branch",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 19
+                            },
+                            "then": [
+                              {
+                                "kind": "breakLoop"
+                              }
+                            ]
                           },
                           {
-                            "kind": "continueLoop"
+                            "kind": "wait",
+                            "ms": 100
                           }
                         ]
                       },
@@ -614,158 +528,236 @@
                         "kind": "branch",
                         "cond": {
                           "kind": "chance",
-                          "percent": 26
+                          "percent": 31
                         },
-                        "then": [
-                          {
-                            "kind": "breakLoop"
-                          }
-                        ],
-                        "else": []
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 100
-                  },
-                  {
-                    "kind": "loop",
-                    "mode": "forever",
-                    "body": [
-                      {
-                        "asset": "sound.pal.070",
-                        "kind": "playSound"
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 520
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 81
-                        },
-                        "then": [
+                        "then": [],
+                        "else": [
                           {
                             "kind": "wait",
-                            "ms": 40
+                            "ms": 200
                           },
                           {
-                            "kind": "continueLoop"
+                            "kind": "continueLoop",
+                            "loop": "forest-sounds"
                           }
                         ]
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 100
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 26
-                        },
-                        "then": [
-                          {
-                            "kind": "breakLoop"
-                          }
-                        ],
-                        "else": []
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 40
                       }
                     ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 100
-                  },
-                  {
-                    "kind": "breakLoop"
                   }
-                ],
-                "else": []
+                ]
               },
               {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 31
-                },
-                "then": [
-                  {
-                    "kind": "loop",
-                    "mode": "forever",
-                    "body": [
-                      {
-                        "asset": "sound.pal.070",
-                        "kind": "playSound"
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 520
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 81
-                        },
-                        "then": [
-                          {
-                            "kind": "wait",
-                            "ms": 40
-                          },
-                          {
-                            "kind": "continueLoop"
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 100
-                      },
-                      {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 26
-                        },
-                        "then": [
-                          {
-                            "kind": "breakLoop"
-                          }
-                        ],
-                        "else": []
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 100
-                  },
-                  {
-                    "kind": "breakLoop"
-                  }
-                ],
-                "else": []
+                "kind": "wait",
+                "ms": 100
               },
               {
-                "kind": "loop",
-                "mode": "forever",
+                "kind": "repeat",
+                "count": 1,
                 "body": [
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 21
+                    },
+                    "then": [
+                      {
+                        "kind": "playSound",
+                        "asset": "sound.pal.068"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 900
+                      },
+                      {
+                        "kind": "loop",
+                        "mode": "forever",
+                        "body": [
+                          {
+                            "kind": "branch",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 19
+                            },
+                            "then": [
+                              {
+                                "kind": "breakLoop"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 100
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      },
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 26
+                        },
+                        "then": [],
+                        "else": [
+                          {
+                            "kind": "wait",
+                            "ms": 200
+                          },
+                          {
+                            "kind": "continueLoop",
+                            "loop": "forest-sounds"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "breakLoop"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 26
+                    },
+                    "then": [
+                      {
+                        "kind": "breakLoop"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 31
+                    },
+                    "then": [
+                      {
+                        "kind": "playSound",
+                        "asset": "sound.pal.070"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 900
+                      },
+                      {
+                        "kind": "loop",
+                        "mode": "forever",
+                        "body": [
+                          {
+                            "kind": "branch",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 19
+                            },
+                            "then": [
+                              {
+                                "kind": "breakLoop"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 100
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      },
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 26
+                        },
+                        "then": [],
+                        "else": [
+                          {
+                            "kind": "wait",
+                            "ms": 200
+                          },
+                          {
+                            "kind": "continueLoop",
+                            "loop": "forest-sounds"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "playSound",
+                        "asset": "sound.pal.068"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 900
+                      },
+                      {
+                        "kind": "loop",
+                        "mode": "forever",
+                        "body": [
+                          {
+                            "kind": "branch",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 19
+                            },
+                            "then": [
+                              {
+                                "kind": "breakLoop"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "wait",
+                            "ms": 100
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      },
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 26
+                        },
+                        "then": [],
+                        "else": [
+                          {
+                            "kind": "wait",
+                            "ms": 200
+                          },
+                          {
+                            "kind": "continueLoop",
+                            "loop": "forest-sounds"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "breakLoop"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
                   {
                     "kind": "branch",
                     "cond": {
@@ -774,26 +766,32 @@
                     },
                     "then": [
                       {
-                        "asset": "sound.pal.084",
-                        "kind": "playSound"
+                        "kind": "playSound",
+                        "asset": "sound.pal.084"
                       },
                       {
                         "kind": "wait",
-                        "ms": 520
+                        "ms": 900
                       },
                       {
-                        "kind": "branch",
-                        "cond": {
-                          "kind": "chance",
-                          "percent": 61
-                        },
-                        "then": [
+                        "kind": "loop",
+                        "mode": "forever",
+                        "body": [
                           {
-                            "kind": "wait",
-                            "ms": 40
+                            "kind": "branch",
+                            "cond": {
+                              "kind": "chance",
+                              "percent": 39
+                            },
+                            "then": [
+                              {
+                                "kind": "breakLoop"
+                              }
+                            ]
                           },
                           {
-                            "kind": "continueLoop"
+                            "kind": "wait",
+                            "ms": 100
                           }
                         ]
                       },
@@ -807,14 +805,82 @@
                           "kind": "chance",
                           "percent": 76
                         },
-                        "then": [
-                          {
-                            "asset": "sound.pal.083",
-                            "kind": "playSound"
-                          },
+                        "then": [],
+                        "else": [
                           {
                             "kind": "wait",
-                            "ms": 520
+                            "ms": 200
+                          },
+                          {
+                            "kind": "continueLoop",
+                            "loop": "forest-sounds"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "playSound",
+                        "asset": "sound.pal.083"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 900
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      },
+                      {
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 41
+                    },
+                    "then": [
+                      {
+                        "kind": "playSound",
+                        "asset": "sound.pal.083"
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 900
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
+                      },
+                      {
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "loop",
+                    "mode": "forever",
+                    "body": [
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 4
+                        },
+                        "then": [
+                          {
+                            "kind": "breakLoop"
                           }
                         ]
                       },
@@ -829,91 +895,46 @@
                     "ms": 100
                   },
                   {
-                    "kind": "breakLoop"
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "continueLoop",
+                    "loop": "forest-sounds"
                   }
                 ]
               },
               {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 41
-                },
-                "then": [
+                "kind": "loop",
+                "mode": "forever",
+                "body": [
+                  {
+                    "kind": "playSound",
+                    "asset": "sound.pal.069"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 700
+                  },
                   {
                     "kind": "loop",
                     "mode": "forever",
                     "body": [
                       {
-                        "asset": "sound.pal.083",
-                        "kind": "playSound"
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 19
+                        },
+                        "then": [
+                          {
+                            "kind": "breakLoop"
+                          }
+                        ]
                       },
                       {
                         "kind": "wait",
-                        "ms": 560
-                      }
-                    ]
-                  }
-                ],
-                "else": []
-              },
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "body": [
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 96
-                    },
-                    "then": [
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      },
-                      {
-                        "kind": "continueLoop"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 140
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "kind": "loop",
-            "mode": "forever",
-            "body": [
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "body": [
-                  {
-                    "asset": "sound.pal.068",
-                    "kind": "playSound"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 520
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 81
-                    },
-                    "then": [
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      },
-                      {
-                        "kind": "continueLoop"
+                        "ms": 100
                       }
                     ]
                   },
@@ -927,48 +948,45 @@
                       "kind": "chance",
                       "percent": 26
                     },
-                    "then": [
-                      {
-                        "kind": "breakLoop"
-                      }
-                    ],
-                    "else": []
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 40
-                  }
-                ]
-              },
-              {
-                "kind": "wait",
-                "ms": 100
-              },
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "body": [
-                  {
-                    "asset": "sound.pal.069",
-                    "kind": "playSound"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 440
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 81
-                    },
-                    "then": [
+                    "then": [],
+                    "else": [
                       {
                         "kind": "wait",
-                        "ms": 40
+                        "ms": 200
                       },
                       {
-                        "kind": "continueLoop"
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "playSound",
+                    "asset": "sound.pal.070"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 900
+                  },
+                  {
+                    "kind": "loop",
+                    "mode": "forever",
+                    "body": [
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 19
+                        },
+                        "then": [
+                          {
+                            "kind": "breakLoop"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
                       }
                     ]
                   },
@@ -982,48 +1000,45 @@
                       "kind": "chance",
                       "percent": 26
                     },
-                    "then": [
-                      {
-                        "kind": "breakLoop"
-                      }
-                    ],
-                    "else": []
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 40
-                  }
-                ]
-              },
-              {
-                "kind": "wait",
-                "ms": 100
-              },
-              {
-                "kind": "loop",
-                "mode": "forever",
-                "body": [
-                  {
-                    "asset": "sound.pal.070",
-                    "kind": "playSound"
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 520
-                  },
-                  {
-                    "kind": "branch",
-                    "cond": {
-                      "kind": "chance",
-                      "percent": 81
-                    },
-                    "then": [
+                    "then": [],
+                    "else": [
                       {
                         "kind": "wait",
-                        "ms": 40
+                        "ms": 200
                       },
                       {
-                        "kind": "continueLoop"
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "playSound",
+                    "asset": "sound.pal.068"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 900
+                  },
+                  {
+                    "kind": "loop",
+                    "mode": "forever",
+                    "body": [
+                      {
+                        "kind": "branch",
+                        "cond": {
+                          "kind": "chance",
+                          "percent": 19
+                        },
+                        "then": [
+                          {
+                            "kind": "breakLoop"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "wait",
+                        "ms": 100
                       }
                     ]
                   },
@@ -1037,111 +1052,53 @@
                       "kind": "chance",
                       "percent": 26
                     },
+                    "then": [],
+                    "else": [
+                      {
+                        "kind": "wait",
+                        "ms": 200
+                      },
+                      {
+                        "kind": "continueLoop",
+                        "loop": "forest-sounds"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "loop",
+            "mode": "forever",
+            "body": [
+              {
+                "kind": "playSound",
+                "asset": "sound.pal.064"
+              },
+              {
+                "kind": "wait",
+                "ms": 1500
+              },
+              {
+                "kind": "loop",
+                "mode": "forever",
+                "body": [
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 19
+                    },
                     "then": [
                       {
                         "kind": "breakLoop"
                       }
-                    ],
-                    "else": []
+                    ]
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
-                  }
-                ]
-              },
-              {
-                "kind": "wait",
-                "ms": 100
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "kind": "loop",
-        "mode": "forever",
-        "body": [
-          {
-            "kind": "loop",
-            "mode": "forever",
-            "body": [
-              {
-                "asset": "sound.pal.063",
-                "kind": "playSound"
-              },
-              {
-                "kind": "wait",
-                "ms": 680
-              },
-              {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 81
-                },
-                "then": [
-                  {
-                    "kind": "wait",
-                    "ms": 40
-                  },
-                  {
-                    "kind": "continueLoop"
-                  }
-                ]
-              },
-              {
-                "kind": "wait",
-                "ms": 100
-              },
-              {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 31
-                },
-                "then": [
-                  {
-                    "kind": "breakLoop"
-                  }
-                ],
-                "else": []
-              },
-              {
-                "kind": "wait",
-                "ms": 40
-              }
-            ]
-          },
-          {
-            "kind": "wait",
-            "ms": 100
-          },
-          {
-            "kind": "loop",
-            "mode": "forever",
-            "body": [
-              {
-                "asset": "sound.pal.064",
-                "kind": "playSound"
-              },
-              {
-                "kind": "wait",
-                "ms": 760
-              },
-              {
-                "kind": "branch",
-                "cond": {
-                  "kind": "chance",
-                  "percent": 81
-                },
-                "then": [
-                  {
-                    "kind": "wait",
-                    "ms": 40
-                  },
-                  {
-                    "kind": "continueLoop"
+                    "ms": 100
                   }
                 ]
               },
@@ -1155,22 +1112,71 @@
                   "kind": "chance",
                   "percent": 56
                 },
-                "then": [
+                "then": [],
+                "else": [
                   {
-                    "kind": "breakLoop"
+                    "kind": "wait",
+                    "ms": 200
+                  },
+                  {
+                    "kind": "continueLoop",
+                    "loop": "forest-sounds"
                   }
-                ],
-                "else": []
+                ]
+              },
+              {
+                "kind": "playSound",
+                "asset": "sound.pal.063"
               },
               {
                 "kind": "wait",
-                "ms": 40
+                "ms": 1300
+              },
+              {
+                "kind": "loop",
+                "mode": "forever",
+                "body": [
+                  {
+                    "kind": "branch",
+                    "cond": {
+                      "kind": "chance",
+                      "percent": 19
+                    },
+                    "then": [
+                      {
+                        "kind": "breakLoop"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  }
+                ]
+              },
+              {
+                "kind": "wait",
+                "ms": 100
+              },
+              {
+                "kind": "branch",
+                "cond": {
+                  "kind": "chance",
+                  "percent": 31
+                },
+                "then": [],
+                "else": [
+                  {
+                    "kind": "wait",
+                    "ms": 200
+                  },
+                  {
+                    "kind": "continueLoop",
+                    "loop": "forest-sounds"
+                  }
+                ]
               }
             ]
-          },
-          {
-            "kind": "wait",
-            "ms": 100
           }
         ]
       }

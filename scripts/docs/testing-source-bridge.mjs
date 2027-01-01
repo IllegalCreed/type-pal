@@ -97,6 +97,8 @@ const capitalStage = stagePublication('097-120', 'capital')
 export const capitalStageEvidencePath = `docs/testing/${capitalStage.evidence}`
 const shushanStage = stagePublication('121-157', 'shushan')
 export const shushanStageEvidencePath = `docs/testing/${shushanStage.evidence}`
+const miaoStage = stagePublication('158-242', 'miao')
+export const miaoStageEvidencePath = `docs/testing/${miaoStage.evidence}`
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
   [
@@ -112,6 +114,7 @@ const stageEvidenceIds = new Map(
     mountainStage,
     capitalStage,
     shushanStage,
+    miaoStage,
     guiyinStagePublication,
   ].map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
 )
@@ -282,6 +285,19 @@ export function assertShushanStagePublication(previousBytes, currentBytes, addit
     ['e2e-contract', capitalStage.id],
     'Shushan predecessor differs',
   )
+}
+
+export function assertMiaoStagePublication(previousBytes, currentBytes, additions) {
+  const [stage] = assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [miaoStage],
+    'only the 158-242 chapter may be appended',
+  )
+  assert.equal(stage.module, 'miao')
+  assert.equal(stage.title, '苗疆寻药')
+  assert.deepEqual(stage.dependsOn, ['e2e-contract', shushanStage.id], 'Miao predecessor differs')
 }
 
 function assertStageAppend(previousBytes, currentBytes, additions, stages, suffixError) {

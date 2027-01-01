@@ -336,6 +336,7 @@ const storyEntityLabels = new Map([
   ['s171/e2853', '立誓时的剑'],
   ['s173/e2866', '林月如（梦中离去）'],
   ['s173/e2867', '李逍遥（昏睡中）'],
+  ['s174/e2868', '圣姑家出门处'],
   ['s174/e2871', '李逍遥（醒来时）'],
   ['s174/e2873', '圣姑（守在逍遥床前）'],
   ['s193/e3330', '擂台挑战者'],
@@ -991,11 +992,62 @@ const chapterCaptions = new Map([
   ['s167', '5670d0e561dcd6ca95b677aa0be335a0cb18d18ecf36b14f6864f2799d42b162'],
   ['s168', '8223f37d20ef430227e0a9068a0fa192a638877a19b0e4d6970c809dab793fd5'],
   ['s174', '27eccc38f9b78a1380c127617b4700e5fc8051d4bfcbc76d05e4d5a5235e77fb'],
+  ['s175', 'f7b000081ad24128e175b1bb7de39d15c87897b015fca044bc2219caa654cedc'],
+  ['s176', '056531e204e9eb663541ecee311600ae1d84c6531239bfe34b2c9812bba294dd'],
   ['s177', '4f3d4ad11ed266ef224ee18bb4787d95d86f4a08964bce5498577a5ef47a5a25'],
+  ['s178', 'bc5503afc017f0ed8f77fc09ff5b330e81f19c7c07de928763e30f8cc6e94f28'],
+  ['s179', 'a89b0e0a388da38ad03f547f45166f7799071f055af141fd254b4ea597a65032'],
+  ['s180', '7740c20738de4ba021384e2e141302e2824a996ec9cdb80d3e10a26b4e0b376c'],
+  ['s181', '12eb17503d798872fb6b874970d67b0d3c583e1f52b8d91b8efc1923ff70ab51'],
+  ['s182', '42e63d7f2a99e4bca719195999bb70b6f665c981cb36df739e7688d0be98d8a9'],
+  ['s183', '58512c8603ea98c00e489116c87c564dc31053a85a972d3dbde3c2a5fe7b1fd2'],
+  ['s184', 'c8a2b83b13be47ad46354779f5b5fd8365d71f860f449028e5b305eb8467024f'],
+  ['s185', '13d949bab138c77fb0c7a19222ed5e4f0f74cdfb8e9947ba928b42c8c73e1993'],
+  ['s186', '084ceb7e0ec5900ee88e4c5e7754bc8e11c46ed81ffd0923880acf9459d7cc45'],
+  ['s187', '54d57486505215430628f62d1c78d4fe91c6e554ed378a1cc15f0455d63e037c'],
+  ['s188', 'c3b0bb627fe7a189f2fc12acb20999d05f46beaff0d2bc365838ee887c19d5d9'],
+  ['s189', '7adb17d0f6d2ced12db5cf32fd3e747360f93c8dc19eb1edab054b066cdbcdb7'],
+  ['s190', '16ff7be3d3818a18589483f940d67673306767d12c156b9ee0839992cbb97851'],
+  ['s191', '5412a7f689d825296db78033b39f8e170154255b26b6dfae68c43b64f002fc73'],
+  ['s192', '2c8ddd4083bf956f10f407192c74988b77572cfa67b0fbcdf74dacdf2edf3c1a'],
   ['s193', '1d2afedbfc62a001ff8c2a656d563b3922eec8d90380e6d8dae1ba901932b959'],
   ['s195', 'f83771a6b109dd12ba7a8176bd428e33b2604795982f4f566608f2f9980d03ec'],
   ['s196', '8db481b4b2bb54a48fc6e40f5ab25a53987d16240ec0c956b4f49b70ee00e2ad'],
   ['s198', '550500db4ade280649d41c81ac73be3a118ef7ab975c8e8bbb393b2455d71664'],
+  ['s201', '88db38b01490af0a7ac1fbfff3af7e8a42a40d0d6fe66762a0ec0db444b1422c'],
+  ['s202', 'd7ed7a04d3aed8db62c0f25d7f6330fde76ceb16efa6f4232ef8212a02825bde'],
+  ['s205', '6207efd4464e97d8d5c691bdf552c7b1fd7bf43802ac9555cc08bce84e325e96'],
+  ['s206', '7073a0dac65d5a6606f17130261249fce29189680ede373d42d9cdc42db4d3ad'],
+  ['s207', 'b88fc3beff3ecd4235c82d3cd9f35b10402e157bdb29ad2d472e96b1177d4b72'],
+  ['s208', '2836c60ba953a85ce5f3df8c385ac4b15966116b0e3d621a31b4400b87833346'],
+  ['s209', 'b358576e95ff2fbda6c33bd810806ce8760779883b90b092ef4063083aa31595'],
+  ['s210', 'eddb31352bd3eb341539851268091e17c14b8f7c1f54698d5b1afcd4ea564991'],
+  ['s211', '8c88b76a9da57c754cb5554856c4b1d8e7e93808d02a0f2d4b8d7dc845459347'],
+  ['s212', '123a6afe50acf3b602d4d8163b0f376495f14830dc316171ff46d6b34a9bd9cd'],
+  ['s214', 'e4cf3f22cea8a0a01cd06a52480422c18ac05d4fd2274c0c9d8863a091368a6b'],
+])
+// Only the labels of these named arrivals changed. Keep the original
+// addresses, coordinates, order and every other field in the scene check.
+const arrivalCaptions = new Map([
+  ['s175', 'd8e36d3f8b7a0aa025865a496acbf81411a84a423ecc78ad73970732552efee2'],
+  ['s178', '108b51f38151aa51daaa36dd28ad74d790b2a236d65a88399e4e1d4db2107c0f'],
+  ['s179', '7886ac60af760823e6eed4144c848211f6ec801840aa6db1a6cad84b4da73d48'],
+  ['s180', 'ed6d30be92b7c306cf0414b1bad00dc6503a7101c6528e1eda3f5f020b9930d1'],
+  ['s182', 'd465f08340d93c0b37412f814bdf74f66fd01ef76c4324e75d36460bba221704'],
+  ['s189', '9051f6e34491189220ab8884112ad7ca23d4539885e016a1d19ef49ca1475d80'],
+  ['s190', '471cfd6be9af8740990d048cadf860cbeb13be29a8e3c1fe99d98f29cfd81109'],
+  ['s191', '20f3ae0efa72cd34c198408495e86d5ddb0da21cea3ced51322ccf21de834d55'],
+  ['s201', 'ac88a355b3e5dcc763ac897283c399f77b0ddded61253492cf15c5383f39075c'],
+  ['s202', '5d6cc0944a603aee81fcf17042f6036b54d787fc749b49752a0d248216f762e4'],
+  ['s205', '69913df6592923939d76cffc0c39b5674191dd5c4db18567ad89c17506406d69'],
+  ['s206', '637792dc3143bb5712d38b538d9df98fec9f3efd8dc2b5b6531b92a4b185cfba'],
+  ['s207', '303121f29bfb15f12645ca5ab3d141d7d38ffad708229da681d8a16e8e6f64f8'],
+  ['s208', '918b08ec13160911e4fc49bb9f87bdc45f49772e190f8fd41bea5f14db986778'],
+  ['s209', '8e5d6a6125c932f03e51656a29ff4a7c6216952f638e9ce1359df05af01a2bf9'],
+  ['s210', '23b9a0cca684ed75ba22f5a41caf9f29497f7255a0c1eae4bc8a2cf4ab3e8e38'],
+  ['s211', '196e0e7f66c5b2b547e579ba19ae393feb9c4d40037689d238cc785a40aef1a1'],
+  ['s212', '13774aa4fefc58580de42dac4b98791e9d294e2b78c7f08ed5770b62f21b22f9'],
+  ['s214', 'b6e1305ff58325ef0faf262bf6436a34eae6ca0ca8533293aa0aac2fd1f7de33'],
 ])
 const earlierNames = new Set([
   'e1518-desk',
@@ -1034,6 +1086,17 @@ const earlierNames = new Set([
 ])
 async function checkChapterMetadata(projected: ReturnType<typeof projectScene>) {
   const { id, entities } = projected
+  const arrivals = arrivalCaptions.get(id)
+  if (arrivals) {
+    const labels = Object.entries(projected.entries ?? {}).filter(
+      ([, entry]) => !entry.label?.startsWith('原版落点'),
+    )
+    expect(await hash(labels.map(([key, entry]) => [key, entry.label])), id).toBe(arrivals)
+    for (const [, entry] of labels) {
+      const { col, row, height } = entry.pos
+      entry.label = `原版落点 (${col}, ${row}, ${height})`
+    }
+  }
   const expected = chapterCaptions.get(id)
   if (expected) {
     const captions = entities.filter((e) => e.label && !earlierNames.has(e.id))
@@ -1119,6 +1182,25 @@ test.each(
       otherwise: 'music.pal.040',
     })
     delete projected.battleMusic
+    delete projected.battleMusicStage
+  }
+  // Forest and mountain encounters use the entry field and track.
+  // Dali's cave changes tracks once the guardian encounter has committed.
+  if (scene.id === 's185') {
+    expect(projected.battleMusic).toBe('music.pal.041')
+    projected.battleMusic = 'music.pal.039'
+  }
+  if (scene.id === 's190') {
+    expect(projected.battleFieldId).toBe(47)
+    delete projected.battleFieldId
+  }
+  if (scene.id === 's201') {
+    expect(projected.battleMusicStage).toStrictEqual({
+      entity: 'e3353',
+      behavior: 'default',
+      stage: 'initial',
+      otherwise: 'music.pal.038',
+    })
     delete projected.battleMusicStage
   }
   if (scene.id === 's156') {

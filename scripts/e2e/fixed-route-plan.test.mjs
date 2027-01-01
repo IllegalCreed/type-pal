@@ -141,11 +141,11 @@ test('live route intervals keep input commits and exact bounds while retaining f
     addEventListener() {},
   })
   vm.runInContext(errandCausalObserverScript(), host)
-  const point = (source, col) =>
+  const point = (source, col, control = true) =>
     host.__errandPoint(source, {
       scene: 's003',
       actors: { party: { position: [col, 4, 0], facing: 'left' } },
-      control: true,
+      control,
       money: 0,
     })
 
@@ -169,6 +169,17 @@ test('live route intervals keep input commits and exact bounds while retaining f
     [4, 3, 2, 1, 1],
   )
   assert.deepEqual(host.__readErrandRouteInterval(interval.throughOrder).events, [])
+  point('commit:player.input', 0, false)
+  const landing = host.__readErrandRouteInterval(interval.throughOrder, true)
+  assert.deepEqual(
+    landing.events.map((e) => e.kind),
+    ['actor', 'control'],
+  )
+  const [foot, loss] = landing.events
+  assert.equal(loss.state, false)
+  assert.equal(host.__readErrandRouteInterval().throughOrder, foot.order)
+  assert.equal(landing.throughOrder, loss.order)
+  assert.deepEqual(host.__readErrandRouteInterval(landing.throughOrder, true).events, [])
 })
 
 test('a recorded village leg needs matching moves on adjacent beats of the same visit', () => {

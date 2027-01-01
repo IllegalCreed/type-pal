@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "神木林前段退路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,13 +55,15 @@
                       },
                       "facing": "right"
                     }
-                  ]
+                  ],
+                  "label": "从林中退回山路"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "神木林前段退路"
     },
     {
       "id": "e3245",
@@ -86,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -108,7 +110,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -122,6 +129,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -130,13 +143,15 @@
                         "row": 54
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（133，54）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（137，55）"
     },
     {
       "id": "e3246",
@@ -161,7 +176,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -183,7 +198,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -197,6 +217,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -205,13 +231,15 @@
                         "row": 55
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（140，55）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（133，51）"
     },
     {
       "id": "e3247",
@@ -236,7 +264,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -258,7 +286,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -272,6 +305,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -280,13 +319,15 @@
                         "row": 66
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（123，66）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（120，58）"
     },
     {
       "id": "e3248",
@@ -311,7 +352,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -333,7 +374,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -347,6 +393,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -355,13 +407,15 @@
                         "row": 58
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（123，58）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（126，66）"
     },
     {
       "id": "e3249",
@@ -386,7 +440,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -408,7 +462,12 @@
                       "dx": 0,
                       "dy": -5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -422,6 +481,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -430,13 +495,15 @@
                         "row": 61
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（101，61）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（111，74）"
     },
     {
       "id": "e3250",
@@ -461,7 +528,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -483,7 +550,12 @@
                       "dx": 0,
                       "dy": 5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -497,6 +569,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -505,13 +583,15 @@
                         "row": 74
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（114，74）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（101，64）"
     },
     {
       "id": "e3251",
@@ -536,7 +616,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -558,7 +638,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -572,6 +657,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -580,13 +671,15 @@
                         "row": 33
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（118，33）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（121，41）"
     },
     {
       "id": "e3252",
@@ -611,7 +704,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -633,7 +726,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -647,6 +745,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -655,13 +759,15 @@
                         "row": 41
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（118，41）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（115，33）"
     },
     {
       "id": "e3253",
@@ -686,7 +792,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -708,7 +814,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -722,6 +833,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -730,13 +847,15 @@
                         "row": 22
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（121，22）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（125，30）"
     },
     {
       "id": "e3254",
@@ -761,7 +880,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -783,7 +902,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -797,6 +921,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -805,13 +935,15 @@
                         "row": 33
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（125，33）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（121，25）"
     },
     {
       "id": "e3255",
@@ -836,7 +968,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -858,7 +990,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 36,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -872,6 +1009,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -880,13 +1023,15 @@
                         "row": -11
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（98，-11）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（89，-23）"
     },
     {
       "id": "e3256",
@@ -911,7 +1056,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -933,7 +1078,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 36,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -947,6 +1097,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -955,13 +1111,15 @@
                         "row": -20
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（89，-20）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（98，-14）"
     },
     {
       "id": "e3257",
@@ -986,7 +1144,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1008,7 +1166,12 @@
                       "dx": 0,
                       "dy": -5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1022,6 +1185,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1030,13 +1199,15 @@
                         "row": -12
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（80，-12）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（90，-5）"
     },
     {
       "id": "e3258",
@@ -1061,7 +1232,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1083,7 +1254,12 @@
                       "dx": 0,
                       "dy": 5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1097,6 +1273,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1105,13 +1287,15 @@
                         "row": -5
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（93，-5）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（80，-15）"
     },
     {
       "id": "e3259",
@@ -1136,7 +1320,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1158,7 +1342,12 @@
                       "dx": 0,
                       "dy": -5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1172,6 +1361,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1180,13 +1375,15 @@
                         "row": 6
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（65，6）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（75，12）"
     },
     {
       "id": "e3260",
@@ -1211,7 +1408,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1233,7 +1430,12 @@
                       "dx": 0,
                       "dy": 5,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1245,6 +1447,12 @@
                     },
                     {
                       "kind": "cameraSnap"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
                     },
                     {
                       "kind": "moveParty",
@@ -1264,13 +1472,15 @@
                         "row": 10
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（76，10）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（65，3）"
     },
     {
       "id": "e3261",
@@ -1295,7 +1505,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1317,7 +1527,12 @@
                       "dx": 0,
                       "dy": 5,
                       "frames": 64,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1331,6 +1546,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1339,13 +1560,15 @@
                         "row": 24
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（77，24）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（57，8）"
     },
     {
       "id": "e3262",
@@ -1370,7 +1593,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1392,7 +1615,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 76,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1406,6 +1634,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1414,13 +1648,15 @@
                         "row": 8
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（60，8）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（77，27）"
     },
     {
       "id": "e3263",
@@ -1445,7 +1681,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1467,7 +1703,12 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 8,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1481,6 +1722,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1489,13 +1736,15 @@
                         "row": 19
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（84，19）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（77，15）"
     },
     {
       "id": "e3264",
@@ -1520,7 +1769,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1542,7 +1791,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1556,6 +1810,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1564,13 +1824,15 @@
                         "row": 18
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（77，18）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（81，19）"
     },
     {
       "id": "e3265",
@@ -1595,7 +1857,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树枝通行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1631,13 +1893,15 @@
                         "row": 6
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树枝通行，走到（104，6）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（101，8）"
     },
     {
       "id": "e3266",
@@ -1662,7 +1926,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树枝通行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1698,13 +1962,15 @@
                         "row": 8
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树枝通行，走到（98，8）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（101，6）"
     },
     {
       "id": "e3267",
@@ -1729,7 +1995,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1751,7 +2017,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1765,6 +2036,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1773,13 +2050,15 @@
                         "row": 7
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（116，7）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（109，-1）"
     },
     {
       "id": "e3268",
@@ -1804,7 +2083,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1826,7 +2105,12 @@
                       "dx": 0,
                       "dy": -5,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1840,6 +2124,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1848,13 +2138,15 @@
                         "row": -1
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（106，-1）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（116，4）"
     },
     {
       "id": "e3269",
@@ -1879,7 +2171,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1901,7 +2193,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 36,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1915,6 +2212,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -1923,13 +2226,15 @@
                         "row": 7
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（116，7）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（124，14）"
     },
     {
       "id": "e3270",
@@ -1954,7 +2259,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1976,13 +2281,18 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 88,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -1996,6 +2306,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2004,13 +2320,15 @@
                         "row": -1
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（106，-1）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（133，21）"
     },
     {
       "id": "e3271",
@@ -2035,7 +2353,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树枝通行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2062,13 +2380,15 @@
                         "row": 26
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树枝通行，走到（97，26）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（103，27）"
     },
     {
       "id": "e3272",
@@ -2093,7 +2413,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树枝通行",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2120,13 +2440,15 @@
                         "row": 30
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树枝通行，走到（103，30）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（100，26）"
     },
     {
       "id": "e3273",
@@ -2151,7 +2473,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2173,13 +2495,18 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 26,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2193,6 +2520,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2201,13 +2534,15 @@
                         "row": -8
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（63，-8）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（55，-21）"
     },
     {
       "id": "e3274",
@@ -2232,7 +2567,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2254,7 +2589,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 48,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2268,6 +2608,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2276,13 +2622,15 @@
                         "row": -18
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（55，-18）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（66，-8）"
     },
     {
       "id": "e3275",
@@ -2307,7 +2655,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2329,7 +2677,12 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 112,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2343,6 +2696,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2351,13 +2710,15 @@
                         "row": 60
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（94，60）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（38，1）"
     },
     {
       "id": "e3276",
@@ -2382,7 +2743,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2404,7 +2765,12 @@
                       "dx": 0,
                       "dy": -8,
                       "frames": 112,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2418,6 +2784,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2426,13 +2798,15 @@
                         "row": 1
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（41，1）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（94，57）"
     },
     {
       "id": "e3277",
@@ -2457,7 +2831,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2479,7 +2853,12 @@
                       "dx": 0,
                       "dy": 3,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2493,6 +2872,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2501,13 +2886,15 @@
                         "row": 71
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（93，71）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（90，65）"
     },
     {
       "id": "e3278",
@@ -2532,7 +2919,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2554,7 +2941,12 @@
                       "dx": 0,
                       "dy": -3,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2568,6 +2960,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2576,13 +2974,15 @@
                         "row": 65
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（93，65）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（93，68）"
     },
     {
       "id": "e3279",
@@ -2607,7 +3007,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2629,7 +3029,12 @@
                       "dx": 0,
                       "dy": -3,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2643,6 +3048,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2651,13 +3062,15 @@
                         "row": 69
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（83，69）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（86，76）"
     },
     {
       "id": "e3280",
@@ -2682,7 +3095,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2704,7 +3117,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 8,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2718,6 +3136,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2726,13 +3150,15 @@
                         "row": 76
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（89，76）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（83，72）"
     },
     {
       "id": "e3281",
@@ -2757,7 +3183,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2779,7 +3205,12 @@
                       "dx": 0,
                       "dy": -3,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2793,6 +3224,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2801,13 +3238,15 @@
                         "row": 41
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（93，41）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（96，47）"
     },
     {
       "id": "e3282",
@@ -2832,7 +3271,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2854,7 +3293,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2868,6 +3312,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2876,13 +3326,15 @@
                         "row": 50
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（96，50）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（90，41）"
     },
     {
       "id": "e3283",
@@ -2907,7 +3359,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2938,7 +3390,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -2952,6 +3409,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -2960,13 +3423,15 @@
                         "row": 31
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（90，31）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（98，38）"
     },
     {
       "id": "e3284",
@@ -2991,7 +3456,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3013,7 +3478,12 @@
                       "dx": 0,
                       "dy": 4,
                       "frames": 36,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3025,6 +3495,12 @@
                     },
                     {
                       "kind": "cameraSnap"
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
                     },
                     {
                       "kind": "moveParty",
@@ -3044,13 +3520,15 @@
                         "row": 38
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（95，38）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（90，28）"
     },
     {
       "id": "e3285",
@@ -3075,7 +3553,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3097,13 +3575,18 @@
                       "dx": 0,
                       "dy": 5,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": 2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3117,6 +3600,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3125,13 +3614,15 @@
                         "row": 41
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（85，41）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（83，34）"
     },
     {
       "id": "e3286",
@@ -3156,7 +3647,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3178,7 +3669,12 @@
                       "dx": 0,
                       "dy": -6,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3192,6 +3688,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3200,13 +3702,15 @@
                         "row": 34
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（86，34）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（88，40）"
     },
     {
       "id": "e3287",
@@ -3231,7 +3735,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3253,13 +3757,18 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": 2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3273,6 +3782,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3281,13 +3796,15 @@
                         "row": 59
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（79，59）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（66，41）"
     },
     {
       "id": "e3288",
@@ -3312,7 +3829,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3334,13 +3851,18 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 64,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": 4,
                       "dy": -2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3354,6 +3876,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3362,13 +3890,15 @@
                         "row": 41
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（69，41）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（82，59）"
     },
     {
       "id": "e3289",
@@ -3393,7 +3923,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3415,7 +3945,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 28,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3429,6 +3964,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": -4,
+                      "facing": "up"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3437,13 +3978,15 @@
                         "row": 48
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（62，48）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（69，59）"
     },
     {
       "id": "e3290",
@@ -3468,7 +4011,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3490,7 +4033,12 @@
                       "dx": 0,
                       "dy": 8,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3504,6 +4052,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3512,13 +4066,15 @@
                         "row": 59
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（72，59）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（62，51）"
     },
     {
       "id": "e3291",
@@ -3543,7 +4099,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3565,13 +4121,18 @@
                       "dx": 0,
                       "dy": -2,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3585,6 +4146,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3593,13 +4160,15 @@
                         "row": 13
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（57，13）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（64，15）"
     },
     {
       "id": "e3292",
@@ -3624,7 +4193,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3646,7 +4215,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 8,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3660,6 +4234,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3668,13 +4248,15 @@
                         "row": 18
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（64，18）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（60，13）"
     },
     {
       "id": "e3293",
@@ -3699,7 +4281,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3721,7 +4303,12 @@
                       "dx": 0,
                       "dy": -4,
                       "frames": 48,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3735,6 +4322,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3743,13 +4336,15 @@
                         "row": 22
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（35，22）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（44，34）"
     },
     {
       "id": "e3294",
@@ -3774,7 +4369,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3796,7 +4391,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 32,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3810,6 +4410,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": 8,
+                      "dy": 4,
+                      "facing": "right"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3818,13 +4424,15 @@
                         "row": 34
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（47，34）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（32，22）"
     },
     {
       "id": "e3295",
@@ -3849,7 +4457,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向上",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3871,13 +4479,18 @@
                       "dx": 0,
                       "dy": -2,
                       "frames": 16,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
                     },
                     {
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
                       "kind": "cameraPan"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3891,6 +4504,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": -4,
+                      "facing": "left"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3899,13 +4518,15 @@
                         "row": 8
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向上，走到（28，8）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（35，10）"
     },
     {
       "id": "e3296",
@@ -3930,7 +4551,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "沿树干向下",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3952,7 +4573,12 @@
                       "dx": 0,
                       "dy": 6,
                       "frames": 8,
-                      "kind": "cameraPan"
+                      "kind": "cameraPan",
+                      "startImmediately": true
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "teleportParty",
@@ -3966,6 +4592,12 @@
                       "kind": "cameraSnap"
                     },
                     {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4,
+                      "facing": "down"
+                    },
+                    {
                       "kind": "moveParty",
                       "speed": "fast",
                       "to": {
@@ -3974,13 +4606,15 @@
                         "row": 13
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿树干向下，走到（35，13）"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树道（31，8）"
     },
     {
       "id": "e3297",
@@ -4005,7 +4639,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "神木林后段入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4026,13 +4660,15 @@
                         "evidenceId": "pal-load-scene-25615"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开前段树道，前往凤凰巢"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "神木林后段入口"
     },
     {
       "id": "e3298",
@@ -4059,7 +4695,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "载人飞鸟（122，20）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4100,6 +4736,13 @@
                       }
                     },
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3298"
+                      }
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s192",
@@ -4121,17 +4764,73 @@
                       "kind": "setPartyFacing"
                     },
                     {
-                      "kind": "ride",
-                      "speed": "fast",
-                      "to": {
-                        "col": 87,
-                        "height": 0,
-                        "row": -15
-                      },
-                      "target": {
-                        "scene": "s192",
-                        "entity": "e3298"
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "逍遥随飞鸟穿过树冠",
+                      "tracks": [
+                        {
+                          "id": "wings",
+                          "label": "飞鸟载人振翅",
+                          "target": {
+                            "scene": "s192",
+                            "entity": "e3298"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 0,
+                                  "dy": -4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 100,
+                              "repeat": {
+                                "count": 139,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "animEntity"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 0,
+                                  "dy": -4
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "rider",
+                          "label": "逍遥抓住飞鸟",
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "repeat": {
+                                "count": 140,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 0,
+                                  "dy": -4,
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setPartyFacing",
+                                  "facing": "up",
+                                  "gesture": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "actor": "li-xiaoyao",
@@ -4153,8 +4852,16 @@
                         "kind": "use",
                         "value": "legacy-002"
                       }
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3298"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "逍遥抓住飞鸟，飞越树冠后落脚"
                 }
               ]
             }
@@ -4162,7 +4869,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "飞鸟等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4170,7 +4877,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地振翅",
                   "body": [
                     {
                       "kind": "loop",
@@ -4186,17 +4893,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s192",
-                            "entity": "e3298"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4206,7 +4902,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "飞鸟起飞",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -4214,24 +4910,31 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "升起迎接逍遥",
                   "body": [
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3298"
+                      }
+                    },
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "dx": 0,
-                          "dy": -4,
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
                           "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3298"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          },
+                          "dx": 0,
+                          "dy": -4
                         },
                         {
                           "kind": "animEntity",
@@ -4239,10 +4942,6 @@
                             "scene": "s192",
                             "entity": "e3298"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4252,7 +4951,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "飞鸟离开",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -4260,20 +4959,20 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "放下逍遥后加速飞远",
                   "body": [
                     {
-                      "dx": 0,
-                      "dy": -8,
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "nudgeEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3298"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
+                      },
+                      "dx": 0,
+                      "dy": -8
                     },
                     {
                       "kind": "animEntity",
@@ -4287,9 +4986,16 @@
                       "ms": 100
                     },
                     {
-                      "dx": 0,
-                      "dy": -10,
                       "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3298"
+                      },
+                      "dx": 0,
+                      "dy": -10
+                    },
+                    {
+                      "kind": "animEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3298"
@@ -4304,20 +5010,16 @@
                       "count": 9,
                       "body": [
                         {
-                          "kind": "animEntity",
+                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3298"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          },
                           "dx": 0,
-                          "dy": -12,
-                          "kind": "nudgeEntity",
+                          "dy": -12
+                        },
+                        {
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3298"
@@ -4330,29 +5032,12 @@
                       ]
                     },
                     {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s192",
-                        "entity": "e3298"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "setEntityState",
-                      "state": 0,
                       "target": {
                         "scene": "s192",
                         "entity": "e3298"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
+                      },
+                      "state": 0
                     }
                   ],
                   "next": {
@@ -4363,7 +5048,7 @@
             }
           },
           "legacy-003": {
-            "label": "自动行为 3",
+            "label": "飞鸟载人",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -4371,22 +5056,22 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "飞越树冠时振翅",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
                           "kind": "animEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3298"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4396,7 +5081,8 @@
             }
           }
         }
-      }
+      },
+      "label": "载人飞鸟（122，20）"
     },
     {
       "id": "e3299",
@@ -4423,7 +5109,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "载人飞鸟（96，27）",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4464,6 +5150,13 @@
                       }
                     },
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3299"
+                      }
+                    },
+                    {
                       "kind": "selectEntityBehavior",
                       "target": {
                         "scene": "s192",
@@ -4485,17 +5178,73 @@
                       "kind": "setPartyFacing"
                     },
                     {
-                      "kind": "ride",
-                      "speed": "fast",
-                      "to": {
-                        "col": 54,
-                        "height": 0,
-                        "row": -15
-                      },
-                      "target": {
-                        "scene": "s192",
-                        "entity": "e3299"
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "逍遥随飞鸟穿过树冠",
+                      "tracks": [
+                        {
+                          "id": "wings",
+                          "label": "飞鸟载人振翅",
+                          "target": {
+                            "scene": "s192",
+                            "entity": "e3299"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 0,
+                                  "dy": -4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 100,
+                              "repeat": {
+                                "count": 167,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "animEntity"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 0,
+                                  "dy": -4
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "rider",
+                          "label": "逍遥抓住飞鸟",
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "repeat": {
+                                "count": 168,
+                                "intervalMs": 100
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeParty",
+                                  "dx": 0,
+                                  "dy": -4,
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setPartyFacing",
+                                  "facing": "up",
+                                  "gesture": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "actor": "li-xiaoyao",
@@ -4517,8 +5266,16 @@
                         "kind": "use",
                         "value": "legacy-002"
                       }
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3299"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "逍遥抓住飞鸟，飞越树冠后落脚"
                 }
               ]
             }
@@ -4526,7 +5283,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "飞鸟等候",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4534,7 +5291,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地振翅",
                   "body": [
                     {
                       "kind": "loop",
@@ -4550,17 +5307,6 @@
                         {
                           "kind": "wait",
                           "ms": 100
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s192",
-                            "entity": "e3299"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4570,7 +5316,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "飞鸟起飞",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -4578,24 +5324,31 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "升起迎接逍遥",
                   "body": [
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3299"
+                      }
+                    },
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "dx": 0,
-                          "dy": -4,
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
                           "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3299"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
+                          },
+                          "dx": 0,
+                          "dy": -4
                         },
                         {
                           "kind": "animEntity",
@@ -4603,10 +5356,6 @@
                             "scene": "s192",
                             "entity": "e3299"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4616,7 +5365,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "飞鸟离开",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -4624,20 +5373,20 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "放下逍遥后加速飞远",
                   "body": [
                     {
-                      "dx": 0,
-                      "dy": -8,
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "nudgeEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3299"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
+                      },
+                      "dx": 0,
+                      "dy": -8
                     },
                     {
                       "kind": "animEntity",
@@ -4651,9 +5400,16 @@
                       "ms": 100
                     },
                     {
-                      "dx": 0,
-                      "dy": -10,
                       "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3299"
+                      },
+                      "dx": 0,
+                      "dy": -10
+                    },
+                    {
+                      "kind": "animEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3299"
@@ -4668,20 +5424,16 @@
                       "count": 9,
                       "body": [
                         {
-                          "kind": "animEntity",
+                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3299"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          },
                           "dx": 0,
-                          "dy": -12,
-                          "kind": "nudgeEntity",
+                          "dy": -12
+                        },
+                        {
+                          "kind": "animEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3299"
@@ -4694,29 +5446,12 @@
                       ]
                     },
                     {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s192",
-                        "entity": "e3299"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "setEntityState",
-                      "state": 0,
                       "target": {
                         "scene": "s192",
                         "entity": "e3299"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
+                      },
+                      "state": 0
                     }
                   ],
                   "next": {
@@ -4727,7 +5462,7 @@
             }
           },
           "legacy-003": {
-            "label": "自动行为 3",
+            "label": "飞鸟载人",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -4735,22 +5470,22 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "飞越树冠时振翅",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
                           "kind": "animEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3299"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -4760,7 +5495,8 @@
             }
           }
         }
-      }
+      },
+      "label": "载人飞鸟（96，27）"
     },
     {
       "id": "e3300",
@@ -4788,7 +5524,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "尝试劝猴让路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4825,6 +5561,9 @@
                         ]
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "repeat",
@@ -4873,7 +5612,8 @@
                       ]
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "逍遥请小猴借过"
                 },
                 {
                   "id": "legacy-002",
@@ -4900,6 +5640,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -4917,7 +5661,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "cue": {
@@ -4938,7 +5682,8 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "逍遥吓唬小猴"
                 },
                 {
                   "id": "legacy-003",
@@ -4957,13 +5702,14 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "小猴不理逍遥"
                 }
               ]
             }
           },
           "c8-7e64ec2dc136": {
-            "label": "香蕉剧情方案 3",
+            "label": "递出香蕉",
             "order": 1033,
             "flow": {
               "kind": "stages",
@@ -4983,7 +5729,18 @@
                       }
                     },
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3300"
+                      }
+                    },
+                    {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -5001,17 +5758,6 @@
                             "side": "right"
                           }
                         }
-                      }
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s192",
-                        "entity": "e3300"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "disabled"
                       }
                     },
                     {
@@ -5034,6 +5780,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -5046,6 +5796,17 @@
                         ],
                         "slot": "center",
                         "autoAdvance": 400
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3300"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "disabled"
                       }
                     },
                     {
@@ -5094,11 +5855,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5124,10 +5885,6 @@
                         "scene": "s192",
                         "entity": "e3300"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -5137,6 +5894,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setEntityFacing",
                       "facing": "down",
                       "target": {
@@ -5162,11 +5923,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5194,11 +5955,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5226,15 +5987,15 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "setPartyFacing",
                       "facing": "down"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5262,11 +6023,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5294,11 +6055,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5326,11 +6087,11 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "setEntityState",
@@ -5340,7 +6101,8 @@
                         "entity": "e3300"
                       }
                     }
-                  ]
+                  ],
+                  "label": "逍遥递出香蕉，小猴跳开让路"
                 }
               ]
             }
@@ -5348,7 +6110,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "小猴挡道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5356,153 +6118,110 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地变换姿势",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s192",
                             "entity": "e3300"
-                          }
+                          },
+                          "facing": "down"
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 7,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s192",
                             "entity": "e3300"
-                          }
+                          },
+                          "frame": 7
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s192",
                             "entity": "e3300"
-                          }
+                          },
+                          "facing": "down"
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 6,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s192",
                             "entity": "e3300"
-                          }
+                          },
+                          "frame": 6
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "kind": "loop",
-                          "mode": "forever",
-                          "body": [
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 81
-                              },
-                              "then": [
-                                {
-                                  "facing": "down",
-                                  "kind": "setEntityFacing",
-                                  "target": {
-                                    "scene": "s192",
-                                    "entity": "e3300"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "frame": 7,
-                                  "kind": "setEntityFrame",
-                                  "target": {
-                                    "scene": "s192",
-                                    "entity": "e3300"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                }
-                              ]
-                            },
+                          "kind": "branch",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 19
+                          },
+                          "then": [
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "facing": "down",
                               "kind": "setEntityFacing",
                               "target": {
                                 "scene": "s192",
                                 "entity": "e3300"
-                              }
+                              },
+                              "facing": "down"
                             },
                             {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "frame": 0,
                               "kind": "setEntityFrame",
                               "target": {
                                 "scene": "s192",
                                 "entity": "e3300"
-                              }
+                              },
+                              "frame": 0
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 93
-                              },
-                              "then": [
+                              "kind": "loop",
+                              "mode": "forever",
+                              "body": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
+                                  "kind": "branch",
+                                  "cond": {
+                                    "kind": "chance",
+                                    "percent": 7
+                                  },
+                                  "then": [
+                                    {
+                                      "kind": "wait",
+                                      "ms": 200
+                                    },
+                                    {
+                                      "kind": "breakLoop"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "kind": "continueLoop"
+                                  "kind": "wait",
+                                  "ms": 100
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "breakLoop"
                             }
                           ]
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 40
                         }
                       ]
                     }
@@ -5512,7 +6231,8 @@
             }
           }
         }
-      }
+      },
+      "label": "第一只拦路猴"
     },
     {
       "id": "e3301",
@@ -5540,7 +6260,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "招呼小猴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5585,20 +6305,22 @@
                           {
                             "text": "dlg.9233"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
                   "next": {
                     "kind": "complete"
-                  }
+                  },
+                  "label": "小猴出声回应，仍挡住去路"
                 }
               ]
             }
           },
           "c8-ace628880e93": {
-            "label": "香蕉剧情方案 2",
+            "label": "递出香蕉",
             "order": 1032,
             "flow": {
               "kind": "stages",
@@ -5640,6 +6362,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -5659,6 +6385,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "repeat",
@@ -5773,6 +6503,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -5785,6 +6519,9 @@
                         ],
                         "slot": "center"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setEntityFacing",
@@ -5946,7 +6683,8 @@
                       "kind": "setPartyFacing",
                       "facing": "down"
                     }
-                  ]
+                  ],
+                  "label": "逍遥喂香蕉，另三只小猴也跑来"
                 }
               ]
             }
@@ -5954,7 +6692,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "小猴挡道",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -5962,153 +6700,110 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "原地变换姿势",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s192",
                             "entity": "e3301"
-                          }
+                          },
+                          "facing": "down"
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 7,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s192",
                             "entity": "e3301"
-                          }
+                          },
+                          "frame": 7
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "facing": "down",
                           "kind": "setEntityFacing",
                           "target": {
                             "scene": "s192",
                             "entity": "e3301"
-                          }
+                          },
+                          "facing": "down"
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 6,
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s192",
                             "entity": "e3301"
-                          }
+                          },
+                          "frame": 6
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
-                          "kind": "loop",
-                          "mode": "forever",
-                          "body": [
-                            {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 81
-                              },
-                              "then": [
-                                {
-                                  "facing": "down",
-                                  "kind": "setEntityFacing",
-                                  "target": {
-                                    "scene": "s192",
-                                    "entity": "e3301"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                },
-                                {
-                                  "frame": 7,
-                                  "kind": "setEntityFrame",
-                                  "target": {
-                                    "scene": "s192",
-                                    "entity": "e3301"
-                                  }
-                                },
-                                {
-                                  "kind": "wait",
-                                  "ms": 100
-                                }
-                              ]
-                            },
+                          "kind": "branch",
+                          "cond": {
+                            "kind": "chance",
+                            "percent": 19
+                          },
+                          "then": [
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "facing": "down",
                               "kind": "setEntityFacing",
                               "target": {
                                 "scene": "s192",
                                 "entity": "e3301"
-                              }
+                              },
+                              "facing": "down"
                             },
                             {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "frame": 0,
                               "kind": "setEntityFrame",
                               "target": {
                                 "scene": "s192",
                                 "entity": "e3301"
-                              }
+                              },
+                              "frame": 0
                             },
                             {
                               "kind": "wait",
                               "ms": 100
                             },
                             {
-                              "kind": "branch",
-                              "cond": {
-                                "kind": "chance",
-                                "percent": 93
-                              },
-                              "then": [
+                              "kind": "loop",
+                              "mode": "forever",
+                              "body": [
                                 {
-                                  "kind": "wait",
-                                  "ms": 40
+                                  "kind": "branch",
+                                  "cond": {
+                                    "kind": "chance",
+                                    "percent": 7
+                                  },
+                                  "then": [
+                                    {
+                                      "kind": "wait",
+                                      "ms": 200
+                                    },
+                                    {
+                                      "kind": "breakLoop"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "kind": "continueLoop"
+                                  "kind": "wait",
+                                  "ms": 100
                                 }
                               ]
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "kind": "breakLoop"
                             }
                           ]
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 40
                         }
                       ]
                     }
@@ -6118,7 +6813,8 @@
             }
           }
         }
-      }
+      },
+      "label": "第二只拦路猴"
     },
     {
       "id": "e3302",
@@ -6133,7 +6829,7 @@
       "behaviors": {
         "auto": {
           "c8-a3ab3a119e22": {
-            "label": "香蕉剧情方案",
+            "label": "小猴赶来",
             "order": 1031,
             "flow": {
               "kind": "stages",
@@ -6141,7 +6837,7 @@
               "stages": [
                 {
                   "id": "stage-1",
-                  "label": "持续自动动作",
+                  "label": "沿树道跑过，随后离开",
                   "body": [
                     {
                       "kind": "wait",
@@ -6153,12 +6849,12 @@
                       "body": [
                         {
                           "kind": "nudgeEntity",
-                          "dx": -8,
-                          "dy": 4,
                           "target": {
                             "scene": "s192",
                             "entity": "e3302"
-                          }
+                          },
+                          "dx": -8,
+                          "dy": 4
                         },
                         {
                           "kind": "wait",
@@ -6168,61 +6864,55 @@
                     },
                     {
                       "kind": "nudgeEntity",
-                      "dx": -8,
-                      "dy": 4,
                       "target": {
                         "scene": "s192",
                         "entity": "e3302"
-                      }
+                      },
+                      "dx": -8,
+                      "dy": 4
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 200
                     },
                     {
-                      "kind": "loop",
-                      "mode": "forever",
+                      "kind": "repeat",
+                      "count": 8,
                       "body": [
                         {
-                          "kind": "repeat",
-                          "count": 8,
-                          "body": [
-                            {
-                              "kind": "nudgeEntity",
-                              "dx": -16,
-                              "dy": 8,
-                              "target": {
-                                "scene": "s192",
-                                "entity": "e3302"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "setEntityState",
-                          "state": 0,
+                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3302"
-                          }
+                          },
+                          "dx": -16,
+                          "dy": 8
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3302"
+                      },
+                      "state": 0
                     }
-                  ]
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "闻声赶来的小猴（第一只）"
     },
     {
       "id": "e3303",
@@ -6245,7 +6935,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "小猴赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6253,7 +6943,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿树道跑过，随后离开",
                   "body": [
                     {
                       "kind": "wait",
@@ -6264,13 +6954,13 @@
                       "count": 3,
                       "body": [
                         {
-                          "dx": -8,
-                          "dy": 4,
                           "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3303"
-                          }
+                          },
+                          "dx": -8,
+                          "dy": 4
                         },
                         {
                           "kind": "wait",
@@ -6279,62 +6969,56 @@
                       ]
                     },
                     {
-                      "dx": -8,
-                      "dy": 4,
                       "kind": "nudgeEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3303"
-                      }
+                      },
+                      "dx": -8,
+                      "dy": 4
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 200
                     },
                     {
-                      "kind": "loop",
-                      "mode": "forever",
+                      "kind": "repeat",
+                      "count": 8,
                       "body": [
                         {
-                          "kind": "repeat",
-                          "count": 8,
-                          "body": [
-                            {
-                              "dx": -16,
-                              "dy": 8,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s192",
-                                "entity": "e3303"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "setEntityState",
-                          "state": 0,
+                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3303"
-                          }
+                          },
+                          "dx": -16,
+                          "dy": 8
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3303"
+                      },
+                      "state": 0
                     }
-                  ]
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "闻声赶来的小猴（第二只）"
     },
     {
       "id": "e3304",
@@ -6357,7 +7041,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "小猴赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6365,7 +7049,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿树道跑过，随后离开",
                   "body": [
                     {
                       "kind": "wait",
@@ -6376,13 +7060,13 @@
                       "count": 3,
                       "body": [
                         {
-                          "dx": -8,
-                          "dy": 4,
                           "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3304"
-                          }
+                          },
+                          "dx": -8,
+                          "dy": 4
                         },
                         {
                           "kind": "wait",
@@ -6391,62 +7075,56 @@
                       ]
                     },
                     {
-                      "dx": -8,
-                      "dy": 4,
                       "kind": "nudgeEntity",
                       "target": {
                         "scene": "s192",
                         "entity": "e3304"
-                      }
+                      },
+                      "dx": -8,
+                      "dy": 4
                     },
                     {
                       "kind": "wait",
-                      "ms": 140
+                      "ms": 200
                     },
                     {
-                      "kind": "loop",
-                      "mode": "forever",
+                      "kind": "repeat",
+                      "count": 8,
                       "body": [
                         {
-                          "kind": "repeat",
-                          "count": 8,
-                          "body": [
-                            {
-                              "dx": -16,
-                              "dy": 8,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s192",
-                                "entity": "e3304"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "setEntityState",
-                          "state": 0,
+                          "kind": "nudgeEntity",
                           "target": {
                             "scene": "s192",
                             "entity": "e3304"
-                          }
+                          },
+                          "dx": -16,
+                          "dy": 8
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s192",
+                        "entity": "e3304"
+                      },
+                      "state": 0
                     }
-                  ]
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "闻声赶来的小猴（第三只）"
     },
     {
       "id": "e3305",
@@ -6467,7 +7145,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "多段环境声随机轮换",
+            "label": "神木林前段环境声",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6475,7 +7153,7 @@
               "stages": [
                 {
                   "id": "ambient",
-                  "label": "持续播放环境声",
+                  "label": "交替播放林间环境声",
                   "body": [
                     {
                       "kind": "callScript",
@@ -6487,7 +7165,8 @@
             }
           }
         }
-      }
+      },
+      "label": "神木林前段环境声"
     },
     {
       "id": "e3306",
@@ -6513,7 +7192,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-190"
-      }
+      },
+      "label": "鸟人（90，73）"
     },
     {
       "id": "e3307",
@@ -6538,7 +7218,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-196"
-      }
+      },
+      "label": "狒狒、猩猩（114，77）"
     },
     {
       "id": "e3308",
@@ -6564,7 +7245,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-199"
-      }
+      },
+      "label": "紫凤鸟（120，31）"
     },
     {
       "id": "e3309",
@@ -6589,7 +7271,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-145"
-      }
+      },
+      "label": "五彩蜘蛛（72，41）"
     },
     {
       "id": "e3310",
@@ -6614,7 +7297,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-195"
-      }
+      },
+      "label": "狒狒（80，-11）"
     },
     {
       "id": "e3311",
@@ -6640,7 +7324,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-200"
-      }
+      },
+      "label": "紫凤鸟、五彩蜘蛛（76，21）"
     },
     {
       "id": "e3312",
@@ -6665,7 +7350,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集玉菩提",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6686,6 +7371,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -6699,7 +7388,8 @@
                             "text": "dlg.12461"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -6707,13 +7397,15 @@
                       "itemId": "73",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得玉菩提"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "玉菩提（104，84）"
     },
     {
       "id": "e3313",
@@ -6738,7 +7430,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集灵山仙芝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6759,6 +7451,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -6772,7 +7468,8 @@
                             "text": "dlg.12463"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -6780,13 +7477,15 @@
                       "itemId": "107",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得灵山仙芝"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山仙芝（103，87）"
     },
     {
       "id": "e3314",
@@ -6811,7 +7510,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集试炼果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6832,6 +7531,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -6845,7 +7548,8 @@
                             "text": "dlg.12456"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -6853,13 +7557,15 @@
                       "itemId": "112",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得试炼果"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "试炼果（95，53）"
     },
     {
       "id": "e3315",
@@ -6884,7 +7590,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集银杏子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6905,6 +7611,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -6918,7 +7628,8 @@
                             "text": "dlg.12453"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -6926,13 +7637,15 @@
                       "itemId": "74",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得银杏子"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "银杏子（110，26）"
     },
     {
       "id": "e3316",
@@ -6957,7 +7670,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集龙涎草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -6978,6 +7691,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -6991,7 +7708,8 @@
                             "text": "dlg.12452"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -6999,13 +7717,15 @@
                       "itemId": "106",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得龙涎草"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "龙涎草（75，4）"
     },
     {
       "id": "e3317",
@@ -7031,7 +7751,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集灵山仙芝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -7052,6 +7772,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -7065,7 +7789,8 @@
                             "text": "dlg.12463"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -7073,13 +7798,15 @@
                       "itemId": "107",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得灵山仙芝"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山仙芝（35，-7）"
     }
   ],
   "battleFieldId": 16,
@@ -7107,7 +7834,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入神木林前段",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -7115,7 +7842,8 @@
             "stages": [
               {
                 "id": "initial",
-                "body": []
+                "body": [],
+                "label": "沿用山林乐曲，选用树上战场"
               }
             ]
           }

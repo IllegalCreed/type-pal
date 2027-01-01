@@ -79,7 +79,10 @@ function hunter(config, scene, actor, id, wall) {
           : beat % 8 <= 4
             ? beat % 8
             : 0
-  let phase = game ? state.scriptedFrame : steps % size
+  // Game resets the pose when a hidden object reappears, before the
+  // first pursuit tick. Its position, direction and auto cursor survive.
+  const revived = game && state.sState < 0 && config.births?.has(id)
+  let phase = game ? (revived ? 0 : state.scriptedFrame) : steps % size
   let index = 0
   const path = []
   const detour = config.detour?.(id)

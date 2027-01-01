@@ -78,8 +78,14 @@ export async function visit(
     const target = start.products.indexOf(select)
     assert(target >= 0, `missing product ${select}`)
     const step = mode === 'sell' ? 3 : 1
+    const disabled = turn.noQuote ? start.products.indexOf(turn.noQuote) : -1
+    if (turn.noQuote) assert(mode === 'sell' && disabled >= 0 && disabled < target)
     for (let i = 0; i < target; ) {
-      const row = i + step <= target
+      if (i === disabled) {
+        await show((await key('Enter', i)).atMs)
+        assert.deepEqual(await kit(), shop.before)
+      }
+      const row = i + step <= (i < disabled ? disabled : target)
       i += row ? step : 1
       await key(row ? 'ArrowDown' : 'ArrowRight', i)
     }
@@ -89,7 +95,9 @@ export async function visit(
     assert.deepEqual(shop.cancelled, shop.before)
     await key('Enter', target, 'confirm')
     await show((await key('ArrowRight', target, 'confirm', true)).atMs)
-    await show((await key('Enter', target)).atMs)
+    const depleted = mode === 'sell' && shop.before.inventory[select] === 1
+    const next = depleted ? Math.max(0, Math.min(target, start.products.length - 2)) : target
+    await show((await key('Enter', next)).atMs)
   }
   await press('Escape', `leave ${id}`)
   if (turn.farewellPages) await advance(id, turn.farewellPages)

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树洞入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25092"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从神木林出口进入树洞"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞入口"
     },
     {
       "id": "e3156",
@@ -71,7 +73,8 @@
       },
       "sprite": "anu",
       "facing": "right",
-      "hidden": true
+      "hidden": true,
+      "label": "阿奴（救醒逍遥）"
     },
     {
       "id": "e3157",
@@ -97,7 +100,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集灵山仙芝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -118,6 +121,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -131,7 +138,8 @@
                             "text": "dlg.12463"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -139,13 +147,15 @@
                       "itemId": "107",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得灵山仙芝"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山仙芝（123，12）"
     },
     {
       "id": "e3158",
@@ -171,7 +181,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集龙涎草",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -192,6 +202,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -205,7 +219,8 @@
                             "text": "dlg.12452"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -213,13 +228,15 @@
                       "itemId": "106",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得龙涎草"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "龙涎草（148，42）"
     },
     {
       "id": "e3159",
@@ -245,7 +262,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "采集灵山仙芝",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -266,6 +283,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -279,7 +300,8 @@
                             "text": "dlg.12463"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -287,13 +309,15 @@
                       "itemId": "107",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取得灵山仙芝"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵山仙芝（100，43）"
     }
   ],
   "battleFieldId": 15,
@@ -312,7 +336,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "阿奴救醒逍遥",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -332,7 +356,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "kind": "setPartyFacing",
@@ -341,7 +365,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -350,7 +374,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -359,7 +383,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 40
+                    "ms": 100
                   },
                   {
                     "kind": "setPartyFacing",
@@ -368,7 +392,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -377,7 +401,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -386,7 +410,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -395,7 +419,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -404,7 +428,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -413,7 +437,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -422,7 +446,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "kind": "setPartyFacing",
@@ -431,7 +455,47 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 240
+                    "ms": 600
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
+                    "gesture": 5
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 500
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
+                    "gesture": 6
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 300
+                  },
+                  {
+                    "kind": "playSound",
+                    "asset": "sound.pal.263"
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
+                    "gesture": 7
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 600
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
+                    "gesture": 6
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -445,51 +509,11 @@
                   {
                     "kind": "setPartyFacing",
                     "facing": "down",
-                    "gesture": 6
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 120
-                  },
-                  {
-                    "kind": "playSound",
-                    "asset": "sound.pal.263"
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
-                    "gesture": 7
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 240
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
-                    "gesture": 6
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 120
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
-                    "gesture": 5
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 80
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
                     "gesture": 8
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -498,7 +522,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -507,7 +531,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "kind": "setPartyFacing",
@@ -516,7 +540,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 800
+                    "ms": 2000
                   },
                   {
                     "kind": "setPartyFacing",
@@ -525,7 +549,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 560
+                    "ms": 1400
                   },
                   {
                     "kind": "setPartyFacing",
@@ -534,7 +558,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 1000
                   },
                   {
                     "kind": "setPartyFacing",
@@ -543,7 +567,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -552,7 +576,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 1000
                   },
                   {
                     "kind": "setPartyFacing",
@@ -561,7 +585,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 160
+                    "ms": 400
                   },
                   {
                     "kind": "dialog",
@@ -588,6 +612,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -604,13 +632,16 @@
                     }
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "setPartyFacing",
                     "facing": "down",
                     "gesture": 16
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -619,7 +650,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 200
+                    "ms": 500
                   },
                   {
                     "kind": "dialog",
@@ -642,22 +673,7 @@
                     }
                   },
                   {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
-                    "gesture": 18
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 120
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "down",
-                    "gesture": 17
-                  },
-                  {
-                    "kind": "wait",
-                    "ms": 280
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "setPartyFacing",
@@ -666,12 +682,21 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
                     "facing": "down",
                     "gesture": 17
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 700
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
+                    "gesture": 18
                   },
                   {
                     "kind": "wait",
@@ -680,11 +705,20 @@
                   {
                     "kind": "setPartyFacing",
                     "facing": "down",
+                    "gesture": 17
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 500
+                  },
+                  {
+                    "kind": "setPartyFacing",
+                    "facing": "down",
                     "gesture": 18
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -693,7 +727,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 960
+                    "ms": 2400
                   },
                   {
                     "kind": "setPartyFacing",
@@ -702,7 +736,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 120
+                    "ms": 300
                   },
                   {
                     "kind": "setPartyFacing",
@@ -711,6 +745,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "playSound",
@@ -733,13 +771,16 @@
                     }
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "setPartyFacing",
                     "facing": "down",
                     "gesture": 21
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "setPartyFacing",
@@ -748,7 +789,7 @@
                   },
                   {
                     "kind": "wait",
-                    "ms": 80
+                    "ms": 200
                   },
                   {
                     "kind": "dialog",
@@ -768,6 +809,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "setPartyFacing",
@@ -798,6 +843,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -822,6 +871,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -867,6 +920,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "setEntityFacing",
                     "facing": "up",
                     "target": {
@@ -884,6 +941,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -915,6 +976,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -964,6 +1029,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -989,6 +1058,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1021,6 +1094,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1042,6 +1119,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1070,6 +1151,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1095,6 +1180,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1129,6 +1218,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1174,6 +1267,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1197,6 +1294,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1217,6 +1318,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1250,6 +1355,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1271,6 +1380,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1321,6 +1434,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1393,6 +1510,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -1418,6 +1539,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -1534,7 +1659,8 @@
                     "inMs": 600,
                     "color": "black"
                   }
-                }
+                },
+                "label": "逍遥误认灵儿，阿奴答应保管凤凰蛋并带队寻宝"
               }
             ]
           }

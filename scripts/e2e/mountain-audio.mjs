@@ -48,7 +48,7 @@ export function mountainAudio({ r, story, recording, priorSide }, source) {
     }
     emitted.push({ scene: q.scene, id: `e${n}`, asset: sound, atMs: q.atMs, order: q.order })
   }
-  return bindAmbient(recording, emitted, samples)
+  return bindAmbient({ recording, r, priorSide }, emitted, samples)
 }
 
 // For walking-only scenes every sound must be accounted for. During a

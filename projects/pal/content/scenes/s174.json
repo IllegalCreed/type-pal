@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开圣姑家：走到屋外",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-27725"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从屋门走到院前"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "圣姑家出门处"
     },
     {
       "id": "e2869",

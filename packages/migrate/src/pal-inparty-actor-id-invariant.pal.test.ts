@@ -106,6 +106,20 @@ describe('PAL author inParty ActorId publication', () => {
       expect(sale[index]).toEqual({ kind: 'clearDialog' })
       sale.splice(index + 1, 0, { kind: 'wait', ms: 100 })
     }
-    expect(targetBranches(current.scenes)).toEqual(expected)
+    // L29047 branches to L29058 with Anu. Both visits redraw after the
+    // five clears, then select the L29091 greeting instead of bouncing back.
+    const [vendor, initial, , lesson] = expected
+    if (!initial || !lesson) throw new Error('missing original party check')
+    expect(initial.then).toHaveLength(15)
+    const dialogue = initial.then.flatMap((command, index) => {
+      if (![3, 5, 7, 9, 12].includes(index)) return [command]
+      expect(command).toEqual({ kind: 'clearDialog' })
+      return [command, { kind: 'wait', ms: 60 }]
+    })
+    const admitted = {
+      ...initial,
+      then: [...dialogue, { kind: 'finishStep', next: { kind: 'stage', stage: 'welcomed' } }],
+    }
+    expect(targetBranches(current.scenes)).toEqual([vendor, admitted, admitted, lesson])
   })
 })

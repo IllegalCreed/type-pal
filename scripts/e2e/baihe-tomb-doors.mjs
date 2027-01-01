@@ -109,7 +109,7 @@ export function motorPhases(sw, sound, frames, ctx, fights) {
   assert(sw.order < sound.order)
 }
 
-function auditDoor(ctx, { config, fights }, groups, plate, ip, step, next) {
+export function auditDoor(ctx, { config, fights }, groups, plate, ip, step, next) {
   const { game, commands } = config
   const door = commands[ip + 2].operands[0] - 1
   const trigger = groups.get(name(plate))

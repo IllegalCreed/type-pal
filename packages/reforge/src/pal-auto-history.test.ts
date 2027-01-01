@@ -27,6 +27,7 @@ import {
   innAmbushRetiredAutos,
   innDepartureRetiredAutos,
   innRescueRetiredAutos,
+  miaoLakeAutos,
   motionKeys,
   ordinaryRows,
   patrolKeys,
@@ -43,10 +44,20 @@ import {
   suzhouDepartures,
   threeStageCallers,
   tournamentForeground,
+  verifyLakeTrace,
   westRoomLights,
   yueruDeparture,
   zhizeForeground,
 } from './__tests__/pal-auto-cases.js'
+import {
+  dandanExit,
+  miaoTrace,
+  miaoWrites,
+  q2Monkey,
+  retiredSeeker,
+  seekRestart,
+} from './__tests__/pal-auto-miao.js'
+import { addresses } from './__tests__/pal-auto-miao-source.js'
 import {
   decks,
   exitWrites,
@@ -126,7 +137,12 @@ test('all current scene scripts project to steps with one stage per automatic fl
   expect(foregroundWalks.size).toBe(6)
   // L28639 now runs in the auto channel so the memory uses world beats.
   expect(autos.has('s193/e3331/auto/default')).toBe(true)
-  expect(flows).toBe(previous - capitalRoles.size - hallTransitions.size + 3 - foregroundWalks.size)
+  // e3475 now has one address. e3476 restores its L29228 entry directly.
+  expect(autos.has(retiredSeeker)).toBe(false)
+  const removedSeeker = 1
+  expect(flows).toBe(
+    previous - capitalRoles.size - hallTransitions.size + 3 - foregroundWalks.size - removedSeeker,
+  )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(palAuthorScenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -171,7 +187,8 @@ test('the historical address set accounts for every current registration', () =>
     's252/e4440/auto/post-collision-pursuit',
     ...envoyDepartures.map((entity) => `s007/${entity}/auto/after-inn-question`),
   ])
-  const previous = 1215 - templeForeground.length - guiyinForeground.length
+  expect(current.delete(retiredSeeker)).toBe(true)
+  const previous = 1215 - templeForeground.length - guiyinForeground.length - 1
   expect(current.size).toBe(
     previous - capitalRoles.size - hallTransitions.size + 2 - foregroundWalks.size,
   )
@@ -208,7 +225,7 @@ test('Migrated foreground scripts keep one-time choreography out of recurring be
   for (const [key, binding] of changedQ2Autos) {
     const flow = expectDefined(autos.get(key))
     // Reconstruct the Q2 title only for the two renamed fox idle loops.
-    let recordedFlow = flow
+    let recordedFlow = q2Monkey(key, flow)
     if (key === 's148/e2436/auto/default' || key === 's165/e2716/auto/default') {
       expect(flow.stages, key).toHaveLength(1)
       const stage = expectDefined(flow.stages[0])
@@ -278,6 +295,36 @@ test.each(
     (row) => !governedAutoKeys.has(row.key) && !retiredQ2Autos.has(row.key),
   ),
 )('settles directly after self state 0 at the generated completion tail: $key', (row) => {
+  if (row.key === 's175/e2898/auto/legacy-001') {
+    expect(row).toStrictEqual({
+      key: row.key,
+      stage: 'initial',
+      path: [2],
+      sourceOccurrences: 1,
+      removedMilliseconds: 100,
+    })
+    dandanExit()
+    return
+  }
+  if (['s192/e3298/auto/legacy-002', 's192/e3299/auto/legacy-002'].includes(row.key)) {
+    expect(row).toStrictEqual({
+      key: row.key,
+      stage: 'initial',
+      path: [9],
+      sourceOccurrences: 1,
+      removedMilliseconds: 100,
+    })
+    const stage = expectDefined(autos.get(row.key)?.stages[0])
+    expect(stage.id).toBe(row.stage)
+    expect(stage.next).toEqual({ kind: 'complete' })
+    expect(stage.body).toHaveLength(9)
+    expect(stage.body[8]).toEqual({
+      kind: 'setEntityState',
+      target: { scene: 's192', entity: row.key.split('/')[1] },
+      state: 0,
+    })
+    return
+  }
   if (row.key === 's159/e2650/auto/legacy-001') {
     // L23018–19. The two state writes share the last movement tick.
     expect(row).toEqual({
@@ -351,7 +398,11 @@ test.each(
     ])
     body = historicalDeparture(body, timing.sourceWaits)
   }
-  const write = exitWrites.get(row.key) ?? yangzhouWrites.get(row.key) ?? capitalWrites.get(row.key)
+  const write =
+    miaoWrites.get(row.key) ??
+    exitWrites.get(row.key) ??
+    yangzhouWrites.get(row.key) ??
+    capitalWrites.get(row.key)
   if (write) {
     expect(row.sourceOccurrences).toBe(1)
     expect(row.path).toEqual([write.previous])
@@ -502,6 +553,13 @@ test.each(actorEntries)('chapter two caller and initial binding at $scene/$entit
     }
     expect(actual).toEqual(expected)
   }
+})
+
+test('Miao corrections retain the old automatic inputs including Q2 and retired variants', async () => {
+  const original9 = ({ key }: { key: string }) => addresses.has(key) || miaoLakeAutos.has(key)
+  expect(await hash([oracle.cases.filter(original9), oracle.q2.changed.filter(original9)])).toBe(
+    'd491099a184c825220fdddd0fd503c40aba7542440cd72f06a6e4d4710ca92fb',
+  )
 })
 
 // Keep the content21 samples immutable, including all four results at
@@ -969,6 +1027,7 @@ test.each([
   ...ordinaryRows,
   { key: resting, hashes: [] },
 ])('bounded automatic effects, random decisions and time for $key', async ({ key, hashes }) => {
+  if (key === retiredSeeker) return seekRestart()
   if (foregroundWalks.has(key)) return checkForegroundWalk(key)
   const role = capitalRoles.get(key)
   if (role) {
@@ -988,12 +1047,26 @@ test.each([
     return
   }
   const flow = expectDefined(autos.get(key))
+  const lake = miaoLakeAutos.get(key)
+  if (lake) {
+    // The trace check rejects any environment read. Each seed therefore
+    // covers both environment variants for this historical address.
+    for (const input of oracle.scenarios) {
+      if (input.environment) continue
+      const actual = await observe(flow, input)
+      await verifyLakeTrace(key, lake, input.seed, actual.trace)
+    }
+    return
+  }
   const covered = new Set<number>()
   for (const [i, input] of oracle.scenarios.entries()) {
     if (covered.has(i)) continue
     const actual = await observe(flow, input)
     const local =
-      capitalTrace(key) ?? yangzhouTrace(key, input.seed) ?? shushanTrace(key, input.seed)
+      capitalTrace(key) ??
+      yangzhouTrace(key, input.seed) ??
+      shushanTrace(key, input.seed) ??
+      miaoTrace(key, input.seed)
     if (local) {
       expect(actual.trace, JSON.stringify(input)).toStrictEqual(local.trace)
       if ('now' in local) {

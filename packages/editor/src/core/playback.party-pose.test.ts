@@ -5,6 +5,34 @@ import { flowOf, preview, settle } from './__tests__/playback-canonical-fixtures
 import { Playback } from './playback.js'
 
 describe('the preview leader pose', () => {
+  test.each([
+    { members: ['li-xiaoyao'], first: 0 },
+    { members: ['anu', 'li-xiaoyao'], first: 0.5 },
+  ])('only rejoining a follower shares the first stride with setParty ($members)', async ({
+    members,
+    first,
+  }) => {
+    const actors = validateActors(structuredClone(actorsJson))
+    const actorsById = Object.fromEntries(actors.map((actor) => [actor.id, actor]))
+    const r = preview()
+    const to = { col: 1, row: 0, height: 2 }
+    await r.start(
+      flowOf([
+        { kind: 'setParty', members },
+        { kind: 'moveParty', to, speed: 'fast' },
+      ]),
+      { actorsById },
+    )
+    expect(r.p.view.player.pos).toEqual({ ...to, col: first })
+    r.p.tick(100)
+    await settle()
+    expect(r.p.view.player.pos).toEqual({ ...to, col: first + 0.5 })
+    if (first === 0) r.p.tick(100)
+    await settle()
+    expect(r.p.mode).toBe('done')
+    r.unchanged()
+  })
+
   test('carrying the meal and restoring the body change only the live preview', async () => {
     const r = preview()
     const actor = validateActors(structuredClone(actorsJson)).find(({ id }) => id === 'li-xiaoyao')

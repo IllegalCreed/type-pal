@@ -7,7 +7,9 @@ export function chapterFrameParkingScript(chapter, plan) {
 
 /** Installed only on an owned continuous E2E document. All rAF samples remain native. */
 export function installChapterFrameParking(chapter = 1, plan = []) {
-  const fromDock = [2, 3, 4, 5, 7, 8].includes(chapter)
+  // The chapter dispatcher validates the selected checkpoint and its plan.
+  // Every run restored from a checkpoint uses the same physical key handoff.
+  const fromDock = chapter > 1
   const keys = new Set()
   const inputBindings = new WeakMap()
   let frameNumber = 0

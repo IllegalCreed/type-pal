@@ -312,7 +312,9 @@ export async function runSuzhouStory({
                 at(state, leg.completion) &&
                 (leg.completion.mode === 'dialogue'
                   ? Boolean(game ? state.dialog : state.runtime?.dialogue)
-                  : ready(state)),
+                  : leg.completion.mode === 'blocked-world'
+                    ? !ready(state) && !(game ? state.dialog : state.runtime?.dialogue)
+                    : ready(state)),
             })
           if (leg.standingPhase === undefined) await run(leg.beforeFirstInput)
           else {
@@ -340,7 +342,7 @@ export async function runSuzhouStory({
             return (await readKey()) === key
           },
         }
-        const advance = async (id, count, destination = scene) => {
+        const advance = async (id, count, destination = scene, firstPromptMs = 20000) => {
           scene = destination
           phase = id
           let key = report.pages.at(-1)?.key
@@ -354,7 +356,7 @@ export async function runSuzhouStory({
               },
               Boolean,
               `${id} page ${i + 1}`,
-              20000,
+              i === 0 ? firstPromptMs : 20000,
             )
             key = storyPageKey(box)
             if (capture.enabled)

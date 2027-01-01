@@ -556,6 +556,17 @@ const shushanContract = {
   ],
 }
 
+const miaoContract = {
+  name: 'Miao',
+  heading: '[第九章苗疆寻药](',
+  sha256: '8422b25c0f2c62e0818d498dc9a90b0d7f9cc54a77a2fe423c2521d9fe0e1275',
+  predecessor: '157',
+  edits: [
+    ['只读实体状态条件引用的未来交谈对象、', ''],
+    ['Last reviewed: 2027-01-01', 'Last reviewed: 2026-12-30'],
+  ],
+}
+
 function restoreChapterContract(body, prior, { name, heading, sha256, predecessor, edits }) {
   const start = body.indexOf(heading)
   const end = body.indexOf('#### 路人推挤和交接', start)
@@ -590,13 +601,15 @@ export function restoreTestingE2EChapterOneContinuousContract(
   yangzhouBase,
   capitalBase,
   shushanBase,
+  miaoBase,
 ) {
   const digest = createHash('sha256').update(current).digest('hex')
   assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
   const text = decodeTerminalUtf8(current)
+  const beforeMiao = miaoBase ? restoreChapterContract(text, miaoBase, miaoContract) : text
   const beforeShushan = shushanBase
-    ? restoreChapterContract(text, shushanBase, shushanContract)
-    : text
+    ? restoreChapterContract(beforeMiao, shushanBase, shushanContract)
+    : beforeMiao
   const beforeCapital = capitalBase
     ? restoreChapterContract(beforeShushan, capitalBase, capitalContract)
     : beforeShushan

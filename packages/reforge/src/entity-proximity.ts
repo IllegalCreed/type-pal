@@ -1,4 +1,5 @@
 import type { Facing, GridPos } from '@type-pal/content'
+import { interactionFacingToward } from './entity-walk.js'
 
 /** Read live entity positions using the strict diamond-grid radius, independent of height. */
 export function areEntityPositionsNear(
@@ -37,4 +38,20 @@ export function interactionRank(origin: GridPos, facing: Facing, target: GridPos
   const rank = 3 * (forward - 1) + (lateral === 0 ? 1 : lateral === 1 ? 2 : 3)
   const last = range <= 1 ? 2 : range === 2 ? 8 : 3 * Math.max(4, range)
   return rank <= last ? rank : Number.POSITIVE_INFINITY
+}
+
+const opposite: Record<Facing, Facing> = { up: 'down', down: 'up', left: 'right', right: 'left' }
+
+// At either side cell of a manual search two headings share a screen
+// axis. Only break that tie while the speaker is still in the search cone.
+export function scriptFacingToward(
+  from: GridPos,
+  to: GridPos,
+  search?: { facing: Facing; range?: number },
+): Facing {
+  if (search && Math.abs(from.col - to.col) === Math.abs(from.row - to.row)) {
+    const rank = interactionRank(to, search.facing, from, search.range ?? 1)
+    if (rank > 0 && Number.isFinite(rank)) return opposite[search.facing]
+  }
+  return interactionFacingToward(from, to)
 }

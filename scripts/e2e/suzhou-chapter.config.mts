@@ -13,6 +13,7 @@ import { innBattleObservers, innVictory } from './inn-rescue.config.mts'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { teachingFilmPlugin } from './jiu-jianxian-film.mjs'
 import { teachingFilmBinding } from './jiu-jianxian-teaching-reforge.config.mts'
+import { watchWildlife } from './miao-wildlife-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
 import { shushanSummon } from './shushan-summon.mts'
 import { sideStoryUiDraws } from './side-stories/choices.mjs'
@@ -34,18 +35,24 @@ function unique(plugins: Plugin[], name: string) {
 const shushan = process.env.CONTINUOUS_CHAPTER === '8'
 const flight = process.env.CONTINUOUS_CHAPTER === '7'
 const film = shushan || flight || process.env.CONTINUOUS_CHAPTER === '3'
-const extra = shushan
+const miao = process.env.CONTINUOUS_CHAPTER === '9'
+const extra = miao
   ? [
-      ...Array.from({ length: 34 }, (_, i) => 144 + i),
-      ...Array.from({ length: 7 }, (_, i) => 193 + i),
+      ...Array.from({ length: 19 }, (_, i) => 174 + i),
+      ...Array.from({ length: 15 }, (_, i) => 201 + i),
     ]
-  : flight
-    ? [100, 107, 108, 111, 112, ...Array.from({ length: 30 }, (_, i) => 114 + i), 155]
-    : process.env.CONTINUOUS_CHAPTER === '5'
-      ? Array.from({ length: 35 }, (_, i) => i + 79)
-      : process.env.CONTINUOUS_CHAPTER === '4'
-        ? [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 83]
-        : []
+  : shushan
+    ? [
+        ...Array.from({ length: 34 }, (_, i) => 144 + i),
+        ...Array.from({ length: 7 }, (_, i) => 193 + i),
+      ]
+    : flight
+      ? [100, 107, 108, 111, 112, ...Array.from({ length: 30 }, (_, i) => 114 + i), 155]
+      : process.env.CONTINUOUS_CHAPTER === '5'
+        ? Array.from({ length: 35 }, (_, i) => i + 79)
+        : process.env.CONTINUOUS_CHAPTER === '4'
+          ? [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 83]
+          : []
 const scenes = [
   21, 22, 23, 25, 26, 28, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
   51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
@@ -55,6 +62,11 @@ const scenes = [
 // Install one transform per native call site. The actual fragment owns its
 // collector and battle permissions, even on a later visit to the same map.
 const sceneTrace = islandEntranceTracePlugin(scenes)
+const chapterTrace = miao
+  ? watchWildlife(sceneTrace)
+  : shushan
+    ? watchTowerWater(sceneTrace)
+    : sceneTrace
 const config = withPalacePresentation(
   {
     ...base,
@@ -64,9 +76,7 @@ const config = withPalacePresentation(
       innVictory,
       gamblingDeathFade,
       unique(cave.plugins, 'cave-encounter-owner'),
-      withContinuousChapterProbes(shushan ? watchTowerWater(sceneTrace) : sceneTrace, {
-        early: false,
-      }),
+      withContinuousChapterProbes(chapterTrace, { early: false }),
       chapterFrameParkingPlugin(),
       battleDraws,
       guardianGround,
@@ -75,13 +85,16 @@ const config = withPalacePresentation(
       ...(shushan ? [shushanSummon] : []),
       unique(serpent.plugins, 'story-serpent-flight'),
       travelMenuObservation,
-      ...(shushan || flight || process.env.CONTINUOUS_CHAPTER === '5' ? [sideStoryUiDraws()] : []),
+      ...(miao || shushan || flight || process.env.CONTINUOUS_CHAPTER === '5'
+        ? [sideStoryUiDraws()]
+        : []),
       ambientPlayback,
       ...(film ? [teachingFilmPlugin()] : []),
     ],
   },
   { auditAmbience: true, auditParty: true },
 )
-if (film) config.plugins.push(fieldMotion, teachingFilmBinding)
+if (film || miao) config.plugins.push(fieldMotion)
+if (film) config.plugins.push(teachingFilmBinding)
 config.plugins.push(liveMapIdentity)
 export default config

@@ -178,7 +178,13 @@ export async function executeScriptHostEffect(
     }
     case 'faceEntityToParty': {
       const entity = activeEntity(command.target, options)
-      if (entity) host.faceEntityToParty(entity)
+      if (entity) {
+        const interactiveSelf =
+          context.timing === 'interactive' &&
+          context.self?.scene === command.target.scene &&
+          context.self.entity === entity
+        host.faceEntityToParty(entity, interactiveSelf)
+      }
       return
     }
     case 'setEntityFacing': {
@@ -322,7 +328,9 @@ export async function executeScriptHostEffect(
       return
     }
     case 'moveParty':
-      await host.moveParty(command.to, command.speed, signal)
+      if (context.walkStart)
+        await host.moveParty(command.to, command.speed, signal, context.walkStart)
+      else await host.moveParty(command.to, command.speed, signal)
       return
     case 'nudgeParty':
       if (command.facing === undefined) host.nudgeParty(command.dx, command.dy, command.layer ?? 0)

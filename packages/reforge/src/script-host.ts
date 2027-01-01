@@ -68,7 +68,7 @@ export interface ScriptHost {
   setEntityState(entity: string, state: number): void
   setEntityFacing(entity: string, facing: Facing): void
   /** Explicit one-shot turn using live ground-plane positions; no pose/control changes. */
-  faceEntityToParty(entity: string): void
+  faceEntityToParty(entity: string, interactiveSelf?: boolean): void
   setEntityFrame(entity: string, frame: number): void
   /** 播放实体当前精灵的预制动作；单次 Promise 在动作完成/被替换/停止时兑现。 */
   playEntityAction(
@@ -119,7 +119,12 @@ export interface ScriptHost {
   stepEntity(entity: string, dir: Facing): void
   animEntity(entity: string): void
   nudgeEntity(entity: string, dx: number, dy: number): void
-  moveParty(to: GridPos, speed: WalkSpeed, signal?: AbortSignal): Promise<void>
+  moveParty(
+    to: GridPos,
+    speed: WalkSpeed,
+    signal?: AbortSignal,
+    walkStart?: 'corner' | 'regroup',
+  ): Promise<void>
   nudgeParty(dx: number, dy: number, layer: number, facing?: Facing): void
   cameraPan(
     dx: number,

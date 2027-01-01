@@ -10,7 +10,7 @@ import { battleEvents, bindBattleSounds, stock } from './suzhou-battle-contract.
 import { applyExp, heroes, teach } from './suzhou-cave-gains.mjs'
 
 const indices = [0, 1, 2]
-function verifyDefinition({ r }, s, spec) {
+export function singleBossDefinition({ r }, s, spec, formation) {
   const raw = (key) => {
     const name = `data/extracted/data/${key}.json`
     assert(r.dependencies.definition.declared.includes(name) && r.hashes[name], name)
@@ -22,7 +22,7 @@ function verifyDefinition({ r }, s, spec) {
   const slots = raw('enemy-teams')
     [team].enemyObjectIndexes.filter((k) => k !== 65535)
     .map((i) => (i ? `enemy-${i}` : null))
-  assert.deepEqual(slots, team === 26 ? ['enemy-472'] : [null, 'enemy-473', null])
+  assert.deepEqual(slots, formation)
   assert.deepEqual(s.teams.find((x) => x.id === `team-${team}`).slots, slots)
   assert.deepEqual(
     [def.health, def.cash, def.exp, e.scriptOnTurnStart, e.scriptOnBattleEnd, e.scriptOnReady],
@@ -35,11 +35,41 @@ function verifyDefinition({ r }, s, spec) {
   assert.deepEqual(
     s.commands.slice(start - 2, start + 1).map((x) => [x.opcode, ...x.operands]),
     [
-      [69, music, 0, 0],
-      [74, field, 0, 0],
+      ...([203, 224, 240].includes(team)
+        ? [
+            [74, field, 0, 0],
+            [69, music, 0, 0],
+          ]
+        : [
+            [69, music, 0, 0],
+            [74, field, 0, 0],
+          ]),
       [7, team, 41075, 0],
     ],
   )
+  const rf = s.enemies.find((x) => x.id === `enemy-${id}`)
+  if (hook === null) {
+    assert.deepEqual(
+      [
+        entry,
+        rf.stats.health,
+        rf.stats.exp,
+        rf.stats.cash,
+        Object.keys(rf.ai?.hooks ?? {}),
+        rf.onDefeated,
+      ],
+      [0, hp, exp, cash, [], undefined],
+    )
+    return { slots, dy: rf.yPosOffset }
+  }
+  if (team === 224) {
+    assert.deepEqual(
+      [entry, hook, rf.stats.health, rf.stats.exp, rf.stats.cash, rf.onDefeated],
+      [42930, 'ready', hp, exp, cash, undefined],
+    )
+    qilinFallbacks(s.commands, rf.ai.hooks)
+    return { slots, dy: rf.yPosOffset }
+  }
   // These AI cursors change skills or summon enemies in later rounds. A
   // dialogue, cutscene, reward hook or changed restart address disallows bypass.
   const end = team === 26 ? 42507 : 42561
@@ -49,7 +79,6 @@ function verifyDefinition({ r }, s, spec) {
       .every((c) => c.op === 'end' || (c.op === 'raw' && [71, 103, 158].includes(c.opcode))),
   )
   assert.equal(s.commands[end].resetTo, entry)
-  const rf = s.enemies.find((x) => x.id === `enemy-${id}`)
   assert.deepEqual(
     [rf.stats.health, rf.stats.exp, rf.stats.cash, Object.keys(rf.ai.hooks), rf.onDefeated],
     [hp, exp, cash, [hook], undefined],
@@ -90,9 +119,9 @@ function fighters(rows, events, spec, { slots, dy }, menu, applied, summary) {
   assert(frame.effects.battle && !hasInk(frame) && !frame.black)
   return cast
 }
-export function bossGrowth(ctx, s, spec, game, draws, won) {
+export function bossAwards(ctx, s, spec, game, draws, won, indices) {
   const start = JSON.parse(ctx.original),
-    { r, save } = ctx
+    { r } = ctx
   const roles = heroes(start, spec.party, indices)
   const cash = (start.gs?.dwCash ?? start.world.money) + spec.cash
   const learned = []
@@ -120,6 +149,11 @@ export function bossGrowth(ctx, s, spec, game, draws, won) {
     h.hp += Math.floor((h.maxHP - h.hp) / 2)
     h.mp += Math.floor((h.maxMP - h.mp) / 2)
   }
+  return { roles, cash, learned }
+}
+export function bossGrowth(ctx, s, spec, game, draws, won) {
+  const { save } = ctx
+  const { roles, cash, learned } = bossAwards(ctx, s, spec, game, draws, won, indices)
   if (save) {
     assert.equal(save.gs?.dwCash ?? save.world.money, cash)
     assert.deepEqual(heroes(save, spec.party, indices), roles)
@@ -128,9 +162,27 @@ export function bossGrowth(ctx, s, spec, game, draws, won) {
   return { cash, learned, party: roles.map((h) => [h.id, h.hp, h.mp, h.level, h.exp]) }
 }
 export function verifyBossVictory(ctx, team, s) {
-  const spec = bossContract(team),
-    { r, recording, rows } = ctx
-  const def = verifyDefinition(ctx, s, spec)
+  const spec = bossContract(team)
+  const def = singleBossDefinition(
+    ctx,
+    s,
+    spec,
+    team === 26 ? ['enemy-472'] : [null, 'enemy-473', null],
+  )
+  const { menu, applied, summary, won, of } = verifyBossMenu(ctx, spec, def.slots)
+  const { r, recording, rows } = ctx
+  const cast = fighters(rows, recording.events, spec, def, menu, applied, summary)
+  const rewards = bossGrowth(ctx, s, spec, r.engine === 'game', of('rng'), won)
+  bindBattleSounds(recording.events)
+  return { team, exp: spec.exp, field: spec.field, music: spec.music, cast, ...rewards }
+}
+
+// Receipt for a scripted encounter with one living foe, no death hook and
+// no battle dialogue. The caller still checks the exact scripts, actors,
+// music, rewards, growth and continuation appropriate to that encounter.
+export function verifyBossMenu(ctx, spec, slots) {
+  const { team } = spec
+  const { r, recording } = ctx
   const game = r.engine === 'game'
   const { one, of } = battleEvents(recording, r.engine)
   const trigger = one('trigger'),
@@ -179,7 +231,7 @@ export function verifyBossVictory(ctx, team, s) {
     )
     assert.deepEqual(
       prep.slots.map((t) => (t ? [t.id, t.hp] : null)),
-      def.slots.map((t) => (t ? [t, spec.hp] : null)),
+      slots.map((t) => (t ? [t, spec.hp] : null)),
     )
   }
   // enemySlotDefs() returns script owners in slot order without empty
@@ -188,7 +240,7 @@ export function verifyBossVictory(ctx, team, s) {
   else
     assert.deepEqual(
       [prep.team, one('field').fieldId, won.slots],
-      [`team-${team}`, spec.field, def.slots.filter((id) => id !== null)],
+      [`team-${team}`, spec.field, slots.filter((id) => id !== null)],
     )
   assert.deepEqual(
     [
@@ -228,10 +280,7 @@ export function verifyBossVictory(ctx, team, s) {
     'effect-drawn',
   ])
     assert.deepEqual(of(kind), [])
-  const cast = fighters(rows, recording.events, spec, def, menu, applied, summary)
-  const rewards = bossGrowth(ctx, s, spec, game, of('rng'), won)
-  bindBattleSounds(recording.events)
-  return { team, exp: spec.exp, field: spec.field, music: spec.music, cast, ...rewards }
+  return { trigger, menu, entry, prep, req, applied, summary, won, of }
 }
 
 export function bossResult(ctx, battle) {
@@ -248,4 +297,40 @@ export function bossResult(ctx, battle) {
   ])
   const rolls = ctx.recording.events.filter((e) => e.kind === 'rng').map((e) => e.value)
   return { ...rewards, growth, rolls }
+}
+
+// L42930 only selects a fallback. No dialogue, item, cutscene or summon
+// can be skipped between rounds. Both scripts restart on all four paths.
+function qilinFallbacks(commands, hooks) {
+  const state = (ip) => (ip === 42930 ? 'initial' : `state-L_${ip}`)
+  const next = (ip) => ({ kind: 'continue', state: state(ip) })
+  const states = {}
+  for (const [i, threshold] of [60, 40, 20].entries()) {
+    const ip = 42930 + i
+    const jump = 42935 + i * 2
+    const { op, opcode, operands } = commands[ip]
+    assert.deepEqual([op, opcode, operands], ['raw', 6, [threshold, jump, 0]])
+    states[state(ip)] = {
+      body: [],
+      next: {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: threshold - 1 },
+        then: next(ip + 1),
+        else: next(jump),
+      },
+    }
+  }
+  for (const [i, id] of [65535, 328, 381, 378].entries()) {
+    const ip = 42933 + i * 2
+    const { op, opcode, operands } = commands[ip]
+    assert.deepEqual([op, opcode, operands], ['raw', 103, [id, 0, 0]])
+    assert.deepEqual(commands[ip + 1], { op: 'end', reset: true, resetTo: 42930, idleFrames: 0 })
+    const action = id === 65535 ? { kind: 'pass' } : { kind: 'cast', skillId: String(id) }
+    states[state(ip)] = {
+      body: [{ kind: 'setFallback', fallback: { action, chancePercent: 100 } }],
+      next: { kind: 'restart' },
+    }
+  }
+  assert.deepEqual(commands[42941], { op: 'end' })
+  assert.deepEqual(hooks, { ready: { initial: 'initial', states } })
 }

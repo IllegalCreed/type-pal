@@ -42,6 +42,7 @@ for (const engine of ['game', 'reforge']) {
   describe(engine, () => {
     let loader
     const env = {
+      CONTINUOUS_CHAPTER: '9',
       CONTINUOUS_CHAPTER_ENGINE: engine,
       Q2_DEFEAT_ENGINE: engine,
       ISLAND_RETURN_ENGINE: engine,
@@ -113,6 +114,17 @@ for (const engine of ['game', 'reforge']) {
         }
       })
     }
+
+    test('the forest and cave probes survive composition into the continuous chapter', async () => {
+      const game = engine === 'game'
+      const random = game ? 'game/src/core/event-system.ts' : 'reforge/src/script-project-core.ts'
+      const wave = game ? 'game/src/present/screen-wave.ts' : 'reforge/src/screen-wave.ts'
+      for (const entry of ['./miao-lava.config.mts', './suzhou-chapter.config.mts']) {
+        const { default: config } = await loader.import(entry, import.meta.url)
+        await checkHost(config, random, ["'wildlife-roll'"])
+        await checkHost(config, wave, ['__baiheFieldEffects.wave ='])
+      }
+    })
 
     test('side stories observe the choice and the native blocked step on this engine', async () => {
       const { default: side } = await loader.import(

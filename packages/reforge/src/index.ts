@@ -147,8 +147,8 @@ export {
   commitEntityLifecycleCommand,
   type EntityLifecycleCommandCommit,
 } from './entity-lifecycle-command.js'
-export { areEntityPositionsNear } from './entity-proximity.js'
-export { facingToward, interactionFacingToward } from './entity-walk.js'
+export { areEntityPositionsNear, scriptFacingToward } from './entity-proximity.js'
+export { facingToward, interactionFacingToward, partyWalkTick } from './entity-walk.js'
 // 文件源抽象(内容 + 素材统一「从哪读」;httpSource=dev/种子,fsaSource=本地工程)
 export { type FileSource, httpSource } from './file-source.js'
 export type {

@@ -1,6 +1,7 @@
 import type { BehaviorCursor, EntityAddress, RuntimeSceneDef, WorldState } from '@type-pal/content'
 import { record, sameSceneExceptCaptions, targetDefinition } from './checkpoint-captions.js'
 import { pairedRecipients, sameRecipient } from './checkpoint-recipients.js'
+import { unchangedStateRead } from './checkpoint-state-read.js'
 import { sha256Bytes } from './hash.js'
 import type { LoadedCurrentProject } from './project-loader.js'
 import { RuntimeSharedScriptResolver } from './runtime-script-compiler.js'
@@ -172,6 +173,24 @@ function guardedItemTargets(
       if (effect.kind === 'placeEntityInFront' && localTarget(effect.target, false))
         local.add(effect.target)
       if (effect.kind !== 'itemPrivateScript') continue
+      // A scene-gated alternate use can change a future exit before
+      // transferring the party. Bind the selector alone. The gate reads
+      // the room ID, never a saved cursor or an entity in that room.
+      const first = effect.script.body[0]
+      const alternate = first?.kind === 'branch' ? first.then[0] : undefined
+      if (
+        alternate?.kind === 'branch' &&
+        alternate.cond.kind === 'currentScene' &&
+        !alternate.else?.length &&
+        alternate.then.length === 4 &&
+        alternate.then[0]?.kind === 'clearDialog' &&
+        alternate.then[2]?.kind === 'loadScene' &&
+        alternate.then[3]?.kind === 'returnScript'
+      ) {
+        const address = unchangedSelection(alternate.then[1], scenes, originals)
+        if (address) local.add(address)
+        if (scenes.has(alternate.cond.scene)) local.add(alternate.cond)
+      }
       const pair = pairedRecipients(effect.script.body, item.id)
       if (pair) {
         for (const delivery of pair) {
@@ -224,6 +243,59 @@ function guardedItemTargets(
     }
   }
   return local
+}
+
+// A named trigger selection does not read other actors in the future room.
+// The target must stay at the same index, with identical pages, bindings,
+// positions and instructions. No saved address or call is exempted.
+function remoteEntityTargets(
+  caller: RuntimeSceneDef,
+  scenes: ReadonlyMap<string, RuntimeSceneDef>,
+  originals: ReadonlyMap<string, unknown>,
+) {
+  const proved = new WeakSet<object>()
+  function inspect(node: unknown) {
+    if (!node || typeof node !== 'object') return
+    if (record(node)) {
+      const address =
+        unchangedSelection(node, scenes, originals) ?? unchangedStateRead(node, scenes, originals)
+      if (address && address.scene !== caller.id) proved.add(address)
+    }
+    for (const value of Object.values(node)) inspect(value)
+  }
+  inspect(caller)
+  return proved
+}
+
+function unchangedSelection(
+  command: unknown,
+  scenes: ReadonlyMap<string, RuntimeSceneDef>,
+  originals: ReadonlyMap<string, unknown>,
+) {
+  if (!record(command)) return
+  const { kind, channel, selection, target } = command
+  if (
+    kind !== 'selectEntityBehavior' ||
+    channel !== 'trigger' ||
+    !record(selection) ||
+    selection.kind !== 'use' ||
+    typeof selection.value !== 'string' ||
+    !record(target) ||
+    typeof target.scene !== 'string' ||
+    typeof target.entity !== 'string'
+  )
+    return
+  const before = originals.get(target.scene)
+  const room = scenes.get(target.scene)
+  if (!record(before) || !Array.isArray(before.entities) || !room) return
+  const index = room.entities.findIndex((a) => a.id === target.entity)
+  const actor = room.entities[index]
+  if (
+    actor?.behaviors?.trigger &&
+    Object.hasOwn(actor.behaviors.trigger, selection.value) &&
+    targetDefinition(actor, true) === targetDefinition(before.entities[index], true)
+  )
+    return target
 }
 
 function assertDetached(value: unknown, changed: ReadonlySet<string>, local?: WeakSet<object>) {
@@ -429,7 +501,7 @@ export async function verifyCheckpointSource(
   assertDetached(payload, ids)
   for (const scene of scenes)
     if (payload.sceneRuntime[scene.id] || payload.world.script?.behaviors.entities?.[scene.id])
-      assertDetached(scene, ids)
+      assertDetached(scene, ids, remoteEntityTargets(scene, byId, changed))
   assertDetached(
     project.sharedScripts,
     ids,

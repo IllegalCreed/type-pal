@@ -7,14 +7,14 @@ export { firstReforgeTimerEpoch, verifyReforgeTimerRegistration } from './runtim
 
 // Match capture and projection in trace order. Timer history owns the
 // independent step clock, pause arithmetic and one-shot consumption checks.
-export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
+export function verifyRuntimeHandoffs(trace, { previousCache, liveEntry } = {}) {
   const causes = trace.causes ?? []
   const snapshots = new Map(),
     current = new Map(),
     projected = new Map()
   const completedProjections = [],
     captures = []
-  const timers = runtimeWaitHistory(causes)
+  const timers = runtimeWaitHistory(causes, trace.events)
   const poses = cachedPoseCommands()
   let activeLoad
   const cachedPoseWrites = []
@@ -114,7 +114,23 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         current.clear()
       }
       snapshots.set(event.snapshotId, event)
-      current.set(event.scene, { snapshotId: event.snapshotId, saved: event.saved })
+      // The reader independently reconstructs the active handles from the
+      // original bytes and checkpoint proof. The native load above still has
+      // to match the unmodified file. Only the committed cache uses live IDs.
+      let saved = event.saved
+      if (liveEntry) {
+        const [commit] = trace.restoreCommits
+        assert.equal(trace.restoreCommits.length, 1)
+        assert.equal(commit.loadId, event.loadId)
+        assert(event.order < commit.order)
+        saved = liveEntry.sceneRuntime[event.scene]
+        assert.deepEqual(
+          saved,
+          commit.payload.sceneRuntime[event.scene],
+          'live checkpoint cache changed',
+        )
+      }
+      current.set(event.scene, { snapshotId: event.snapshotId, saved })
     }
     if (event.phase === 'runtime-stored') {
       const origin = snapshot(event)
@@ -223,7 +239,11 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
       assert.deepEqual(event.scene, projection.scene, 'restored wait uses another scene')
       assert.deepEqual(event.sceneVisit, projection.sceneVisit, 'restored wait uses another visit')
       assert.deepEqual(event.snapshotId, projection.snapshotId, 'restored wait uses stale snapshot')
-      const automatic = origin.saved.automatic[event.entity]
+      const automatic = (
+        liveEntry && origin.phase === 'runtime-loaded'
+          ? liveEntry.sceneRuntime[origin.scene]
+          : origin.saved
+      ).automatic[event.entity]
       assert(automatic?.wait, 'restored wait not stored')
       assert.deepEqual(
         automatic.cursor,

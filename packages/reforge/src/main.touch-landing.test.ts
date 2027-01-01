@@ -306,3 +306,53 @@ test('a delayed touch party reorder starts its scripted walk from the landed tra
   expect(firstScriptStep?.members[1]?.foot).toEqual([32, 96])
   fixture.assertInputUnchanged()
 })
+
+test.each([
+  { source: true, frame: 0, foot: [32, 80] },
+  { source: false, frame: 3, foot: [32, 96] },
+])('a transfer with an explicit turn places the follower before the turn only for source cuts ($source)', async ({
+  source,
+  frame,
+  foot,
+}) => {
+  host = await installShellHost()
+  const load: AuthorCommand = {
+    kind: 'loadScene',
+    scene: 'b',
+    pos: { col: 6, row: 5, height: 0 },
+    facing: 'left',
+  }
+  if (source) {
+    load.transition = {
+      kind: 'source',
+      color: 'black',
+      outMs: 600,
+      inMs: 600,
+      evidenceId: 'source-landing',
+    }
+  }
+  const first = sceneWithTouch(4, 4, [load])
+  first.entry.pos = { col: 4, row: 3, height: 0 }
+  const draws = await observePartyWorldPaint()
+  const fixture = await bootScenario(host, {
+    first,
+    second: shellScene('b'),
+    party: ['hero', 'friend'],
+    sprites: [directionalPartySprite],
+  })
+  await advance(host, () => draws.at(-1)?.scene === 'a')
+  host.key('ArrowDown')
+  await host.frame(100)
+  host.release('ArrowDown')
+  await advance(host, () => draws.at(-1)?.scene === 'b' && draws.at(-1)?.opacity === 0)
+  const arrival = draws.filter((q) => q.scene === 'b')
+  expect(arrival.length).toBeGreaterThan(0)
+  for (const q of arrival) {
+    expect(q.facing).toBe('left')
+    expect(q.members).toEqual([
+      { frame: 3, foot: [16, 88] },
+      { frame, foot },
+    ])
+  }
+  fixture.assertInputUnchanged()
+})

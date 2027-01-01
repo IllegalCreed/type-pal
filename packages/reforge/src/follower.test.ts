@@ -8,6 +8,7 @@ import {
   seedFormationTrail,
   type TrailEntry,
 } from './follower.js'
+import { inFormationRange } from './world-camera.js'
 
 const g = (col: number, row: number) => ({ col, row, height: 0 })
 const walkable = () => true
@@ -64,6 +65,34 @@ describe('computeFollowerPos —— 间距校准(phase-1 live 实测:m1=队长�
     ]
     const p = computeFollowerPos(state(trail), 1, walkable)!
     expect(p.dir).toBe('left') // 位置基点已进拐角段,朝向仍是上一段
+  })
+
+  test('同伴偏移超出左、上边界时收拢，恰在边界时仍可展开', () => {
+    // In the western lane the leader turns north twice after (160,816).
+    // The next offset would place the first companion at (144,824).
+    const s = state(straightTrail(g(56, 44), 'up'))
+    const allow = (col: number, row: number) =>
+      inFormationRange(g(col, row), { width: 64, height: 128 })
+    expect(computeFollowerPos(s, 1, allow)).toEqual({ pos: g(56, 46), dir: 'up' })
+    s.walking = false
+    expect(computeFollowerPos(s, 1, allow)?.pos).toEqual(g(56, 46))
+    expect(computeFollowerPos(state(straightTrail(g(57, 44), 'up')), 1, allow)?.pos).toEqual(
+      g(57, 47),
+    )
+    expect(computeFollowerPos(state(straightTrail(g(15, 1), 'right')), 1, allow)?.pos).toEqual(
+      g(13, 1),
+    )
+    expect(computeFollowerPos(state(straightTrail(g(16, 1), 'right')), 1, allow)?.pos).toEqual(
+      g(13, 1),
+    )
+  })
+
+  test('整图不足一个视口的轴不收拢，另一轴仍按镜头锚点检查', () => {
+    // (144,120) and (176,104) isolate the horizontal and vertical margins.
+    expect(inFormationRange(g(12, 3), { width: 9, height: 13 })).toBe(true)
+    expect(inFormationRange(g(12, 3), { width: 10, height: 12 })).toBe(false)
+    expect(inFormationRange(g(12, 1), { width: 10, height: 12 })).toBe(true)
+    expect(inFormationRange(g(12, 1), { width: 9, height: 13 })).toBe(false)
   })
 
   test('偏移位撞墙 → 回退基点格(避障收拢)', () => {

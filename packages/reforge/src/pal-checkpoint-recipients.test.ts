@@ -23,9 +23,12 @@ import s107 from '../../../projects/pal/content/scenes/s107.json' with { type: '
 import s118 from '../../../projects/pal/content/scenes/s118.json' with { type: 'json' }
 import s137 from '../../../projects/pal/content/scenes/s137.json' with { type: 'json' }
 import manifestJson from '../../../projects/pal/manifest.json' with { type: 'json' }
+import { targetDefinition } from './checkpoint-captions.js'
 import { projectProgramDigest, verifyCheckpointSource } from './checkpoint-content.js'
+import { unchangedStateRead } from './checkpoint-state-read.js'
 import { expectDefined } from './defined.js'
 import { sha256Bytes } from './hash.js'
+import { palScene } from './pal-scene-fixture.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './save/current-codec.js'
 import { buildCurrentSavePayload } from './save/ops.js'
 
@@ -450,4 +453,148 @@ test.each([
   await expect(
     verifyCheckpointSource(altered, rooms, await checkpoint('096', altered), originals),
   ).rejects.toThrow('checkpoint dependency changed: s118')
+})
+
+// Reconstruct only the changed ranges of the two recipients. The independent
+// digests below are the full runtime targets at ceb8975bb, without editor labels.
+function forestArchive(current: RuntimeSceneDef[]) {
+  const scenes = structuredClone(current)
+  for (const entity of ['e3300', 'e3301']) {
+    const target = { scene: 's192', entity }
+    const wait = (ms: number): RuntimeCommand => ({ kind: 'wait', ms })
+    const pose = (frame: number, ms: number): RuntimeCommand[] => [
+      { facing: 'down', kind: 'setEntityFacing', target },
+      wait(100),
+      { frame, kind: 'setEntityFrame', target },
+      wait(ms),
+    ]
+    const idle = expectDefined(recipient(scenes, entity).behaviors?.auto?.default?.flow.stages[0])
+    idle.body = [
+      {
+        kind: 'loop',
+        mode: 'forever',
+        body: [
+          ...pose(7, 140),
+          ...pose(6, 140),
+          {
+            kind: 'loop',
+            mode: 'forever',
+            body: [
+              { kind: 'branch', cond: { kind: 'chance', percent: 81 }, then: pose(7, 100) },
+              wait(100),
+              ...pose(0, 100),
+              {
+                kind: 'branch',
+                cond: { kind: 'chance', percent: 93 },
+                then: [wait(40), { kind: 'continueLoop' }],
+              },
+              wait(100),
+              { kind: 'breakLoop' },
+            ],
+          },
+          wait(40),
+        ],
+      },
+    ]
+  }
+  body(scenes, 'e3300').splice(2, 1)
+  const reply = body(scenes, 'e3300', 'default', 1)
+  reply.splice(2, 1)
+  reply[4] = { kind: 'wait', ms: 160 }
+  const first = body(scenes, 'e3300', 'c8-7e64ec2dc136')
+  // The first script originally waited immediately after each half-step.
+  for (const [from, to] of [
+    [55, 54],
+    [50, 49],
+    [45, 44],
+    [40, 38],
+    [34, 33],
+    [29, 28],
+    [24, 22],
+    [18, 17],
+    [10, 5],
+  ] as const)
+    first.splice(to, 0, ...first.splice(from, 1))
+  for (const i of [9, 3, 1]) first.splice(i, 1)
+  const hello = body(scenes, 'e3301')[3]
+  if (hello?.kind !== 'dialog') throw new Error('missing second greeting')
+  delete hello.cue.slot
+  const second = body(scenes, 'e3301', 'c8-ace628880e93')
+  for (const i of [18, 16, 7, 4]) second.splice(i, 1)
+  return validateRuntimeScenes(scenes)
+}
+
+test('两次香蕉递交的演出改动可续用未到过神木林的旧档，任一受赠者的行为偏离则拒绝', async () => {
+  const banana = project([expectDefined(authorItems.find((it) => it.id === '291'))])
+  const current = [...rooms, palScene('s192')]
+  const history = forestArchive(current)
+  for (const [id, expected] of [
+    ['e3300', '4c1c81042695f5bdb10107435db6bc3bc950f35d6c656f6c1965d98f63cd15cd'],
+    ['e3301', 'bafd55565e09b10960197da97a22ff07a0ea3838e71d8de53fdb70fd76a6d882'],
+  ] as const) {
+    const definition = targetDefinition(recipient(history, id), true)
+    expect(await sha256Bytes(new TextEncoder().encode(definition)), id).toBe(expected)
+  }
+  const saved = await checkpoint('096', banana, history)
+  const snapshot = structuredClone(saved)
+  const archive = history.filter((scene) => scene.id === 's192')
+  async function reject(edit: (scenes: RuntimeSceneDef[]) => void) {
+    const altered = structuredClone(current)
+    edit(altered)
+    await expect(
+      verifyCheckpointSource(banana, validateRuntimeScenes(altered), saved, archive),
+    ).rejects.toThrow('checkpoint dependency changed: s192')
+  }
+  // The gift and the ordinary greeting are separate entry points. Validate both,
+  // including the pose loop which remains active before a banana is given.
+  await reject((next) => {
+    body(next, 'e3300', 'c8-7e64ec2dc136')[18] = { kind: 'wait', ms: 200 }
+  })
+  await reject((next) => {
+    body(next, 'e3301', 'c8-ace628880e93')[7] = { kind: 'wait', ms: 200 }
+  })
+  await reject((next) => {
+    const idle = recipient(next, 'e3300').behaviors?.auto?.default?.flow.stages[0]?.body[0]
+    if (idle?.kind !== 'loop') throw new Error('missing idle loop')
+    idle.body[2] = { kind: 'wait', ms: 100 }
+  })
+  await reject((next) => {
+    body(next, 'e3300')[2] = { kind: 'wait', ms: 100 }
+  })
+  await reject((next) => {
+    const page = body(next, 'e3301')[3]
+    if (page?.kind !== 'dialog') throw new Error('missing ordinary greeting')
+    page.cue.slot = 'bottom'
+  })
+  const proof = await verifyCheckpointSource(banana, current, saved, archive)
+  await checkInnResume(proof, saved, snapshot, await projectProgramDigest(banana, current))
+})
+
+test('读取异地守卫状态允许对话时站定，改动地址、站姿或对白不能沿用旧证明', () => {
+  const target = { scene: 's205', entity: 'e3456' }
+  const condition = { kind: 'entityState', target, is: 2 }
+  const rooms = [structuredClone(palScene(target.scene))]
+  const prior = structuredClone(rooms)
+  const past = body(prior, target.entity)
+  // The first revision added the greeting. The next held it for one page.
+  const page = expectDefined(past[3])
+  const current = new Map(rooms.map((s) => [s.id, s]))
+  const originals = new Map(prior.map((s) => [s.id, s]))
+  const verify = () => unchangedStateRead(condition, current, originals)
+  expect(verify()).toEqual(target)
+  past.splice(4, 1)
+  past.splice(0, 1)
+  expect(verify()).toEqual(target)
+  past.splice(0, 2)
+  expect(verify()).toEqual(target)
+  const now = body(rooms, target.entity)
+  now[2] = { kind: 'setEntityFrame', target, frame: 1 }
+  expect(verify()).toBeUndefined()
+  now[2] = { kind: 'setEntityFrame', target, frame: 0 }
+  now[0] = { kind: 'takeEntity', target: { ...target, entity: 'e3457' } }
+  expect(verify()).toBeUndefined()
+  now[0] = { kind: 'takeEntity', target }
+  if (page.kind !== 'dialog') throw new Error('missing guard greeting')
+  page.cue.slot = 'bottom'
+  expect(verify()).toBeUndefined()
 })

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开藏有护腕的民居，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-28963"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开藏有护腕的民居，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藏有护腕的民居出口"
     },
     {
       "id": "e3496",
@@ -84,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开阿宝家，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-28971"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开阿宝家，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "阿宝家出口"
     },
     {
       "id": "e3497",
@@ -136,7 +140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开白苗杂货店，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -157,13 +161,15 @@
                         "evidenceId": "pal-load-scene-28979"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开白苗杂货店，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "白苗杂货店出口"
     },
     {
       "id": "e3498",
@@ -188,7 +194,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开阿欣家，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -209,13 +215,15 @@
                         "evidenceId": "pal-load-scene-28987"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开阿欣家，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "阿欣家出口"
     },
     {
       "id": "e3499",
@@ -240,7 +248,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开白苗武器店，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -261,13 +269,15 @@
                         "evidenceId": "pal-load-scene-28995"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开白苗武器店，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "白苗武器店出口"
     },
     {
       "id": "e3500",
@@ -292,7 +302,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开藏有行军丹的民居，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -313,13 +323,15 @@
                         "evidenceId": "pal-load-scene-29003"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开藏有行军丹的民居，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藏有行军丹的民居出口"
     },
     {
       "id": "e3501",
@@ -344,7 +356,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开战士遗属家，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -365,13 +377,15 @@
                         "evidenceId": "pal-load-scene-29011"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开战士遗属家，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "战士遗属家出口"
     },
     {
       "id": "e3502",
@@ -396,7 +410,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开藏有紫罂粟的民居，回到大理街头",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -417,13 +431,15 @@
                         "evidenceId": "pal-load-scene-29019"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开藏有紫罂粟的民居，回到大理街头"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藏有紫罂粟的民居出口"
     },
     {
       "id": "e3503",
@@ -450,7 +466,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "店内交谈：招呼客人挑选武器",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -459,6 +475,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3503"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3503"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3503"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -472,7 +510,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.店家"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -480,11 +519,23 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "kind": "openShop",
                       "mode": "buy",
                       "shop": 16
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3503"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "招呼客人挑选武器"
                 }
               ]
             }
@@ -492,7 +543,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "白苗武器店店家：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -500,7 +551,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -515,10 +566,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -528,7 +575,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -538,7 +585,8 @@
             }
           }
         }
-      }
+      },
+      "label": "白苗武器店店家"
     },
     {
       "id": "e3504",
@@ -566,7 +614,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：打算买武器参战",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -575,6 +623,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3504"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3504"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3504"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -591,11 +661,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.顾客"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3504"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "打算买武器参战"
                 }
               ]
             }
@@ -603,7 +682,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "准备参战的顾客：在武器店内转头张望",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -611,23 +690,36 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在武器店内转头张望",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "kind": "wait",
-                          "ms": 40
-                        },
-                        {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 96
-                          },
-                          "then": []
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 96
+                              },
+                              "then": [
+                                {
+                                  "kind": "continueLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "breakLoop"
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -642,10 +734,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -655,15 +743,32 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 100
                         },
                         {
-                          "kind": "branch",
-                          "cond": {
-                            "kind": "chance",
-                            "percent": 93
-                          },
-                          "then": []
+                          "kind": "loop",
+                          "mode": "forever",
+                          "body": [
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "kind": "branch",
+                              "cond": {
+                                "kind": "chance",
+                                "percent": 93
+                              },
+                              "then": [
+                                {
+                                  "kind": "continueLoop"
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "breakLoop"
+                            }
+                          ]
                         },
                         {
                           "kind": "wait",
@@ -678,10 +783,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -691,7 +792,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -701,7 +802,8 @@
             }
           }
         }
-      }
+      },
+      "label": "准备参战的顾客"
     },
     {
       "id": "e3505",
@@ -729,7 +831,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：回答阿欣关于战事的问题",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -738,6 +840,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3505"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3505"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 100
@@ -755,12 +872,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -775,11 +897,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.白苗妇女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "回答阿欣关于战事的问题"
                 }
               ]
             }
@@ -787,7 +911,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿欣的母亲：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -795,7 +919,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -810,10 +934,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -823,7 +943,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -833,7 +953,8 @@
             }
           }
         }
-      }
+      },
+      "label": "阿欣的母亲"
     },
     {
       "id": "e3506",
@@ -860,7 +981,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：询问黑苗族为何来犯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -869,6 +990,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3506"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3506"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 100
@@ -886,12 +1022,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -906,11 +1047,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.白苗妇女"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "询问黑苗族为何来犯"
                 }
               ]
             }
@@ -918,7 +1061,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿欣：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -926,7 +1069,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -941,10 +1084,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -954,7 +1093,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -964,7 +1103,8 @@
             }
           }
         }
-      }
+      },
+      "label": "阿欣"
     },
     {
       "id": "e3507",
@@ -991,7 +1131,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "店内交谈：邀请客人挑选货物",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1000,6 +1140,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3507"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3507"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3507"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1013,7 +1175,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.店主"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1021,11 +1184,23 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "kind": "openShop",
                       "mode": "buy",
                       "shop": 18
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3507"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "邀请客人挑选货物"
                 }
               ]
             }
@@ -1033,7 +1208,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "白苗杂货店店主：保持朝下站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1041,7 +1216,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝下站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1056,10 +1231,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1069,7 +1240,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1079,7 +1250,8 @@
             }
           }
         }
-      }
+      },
+      "label": "白苗杂货店店主"
     },
     {
       "id": "e3508",
@@ -1090,7 +1262,8 @@
       },
       "sprite": "sprite-199",
       "facing": "up",
-      "collide": true
+      "collide": true,
+      "label": "杂货店内的妇人"
     },
     {
       "id": "e3509",
@@ -1118,7 +1291,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：立志像父亲一样保卫白苗族",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1127,6 +1300,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3509"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3509"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3509"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -1146,11 +1341,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3509"
+                      }
                     }
-                  ]
+                  ],
+                  "label": "立志像父亲一样保卫白苗族"
                 }
               ]
             }
@@ -1158,7 +1362,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "立志继承父志的居民：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1166,7 +1370,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1181,10 +1385,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1194,7 +1394,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1204,7 +1404,8 @@
             }
           }
         }
-      }
+      },
+      "label": "立志继承父志的居民"
     },
     {
       "id": "e3510",
@@ -1232,7 +1433,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：劝阿宝穿好裤子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1241,6 +1442,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3510"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s207",
+                        "entity": "e3510"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 100
@@ -1258,12 +1474,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.居民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1278,11 +1499,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.阿宝"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "劝阿宝穿好裤子"
                 }
               ]
             }
@@ -1290,7 +1513,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿宝的父亲：保持朝上站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1298,7 +1521,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝上站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -1313,10 +1536,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -1326,7 +1545,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -1336,7 +1555,8 @@
             }
           }
         }
-      }
+      },
+      "label": "阿宝的父亲"
     },
     {
       "id": "e3511",
@@ -1346,7 +1566,8 @@
         "height": 0
       },
       "sprite": "sprite-219",
-      "collide": true
+      "collide": true,
+      "label": "阿宝"
     },
     {
       "id": "e3512",
@@ -1371,7 +1592,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1394,7 +1615,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1410,13 +1632,15 @@
                         "entity": "e3512"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到酒"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒（88，59）"
     },
     {
       "id": "e3513",
@@ -1441,7 +1665,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1464,7 +1688,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1480,13 +1705,15 @@
                         "entity": "e3513"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到酒"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒（88，60）"
     },
     {
       "id": "e3514",
@@ -1511,7 +1738,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1534,7 +1761,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1550,13 +1778,15 @@
                         "entity": "e3514"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到酒"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒（88，63）"
     },
     {
       "id": "e3515",
@@ -1581,7 +1811,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到酒",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1604,7 +1834,8 @@
                             "text": "dlg.12477"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1620,13 +1851,15 @@
                         "entity": "e3515"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到酒"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "酒（88，67）"
     },
     {
       "id": "e3516",
@@ -1651,7 +1884,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到盐巴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1674,7 +1907,8 @@
                             "text": "dlg.12472"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1690,13 +1924,15 @@
                         "entity": "e3516"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到盐巴"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "盐巴（88，54）"
     },
     {
       "id": "e3517",
@@ -1721,7 +1957,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到火蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1744,7 +1980,8 @@
                             "text": "dlg.12506"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1760,13 +1997,15 @@
                         "entity": "e3517"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到火蚕蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火蚕蛊（88，57）"
     },
     {
       "id": "e3518",
@@ -1791,7 +2030,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到丝衣",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1814,7 +2053,8 @@
                             "text": "dlg.12514"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1830,13 +2070,15 @@
                         "entity": "e3518"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到丝衣"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丝衣（97，52）"
     },
     {
       "id": "e3519",
@@ -1861,7 +2103,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到鸡蛋",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1884,7 +2126,8 @@
                             "text": "dlg.12473"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1900,13 +2143,15 @@
                         "entity": "e3519"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到鸡蛋"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "鸡蛋（99，52）"
     },
     {
       "id": "e3520",
@@ -1931,7 +2176,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到护腕",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1954,7 +2199,8 @@
                             "text": "dlg.12523"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1970,13 +2216,15 @@
                         "entity": "e3520"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到护腕"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "护腕（114，34）"
     },
     {
       "id": "e3521",
@@ -2001,7 +2249,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到冰蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2024,7 +2272,8 @@
                             "text": "dlg.12505"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2040,13 +2289,15 @@
                         "entity": "e3521"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到冰蚕蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "冰蚕蛊（114，42）"
     },
     {
       "id": "e3522",
@@ -2071,7 +2322,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到珍珠",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2094,7 +2345,8 @@
                             "text": "dlg.12524"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2110,13 +2362,15 @@
                         "entity": "e3522"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到珍珠"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "珍珠（114，46）"
     },
     {
       "id": "e3523",
@@ -2141,7 +2395,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到盐巴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2164,7 +2418,8 @@
                             "text": "dlg.12472"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2180,13 +2435,15 @@
                         "entity": "e3523"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到盐巴"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "盐巴（114，47）"
     },
     {
       "id": "e3524",
@@ -2211,7 +2468,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2234,7 +2491,8 @@
                             "text": "dlg.12503"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2250,13 +2508,15 @@
                         "entity": "e3524"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蛊（120，32）"
     },
     {
       "id": "e3525",
@@ -2281,7 +2541,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到披风",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2304,7 +2564,8 @@
                             "text": "dlg.12515"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2320,13 +2581,15 @@
                         "entity": "e3525"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到披风"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "披风（122，32）"
     },
     {
       "id": "e3526",
@@ -2351,7 +2614,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到火蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2374,7 +2637,8 @@
                             "text": "dlg.12506"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2390,13 +2654,15 @@
                         "entity": "e3526"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到火蚕蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火蚕蛊（125，32）"
     },
     {
       "id": "e3527",
@@ -2421,7 +2687,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到玉镯",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2444,7 +2710,8 @@
                             "text": "dlg.12525"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2460,13 +2727,15 @@
                         "entity": "e3527"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到玉镯"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "玉镯（153，54）"
     },
     {
       "id": "e3528",
@@ -2491,7 +2760,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到蜂巢",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2514,7 +2783,8 @@
                             "text": "dlg.12498"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2530,13 +2800,15 @@
                         "entity": "e3528"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到蜂巢"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂巢（160，54）"
     },
     {
       "id": "e3529",
@@ -2561,7 +2833,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到盐巴",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2584,7 +2856,8 @@
                             "text": "dlg.12472"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2600,13 +2873,15 @@
                         "entity": "e3529"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到盐巴"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "盐巴（162，54）"
     },
     {
       "id": "e3530",
@@ -2631,7 +2906,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到２３０文钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2654,7 +2929,8 @@
                             "text": "dlg.12468"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2670,13 +2946,15 @@
                         "entity": "e3530"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到２３０文钱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "２３０文钱（149，60）"
     },
     {
       "id": "e3531",
@@ -2701,7 +2979,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到迷魂香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2724,7 +3002,8 @@
                             "text": "dlg.12502"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2740,13 +3019,15 @@
                         "entity": "e3531"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到迷魂香"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "迷魂香（120，93）"
     },
     {
       "id": "e3532",
@@ -2771,7 +3052,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到雪莲子",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2794,7 +3075,8 @@
                             "text": "dlg.12493"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2810,13 +3092,15 @@
                         "entity": "e3532"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到雪莲子"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "雪莲子（120，90）"
     },
     {
       "id": "e3533",
@@ -2841,7 +3125,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到还魂香",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2864,7 +3148,8 @@
                             "text": "dlg.12483"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2880,13 +3165,15 @@
                         "entity": "e3533"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到还魂香"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "还魂香（120，87）"
     },
     {
       "id": "e3534",
@@ -2911,7 +3198,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到蜂王蜜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2934,7 +3221,8 @@
                             "text": "dlg.12495"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2950,13 +3238,15 @@
                         "entity": "e3534"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到蜂王蜜"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜（120，85）"
     },
     {
       "id": "e3535",
@@ -2981,7 +3271,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到幻蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3004,7 +3294,8 @@
                             "text": "dlg.12504"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3020,13 +3311,15 @@
                         "entity": "e3535"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到幻蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "幻蛊（65，-22）"
     },
     {
       "id": "e3536",
@@ -3074,7 +3367,8 @@
                             "text": "dlg.12520"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3096,7 +3390,8 @@
             }
           }
         }
-      }
+      },
+      "label": "布靴（67，-24）"
     },
     {
       "id": "e3537",
@@ -3121,7 +3416,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到鸡蛋",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3144,7 +3439,8 @@
                             "text": "dlg.12473"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3160,13 +3456,15 @@
                         "entity": "e3537"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到鸡蛋"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "鸡蛋（69，-22）"
     },
     {
       "id": "e3538",
@@ -3191,7 +3489,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到紫罂粟",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3214,7 +3512,8 @@
                             "text": "dlg.12501"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3230,13 +3529,15 @@
                         "entity": "e3538"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到紫罂粟"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "紫罂粟（43，8）"
     },
     {
       "id": "e3539",
@@ -3261,7 +3562,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到火蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3284,7 +3585,8 @@
                             "text": "dlg.12506"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3300,13 +3602,15 @@
                         "entity": "e3539"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到火蚕蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火蚕蛊（61，-12）"
     },
     {
       "id": "e3540",
@@ -3331,7 +3635,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到水果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3354,7 +3658,8 @@
                             "text": "dlg.12480"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3370,13 +3675,15 @@
                         "entity": "e3540"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到水果"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "水果（61，-15）"
     },
     {
       "id": "e3541",
@@ -3401,7 +3708,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到蜂王蜜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3424,7 +3731,8 @@
                             "text": "dlg.12495"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3440,13 +3748,15 @@
                         "entity": "e3541"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到蜂王蜜"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜（60，-10）"
     },
     {
       "id": "e3542",
@@ -3471,7 +3781,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到行军丹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3494,7 +3804,8 @@
                             "text": "dlg.12486"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3510,13 +3821,15 @@
                         "entity": "e3542"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到行军丹"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "行军丹（96，3）"
     },
     {
       "id": "e3543",
@@ -3541,7 +3854,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到金创药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3564,7 +3877,8 @@
                             "text": "dlg.12487"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3580,13 +3894,15 @@
                         "entity": "e3543"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到金创药"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "金创药（92，15）"
     },
     {
       "id": "e3544",
@@ -3611,7 +3927,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到冰蚕蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3634,7 +3950,8 @@
                             "text": "dlg.12505"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3650,13 +3967,15 @@
                         "entity": "e3544"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到冰蚕蛊"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "冰蚕蛊（92，19）"
     },
     {
       "id": "e3545",
@@ -3681,7 +4000,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到５０文钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3704,7 +4023,8 @@
                             "text": "dlg.12466"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3720,18 +4040,20 @@
                         "entity": "e3545"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到５０文钱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "５０文钱（92，16）"
     }
   ],
   "entries": {
     "pal-entry-486fe888": {
-      "label": "原版落点 (121, 50, 0)",
+      "label": "藏有护腕的民居门内",
       "pos": {
         "col": 121,
         "row": 50,
@@ -3739,7 +4061,7 @@
       }
     },
     "pal-entry-94171038": {
-      "label": "原版落点 (157, 68, 0)",
+      "label": "阿宝家门内",
       "pos": {
         "col": 157,
         "row": 68,
@@ -3747,7 +4069,7 @@
       }
     },
     "pal-entry-efb5c917": {
-      "label": "原版落点 (133, 87, 0)",
+      "label": "白苗杂货店门内",
       "pos": {
         "col": 133,
         "row": 87,
@@ -3755,7 +4077,7 @@
       }
     },
     "pal-entry-51834e63": {
-      "label": "原版落点 (102, 61, 0)",
+      "label": "阿欣家门内",
       "pos": {
         "col": 102,
         "row": 61,
@@ -3763,7 +4085,7 @@
       }
     },
     "pal-entry-d14701ef": {
-      "label": "原版落点 (73, 35, 0)",
+      "label": "白苗武器店门内",
       "pos": {
         "col": 73,
         "row": 35,
@@ -3771,7 +4093,7 @@
       }
     },
     "pal-entry-c7345fed": {
-      "label": "原版落点 (104, 14, 0)",
+      "label": "藏有行军丹的民居门内",
       "pos": {
         "col": 104,
         "row": 14,
@@ -3779,7 +4101,7 @@
       }
     },
     "pal-entry-8ced513e": {
-      "label": "原版落点 (76, -12, 0)",
+      "label": "战士遗属家门内",
       "pos": {
         "col": 76,
         "row": -12,
@@ -3787,7 +4109,7 @@
       }
     },
     "pal-entry-e77afca8": {
-      "label": "原版落点 (42, 7, 0)",
+      "label": "藏有紫罂粟的民居门内",
       "pos": {
         "col": 42,
         "row": 7,

@@ -111,6 +111,10 @@ describe('PAL item scheme author labels', () => {
     ]
     const retiredPaths = new Set(retiredSchemes.map(([path]) => path))
     const authoredNames = new Map([
+      ['scenes.s186.entities.e3133.behaviors.trigger.c8-ada8a05f3c2f', '风灵珠已驱雾'],
+      ['scenes.s192.entities.e3302.behaviors.auto.c8-a3ab3a119e22', '小猴赶来'],
+      ['scenes.s192.entities.e3301.behaviors.trigger.c8-ace628880e93', '递出香蕉'],
+      ['scenes.s192.entities.e3300.behaviors.trigger.c8-7e64ec2dc136', '递出香蕉'],
       ['scenes.s137.entities.e2332.behaviors.trigger.c8-33211f0dd717', '归还布包：告知古董商死讯'],
       ['scenes.s097.entities.e1782.behaviors.auto.c8-f0eb9cfbf43b', '接到失而复得的布包'],
       ['scenes.s097.entities.e1782.behaviors.auto.c8-adc3f9a19936', '清点失物后质问二人'],
@@ -145,7 +149,7 @@ describe('PAL item scheme author labels', () => {
         .filter(({ path }) => retiredPaths.has(path))
         .map(({ path, itemId, label }) => [path, itemId, label]),
     ).toEqual(retiredSchemes)
-    expect(labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(19)
+    expect(labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(23)
     expect(project.labels).toEqual(
       labels
         .filter(({ path }) => !retiredPaths.has(path))

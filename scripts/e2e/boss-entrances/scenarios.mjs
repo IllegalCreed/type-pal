@@ -1153,39 +1153,68 @@ function readMusicAndPrelude(data, commands, spec, mapMusic) {
   const musicOwner = mapMusic.trigger
     ? data.musicScene.eventObjects.find(({ id }) => `e${id}` === mapMusic.trigger)
     : null
+  if (mapMusic.trigger) assert(musicOwner, `${spec.id} missing music trigger ${mapMusic.trigger}`)
   const initialScript = Number((musicOwner?.triggerLabel ?? data.musicScene.onEnterLabel).slice(2))
-  const musicFlow = musicOwner
-    ? data.canonicalMusicScene.entities.find(({ id }) => id === mapMusic.trigger).behaviors.trigger
-        .default.flow
-    : data.canonicalMusicScene.hooks.onEnter.variants.default.flow
-  const musicBody = musicFlow.stages.flatMap(({ body }) => body)
+  const scene = data.canonicalMusicScene
+  let musicFlow
+  if (musicOwner) {
+    const entity = scene.entities.find(({ id }) => id === mapMusic.trigger)
+    const pages = entity.pages.filter(({ id }) => id === entity.initialPage)
+    assert.equal(pages.length, 1, `${spec.id} music page ${entity.initialPage}`)
+    musicFlow = entity.behaviors.trigger[pages[0].trigger]?.flow
+  } else {
+    const { initial, variants } = scene.hooks.onEnter
+    musicFlow = variants[initial]?.flow
+  }
+  assert(musicFlow, `${spec.id} missing music flow`)
+  const active = musicFlow.stages.filter(({ id }) => id === musicFlow.initial)
+  assert.equal(active.length, 1, `${spec.id} music stage ${musicFlow.initial}`)
+  const [stage] = active
+  const musicBody = musicOwner ? stage.body : [...(stage.entry?.prepare ?? []), ...stage.body]
   assert(mapMusic.ip >= initialScript)
   assert(!commands.slice(initialScript, mapMusic.ip).some(({ op }) => op === 'end'))
   assert.deepEqual(
     [commands[mapMusic.ip].opcode, commands[mapMusic.ip].operands[mapMusic.cdFallback ? 1 : 0]],
     [mapMusic.cdFallback ? 0xa3 : 67, mapMusic.track],
   )
-  assert(
-    musicBody.some(
-      ({ kind, asset }) => kind === 'playMusic' && asset === nativeMusic(mapMusic.track),
-    ),
-  )
+  // The two trigger routes change tracks before the checkpoint, including a reprise.
+  const expected = []
+  for (const { opcode, operands } of commands.slice(initialScript, mapMusic.ip + 1)) {
+    if (opcode !== 0x43 && opcode !== 0x77 && opcode !== 0xa3) continue
+    const track = opcode === 0x77 ? 0 : operands[opcode === 0xa3 ? 1 : 0]
+    expected.push(
+      track === 0 ? { kind: 'stopMusic' } : { kind: 'playMusic', asset: nativeMusic(track) },
+    )
+  }
+  const cues = musicBody
+    .filter(({ kind }) => kind === 'playMusic' || kind === 'stopMusic')
+    .map(({ kind, asset }) => (kind === 'playMusic' ? { kind, asset } : { kind }))
+  assert.deepEqual(cues, expected, `${spec.id} music sequence ${mapMusic.scene} L_${mapMusic.ip}`)
   const preludeStates = {}
   let preludeWave
   let preludePartyLayer
   if (spec.prelude) {
-    const { night, visible, states, trigger, completedAt, resumeStage, path, wave } = spec.prelude
+    const { night, visible, states, trigger, completedAt, resumeStage, choice, wave } = spec.prelude
     if (night !== undefined) {
       assert.equal(commands[night].opcode, 0x50)
       assert(musicBody.some(({ kind, ambience }) => kind === 'setAmbience' && ambience === 'night'))
     }
-    const actions = path
-      ? path.reduce((value, key) => value[key], data.preludeScene)
-      : trigger
-        ? data.rfScene.entities
-            .find(({ id }) => id === trigger)
-            .behaviors.trigger.default.flow.stages.flatMap(({ body }) => body)
-        : musicBody
+    let actions = musicBody
+    if (choice) {
+      const { initial, variants } = data.preludeScene.hooks.onEnter
+      const flow = variants[initial]?.flow
+      assert(flow, `${spec.id} prelude variant ${initial}`)
+      const active = flow.stages.filter(({ id }) => id === flow.initial)
+      assert.equal(active.length, 1, `${spec.id} prelude stage ${flow.initial}`)
+      const options = active[0].body.filter(({ kind }) => kind === 'confirm')
+      assert.equal(options.length, 1, `${spec.id} prelude choice`)
+      actions = options[0][choice]
+      assert(Array.isArray(actions), `${spec.id} prelude branch ${choice}`)
+    } else if (trigger) {
+      actions = data.rfScene.entities
+        .find(({ id }) => id === trigger)
+        .behaviors.trigger.default.flow.stages.flatMap(({ body }) => body)
+    }
     for (const [entity, address] of Object.entries(states ?? visible ?? {})) {
       const command = commands[address]
       const entityId = Number(entity.slice(1))

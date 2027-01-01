@@ -1,4 +1,4 @@
-import type { Facing } from '@type-pal/content'
+import { type Facing, validateAuthorScenes } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   dialogue,
@@ -65,6 +65,43 @@ describe('Canonical preview entity overlays', () => {
       frame: 1,
     })
     expect(r.p.view.entity.has('other')).toBe(false)
+    r.unchanged()
+  })
+
+  test('a side-cell speaker follows the live trigger until the script disables it', async () => {
+    const r = preview()
+    const scene = structuredClone(r.authorScene)
+    const flow = flowOf([
+      { kind: 'setEntityPos', target, pos: { col: 120, row: 87, height: 0 } },
+      { kind: 'teleportParty', pos: { col: 121, row: 88, height: 0 }, facing: 'left' },
+      { kind: 'faceEntityToParty', target },
+      dialogue('first'),
+      { kind: 'setEntityTriggerActivation', target, selection: { kind: 'disabled' } },
+      { kind: 'faceEntityToParty', target },
+      dialogue('second'),
+    ])
+    scene.entities[0] = {
+      ...scene.entities[0]!,
+      initialPage: 'talking',
+      pages: [
+        { id: 'idle', label: 'Idle' },
+        {
+          id: 'talking',
+          label: 'Talking',
+          trigger: 'talk',
+          triggerActivation: { on: 'interact', range: 2 },
+        },
+      ],
+      behaviors: { trigger: { talk: { order: 0, label: 'Talk', flow } } },
+    }
+    validateAuthorScenes([scene])
+    await r.start(flow, { scene, self: target, timing: 'interactive' })
+    expect(r.p.view.dialog?.cue.rows).toEqual([{ text: 'first' }])
+    expect(r.p.view.entity.get(target.entity)?.facing).toBe('right')
+    r.p.confirmDialog()
+    await settle()
+    expect(r.p.view.dialog?.cue.rows).toEqual([{ text: 'second' }])
+    expect(r.p.view.entity.get(target.entity)?.facing).toBe('down')
     r.unchanged()
   })
 

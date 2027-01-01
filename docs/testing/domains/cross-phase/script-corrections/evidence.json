@@ -55,7 +55,7 @@
       "lines": "5-5",
       "anchor": "test('鬼阴坛告别",
       "role": "oracle",
-      "sha256": "1885f0ba976a1cd35f97eb665f60c0f1ccdd68fc5498785a84abe8d0daaa75a2"
+      "sha256": "14a4dbf1afb375b088132d0b2c24ce7c6a71ce2a66056631cb1765e809dc9acd"
     },
     {
       "path": "packages/reforge/src/battle/pal-cure-status-corrections.test.ts",
@@ -550,6 +550,22 @@
           "anchor": "supplySupplementalSceneObjects(gs",
           "role": "saved-game-caller",
           "sha256": "b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83"
+        }
+      ]
+    },
+    {
+      "action": "miao-chapter-source-rebinding",
+      "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+      "date": "2027-01-01",
+      "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "scope": "鬼阴坛告别的断言和入口不变。同文件中桃花林阿奴退场改为一次进场完成，回访及恢复后不再揭场。保留原验证及版本。",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/pal-story-corrections.test.ts",
+          "lines": "5-5",
+          "anchor": "test('鬼阴坛告别",
+          "role": "oracle",
+          "sha256": "1885f0ba976a1cd35f97eb665f60c0f1ccdd68fc5498785a84abe8d0daaa75a2"
         }
       ]
     }

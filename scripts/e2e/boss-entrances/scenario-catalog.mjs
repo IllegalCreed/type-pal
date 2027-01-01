@@ -938,7 +938,7 @@ export const scenarios = {
     mapMusic: { scene: 's092', ip: 15363, track: 81 },
     prelude: {
       source: 's081',
-      path: ['hooks', 'onEnter', 'variants', 'default', 'flow', 'stages', 0, 'body', 99, 'onYes'],
+      choice: 'onYes',
       states: { e1692: 14544, e1694: 14545, e1695: 14546 },
       completedAt: 15373,
       resumeStage: 'legacy-002',

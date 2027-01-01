@@ -427,7 +427,10 @@ export function installErrandObserver(
     })
   globalThis.__readErrandRouteInterval = (afterOrder, withControl = false) => {
     const isParty = ({ kind, id }) => kind === 'actor' && id === 'party'
-    const throughOrder = events.findLast(isParty)?.order ?? -1
+    // A field trigger can revoke control after the last party commit.
+    // Include that edge in the cut whenever the caller consumes it.
+    const throughOrder =
+      events.findLast((e) => isParty(e) || (withControl && e.kind === 'control'))?.order ?? -1
     const commits = []
     if (afterOrder !== undefined) {
       for (let index = events.length - 1; index >= 0; index--) {

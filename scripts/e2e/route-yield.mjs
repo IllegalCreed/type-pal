@@ -23,7 +23,8 @@ function contacts(events, index, engine, from) {
     const e = events[i]
     if (e.kind !== 'actor') continue
     if (e.sceneVisit !== push.sceneVisit || e.tick !== push.tick || e.scene !== push.scene) break
-    if (e.source !== source || isParty(e) || !e.before || !moved(e)) continue
+    const chase = engine === 'game' && e.source === 'commit:monsterChasePlayer'
+    if ((!chase && e.source !== source) || isParty(e) || !e.before || !moved(e)) continue
     const { visible, state, position } = e.state
     if (visible && state >= 2 && overlaps(continuousGrid(position, engine), from)) matches.push(e)
   }
@@ -47,7 +48,10 @@ function displacement(events, index, engine) {
   return { event: e, generic, from, to, blockers, identity }
 }
 
-export function assertNoUnplannedYield({ events }, engine) {
+// A known chase landing is specified by the authored walk, never the
+// recording. Even a second, identical push must stop the route.
+export function assertNoUnplannedYield({ events }, engine, walks = []) {
+  const expected = walks.filter((leg) => leg.chaseYield)
   let control
   for (const [index, e] of events.entries()) {
     if (e.kind === 'control') control = e
@@ -61,9 +65,45 @@ export function assertNoUnplannedYield({ events }, engine) {
         assert.fail(`unexplained free movement at ${move.identity}`)
       continue
     }
+    const leg = expected.shift()
+    if (leg) {
+      const { blocker, from, facing } = leg.chaseYield
+      assert.equal(engine, 'game')
+      assert.equal(move.blockers.length, 1, 'ambiguous chase yield')
+      const [npc] = move.blockers
+      assert(
+        control?.state === true &&
+          control.tick + 1 === e.tick &&
+          control.sceneVisit === e.sceneVisit,
+      )
+      assert(npc.order > control.order && npc.order < e.order && oneStep(move.from, move.to))
+      assert.deepEqual(
+        [e.scene, move.from, move.to, npc.source, npc.id, npc.state.position, npc.state.facing],
+        [
+          leg.scene,
+          from,
+          leg.completion.position,
+          'commit:monsterChasePlayer',
+          leg.landingContact,
+          blocker,
+          facing,
+        ],
+        'unexpected chase yield',
+      )
+      assert.deepEqual(e.state, { ...e.before, position: e.state.position })
+      const next = events.find((q) => q.kind === 'control' && q.order > e.order)
+      assert(
+        next?.state === false &&
+          next.sceneVisit === e.sceneVisit &&
+          next.scene === e.scene &&
+          next.tick === e.tick + 1,
+      )
+      continue
+    }
     const actors = move.blockers.map((row) => row.id).join(',')
     assert.fail(`${e.source} at ${move.identity}${actors ? ` / ${actors}` : ''}`)
   }
+  assert.equal(expected.length, 0, 'missing chase yield')
 }
 
 export function assertYieldControl(trace, mark) {
@@ -132,6 +172,11 @@ export function planYieldDetour({ trace, engine, mark, leg }) {
     'unbound contact',
   )
   if (move.generic) assert.equal(blocker.state.frameDebug?.gaitOwner?.source, 'auto')
+  assert.notEqual(
+    blocker.source,
+    'commit:monsterChasePlayer',
+    'battle contact is not a trial detour',
+  )
   assert(oneStep(from, to), 'not a single yield')
   assert.deepEqual(
     [event.before.position, event.state.position],

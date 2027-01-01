@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { runtimeWaitHistory } from './runtime-wait-history.mjs'
 import { asset } from './story-world-frames.mjs'
-import { bindBattleSounds } from './suzhou-battle-contract.mjs'
+import { bindBattleSounds, resumeSound } from './suzhou-battle-contract.mjs'
 import { originalClock } from './suzhou-city-paths.mjs'
 import { hillBirdLoop } from './suzhou-serpent-audio.mjs'
 import { suzhouEntry } from './suzhou-stage-entry.mjs'
@@ -69,7 +69,7 @@ function birdOrigin(story, run, previousVisit, log) {
 function resumeBirds(story, body) {
   const { causes } = story
   const entry = suzhouEntry(story, false)
-  const history = runtimeWaitHistory(causes)
+  const history = runtimeWaitHistory(causes, story.events)
   const carried = entry.previousTrace ? continuingWait(story, 's039', 'e634', history) : null
   for (const e of causes) {
     history.observe(e)
@@ -149,23 +149,13 @@ function resumeBirds(story, body) {
   }
 }
 
-// The audio context survives a same-page cut. Subtract only the interval
-// proven suspended on both sides of the media recorder's acknowledgement.
 function previousSound({ hillside, report }) {
   if (report.mode !== 'continuous') return
   const { events, parked } = hillside
   const { requests, sounds } = bindBattleSounds(events)
   const last = sounds.at(-1)
   assert(last && last.asset === requests.at(-1).asset)
-  if (report.profile !== 'capture') return last
-  const { native, release } = report.frameResume
-  const { wallThrough, resumedAt, ...held } = release.media
-  assert.deepEqual(held, parked)
-  assert.equal(held.id, native.park.id)
-  assert(held.playheads.audioSeconds.length)
-  assert(last.atMs <= held.wallFrom && held.wallFrom <= held.pausedAt)
-  assert(held.pausedAt <= wallThrough && wallThrough <= resumedAt && resumedAt <= native.releasedAt)
-  return { ...last, atMs: last.atMs + (wallThrough - held.pausedAt) }
+  return resumeSound({ last, parked }, report)
 }
 
 function songs(config, events) {

@@ -1,5 +1,5 @@
 import { type Facing, type GridPos, pixelDeltaToGridDelta, type WalkSpeed } from '@type-pal/content'
-import { settleWalkAnimation } from '@type-pal/reforge'
+import { partyWalkTick, settleWalkAnimation } from '@type-pal/reforge'
 
 export interface EntityOverlay {
   pos?: GridPos
@@ -69,6 +69,11 @@ export class PlaybackMotion {
     return this.moves.size > 0
   }
 
+  get movingParty(): boolean {
+    for (const move of this.moves) if (move.target.kind === 'party') return true
+    return false
+  }
+
   setPartyStep(step: number): void {
     this.partyStep = step
   }
@@ -111,15 +116,28 @@ export class PlaybackMotion {
     if (dx !== 0 || dy !== 0) this.advancePartyGait(player)
   }
 
+  walkParty(
+    player: PreviewLeader,
+    to: GridPos,
+    speed: WalkSpeed,
+    continueWalk = false,
+  ): Promise<void> {
+    if (continueWalk && this.stepParty(player, to)) return Promise.resolve()
+    return this.move({ kind: 'party' }, to, speed)
+  }
+
   private stepParty(player: PreviewLeader, to: GridPos): boolean {
-    const next = stepToward(player.pos, to)
+    // Preview speed changes the duration of a half-tile step. The
+    // projected half-tile geometry is the runtime's fast stride.
+    const { pos } = player
+    const next = partyWalkTick(pos, to, 'fast')
     player.pos = next.pos
-    if (next.facing) player.facing = next.facing
-    if (next.arrived) {
+    if (pos.col !== to.col || pos.row !== to.row) player.facing = next.facing
+    if (next.done) {
       player.gesture = null
       delete player.walkStep
     } else this.advancePartyGait(player)
-    return next.arrived
+    return next.done
   }
 
   private stepEntity(overlay: EntityOverlay, from: GridPos | undefined, to: GridPos): boolean {
@@ -136,6 +154,7 @@ export class PlaybackMotion {
     player: PreviewLeader,
     position: (id: string) => GridPos | undefined,
     overlayFor: (id: string) => EntityOverlay,
+    onePartyStep = false,
   ): void {
     for (const move of this.moves) {
       const { target, to, stepMs } = move
@@ -151,6 +170,8 @@ export class PlaybackMotion {
           move.resolve()
           break
         }
+        // Carry unshown strides over a late frame. Leave other actors on their own clock.
+        if (onePartyStep && target.kind === 'party') break
       }
     }
   }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
-const names = ['李逍遥', '赵灵儿', '林月如']
-const ids = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
+const names = ['李逍遥', '赵灵儿', '林月如', '巫后', '阿奴', '盖罗娇']
+const ids = ['li-xiaoyao', 'zhao-linger', 'lin-yueru', 'wu-hou', 'anu', 'gai-luojiao']
 const labels = ['体力', '真气', '武术', '灵力', '防御', '身法', '吉运']
 const stats = [
   ['hp', 'maxHP'],

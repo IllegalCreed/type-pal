@@ -244,6 +244,41 @@ describe('Canonical preview movement', () => {
     r.unchanged()
   })
 
+  test('preview of a skew approach stops the shorter projected component on its own beat', async () => {
+    const r = preview()
+    const to = { col: -1, row: 2, height: 5 }
+    await r.start(flowOf([{ kind: 'moveParty', to, speed: 'fast' }]))
+    r.p.tick(200)
+    expect(r.p.view.player.pos).toEqual({ col: 0, row: 1, height: 2 })
+    r.p.tick(100)
+    expect(r.p.view.player.pos).toEqual({ col: -0.25, row: 1.25, height: 2 })
+    r.p.tick(300)
+    await settle()
+    expect(r.p.view.player.pos).toEqual(to)
+    expect(r.p.view.player.facing).toBe('down')
+    expect(r.p.mode).toBe('done')
+    r.unchanged()
+  })
+
+  test('adjacent party walks share the corner tick in playback', async () => {
+    const r = preview()
+    const to = { col: 1, row: 1, height: 2 }
+    await r.start(
+      flowOf([
+        { kind: 'moveParty', to: { ...to, row: 0 }, speed: 'fast' },
+        { kind: 'moveParty', to, speed: 'fast' },
+      ]),
+    )
+    r.p.tick(200)
+    await settle()
+    expect(r.p.view.player.pos).toEqual({ ...to, row: 0.5 })
+    r.p.tick(100)
+    await settle()
+    expect(r.p.view.player.pos).toEqual(to)
+    expect(r.p.mode).toBe('done')
+    r.unchanged()
+  })
+
   test('quarter-grid final steps update facing for the entity and the party', async () => {
     const r = preview(),
       p = r.p

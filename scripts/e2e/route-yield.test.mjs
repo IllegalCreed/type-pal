@@ -182,3 +182,53 @@ test('a precise return must use the right approach and cannot resume a held key'
   trial.trace.inputs.push({ key: 'ArrowUp', order: 340, type: 'keydown' })
   assert.throws(() => planYieldDetour(trial), /input still held/)
 })
+
+test('a scripted landing binds one chase, one passive step and the next contact beat', () => {
+  // e3251 returns after L25659. A flying hostile moves 12/6 world pixels on
+  // the same tick as the push; a free key press cannot cause this excursion.
+  const scene = 's192'
+  const origin = { scene, sceneVisit: 1 }
+  const leg = {
+    scene,
+    landingContact: 'e3308',
+    completion: { position: [117, 33] },
+    chaseYield: { from: [118, 33], blocker: [1352, 1208], facing: 'down' },
+  }
+  const released = { ...origin, order: 12311, kind: 'control', tick: 124097, state: true }
+  const locked = { ...released, order: 12465, tick: 124099, state: false }
+  const chase = {
+    ...origin,
+    kind: 'actor',
+    tick: 124098,
+    id: 'e3308',
+    order: 12420,
+    source: 'commit:monsterChasePlayer',
+    before: { position: [1364, 1202] },
+    state: { position: [1352, 1208], facing: 'down', state: 2, visible: true },
+  }
+  const push = {
+    ...origin,
+    kind: 'actor',
+    tick: 124098,
+    id: 'party',
+    order: 12454,
+    source: 'commit:pushPartyAwayFromBlockingNpcs',
+    before: { position: [1360, 1208], facing: 'right' },
+    state: { position: [1344, 1200], facing: 'right' },
+  }
+  const check = (events) => assertNoUnplannedYield({ events }, 'game', [leg])
+  const valid = [released, chase, push, locked]
+  check(valid)
+  assert.throws(() => assertNoUnplannedYield({ events: valid }, 'game'), /e3308/)
+  assert.throws(() => check([released, locked]), /missing chase yield/)
+  for (const changed of [
+    { ...chase, id: 'e3307' },
+    { ...chase, tick: 124097 },
+    { ...chase, state: { ...chase.state, visible: false } },
+    { ...chase, state: { ...chase.state, state: 1 } },
+    { ...chase, state: { ...chase.state, position: [1364, 1202] } },
+  ])
+    assert.throws(() => check([released, changed, push, locked]), /chase yield/)
+  assert.throws(() => check([...valid, push]), /pushParty/)
+  assert.throws(() => check([released, chase, push, { ...locked, tick: 124100 }]))
+})

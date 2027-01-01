@@ -233,9 +233,9 @@ export async function compareNight(game, reforge) {
   })
 }
 
-// L13632–33, L13658–61: Game can consume the last microstep and the next
-// instruction before the same screen submission. Bind those exact omissions
-// to executed steps. Reforge presents the endpoints, as PAL_PartyWalkTo does.
+// L13632→33 and L13658→59 are consecutive walks. Both commit the
+// corner and first outgoing step before painting. L13660 intervenes
+// at the next corner, so that endpoint still has a separate pose.
 export function bedroomTrail(day, story, game) {
   const trail = compact(day, ({ row }) =>
     row.cast
@@ -277,8 +277,8 @@ export function bedroomTrail(day, story, game) {
   const expected = []
   const up = (i, step) => [400 + 16 * i, 504 - 8 * i, 'up', 6 + step]
   const left = (i, step) => [544 - 16 * i, 432 - 8 * i, 'left', 3 + step]
-  for (let i = 0; i <= (game ? 8 : 9); i++) {
-    const f = i === 9 ? 0 : foot(i)
+  for (let i = 0; i <= 8; i++) {
+    const f = foot(i)
     expected.push([up(i, f), up(Math.max(-1, i - 3), f)])
   }
   for (let i = 1; i <= 4; i++) {
@@ -290,7 +290,6 @@ export function bedroomTrail(day, story, game) {
   if (!game) expected.push([[480, 400, 'right', 9]])
   const solo = (x, y, d, n) => expected.push([[x, y, d, n]])
   solo(472, 404, 'down', phase)
-  if (!game) solo(464, 408, 'down', 0)
   for (let i = 1; i <= (game ? 11 : 12); i++) solo(464 + 8 * i, 408 + 4 * i, 'right', 9 + foot(i))
   for (let i = 1; i <= 4; i++) solo(560 - 8 * i, 456 + 4 * i, 'down', foot(14 + i))
   solo(528, 472, 'left', 3)

@@ -67,8 +67,8 @@ export const bossRows = [
   [147, 2407, 23385, 163, ...roster(163)],
   [148, 2433, 23538, 293, ...roster(293)],
 ]
-for (const [scene] of ranges) {
-  if (!(scene in field)) continue
+export function encountersForMap(scene, passable = []) {
+  const results = {}
   const current = pal(`scenes/s${scene}`)
   const map = new Map(current.entities.map((e) => [e.id, e]))
   for (const o of data(`scene/${scene}`).eventObjects) {
@@ -76,14 +76,17 @@ for (const [scene] of ranges) {
     const cmd = commands[ip]
     if (cmd?.opcode !== 7) continue
     const [team, lose, flee] = cmd.operands
-    assert.deepEqual([o.sState, o.triggerMode, lose, flee], [2, 5, 41075, 41073])
+    assert.deepEqual(
+      [o.sState, o.triggerMode, lose, flee],
+      [passable.includes(o.id) ? 1 : 2, 5, 41075, 41073],
+    )
     const e = map.get(`e${o.id}`)
     const explicit = e.behaviors?.trigger?.default?.flow.stages[0].body.find(
       (c) => c.kind === 'startBattle',
     )
     assert.equal(e.hostile?.enemyTeamId ?? explicit?.enemyTeamId, `team-${team}`)
     const row = [scene, o.id, ip, team, ...roster(team)]
-    battles[o.id] = {
+    results[o.id] = {
       row,
       at: [e.pos.col, e.pos.row],
       auto: Number(o.autoLabel?.slice(2) ?? 0),
@@ -92,6 +95,11 @@ for (const [scene] of ranges) {
       names: teams[team]._names,
     }
   }
+  return results
+}
+
+for (const [scene] of ranges) {
+  if (scene in field) Object.assign(battles, encountersForMap(scene))
 }
 // Caller specifies the actual route and independently observed owners. Duplicate
 // encounters need a separate life-cycle proof; the shared reader keys by owner.
